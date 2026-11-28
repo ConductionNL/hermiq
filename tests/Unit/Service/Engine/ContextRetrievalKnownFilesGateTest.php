@@ -55,8 +55,8 @@ final class ContextRetrievalKnownFilesGateTest extends TestCase {
 	 */
 	private function retrieve(VectorSearchFacadeStub $facade, array $agentData, array $tagged, ?array $fileSet=null): array {
 		$facade->rows = [
-			['entity_type' => 'file', 'entity_id' => 105, 'chunk_text' => 'The library opens on Sundays at 11:00.', 'similarity' => 0.78, 'metadata' => ['file_id' => 105]],
-			['entity_type' => 'file', 'entity_id' => 106, 'chunk_text' => 'An adult ticket costs 14 euro.', 'similarity' => 0.9, 'metadata' => ['file_id' => 106]],
+			['entity_type' => 'file', 'entity_id' => 105, 'chunk_text' => 'Open on Sundays at 11:00.', 'similarity' => 0.78, 'metadata' => ['file_id' => 105]],
+			['entity_type' => 'file', 'entity_id' => 106, 'chunk_text' => 'A ticket costs 14 euro.', 'similarity' => 0.9, 'metadata' => ['file_id' => 106]],
 			['entity_type' => 'object', 'entity_id' => 'obj-1', 'chunk_text' => 'Besluit', 'similarity' => 0.95, 'metadata' => ['uuid' => 'obj-1']],
 		];
 
@@ -100,7 +100,7 @@ final class ContextRetrievalKnownFilesGateTest extends TestCase {
 
 		$this->assertSame(expected: 'searchSemantic', actual: $facade->calls[0][0]);
 		$this->assertSame(expected: ['105'], actual: array_map('strval', array_column($context['sources'], 'id')));
-		$this->assertFalse($context['retrievalScope']['abstained']);
+		$this->assertFalse(condition: $context['retrievalScope']['abstained']);
 	}//end testAValidatedAgentWithoutViewsReceivesItsValidatedPassage()
 
 	/**
@@ -114,7 +114,7 @@ final class ContextRetrievalKnownFilesGateTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: $facade->calls);
 		$this->assertSame(expected: [], actual: $context['sources']);
-		$this->assertTrue($context['retrievalScope']['abstained']);
+		$this->assertTrue(condition: $context['retrievalScope']['abstained']);
 	}//end testNoValidatedFileLeavesTheFacadeUnasked()
 
 	/**
