@@ -141,7 +141,7 @@ posted answer to `TalkAgentChain::follow()`.
       message and measure ack time and answer time WITHOUT running cron manually —
       record both numbers; enable two agents in one room and verify addressing,
       a two-agent chain, and the hop-budget notice.
-- [ ] 7.4 `openspec validate instant-talk --strict`; phpcs/psalm/phpstan clean;
+- [x] 7.4 `openspec validate instant-talk --strict`; phpcs/psalm/phpstan clean;
       hydra gates diff-scoped vs `origin/development` — report results.
   - Build round 2, c3: phpcs, phpstan and psalm report no errors on the 23 changed
     lib files. `openspec validate --strict` (latest CLI) has no errors, only four
@@ -171,6 +171,13 @@ posted answer to `TalkAgentChain::follow()`.
     tightened, every MUST kept). Still open, so this stays unticked: one
     `openspec validate instant-talk --strict` run to confirm (the CLI could not be
     installed in the build session), and psalm, which refuses PHP 8.3.6 there.
+  - 2026-11-28, on development fc5dedca: `openspec validate instant-talk --type change --strict`
+    reports "Change 'instant-talk' is valid" (exit 0, no warnings) under both
+    `@fission-ai/openspec@1.2.0` (the version hydra's apply loop pins) and 2.2.0 (latest). Psalm 7
+    on PHP 8.4.28 over the 31 lib files carrying an instant-talk `@spec`: "No errors found!"
+    (64 info-level notes, mostly MissingClassConstType, below the configured error level);
+    phpcs (phpcs.xml) and phpstan (phpstan.neon) on the same files: no findings. Together with the
+    2026-11-27 diff-scoped hydra gates above, 7.4 is done; 7.3 (live with Talk) stays open.
 
 ## Acceptance criteria
 
