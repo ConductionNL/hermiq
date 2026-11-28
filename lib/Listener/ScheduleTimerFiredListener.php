@@ -37,7 +37,9 @@ namespace OCA\Hermiq\Listener;
 
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
+use OCA\OpenRegister\Db\FlowTimer;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Event\FlowTimerFiredEvent;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\EventDispatcher\Event;
@@ -107,21 +109,23 @@ class ScheduleTimerFiredListener implements IEventListener {
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function handle(Event $event): void {
-		if (get_class($event) !== self::EVENT_TIMER_FIRED || $this->read(subject: $event, getter: 'getKind') !== self::KIND_EXPIRY) {
+		// Routed by the event NAME at registration; an OpenRegister without the
+		// timer surface never dispatches it, so the instanceof never autoloads.
+		if (($event instanceof FlowTimerFiredEvent) === false || $event->getKind() !== self::KIND_EXPIRY) {
 			return;
 		}
 
-		$timer = $this->read(subject: $event, getter: 'getTimer');
-		if (is_object($timer) === false || $this->read(subject: $timer, getter: 'getAppId') !== AppIdentity::APP_ID) {
+		$timer = $event->getTimer();
+		if (($timer instanceof FlowTimer) === false || $timer->getAppId() !== AppIdentity::APP_ID) {
 			return;
 		}
 
-		$scheduleId = $this->scheduleIdOf(timer: $timer);
+		$scheduleId = $this->scheduleIdOf(metadata: $timer->getMetadata());
 		if ($scheduleId === '') {
 			return;
 		}
 
-		$timerId = (string)$this->read(subject: $timer, getter: 'getUuid');
+		$timerId = (string)$timer->getUuid();
 		$schedule = $this->runnableSchedule(scheduleId: $scheduleId, timerId: $timerId);
 		if ($schedule === null) {
 			return;
@@ -173,12 +177,11 @@ class ScheduleTimerFiredListener implements IEventListener {
 	/**
 	 * The hermiq marker on the timer: `metadata.hermiq.scheduleId`.
 	 *
-	 * @param object $timer The fired timer.
+	 * @param mixed $metadata The timer's metadata.
 	 *
 	 * @return string The schedule uuid, or '' for a foreign timer.
 	 */
-	private function scheduleIdOf(object $timer): string {
-		$metadata = $this->read(subject: $timer, getter: 'getMetadata');
+	private function scheduleIdOf(mixed $metadata): string {
 		if (is_array($metadata) === false || is_array($metadata['hermiq'] ?? null) === false) {
 			return '';
 		}
@@ -187,50 +190,24 @@ class ScheduleTimerFiredListener implements IEventListener {
 	}//end scheduleIdOf()
 
 	/**
-	 * Load the schedule, system-wide, or null when it cannot be found.
+	 * The schedule, read system-wide, or null when it cannot be read.
 	 *
 	 * @param string $scheduleId The schedule uuid.
 	 *
 	 * @return ObjectEntity|null
 	 */
 	private function loadSchedule(string $scheduleId): ?ObjectEntity {
+		$target = new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG);
 		try {
-			$object = $this->objectService->find(
-				id: $scheduleId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$found = $this->objectService->find(id: $scheduleId, options: $target, _rbac: false, _multitenancy: false);
 		} catch (Throwable) {
+			$found = null;
+		}
+
+		if (($found instanceof ObjectEntity) === false) {
 			return null;
 		}
 
-		if (($object instanceof ObjectEntity) === false) {
-			return null;
-		}
-
-		return $object;
+		return $found;
 	}//end loadSchedule()
-
-	/**
-	 * Read a value through a getter that works for real methods and NC's
-	 * `Entity::__call` magic getters alike.
-	 *
-	 * @param object $subject The event or timer.
-	 * @param string $getter The getter name.
-	 *
-	 * @return mixed The value, or null when unreadable.
-	 */
-	private function read(object $subject, string $getter): mixed {
-		$callable = [$subject, $getter];
-		if (is_callable($callable) === false) {
-			return null;
-		}
-
-		try {
-			return $callable();
-		} catch (Throwable) {
-			return null;
-		}
-	}//end read()
 }//end class

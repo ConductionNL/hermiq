@@ -44,7 +44,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Service\ObjectService;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -54,27 +53,6 @@ use Throwable;
  * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
  */
 class ScheduleOnceTimerSync {
-
-	/**
-	 * OpenRegister register slug that holds hermiq schedule objects.
-	 *
-	 * @var string
-	 */
-	private const REGISTER_SLUG = 'hermiq';
-
-	/**
-	 * OpenRegister schema slug for schedule objects.
-	 *
-	 * @var string
-	 */
-	private const SCHEMA_SLUG = 'schedule';
-
-	/**
-	 * How many schedules one pass reads.
-	 *
-	 * @var int
-	 */
-	private const LOAD_LIMIT = 1000;
 
 	/**
 	 * How long past `runAt` an armed, unfired timer is trusted before the
@@ -87,32 +65,34 @@ class ScheduleOnceTimerSync {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService $objectService Reads the once schedules.
 	 * @param ScheduleService $scheduleService Writes and clears the `engineTimerId` marker.
 	 * @param ScheduleOnceTimer $timers The OpenRegister timer surface.
-	 * @param ScheduleFlowBridge $bridge Resolves the identity a run acts as (the same resolution the mirrors use).
 	 * @param LoggerInterface $logger Sync diagnostics.
 	 */
 	public function __construct(
-		private readonly ObjectService $objectService,
 		private readonly ScheduleService $scheduleService,
 		private readonly ScheduleOnceTimer $timers,
-		private readonly ScheduleFlowBridge $bridge,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
 
 	/**
 	 * Bring every once schedule's timer in step, once. Idempotent; one bad
-	 * schedule never blocks the rest.
+	 * schedule never blocks the rest. Called from the mirror-flow sync pass
+	 * with every schedule it read (not only the once ones: a schedule edited
+	 * away from `once` must still lose its marker), so the schedules are read
+	 * once per tick.
 	 *
+	 * @param array<int, mixed> $schedules Every schedule the pass read.
+	 * @param ScheduleFlowBridge $identities Resolves the identity a run acts as
+	 *                                       (the resolution the mirrors use).
 	 * @param DateTimeImmutable|null $now The clock; null reads the real one.
 	 *
 	 * @return array{armed:int,kept:int,rearmed:int,retired:int,skipped:int,failed:int} What the pass did.
 	 *
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
-	public function syncAll(?DateTimeImmutable $now = null): array {
+	public function syncSchedules(array $schedules, ScheduleFlowBridge $identities, ?DateTimeImmutable $now = null): array {
 		$stats = ['armed' => 0, 'kept' => 0, 'rearmed' => 0, 'retired' => 0, 'skipped' => 0, 'failed' => 0];
 		if ($this->timers->isAvailable() === false) {
 			// No timer surface: every once schedule stays on the local tick.
@@ -120,26 +100,48 @@ class ScheduleOnceTimerSync {
 		}
 
 		$now = ($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')));
-		foreach ($this->loadSchedules() as $schedule) {
-			if (($schedule instanceof ObjectEntity) === true) {
-				$stats[$this->syncOutcome(schedule: $schedule, now: $now)]++;
+		foreach ($schedules as $schedule) {
+			if (($schedule instanceof ObjectEntity) === false) {
+				continue;
 			}
+
+			if ($this->concernsTimers(schedule: $schedule) === false) {
+				$stats['skipped']++;
+				continue;
+			}
+
+			$runAs = $identities->resolveRunAs(schedule: $schedule);
+			$stats[$this->syncOutcome(schedule: $schedule, runAs: $runAs, now: $now)]++;
 		}
 
 		return $stats;
-	}//end syncAll()
+	}//end syncSchedules()
+
+	/**
+	 * Whether a schedule is a once schedule or still carries a timer marker.
+	 *
+	 * @param ObjectEntity $schedule The schedule.
+	 *
+	 * @return bool
+	 */
+	private function concernsTimers(ObjectEntity $schedule): bool {
+		$data = $schedule->getObject();
+
+		return (string)($data['kind'] ?? '') === 'once' || trim((string)($data['engineTimerId'] ?? '')) !== '';
+	}//end concernsTimers()
 
 	/**
 	 * Sync one schedule; a failure is logged and counted, never thrown.
 	 *
 	 * @param ObjectEntity $schedule The schedule.
+	 * @param string|null $runAs The identity its run acts as, null for nobody.
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string The outcome.
 	 */
-	private function syncOutcome(ObjectEntity $schedule, DateTimeImmutable $now): string {
+	private function syncOutcome(ObjectEntity $schedule, ?string $runAs, DateTimeImmutable $now): string {
 		try {
-			return $this->syncOne(schedule: $schedule, now: $now);
+			return $this->syncOne(schedule: $schedule, runAs: $runAs, now: $now);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				sprintf('[hermiq] Once schedule timer sync failed for %s: %s', (string)$schedule->getUuid(), $e->getMessage()),
@@ -153,38 +155,40 @@ class ScheduleOnceTimerSync {
 	 * Sync one schedule: arm, keep, re-arm, retire, or leave alone.
 	 *
 	 * @param ObjectEntity $schedule The schedule.
+	 * @param string|null $runAs The identity its run acts as, null for nobody.
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string One of armed|kept|rearmed|retired|skipped.
 	 *
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
-	public function syncOne(ObjectEntity $schedule, DateTimeImmutable $now): string {
+	public function syncOne(ObjectEntity $schedule, ?string $runAs, DateTimeImmutable $now): string {
 		$timerId = trim((string)($schedule->getObject()['engineTimerId'] ?? ''));
 		if ($timerId === '') {
-			if ($this->armReason(schedule: $schedule, now: $now) !== null) {
+			if ($runAs === null || $this->armReason(schedule: $schedule, runAs: $runAs, now: $now) !== null) {
 				return 'skipped';
 			}
 
-			$this->arm(schedule: $schedule);
+			$this->arm(schedule: $schedule, runAs: $runAs);
 			return 'armed';
 		}
 
-		return $this->held(schedule: $schedule, timerId: $timerId, now: $now);
+		return $this->held(schedule: $schedule, held: new OnceTimerHold(timerId: $timerId, runAs: $runAs), now: $now);
 	}//end syncOne()
 
 	/**
 	 * Why this schedule cannot wait on a timer now, or null when it can.
 	 *
 	 * @param ObjectEntity $schedule The schedule.
+	 * @param string|null $runAs The identity its run acts as, null for nobody.
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string|null The reason it stays local, or null.
 	 *
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
-	public function armReason(ObjectEntity $schedule, DateTimeImmutable $now): ?string {
-		$reason = $this->holdReason(schedule: $schedule);
+	public function armReason(ObjectEntity $schedule, ?string $runAs, DateTimeImmutable $now): ?string {
+		$reason = $this->holdReason(schedule: $schedule, runAs: $runAs);
 		if ($reason !== null) {
 			return $reason;
 		}
@@ -206,10 +210,11 @@ class ScheduleOnceTimerSync {
 	 * judged on the schedule alone.
 	 *
 	 * @param ObjectEntity $schedule The schedule.
+	 * @param string|null $runAs The identity its run acts as, null for nobody.
 	 *
 	 * @return string|null
 	 */
-	private function holdReason(ObjectEntity $schedule): ?string {
+	private function holdReason(ObjectEntity $schedule, ?string $runAs): ?string {
 		$data = $schedule->getObject();
 		if ((string)($data['kind'] ?? '') !== 'once') {
 			return 'not a once schedule';
@@ -227,7 +232,7 @@ class ScheduleOnceTimerSync {
 			return 'runAt is not a moment';
 		}
 
-		if ($this->bridge->resolveRunAs(schedule: $schedule) === null) {
+		if ($runAs === null) {
 			return 'no live acting identity resolves';
 		}
 
@@ -238,14 +243,14 @@ class ScheduleOnceTimerSync {
 	 * Keep, re-arm or retire a schedule that carries a timer.
 	 *
 	 * @param ObjectEntity $schedule The schedule.
-	 * @param string $timerId The timer it names.
+	 * @param OnceTimerHold $held The timer it names and the identity its run acts as.
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string One of kept|rearmed|retired.
 	 */
-	private function held(ObjectEntity $schedule, string $timerId, DateTimeImmutable $now): string {
-		$reason = $this->holdReason(schedule: $schedule);
-		$fireAt = $this->timers->armedFireAt(timerUuid: $timerId);
+	private function held(ObjectEntity $schedule, OnceTimerHold $held, DateTimeImmutable $now): string {
+		$reason = $this->holdReason(schedule: $schedule, runAs: $held->runAs);
+		$fireAt = $this->timers->armedFireAt(timerUuid: $held->timerId);
 		$runAt = $this->runAt(schedule: $schedule);
 		if ($reason === null && $fireAt === null) {
 			$reason = 'its timer is no longer armed';
@@ -258,11 +263,11 @@ class ScheduleOnceTimerSync {
 
 		if ($fireAt->getTimestamp() !== $runAt->getTimestamp()) {
 			$this->retire(schedule: $schedule, reason: 'runAt moved');
-			if ($this->armReason(schedule: $schedule, now: $now) !== null) {
+			if ($held->runAs === null || $this->armReason(schedule: $schedule, runAs: $held->runAs, now: $now) !== null) {
 				return 'retired';
 			}
 
-			$this->arm(schedule: $schedule);
+			$this->arm(schedule: $schedule, runAs: $held->runAs);
 			return 'rearmed';
 		}
 
@@ -278,10 +283,11 @@ class ScheduleOnceTimerSync {
 	 * Arm the schedule's timer, then record it on the schedule.
 	 *
 	 * @param ObjectEntity $schedule The eligible schedule.
+	 * @param string $runAs The identity its run acts as (the arming identity).
 	 *
 	 * @return void
 	 */
-	private function arm(ObjectEntity $schedule): void {
+	private function arm(ObjectEntity $schedule, string $runAs): void {
 		$data = $schedule->getObject();
 		$runAt = $this->runAt(schedule: $schedule);
 		if ($runAt === null) {
@@ -295,7 +301,7 @@ class ScheduleOnceTimerSync {
 				name: (string)($data['name'] ?? '')
 			),
 			runAt: $runAt,
-			actor: (string)$this->bridge->resolveRunAs(schedule: $schedule)
+			actor: $runAs
 		);
 		$this->scheduleService->markEngineTimer(schedule: $schedule, timerId: $timerId);
 	}//end arm()
@@ -338,23 +344,4 @@ class ScheduleOnceTimerSync {
 			return null;
 		}
 	}//end runAt()
-
-	/**
-	 * Every schedule, system-wide (not only the once ones: a schedule edited
-	 * away from `once` must still lose its marker); a read failure is logged
-	 * and reads as none.
-	 *
-	 * @return array<int, mixed>
-	 */
-	private function loadSchedules(): array {
-		try {
-			return $this->objectService
-				->setRegister(self::REGISTER_SLUG)
-				->setSchema(self::SCHEMA_SLUG)
-				->findAll(config: ['limit' => self::LOAD_LIMIT], _rbac: false, _multitenancy: false);
-		} catch (Throwable $e) {
-			$this->logger->error('[hermiq] Once schedule timer sync could not load schedules: ' . $e->getMessage(), ['exception' => $e]);
-			return [];
-		}
-	}//end loadSchedules()
 }//end class

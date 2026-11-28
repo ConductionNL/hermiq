@@ -49,8 +49,10 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use OCA\Hermiq\Kernel\AppIdentity;
+use OCA\OpenRegister\Db\FlowTimerMapper;
 use OCA\OpenRegister\Kernel\Contracts\TimerChange;
 use OCA\OpenRegister\Kernel\Contracts\TimerSubjectRef;
+use OCA\OpenRegister\Service\Flow\Timer\FlowTimerService;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 use Throwable;
@@ -133,8 +135,8 @@ class ScheduleOnceTimer {
 
 		$runAt = $runAt->setTimezone(new DateTimeZone('UTC'));
 		$timer = $service->arm(config: $this->config(schedule: $schedule, runAt: $runAt), actor: $actor);
-		$uuid = (string)$this->read(subject: $timer, getter: 'getUuid');
-		$fireAt = $this->read(subject: $timer, getter: 'getFireAt');
+		$uuid = (string)$timer->getUuid();
+		$fireAt = $timer->getFireAt();
 
 		if (($fireAt instanceof DateTimeInterface) === false || $fireAt->getTimestamp() !== $runAt->getTimestamp()) {
 			$this->cancel(scheduleUuid: $schedule->uuid, reason: 'The timer would not fire at the schedule\'s runAt.');
@@ -194,12 +196,12 @@ class ScheduleOnceTimer {
 			return null;
 		}
 
-		$fireAt = $this->read(subject: $timer, getter: 'getFireAt');
-		if ((string)$this->read(subject: $timer, getter: 'getState') !== self::STATE_ARMED || ($fireAt instanceof DateTimeInterface) === false) {
+		$fireAt = $timer->getFireAt();
+		if ((string)$timer->getState() !== self::STATE_ARMED || ($fireAt instanceof DateTimeInterface) === false) {
 			return null;
 		}
 
-		return DateTimeImmutable::createFromInterface($fireAt);
+		return (new DateTimeImmutable('@' . $fireAt->getTimestamp()))->setTimezone(new DateTimeZone('UTC'));
 	}//end armedFireAt()
 
 	/**
@@ -245,19 +247,29 @@ class ScheduleOnceTimer {
 	/**
 	 * The timer service, or null when this OpenRegister has none.
 	 *
-	 * @return object|null
+	 * @return FlowTimerService|null
 	 */
-	private function service(): ?object {
-		return $this->resolve(class: self::TIMER_SERVICE_CLASS);
+	private function service(): ?FlowTimerService {
+		$service = $this->resolve(class: self::TIMER_SERVICE_CLASS);
+		if (($service instanceof FlowTimerService) === false) {
+			return null;
+		}
+
+		return $service;
 	}//end service()
 
 	/**
 	 * The timer mapper, or null when this OpenRegister has none.
 	 *
-	 * @return object|null
+	 * @return FlowTimerMapper|null
 	 */
-	private function mapper(): ?object {
-		return $this->resolve(class: self::TIMER_MAPPER_CLASS);
+	private function mapper(): ?FlowTimerMapper {
+		$mapper = $this->resolve(class: self::TIMER_MAPPER_CLASS);
+		if (($mapper instanceof FlowTimerMapper) === false) {
+			return null;
+		}
+
+		return $mapper;
 	}//end mapper()
 
 	/**
@@ -265,49 +277,17 @@ class ScheduleOnceTimer {
 	 *
 	 * @param string $class The FQN.
 	 *
-	 * @return object|null
+	 * @return mixed
 	 */
-	private function resolve(string $class): ?object {
+	private function resolve(string $class): mixed {
 		if (class_exists($class) === false) {
 			return null;
 		}
 
 		try {
-			$service = $this->container->get($class);
+			return $this->container->get($class);
 		} catch (Throwable) {
 			return null;
 		}
-
-		if (is_object($service) === false) {
-			return null;
-		}
-
-		return $service;
 	}//end resolve()
-
-	/**
-	 * Read a value through a getter that works for real methods and NC's
-	 * `Entity::__call` magic getters alike.
-	 *
-	 * @param mixed $subject The timer.
-	 * @param string $getter The getter name.
-	 *
-	 * @return mixed The value, or null when unreadable.
-	 */
-	private function read(mixed $subject, string $getter): mixed {
-		if (is_object($subject) === false) {
-			return null;
-		}
-
-		$callable = [$subject, $getter];
-		if (is_callable($callable) === false) {
-			return null;
-		}
-
-		try {
-			return $callable();
-		} catch (Throwable) {
-			return null;
-		}
-	}//end read()
 }//end class

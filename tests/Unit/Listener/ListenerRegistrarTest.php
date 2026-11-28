@@ -38,6 +38,7 @@ use OCA\Hermiq\Listener\ShareableConfigTypeListener;
 use OCA\Hermiq\Listener\TalkApprovalReactionListener;
 use OCA\Hermiq\Listener\TalkBotInvokeListener;
 use OCA\Hermiq\Listener\TalkRoomRenameListener;
+use OCA\Hermiq\Listener\ScheduleTimerFiredListener;
 use OCA\Hermiq\Listener\TaskTerminalListener;
 use OCA\Hermiq\Listener\UserLifecycleListener;
 use OCA\OpenRegister\Event\AgentRunRequestedEvent;
@@ -119,6 +120,7 @@ class ListenerRegistrarTest extends TestCase {
 				[UserChangedEvent::class, UserLifecycleListener::class],
 				['OCA\\Talk\\Events\\BotInvokeEvent', TalkBotInvokeListener::class],
 				['OCA\\OpenRegister\\Event\\TaskTerminalEvent', TaskTerminalListener::class],
+				['OCA\\OpenRegister\\Event\\FlowTimerFiredEvent', ScheduleTimerFiredListener::class],
 				['OCA\\OpenRegister\\Event\\FlowRunTerminalEvent', FlowRunTerminalListener::class],
 				['OCA\\Talk\\Events\\BotInvokeEvent', TalkApprovalReactionListener::class],
 				['OCA\\Talk\\Events\\RoomModifiedEvent', TalkRoomRenameListener::class],
