@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-5-seed-data
+ * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-5-seed-data
  */
 
 declare(strict_types=1);

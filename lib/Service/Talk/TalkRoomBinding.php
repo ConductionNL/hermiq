@@ -503,7 +503,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 * @return ObjectEntity|null The stored conversation, or null when it could not be written.
 	 *
 	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/specs/session-channel-continuity/spec.md#requirement-a-session-begun-in-talk-can-be-continued-on-the-chat-page-req-schan-001
+	 * @spec openspec/specs/session-channel-continuity/spec.md#requirement-a-session-begun-in-talk-can-be-continued-on-the-chat-page-req-schan-001
 	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function createBound(
@@ -578,7 +578,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 *
 	 * @return bool True when the session's title was changed.
 	 *
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/specs/session-channel-continuity/spec.md#requirement-a-session-begun-in-talk-can-be-continued-on-the-chat-page-req-schan-001
+	 * @spec openspec/specs/session-channel-continuity/spec.md#requirement-a-session-begun-in-talk-can-be-continued-on-the-chat-page-req-schan-001
 	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function followRoomRename(string $roomToken, string $oldName, string $newName): bool {
@@ -623,7 +623,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 *
 	 * @return string|null The session's uuid on the first claim, else null.
 	 *
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
+	 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
 	 */
 	public function claimFirstAnswerLink(string $roomToken): ?string {
 		$session = $this->findByRoomToken(roomToken: $roomToken);

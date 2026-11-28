@@ -152,6 +152,25 @@ final class TalkTurnClaimsTest extends TestCase {
 	}//end testWithoutAMemcacheClaimsAreGrantedAndNotAtomic()
 
 	/**
+	 * APCu configured as the distributed cache is not shared with the CLI cron, so it
+	 * cannot arbitrate a claim: the store is not atomic and turns stay on the job.
+	 *
+	 * @return void
+	 */
+	public function testAnApcuCacheIsNotAtomic(): void {
+		// A mock class of its own, so the alias never reaches another test's memcache.
+		$apcu = $this->getMockBuilder(className: IMemcache::class)->setMockClassName(name: 'HermiqApcuStandIn')->getMock();
+		if (class_exists(class: 'OC\\Memcache\\APCu') === false) {
+			class_alias('HermiqApcuStandIn', 'OC\\Memcache\\APCu');
+		}
+
+		$claims = $this->claims(cache: $apcu);
+		$this->assertFalse(condition: $claims->isAtomic(), message: 'APCu is per-process memory.');
+		$this->assertTrue(condition: $claims->claim(turnId: 'turn-1'));
+		$this->assertTrue(condition: $claims->isAtomic() === false && $this->claims(cache: new InMemoryMemcache())->isAtomic());
+	}//end testAnApcuCacheIsNotAtomic()
+
+	/**
 	 * A failing cache grants the claim rather than losing the turn.
 	 *
 	 * @return void

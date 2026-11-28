@@ -51,7 +51,7 @@
  *     PLAYWRIGHT_BASE_URL=<your rig> NC_USER=admin NC_PASS=admin \
  *       npx playwright test -c tests/e2e/spec-coverage/playwright.config.ts chat-carry-a-conversation-across-channels
  *
- * Covers openspec/changes/chat-carry-a-conversation-across-channels/specs/session-channel-continuity/spec.md
+ * Covers openspec/specs/session-channel-continuity/spec.md
  */
 
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
