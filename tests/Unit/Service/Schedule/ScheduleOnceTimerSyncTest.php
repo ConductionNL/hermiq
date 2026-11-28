@@ -425,7 +425,8 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$bridge = $this->createMock(originalClassName: ScheduleFlowBridge::class);
 		$bridge->expects($this->never())->method('resolveRunAs');
 
-		$stats = $this->sync()->syncSchedules(schedules: [$this->interval(payload: ['intervalMinutes' => 30])], identities: $bridge, now: new DateTimeImmutable(self::NOW));
+		$expressible = $this->interval(payload: ['intervalMinutes' => 30]);
+		$stats = $this->sync()->syncSchedules(schedules: [$expressible], identities: $bridge, now: new DateTimeImmutable(self::NOW));
 
 		$this->assertSame(expected: 1, actual: $stats['skipped']);
 
@@ -445,7 +446,8 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$this->armReturns(timerId: 'timer-2');
 		$next = '2030-03-05T10:30:00+00:00';
 
-		$this->assertSame(expected: 'rearmed', actual: $this->syncOne(schedule: $this->interval(payload: ['engineTimerId' => 'timer-1', 'nextRun' => $next])));
+		$fired = $this->interval(payload: ['engineTimerId' => 'timer-1', 'nextRun' => $next]);
+		$this->assertSame(expected: 'rearmed', actual: $this->syncOne(schedule: $fired));
 		$this->assertSame(expected: ['clear', 'cancel:sched-1', 'arm:sched-1@' . $next . ' as alice in org-1', 'mark:timer-2'], actual: $this->calls);
 
 	}//end testAFiredLinkIsFollowedByTheNextOne()
@@ -486,8 +488,10 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$moved = '2030-03-05T11:00:00+00:00';
 
 		$this->assertSame(expected: 'kept', actual: $this->syncOne(schedule: $this->interval(payload: ['engineTimerId' => 'timer-1'])));
-		$this->assertSame(expected: 'rearmed', actual: $this->syncOne(schedule: $this->interval(payload: ['engineTimerId' => 'timer-1', 'nextRun' => $moved])));
-		$this->assertSame(expected: 'retired', actual: $this->syncOne(schedule: $this->interval(payload: ['engineTimerId' => 'timer-1', 'intervalMinutes' => 60])));
+		$movedLink = $this->interval(payload: ['engineTimerId' => 'timer-1', 'nextRun' => $moved]);
+		$hourly = $this->interval(payload: ['engineTimerId' => 'timer-1', 'intervalMinutes' => 60]);
+		$this->assertSame(expected: 'rearmed', actual: $this->syncOne(schedule: $movedLink));
+		$this->assertSame(expected: 'retired', actual: $this->syncOne(schedule: $hourly));
 		$expected = ['clear', 'cancel:sched-1', 'arm:sched-1@' . $moved . ' as alice in org-1', 'mark:timer-2', 'clear', 'cancel:sched-1'];
 		$this->assertSame(expected: $expected, actual: $this->calls);
 
