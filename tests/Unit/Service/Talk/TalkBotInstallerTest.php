@@ -243,7 +243,12 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 						throw new RuntimeException('no such bot');
 					}
 
-					return new class ($legacy === true ? '7' : '42') {
+					$id = '42';
+					if ($legacy === true) {
+						$id = '7';
+					}
+
+					return new class ($id) {
 						/**
 						 * Keep the id.
 						 *
@@ -326,11 +331,11 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 		 * @return IDBConnection
 		 */
 		private function database(): IDBConnection {
-			$expr = $this->createMock(IExpressionBuilder::class);
+			$expr = $this->createMock(originalClassName: IExpressionBuilder::class);
 			$expr->method('eq')->willReturn('cond');
 
 			$rows = null;
-			$result = $this->createMock(IResult::class);
+			$result = $this->createMock(originalClassName: IResult::class);
 			$result->method('fetch')->willReturnCallback(
 				function () use (&$rows): array|false {
 					$rows ??= array_map(static fn (string $token): array => ['token' => $token], ($this->legacyRooms ?? []));
@@ -338,7 +343,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 				}
 			);
 
-			$query = $this->createMock(IQueryBuilder::class);
+			$query = $this->createMock(originalClassName: IQueryBuilder::class);
 			foreach (['selectDistinct', 'from', 'where', 'andWhere'] as $method) {
 				$query->method($method)->willReturnSelf();
 			}
@@ -347,7 +352,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 			$query->method('createNamedParameter')->willReturn(':p');
 			$query->method('executeQuery')->willReturn($result);
 
-			$db = $this->createMock(IDBConnection::class);
+			$db = $this->createMock(originalClassName: IDBConnection::class);
 			$db->method('getQueryBuilder')->willReturn($query);
 			return $db;
 		}//end database()
@@ -500,7 +505,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 
 			$secret = hash_hmac('sha256', 'bot/agent-1', 'app-secret');
 			$url = TalkBridge::botUrlFor(agentId: 'agent-1');
-			self::assertSame('nextcloudapp://hermiq/agent-1', $url);
+			self::assertSame(expected: 'nextcloudapp://hermiq/agent-1', actual: $url);
 			$description = 'Converse with this Hermiq agent from this conversation.';
 			self::assertSame(['Loket', $secret, $url, $description, 14], $this->dispatched[0]->args);
 			self::assertSame([TalkBridge::BOT_NAME, $secret, $url, $description, 14], $this->dispatched[1]->args);
@@ -517,13 +522,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 			$this->legacyRooms = ['room-a', 'room-b'];
 			$this->enabledBotIds = [];
 
-			self::assertTrue($this->installer()->installForAgent(agentId: 'agent-1', agentName: 'Loket'));
+			self::assertTrue(condition: $this->installer()->installForAgent(agentId: 'agent-1', agentName: 'Loket'));
 
-			self::assertCount(2, $this->inserted);
-			self::assertSame([['setBotId', 42], ['setToken', 'room-a'], ['setState', 1]], $this->inserted[0]->set);
-			self::assertSame([['setBotId', 42], ['setToken', 'room-b'], ['setState', 1]], $this->inserted[1]->set);
-			self::assertSame([7], $this->deletedBotIds, 'The legacy bot leaves its rooms; its record stays.');
-			self::assertSame([], $this->logged);
+			self::assertCount(expectedCount: 2, haystack: $this->inserted);
+			self::assertSame(expected: [['setBotId', 42], ['setToken', 'room-a'], ['setState', 1]], actual: $this->inserted[0]->set);
+			self::assertSame(expected: [['setBotId', 42], ['setToken', 'room-b'], ['setState', 1]], actual: $this->inserted[1]->set);
+			self::assertSame(expected: [7], actual: $this->deletedBotIds, message: 'The legacy bot leaves its rooms; its record stays.');
+			self::assertSame(expected: [], actual: $this->logged);
 		}//end testALegacyBotsRoomsMoveToTheAgentsBot()
 
 		/**
@@ -532,9 +537,9 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 		 * @return void
 		 */
 		public function testWithoutALegacyBotNoRoomIsTouched(): void {
-			self::assertTrue($this->installer()->installForAgent(agentId: 'agent-1', agentName: 'Loket'));
-			self::assertSame([], $this->inserted);
-			self::assertSame([], $this->deletedBotIds);
+			self::assertTrue(condition: $this->installer()->installForAgent(agentId: 'agent-1', agentName: 'Loket'));
+			self::assertSame(expected: [], actual: $this->inserted);
+			self::assertSame(expected: [], actual: $this->deletedBotIds);
 		}//end testWithoutALegacyBotNoRoomIsTouched()
 
 		/**
@@ -547,10 +552,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 			$this->enabledBotIds = [];
 			$this->failInsert = true;
 
-			self::assertTrue($this->installer()->installForAgent(agentId: 'agent-1', agentName: 'Loket'));
-			self::assertSame([], $this->deletedBotIds, 'Rooms stay with the legacy bot until a move succeeds.');
-			self::assertSame("[TalkBotInstaller] Could not move the legacy agent bot's rooms", $this->logged[0][1]);
-			self::assertSame('agent-1', $this->logged[0][2]['agentId']);
+			self::assertTrue(condition: $this->installer()->installForAgent(agentId: 'agent-1', agentName: 'Loket'));
+			self::assertSame(expected: [], actual: $this->deletedBotIds, message: 'Rooms stay with the legacy bot until a move succeeds.');
+			self::assertSame(expected: "[TalkBotInstaller] Could not move the legacy agent bot's rooms", actual: $this->logged[0][1]);
+			self::assertSame(expected: 'agent-1', actual: $this->logged[0][2]['agentId']);
 		}//end testAFailedMoveKeepsTheInstall()
 
 		/**
@@ -581,12 +586,15 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 			self::assertFalse($this->installer()->uninstallForAgent(agentId: ''));
 			self::assertTrue($this->installer()->uninstallForAgent(agentId: 'agent-1'));
 			self::assertInstanceOf(BotUninstallEvent::class, $this->dispatched[0]);
-			self::assertSame([hash_hmac('sha256', 'bot/agent-1', 'app-secret'), TalkBridge::botUrlFor(agentId: 'agent-1')], $this->dispatched[0]->args);
-			self::assertInstanceOf(BotUninstallEvent::class, $this->dispatched[1]);
 			self::assertSame(
-				[hash_hmac('sha256', 'agent-1', 'app-secret'), TalkBridge::legacyBotUrlFor(agentId: 'agent-1')],
-				$this->dispatched[1]->args,
-				'The legacy-URL bot goes with the agent, under the secret it was installed with.'
+				expected: [hash_hmac(algo: 'sha256', data: 'bot/agent-1', key: 'app-secret'), TalkBridge::botUrlFor(agentId: 'agent-1')],
+				actual: $this->dispatched[0]->args
+			);
+			self::assertInstanceOf(expected: BotUninstallEvent::class, actual: $this->dispatched[1]);
+			self::assertSame(
+				expected: [hash_hmac('sha256', 'agent-1', 'app-secret'), TalkBridge::legacyBotUrlFor(agentId: 'agent-1')],
+				actual: $this->dispatched[1]->args,
+				message: 'The legacy-URL bot goes with the agent, under the secret it was installed with.'
 			);
 
 			$this->failDispatch = true;

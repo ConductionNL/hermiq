@@ -225,7 +225,10 @@ final class TalkTurnServiceTest extends TestCase {
 	public function testAnEmptyAnswerIsReported(): void {
 		$this->assertFalse(condition: $this->service(reply: "  \n ")->runTurn(self::hallo()));
 
-		$this->assertSame(['post', 'room-1', '⚠️ I could not complete that turn: the agent returned an empty answer', 'agent-9'], $this->events[2]);
+		$this->assertSame(
+			expected: ['post', 'room-1', '⚠️ I could not complete that turn: the agent returned an empty answer', 'agent-9'],
+			actual: $this->events[2]
+		);
 		$this->assertSame(['setUser', 'prior'], $this->events[3]);
 	}//end testAnEmptyAnswerIsReported()
 
@@ -238,7 +241,7 @@ final class TalkTurnServiceTest extends TestCase {
 		$this->assertFalse(condition: $this->service(reply: new RuntimeException('model down'))->runTurn(self::hallo()));
 
 		$this->assertSame(['log', '[TalkTurnService] Talk-originated agent turn failed', 'model down'], $this->events[2]);
-		$this->assertSame(['post', 'room-1', '⚠️ I could not complete that turn: model down', 'agent-9'], $this->events[3]);
+		$this->assertSame(expected: ['post', 'room-1', '⚠️ I could not complete that turn: model down', 'agent-9'], actual: $this->events[3]);
 		$this->assertSame(['setUser', 'prior'], $this->events[4]);
 	}//end testAFailingTurnIsLoggedReportedAndRestored()
 	/**

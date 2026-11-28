@@ -51,7 +51,14 @@ class ReactionManager {
 	 *
 	 * @return void
 	 */
-	public function deleteReactionMessage(object $chat, string $actorType, string $actorId, string $actorDisplayName, int $messageId, string $reaction): void {
+	public function deleteReactionMessage(
+		object $chat,
+		string $actorType,
+		string $actorId,
+		string $actorDisplayName,
+		int $messageId,
+		string $reaction
+	): void {
 		$this->deleted[] = [$actorType, $actorId, $actorDisplayName, $messageId, $reaction];
 	}//end deleteReactionMessage()
 }//end class

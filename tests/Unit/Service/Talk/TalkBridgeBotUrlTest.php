@@ -51,12 +51,12 @@ class TalkBridgeBotUrlTest extends TestCase {
 		);
 		$this->assertSame('agent-1', TalkBridge::agentIdFromBotUrl(TalkBridge::BOT_URL_PREFIX . 'agent-1'));
 		$this->assertSame(
-			'0b7e4c1a-9f2d-4e55-a1c3-6d8f2e9b1c44',
-			TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq/0b7e4c1a-9f2d-4e55-a1c3-6d8f2e9b1c44'),
-			'The path form Talk accepts: the app is everything before the first slash.'
+			expected: '0b7e4c1a-9f2d-4e55-a1c3-6d8f2e9b1c44',
+			actual: TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq/0b7e4c1a-9f2d-4e55-a1c3-6d8f2e9b1c44'),
+			message: 'The path form Talk accepts: the app is everything before the first slash.'
 		);
-		$this->assertSame('nextcloudapp://hermiq/agent-1', TalkBridge::botUrlFor(agentId: 'agent-1'));
-		$this->assertSame('nextcloudapp://hermiq-agent-1', TalkBridge::legacyBotUrlFor(agentId: 'agent-1'));
+		$this->assertSame(expected: 'nextcloudapp://hermiq/agent-1', actual: TalkBridge::botUrlFor(agentId: 'agent-1'));
+		$this->assertSame(expected: 'nextcloudapp://hermiq-agent-1', actual: TalkBridge::legacyBotUrlFor(agentId: 'agent-1'));
 
 	}//end testAPerAgentBotUrlYieldsItsAgentId()
 
@@ -70,9 +70,9 @@ class TalkBridgeBotUrlTest extends TestCase {
 		$this->assertNull(TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq'));
 		$this->assertNull(TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq-'));
 		$this->assertNull(TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq-   '));
-		$this->assertNull(TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq/'));
-		$this->assertNull(TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq/  '));
-		$this->assertNull(TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq/agent-1/extra'), 'An agent id never holds a slash.');
+		$this->assertNull(actual: TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq/'));
+		$this->assertNull(actual: TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq/  '));
+		$this->assertNull(actual: TalkBridge::agentIdFromBotUrl('nextcloudapp://hermiq/agent-1/extra'), message: 'An agent id never holds a slash.');
 
 	}//end testTheSharedBotAndABlankSuffixCarryNoAgent()
 
@@ -110,8 +110,8 @@ class TalkBridgeBotUrlTest extends TestCase {
 		$this->assertTrue(TalkBridge::isHermiqBotUrl(TalkBridge::BOT_URL));
 		$this->assertTrue(TalkBridge::isHermiqBotUrl('nextcloudapp://hermiq-agent-1'));
 		$this->assertTrue(TalkBridge::isHermiqBotUrl(TalkBridge::botUrlFor(agentId: 'agent-7')));
-		$this->assertTrue(TalkBridge::isHermiqBotUrl('nextcloudapp://hermiq/agent-7'));
-		$this->assertFalse(TalkBridge::isHermiqBotUrl('nextcloudapp://hermiqx/agent-7'));
+		$this->assertTrue(condition: TalkBridge::isHermiqBotUrl('nextcloudapp://hermiq/agent-7'));
+		$this->assertFalse(condition: TalkBridge::isHermiqBotUrl('nextcloudapp://hermiqx/agent-7'));
 
 		$this->assertFalse(TalkBridge::isHermiqBotUrl(''));
 		$this->assertFalse(TalkBridge::isHermiqBotUrl('nextcloudapp://hermiq-'));

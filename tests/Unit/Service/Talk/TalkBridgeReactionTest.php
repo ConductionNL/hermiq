@@ -33,6 +33,11 @@ use Psr\Log\LoggerInterface;
  */
 final class TalkBridgeReactionTest extends TestCase {
 
+	/**
+	 * The reaction manager stub the bridge removes reactions through.
+	 *
+	 * @var ReactionManager
+	 */
 	private ReactionManager $reactions;
 
 	/**
@@ -41,7 +46,7 @@ final class TalkBridgeReactionTest extends TestCase {
 	 * @return TalkBridge
 	 */
 	private function bridge(): TalkBridge {
-		$broker = $this->createMock(IBroker::class);
+		$broker = $this->createMock(originalClassName: IBroker::class);
 		$broker->method('hasBackend')->willReturn(true);
 		$this->reactions = new ReactionManager();
 		$rooms = new class {
@@ -56,12 +61,18 @@ final class TalkBridgeReactionTest extends TestCase {
 				return new \stdClass();
 			}
 		};
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			fn (string $id): object => ($id === ReactionManager::class ? $this->reactions : $rooms)
+			function (string $id) use ($rooms): object {
+				if ($id === ReactionManager::class) {
+					return $this->reactions;
+				}
+
+				return $rooms;
+			}
 		);
 
-		return new TalkBridge(talkBroker: $broker, container: $container, logger: $this->createMock(LoggerInterface::class));
+		return new TalkBridge(talkBroker: $broker, container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
 	}//end bridge()
 
 	/**
@@ -73,15 +84,15 @@ final class TalkBridgeReactionTest extends TestCase {
 	public function testTheAcknowledgementIsRemovedWithSpreedsArguments(): void {
 		$bridge = $this->bridge();
 
-		self::assertTrue($bridge->removeReaction(roomToken: 'room-1', messageId: '28', reaction: '⏳', agentId: 'agent-1'));
-		self::assertTrue($bridge->removeReaction(roomToken: 'room-1', messageId: '29', reaction: '⏳'));
+		self::assertTrue(condition: $bridge->removeReaction(roomToken: 'room-1', messageId: '28', reaction: '⏳', agentId: 'agent-1'));
+		self::assertTrue(condition: $bridge->removeReaction(roomToken: 'room-1', messageId: '29', reaction: '⏳'));
 
 		self::assertSame(
-			[
+			expected: [
 				['bots', 'bot-' . sha1('nextcloudapp://hermiq/agent-1'), TalkBridge::BOT_NAME, 28, '⏳'],
 				['bots', 'bot-' . sha1(TalkBridge::BOT_URL), TalkBridge::BOT_NAME, 29, '⏳'],
 			],
-			$this->reactions->deleted
+			actual: $this->reactions->deleted
 		);
 	}//end testTheAcknowledgementIsRemovedWithSpreedsArguments()
 
@@ -93,9 +104,9 @@ final class TalkBridgeReactionTest extends TestCase {
 	public function testAGuardedRemovalTouchesNothing(): void {
 		$bridge = $this->bridge();
 
-		self::assertFalse($bridge->removeReaction(roomToken: '', messageId: '28', reaction: '⏳'));
-		self::assertFalse($bridge->removeReaction(roomToken: 'room-1', messageId: 'x', reaction: '⏳'));
-		self::assertSame([], $this->reactions->deleted);
+		self::assertFalse(condition: $bridge->removeReaction(roomToken: '', messageId: '28', reaction: '⏳'));
+		self::assertFalse(condition: $bridge->removeReaction(roomToken: 'room-1', messageId: 'x', reaction: '⏳'));
+		self::assertSame(expected: [], actual: $this->reactions->deleted);
 	}//end testAGuardedRemovalTouchesNothing()
 
 	/**
@@ -106,8 +117,8 @@ final class TalkBridgeReactionTest extends TestCase {
 	public function testTheLegacyActorIdHashesTheLegacyUrl(): void {
 		$bridge = $this->bridge();
 
-		self::assertSame('bot-' . sha1('nextcloudapp://hermiq-agent-1'), $bridge->legacyBotActorId(agentId: 'agent-1'));
-		self::assertNotSame($bridge->botActorId(agentId: 'agent-1'), $bridge->legacyBotActorId(agentId: 'agent-1'));
-		self::assertSame('', $bridge->legacyBotActorId(agentId: '  '));
+		self::assertSame(expected: 'bot-' . sha1(string: 'nextcloudapp://hermiq-agent-1'), actual: $bridge->legacyBotActorId(agentId: 'agent-1'));
+		self::assertNotSame(expected: $bridge->botActorId(agentId: 'agent-1'), actual: $bridge->legacyBotActorId(agentId: 'agent-1'));
+		self::assertSame(expected: '', actual: $bridge->legacyBotActorId(agentId: '  '));
 	}//end testTheLegacyActorIdHashesTheLegacyUrl()
 }//end class

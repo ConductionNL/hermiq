@@ -205,9 +205,9 @@ class TalkBotInvokeListenerGoldenTest extends TestCase {
 		$this->assertSame($expect('ok'), $this->invoke(['content' => 'ok', 'inReplyTo' => ['actor' => ['id' => 'bots/ag-1']]]));
 		$this->assertSame($expect('ok'), $this->invoke(['content' => 'ok', 'inReplyTo' => ['actor' => ['id' => 'bots/shared']]]));
 		$this->assertSame(
-			$expect('ok'),
-			$this->invoke(['content' => 'ok', 'inReplyTo' => ['actor' => ['id' => 'bots/legacy-ag-1']]]),
-			'A reply to a message the agent signed under its legacy bot URL continues with that agent.'
+			expected: $expect('ok'),
+			actual: $this->invoke(object: ['content' => 'ok', 'inReplyTo' => ['actor' => ['id' => 'bots/legacy-ag-1']]]),
+			message: 'A reply to a message the agent signed under its legacy bot URL continues with that agent.'
 		);
 	}//end testEachWayAMessageIsAddressed()
 
