@@ -38,8 +38,10 @@ namespace OCA\Hermiq\Service\Talk;
 
 use Closure;
 use OCA\Hermiq\Kernel\Contracts\TalkBotInstallerInterface;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use OCP\IDBConnection;
 use OCP\Security\ISecureRandom;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -89,6 +91,13 @@ class TalkBotInstaller implements TalkBotInstallerInterface {
 	 * @var string
 	 */
 	private const BOT_CONVERSATION_MAPPER = 'OCA\\Talk\\Model\\BotConversationMapper';
+
+	/**
+	 * Talk's bot-conversation table, read by bot id (legacyRoomTokens()).
+	 *
+	 * @var string
+	 */
+	private const BOT_CONVERSATION_TABLE = 'talk_bots_conversation';
 
 	/**
 	 * Spreed's BotConversation entity.
@@ -283,11 +292,82 @@ class TalkBotInstaller implements TalkBotInstallerInterface {
 						self::FEATURES
 					)
 				);
+				$this->moveLegacyRooms(agentId: $agentId);
 			},
 			failure: $failure
 		);
 
 	}//end installForAgent()
+
+	/**
+	 * Enable the agent's bot in every room its legacy-URL bot was enabled in, then
+	 * take the legacy bot out of those rooms.
+	 *
+	 * The legacy bot record itself stays, so the messages it signed keep the
+	 * agent's name; it goes with the agent (uninstallForAgent()). An agent without
+	 * a legacy bot is left alone; a failed move is logged and retried on the next
+	 * refresh.
+	 *
+	 * @param string $agentId The agent's uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) See installForAgent().
+	 */
+	private function moveLegacyRooms(string $agentId): void {
+		$botMapper = $this->container->get(self::BOT_SERVER_MAPPER);
+		try {
+			$legacy = $botMapper->findByUrl(TalkBridge::legacyBotUrlFor(agentId: $agentId));
+		} catch (Throwable) {
+			return;
+		}
+
+		try {
+			$legacyId = (int)$legacy->getId();
+			foreach ($this->legacyRoomTokens(botId: $legacyId) as $token) {
+				$this->enable(agentId: $agentId, roomToken: $token);
+			}
+
+			$this->container->get(self::BOT_CONVERSATION_MAPPER)->deleteByBotId($legacyId);
+		} catch (Throwable $e) {
+			// The new bot is installed either way; the legacy bot keeps its rooms
+			// and the next refresh tries the move again.
+			$this->logger->warning(
+				message: '[TalkBotInstaller] Could not move the legacy agent bot\'s rooms',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'agentId' => $agentId, 'error' => $e->getMessage()]
+			);
+		}
+	}//end moveLegacyRooms()
+
+	/**
+	 * The rooms a bot is enabled in. Talk's BotConversationMapper only looks rows up
+	 * by room, so this reads its table by bot id.
+	 *
+	 * @param int $botId The bot's id.
+	 *
+	 * @return array<int, string> The room tokens, each once.
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
+	 */
+	private function legacyRoomTokens(int $botId): array {
+		$query = $this->container->get(IDBConnection::class)->getQueryBuilder();
+		$query->selectDistinct('token')
+			->from(self::BOT_CONVERSATION_TABLE)
+			->where($query->expr()->eq('bot_id', $query->createNamedParameter($botId, IQueryBuilder::PARAM_INT)))
+			->andWhere($query->expr()->eq('state', $query->createNamedParameter(self::BOT_STATE_ENABLED, IQueryBuilder::PARAM_INT)));
+
+		$result = $query->executeQuery();
+		$tokens = [];
+		while (($row = $result->fetch()) !== false) {
+			$tokens[] = (string)$row['token'];
+		}
+
+		$result->closeCursor();
+
+		return $tokens;
+	}//end legacyRoomTokens()
 
 	/**
 	 * The name an agent's bot shows in Talk: the trimmed agent name, Hermiq when
@@ -343,6 +423,9 @@ class TalkBotInstaller implements TalkBotInstallerInterface {
 					// (secret, url) — see uninstall() for why this order is not the
 					// one it looks like it should be.
 					new $eventClass($this->secretForAgent(agentId: $agentId), TalkBridge::botUrlFor(agentId: $agentId))
+				);
+				$this->dispatcher->dispatchTyped(
+					new $eventClass($this->legacySecretForAgent(agentId: $agentId), TalkBridge::legacyBotUrlFor(agentId: $agentId))
 				);
 			},
 			failure: $failure
@@ -543,8 +626,25 @@ class TalkBotInstaller implements TalkBotInstallerInterface {
 	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
 	 */
 	private function secretForAgent(string $agentId): string {
-		return hash_hmac('sha256', $agentId, $this->secret());
+		// The `bot/` salt keeps this apart from the legacy bot's secret: Talk
+		// holds a UNIQUE index on the bot secret, so the path-form bot cannot
+		// share it while the legacy record still exists.
+		return hash_hmac('sha256', 'bot/' . $agentId, $this->secret());
 	}//end secretForAgent()
+
+	/**
+	 * The secret an agent's legacy-URL bot was installed with (before the agent id
+	 * moved into the URL path); needed to uninstall that bot.
+	 *
+	 * @param string $agentId The agent's uuid.
+	 *
+	 * @return string The legacy bot secret.
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
+	 */
+	private function legacySecretForAgent(string $agentId): string {
+		return hash_hmac('sha256', $agentId, $this->secret());
+	}//end legacySecretForAgent()
 
 	/**
 	 * The stable app-wide bot secret, generated once on first use.

@@ -122,6 +122,7 @@ class TalkBotInvokeListenerGoldenTest extends TestCase {
 			}
 		);
 		$bridge->method('botActorId')->willReturnCallback(static fn (?string $agentId = null): string => 'bots/' . ($agentId ?? 'shared'));
+		$bridge->method('legacyBotActorId')->willReturnCallback(static fn (string $agentId): string => 'bots/legacy-' . $agentId);
 
 		$binding = $this->createMock(TalkRoomBinding::class);
 		$binding->method('isCreatedRoom')->willReturn($room['created'] ?? false);
@@ -203,6 +204,11 @@ class TalkBotInvokeListenerGoldenTest extends TestCase {
 		$this->assertSame($expect('hi you'), $this->invoke(['content' => 'hi you', 'parameters' => ['x' => 'no', 'm' => ['name' => 'ada']]]));
 		$this->assertSame($expect('ok'), $this->invoke(['content' => 'ok', 'inReplyTo' => ['actor' => ['id' => 'bots/ag-1']]]));
 		$this->assertSame($expect('ok'), $this->invoke(['content' => 'ok', 'inReplyTo' => ['actor' => ['id' => 'bots/shared']]]));
+		$this->assertSame(
+			expected: $expect('ok'),
+			actual: $this->invoke(object: ['content' => 'ok', 'inReplyTo' => ['actor' => ['id' => 'bots/legacy-ag-1']]]),
+			message: 'A reply to a message the agent signed under its legacy bot URL continues with that agent.'
+		);
 	}//end testEachWayAMessageIsAddressed()
 
 	/**

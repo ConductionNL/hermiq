@@ -76,7 +76,15 @@ class TalkBridge {
 	public const BOT_NAME = 'Hermiq';
 
 	/**
-	 * URL prefix for a PER-AGENT bot: `nextcloudapp://hermiq-<agentId>`.
+	 * URL prefix for a PER-AGENT bot: `nextcloudapp://hermiq/<agentId>`.
+	 *
+	 * 🔴 The agent id sits in the URL PATH, after a `/`. Talk reads the app that
+	 * owns a `nextcloudapp://` bot as everything up to the first `/`
+	 * (`BotService::isAppForBotEnabled()`), and refuses to set up, enable or list
+	 * as available a bot whose app is not enabled. The earlier
+	 * `nextcloudapp://hermiq-<agentId>` named the app `hermiq-<agentId>`, which
+	 * never exists, so `occ talk:bot:setup` and the conversation's bot settings
+	 * refused every per-agent bot ("Bot app is disabled").
 	 *
 	 * 🔴 The bot record is the ONLY carrier of the name Talk displays.
 	 * `ChatManager::sendMessage()` takes no display-name parameter, and
@@ -88,7 +96,16 @@ class TalkBridge {
 	 *
 	 * @var string
 	 */
-	public const BOT_URL_PREFIX = 'nextcloudapp://hermiq-';
+	public const BOT_URL_PREFIX = 'nextcloudapp://hermiq/';
+
+	/**
+	 * URL prefix per-agent bots were installed under before the agent id moved
+	 * into the URL path (see BOT_URL_PREFIX). Still read, so a bot installed
+	 * under it keeps answering until its next refresh moves its rooms over.
+	 *
+	 * @var string
+	 */
+	public const LEGACY_BOT_URL_PREFIX = 'nextcloudapp://hermiq-';
 
 	/**
 	 * Spreed's bot actor type (Attendee::ACTOR_BOTS).
@@ -199,6 +216,26 @@ class TalkBridge {
 	}//end botActorId()
 
 	/**
+	 * The actor id an agent's bot had under the legacy per-agent URL, or '' for no agent.
+	 *
+	 * Messages the agent posted before its bot moved to the path form are signed
+	 * with this id, so a reply to one of them still continues with that agent.
+	 *
+	 * @param string $agentId The agent's uuid.
+	 *
+	 * @return string The legacy bot actor id, or '' when the agent id is blank.
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
+	 */
+	public function legacyBotActorId(string $agentId): string {
+		if (trim($agentId) === '') {
+			return '';
+		}
+
+		return self::ACTOR_BOT_PREFIX . sha1(self::legacyBotUrlFor(agentId: $agentId));
+	}//end legacyBotActorId()
+
+	/**
 	 * The bot URL that carries a given agent's identity in Talk.
 	 *
 	 * @param string $agentId The agent's uuid.
@@ -210,6 +247,19 @@ class TalkBridge {
 	public static function botUrlFor(string $agentId): string {
 		return self::BOT_URL_PREFIX . $agentId;
 	}//end botUrlFor()
+
+	/**
+	 * The legacy per-agent bot URL of an agent (`nextcloudapp://hermiq-<agentId>`).
+	 *
+	 * @param string $agentId The agent's uuid.
+	 *
+	 * @return string The legacy per-agent bot URL.
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
+	 */
+	public static function legacyBotUrlFor(string $agentId): string {
+		return self::LEGACY_BOT_URL_PREFIX . $agentId;
+	}//end legacyBotUrlFor()
 
 	/**
 	 * Whether a bot URL belongs to Hermiq at all.
@@ -241,8 +291,9 @@ class TalkBridge {
 	 * 🔴 Deliberately strict. The guard this feeds replaced an exact-match on a
 	 * single constant, and the approval path behind it decides governance
 	 * actions — so "looks roughly like ours" is not good enough. Anything that
-	 * is not exactly `nextcloudapp://hermiq-<non-empty>` yields null and the
-	 * caller does nothing. In particular the legacy shared `nextcloudapp://hermiq`
+	 * is not exactly `nextcloudapp://hermiq/<non-empty>` (or the legacy
+	 * `nextcloudapp://hermiq-<non-empty>`) yields null and the caller does
+	 * nothing. The agent id never contains a `/`. In particular the legacy shared `nextcloudapp://hermiq`
 	 * carries NO agent and must not be mistaken for the agent `''`.
 	 *
 	 * @param string $url The invoking bot's URL.
@@ -252,16 +303,20 @@ class TalkBridge {
 	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
 	 */
 	public static function agentIdFromBotUrl(string $url): ?string {
-		if (str_starts_with($url, self::BOT_URL_PREFIX) === false) {
-			return null;
+		foreach ([self::BOT_URL_PREFIX, self::LEGACY_BOT_URL_PREFIX] as $prefix) {
+			if (str_starts_with($url, $prefix) === false) {
+				continue;
+			}
+
+			$agentId = substr($url, strlen($prefix));
+			if (trim($agentId) === '' || str_contains($agentId, '/') === true) {
+				return null;
+			}
+
+			return $agentId;
 		}
 
-		$agentId = substr($url, strlen(self::BOT_URL_PREFIX));
-		if (trim($agentId) === '') {
-			return null;
-		}
-
-		return $agentId;
+		return null;
 	}//end agentIdFromBotUrl()
 
 	/**
@@ -388,6 +443,10 @@ class TalkBridge {
 	 * Remove a reaction the bot put on a message — how the ⏳ acknowledgement is
 	 * resolved once the answer or the failure notice lands.
 	 *
+	 * Spreed's `ReactionManager::deleteReactionMessage()` takes the actor's
+	 * display name between the actor id and the message id; leaving it out
+	 * shifted every argument, the call threw, and the ⏳ stayed for good.
+	 *
 	 * @param string      $roomToken The Talk room token.
 	 * @param string      $messageId The message the reaction is on.
 	 * @param string      $reaction  The reaction emoji.
@@ -412,6 +471,7 @@ class TalkBridge {
 				$room,
 				self::ACTOR_BOTS,
 				$this->botActorId(agentId: $agentId),
+				self::BOT_NAME,
 				(int)$messageId,
 				$reaction
 			);

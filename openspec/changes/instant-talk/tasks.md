@@ -137,10 +137,32 @@ posted answer to `TalkAgentChain::follow()`.
     0 failures. 7.1's cases are in TalkTurnClaimsTest, TalkTurnDispatcherInstantTest,
     TalkTurnHandOffTest, TalkProgressiveReplyTest, TalkBotInvokeListenerAgentsTest,
     TalkRoomBindingPerAgentTest and TalkAgentChainTest.
-- [ ] 7.3 Live-verify on the dev instance (Talk installed): send an addressed
+- [x] 7.3 Live-verify on the dev instance (Talk installed): send an addressed
       message and measure ack time and answer time WITHOUT running cron manually —
       record both numbers; enable two agents in one room and verify addressing,
       a two-agent chain, and the hop-budget notice.
+  - 2026-11-28, sandbox Nextcloud 34.0.6 + MariaDB, php -S with APCu as the distributed
+    memcache, Talk (spreed 24.0.8, stable34) built from git, OpenRegister main, hermiq
+    development + this PR, a stub Ollama answering at once (so the numbers are Hermiq's and
+    Talk's own overhead, not a model's); no cron run after setup. Two Talk-enabled agents,
+    Ada and Bob, added to one group room with `occ talk:bot:setup` (the documented moderator
+    path). Three app reds found and fixed in this PR: (1) Talk refused to set up every
+    per-agent bot ("Bot app is disabled: nextcloudapp://hermiq-<id>"): Talk reads the app id up
+    to the first `/`, so bots are now `nextcloudapp://hermiq/<id>` (own derived secret, since
+    Talk's bot secret is unique; legacy URLs still read, their rooms moved on refresh);
+    (2) the ⏳ never went away: `deleteReactionMessage()` was called without the display-name
+    argument and threw; (3) a failure notice was posted as the shared bot, which is not in a
+    per-agent room and so showed as a raw `bot-<hash>-bot`. After the fixes:
+    - addressed message `@Ada …`: send request 0.4-0.7 s, ⏳ ack and the full answer within
+      0.72-0.95 s of the send (one poll window, 250 ms), the ⏳ revoked once the answer is in;
+    - `@Bob …` answered by Bob only, under his own name and his own session; a message
+      addressing nobody: no answer;
+    - chain `@Ada please relay this` (each agent's answer @-mentions the other): Ada, then Bob,
+      Ada, Bob as the 3 agent-triggered hops, then Bob posts "This conversation between agents
+      has ended: it reached its limit of 3 hand-offs."; all within the same second;
+    - model down: Bob posts the failure notice under his own name and the ⏳ is revoked.
+    Sent as admin: a non-admin member is refused `create` on the Session schema (it declares
+    only read/export rules), queued for Ruben as an access-control question.
 - [x] 7.4 `openspec validate instant-talk --strict`; phpcs/psalm/phpstan clean;
       hydra gates diff-scoped vs `origin/development` — report results.
   - Build round 2, c3: phpcs, phpstan and psalm report no errors on the 23 changed

@@ -187,11 +187,10 @@ class TalkTurnService implements TalkTurnServiceInterface {
 	 */
 	private function runAsSpeaker(TalkTurn $turn): bool {
 		$speakerUid = $turn->speakerUid;
-		$roomToken = $turn->roomToken;
 		$speaker = $this->userManager->get($speakerUid);
 		if ($speaker === null) {
 			return $this->reportFailure(
-				roomToken: $roomToken,
+				turn: $turn,
 				reason: 'the sender could not be resolved to a Nextcloud user'
 			);
 		}
@@ -209,7 +208,7 @@ class TalkTurnService implements TalkTurnServiceInterface {
 			return $this->answerTurn(turn: $turn);
 		} catch (Throwable $e) {
 			$this->logFailedTurn(turn: $turn, error: $e);
-			return $this->reportFailure(roomToken: $roomToken, reason: $e->getMessage());
+			return $this->reportFailure(turn: $turn, reason: $e->getMessage());
 		} finally {
 			// Restore the prior identity whatever happened, so a failed turn
 			// can never leave the process impersonating someone.
@@ -307,7 +306,7 @@ class TalkTurnService implements TalkTurnServiceInterface {
 
 		$answer = (string)$result['message'];
 		if (trim($answer) === '') {
-			return $this->reportFailure(roomToken: $turn->roomToken, reason: 'the agent returned an empty answer');
+			return $this->reportFailure(turn: $turn, reason: 'the agent returned an empty answer');
 		}
 
 		if ($reply->finish(answer: $this->withSessionLink(answer: $answer, roomToken: $turn->roomToken)) === false) {
@@ -404,17 +403,23 @@ class TalkTurnService implements TalkTurnServiceInterface {
 	/**
 	 * Tell the room the turn failed, so the reaction is not the only signal.
 	 *
-	 * @param string $roomToken The room to report in.
-	 * @param string $reason The failure reason.
+	 * Posted under the answering agent's own bot, like the answer would have
+	 * been: in a room that holds only per-agent bots, the shared bot is no
+	 * participant and Talk renders its message as a bare actor id.
+	 *
+	 * @param TalkTurn $turn   The failed turn.
+	 * @param string   $reason The failure reason.
 	 *
 	 * @return bool Always false — a reported failure is still a failure.
 	 *
 	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-turn-hand-off-is-event-driven-when-possible-and-queued-otherwise
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
 	 */
-	private function reportFailure(string $roomToken, string $reason): bool {
+	private function reportFailure(TalkTurn $turn, string $reason): bool {
 		$this->bridge->postToRoom(
-			roomToken: $roomToken,
-			message: '⚠️ I could not complete that turn: ' . $reason
+			roomToken: $turn->roomToken,
+			message: '⚠️ I could not complete that turn: ' . $reason,
+			agentId: $this->answeringAgent(turn: $turn)
 		);
 
 		return false;

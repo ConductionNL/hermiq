@@ -534,18 +534,22 @@ class TalkBotInvokeListener implements IEventListener {
 	/**
 	 * Whether the message replies to one of the agent's own messages.
 	 *
-	 * A reply continues the exchange. Both actor ids are accepted so a room bound
-	 * before per-agent bots, whose history is signed by the shared bot, still continues.
+	 * A reply continues the exchange. The shared bot's actor id is accepted so a room bound
+	 * before per-agent bots, whose history is signed by the shared bot, still continues; and
+	 * the agent's legacy bot actor id, for messages posted before its bot URL moved.
 	 *
 	 * @param TalkInvocation $invocation The invocation, with its agent.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
 	 */
 	private function repliesToAgent(TalkInvocation $invocation): bool {
 		$parentActor = (string)($invocation->payload['object']['inReplyTo']['actor']['id'] ?? '');
 
 		return ($parentActor !== ''
 			&& ($parentActor === $this->bridge->botActorId(agentId: $invocation->agentId)
-				|| $parentActor === $this->bridge->botActorId()));
+				|| $parentActor === $this->bridge->botActorId()
+				|| $parentActor === $this->bridge->legacyBotActorId(agentId: $invocation->agentId)));
 	}//end repliesToAgent()
 }//end class
