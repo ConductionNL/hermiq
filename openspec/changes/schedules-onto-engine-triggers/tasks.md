@@ -39,9 +39,28 @@
 
 ## Phase 2: the shapes the engine cannot time yet (staged)
 
-- [ ] 2.1 `kind=once` onto `FlowTimerService`: arm a one-shot timer at
+- [x] 2.1 `kind=once` onto `FlowTimerService`: arm a one-shot timer at
       `runAt` whose expiry queues the mirror flow; cancel on schedule
       disable/delete. Needs a subject contract for ownerless timers.
+      - 2026-11-28: built on OpenRegister main's timer service. The subject contract:
+        subject type `object`, subject uuid the schedule, `appId` hermiq, purpose `expiry`,
+        legal effect `none` (advisory, OpenRegister applies no outcome), metadata
+        `hermiq.scheduleId`/`runAt` (`ScheduleOnceTimer`). No mirror flow: the firing
+        re-enters `ScheduleService::runNow()` directly (`ScheduleTimerFiredListener` on
+        `FlowTimerFiredEvent`), which is what the mirror's dispatch step does, so every
+        gate still applies. The timer anchors one hour before `runAt` with a one-hour
+        wall-clock SLA (OpenRegister budgets in whole units of at least 1); a calendar with
+        service hours would bend that, so `arm()` cancels a timer that would not fire at
+        `runAt` and the schedule stays local. `ScheduleOnceTimerSync` runs on the tick:
+        arms future enabled once schedules (marker `engineTimerId`, register v0.84.0),
+        re-arms a moved `runAt`, takes the clock back marker-first when the schedule is
+        disabled, edited away from once, its timer is no longer armed, or an armed timer
+        was not fired within an hour of `runAt`. A deleted schedule's timer fires into a
+        listener that finds no schedule and runs nothing. Tests: `ScheduleOnceTimerTest`,
+        `ScheduleOnceTimerSyncTest`, `ScheduleTimerFiredListenerTest`,
+        `ScheduleServiceTest::testAOnceScheduleOnItsTimerIsNotDueByNextRun`,
+        `testMarkAndClearEngineTimerPersistTheMarker`, `ScheduleTaskTest::testTheTickArmsOnceTimersBeforeDispatching`.
+        A live check against a running timer worker is not done here.
 - [x] 2.2 Timezone-sensitive crons: either a `timezone` config key on
       `openregister.trigger-schedule` (OpenRegister change) or per-firing
       evaluation in the owner's timezone; until then they stay local.
