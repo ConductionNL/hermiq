@@ -301,6 +301,14 @@ final class ListenerRegistrar {
 			listener: \OCA\Hermiq\Listener\TaskTerminalListener::class
 		);
 
+		// Schedules-onto-engine-triggers 2.1: a once schedule's one-shot
+		// OpenRegister timer fired; run the schedule through runNow(). By event
+		// name for the same reason as the task listener above.
+		$context->registerEventListener(
+			event: \OCA\Hermiq\Listener\ScheduleTimerFiredListener::EVENT_TIMER_FIRED,
+			listener: \OCA\Hermiq\Listener\ScheduleTimerFiredListener::class
+		);
+
 		// Flows-hand-off-and-wait: a flow an agent started closes its handoff
 		// when OpenRegister persists the run in a terminal status. By event
 		// name for the same reason as the task listener above.

@@ -159,6 +159,12 @@
         ],
         [
             "registerEventListener",
+            "OCA\\OpenRegister\\Event\\FlowTimerFiredEvent",
+            "OCA\\Hermiq\\Listener\\ScheduleTimerFiredListener",
+            0
+        ],
+        [
+            "registerEventListener",
             "OCA\\OpenRegister\\Event\\FlowRunTerminalEvent",
             "OCA\\Hermiq\\Listener\\FlowRunTerminalListener",
             0

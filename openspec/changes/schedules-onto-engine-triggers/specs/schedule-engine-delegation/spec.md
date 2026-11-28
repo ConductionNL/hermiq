@@ -150,3 +150,47 @@ dispatcher.
 
 @e2e exclude {upgrade-time repair step and occ command; no browser surface.
 Verified by unit tests.}
+
+### Requirement: A once schedule waits on the engine's one-shot timer
+
+An enabled `kind=once` schedule whose `runAt` lies in the future, that has an
+organisation, a live acting identity and no open retry sequence, SHALL wait
+on exactly one OpenRegister business timer (subject type `object`, subject
+the schedule's uuid, `appId` hermiq, purpose `expiry`, legal effect `none`)
+that fires at `runAt`, and SHALL carry that timer's uuid as `engineTimerId`.
+While the marker is set the app-local dispatcher SHALL NOT select the
+schedule as due by `nextRun`. When the timer fires, hermiq SHALL run the
+schedule through the same governed `runNow()` path, and SHALL refuse a firing
+whose schedule is gone, disabled or no longer names that timer. Taking the
+clock back SHALL clear the marker before cancelling the timer. A timer that
+would not fire at `runAt` SHALL be cancelled and the schedule left local.
+
+#### Scenario: A future once schedule is armed on the engine
+
+- **GIVEN** an enabled once schedule with `runAt` tomorrow 09:00 UTC
+- **WHEN** the dispatch tick syncs
+- **THEN** one timer is armed for it, firing at 09:00 UTC, its uuid is stored
+  as `engineTimerId`, and the local dispatcher no longer selects it by `nextRun`
+
+#### Scenario: The firing runs the schedule once, through every gate
+
+- **GIVEN** an armed once schedule
+- **WHEN** its timer fires
+- **THEN** `runNow()` runs the occurrence (kill switch, budget, approval,
+  delivery and audit apply) and the schedule is consumed
+
+#### Scenario: A leftover timer never gives a schedule a second clock
+
+- **GIVEN** a timer whose schedule now names another timer, or none
+- **WHEN** it fires
+- **THEN** nothing runs
+
+#### Scenario: A disabled or moved schedule is taken back or re-armed
+
+- **GIVEN** an armed once schedule
+- **WHEN** it is disabled, or its `runAt` moves
+- **THEN** the marker is cleared and the timer cancelled; a moved, still
+  future `runAt` is armed again on a new timer
+
+@e2e exclude {background timer and dispatch tick; no browser surface.
+Verified by unit tests.}

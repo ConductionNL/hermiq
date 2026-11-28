@@ -40,6 +40,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Schedule;
 
 use DateTime;
+use DateTimeImmutable;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ScheduleFlowBridgeInterface;
 use OCA\Hermiq\Service\ScheduleService;
@@ -174,9 +175,30 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 
 		$stats = $this->syncSchedules(schedules: $schedules, stats: $stats);
 		$stats['retired'] += $this->sweepOrphans(schedules: $schedules);
+		$this->syncOnceTimers(schedules: $schedules);
 
 		return $stats;
 	}//end syncAll()
+
+	/**
+	 * Hand the schedules this pass read to the once-schedule timer sync
+	 * (task 2.1), so a tick reads the schedules once. Resolved lazily like the
+	 * flow store; a failure is logged and leaves every once schedule on the
+	 * local dispatcher.
+	 *
+	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 */
+	private function syncOnceTimers(array $schedules): void {
+		try {
+			$this->container->get(ScheduleOnceTimerSync::class)->syncSchedules(schedules: $schedules, identities: $this, now: new DateTimeImmutable('now'));
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] Once schedule timer sync failed; once schedules stay local: ' . $e->getMessage(), ['exception' => $e]);
+		}
+	}//end syncOnceTimers()
 
 	/**
 	 * Delete the mirror flows whose schedule no longer exists (deleted in the

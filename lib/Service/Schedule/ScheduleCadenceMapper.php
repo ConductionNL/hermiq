@@ -58,8 +58,8 @@ class ScheduleCadenceMapper {
 	 * or the engine reads the cron in the owner's zone (see mirrorTimezone()).
 	 * `kind=interval` derives a pure-cadence expression when the minutes
 	 * divide an hour, or whole hours divide a day; a cadence survives any
-	 * fixed offset, so it needs no timezone check. `kind=once` never maps:
-	 * a deadline is FlowTimerService's primitive, staged in phase 2.
+	 * fixed offset, so it needs no timezone check. `kind=once` never maps to a
+	 * cron: a deadline is FlowTimerService's primitive (ScheduleOnceTimerSync).
 	 *
 	 * @param ObjectEntity $schedule The schedule.
 	 *
@@ -98,7 +98,7 @@ class ScheduleCadenceMapper {
 		$kind = (string)($data['kind'] ?? '');
 
 		if ($kind === 'once') {
-			return 'once schedules stay local until the FlowTimerService one-shot lands (staged phase 2)';
+			return 'once schedules get no mirror flow: they wait on OpenRegister\'s one-shot timer (ScheduleOnceTimerSync)';
 		}
 
 		if ($kind === 'interval') {

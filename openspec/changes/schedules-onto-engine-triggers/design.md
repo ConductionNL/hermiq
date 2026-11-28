@@ -9,7 +9,7 @@ does not, onto an engine primitive:
 |---|---|---|
 | `kind=cron`, 5-field expression, timezone-safe | `openregister.trigger-schedule` (`cron`, `runAs`) | 1 (this change) |
 | `kind=interval`, minutes divide 60, or whole hours dividing 24 | `openregister.trigger-schedule` with the derived cron (`*/N * * * *` or `0 */H * * *`) | 1 (this change) |
-| `kind=once` (`runAt`) | `FlowTimerService` one-shot timer: a deadline, which is exactly the timer service's primitive | staged |
+| `kind=once` (`runAt`) | `FlowTimerService` one-shot timer: a deadline, which is exactly the timer service's primitive (`engineTimerId`; the firing re-enters `runNow()`, no mirror flow) | 2.1 |
 | `kind=cron`, 5-field, timezone-sensitive | `openregister.trigger-schedule` with `timezone` = the owner's zone, when the installed OpenRegister reads that key (`TriggerScheduleNode::CONFIG_TIMEZONE`); local otherwise | 2.2 |
 | `kind=cron`, 6-field | none yet; the engine takes 5 fields only | staged |
 | `kind=interval`, inexpressible (for example 90 minutes) | none; would need timer re-arm chains | staged |
