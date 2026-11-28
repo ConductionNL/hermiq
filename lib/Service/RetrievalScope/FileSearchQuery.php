@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ use OCP\IUser;
 /**
  * A file search as one person.
  *
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
  */
 final class FileSearchQuery implements ISearchQuery {
 
@@ -42,7 +42,7 @@ final class FileSearchQuery implements ISearchQuery {
 	 * @param int             $limit     The row cap.
 	 * @param IUser           $user      The person searching.
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function __construct(
 		private readonly ISearchOperator $operation,
@@ -56,7 +56,7 @@ final class FileSearchQuery implements ISearchQuery {
 	 *
 	 * @return ISearchOperator
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function getSearchOperation() {
 		return $this->operation;
@@ -67,7 +67,7 @@ final class FileSearchQuery implements ISearchQuery {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function getLimit() {
 		return $this->limit;
@@ -78,7 +78,7 @@ final class FileSearchQuery implements ISearchQuery {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function getOffset() {
 		return 0;
@@ -89,7 +89,7 @@ final class FileSearchQuery implements ISearchQuery {
 	 *
 	 * @return array
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function getOrder() {
 		return [];
@@ -100,7 +100,7 @@ final class FileSearchQuery implements ISearchQuery {
 	 *
 	 * @return IUser
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function getUser() {
 		return $this->user;
@@ -111,7 +111,7 @@ final class FileSearchQuery implements ISearchQuery {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function limitToHome(): bool {
 		return false;
@@ -122,7 +122,7 @@ final class FileSearchQuery implements ISearchQuery {
 	 *
 	 * @return array
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function getSelectFields(): array {
 		return [];

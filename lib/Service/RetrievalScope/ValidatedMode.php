@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ namespace OCA\Hermiq\Service\RetrievalScope;
 /**
  * The validated mode's rules.
  *
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
  */
 final class ValidatedMode {
 
@@ -56,7 +56,7 @@ final class ValidatedMode {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	public static function isOn(array $agentData): bool {
 		return ($agentData['answerOnlyFromValidated'] ?? false) === true;
@@ -69,7 +69,7 @@ final class ValidatedMode {
 	 *
 	 * @return float
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	public static function floor(array $agentData): float {
 		$floor = ($agentData['ragMinSimilarity'] ?? null);
@@ -91,7 +91,7 @@ final class ValidatedMode {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	public static function abstention(array $agentData): string {
 		$message = ($agentData['abstentionMessage'] ?? null);
@@ -111,7 +111,7 @@ final class ValidatedMode {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	public static function narrowed(array $ragSettings): array {
 		unset($ragSettings['scope']);
@@ -129,7 +129,7 @@ final class ValidatedMode {
 	 *
 	 * @return list<int>
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	public static function fileSet(?array $fileIds, array $tagged): array {
 		if ($fileIds === null) {
@@ -146,7 +146,7 @@ final class ValidatedMode {
 	 *
 	 * @return float
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	public static function similarityOf(mixed $row): float {
 		if (is_array($row) === false) {
@@ -169,7 +169,7 @@ final class ValidatedMode {
 	 *
 	 * @return array{rows: list<mixed>, passed: int, best: float|null}
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	public static function aboveFloor(mixed $rows, float $floor): array {
 		if (is_array($rows) === false) {
@@ -204,7 +204,7 @@ final class ValidatedMode {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-each-answer-records-the-scope-it-was-given-req-rscope-004
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-each-answer-records-the-scope-it-was-given-req-rscope-004
 	 */
 	public static function record(mixed $fileFilters, bool $validated, ?float $floor, int $passed, ?float $best): array {
 		if (is_array($fileFilters) === false) {
@@ -228,7 +228,7 @@ final class ValidatedMode {
 	 *
 	 * @return float|null
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	private static function rounded(?float $value): ?float {
 		if ($value === null) {

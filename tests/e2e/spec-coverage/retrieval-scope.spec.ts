@@ -5,7 +5,7 @@
  * Spec-coverage e2e — retrieval scope and validated documents
  * (memory-retrieval-scope, Tasks 2 and 5).
  *
- * Browser scenarios of openspec/changes/memory-retrieval-scope:
+ * Browser scenarios of openspec/changes/archive/2026-11-28-memory-retrieval-scope:
  *  - REQ-RSCOPE-002 "An administrator sets up validation": in the
  *    "Validated documents" section of hermiq's admin settings the
  *    administrator picks the group that may put the tag on files and chooses
@@ -50,7 +50,7 @@
  *     PLAYWRIGHT_BASE_URL=<your rig> NC_USER=admin NC_PASS=admin \
  *       npx playwright test -c tests/e2e/spec-coverage/playwright.config.ts retrieval-scope
  *
- * Covers openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md
+ * Covers openspec/specs/retrieval-scope/spec.md
  */
 
 import type { APIRequestContext } from '@playwright/test'

@@ -24,7 +24,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use Throwable;
 /**
  * Agent file filters to a file id set.
  *
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
  */
 class FileScopeResolver {
 
@@ -77,7 +77,7 @@ class FileScopeResolver {
 	 *
 	 * @return list<int>|null
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function resolve(mixed $filters): ?array {
 		$conditions = $this->conditions(filters: $filters);
@@ -100,7 +100,7 @@ class FileScopeResolver {
 	 *
 	 * @return list<ISearchOperator>|null
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function conditions(mixed $filters): ?array {
 		if (is_array($filters) === false) {
@@ -132,7 +132,7 @@ class FileScopeResolver {
 	 *
 	 * @return list<FileSearchComparison>|false|null
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	private function ownerConditions(array $filters): array|false|null {
 		if (is_array($filters['owners'] ?? null) === false || $filters['owners'] === []) {
@@ -154,7 +154,7 @@ class FileScopeResolver {
 	 *
 	 * @return list<FileSearchComparison>|null
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	private static function nameConditions(array $filters): ?array {
 		$pattern = trim((string)($filters['namePattern'] ?? ''));
@@ -178,7 +178,7 @@ class FileScopeResolver {
 	 *
 	 * @return list<FileSearchComparison>|false|null
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	private static function dateConditions(array $filters): array|false|null {
 		$dates      = ['modifiedAfter' => ISearchComparison::COMPARE_GREATER_THAN_EQUAL, 'modifiedBefore' => ISearchComparison::COMPARE_LESS_THAN];
@@ -235,7 +235,7 @@ class FileScopeResolver {
 	 *
 	 * @return list<int>
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	private static function fileIdsOf(iterable $nodes): array {
 		$ids = [];
@@ -275,7 +275,7 @@ class FileScopeResolver {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	private function ownerUids(mixed $owner): array {
 		$id = self::ownerId(owner: $owner);
@@ -299,7 +299,7 @@ class FileScopeResolver {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	private static function ownerId(mixed $owner): string {
 		if (is_array($owner) === false || is_string($owner['id'] ?? null) === false) {

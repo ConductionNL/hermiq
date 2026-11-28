@@ -43,8 +43,8 @@ function ownerOptions(owners, type) {
  *
  * @param {object} source The stored agent or draft.
  * @return {object} The fields.
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
  */
 export function retrievalScopeFields(source) {
 	const filters = storedFileFilters(source)
@@ -87,7 +87,7 @@ function textOrEmpty(value) {
  *
  * @param {object} form The form.
  * @return {object} The filters; empty when none is set.
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
  */
 export function fileFiltersOf(form) {
 	const owners = [
@@ -137,8 +137,8 @@ function floorOf(raw) {
  * @param {object} form The form.
  * @param {object} base The editable copy of the stored agent ({} on a create).
  * @return {object} The fields; one that is not to be written is undefined.
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
  */
 export function retrievalScopePayload(form, base) {
 	const stored = base || {}
@@ -168,7 +168,7 @@ export function retrievalScopePayload(form, base) {
  *
  * @param {object|string|null|undefined} scope The turn's `retrievalScope`.
  * @return {{validated: boolean, abstained: boolean, filtered: boolean, floor: number|null, passed: number, best: number|null}|null} The display record.
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-each-answer-records-the-scope-it-was-given-req-rscope-004
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-each-answer-records-the-scope-it-was-given-req-rscope-004
  */
 export function scopeDisplay(scope) {
 	if (!scope || typeof scope !== 'object') {
@@ -229,7 +229,7 @@ function readerLocale() {
  * @param {number|null} value The similarity.
  * @param {string} [locale] The locale to write it in; the reader's own by default.
  * @return {string} For example '0.41'.
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-each-answer-records-the-scope-it-was-given-req-rscope-004
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-each-answer-records-the-scope-it-was-given-req-rscope-004
  */
 export function similarityText(value, locale = readerLocale()) {
 	if (value === null || value === undefined || value === '') {

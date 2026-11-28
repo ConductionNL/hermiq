@@ -6,7 +6,7 @@
  * and written to the stored agent, and the scope an answer was given as the Chat
  * page reads it (memory-retrieval-scope).
  *
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md
+ * @spec openspec/specs/retrieval-scope/spec.md
  */
 
 import { describe, expect, it } from 'vitest'

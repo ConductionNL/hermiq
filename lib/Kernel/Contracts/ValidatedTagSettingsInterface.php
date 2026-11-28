@@ -44,7 +44,7 @@ interface ValidatedTagSettingsInterface {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
 	 */
 	public function tagId(): ?string;
 
@@ -53,7 +53,7 @@ interface ValidatedTagSettingsInterface {
 	 *
 	 * @return array{tagId: ?string, name: ?string, groups: list<string>}
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
 	 */
 	public function all(): array;
 
@@ -67,7 +67,7 @@ interface ValidatedTagSettingsInterface {
 	 *
 	 * @throws InvalidArgumentException When the tag does not exist.
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
 	 */
 	public function choose(string $tagId, ?array $groups): array;
 
@@ -83,7 +83,7 @@ interface ValidatedTagSettingsInterface {
 	 *
 	 * @throws InvalidArgumentException When the name is empty.
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
 	 */
 	public function create(string $name, array $groups): array;
 }//end interface
