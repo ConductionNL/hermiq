@@ -47,7 +47,6 @@ namespace OCA\Hermiq\Service\Schedule;
 
 use DateTimeImmutable;
 use DateTimeInterface;
-use DateTimeZone;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\OpenRegister\Db\FlowTimer;
 use OCA\OpenRegister\Db\FlowTimerMapper;
@@ -134,7 +133,6 @@ class ScheduleOnceTimer {
 			throw new RuntimeException('OpenRegister has no timer service.');
 		}
 
-		$runAt = $runAt->setTimezone(new DateTimeZone('UTC'));
 		$timer = $service->arm(config: $this->config(schedule: $schedule, runAt: $runAt), actor: $actor);
 		$uuid = (string)$timer->getUuid();
 		$fireAt = $timer->getFireAt();
@@ -146,7 +144,7 @@ class ScheduleOnceTimer {
 					'The timer for schedule %s would fire at %s instead of %s (a working calendar with service hours bends wall-clock hours).',
 					$schedule->uuid,
 					$this->moment(value: $fireAt),
-					$runAt->format('c')
+					gmdate(format: 'c', timestamp: $runAt->getTimestamp())
 				)
 			);
 		}
@@ -192,7 +190,8 @@ class ScheduleOnceTimer {
 			return null;
 		}
 
-		return (new DateTimeImmutable('@' . $fireAt->getTimestamp()))->setTimezone(new DateTimeZone('UTC'));
+		// An '@' moment is UTC.
+		return new DateTimeImmutable('@' . $fireAt->getTimestamp());
 	}//end armedFireAt()
 
 	/**
@@ -214,7 +213,7 @@ class ScheduleOnceTimer {
 	 * The arming configuration (see the class comment for the subject contract).
 	 *
 	 * @param OnceTimerSubject $schedule The schedule.
-	 * @param DateTimeImmutable $runAt The UTC fire moment.
+	 * @param DateTimeImmutable $runAt The fire moment.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -225,12 +224,12 @@ class ScheduleOnceTimer {
 			'purpose' => 'expiry',
 			'legalEffect' => 'none',
 			'sla' => ['value' => 1, 'unit' => 'hours'],
-			'anchorEventAt' => $runAt->modify('-1 hour')->format('c'),
+			'anchorEventAt' => gmdate(format: 'c', timestamp: ($runAt->getTimestamp() - 3600)),
 			'appId' => AppIdentity::APP_ID,
 			'organisation' => $schedule->organisation,
 			'title' => $schedule->name,
 			'metadata' => [
-				'hermiq' => ['scheduleId' => $schedule->uuid, 'runAt' => $runAt->format('c')],
+				'hermiq' => ['scheduleId' => $schedule->uuid, 'runAt' => gmdate(format: 'c', timestamp: $runAt->getTimestamp())],
 			],
 		];
 	}//end config()
