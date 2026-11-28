@@ -924,6 +924,48 @@ class ScheduleService implements ScheduleServiceInterface {
 	}//end clearEngineDelegation()
 
 	/**
+	 * Record that an OpenRegister one-shot timer now owns a once schedule's clock.
+	 *
+	 * Writes the timer's uuid into `engineTimerId` through the same sanitised
+	 * persist as `markEngineDelegation()`. While the marker is set,
+	 * findDueSchedules() no longer selects the schedule as due by nextRun; the
+	 * timer's firing runs it through `runNow()`.
+	 *
+	 * @param ObjectEntity $schedule The once schedule being delegated.
+	 * @param string $timerId The armed timer's uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 */
+	public function markEngineTimer(ObjectEntity $schedule, string $timerId): void {
+		$data = $schedule->getObject();
+		$data['engineTimerId'] = trim($timerId);
+		$this->persist(schedule: $schedule, data: $data);
+
+	}//end markEngineTimer()
+
+	/**
+	 * Return a once schedule's clock to the app-local dispatcher.
+	 *
+	 * Clears `engineTimerId` BEFORE the caller cancels the timer, so a crash
+	 * between the two leaves a timer whose firing the listener refuses (the
+	 * schedule no longer names it), never a double clock.
+	 *
+	 * @param ObjectEntity $schedule The schedule being taken back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 */
+	public function clearEngineTimer(ObjectEntity $schedule): void {
+		$data = $schedule->getObject();
+		$data['engineTimerId'] = '';
+		$this->persist(schedule: $schedule, data: $data);
+
+	}//end clearEngineTimer()
+
+	/**
 	 * Find enabled schedules that are due at or before the given moment.
 	 *
 	 * Enabled schedules are fetched register/schema-wide (RBAC/multi-tenancy off —
@@ -976,8 +1018,9 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * Due by `nextRun` UNLESS the clock is delegated to the engine
 	 * (schedules-onto-engine-triggers): a schedule carrying `engineFlowId`
-	 * has its occurrences fired by the OpenRegister flow that owns it, so
-	 * selecting it here too would be a double clock. Due by a pending
+	 * has its occurrences fired by the OpenRegister flow that owns it, and a
+	 * once schedule carrying `engineTimerId` by the one-shot timer that owns
+	 * it, so selecting it here too would be a double clock. Due by a pending
 	 * retry's `nextAttemptAt` REGARDLESS of delegation, so an open retry
 	 * sequence is never silently dropped by handing the clock over.
 	 *
@@ -988,9 +1031,10 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-per-schedule-opt-in-bounded-retry-with-exponential-backoff-mvp
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	private function isDueAt(array $data, DateTimeImmutable $now): bool {
-		$delegated = (trim((string)($data['engineFlowId'] ?? '')) !== '');
+		$delegated = (trim((string)($data['engineFlowId'] ?? '')) !== '' || trim((string)($data['engineTimerId'] ?? '')) !== '');
 
 		$nextRun = $this->parseDate(value: (string)($data['nextRun'] ?? ''));
 		if ($delegated === false && ($nextRun === null || $nextRun <= $now)) {

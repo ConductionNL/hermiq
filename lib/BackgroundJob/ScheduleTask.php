@@ -29,6 +29,7 @@ namespace OCA\Hermiq\BackgroundJob;
 use OCA\Hermiq\Kernel\Contracts\GoalServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\ScheduleFlowBridgeInterface;
 use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
+use OCA\Hermiq\Service\Schedule\ScheduleOnceTimerSync;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
@@ -57,6 +58,8 @@ class ScheduleTask extends TimedJob {
 	 * @param ScheduleFlowBridgeInterface $flowBridge Arms eligible schedules on the engine's
 	 *                                       schedule trigger before each tick
 	 *                                       (schedules-onto-engine-triggers).
+	 * @param ScheduleOnceTimerSync $onceTimers Arms once schedules on OpenRegister's one-shot
+	 *                                          timer before each tick (task 2.1).
 	 * @param GoalServiceInterface $goals Takes the due standing goals' turns (agents-standing-goal).
 	 * @param LoggerInterface $logger Isolates a bridge failure from the tick.
 	 *
@@ -69,6 +72,7 @@ class ScheduleTask extends TimedJob {
 		ITimeFactory $time,
 		private readonly ScheduleServiceInterface $scheduleService,
 		private readonly ScheduleFlowBridgeInterface $flowBridge,
+		private readonly ScheduleOnceTimerSync $onceTimers,
 		private readonly GoalServiceInterface $goals,
 		private readonly LoggerInterface $logger,
 	) {
@@ -113,6 +117,17 @@ class ScheduleTask extends TimedJob {
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'[hermiq] Schedule flow sync failed; this tick dispatches locally: ' . $e->getMessage(),
+				['exception' => $e]
+			);
+		}
+
+		// A once schedule waits on OpenRegister's one-shot timer instead
+		// (schedules-onto-engine-triggers 2.1). Isolated the same way.
+		try {
+			$this->onceTimers->syncAll();
+		} catch (Throwable $e) {
+			$this->logger->error(
+				'[hermiq] Once schedule timer sync failed; this tick dispatches locally: ' . $e->getMessage(),
 				['exception' => $e]
 			);
 		}
