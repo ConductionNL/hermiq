@@ -64,8 +64,8 @@ class ScheduleOnceTimerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->service = $this->createMock(FlowTimerService::class);
-		$this->mapper = $this->createMock(FlowTimerMapper::class);
+		$this->service = $this->createMock(originalClassName: FlowTimerService::class);
+		$this->mapper = $this->createMock(originalClassName: FlowTimerMapper::class);
 	}//end setUp()
 
 	/**
@@ -76,7 +76,7 @@ class ScheduleOnceTimerTest extends TestCase {
 	 * @return ScheduleOnceTimer
 	 */
 	private function timers(bool $available = true): ScheduleOnceTimer {
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id): object {
 				if ($id === ScheduleOnceTimer::TIMER_SERVICE_CLASS) {
@@ -87,7 +87,7 @@ class ScheduleOnceTimerTest extends TestCase {
 			}
 		);
 		if ($available === false) {
-			$container = $this->createMock(ContainerInterface::class);
+			$container = $this->createMock(originalClassName: ContainerInterface::class);
 			$container->method('get')->willThrowException(new RuntimeException('not registered'));
 		}
 
@@ -139,18 +139,18 @@ class ScheduleOnceTimerTest extends TestCase {
 			actor: 'alice'
 		);
 
-		$this->assertSame('timer-1', $uuid);
-		$this->assertSame('alice', $actor, 'The arming identity is the identity the run acts as.');
-		$this->assertSame('object', $config['subjectType']);
-		$this->assertSame('sched-1', $config['subjectUuid']);
-		$this->assertSame('expiry', $config['purpose']);
-		$this->assertSame('none', $config['legalEffect'], 'An advisory timer: OpenRegister applies no outcome of its own.');
-		$this->assertArrayNotHasKey('onExpiry', $config);
-		$this->assertSame(['value' => 1, 'unit' => 'hours'], $config['sla']);
-		$this->assertSame('2030-03-05T08:00:00+00:00', $config['anchorEventAt']);
-		$this->assertSame('hermiq', $config['appId']);
-		$this->assertSame('org-1', $config['organisation']);
-		$this->assertSame(['hermiq' => ['scheduleId' => 'sched-1', 'runAt' => '2030-03-05T09:00:00+00:00']], $config['metadata']);
+		$this->assertSame(expected: 'timer-1', actual: $uuid);
+		$this->assertSame(expected: 'alice', actual: $actor, message: 'The arming identity is the identity the run acts as.');
+		$this->assertSame(expected: 'object', actual: $config['subjectType']);
+		$this->assertSame(expected: 'sched-1', actual: $config['subjectUuid']);
+		$this->assertSame(expected: 'expiry', actual: $config['purpose']);
+		$this->assertSame(expected: 'none', actual: $config['legalEffect'], message: 'An advisory timer: OpenRegister applies no outcome of its own.');
+		$this->assertArrayNotHasKey(key: 'onExpiry', array: $config);
+		$this->assertSame(expected: ['value' => 1, 'unit' => 'hours'], actual: $config['sla']);
+		$this->assertSame(expected: '2030-03-05T08:00:00+00:00', actual: $config['anchorEventAt']);
+		$this->assertSame(expected: 'hermiq', actual: $config['appId']);
+		$this->assertSame(expected: 'org-1', actual: $config['organisation']);
+		$this->assertSame(expected: ['hermiq' => ['scheduleId' => 'sched-1', 'runAt' => '2030-03-05T09:00:00+00:00']], actual: $config['metadata']);
 
 	}//end testArmingDeclaresTheSubjectAndFiresAtRunAt()
 
@@ -178,13 +178,13 @@ class ScheduleOnceTimerTest extends TestCase {
 				runAt: new DateTimeImmutable('2030-03-05T09:00:00+00:00'),
 				actor: 'alice'
 			);
-			$this->fail('A timer that does not fire at runAt must be refused.');
+			$this->fail(message: 'A timer that does not fire at runAt must be refused.');
 		} catch (RuntimeException $e) {
-			$this->assertStringContainsString('2030-03-05T17:00:00', $e->getMessage());
+			$this->assertStringContainsString(needle: '2030-03-05T17:00:00', haystack: $e->getMessage());
 		}
 
-		$this->assertSame('object', $cancelled->type);
-		$this->assertSame('sched-1', $cancelled->uuid);
+		$this->assertSame(expected: 'object', actual: $cancelled->type);
+		$this->assertSame(expected: 'sched-1', actual: $cancelled->uuid);
 
 	}//end testATimerThatWouldFireElsewhereIsCancelledAndRefused()
 
@@ -199,11 +199,11 @@ class ScheduleOnceTimerTest extends TestCase {
 	public function testWithoutTheSurfaceNothingIsArmed(): void {
 		$timers = $this->timers(available: false);
 
-		$this->assertFalse($timers->isAvailable());
-		$this->assertSame(0, $timers->cancel(scheduleUuid: 'sched-1', reason: 'x'));
-		$this->assertNull($timers->armedFireAt(timerUuid: 'timer-1'));
+		$this->assertFalse(condition: $timers->isAvailable());
+		$this->assertSame(expected: 0, actual: $timers->cancel(scheduleUuid: 'sched-1', reason: 'x'));
+		$this->assertNull(actual: $timers->armedFireAt(timerUuid: 'timer-1'));
 
-		$this->expectException(RuntimeException::class);
+		$this->expectException(exception: RuntimeException::class);
 		$timers->arm(
 			schedule: new OnceTimerSubject(uuid: 'sched-1', organisation: 'org-1', name: 'x'),
 			runAt: new DateTimeImmutable('2030-03-05T09:00:00+00:00'),
@@ -222,16 +222,16 @@ class ScheduleOnceTimerTest extends TestCase {
 	public function testCancelNamesTheScheduleAsSubject(): void {
 		$this->service->expects($this->once())->method('cancelForSubject')->willReturnCallback(
 			function (TimerSubjectRef $subject, TimerChange $change): int {
-				$this->assertSame('object', $subject->type);
-				$this->assertSame('sched-1', $subject->uuid);
-				$this->assertSame('disabled', $change->reason);
-				$this->assertSame('hermiq', $change->actor);
+				$this->assertSame(expected: 'object', actual: $subject->type);
+				$this->assertSame(expected: 'sched-1', actual: $subject->uuid);
+				$this->assertSame(expected: 'disabled', actual: $change->reason);
+				$this->assertSame(expected: 'hermiq', actual: $change->actor);
 				return 1;
 			}
 		);
 
-		$this->assertTrue($this->timers()->isAvailable());
-		$this->assertSame(1, $this->timers()->cancel(scheduleUuid: 'sched-1', reason: 'disabled'));
+		$this->assertTrue(condition: $this->timers()->isAvailable());
+		$this->assertSame(expected: 1, actual: $this->timers()->cancel(scheduleUuid: 'sched-1', reason: 'disabled'));
 
 	}//end testCancelNamesTheScheduleAsSubject()
 
@@ -255,9 +255,9 @@ class ScheduleOnceTimerTest extends TestCase {
 		);
 
 		$timers = $this->timers();
-		$this->assertSame('2030-03-05T09:00:00+00:00', $timers->armedFireAt(timerUuid: 'armed')?->format('c'));
-		$this->assertNull($timers->armedFireAt(timerUuid: 'fired'));
-		$this->assertNull($timers->armedFireAt(timerUuid: 'gone'));
+		$this->assertSame(expected: '2030-03-05T09:00:00+00:00', actual: $timers->armedFireAt(timerUuid: 'armed')?->format('c'));
+		$this->assertNull(actual: $timers->armedFireAt(timerUuid: 'fired'));
+		$this->assertNull(actual: $timers->armedFireAt(timerUuid: 'gone'));
 
 	}//end testOnlyAnArmedTimerReportsItsFireMoment()
 }//end class

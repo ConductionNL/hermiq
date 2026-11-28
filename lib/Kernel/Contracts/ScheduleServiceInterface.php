@@ -61,6 +61,32 @@ interface ScheduleServiceInterface {
 	public function clearEngineDelegation(ObjectEntity $schedule): void;
 
 	/**
+	 * Record that an OpenRegister one-shot timer now owns a once schedule's
+	 * clock (`engineTimerId`); while set, the local dispatcher no longer
+	 * selects the schedule as due by nextRun.
+	 *
+	 * @param ObjectEntity $schedule The once schedule being delegated.
+	 * @param string $timerId The armed timer's uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 */
+	public function markEngineTimer(ObjectEntity $schedule, string $timerId): void;
+
+	/**
+	 * Return a once schedule's clock to the app-local dispatcher: clears
+	 * `engineTimerId` BEFORE the caller cancels the timer.
+	 *
+	 * @param ObjectEntity $schedule The schedule being taken back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 */
+	public function clearEngineTimer(ObjectEntity $schedule): void;
+
+	/**
 	 * Preview a schedule's agent run as a dry-run (run-replay-and-dry-run):
 	 * the SAME governance gates as a real run apply (`evaluateGates()`), but on
 	 * pass the schedule's `nextRun`/`repeat`/`enabled` state is NEVER mutated

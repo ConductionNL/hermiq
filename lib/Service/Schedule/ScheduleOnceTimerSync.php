@@ -42,7 +42,7 @@ namespace OCA\Hermiq\Service\Schedule;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use OCA\Hermiq\Service\ScheduleService;
+use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -65,12 +65,12 @@ class ScheduleOnceTimerSync {
 	/**
 	 * Constructor.
 	 *
-	 * @param ScheduleService $scheduleService Writes and clears the `engineTimerId` marker.
+	 * @param ScheduleServiceInterface $scheduleService Writes and clears the `engineTimerId` marker.
 	 * @param ScheduleOnceTimer $timers The OpenRegister timer surface.
 	 * @param LoggerInterface $logger Sync diagnostics.
 	 */
 	public function __construct(
-		private readonly ScheduleService $scheduleService,
+		private readonly ScheduleServiceInterface $scheduleService,
 		private readonly ScheduleOnceTimer $timers,
 		private readonly LoggerInterface $logger,
 	) {

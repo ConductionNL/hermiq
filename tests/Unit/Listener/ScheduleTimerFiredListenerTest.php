@@ -70,9 +70,9 @@ class ScheduleTimerFiredListenerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->scheduleService = $this->createMock(ScheduleServiceInterface::class);
-		$this->objectService = $this->createMock(ObjectService::class);
-		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->scheduleService = $this->createMock(originalClassName: ScheduleServiceInterface::class);
+		$this->objectService = $this->createMock(originalClassName: ObjectService::class);
+		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -97,7 +97,11 @@ class ScheduleTimerFiredListenerTest extends TestCase {
 	 *
 	 * @return FlowTimerFiredEvent
 	 */
-	private function fired(string $appId = 'hermiq', string $kind = 'expiry', ?array $metadata = ['hermiq' => ['scheduleId' => 'sched-1']]): FlowTimerFiredEvent {
+	private function fired(
+		string $appId = 'hermiq',
+		string $kind = 'expiry',
+		?array $metadata = ['hermiq' => ['scheduleId' => 'sched-1']],
+	): FlowTimerFiredEvent {
 		$timer = new FlowTimer();
 		$timer->setUuid('timer-1');
 		$timer->setAppId($appId);
@@ -131,7 +135,7 @@ class ScheduleTimerFiredListenerTest extends TestCase {
 	 */
 	public function testTheSchedulesOwnTimerRunsIt(): void {
 		$schedule = $this->scheduleFound(payload: []);
-		$this->scheduleService->expects($this->once())->method('runNow')->with($this->identicalTo($schedule));
+		$this->scheduleService->expects($this->once())->method('runNow')->with($this->identicalTo(value: $schedule));
 
 		$this->listener()->handle($this->fired());
 
@@ -199,7 +203,7 @@ class ScheduleTimerFiredListenerTest extends TestCase {
 	public function testAFailingRunIsLoggedNotThrown(): void {
 		$this->scheduleFound(payload: []);
 		$this->scheduleService->method('runNow')->willThrowException(new RuntimeException('commit failed'));
-		$this->logger->expects($this->once())->method('error')->with($this->stringContains('commit failed'));
+		$this->logger->expects($this->once())->method('error')->with($this->stringContains(string: 'commit failed'));
 
 		$this->listener()->handle($this->fired());
 

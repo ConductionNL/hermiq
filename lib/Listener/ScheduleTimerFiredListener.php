@@ -134,8 +134,8 @@ class ScheduleTimerFiredListener implements IEventListener {
 		try {
 			$this->scheduleService->runNow(schedule: $schedule);
 		} catch (Throwable $e) {
-			// runNow() recorded the failure on the schedule before re-throwing;
-			// the timer worker must not stop for it.
+			// The failure is already recorded on the schedule by runNow(), which
+			// re-threw it; the timer worker must not stop for it.
 			$this->logger->error(
 				'[hermiq] Once schedule ' . $scheduleId . ' failed on its timer ' . $timerId . ': ' . $e->getMessage(),
 				['exception' => $e]

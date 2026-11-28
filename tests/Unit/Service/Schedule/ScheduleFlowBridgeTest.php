@@ -151,7 +151,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 		$this->objectService->method('setSchema')->willReturnSelf();
 		$this->scheduleService = $this->createMock(ScheduleService::class);
 		$this->flowMapper = $this->createMock(FlowMapper::class);
-		$this->onceTimers = $this->createMock(ScheduleOnceTimerSync::class);
+		$this->onceTimers = $this->createMock(originalClassName: ScheduleOnceTimerSync::class);
 		$this->versionCalls = [];
 		$this->publishFailure = null;
 		$this->flowVersions = $this->createMock(FlowVersionService::class);
@@ -1033,7 +1033,10 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testThePassHandsItsSchedulesToTheOnceTimerSync(): void {
-		$once = $this->schedule(payload: ['kind' => 'once', 'runAt' => '2999-01-01T09:00:00+00:00', 'agentId' => '', 'enabled' => true], uuid: 'sched-once');
+		$once = $this->schedule(
+			payload: ['kind' => 'once', 'runAt' => '2999-01-01T09:00:00+00:00', 'agentId' => '', 'enabled' => true],
+			uuid: 'sched-once'
+		);
 		$this->objectService->method('findAll')->willReturn([$once]);
 		$this->flowMapper->method('findAllFlows')->willReturn([]);
 		$handed = null;
@@ -1044,7 +1047,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 			}
 		);
 		$warnings = [];
-		$this->loggerOverride = $this->createMock(LoggerInterface::class);
+		$this->loggerOverride = $this->createMock(originalClassName: LoggerInterface::class);
 		$this->loggerOverride->method('warning')->willReturnCallback(
 			static function (string $message) use (&$warnings): void {
 				$warnings[] = $message;
@@ -1054,10 +1057,10 @@ class ScheduleFlowBridgeTest extends TestCase {
 
 		$stats = $bridge->syncAll();
 
-		$this->assertSame([$once], $handed[0]);
-		$this->assertSame($bridge, $handed[1]);
-		$this->assertSame(['mirrored' => 0, 'refreshed' => 0, 'retired' => 0, 'skipped' => 1, 'failed' => 0], $stats);
-		$this->assertSame(['[hermiq] Once schedule timer sync failed; once schedules stay local: timer store down'], $warnings);
+		$this->assertSame(expected: [$once], actual: $handed[0]);
+		$this->assertSame(expected: $bridge, actual: $handed[1]);
+		$this->assertSame(expected: ['mirrored' => 0, 'refreshed' => 0, 'retired' => 0, 'skipped' => 1, 'failed' => 0], actual: $stats);
+		$this->assertSame(expected: ['[hermiq] Once schedule timer sync failed; once schedules stay local: timer store down'], actual: $warnings);
 
 	}//end testThePassHandsItsSchedulesToTheOnceTimerSync()
 

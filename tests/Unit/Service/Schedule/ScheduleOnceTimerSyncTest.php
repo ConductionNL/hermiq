@@ -27,7 +27,7 @@ use OCA\Hermiq\Service\Schedule\OnceTimerSubject;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowBridge;
 use OCA\Hermiq\Service\Schedule\ScheduleOnceTimer;
 use OCA\Hermiq\Service\Schedule\ScheduleOnceTimerSync;
-use OCA\Hermiq\Service\ScheduleService;
+use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -56,11 +56,11 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	private const RUN_AT = '2030-03-05T09:00:00+00:00';
 
 	/**
-	 * Mock ScheduleService.
+	 * Mock schedule service.
 	 *
-	 * @var ScheduleService&MockObject
+	 * @var ScheduleServiceInterface&MockObject
 	 */
-	private ScheduleService $scheduleService;
+	private ScheduleServiceInterface $scheduleService;
 
 	/**
 	 * Mock timer adapter.
@@ -91,7 +91,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->calls = [];
-		$this->scheduleService = $this->createMock(ScheduleService::class);
+		$this->scheduleService = $this->createMock(originalClassName: ScheduleServiceInterface::class);
 		$this->scheduleService->method('markEngineTimer')->willReturnCallback(
 			function (ObjectEntity $schedule, string $timerId): void {
 				$this->calls[] = 'mark:' . $timerId;
@@ -102,7 +102,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 				$this->calls[] = 'clear';
 			}
 		);
-		$this->timers = $this->createMock(ScheduleOnceTimer::class);
+		$this->timers = $this->createMock(originalClassName: ScheduleOnceTimer::class);
 		$this->timers->method('isAvailable')->willReturn(true);
 		$this->timers->method('cancel')->willReturnCallback(
 			function (string $scheduleUuid, string $reason): int {
@@ -110,7 +110,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 				return 1;
 			}
 		);
-		$this->bridge = $this->createMock(ScheduleFlowBridge::class);
+		$this->bridge = $this->createMock(originalClassName: ScheduleFlowBridge::class);
 		$this->bridge->method('resolveRunAs')->willReturn('alice');
 	}//end setUp()
 
@@ -123,7 +123,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		return new ScheduleOnceTimerSync(
 			scheduleService: $this->scheduleService,
 			timers: $this->timers,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 	}//end sync()
 
@@ -183,8 +183,8 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	public function testAFutureOnceScheduleIsArmedAtItsRunAt(): void {
 		$this->armReturns(timerId: 'timer-1');
 
-		$this->assertSame('armed', $this->syncOne(schedule: $this->schedule()));
-		$this->assertSame(['arm:sched-1@' . self::RUN_AT . ' as alice in org-1', 'mark:timer-1'], $this->calls);
+		$this->assertSame(expected: 'armed', actual: $this->syncOne(schedule: $this->schedule()));
+		$this->assertSame(expected: ['arm:sched-1@' . self::RUN_AT . ' as alice in org-1', 'mark:timer-1'], actual: $this->calls);
 
 	}//end testAFutureOnceScheduleIsArmedAtItsRunAt()
 
@@ -202,17 +202,25 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$sync = $this->sync();
 		$now = new DateTimeImmutable(self::NOW);
 
-		$this->assertStringContainsString('runAt has passed', (string)$sync->armReason(runAs: 'alice', schedule: $this->schedule(['runAt' => '2030-03-01T11:59:00+00:00']), now: $now));
-		$this->assertSame('not a once schedule', $sync->armReason(runAs: 'alice', schedule: $this->schedule(['kind' => 'cron', 'cronExpr' => '0 8 * * *']), now: $now));
-		$this->assertSame('the schedule is disabled', $sync->armReason(runAs: 'alice', schedule: $this->schedule(['enabled' => false]), now: $now));
-		$this->assertSame('the schedule has no organisation', $sync->armReason(runAs: 'alice', schedule: $this->schedule([], organisation: ''), now: $now));
-		$this->assertSame('runAt is not a moment', $sync->armReason(runAs: 'alice', schedule: $this->schedule(['runAt' => 'tomorrow-ish']), now: $now));
-		$this->assertStringContainsString('retry', (string)$sync->armReason(runAs: 'alice', schedule: $this->schedule(['retryState' => ['attempt' => 1, 'nextAttemptAt' => self::RUN_AT]]), now: $now));
-		$this->assertSame('skipped', $this->syncOne(schedule: $this->schedule(['enabled' => false])));
+		$cases = [
+			'runAt has passed; the local dispatcher fires it on its next tick' => $this->schedule(payload: ['runAt' => '2030-03-01T11:59:00+00:00']),
+			'not a once schedule' => $this->schedule(payload: ['kind' => 'cron', 'cronExpr' => '0 8 * * *']),
+			'the schedule is disabled' => $this->schedule(payload: ['enabled' => false]),
+			'the schedule has no organisation' => $this->schedule(payload: [], organisation: ''),
+			'runAt is not a moment' => $this->schedule(payload: ['runAt' => 'tomorrow-ish']),
+			'an open retry sequence stays on the local dispatcher' => $this->schedule(
+				payload: ['retryState' => ['attempt' => 1, 'nextAttemptAt' => self::RUN_AT]]
+			),
+		];
+		foreach ($cases as $reason => $schedule) {
+			$this->assertSame(expected: $reason, actual: $sync->armReason(schedule: $schedule, runAs: 'alice', now: $now));
+		}
 
-		$this->assertSame('no live acting identity resolves', $sync->armReason(schedule: $this->schedule(), runAs: null, now: $now));
-		$this->assertSame('skipped', $sync->syncOne(schedule: $this->schedule(), runAs: null, now: $now));
-		$this->assertSame([], $this->calls);
+		$this->assertSame(expected: 'skipped', actual: $this->syncOne(schedule: $this->schedule(payload: ['enabled' => false])));
+
+		$this->assertSame(expected: 'no live acting identity resolves', actual: $sync->armReason(schedule: $this->schedule(), runAs: null, now: $now));
+		$this->assertSame(expected: 'skipped', actual: $sync->syncOne(schedule: $this->schedule(), runAs: null, now: $now));
+		$this->assertSame(expected: [], actual: $this->calls);
 
 	}//end testSchedulesTheEngineMustNotTimeStayLocal()
 
@@ -227,8 +235,8 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$this->timers->method('armedFireAt')->willReturn(new DateTimeImmutable(self::RUN_AT));
 		$this->timers->expects($this->never())->method('arm');
 
-		$this->assertSame('kept', $this->syncOne(schedule: $this->schedule(['engineTimerId' => 'timer-1'])));
-		$this->assertSame([], $this->calls);
+		$this->assertSame(expected: 'kept', actual: $this->syncOne(schedule: $this->schedule(payload: ['engineTimerId' => 'timer-1'])));
+		$this->assertSame(expected: [], actual: $this->calls);
 
 	}//end testAnInStepTimerIsKept()
 
@@ -244,8 +252,9 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$this->timers->method('armedFireAt')->willReturn(new DateTimeImmutable('2030-03-04T09:00:00+00:00'));
 		$this->armReturns(timerId: 'timer-2');
 
-		$this->assertSame('rearmed', $this->syncOne(schedule: $this->schedule(['engineTimerId' => 'timer-1'])));
-		$this->assertSame(['clear', 'cancel:sched-1', 'arm:sched-1@' . self::RUN_AT . ' as alice in org-1', 'mark:timer-2'], $this->calls);
+		$this->assertSame(expected: 'rearmed', actual: $this->syncOne(schedule: $this->schedule(payload: ['engineTimerId' => 'timer-1'])));
+		$expected = ['clear', 'cancel:sched-1', 'arm:sched-1@' . self::RUN_AT . ' as alice in org-1', 'mark:timer-2'];
+		$this->assertSame(expected: $expected, actual: $this->calls);
 
 	}//end testAMovedRunAtReArms()
 
@@ -261,9 +270,11 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$this->timers->method('armedFireAt')->willReturn(new DateTimeImmutable(self::RUN_AT));
 		$this->timers->expects($this->never())->method('arm');
 
-		$this->assertSame('retired', $this->syncOne(schedule: $this->schedule(['engineTimerId' => 'timer-1', 'enabled' => false])));
-		$this->assertSame('retired', $this->syncOne(schedule: $this->schedule(['engineTimerId' => 'timer-1', 'kind' => 'interval', 'intervalMinutes' => 15])));
-		$this->assertSame(['clear', 'cancel:sched-1', 'clear', 'cancel:sched-1'], $this->calls);
+		$disabled = $this->schedule(payload: ['engineTimerId' => 'timer-1', 'enabled' => false]);
+		$edited = $this->schedule(payload: ['engineTimerId' => 'timer-1', 'kind' => 'interval', 'intervalMinutes' => 15]);
+		$this->assertSame(expected: 'retired', actual: $this->syncOne(schedule: $disabled));
+		$this->assertSame(expected: 'retired', actual: $this->syncOne(schedule: $edited));
+		$this->assertSame(expected: ['clear', 'cancel:sched-1', 'clear', 'cancel:sched-1'], actual: $this->calls);
 
 	}//end testADisabledOrEditedScheduleIsTakenBackMarkerFirst()
 
@@ -279,8 +290,8 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$this->timers->method('armedFireAt')->willReturn(null);
 		$this->timers->expects($this->never())->method('arm');
 
-		$this->assertSame('retired', $this->syncOne(schedule: $this->schedule(['engineTimerId' => 'timer-1'])));
-		$this->assertSame(['clear', 'cancel:sched-1'], $this->calls);
+		$this->assertSame(expected: 'retired', actual: $this->syncOne(schedule: $this->schedule(payload: ['engineTimerId' => 'timer-1'])));
+		$this->assertSame(expected: ['clear', 'cancel:sched-1'], actual: $this->calls);
 
 	}//end testATimerNoLongerArmedHandsTheClockBack()
 
@@ -296,12 +307,13 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$this->timers->method('armedFireAt')->willReturn(new DateTimeImmutable('2030-03-01T10:30:00+00:00'));
 		$sync = $this->sync();
 
-		$late = $this->schedule(['engineTimerId' => 'timer-1', 'runAt' => '2030-03-01T10:30:00+00:00']);
-		$this->assertSame('retired', $sync->syncOne(schedule: $late, runAs: 'alice', now: new DateTimeImmutable(self::NOW)));
+		$late = $this->schedule(payload: ['engineTimerId' => 'timer-1', 'runAt' => '2030-03-01T10:30:00+00:00']);
+		$this->assertSame(expected: 'retired', actual: $sync->syncOne(schedule: $late, runAs: 'alice', now: new DateTimeImmutable(self::NOW)));
 
-		$recent = $this->schedule(['engineTimerId' => 'timer-1', 'runAt' => '2030-03-01T10:30:00+00:00']);
-		$this->assertSame('kept', $sync->syncOne(schedule: $recent, runAs: 'alice', now: new DateTimeImmutable('2030-03-01T11:00:00+00:00')));
-		$this->assertSame(['clear', 'cancel:sched-1'], $this->calls);
+		$recent = $this->schedule(payload: ['engineTimerId' => 'timer-1', 'runAt' => '2030-03-01T10:30:00+00:00']);
+		$withinTheHour = new DateTimeImmutable('2030-03-01T11:00:00+00:00');
+		$this->assertSame(expected: 'kept', actual: $sync->syncOne(schedule: $recent, runAs: 'alice', now: $withinTheHour));
+		$this->assertSame(expected: ['clear', 'cancel:sched-1'], actual: $this->calls);
 
 	}//end testAnUnfiredTimerIsTrustedForAnHourAfterRunAt()
 
@@ -315,19 +327,20 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 */
 	public function testThePassCountsAndIsolatesEachSchedule(): void {
 		$failing = $this->schedule();
-		$cron = $this->schedule(['kind' => 'cron', 'cronExpr' => '0 8 * * *']);
+		$cron = $this->schedule(payload: ['kind' => 'cron', 'cronExpr' => '0 8 * * *']);
 		$this->timers->method('arm')->willThrowException(new RuntimeException('calendar bends hours'));
 
-		$stats = $this->sync()->syncSchedules(schedules: [$failing, $cron, 'not-an-object'], identities: $this->bridge, now: new DateTimeImmutable(self::NOW));
+		$now = new DateTimeImmutable(self::NOW);
+		$stats = $this->sync()->syncSchedules(schedules: [$failing, $cron, 'not-an-object'], identities: $this->bridge, now: $now);
 
-		$this->assertSame(['armed' => 0, 'kept' => 0, 'rearmed' => 0, 'retired' => 0, 'skipped' => 1, 'failed' => 1], $stats);
-		$this->assertSame([], $this->calls, 'A refused arm leaves the schedule unmarked, on the local tick.');
+		$this->assertSame(expected: ['armed' => 0, 'kept' => 0, 'rearmed' => 0, 'retired' => 0, 'skipped' => 1, 'failed' => 1], actual: $stats);
+		$this->assertSame(expected: [], actual: $this->calls, message: 'A refused arm leaves the schedule unmarked, on the local tick.');
 
-		$unavailable = $this->createMock(ScheduleOnceTimer::class);
+		$unavailable = $this->createMock(originalClassName: ScheduleOnceTimer::class);
 		$unavailable->method('isAvailable')->willReturn(false);
 		$unavailable->expects($this->never())->method('arm');
 		$this->timers = $unavailable;
-		$this->assertSame(0, array_sum($this->sync()->syncSchedules(schedules: [$this->schedule()], identities: $this->bridge)));
+		$this->assertSame(expected: 0, actual: array_sum($this->sync()->syncSchedules(schedules: [$this->schedule()], identities: $this->bridge)));
 
 	}//end testThePassCountsAndIsolatesEachSchedule()
 
@@ -341,14 +354,15 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 */
 	public function testThePassArmsAsTheIdentityTheBridgeResolves(): void {
 		$this->armReturns(timerId: 'timer-1');
-		$bridge = $this->createMock(ScheduleFlowBridge::class);
+		$bridge = $this->createMock(originalClassName: ScheduleFlowBridge::class);
 		$bridge->method('resolveRunAs')->willReturnOnConsecutiveCalls('bob', null);
 
-		$stats = $this->sync()->syncSchedules(schedules: [$this->schedule(), $this->schedule()], identities: $bridge, now: new DateTimeImmutable(self::NOW));
+		$now = new DateTimeImmutable(self::NOW);
+		$stats = $this->sync()->syncSchedules(schedules: [$this->schedule(), $this->schedule()], identities: $bridge, now: $now);
 
-		$this->assertSame(1, $stats['armed']);
-		$this->assertSame(1, $stats['skipped']);
-		$this->assertSame(['arm:sched-1@' . self::RUN_AT . ' as bob in org-1', 'mark:timer-1'], $this->calls);
+		$this->assertSame(expected: 1, actual: $stats['armed']);
+		$this->assertSame(expected: 1, actual: $stats['skipped']);
+		$this->assertSame(expected: ['arm:sched-1@' . self::RUN_AT . ' as bob in org-1', 'mark:timer-1'], actual: $this->calls);
 
 	}//end testThePassArmsAsTheIdentityTheBridgeResolves()
 }//end class
