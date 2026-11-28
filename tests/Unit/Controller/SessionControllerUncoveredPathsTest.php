@@ -346,7 +346,7 @@ final class SessionControllerUncoveredPathsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-each-answer-records-the-scope-it-was-given-req-rscope-004
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-each-answer-records-the-scope-it-was-given-req-rscope-004
 	 */
 	public function testMessagesReturnTheRetrievalScope(): void {
 		$scope = ['fileFilters' => null, 'validated' => true, 'floor' => 0.55, 'passed' => 0, 'bestSimilarity' => 0.41, 'abstained' => true];

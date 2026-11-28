@@ -617,7 +617,7 @@ class Engine implements EngineInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	private function answerOrAbstain(array $turn, array &$timings): string {
 		if (($turn['ragContext']['retrievalScope']['abstained'] ?? false) !== true) {

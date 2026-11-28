@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ use OCP\Files\Search\ISearchOperator;
 /**
  * An AND of file search conditions.
  *
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
  */
 final class FileSearchAnd implements ISearchBinaryOperator {
 
@@ -46,7 +46,7 @@ final class FileSearchAnd implements ISearchBinaryOperator {
 	 *
 	 * @param list<ISearchOperator> $arguments The conditions.
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function __construct(
 		private array $arguments,
@@ -58,7 +58,7 @@ final class FileSearchAnd implements ISearchBinaryOperator {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function getType() {
 		return ISearchBinaryOperator::OPERATOR_AND;
@@ -69,7 +69,7 @@ final class FileSearchAnd implements ISearchBinaryOperator {
 	 *
 	 * @return list<ISearchOperator>
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function getArguments() {
 		return $this->arguments;
@@ -83,7 +83,7 @@ final class FileSearchAnd implements ISearchBinaryOperator {
 	 *
 	 * @return mixed
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function getQueryHint(string $name, $default) {
 		return ($this->hints[$name] ?? $default);
@@ -97,7 +97,7 @@ final class FileSearchAnd implements ISearchBinaryOperator {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function setQueryHint(string $name, $value): void {
 		$this->hints[$name] = $value;

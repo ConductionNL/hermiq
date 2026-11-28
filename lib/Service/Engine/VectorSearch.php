@@ -148,7 +148,7 @@ class VectorSearch {
 	 *
 	 * @spec openspec/changes/vector-rag/tasks.md#task-2-1
 	 * @spec openspec/changes/vector-rag/tasks.md#task-2-3
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function search(string $mode, string $query, int $limit, array $scope): ?array {
 		$facade = $this->usableFacade(purpose: $mode . ' retrieval');
@@ -252,7 +252,7 @@ class VectorSearch {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	private static function takesFileIds(object $facade, string $method): bool {
 		if (method_exists($facade, $method) === false) {

@@ -15,7 +15,7 @@
 
   All strings via t(); server data comes from the admin-gated API, never a DOM read.
 
-  @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+  @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
 -->
 <template>
 	<div class="validated-tag" data-testid="validated-tag-settings">
@@ -142,7 +142,7 @@ export default {
 		 *
 		 * @param {{tagId: ?string, name: ?string, groups: Array<string>}} data The setting.
 		 * @return {void}
-		 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+		 * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
 		 */
 		apply(data) {
 			this.tagId = data?.tagId || null
@@ -154,7 +154,7 @@ export default {
 		 * Read the setting.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+		 * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
 		 */
 		async load() {
 			await this.withFlag('loading', async () => {
@@ -166,7 +166,7 @@ export default {
 		 * Create the restricted tag, assignable by the chosen groups, and name it.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#scenario-an-administrator-sets-up-validation
+		 * @spec openspec/specs/retrieval-scope/spec.md#scenario-an-administrator-sets-up-validation
 		 */
 		async create() {
 			await this.withFlag('busy', async () => {
@@ -183,7 +183,7 @@ export default {
 		 * Save which groups may assign the named tag.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+		 * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
 		 */
 		async save() {
 			await this.withFlag('busy', async () => {
@@ -201,7 +201,7 @@ export default {
 		 *
 		 * @param {string} search The typed text.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+		 * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
 		 */
 		async onSearchGroups(search) {
 			if (!search) {

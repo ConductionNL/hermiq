@@ -169,7 +169,7 @@ class ContextRetrievalHandler {
 	 * @return array `text`, `sources` and `retrievalScope`.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-3
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	private function searchContext(array $turn, bool $validated): array {
 		$query         = (string)$turn['query'];
@@ -259,7 +259,7 @@ class ContextRetrievalHandler {
 	 *
 	 * @return float|null
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	private static function validatedFloor(array $agentData, bool $validated): ?float {
 		if ($validated === false) {
@@ -279,7 +279,7 @@ class ContextRetrievalHandler {
 	 *
 	 * @return array<string, mixed> The run with `fileIds` set.
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	private function withFileScope(array $run, bool $validated): array {
 		$run['fileIds'] = $this->fileScope?->resolve(filters: ($run['agentData']['ragFileFilters'] ?? null));
@@ -305,7 +305,7 @@ class ContextRetrievalHandler {
 	 *
 	 * @return array<string, mixed> The found shape with `results` narrowed.
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	private function scopedCandidates(array $run, bool $validated): array {
 		$found = $this->candidateResults(run: $run);
@@ -337,7 +337,7 @@ class ContextRetrievalHandler {
 	 *
 	 * @return list<mixed>
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	private static function validatedRows(mixed $results, array $include): array {
 		if (($include['file'] ?? false) === false || is_array($results) === false) {
@@ -361,7 +361,7 @@ class ContextRetrievalHandler {
 	 *
 	 * @return mixed The rows within the scope.
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	private static function withinFileScope(mixed $results, ?array $fileIds): mixed {
 		if ($fileIds === null || is_array($results) === false) {
@@ -556,8 +556,8 @@ class ContextRetrievalHandler {
 	 *
 	 * @spec openspec/changes/vector-rag/tasks.md#task-2-1
 	 * @spec openspec/changes/vector-rag/tasks.md#task-2-2
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	private function vectorRows(array $run, string $searchMode, int $limit): ?array {
 		if (empty($run['viewFilters']) === true && self::searchesKnownFilesOnly(run: $run) === false) {
@@ -590,7 +590,7 @@ class ContextRetrievalHandler {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	private static function searchesKnownFilesOnly(array $run): bool {
 		$include = ($run['settings']['include'] ?? []);

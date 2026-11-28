@@ -5,7 +5,7 @@
  * The validated tag block on the admin page (memory-retrieval-scope D2): what it
  * reads, what creating and saving send, and the message a refused call shows.
  *
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

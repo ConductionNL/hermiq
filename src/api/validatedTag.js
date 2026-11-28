@@ -19,7 +19,7 @@ const VALIDATED_TAG = '/apps/hermiq/api/settings/validated-tag'
  * Read the validated tag setting.
  *
  * @return {Promise<{tagId: ?string, name: ?string, groups: Array<string>}>} The setting.
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
  */
 export async function getValidatedTag() {
 	const response = await axios.get(generateUrl(VALIDATED_TAG))
@@ -33,7 +33,7 @@ export async function getValidatedTag() {
  * @param {string} name The tag's name.
  * @param {Array<string>} groups The groups that may assign it.
  * @return {Promise<{tagId: ?string, name: ?string, groups: Array<string>}>} The setting.
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
  */
 export async function createValidatedTag(name, groups) {
 	const response = await axios.post(generateUrl(VALIDATED_TAG), { name, groups })
@@ -46,7 +46,7 @@ export async function createValidatedTag(name, groups) {
  * @param {string} tagId The tag.
  * @param {Array<string>} groups The groups that may assign it.
  * @return {Promise<{tagId: ?string, name: ?string, groups: Array<string>}>} The setting.
- * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+ * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
  */
 export async function updateValidatedTag(tagId, groups) {
 	const response = await axios.put(generateUrl(VALIDATED_TAG), { tagId, groups })
