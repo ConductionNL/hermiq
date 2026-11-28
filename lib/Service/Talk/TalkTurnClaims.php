@@ -89,6 +89,13 @@ class TalkTurnClaims {
 	private const DONE_TTL = 604800;
 
 	/**
+	 * Core's APCu memcache: per-process memory, never shared with the CLI cron.
+	 *
+	 * @var string
+	 */
+	private const PROCESS_LOCAL_CACHE = 'OC\\Memcache\\APCu';
+
+	/**
 	 * The cache, or null when no distributed memcache is configured.
 	 *
 	 * @var IMemcache|null
@@ -114,10 +121,30 @@ class TalkTurnClaims {
 		// Only a memcache has the atomic add(); a plain ICache (core's file
 		// or null cache) cannot arbitrate a claim.
 		$cache = $cacheFactory->createDistributed('hermiq-talk-turns');
-		if ($cache instanceof IMemcache) {
+		if ($cache instanceof IMemcache && self::isSharedAcrossProcesses(cache: $cache) === true) {
 			$this->cache = $cache;
 		}
 	}//end __construct()
+
+	/**
+	 * Whether a cache is one store for the web server AND the background jobs.
+	 *
+	 * 🔴 APCu is per-process memory: an instance may configure it as its
+	 * distributed cache, but php-fpm and the CLI cron each see their own copy.
+	 * A claim the instant path took in the web server is then invisible to the
+	 * queued job, which runs the turn again: every instant turn answered twice
+	 * once cron ran (live, 28 Nov). Such a cache arbitrates nothing, so it is
+	 * treated as no distributed cache and turns run on the background job only.
+	 *
+	 * @param IMemcache $cache The configured distributed cache.
+	 *
+	 * @return bool False for APCu.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 */
+	private static function isSharedAcrossProcesses(IMemcache $cache): bool {
+		return is_a($cache, self::PROCESS_LOCAL_CACHE) === false;
+	}//end isSharedAcrossProcesses()
 
 	/**
 	 * Whether claims are atomic on this instance.

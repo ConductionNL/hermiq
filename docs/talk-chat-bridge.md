@@ -59,9 +59,11 @@ turn instead.
 
 Two limits apply:
 
-- **The instant path needs a distributed memcache** (Redis, Memcached or APCu) for the claims. On
+- **The instant path needs a distributed memcache** (Redis or Memcached) for the claims. On
   an instance without one, turns run on the background job only, as before — the answer then
-  arrives when the job runs, so a fast cron cadence (every minute) matters there.
+  arrives when the job runs, so a fast cron cadence (every minute) matters there. APCu counts as
+  none, even when it is configured as the distributed cache: it is memory of one PHP process, so
+  the web server and the cron job would each hold their own claims and answer the same turn twice.
 - **At most `talk.instantTurnsMax` instant turns run at once** (default 2), so long turns cannot
   tie up every PHP worker. Turns over the cap wait for the background job. `talk.instantTurns` set
   to false turns the instant path off. The claim lives `talk.turnClaimTtlSeconds` (default: the

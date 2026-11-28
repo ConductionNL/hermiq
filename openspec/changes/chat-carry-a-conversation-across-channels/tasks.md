@@ -51,4 +51,14 @@ Kind: code. Size S to M. Row `hermiq:dm-cross-channel`.
   - 2026-11-21: valid under `@fission-ai/openspec@1.2.0`, the version hydra's apply loop pins.
 - [x] PHPUnit, Newman and the Playwright file run, exit codes read
   - 2026-11-24: run on development 671a9f6e: the change's PHPUnit tests 49 pass, vitest 3/3 exit 0 (PHPUnit exits 1 only for the missing coverage driver; the full suite fails only on the 3 inherited `ToolAccessRequestPropertyRulesTest` errors). Newman and Playwright written, runs in nightly (UNBLOCK rule 3); not verified against a live instance here.
-- [ ] A live check: begin in a Talk room, continue on `/chat`, see the mirrored turn in the room
+- [x] A live check: begin in a Talk room, continue on `/chat`, see the mirrored turn in the room
+  - 2026-11-28, sandbox Nextcloud 34.0.6 + MariaDB, Talk 24.0.8 (stable34) from git, OpenRegister
+    main, hermiq development, stub Ollama: in a room holding the agent Ada's bot, `@Ada first
+    question, asked in Talk` was answered in the room, with "Continue in Hermiq: …/chat?session=<id>"
+    on the first answer. The same session was continued through `POST /api/chat/send` (the call the
+    Chat page makes) with "second question, asked on the Chat page". After the background job ran,
+    the room showed "admin via Hermiq: second question, asked on the Chat page", then the agent's
+    answer, both under Ada's bot. The same run showed every instant Talk turn answered a second
+    time by its queued job on an instance with APCu as the distributed cache (claims not shared
+    between the web server and cron); fixed in the same PR (APCu claims count as not atomic, so
+    turns stay on the job: answered exactly once, re-checked live).
