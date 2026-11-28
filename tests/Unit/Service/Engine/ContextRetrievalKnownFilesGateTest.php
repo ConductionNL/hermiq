@@ -104,6 +104,35 @@ final class ContextRetrievalKnownFilesGateTest extends TestCase {
 	}//end testAValidatedAgentWithoutViewsReceivesItsValidatedPassage()
 
 	/**
+	 * A validated agent in hybrid mode is searched semantically, so its floor meets a similarity, not a rank score.
+	 *
+	 * @return void
+	 */
+	public function testAValidatedHybridAgentIsSearchedSemantically(): void {
+		$facade  = new VectorSearchFacadeStub();
+		$context = $this->retrieve(
+			facade: $facade,
+			agentData: ['answerOnlyFromValidated' => true, 'ragMinSimilarity' => 0.5, 'ragSearchMode' => 'hybrid'],
+			tagged: [105]
+		);
+
+		$this->assertSame(expected: 'searchSemantic', actual: $facade->calls[0][0]);
+		$this->assertFalse(condition: $context['retrievalScope']['abstained']);
+	}//end testAValidatedHybridAgentIsSearchedSemantically()
+
+	/**
+	 * An agent outside validated mode keeps its hybrid search.
+	 *
+	 * @return void
+	 */
+	public function testAnUnvalidatedHybridAgentKeepsHybrid(): void {
+		$facade = new VectorSearchFacadeStub();
+		$this->retrieve(facade: $facade, agentData: ['searchObjects' => false, 'ragSearchMode' => 'hybrid'], tagged: [], fileSet: [105]);
+
+		$this->assertSame(expected: 'searchHybrid', actual: $facade->calls[0][0]);
+	}//end testAnUnvalidatedHybridAgentKeepsHybrid()
+
+	/**
 	 * Without any validated file the facade is not asked and the turn abstains.
 	 *
 	 * @return void

@@ -274,16 +274,25 @@ class ContextRetrievalHandler {
 	 * validated mode to the validated files only, with object search and views off.
 	 * An empty set switches file search off; it never falls back to an unscoped search.
 	 *
+	 * A validated turn in hybrid mode searches semantically: the floor is a similarity,
+	 * and a hybrid row carries the fused rank score instead (about 0.02 for a top hit),
+	 * so no hybrid passage could ever reach it (found live: every question abstained).
+	 *
 	 * @param array<string, mixed> $run       The turn's run.
 	 * @param bool                 $validated Whether the agent is in validated mode.
 	 *
 	 * @return array<string, mixed> The run with `fileIds` set.
 	 *
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	private function withFileScope(array $run, bool $validated): array {
 		$run['fileIds'] = $this->fileScope?->resolve(filters: ($run['agentData']['ragFileFilters'] ?? null));
 		if ($validated === true) {
+			if ($run['settings']['searchMode'] === 'hybrid') {
+				$run['settings']['searchMode'] = 'semantic';
+			}
+
 			$run['settings']['include']['object'] = false;
 			$run['viewFilters'] = [];
 			$run['fileIds'] = ValidatedMode::fileSet(fileIds: $run['fileIds'], tagged: ($this->validatedFiles?->fileIds() ?? []));
