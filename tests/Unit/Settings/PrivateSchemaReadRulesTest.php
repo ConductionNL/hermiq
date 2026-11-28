@@ -311,9 +311,12 @@ class PrivateSchemaReadRulesTest extends TestCase {
 
 	/**
 	 * Write actions stay omitted on all eight, which is what keeps writes owner-only;
-	 * the one exception is create on Agent, which makes a new agent its creator owns.
+	 * the exceptions are create on Agent, which makes a new agent its creator owns,
+	 * and create on Session, pinned to the caller as the session's owner.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-room-participants-become-session-participants
 	 */
 	public function testWriteActionsStayOmitted(): void {
 		foreach (self::PRIVATE_SCHEMAS as $schema) {
@@ -321,6 +324,16 @@ class PrivateSchemaReadRulesTest extends TestCase {
 			foreach (['create', 'update', 'delete', 'scope'] as $key) {
 				if ($schema === 'Agent' && $key === 'create') {
 					// Every signed-in user creates their own agent; see AgentAuthorizationTest.
+					continue;
+				}
+
+				if ($schema === 'Session' && $key === 'create') {
+					// A member opens a session only for themselves (decision 28 Nov 2026); see SessionCreateRuleTest.
+					$this->assertSame(
+						expected: [['group' => 'authenticated', 'match' => ['userId' => '$userId']]],
+						actual: ($block['create'] ?? null),
+						message: 'Session.create must stay pinned to the caller.'
+					);
 					continue;
 				}
 
