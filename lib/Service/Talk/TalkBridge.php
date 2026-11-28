@@ -443,6 +443,10 @@ class TalkBridge {
 	 * Remove a reaction the bot put on a message — how the ⏳ acknowledgement is
 	 * resolved once the answer or the failure notice lands.
 	 *
+	 * Spreed's `ReactionManager::deleteReactionMessage()` takes the actor's
+	 * display name between the actor id and the message id; leaving it out
+	 * shifted every argument, the call threw, and the ⏳ stayed for good.
+	 *
 	 * @param string      $roomToken The Talk room token.
 	 * @param string      $messageId The message the reaction is on.
 	 * @param string      $reaction  The reaction emoji.
@@ -467,6 +471,7 @@ class TalkBridge {
 				$room,
 				self::ACTOR_BOTS,
 				$this->botActorId(agentId: $agentId),
+				self::BOT_NAME,
 				(int)$messageId,
 				$reaction
 			);

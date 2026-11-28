@@ -305,7 +305,8 @@ class TalkBotInstaller implements TalkBotInstallerInterface {
 	 *
 	 * The legacy bot record itself stays, so the messages it signed keep the
 	 * agent's name; it goes with the agent (uninstallForAgent()). An agent without
-	 * a legacy bot is left alone.
+	 * a legacy bot is left alone; a failed move is logged and retried on the next
+	 * refresh.
 	 *
 	 * @param string $agentId The agent's uuid.
 	 *
@@ -323,12 +324,21 @@ class TalkBotInstaller implements TalkBotInstallerInterface {
 			return;
 		}
 
-		$legacyId = (int)$legacy->getId();
-		foreach ($this->legacyRoomTokens(botId: $legacyId) as $token) {
-			$this->enable(agentId: $agentId, roomToken: $token);
-		}
+		try {
+			$legacyId = (int)$legacy->getId();
+			foreach ($this->legacyRoomTokens(botId: $legacyId) as $token) {
+				$this->enable(agentId: $agentId, roomToken: $token);
+			}
 
-		$this->container->get(self::BOT_CONVERSATION_MAPPER)->deleteByBotId($legacyId);
+			$this->container->get(self::BOT_CONVERSATION_MAPPER)->deleteByBotId($legacyId);
+		} catch (Throwable $e) {
+			// The new bot is installed either way; the legacy bot keeps its rooms
+			// and the next refresh tries the move again.
+			$this->logger->warning(
+				message: '[TalkBotInstaller] Could not move the legacy agent bot\'s rooms',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'agentId' => $agentId, 'error' => $e->getMessage()]
+			);
+		}
 	}//end moveLegacyRooms()
 
 	/**

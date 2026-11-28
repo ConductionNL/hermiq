@@ -203,7 +203,8 @@ final class TalkTurnServiceTest extends TestCase {
 	}//end testAnUnboundRoomPostsUnderTheSharedBot()
 
 	/**
-	 * An unknown speaker is refused before any impersonation.
+	 * An unknown speaker is refused before any impersonation; the notice is
+	 * posted under the answering agent's own bot.
 	 *
 	 * @return void
 	 */
@@ -211,7 +212,7 @@ final class TalkTurnServiceTest extends TestCase {
 		$this->assertFalse(condition: $this->service(reply: 'x', knownUser: false)->runTurn(self::turn(speaker: 'bob', message: 'Hallo', room: 'room-1')));
 
 		$this->assertSame(
-			[['post', 'room-1', '⚠️ I could not complete that turn: the sender could not be resolved to a Nextcloud user', null]],
+			[['post', 'room-1', '⚠️ I could not complete that turn: the sender could not be resolved to a Nextcloud user', 'agent-9']],
 			$this->events
 		);
 	}//end testAnUnknownSpeakerIsRefusedWithoutImpersonation()
@@ -224,7 +225,7 @@ final class TalkTurnServiceTest extends TestCase {
 	public function testAnEmptyAnswerIsReported(): void {
 		$this->assertFalse(condition: $this->service(reply: "  \n ")->runTurn(self::hallo()));
 
-		$this->assertSame(['post', 'room-1', '⚠️ I could not complete that turn: the agent returned an empty answer', null], $this->events[2]);
+		$this->assertSame(['post', 'room-1', '⚠️ I could not complete that turn: the agent returned an empty answer', 'agent-9'], $this->events[2]);
 		$this->assertSame(['setUser', 'prior'], $this->events[3]);
 	}//end testAnEmptyAnswerIsReported()
 
@@ -237,7 +238,7 @@ final class TalkTurnServiceTest extends TestCase {
 		$this->assertFalse(condition: $this->service(reply: new RuntimeException('model down'))->runTurn(self::hallo()));
 
 		$this->assertSame(['log', '[TalkTurnService] Talk-originated agent turn failed', 'model down'], $this->events[2]);
-		$this->assertSame(['post', 'room-1', '⚠️ I could not complete that turn: model down', null], $this->events[3]);
+		$this->assertSame(['post', 'room-1', '⚠️ I could not complete that turn: model down', 'agent-9'], $this->events[3]);
 		$this->assertSame(['setUser', 'prior'], $this->events[4]);
 	}//end testAFailingTurnIsLoggedReportedAndRestored()
 	/**
