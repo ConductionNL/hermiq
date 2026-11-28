@@ -33,7 +33,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkRoomBinding
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+ * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
  */
 final class TalkRoomBindingPerAgentTest extends TestCase {
 

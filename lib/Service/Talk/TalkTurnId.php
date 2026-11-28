@@ -23,7 +23,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#1-claims-and-dedup
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#1-claims-and-dedup
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ namespace OCA\Hermiq\Service\Talk;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+ * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
 final class TalkTurnId {
 
@@ -53,7 +53,7 @@ final class TalkTurnId {
 	 *
 	 * @return string The turn id, or '' when the message id is unknown.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 */
 	public static function derive(string $roomToken, string $messageId, string $agentId): string {
 		if ($roomToken === '' || $messageId === '') {

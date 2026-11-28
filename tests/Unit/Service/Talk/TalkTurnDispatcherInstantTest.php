@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#2-immediate-execution-paths
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#2-immediate-execution-paths
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\Hermiq\Service\Talk\TalkTurnExecutor
  * @uses \OCA\Hermiq\Service\Talk\TalkTurnClaims
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+ * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
 final class TalkTurnDispatcherInstantTest extends TestCase {
 

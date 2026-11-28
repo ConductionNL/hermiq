@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#7-verify
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCP\IAppConfig;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/tasks.md#7-verify
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
  */
 final class TalkInstantPath {
 
@@ -59,7 +59,7 @@ final class TalkInstantPath {
 	 * @param TalkPostResponseRunner $postResponse Runs work after the response.
 	 * @param IAppConfig             $appConfig    Reads the switch and the cap.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		public readonly TalkTurnExecutor $executor,
@@ -74,7 +74,7 @@ final class TalkInstantPath {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#2-immediate-execution-paths
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#2-immediate-execution-paths
 	 */
 	public function enabled(): bool {
 		return $this->appConfig->getValueBool('hermiq', self::ENABLED_KEY, true);
@@ -85,7 +85,7 @@ final class TalkInstantPath {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#2-immediate-execution-paths
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#2-immediate-execution-paths
 	 */
 	public function cap(): int {
 		return $this->appConfig->getValueInt('hermiq', self::CAP_KEY, self::DEFAULT_CAP);

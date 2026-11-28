@@ -24,7 +24,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#4-multi-agent-rooms
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#4-multi-agent-rooms
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use Throwable;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/tasks.md#4-multi-agent-rooms
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#4-multi-agent-rooms
  */
 class RefreshAgentTalkBots implements IRepairStep {
 
@@ -82,7 +82,7 @@ class RefreshAgentTalkBots implements IRepairStep {
 	 *
 	 * @return string The step name.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#4-multi-agent-rooms
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#4-multi-agent-rooms
 	 */
 	public function getName(): string {
 		return 'Refresh the Talk bots of Talk-enabled Hermiq agents';
@@ -98,7 +98,7 @@ class RefreshAgentTalkBots implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#4-multi-agent-rooms
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#4-multi-agent-rooms
 	 */
 	public function run(IOutput $output): void {
 		try {

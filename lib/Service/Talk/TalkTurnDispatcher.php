@@ -85,7 +85,7 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 	 * @param ITaskProcessingManager|null $taskManager Core TaskProcessing manager (fast path).
 	 * @param TalkInstantPath|null $instant The executor, claims, post-response runner and switch (instant path).
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		private readonly IJobList $jobList,
@@ -111,8 +111,8 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 	 * @return string The path taken: `triggered`, `instant` or `queued`.
 	 *
 	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-turn-hand-off-is-event-driven-when-possible-and-queued-otherwise
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function dispatch(TalkTurn $turn): string {
 		$argument = $this->jobArgument(turn: $turn);
@@ -140,7 +140,7 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 	 *
 	 * @return array<string, mixed> The job argument.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function jobArgument(TalkTurn $turn): array {
 		$argument = [
@@ -175,8 +175,8 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 	 *
 	 * @return bool True when the turn was scheduled to run after the response.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#2-immediate-execution-paths
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#2-immediate-execution-paths
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function deferInstant(array $argument): bool {
 		$instant = $this->instant;
@@ -224,7 +224,7 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 	 * @return bool True when a triggerable runner was actually nudged.
 	 *
 	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-turn-hand-off-is-event-driven-when-possible-and-queued-otherwise
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function triggerFastPath(): bool {
 		if ($this->taskManager === null) {
@@ -269,7 +269,7 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 	 * @return bool True when a triggerable provider is available.
 	 *
 	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-turn-hand-off-is-event-driven-when-possible-and-queued-otherwise
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function hasTriggerableProvider(): bool {
 		if ($this->taskManager === null) {

@@ -145,7 +145,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 *
 	 * @return ObjectEntity|null The agent's session in the room, or null.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
 	 */
 	public function findByRoomAndAgent(string $roomToken, string $agentId): ?ObjectEntity {
 		if ($roomToken === '' || $agentId === '') {
@@ -179,8 +179,8 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 *
 	 * @return ObjectEntity The session, now carrying the agent.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function adopt(ObjectEntity $conversation, string $agentId): ObjectEntity {
 		// The saveObject call is PUT-semantic — carry every existing field forward.
@@ -207,7 +207,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 *
 	 * @return ObjectEntity The saved session.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function saveSession(ObjectEntity $conversation, array $data): ObjectEntity {
 		return $this->objectService->saveObject(
@@ -278,7 +278,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 * @param Throwable $error The failure.
 	 *
 	 * @return void
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function logRoomLookupFailure(string $roomToken, Throwable $error): void {
 		$this->logger->warning(
@@ -331,7 +331,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 * @return bool True when the binding was persisted.
 	 *
 	 * @spec openspec/specs/talk-delivery/spec.md#requirement-talk-delivery-binds-the-delivered-for-conversation-to-the-room
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function bind(ObjectEntity $conversation, string $roomToken): bool {
 		if ($roomToken === '') {
@@ -380,7 +380,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 * @return bool True when the binding was persisted.
 	 *
 	 * @spec openspec/specs/talk-delivery/spec.md#requirement-talk-delivery-binds-the-delivered-for-conversation-to-the-room
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function bindByUuid(string $conversationUuid, string $roomToken): bool {
 		if ($conversationUuid === '' || $roomToken === '') {
@@ -444,7 +444,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 * @return ObjectEntity The session, with its roster updated when it changed.
 	 *
 	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-room-participants-become-session-participants
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function syncParticipants(ObjectEntity $conversation, array $participants): ObjectEntity {
 		try {
@@ -504,7 +504,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 *
 	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
 	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/specs/session-channel-continuity/spec.md#requirement-a-session-begun-in-talk-can-be-continued-on-the-chat-page-req-schan-001
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function createBound(
 		string $roomToken,
@@ -579,7 +579,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 * @return bool True when the session's title was changed.
 	 *
 	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/specs/session-channel-continuity/spec.md#requirement-a-session-begun-in-talk-can-be-continued-on-the-chat-page-req-schan-001
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function followRoomRename(string $roomToken, string $oldName, string $newName): bool {
 		$newName = trim($newName);

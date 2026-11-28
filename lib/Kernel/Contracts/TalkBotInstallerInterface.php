@@ -117,7 +117,7 @@ interface TalkBotInstallerInterface {
 	 *
 	 * @return array<int, string> The agent uuids, in spreed's order.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
 	 */
 	public function enabledAgentIds(string $roomToken): array;
 }//end interface

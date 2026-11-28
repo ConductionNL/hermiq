@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkAgentBinding
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
+ * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
  */
 final class TalkAgentBindingRoomAgentsTest extends TestCase {
 

@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCA\Hermiq\Kernel\Contracts\TalkMentionMatcherInterface;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
 class TalkChainMentions {
 
@@ -43,7 +43,7 @@ class TalkChainMentions {
 	 * @param TalkAgentBindingInterface   $agentBinding   The agents a room holds, and their names.
 	 * @param TalkMentionMatcherInterface $mentionMatcher Whether an answer mentions an agent.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		private readonly TalkAgentBindingInterface $agentBinding,
@@ -59,7 +59,7 @@ class TalkChainMentions {
 	 *
 	 * @return array<int, string> The mentioned agents' uuids.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function mentionedAgents(TalkTurn $turn, string $answer): array {
 		$targets = [];

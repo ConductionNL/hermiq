@@ -46,7 +46,7 @@ namespace OCA\Hermiq\Service\Talk;
  * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link     https://github.com/ConductionNL/hermiq
  *
- * @spec openspec/changes/instant-talk/tasks.md#2-immediate-execution-paths
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#2-immediate-execution-paths
  */
 interface TalkTurnRunnerInterface {
 
@@ -55,7 +55,7 @@ interface TalkTurnRunnerInterface {
 	 *
 	 * @return int How many turns this call ran (skipped ones are not counted).
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 */
 	public function drain(): int;
 }//end interface

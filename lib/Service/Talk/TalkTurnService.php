@@ -129,7 +129,7 @@ class TalkTurnService implements TalkTurnServiceInterface {
 	 * @param LoggerInterface       $logger  PSR-3 logger.
 	 * @param TalkTurnOptions|null  $options The literacy requirement, edit throttle, agent chain and URLs.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		private readonly Engine $engine,
@@ -163,8 +163,8 @@ class TalkTurnService implements TalkTurnServiceInterface {
 	 * @return bool True when an answer was posted.
 	 *
 	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-a-room-message-becomes-a-turn-on-the-bound-session-and-is-answered-in-the-room
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-acknowledgement-is-immediate-and-resolves-with-the-answer
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-acknowledgement-is-immediate-and-resolves-with-the-answer
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function runTurn(TalkTurn $turn): bool {
 		try {
@@ -229,7 +229,7 @@ class TalkTurnService implements TalkTurnServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-acknowledgement-is-immediate-and-resolves-with-the-answer
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-acknowledgement-is-immediate-and-resolves-with-the-answer
 	 */
 	private function resolveAcknowledgement(TalkTurn $turn, string $messageId): void {
 		if ($messageId === '') {
@@ -275,7 +275,7 @@ class TalkTurnService implements TalkTurnServiceInterface {
 	 *
 	 * @return bool True when an answer was posted.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function answerTurn(TalkTurn $turn): bool {
 		$this->literacy?->assertMayUseAgents(uid: $turn->speakerUid);
@@ -367,7 +367,7 @@ class TalkTurnService implements TalkTurnServiceInterface {
 	 *
 	 * @return float Default 2; never below half a second.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
 	 */
 	private function editThrottleSeconds(): float {
 		$seconds = 2;

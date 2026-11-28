@@ -212,7 +212,7 @@ class TalkBotInvokeListener implements IEventListener {
 	 *
 	 * @return string|null The opted-in agent's uuid, or null.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) TalkBridge's URL helpers are pure functions; see readPayload().
 	 */
@@ -244,7 +244,7 @@ class TalkBotInvokeListener implements IEventListener {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) TalkTurnId is a pure derivation of a turn's identity from room,
 	 * message and agent; it holds no state to inject.
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function handOff(TalkInvocation $invocation): void {
 		$turn = $invocation->turn;
@@ -405,7 +405,7 @@ class TalkBotInvokeListener implements IEventListener {
 	 * @return bool True when the room is bound to a conversation, now on the invocation.
 	 *
 	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-a-room-message-becomes-a-turn-on-the-bound-session-and-is-answered-in-the-room
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
 	 */
 	private function bindConversation(TalkInvocation $invocation): bool {
 		$roomToken = $invocation->roomToken();
@@ -482,7 +482,7 @@ class TalkBotInvokeListener implements IEventListener {
 	 * @return bool True when the agent should take the turn.
 	 *
 	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-the-agent-responds-only-when-addressed-in-a-group-room
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
 	 */
 	private function isAddressed(TalkInvocation $invocation): bool {
 		if ($this->roomBinding->isCreatedRoom(roomToken: $invocation->roomToken()) === true

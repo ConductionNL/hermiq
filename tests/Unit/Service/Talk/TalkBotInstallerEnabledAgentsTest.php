@@ -35,7 +35,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkBotInstaller
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
+ * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
  */
 final class TalkBotInstallerEnabledAgentsTest extends TestCase {
 

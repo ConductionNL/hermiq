@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#3-progressive-replies
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#3-progressive-replies
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
+ * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
  */
 class TalkProgressiveReply {
 
@@ -87,7 +87,7 @@ class TalkProgressiveReply {
 	 * @param LoggerInterface $logger PSR-3 logger.
 	 * @param Closure|null    $clock  Returns the current time in seconds; microtime by default.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		private readonly TalkBridge $bridge,
@@ -104,8 +104,8 @@ class TalkProgressiveReply {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function append(string $delta): void {
 		$this->buffer .= $delta;
@@ -142,8 +142,8 @@ class TalkProgressiveReply {
 	 *
 	 * @return bool True when the complete answer is in the room.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function finish(string $answer): bool {
 		if ($this->messageId !== null && $this->editFailed === false && $this->edit(text: $answer) === true) {
@@ -165,7 +165,7 @@ class TalkProgressiveReply {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
 	 */
 	public function started(): bool {
 		return $this->messageId !== null;
@@ -177,7 +177,7 @@ class TalkProgressiveReply {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function postedMessageId(): string {
 		return (string)$this->messageId;
@@ -189,7 +189,7 @@ class TalkProgressiveReply {
 	 * @param string $text The new text.
 	 *
 	 * @return bool True when the edit landed.
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function edit(string $text): bool {
 		$edited = $this->bridge->editMessage(
@@ -210,7 +210,7 @@ class TalkProgressiveReply {
 	 * The current time in seconds.
 	 *
 	 * @return float
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function now(): float {
 		$clock = $this->clock ?? static fn (): float => microtime(true);

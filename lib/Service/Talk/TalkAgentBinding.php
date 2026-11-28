@@ -109,7 +109,7 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 	 *
 	 * @return array<int, string> The agent uuids; empty when no opted-in agent is in the room.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
 	 */
 	public function agentsForRoom(string $roomToken): array {
 		if ($roomToken === '') {

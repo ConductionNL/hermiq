@@ -81,7 +81,7 @@ final class TalkInvocation {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 */
 	public function messageId(): string {
 		$id = ($this->payload['object']['id'] ?? '');

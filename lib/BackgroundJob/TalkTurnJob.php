@@ -30,7 +30,7 @@
  * @link https://conduction.nl
  *
  * @spec openspec/changes/archive/2026-07-30-talk-chat-bridge/tasks.md#4-out-of-request-turn-execution-one-service-two-hand-offs
- * @spec openspec/changes/instant-talk/tasks.md#1-claims-and-dedup
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#1-claims-and-dedup
  */
 
 declare(strict_types=1);
@@ -70,7 +70,7 @@ class TalkTurnJob extends QueuedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 */
 	protected function run($argument): void {
 		$this->executor->execute(argument: $argument);
