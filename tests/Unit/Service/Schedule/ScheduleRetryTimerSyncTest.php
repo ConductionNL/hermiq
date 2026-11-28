@@ -276,7 +276,10 @@ class ScheduleRetryTimerSyncTest extends TestCase {
 		$this->assertSame(expected: 'retired', actual: $this->syncOne(schedule: $closed));
 		$this->assertSame(expected: 'retired', actual: $this->syncOne(schedule: $undelegated));
 
-		$expected = ['clear', 'cancel:sched-1', 'arm:sched-1@' . self::ATTEMPT_AT . ' as alice on retry', 'mark:timer-2', 'clear', 'cancel:sched-1', 'clear', 'cancel:sched-1'];
+		$expected = [
+			'clear', 'cancel:sched-1', 'arm:sched-1@' . self::ATTEMPT_AT . ' as alice on retry', 'mark:timer-2',
+			'clear', 'cancel:sched-1', 'clear', 'cancel:sched-1',
+		];
 		$this->assertSame(expected: $expected, actual: $this->calls);
 
 	}//end testAMovedAttemptReArmsAndAClosedOrUndelegatedOneRetires()
@@ -315,7 +318,8 @@ class ScheduleRetryTimerSyncTest extends TestCase {
 		$bridge->expects($this->once())->method('resolveRunAs')->willReturn('alice');
 		$quiet = $this->schedule(payload: ['retryState' => null]);
 
-		$stats = $this->sync()->syncSchedules(schedules: [$this->schedule(), $quiet, 'not-an-object'], identities: $bridge, now: new DateTimeImmutable(self::NOW));
+		$now = new DateTimeImmutable(self::NOW);
+		$stats = $this->sync()->syncSchedules(schedules: [$this->schedule(), $quiet, 'not-an-object'], identities: $bridge, now: $now);
 
 		$this->assertSame(expected: ['armed' => 0, 'kept' => 0, 'rearmed' => 0, 'retired' => 0, 'skipped' => 1, 'failed' => 1], actual: $stats);
 		$this->assertSame(expected: [], actual: $this->calls, message: 'A refused arm leaves the retry on the local tick.');

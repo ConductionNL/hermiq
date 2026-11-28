@@ -150,7 +150,8 @@ class ScheduleOnceTimerTest extends TestCase {
 		$this->assertSame(expected: '2030-03-05T08:00:00+00:00', actual: $config['anchorEventAt']);
 		$this->assertSame(expected: 'hermiq', actual: $config['appId']);
 		$this->assertSame(expected: 'org-1', actual: $config['organisation']);
-		$this->assertSame(expected: ['hermiq' => ['scheduleId' => 'sched-1', 'runAt' => '2030-03-05T09:00:00+00:00', 'clock' => 'occurrence']], actual: $config['metadata']);
+		$metadata = ['hermiq' => ['scheduleId' => 'sched-1', 'runAt' => '2030-03-05T09:00:00+00:00', 'clock' => 'occurrence']];
+		$this->assertSame(expected: $metadata, actual: $config['metadata']);
 
 	}//end testArmingDeclaresTheSubjectAndFiresAtRunAt()
 
