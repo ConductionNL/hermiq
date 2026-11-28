@@ -59,7 +59,7 @@ class SimilarQuestionSearch {
 	 * @param string             $facadeClass The facade class name.
 	 *
 	 * @spec openspec/changes/models-prompt-and-answer-cache/tasks.md#task-6
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	public function __construct(
 		ContainerInterface $container,
@@ -80,7 +80,7 @@ class SimilarQuestionSearch {
 	 * @return bool
 	 *
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#scenario-no-vector-search-no-similarity-layer
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	public function isAvailable(): bool {
 		$facade = $this->locator->facade();

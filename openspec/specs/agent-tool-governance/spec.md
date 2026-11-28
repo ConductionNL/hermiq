@@ -28,15 +28,23 @@ on Hermiq's side of the facade, and this capability owns all three:
 Hermiq CONSUMES the derived catalog; it never derives it and ships no tool code of its own
 (ADR-063, gate-27). The authoritative authorization boundary stays OpenRegister RBAC at invoke
 time — everything here is a governance/UX layer that only ever NARROWS what an agent can reach.
-
 ## Requirements
-
 ### Requirement: Progressive tool disclosure for large catalogs
 The system MUST NOT place every tool descriptor into the model context when an agent's resolved tool
 catalog exceeds a configurable threshold (`IAppConfig('hermiq', 'tools.disclosureThreshold')`,
 default **30**); it MUST instead expose a single `hermiq.searchTools` meta-tool and load full
 descriptors only for the tools the model selects via that meta-tool (deferred loading). Below the
 threshold, all resolved descriptors MAY be placed in context as today.
+
+When embedding generation is available through the OpenRegister vector facade, the
+system MUST rank `hermiq.searchTools` matches by embedding similarity between the
+query and each resolved descriptor (id + name + description), applying a configurable
+similarity floor and the existing result cap; descriptor embeddings MUST be cached
+per resolved set and invalidated when the descriptor set or the embedding model
+changes. When embedding generation is unavailable, the system MUST rank by the
+existing substring match. On both paths the system MUST NOT return, or make
+invocable, any tool outside the agent's already-resolved (grant-filtered,
+default-denied) set.
 
 #### Scenario: A resolved catalog exceeds the disclosure threshold
 
@@ -55,6 +63,21 @@ threshold, all resolved descriptors MAY be placed in context as today.
   (grant-filtered, default-denied) set that match the query
 - **AND** the system MUST make the matched tools invocable on a subsequent turn
 - **AND** the system MUST NOT return, or make invocable, any tool outside the agent's resolved set
+
+#### Scenario: A paraphrased query finds a granted tool by meaning
+
+- **GIVEN** embedding generation is available and a granted tool whose descriptor
+  shares no substring with the model's query but matches its meaning
+- **WHEN** the model calls `hermiq.searchTools` with that query
+- **THEN** the system MUST return that tool's descriptor when its similarity clears
+  the configured floor
+
+#### Scenario: Tool search without an embedding backend uses substring matching
+
+- **GIVEN** no embedding backend is available through the vector facade
+- **WHEN** the model calls `hermiq.searchTools`
+- **THEN** the system MUST rank by the existing substring match
+- **AND** the resolved-set-only restriction MUST hold unchanged
 
 #### Scenario: A small catalog does not trigger disclosure
 

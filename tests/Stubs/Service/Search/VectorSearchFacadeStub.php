@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+ * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
  */
 
 declare(strict_types=1);

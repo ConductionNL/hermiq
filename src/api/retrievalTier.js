@@ -12,7 +12,7 @@ import { generateUrl } from '@nextcloud/router'
  * The live retrieval tier, or null when it cannot be read.
  *
  * @return {Promise<{tier: string, reason: string}|null>} The tier.
- * @spec openspec/changes/vector-rag/tasks.md#task-4-1
+ * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-4-1
  */
 export async function getRetrievalTier() {
 	try {

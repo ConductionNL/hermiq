@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+ * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
  * a vector one: the facade is not present, it is present but reports no embedding
  * backend, or a call to it failed.
  *
- * @spec openspec/changes/vector-rag/specs/vector-rag/spec.md
+ * @spec openspec/specs/vector-rag/spec.md
  */
 class VectorSearch {
 
@@ -90,7 +90,7 @@ class VectorSearch {
 	 * @param LoggerInterface    $logger      Says which tier a request ran on.
 	 * @param string             $facadeClass The facade class; tests point it at a stub.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -110,7 +110,7 @@ class VectorSearch {
 	 *
 	 * @return array{tier: string, reason: string}
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-4-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-4-1
 	 */
 	public function tier(): array {
 		$facade = $this->facade();
@@ -146,8 +146,8 @@ class VectorSearch {
 	 *
 	 * @return array<int, array<string, mixed>>|null The facade's rows, or null on the keyword tier.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-2-1
-	 * @spec openspec/changes/vector-rag/tasks.md#task-2-3
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-2-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-2-3
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
 	public function search(string $mode, string $query, int $limit, array $scope): ?array {
@@ -187,7 +187,7 @@ class VectorSearch {
 	 *
 	 * @return array<int, array<int, float>>|null The vectors, or null.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-3-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-3-1
 	 */
 	public function embedTexts(array $texts): ?array {
 		if ($texts === []) {
@@ -223,7 +223,7 @@ class VectorSearch {
 	 *
 	 * @return string The model id.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-3-2
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-3-2
 	 */
 	public function modelId(): string {
 		$facade = $this->facade();
@@ -301,7 +301,7 @@ class VectorSearch {
 	 *
 	 * @return object|null The facade, or null when OpenRegister has none.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	private function facade(): ?object {
 		return $this->locator->facade();
@@ -314,7 +314,7 @@ class VectorSearch {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	private function isAvailable(object $facade): bool {
 		return $this->locator->hasBackend(facade: $facade);
