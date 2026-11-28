@@ -340,7 +340,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$unavailable->method('isAvailable')->willReturn(false);
 		$unavailable->expects($this->never())->method('arm');
 		$this->timers = $unavailable;
-		$this->assertSame(expected: 0, actual: array_sum($this->sync()->syncSchedules(schedules: [$this->schedule()], identities: $this->bridge)));
+		$this->assertSame(expected: 0, actual: array_sum($this->sync()->syncSchedules(schedules: [$this->schedule()], identities: $this->bridge, now: new DateTimeImmutable(self::NOW))));
 
 	}//end testThePassCountsAndIsolatesEachSchedule()
 

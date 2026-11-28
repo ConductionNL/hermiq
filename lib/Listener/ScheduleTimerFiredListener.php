@@ -109,19 +109,9 @@ class ScheduleTimerFiredListener implements IEventListener {
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function handle(Event $event): void {
-		// Routed by the event NAME at registration; an OpenRegister without the
-		// timer surface never dispatches it, so the instanceof never autoloads.
-		if (($event instanceof FlowTimerFiredEvent) === false || $event->getKind() !== self::KIND_EXPIRY) {
-			return;
-		}
-
-		$timer = $event->getTimer();
-		if (($timer instanceof FlowTimer) === false || $timer->getAppId() !== AppIdentity::APP_ID) {
-			return;
-		}
-
-		$scheduleId = $this->scheduleIdOf(metadata: $timer->getMetadata());
-		if ($scheduleId === '') {
+		$timer = $this->hermiqTimerOf(event: $event);
+		$scheduleId = $this->scheduleIdOf(timer: $timer);
+		if ($timer === null || $scheduleId === '') {
 			return;
 		}
 
@@ -144,6 +134,30 @@ class ScheduleTimerFiredListener implements IEventListener {
 	}//end handle()
 
 	/**
+	 * The fired timer an expiry firing carries, or null for anything else.
+	 *
+	 * Routed by the event NAME at registration; an OpenRegister without the
+	 * timer surface never dispatches it, so the instanceof never autoloads.
+	 *
+	 * @param Event $event The dispatched event.
+	 *
+	 * @return FlowTimer|null
+	 */
+	private function hermiqTimerOf(Event $event): ?FlowTimer {
+		if (($event instanceof FlowTimerFiredEvent) === false || $event->getKind() !== self::KIND_EXPIRY) {
+			return null;
+		}
+
+		$timer = $event->getTimer();
+		if (($timer instanceof FlowTimer) === false) {
+			return null;
+		}
+
+		return $timer;
+	}//end hermiqTimerOf()
+
+
+	/**
 	 * The schedule to run, or null (logged) when this firing must not run it.
 	 *
 	 * @param string $scheduleId The schedule the timer names.
@@ -155,19 +169,18 @@ class ScheduleTimerFiredListener implements IEventListener {
 	 */
 	private function runnableSchedule(string $scheduleId, string $timerId): ?ObjectEntity {
 		$schedule = $this->loadSchedule(scheduleId: $scheduleId);
-		if ($schedule === null) {
-			$this->logger->info('[hermiq] Timer ' . $timerId . ' fired for schedule ' . $scheduleId . ', which no longer exists; nothing ran.');
-			return null;
-		}
-
-		$data = $schedule->getObject();
-		if ($timerId === '' || trim((string)($data['engineTimerId'] ?? '')) !== $timerId) {
-			$this->logger->info('[hermiq] Timer ' . $timerId . ' fired for schedule ' . $scheduleId . ', which no longer waits on it; nothing ran.');
-			return null;
-		}
-
-		if (($data['enabled'] ?? false) !== true) {
-			$this->logger->info('[hermiq] Timer ' . $timerId . ' fired for schedule ' . $scheduleId . ', which is disabled; nothing ran.');
+		$data = $schedule?->getObject() ?? [];
+		$refusal = array_key_first(
+			array_filter(
+				[
+					'which no longer exists' => ($schedule === null),
+					'which no longer waits on it' => ($timerId === '' || trim((string)($data['engineTimerId'] ?? '')) !== $timerId),
+					'which is disabled' => (($data['enabled'] ?? false) !== true),
+				]
+			)
+		);
+		if ($refusal !== null) {
+			$this->logger->info('[hermiq] Timer ' . $timerId . ' fired for schedule ' . $scheduleId . ', ' . $refusal . '; nothing ran.');
 			return null;
 		}
 
@@ -175,14 +188,15 @@ class ScheduleTimerFiredListener implements IEventListener {
 	}//end runnableSchedule()
 
 	/**
-	 * The hermiq marker on the timer: `metadata.hermiq.scheduleId`.
+	 * The hermiq marker on a hermiq timer: `metadata.hermiq.scheduleId`.
 	 *
-	 * @param mixed $metadata The timer's metadata.
+	 * @param FlowTimer|null $timer The fired timer.
 	 *
-	 * @return string The schedule uuid, or '' for a foreign timer.
+	 * @return string The schedule uuid, or '' for no timer or a foreign one.
 	 */
-	private function scheduleIdOf(mixed $metadata): string {
-		if (is_array($metadata) === false || is_array($metadata['hermiq'] ?? null) === false) {
+	private function scheduleIdOf(?FlowTimer $timer): string {
+		$metadata = $timer?->getMetadata();
+		if ($timer?->getAppId() !== AppIdentity::APP_ID || is_array($metadata['hermiq'] ?? null) === false) {
 			return '';
 		}
 

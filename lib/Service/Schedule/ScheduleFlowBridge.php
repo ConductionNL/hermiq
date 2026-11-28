@@ -40,6 +40,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Schedule;
 
 use DateTime;
+use DateTimeImmutable;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ScheduleFlowBridgeInterface;
 use OCA\Hermiq\Service\ScheduleService;
@@ -193,7 +194,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 */
 	private function syncOnceTimers(array $schedules): void {
 		try {
-			$this->container->get(ScheduleOnceTimerSync::class)->syncSchedules(schedules: $schedules, identities: $this);
+			$this->container->get(ScheduleOnceTimerSync::class)->syncSchedules(schedules: $schedules, identities: $this, now: new DateTimeImmutable('now'));
 		} catch (Throwable $e) {
 			$this->logger->warning('[hermiq] Once schedule timer sync failed; once schedules stay local: ' . $e->getMessage(), ['exception' => $e]);
 		}

@@ -49,6 +49,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use OCA\Hermiq\Kernel\AppIdentity;
+use OCA\OpenRegister\Db\FlowTimer;
 use OCA\OpenRegister\Db\FlowTimerMapper;
 use OCA\OpenRegister\Kernel\Contracts\TimerChange;
 use OCA\OpenRegister\Kernel\Contracts\TimerSubjectRef;
@@ -185,24 +186,29 @@ class ScheduleOnceTimer {
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function armedFireAt(string $timerUuid): ?DateTimeImmutable {
-		$mapper = $this->mapper();
-		if ($mapper === null) {
-			return null;
-		}
-
-		try {
-			$timer = $mapper->findByUuid(uuid: $timerUuid);
-		} catch (Throwable) {
-			return null;
-		}
-
-		$fireAt = $timer->getFireAt();
-		if ((string)$timer->getState() !== self::STATE_ARMED || ($fireAt instanceof DateTimeInterface) === false) {
+		$timer = $this->findTimer(timerUuid: $timerUuid);
+		$fireAt = $timer?->getFireAt();
+		if ($timer === null || (string)$timer->getState() !== self::STATE_ARMED || ($fireAt instanceof DateTimeInterface) === false) {
 			return null;
 		}
 
 		return (new DateTimeImmutable('@' . $fireAt->getTimestamp()))->setTimezone(new DateTimeZone('UTC'));
 	}//end armedFireAt()
+
+	/**
+	 * A timer by uuid, or null when it is gone or the surface is absent.
+	 *
+	 * @param string $timerUuid The timer's uuid.
+	 *
+	 * @return FlowTimer|null
+	 */
+	private function findTimer(string $timerUuid): ?FlowTimer {
+		try {
+			return $this->mapper()?->findByUuid(uuid: $timerUuid);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end findTimer()
 
 	/**
 	 * The arming configuration (see the class comment for the subject contract).
