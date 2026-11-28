@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
+ * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use OCP\BackgroundJob\QueuedJob;
 /**
  * Runs one queued mirror.
  *
- * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
+ * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
  */
 class MirrorTurnToTalkJob extends QueuedJob {
 
@@ -60,7 +60,7 @@ class MirrorTurnToTalkJob extends QueuedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
+	 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
 	 */
 	protected function run($argument): void {
 		if (is_array($argument) === false) {
