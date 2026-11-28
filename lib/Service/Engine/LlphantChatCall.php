@@ -91,11 +91,13 @@ final class LlphantChatCall {
 			// OpenRegister ships an unpatched LLPhant; when its autoloader loads
 			// OllamaChat first, the property the vendor patch adds is absent and
 			// reading it ended every Ollama turn in a TypeError.
-			if (isset($this->chat->lastUsage) === false || is_array($this->chat->lastUsage) === false) {
+			// get_object_vars() leaves out a property that is undeclared or uninitialised.
+			$usage = (get_object_vars($this->chat)['lastUsage'] ?? null);
+			if (is_array($usage) === false) {
 				return [];
 			}
 
-			return $this->chat->lastUsage;
+			return $usage;
 		}
 
 		return $this->openAiUsage(chat: $this->chat, tokensBefore: $this->tokensBefore);
