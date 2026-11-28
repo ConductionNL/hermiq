@@ -966,6 +966,49 @@ class ScheduleService implements ScheduleServiceInterface {
 	}//end clearEngineTimer()
 
 	/**
+	 * Record that an OpenRegister one-shot timer now owns a flow-delegated
+	 * schedule's next retry attempt.
+	 *
+	 * Writes the timer's uuid into `engineRetryTimerId` through the same
+	 * sanitised persist as `markEngineTimer()`. While the marker is set,
+	 * findDueSchedules() no longer selects the schedule as due by
+	 * `retryState.nextAttemptAt`; the timer's firing runs the attempt through
+	 * `runNow()`.
+	 *
+	 * @param ObjectEntity $schedule The schedule with an open retry sequence.
+	 * @param string $timerId The armed timer's uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	public function markEngineRetryTimer(ObjectEntity $schedule, string $timerId): void {
+		$data = $schedule->getObject();
+		$data['engineRetryTimerId'] = trim($timerId);
+		$this->persist(schedule: $schedule, data: $data);
+
+	}//end markEngineRetryTimer()
+
+	/**
+	 * Return a schedule's retry clock to the app-local dispatcher.
+	 *
+	 * Clears `engineRetryTimerId` BEFORE the caller cancels the timer, so a
+	 * crash between the two leaves a timer whose firing the listener refuses.
+	 *
+	 * @param ObjectEntity $schedule The schedule being taken back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	public function clearEngineRetryTimer(ObjectEntity $schedule): void {
+		$data = $schedule->getObject();
+		$data['engineRetryTimerId'] = '';
+		$this->persist(schedule: $schedule, data: $data);
+
+	}//end clearEngineRetryTimer()
+
+	/**
 	 * Find enabled schedules that are due at or before the given moment.
 	 *
 	 * Enabled schedules are fetched register/schema-wide (RBAC/multi-tenancy off —
@@ -1023,7 +1066,8 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * by the one-shot timer that owns it, so selecting it here too would be a
 	 * double clock. Due by a pending
 	 * retry's `nextAttemptAt` REGARDLESS of delegation, so an open retry
-	 * sequence is never silently dropped by handing the clock over.
+	 * sequence is never silently dropped by handing the clock over, UNLESS a
+	 * retry timer owns that attempt (`engineRetryTimerId`, task 2.4).
 	 *
 	 * @param array<string,mixed> $data The schedule payload.
 	 * @param DateTimeImmutable $now The current UTC moment.
@@ -1034,6 +1078,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-per-schedule-opt-in-bounded-retry-with-exponential-backoff-mvp
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	private function isDueAt(array $data, DateTimeImmutable $now): bool {
 		$delegated = (trim((string)($data['engineFlowId'] ?? '')) !== '' || trim((string)($data['engineTimerId'] ?? '')) !== '');
@@ -1044,7 +1089,7 @@ class ScheduleService implements ScheduleServiceInterface {
 		}
 
 		$retryState = $this->normaliseRetryState(raw: ($data['retryState'] ?? null));
-		if ($retryState !== null) {
+		if ($retryState !== null && trim((string)($data['engineRetryTimerId'] ?? '')) === '') {
 			$nextAttemptAt = $this->parseDate(value: $retryState['nextAttemptAt']);
 			return ($nextAttemptAt === null || $nextAttemptAt <= $now);
 		}

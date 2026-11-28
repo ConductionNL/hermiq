@@ -87,6 +87,33 @@ interface ScheduleServiceInterface {
 	public function clearEngineTimer(ObjectEntity $schedule): void;
 
 	/**
+	 * Record that an OpenRegister one-shot timer now owns a flow-delegated
+	 * schedule's next retry attempt (`engineRetryTimerId`); while set, the
+	 * local dispatcher no longer selects the schedule as due by
+	 * `retryState.nextAttemptAt`.
+	 *
+	 * @param ObjectEntity $schedule The schedule with an open retry sequence.
+	 * @param string $timerId The armed timer's uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	public function markEngineRetryTimer(ObjectEntity $schedule, string $timerId): void;
+
+	/**
+	 * Return a schedule's retry clock to the app-local dispatcher: clears
+	 * `engineRetryTimerId` BEFORE the caller cancels the timer.
+	 *
+	 * @param ObjectEntity $schedule The schedule being taken back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	public function clearEngineRetryTimer(ObjectEntity $schedule): void;
+
+	/**
 	 * Preview a schedule's agent run as a dry-run (run-replay-and-dry-run):
 	 * the SAME governance gates as a real run apply (`evaluateGates()`), but on
 	 * pass the schedule's `nextRun`/`repeat`/`enabled` state is NEVER mutated

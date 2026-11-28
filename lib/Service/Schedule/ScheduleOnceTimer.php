@@ -13,7 +13,10 @@
  * subject uuid the schedule object's uuid, `appId` hermiq, purpose `expiry`
  * with legal effect `none` (advisory: OpenRegister applies no outcome, it only
  * fires `FlowTimerFiredEvent`), and `metadata.hermiq.scheduleId`/`runAt` so
- * the firing can be matched back without a lookup table.
+ * the firing can be matched back without a lookup table. `metadata.hermiq.clock`
+ * names which clock the timer is: `occurrence` (a once schedule's runAt, an
+ * inexpressible interval's nextRun) or `retry` (a delegated schedule's next
+ * retry attempt, task 2.4), so the firing checks the marker that clock owns.
  *
  * The fire moment: OpenRegister budgets in whole units of at least 1, so the
  * timer anchors one hour BEFORE `runAt` with a one-hour SLA in wall-clock
@@ -93,6 +96,20 @@ class ScheduleOnceTimer {
 	private const STATE_ARMED = 'armed';
 
 	/**
+	 * The clock of a timer that fires a schedule's occurrence.
+	 *
+	 * @var string
+	 */
+	public const CLOCK_OCCURRENCE = 'occurrence';
+
+	/**
+	 * The clock of a timer that fires a schedule's next retry attempt.
+	 *
+	 * @var string
+	 */
+	public const CLOCK_RETRY = 'retry';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container Lazy, call-time resolution of the timer surface.
@@ -119,6 +136,7 @@ class ScheduleOnceTimer {
 	 * @param OnceTimerSubject $schedule The schedule's uuid, organisation and display name.
 	 * @param DateTimeImmutable $runAt When the single occurrence is due.
 	 * @param string $actor The identity the schedule's run acts as (recorded as arming identity).
+	 * @param string $clock Which clock the timer is (CLOCK_OCCURRENCE or CLOCK_RETRY).
 	 *
 	 * @return string The armed timer's uuid.
 	 *
@@ -126,14 +144,15 @@ class ScheduleOnceTimer {
 	 *                          (it is cancelled again before this throws).
 	 *
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
-	public function arm(OnceTimerSubject $schedule, DateTimeImmutable $runAt, string $actor): string {
+	public function arm(OnceTimerSubject $schedule, DateTimeImmutable $runAt, string $actor, string $clock = self::CLOCK_OCCURRENCE): string {
 		$service = $this->service();
 		if ($service === null) {
 			throw new RuntimeException('OpenRegister has no timer service.');
 		}
 
-		$timer = $service->arm(config: $this->config(schedule: $schedule, runAt: $runAt), actor: $actor);
+		$timer = $service->arm(config: $this->config(schedule: $schedule, runAt: $runAt, clock: $clock), actor: $actor);
 		$uuid = (string)$timer->getUuid();
 		$fireAt = $timer->getFireAt();
 
@@ -214,10 +233,13 @@ class ScheduleOnceTimer {
 	 *
 	 * @param OnceTimerSubject $schedule The schedule.
 	 * @param DateTimeImmutable $runAt The fire moment.
+	 * @param string $clock Which clock the timer is.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
-	private function config(OnceTimerSubject $schedule, DateTimeImmutable $runAt): array {
+	private function config(OnceTimerSubject $schedule, DateTimeImmutable $runAt, string $clock): array {
 		return [
 			'subjectType' => self::SUBJECT_TYPE,
 			'subjectUuid' => $schedule->uuid,
@@ -229,7 +251,7 @@ class ScheduleOnceTimer {
 			'organisation' => $schedule->organisation,
 			'title' => $schedule->name,
 			'metadata' => [
-				'hermiq' => ['scheduleId' => $schedule->uuid, 'runAt' => gmdate(format: 'c', timestamp: $runAt->getTimestamp())],
+				'hermiq' => ['scheduleId' => $schedule->uuid, 'runAt' => gmdate(format: 'c', timestamp: $runAt->getTimestamp()), 'clock' => $clock],
 			],
 		];
 	}//end config()

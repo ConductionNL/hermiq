@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\Schedule\ScheduleFlowBridge;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowPublisher;
 use OCA\Hermiq\Service\Schedule\ScheduleMirrorDefinition;
 use OCA\Hermiq\Service\Schedule\ScheduleOnceTimerSync;
+use OCA\Hermiq\Service\Schedule\ScheduleRetryTimerSync;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Db\Flow\FlowSelection;
@@ -131,6 +132,13 @@ class ScheduleFlowBridgeTest extends TestCase {
 	private ScheduleOnceTimerSync $onceTimers;
 
 	/**
+	 * The retry timer sync the container hands out.
+	 *
+	 * @var ScheduleRetryTimerSync&MockObject
+	 */
+	private ScheduleRetryTimerSync $retryTimers;
+
+	/**
 	 * A logger a test steers; a fresh mock otherwise.
 	 *
 	 * @var LoggerInterface|null
@@ -152,6 +160,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 		$this->scheduleService = $this->createMock(ScheduleService::class);
 		$this->flowMapper = $this->createMock(FlowMapper::class);
 		$this->onceTimers = $this->createMock(originalClassName: ScheduleOnceTimerSync::class);
+		$this->retryTimers = $this->createMock(originalClassName: ScheduleRetryTimerSync::class);
 		$this->versionCalls = [];
 		$this->publishFailure = null;
 		$this->flowVersions = $this->createMock(FlowVersionService::class);
@@ -233,6 +242,10 @@ class ScheduleFlowBridgeTest extends TestCase {
 
 				if ($id === ScheduleOnceTimerSync::class) {
 					return $this->onceTimers;
+				}
+
+				if ($id === ScheduleRetryTimerSync::class) {
+					return $this->retryTimers;
 				}
 
 				return $this->flowMapper;
@@ -1063,6 +1076,55 @@ class ScheduleFlowBridgeTest extends TestCase {
 		$this->assertSame(expected: ['[hermiq] Once schedule timer sync failed; once schedules stay local: timer store down'], actual: $warnings);
 
 	}//end testThePassHandsItsSchedulesToTheOnceTimerSync()
+
+	/**
+	 * The pass hands the schedules it read to the retry timer sync too, after
+	 * the once sync; a failing retry sync is logged and changes no mirror stat.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	public function testThePassHandsItsSchedulesToTheRetryTimerSync(): void {
+		$once = $this->schedule(
+			payload: ['kind' => 'once', 'runAt' => '2999-01-01T09:00:00+00:00', 'agentId' => '', 'enabled' => true],
+			uuid: 'sched-once'
+		);
+		$this->objectService->method('findAll')->willReturn([$once]);
+		$this->flowMapper->method('findAllFlows')->willReturn([]);
+		$order = [];
+		$this->onceTimers->method('syncSchedules')->willReturnCallback(
+			static function () use (&$order): array {
+				$order[] = 'once';
+				return [];
+			}
+		);
+		$handed = null;
+		$this->retryTimers->expects($this->once())->method('syncSchedules')->willReturnCallback(
+			function (array $schedules, ScheduleFlowBridge $identities) use (&$handed, &$order): array {
+				$order[] = 'retry';
+				$handed = [$schedules, $identities];
+				throw new \RuntimeException('timer store down');
+			}
+		);
+		$warnings = [];
+		$this->loggerOverride = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->loggerOverride->method('warning')->willReturnCallback(
+			static function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+		$bridge = $this->bridge();
+
+		$stats = $bridge->syncAll();
+
+		$this->assertSame(expected: ['once', 'retry'], actual: $order);
+		$this->assertSame(expected: [$once], actual: $handed[0]);
+		$this->assertSame(expected: $bridge, actual: $handed[1]);
+		$this->assertSame(expected: ['mirrored' => 0, 'refreshed' => 0, 'retired' => 0, 'skipped' => 1, 'failed' => 0], actual: $stats);
+		$this->assertSame(expected: ['[hermiq] Retry timer sync failed; retries stay local: timer store down'], actual: $warnings);
+
+	}//end testThePassHandsItsSchedulesToTheRetryTimerSync()
 
 	/**
 	 * The run-as identity is the agent's live acting user, else the schedule's live

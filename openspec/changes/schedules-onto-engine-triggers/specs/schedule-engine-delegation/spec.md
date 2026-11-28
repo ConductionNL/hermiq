@@ -34,7 +34,7 @@ publish.
 #### Scenario: A pending retry still fires locally
 
 - **GIVEN** a mirrored schedule with an open `retryState` whose
-  `nextAttemptAt` has passed
+  `nextAttemptAt` has passed, and no retry timer (`engineRetryTimerId`) owning it
 - **WHEN** the local tick selects due schedules
 - **THEN** the schedule is selected, so an open retry sequence is never
   dropped by delegation
@@ -239,6 +239,59 @@ SHALL be taken back.
 - **GIVEN** an interval schedule edited from 90 to 60 minutes while it waits on a timer
 - **WHEN** the dispatch tick syncs
 - **THEN** the timer is taken back and the schedule mirrors as a flow
+
+@e2e exclude {background timer and dispatch tick; no browser surface.
+Verified by unit tests.}
+
+### Requirement: A delegated schedule's retry waits on the engine's one-shot timer
+
+An enabled schedule whose occurrences an engine flow fires (`engineFlowId`),
+that holds no occurrence timer (`engineTimerId`), has an organisation and a
+live acting identity, and carries an open retry sequence whose
+`retryState.nextAttemptAt` lies in the future, SHALL wait for that attempt on
+exactly one OpenRegister business timer (the same subject contract, with
+`metadata.hermiq.clock` `retry`) that fires at `nextAttemptAt`, and SHALL
+carry the timer's uuid as `engineRetryTimerId`. While the marker is set the
+app-local dispatcher SHALL NOT select the schedule as due by
+`nextAttemptAt`. When the timer fires, hermiq SHALL run the attempt through
+the governed `runNow()` path, and SHALL refuse a firing whose schedule no
+longer names that timer as `engineRetryTimerId`. The retry bookkeeping
+(attempt count, backoff, success, dead-letter) SHALL stay hermiq's. A fired
+timer SHALL be followed by a timer at the next attempt while the sequence is
+open with a future attempt; otherwise, and when the sequence closes or the
+schedule stops being delegated, the marker SHALL be cleared before the timer
+is cancelled, and the local dispatcher SHALL own the retry again.
+
+#### Scenario: A delegated schedule's next attempt is armed on the engine
+
+- **GIVEN** a mirrored schedule whose run failed, with `retryState.nextAttemptAt`
+  ten minutes from now
+- **WHEN** the dispatch tick syncs
+- **THEN** one retry timer is armed for it at that moment, its uuid is stored
+  as `engineRetryTimerId`, and the local dispatcher no longer selects it by
+  `nextAttemptAt`
+
+#### Scenario: A failed attempt is followed by the next timer
+
+- **GIVEN** a schedule whose retry timer fired and whose attempt failed again,
+  moving `nextAttemptAt` on
+- **WHEN** the dispatch tick syncs
+- **THEN** the marker is cleared, the fired timer released, and a new retry
+  timer is armed at the new `nextAttemptAt`
+
+#### Scenario: A closed or undelegated retry returns to the local tick
+
+- **GIVEN** a schedule carrying a retry timer
+- **WHEN** its retry sequence closes, its mirror flow is rolled back, or the
+  engine has not fired the timer within an hour of the attempt
+- **THEN** the marker is cleared before the timer is cancelled, and an open
+  sequence is due locally by `nextAttemptAt` again
+
+#### Scenario: A retry timer only answers to its own marker
+
+- **GIVEN** a fired retry timer
+- **WHEN** its schedule names it only as `engineTimerId`, or not at all
+- **THEN** nothing runs
 
 @e2e exclude {background timer and dispatch tick; no browser surface.
 Verified by unit tests.}

@@ -150,9 +150,37 @@ class ScheduleOnceTimerTest extends TestCase {
 		$this->assertSame(expected: '2030-03-05T08:00:00+00:00', actual: $config['anchorEventAt']);
 		$this->assertSame(expected: 'hermiq', actual: $config['appId']);
 		$this->assertSame(expected: 'org-1', actual: $config['organisation']);
-		$this->assertSame(expected: ['hermiq' => ['scheduleId' => 'sched-1', 'runAt' => '2030-03-05T09:00:00+00:00']], actual: $config['metadata']);
+		$this->assertSame(expected: ['hermiq' => ['scheduleId' => 'sched-1', 'runAt' => '2030-03-05T09:00:00+00:00', 'clock' => 'occurrence']], actual: $config['metadata']);
 
 	}//end testArmingDeclaresTheSubjectAndFiresAtRunAt()
+
+	/**
+	 * A retry timer names its clock in the metadata, so its firing is matched
+	 * against the retry marker.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	public function testARetryTimerNamesItsClock(): void {
+		$config = null;
+		$this->service->expects($this->once())->method('arm')->willReturnCallback(
+			function (array $cfg) use (&$config): FlowTimer {
+				$config = $cfg;
+				return $this->timer(state: 'armed', fireAt: '2030-03-05T09:00:00+00:00');
+			}
+		);
+
+		$this->timers()->arm(
+			schedule: new OnceTimerSubject(uuid: 'sched-1', organisation: 'org-1', name: 'Morning brief'),
+			runAt: new DateTimeImmutable('2030-03-05T09:00:00+00:00'),
+			actor: 'alice',
+			clock: ScheduleOnceTimer::CLOCK_RETRY
+		);
+
+		$this->assertSame(expected: 'retry', actual: $config['metadata']['hermiq']['clock']);
+
+	}//end testARetryTimerNamesItsClock()
 
 	/**
 	 * A timer OpenRegister would fire at another moment (a calendar with
