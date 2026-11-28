@@ -2318,7 +2318,7 @@ export default {
 		 *
 		 * @param {object} session The session row.
 		 * @return {string}
-		 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
+		 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
 		 */
 		talkUrl(session) {
 			return talkRoomUrl(session)
@@ -2328,7 +2328,7 @@ export default {
 		 * Open the session's Talk room.
 		 *
 		 * @param {object} session The session row.
-		 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
+		 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
 		 */
 		openInTalk(session) {
 			const url = talkRoomUrl(session)
@@ -2342,7 +2342,7 @@ export default {
 		 *
 		 * @param {object} message The turn.
 		 * @return {boolean}
-		 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
+		 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
 		 */
 		typedInTalk(message) {
 			return isTypedInTalk(message)

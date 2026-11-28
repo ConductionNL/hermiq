@@ -42,7 +42,7 @@ interface TalkTurnMirrorInterface {
 	 *
 	 * @return bool True when a mirror was queued.
 	 *
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
+	 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
 	 */
 	public function enqueue(array $session, string $sessionId, string $userId, string $question, string $answer): bool;
 
@@ -53,7 +53,7 @@ interface TalkTurnMirrorInterface {
 	 *
 	 * @return bool True when both messages were posted.
 	 *
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
+	 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
 	 */
 	public function mirror(array $turn): bool;
 }//end interface

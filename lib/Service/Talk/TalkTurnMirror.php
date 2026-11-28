@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
+ * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
 /**
  * Queues and posts the mirror of a Chat-page turn into the bound Talk room.
  *
- * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
+ * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
  */
 class TalkTurnMirror implements TalkTurnMirrorInterface {
 
@@ -89,7 +89,7 @@ class TalkTurnMirror implements TalkTurnMirrorInterface {
 	 *
 	 * @return bool True when a mirror was queued.
 	 *
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
+	 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
 	 */
 	public function enqueue(array $session, string $sessionId, string $userId, string $question, string $answer): bool {
 		$turn = [
@@ -127,7 +127,7 @@ class TalkTurnMirror implements TalkTurnMirrorInterface {
 	 *
 	 * @return bool True when both messages were posted.
 	 *
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
+	 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-3-mirror-a-chat-page-turn-into-the-room
 	 */
 	public function mirror(array $turn): bool {
 		if (self::isComplete(turn: $turn) === false) {

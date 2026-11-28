@@ -5,7 +5,7 @@
  * The doors between a session on the Chat page and its Talk room
  * (chat-carry-a-conversation-across-channels REQ-SCHAN-003, REQ-SCHAN-004).
  *
- * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
+ * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
  */
 import { generateUrl } from '@nextcloud/router'
 
@@ -14,7 +14,7 @@ import { generateUrl } from '@nextcloud/router'
  *
  * @param {object} session The session row.
  * @return {string}
- * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
+ * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
  */
 export function talkRoomUrl(session) {
 	const token = typeof session?.talkRoomToken === 'string' ? session.talkRoomToken.trim() : ''
@@ -29,7 +29,7 @@ export function talkRoomUrl(session) {
  *
  * @param {object} message The turn.
  * @return {boolean}
- * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
+ * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
  */
 export function isTypedInTalk(message) {
 	return message?.role === 'user' && message?.channel === 'talk'

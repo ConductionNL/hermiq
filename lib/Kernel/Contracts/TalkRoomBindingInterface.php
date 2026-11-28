@@ -60,7 +60,7 @@ interface TalkRoomBindingInterface {
 	 * @return ObjectEntity|null The stored conversation, or null when it could not be written.
 	 *
 	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/specs/session-channel-continuity/spec.md#requirement-a-session-begun-in-talk-can-be-continued-on-the-chat-page-req-schan-001
+	 * @spec openspec/specs/session-channel-continuity/spec.md#requirement-a-session-begun-in-talk-can-be-continued-on-the-chat-page-req-schan-001
 	 */
 	public function createBound(
 		string $roomToken,

@@ -330,7 +330,7 @@ class TalkTurnService implements TalkTurnServiceInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
+	 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
 	 */
 	private function withSessionLink(string $answer, string $roomToken): string {
 		if ($this->urls === null) {
@@ -356,7 +356,7 @@ class TalkTurnService implements TalkTurnServiceInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
+	 * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
 	 */
 	public static function continueInHermiq(string $answer, string $url): string {
 		return rtrim($answer) . "\n\nContinue in Hermiq: " . $url;
