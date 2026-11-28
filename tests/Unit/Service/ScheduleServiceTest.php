@@ -4047,6 +4047,82 @@ class ScheduleServiceTest extends TestCase {
 	}//end testMarkAndClearEngineTimerPersistTheMarker()
 
 	/**
+	 * A delegated schedule whose retry attempt waits on a retry timer
+	 * (engineRetryTimerId set) is not selected as due by nextAttemptAt: only
+	 * the timer's firing runs the attempt.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	public function testADueRetryOnItsRetryTimerIsNotDueLocally(): void {
+		$this->objectService->method('findAll')->willReturn(
+			[
+				$this->schedule(
+					payload: [
+						'kind' => 'interval',
+						'intervalMinutes' => 15,
+						'agentId' => 'agent-uuid',
+						'prompt' => 'go',
+						'deliver' => 'none',
+						'enabled' => true,
+						'nextRun' => '2999-01-01T00:00:00+00:00',
+						'engineFlowId' => 'flow-owns-this-clock',
+						'engineRetryTimerId' => 'timer-owns-this-retry',
+						'retryEnabled' => true,
+						'retryState' => ['attempt' => 1, 'nextAttemptAt' => '2000-01-01T00:00:00+00:00'],
+						'repeat' => ['times' => 0, 'completed' => 0],
+					]
+				),
+			]
+		);
+
+		$this->objectService->expects($this->never())->method('saveObject');
+		$this->chatService->expects($this->never())->method('processMessage');
+
+		$this->service->run();
+
+	}//end testADueRetryOnItsRetryTimerIsNotDueLocally()
+
+	/**
+	 * The retry timer marker round-trips through the sanitised persist and
+	 * leaves the occurrence timer marker alone.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	public function testMarkAndClearEngineRetryTimerPersistTheMarker(): void {
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return new ObjectEntity();
+			}
+		);
+
+		$schedule = $this->schedule(
+			payload: [
+				'kind' => 'interval',
+				'intervalMinutes' => 15,
+				'agentId' => 'agent-uuid',
+				'deliver' => 'none',
+				'enabled' => true,
+				'engineFlowId' => 'flow-1',
+			]
+		);
+
+		$this->service->markEngineRetryTimer(schedule: $schedule, timerId: ' timer-9 ');
+		$this->service->clearEngineRetryTimer(schedule: $schedule);
+
+		$this->assertCount(expectedCount: 2, haystack: $saved);
+		$this->assertSame(expected: 'timer-9', actual: $saved[0]['engineRetryTimerId'], message: 'The marker must store the trimmed timer uuid.');
+		$this->assertSame(expected: '', actual: $saved[1]['engineRetryTimerId'], message: 'Clearing must empty the marker.');
+		$this->assertArrayNotHasKey(key: 'engineTimerId', array: $saved[0], message: 'The retry marker must leave the occurrence timer marker alone.');
+
+	}//end testMarkAndClearEngineRetryTimerPersistTheMarker()
+
+	/**
 	 * A due schedule of a switched-off agent is skipped: no model is called, the
 	 * occurrence is recorded as `skipped_agent_off` and its next run advances.
 	 *

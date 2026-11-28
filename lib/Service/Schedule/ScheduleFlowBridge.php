@@ -176,6 +176,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 		$stats = $this->syncSchedules(schedules: $schedules, stats: $stats);
 		$stats['retired'] += $this->sweepOrphans(schedules: $schedules);
 		$this->syncOnceTimers(schedules: $schedules);
+		$this->syncRetryTimers(schedules: $schedules);
 
 		return $stats;
 	}//end syncAll()
@@ -199,6 +200,26 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 			$this->logger->warning('[hermiq] Once schedule timer sync failed; once schedules stay local: ' . $e->getMessage(), ['exception' => $e]);
 		}
 	}//end syncOnceTimers()
+
+	/**
+	 * Hand the schedules this pass read to the retry timer sync (task 2.4),
+	 * after the mirrors are in step, so a schedule mirrored this pass can wait
+	 * on the engine for its retry too. A failure is logged and leaves every
+	 * retry on the local dispatcher.
+	 *
+	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	private function syncRetryTimers(array $schedules): void {
+		try {
+			$this->container->get(ScheduleRetryTimerSync::class)->syncSchedules(schedules: $schedules, identities: $this, now: new DateTimeImmutable('now'));
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] Retry timer sync failed; retries stay local: ' . $e->getMessage(), ['exception' => $e]);
+		}
+	}//end syncRetryTimers()
 
 	/**
 	 * Delete the mirror flows whose schedule no longer exists (deleted in the

@@ -90,8 +90,25 @@
         `testAFiredLinkIsFollowedByTheNextOne`, `testAFiredLinkThatDidNotMoveHandsTheClockBack`,
         `testAnArmedLinkIsKeptMovedOrRetired`, `testThePassSkipsAnExpressibleInterval`,
         `ScheduleCadenceMapperTest::testTheGapReasonNamesTheTimerForAnInexpressibleInterval`.
-- [ ] 2.4 Retry re-arming through the engine, so a delegated schedule's
+- [x] 2.4 Retry re-arming through the engine, so a delegated schedule's
       backoff no longer needs the local tick.
+      - 2026-11-28: `ScheduleRetryTimerSync` (on the mirror pass, after the once sync) arms one
+        timer at `retryState.nextAttemptAt` for an enabled, flow-delegated schedule (`engineFlowId`)
+        with an open retry sequence and no occurrence timer, and records it as `engineRetryTimerId`
+        (register v0.85.0, Schedule 0.7.0). `ScheduleOnceTimer::arm()` names the clock in
+        `metadata.hermiq.clock` (`occurrence` or `retry`); `ScheduleTimerFiredListener` checks a
+        retry firing against `engineRetryTimerId` and runs it through `runNow()`, which keeps
+        the attempt count, backoff, success and dead-letter bookkeeping. `findDueSchedules()` skips
+        retry due-ness while the marker is set. A fired timer is followed by the next attempt
+        while the sequence is open; a closed sequence, a rolled-back mirror or a timer unfired an
+        hour past its attempt clears the marker first and cancels second. Only flow-delegated
+        schedules qualify: OpenRegister cancels per subject, so one schedule never holds two
+        hermiq timers. Tests: `ScheduleRetryTimerSyncTest` (7),
+        `ScheduleTimerFiredListenerTest::testARetryTimerIsMatchedAgainstTheRetryMarker`,
+        `ScheduleServiceTest::testADueRetryOnItsRetryTimerIsNotDueLocally`,
+        `testMarkAndClearEngineRetryTimerPersistTheMarker`,
+        `ScheduleOnceTimerTest::testARetryTimerNamesItsClock`,
+        `ScheduleFlowBridgeTest::testThePassHandsItsSchedulesToTheRetryTimerSync`.
 
 ## Phase 3: retire the local clock (staged)
 

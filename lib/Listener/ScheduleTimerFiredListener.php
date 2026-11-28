@@ -14,6 +14,10 @@
  * commits the schedule's run-state (a once schedule is consumed) before the
  * agent turn starts.
  *
+ * A delegated schedule's retry timer (task 2.4, `metadata.hermiq.clock`
+ * `retry`) runs the same way: `runNow()` reads the open `retryState` and runs
+ * the next attempt; that firing is checked against `engineRetryTimerId`.
+ *
  * A firing is refused, without running anything, when it is not hermiq's,
  * when the schedule is gone or disabled, and when the schedule no longer names
  * this timer as its clock (`engineTimerId`): a leftover timer of a re-armed or
@@ -33,6 +37,7 @@
  *
  * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
  * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+ * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
  */
 
 declare(strict_types=1);
@@ -41,6 +46,7 @@ namespace OCA\Hermiq\Listener;
 
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
+use OCA\Hermiq\Service\Schedule\ScheduleOnceTimer;
 use OCA\OpenRegister\Db\FlowTimer;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\FlowTimerFiredEvent;
@@ -120,7 +126,7 @@ class ScheduleTimerFiredListener implements IEventListener {
 		}
 
 		$timerId = (string)$timer->getUuid();
-		$schedule = $this->runnableSchedule(scheduleId: $scheduleId, timerId: $timerId);
+		$schedule = $this->runnableSchedule(scheduleId: $scheduleId, timerId: $timerId, marker: $this->markerOf(timer: $timer));
 		if ($schedule === null) {
 			return;
 		}
@@ -166,19 +172,21 @@ class ScheduleTimerFiredListener implements IEventListener {
 	 *
 	 * @param string $scheduleId The schedule the timer names.
 	 * @param string $timerId The fired timer.
+	 * @param string $marker The schedule field that names the timer owning this clock.
 	 *
 	 * @return ObjectEntity|null
 	 *
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
-	private function runnableSchedule(string $scheduleId, string $timerId): ?ObjectEntity {
+	private function runnableSchedule(string $scheduleId, string $timerId, string $marker): ?ObjectEntity {
 		$schedule = $this->loadSchedule(scheduleId: $scheduleId);
 		$data = $schedule?->getObject() ?? [];
 		$refusal = array_key_first(
 			array_filter(
 				[
 					'which no longer exists' => ($schedule === null),
-					'which no longer waits on it' => ($timerId === '' || trim((string)($data['engineTimerId'] ?? '')) !== $timerId),
+					'which no longer waits on it' => ($timerId === '' || trim((string)($data[$marker] ?? '')) !== $timerId),
 					'which is disabled' => (($data['enabled'] ?? false) !== true),
 				]
 			)
@@ -190,6 +198,26 @@ class ScheduleTimerFiredListener implements IEventListener {
 
 		return $schedule;
 	}//end runnableSchedule()
+
+	/**
+	 * The schedule field that names the timer owning the fired clock: a retry
+	 * timer is held by `engineRetryTimerId`, every other hermiq timer (and one
+	 * armed before the clock key existed) by `engineTimerId`.
+	 *
+	 * @param FlowTimer $timer The fired timer.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	private function markerOf(FlowTimer $timer): string {
+		$metadata = $timer->getMetadata();
+		if (is_array($metadata['hermiq'] ?? null) === true && ($metadata['hermiq']['clock'] ?? '') === ScheduleOnceTimer::CLOCK_RETRY) {
+			return 'engineRetryTimerId';
+		}
+
+		return 'engineTimerId';
+	}//end markerOf()
 
 	/**
 	 * The hermiq marker on a hermiq timer: `metadata.hermiq.scheduleId`.

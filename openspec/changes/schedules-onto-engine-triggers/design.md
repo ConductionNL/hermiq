@@ -13,7 +13,8 @@ does not, onto an engine primitive:
 | `kind=cron`, 5-field, timezone-sensitive | `openregister.trigger-schedule` with `timezone` = the owner's zone, when the installed OpenRegister reads that key (`TriggerScheduleNode::CONFIG_TIMEZONE`); local otherwise | 2.2 |
 | `kind=cron`, 6-field | none yet; the engine takes 5 fields only | staged |
 | `kind=interval`, inexpressible (for example 90 minutes) | `FlowTimerService` one-shot timer at `nextRun`, re-armed after each firing (a chain: the run moves `nextRun`, the next pass arms the next link; `engineTimerId`) | 2.3 |
-| A pending retry attempt (`retryState.nextAttemptAt`) | none; retry backoff is domain bookkeeping, not a cadence | stays local |
+| A pending retry attempt (`retryState.nextAttemptAt`) of a flow-delegated schedule | `FlowTimerService` one-shot timer at `nextAttemptAt`, followed after each failed attempt (`engineRetryTimerId`, `metadata.hermiq.clock` `retry`); the backoff bookkeeping itself stays hermiq's | 2.4 |
+| A pending retry attempt of a schedule on the local tick or on an occurrence timer | none: OpenRegister cancels timers per subject, so one schedule holds one hermiq timer at a time | stays local |
 
 A schedule that maps stays governed by everything it had, because the mirror
 flow's work node is not the agent step. It is a new, thinner node:

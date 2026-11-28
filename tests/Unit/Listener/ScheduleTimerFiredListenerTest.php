@@ -208,4 +208,28 @@ class ScheduleTimerFiredListenerTest extends TestCase {
 		$this->listener()->handle($this->fired());
 
 	}//end testAFailingRunIsLoggedNotThrown()
+
+	/**
+	 * A retry timer runs the schedule whose retry marker names it, and is
+	 * refused when only the occurrence marker names it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	public function testARetryTimerIsMatchedAgainstTheRetryMarker(): void {
+		$schedule = new ObjectEntity();
+		$schedule->setUuid('sched-1');
+		$schedule->setObject(['kind' => 'cron', 'enabled' => true, 'engineFlowId' => 'flow-1', 'engineRetryTimerId' => 'timer-1']);
+		$wrong = new ObjectEntity();
+		$wrong->setUuid('sched-1');
+		$wrong->setObject(['kind' => 'cron', 'enabled' => true, 'engineFlowId' => 'flow-1', 'engineTimerId' => 'timer-1']);
+		$this->objectService->method('find')->willReturnOnConsecutiveCalls($schedule, $wrong);
+		$this->scheduleService->expects($this->once())->method('runNow')->with($this->identicalTo(value: $schedule));
+
+		$retry = ['hermiq' => ['scheduleId' => 'sched-1', 'clock' => 'retry']];
+		$this->listener()->handle($this->fired(metadata: $retry));
+		$this->listener()->handle($this->fired(metadata: $retry));
+
+	}//end testARetryTimerIsMatchedAgainstTheRetryMarker()
 }//end class
