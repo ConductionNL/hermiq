@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ namespace OCA\Hermiq\Service\Talk;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
 final class TalkChainHop {
 
@@ -41,7 +41,7 @@ final class TalkChainHop {
 	 * @param string                                                  $messageId The posted answer's message id, or ''.
 	 * @param array{chainId: string, hop: int, rootSpeakerUid: string} $next      The next hop's descriptor.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		public readonly string $answer,
@@ -56,7 +56,7 @@ final class TalkChainHop {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function turnKey(): string {
 		if ($this->messageId !== '') {

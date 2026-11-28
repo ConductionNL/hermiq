@@ -40,7 +40,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Repair\RefreshAgentTalkBots
  *
- * @spec openspec/changes/instant-talk/tasks.md#4-multi-agent-rooms
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#4-multi-agent-rooms
  */
 class RefreshAgentTalkBotsTest extends TestCase {
 

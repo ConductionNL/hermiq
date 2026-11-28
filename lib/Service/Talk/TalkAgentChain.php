@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
 
 declare(strict_types=1);
@@ -48,9 +48,9 @@ use Throwable;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  *
- * @spec openspec/changes/instant-talk/tasks.md#7-verify
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
  */
 class TalkAgentChain {
 
@@ -76,7 +76,7 @@ class TalkAgentChain {
 	 * @param TalkChainBudget   $budget   The hop budget and the per-room rate cap.
 	 * @param LoggerInterface   $logger   PSR-3 logger.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		private readonly TalkChainMentions $mentions,
@@ -98,7 +98,7 @@ class TalkAgentChain {
 	 *
 	 * @return int The agent-triggered turns handed off.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function follow(TalkTurn $turn, string $answer, string $messageId): int {
 		try {
@@ -121,7 +121,7 @@ class TalkAgentChain {
 	 *
 	 * @return array{chainId: string, hop: int, rootSpeakerUid: string} The descriptor.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function nextHop(TalkTurn $turn, string $messageId): array {
 		$chainId = (string)($turn->chain['chainId'] ?? '');
@@ -150,7 +150,7 @@ class TalkAgentChain {
 	 * @param string   $messageId The posted answer's message id, or ''.
 	 *
 	 * @return int The agent-triggered turns handed off.
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function followMentions(TalkTurn $turn, string $answer, string $messageId): int {
 		if ($turn->agentId === '' || $turn->roomToken === '' || trim($answer) === '') {
@@ -200,7 +200,7 @@ class TalkAgentChain {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) TalkTurnId::derive() is the one pure turn-id function every hand-off uses.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function handOff(TalkTurn $turn, string $target, TalkChainHop $hop): bool {
 		$room = $turn->roomToken;
@@ -234,7 +234,7 @@ class TalkAgentChain {
 	 * @param string   $notice The notice.
 	 *
 	 * @return void
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function endChain(TalkTurn $turn, string $notice): void {
 		$this->logger->info(

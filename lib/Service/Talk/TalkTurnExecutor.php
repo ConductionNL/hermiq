@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#1-claims-and-dedup
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#1-claims-and-dedup
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use OCA\Hermiq\Kernel\Contracts\TalkTurnServiceInterface;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+ * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
 class TalkTurnExecutor {
 
@@ -77,8 +77,8 @@ class TalkTurnExecutor {
 	 *
 	 * @return string `ran`, `skipped` (claimed or done elsewhere) or `invalid`.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function execute(mixed $argument): string {
 		$turn = $this->turnOf(argument: $argument);
@@ -104,7 +104,7 @@ class TalkTurnExecutor {
 	 *
 	 * @return TalkTurn The turn.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function talkTurn(array $fields): TalkTurn {
 		$turn = new TalkTurn(conversationUuid: (string)$fields['conversationUuid'], speakerUid: (string)$fields['speakerUid']);
@@ -126,7 +126,7 @@ class TalkTurnExecutor {
 	 * @return array<string, mixed>|null The four required fields, `turnId`,
 	 *                                   `agentId` and `messageId` as strings, and `chain` as an array.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 */
 	public function turnOf(mixed $argument): ?array {
 		if (is_array($argument) === false) {

@@ -26,7 +26,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#2-immediate-execution-paths
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#2-immediate-execution-paths
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use Throwable;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+ * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
 class TalkPostResponseRunner {
 
@@ -63,7 +63,7 @@ class TalkPostResponseRunner {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 */
 	public function defer(callable $work, int $budgetSeconds): void {
 		register_shutdown_function(
@@ -82,7 +82,7 @@ class TalkPostResponseRunner {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 */
 	public function runAfterResponse(callable $work, int $budgetSeconds): void {
 		if (function_exists('fastcgi_finish_request') === true) {

@@ -86,7 +86,7 @@ interface TalkAgentBindingInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
 	 */
 	public function isAgentTalkEnabled(string $agentId): bool;
 
@@ -98,7 +98,7 @@ interface TalkAgentBindingInterface {
 	 *
 	 * @return array<int, string> The agent uuids.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
 	 */
 	public function agentsForRoom(string $roomToken): array;
 }//end interface

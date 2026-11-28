@@ -385,7 +385,7 @@ class TalkBridge {
 	 *
 	 * @return bool True when spreed exposes message editing and the bot actor shape.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
 	 */
 	public function supportsEditing(): bool {
 		return $this->isAvailable() === true
@@ -409,7 +409,7 @@ class TalkBridge {
 	 *
 	 * @return bool True when the edit landed.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
 	 */
 	public function editMessage(string $roomToken, string $messageId, string $newText, ?string $agentId = null): bool {
 		if ($this->supportsEditing() === false || $roomToken === '' || $messageId === '' || trim($newText) === '') {
@@ -454,7 +454,7 @@ class TalkBridge {
 	 *
 	 * @return bool True when the reaction was removed.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-acknowledgement-is-immediate-and-resolves-with-the-answer
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-acknowledgement-is-immediate-and-resolves-with-the-answer
 	 */
 	public function removeReaction(string $roomToken, string $messageId, string $reaction, ?string $agentId = null): bool {
 		if ($this->isAvailable() === false || class_exists(self::TALK_REACTION_MANAGER) === false) {

@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#4-multi-agent-rooms
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#4-multi-agent-rooms
  */
 
 declare(strict_types=1);
@@ -53,7 +53,7 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
  * @uses \OCA\Hermiq\Listener\TalkMessageText
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-in-a-group-room-only-an-addressed-agent-takes-a-turn
+ * @spec openspec/specs/instant-talk/spec.md#requirement-in-a-group-room-only-an-addressed-agent-takes-a-turn
  */
 final class TalkBotInvokeListenerAgentsTest extends TestCase {
 
@@ -260,7 +260,7 @@ final class TalkBotInvokeListenerAgentsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
 	 */
 	public function testACreatedRoomWithTwoAgentsNeedsAddressing(): void {
 		$listener = $this->listener(createdRoom: true);

@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#7-verify
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCP\IUserSession;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/tasks.md#7-verify
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
  */
 final class TalkTurnCollaborators {
 
@@ -47,7 +47,7 @@ final class TalkTurnCollaborators {
 	 * @param IUserManager    $userManager Resolves the speaker and their display name.
 	 * @param IUserSession    $userSession Impersonates the speaker for the turn.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		public readonly TalkBridge $bridge,

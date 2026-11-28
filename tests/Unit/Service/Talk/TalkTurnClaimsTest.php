@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#1-claims-and-dedup
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#1-claims-and-dedup
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\Talk\TalkTurnClaims
  * @covers \OCA\Hermiq\Service\Talk\TalkTurnId
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+ * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
 final class TalkTurnClaimsTest extends TestCase {
 

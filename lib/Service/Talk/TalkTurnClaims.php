@@ -35,7 +35,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#1-claims-and-dedup
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#1-claims-and-dedup
  */
 
 declare(strict_types=1);
@@ -53,7 +53,7 @@ use Throwable;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+ * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
 class TalkTurnClaims {
 
@@ -124,7 +124,7 @@ class TalkTurnClaims {
 	 *
 	 * @return bool True when a distributed cache backs the claims.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 */
 	public function isAtomic(): bool {
 		return $this->cache !== null;
@@ -135,7 +135,7 @@ class TalkTurnClaims {
 	 *
 	 * @return int At least one second.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 */
 	public function timeoutSeconds(): int {
 		return max(1, $this->appConfig->getValueInt('hermiq', self::TIMEOUT_KEY, self::DEFAULT_TIMEOUT));
@@ -147,7 +147,7 @@ class TalkTurnClaims {
 	 *
 	 * @return int The TTL.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 */
 	public function claimTtlSeconds(): int {
 		$timeout = $this->timeoutSeconds();
@@ -167,8 +167,8 @@ class TalkTurnClaims {
 	 *
 	 * @return bool True when the caller now holds the claim and runs the turn.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function claim(string $turnId): bool {
 		if ($turnId === '' || $this->cache === null) {
@@ -200,8 +200,8 @@ class TalkTurnClaims {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function markDone(string $turnId): void {
 		if ($turnId === '' || $this->cache === null) {
@@ -226,8 +226,8 @@ class TalkTurnClaims {
 	 *
 	 * @return bool True when a slot was taken; release it with `releaseSlot()`.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#2-immediate-execution-paths
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#2-immediate-execution-paths
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function takeSlot(int $cap): bool {
 		if ($this->cache === null || $cap < 1) {
@@ -256,8 +256,8 @@ class TalkTurnClaims {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#2-immediate-execution-paths
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#2-immediate-execution-paths
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function releaseSlot(): void {
 		if ($this->cache === null) {

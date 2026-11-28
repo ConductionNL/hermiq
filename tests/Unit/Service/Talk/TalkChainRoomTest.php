@@ -34,7 +34,7 @@ use Psr\Container\ContainerInterface;
 /**
  * Tests for {@see TalkChainRoom}.
  *
- * @spec openspec/changes/instant-talk/tasks.md#7-verify
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
  */
 final class TalkChainRoomTest extends TestCase {
 

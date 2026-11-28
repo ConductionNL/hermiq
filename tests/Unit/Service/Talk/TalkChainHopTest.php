@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for {@see TalkChainHop} and {@see TalkChainMentions}.
  *
- * @spec openspec/changes/instant-talk/tasks.md#7-verify
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
  */
 final class TalkChainHopTest extends TestCase {
 

@@ -94,7 +94,7 @@ interface TalkRoomBindingInterface {
 	 *
 	 * @return ObjectEntity|null The agent's session in the room, or null.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
 	 */
 	public function findByRoomAndAgent(string $roomToken, string $agentId): ?ObjectEntity;
 

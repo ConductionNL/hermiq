@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Psr\Container\ContainerInterface;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
 class TalkChainRoom {
 
@@ -52,7 +52,7 @@ class TalkChainRoom {
 	 *                                                 which holds the chain, so a constructor
 	 *                                                 dependency would be a cycle.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		private readonly TalkRoomBindingInterface $roomBinding,
@@ -75,7 +75,7 @@ class TalkChainRoom {
 	 *
 	 * @return ObjectEntity|null The session the chained turn runs on, or null.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function sessionFor(string $roomToken, string $agentId, string $rootUid): ?ObjectEntity {
 		$members = $this->bridge->roomUserIds(roomToken: $roomToken);
@@ -106,7 +106,7 @@ class TalkChainRoom {
 	 *
 	 * @return string The path taken: `triggered`, `instant` or `queued`.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function dispatch(TalkTurn $turn): string {
 		return $this->container->get(TalkTurnDispatcherInterface::class)->dispatch(turn: $turn);
@@ -121,7 +121,7 @@ class TalkChainRoom {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function postNotice(string $roomToken, string $notice, string $agentId): void {
 		$this->bridge->postToRoom(roomToken: $roomToken, message: $notice, agentId: $agentId);

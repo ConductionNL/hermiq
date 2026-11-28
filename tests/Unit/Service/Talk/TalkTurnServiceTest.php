@@ -152,7 +152,7 @@ final class TalkTurnServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function testAPostedAnswerIsFollowedToTheAgentsItMentions(): void {
 		$chain = $this->createMock(TalkAgentChain::class);

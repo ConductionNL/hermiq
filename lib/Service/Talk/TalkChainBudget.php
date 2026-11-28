@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use OCP\ICacheFactory;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
 class TalkChainBudget {
 
@@ -58,7 +58,7 @@ class TalkChainBudget {
 	 * @param IAppConfig    $appConfig    The hop budget and the rate cap.
 	 * @param ICacheFactory $cacheFactory Counts the per-room rate.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
@@ -71,7 +71,7 @@ class TalkChainBudget {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function maxHops(): int {
 		return max(0, $this->appConfig->getValueInt('hermiq', self::MAX_HOPS_KEY, self::DEFAULT_MAX_HOPS));
@@ -84,7 +84,7 @@ class TalkChainBudget {
 	 *
 	 * @return bool True when the turn is within the cap; false without a memcache.
 	 *
-	 * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
 	public function takeRateSlot(string $roomToken): bool {
 		$limit = max(0, $this->appConfig->getValueInt('hermiq', self::RATE_KEY, self::DEFAULT_RATE));

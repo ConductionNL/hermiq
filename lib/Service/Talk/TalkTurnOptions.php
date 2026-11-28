@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#7-verify
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use OCP\IURLGenerator;
  *
  * @psalm-api
  *
- * @spec openspec/changes/instant-talk/tasks.md#7-verify
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
  */
 final class TalkTurnOptions {
 
@@ -48,7 +48,7 @@ final class TalkTurnOptions {
 	 * @param TalkAgentChain|null      $agentChain Follows an answer to the agents it mentions (instant-talk).
 	 * @param IURLGenerator|null       $urls       Builds the link to the session on the Chat page.
 	 *
-	 * @spec openspec/changes/instant-talk/tasks.md#7-verify
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function __construct(
 		public readonly ?LiteracyRequirement $literacy = null,

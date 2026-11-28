@@ -49,7 +49,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Hermiq\Service\Talk\TalkTurn
  * @uses   \OCA\Hermiq\Service\Talk\TalkTurnId
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
+ * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
 final class TalkAgentChainTest extends TestCase {
 

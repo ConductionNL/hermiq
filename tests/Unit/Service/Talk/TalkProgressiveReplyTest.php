@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/instant-talk/tasks.md#3-progressive-replies
+ * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#3-progressive-replies
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkProgressiveReply
  *
- * @spec openspec/changes/instant-talk/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
+ * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
  */
 final class TalkProgressiveReplyTest extends TestCase {
 
