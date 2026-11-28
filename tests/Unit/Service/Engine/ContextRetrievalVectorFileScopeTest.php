@@ -46,10 +46,11 @@ final class ContextRetrievalVectorFileScopeTest extends TestCase {
 	 * @param string                 $facadeClass Its class name.
 	 * @param list<int>|null         $fileSet     What the resolver answers.
 	 * @param string                 $mode        `semantic` or `hybrid`.
+	 * @param bool                   $objects     Whether the agent also searches objects.
 	 *
 	 * @return array{text: string, sources: list<array>}
 	 */
-	private function retrieve(VectorSearchFacadeStub $facade, string $facadeClass, ?array $fileSet, string $mode='semantic'): array {
+	private function retrieve(VectorSearchFacadeStub $facade, string $facadeClass, ?array $fileSet, string $mode='semantic', bool $objects=true): array {
 		$facade->rows = [
 			['entity_type' => 'file', 'entity_id' => 12, 'chunk_text' => 'Mandaatregister 2025', 'similarity' => 0.8, 'metadata' => ['file_id' => 12]],
 			['entity_type' => 'file', 'entity_id' => 99, 'chunk_text' => 'Oud mandaatregister', 'similarity' => 0.7, 'metadata' => ['file_id' => 99]],
@@ -71,6 +72,7 @@ final class ContextRetrievalVectorFileScopeTest extends TestCase {
 				'ragSearchMode' => $mode,
 				'ragIncludeFiles' => true,
 				'ragIncludeObjects' => true,
+				'searchObjects' => $objects,
 				'ragFileFilters' => ['namePattern' => 'mandaat'],
 			]
 		);
@@ -86,19 +88,35 @@ final class ContextRetrievalVectorFileScopeTest extends TestCase {
 	}//end retrieve()
 
 	/**
-	 * A facade with a file scope is asked for the agent's files only, in both vector modes.
+	 * A facade with a file scope is asked for the agent's files only, in both vector modes, when no objects are searched.
 	 *
 	 * @return void
 	 */
 	public function testTheFacadeIsAskedForTheAgentsFilesOnly(): void {
 		foreach (['semantic' => 'searchSemantic', 'hybrid' => 'searchHybrid'] as $mode => $method) {
 			$facade = new FileScopedVectorSearchFacadeStub();
-			$this->retrieve(facade: $facade, facadeClass: FileScopedVectorSearchFacadeStub::class, fileSet: [12], mode: $mode);
+			$this->retrieve(facade: $facade, facadeClass: FileScopedVectorSearchFacadeStub::class, fileSet: [12], mode: $mode, objects: false);
 
 			$this->assertSame(expected: $method, actual: $facade->calls[0][0]);
 			$this->assertSame(expected: [12], actual: $facade->calls[0][1]['fileIds']);
 		}
 	}//end testTheFacadeIsAskedForTheAgentsFilesOnly()
+
+	/**
+	 * A turn that also searches objects asks the facade unscoped, keeps its object rows and drops files outside the set.
+	 *
+	 * A facade file scope returns file passages only, so handing it over would lose the objects.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectSearchingTurnAsksTheFacadeUnscoped(): void {
+		$facade  = new FileScopedVectorSearchFacadeStub();
+		$context = $this->retrieve(facade: $facade, facadeClass: FileScopedVectorSearchFacadeStub::class, fileSet: [12]);
+
+		$this->assertSame(expected: [], actual: $facade->calls[0][1]['fileIds']);
+		$sources = array_map(static fn (array $s): array => [$s['id'], $s['type']], $context['sources']);
+		$this->assertSame(expected: [[12, 'file'], ['obj-1', 'object']], actual: $sources);
+	}//end testAnObjectSearchingTurnAsksTheFacadeUnscoped()
 
 	/**
 	 * A facade without a file scope is asked as published, and file rows outside the set are still dropped.

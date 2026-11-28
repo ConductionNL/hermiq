@@ -585,9 +585,30 @@ class ContextRetrievalHandler {
 			mode: $searchMode,
 			query: (string)$run['query'],
 			limit: $limit,
-			scope: ['views' => array_values($run['viewFilters']), 'fileIds' => ($run['fileIds'] ?? null)]
+			scope: ['views' => array_values($run['viewFilters']), 'fileIds' => self::facadeFileScope(run: $run)]
 		);
 	}//end vectorRows()
+
+	/**
+	 * The file set handed to the facade: only for a turn that searches no objects.
+	 *
+	 * A facade file scope returns file passages only (openregister#11411), so a turn
+	 * that also searches objects is asked unscoped and its file rows outside the set
+	 * are dropped afterwards by {@see withinFileScope()}.
+	 *
+	 * @param array<string, mixed> $run The turn's run, with `settings` and `fileIds`.
+	 *
+	 * @return list<int>|null The file set, or null to ask the facade unscoped.
+	 *
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 */
+	private static function facadeFileScope(array $run): ?array {
+		if (($run['settings']['include']['object'] ?? true) !== false) {
+			return null;
+		}
+
+		return ($run['fileIds'] ?? null);
+	}//end facadeFileScope()
 
 	/**
 	 * Whether the turn searches files only, within a known non-empty file set.
