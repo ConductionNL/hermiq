@@ -77,8 +77,10 @@ final class LlphantChatCall {
 	/**
 	 * The LLM token usage of the call, for per-run cost recording
 	 * (run-analytics) and token budgets. OllamaChat accumulates usage via the
-	 * llphant-ollama-usage-capture vendor patch; OpenAIChat keeps a running
-	 * total, read as a before/after difference (hermiq#985).
+	 * llphant-ollama-usage-capture vendor patch, and reports none when the
+	 * OllamaChat loaded is an unpatched copy (OpenRegister bundles one);
+	 * OpenAIChat keeps a running total, read as a before/after difference
+	 * (hermiq#985).
 	 *
 	 * @return array<string, int|float>
 	 *
@@ -86,7 +88,16 @@ final class LlphantChatCall {
 	 */
 	public function usage(): array {
 		if ($this->chat instanceof OllamaChat) {
-			return $this->chat->lastUsage;
+			// OpenRegister ships an unpatched LLPhant; when its autoloader loads
+			// OllamaChat first, the property the vendor patch adds is absent and
+			// reading it ended every Ollama turn in a TypeError.
+			// get_object_vars() leaves out a property that is undeclared or uninitialised.
+			$usage = (get_object_vars($this->chat)['lastUsage'] ?? null);
+			if (is_array($usage) === false) {
+				return [];
+			}
+
+			return $usage;
 		}
 
 		return $this->openAiUsage(chat: $this->chat, tokensBefore: $this->tokensBefore);

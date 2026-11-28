@@ -319,6 +319,20 @@ class LlphantChatCallTest extends TestCase {
 	}//end testOllamaUsageIsWhatTheClientRecorded()
 
 	/**
+	 * An OllamaChat without the usage the vendor patch records (the unpatched copy
+	 * OpenRegister bundles can be the one loaded) reports no usage instead of failing
+	 * the turn.
+	 *
+	 * @return void
+	 */
+	public function testAnUnpatchedOllamaClientReportsNoUsage(): void {
+		$chat = $this->createMock(originalClassName: OllamaChat::class);
+		unset($chat->lastUsage);
+
+		$this->assertSame(expected: [], actual: (new LlphantChatCall(chat: $chat, logger: new NullLogger()))->usage());
+	}//end testAnUnpatchedOllamaClientReportsNoUsage()
+
+	/**
 	 * A chat completion response reporting the given completion tokens.
 	 *
 	 * @param int $completionTokens The completion tokens it reports.
