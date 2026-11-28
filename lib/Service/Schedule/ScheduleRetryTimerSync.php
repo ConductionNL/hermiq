@@ -61,6 +61,8 @@ class ScheduleRetryTimerSync extends TimerClockSync {
 	 * The retry timer's marker.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	protected function markerField(): string {
 		return 'engineRetryTimerId';
@@ -70,6 +72,8 @@ class ScheduleRetryTimerSync extends TimerClockSync {
 	 * The retry clock.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	protected function clock(): string {
 		return ScheduleOnceTimer::CLOCK_RETRY;
@@ -139,6 +143,8 @@ class ScheduleRetryTimerSync extends TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	protected function unarmedReason(ObjectEntity $schedule): string {
 		return self::REASON_FOLLOW;
@@ -173,6 +179,8 @@ class ScheduleRetryTimerSync extends TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	protected function momentLabel(ObjectEntity $schedule): string {
 		return 'the next attempt';
@@ -185,6 +193,8 @@ class ScheduleRetryTimerSync extends TimerClockSync {
 	 * @param string $timerId The armed timer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	protected function mark(ObjectEntity $schedule, string $timerId): void {
 		$this->scheduleService->markEngineRetryTimer(schedule: $schedule, timerId: $timerId);
@@ -196,6 +206,8 @@ class ScheduleRetryTimerSync extends TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	protected function clear(ObjectEntity $schedule): void {
 		$this->scheduleService->clearEngineRetryTimer(schedule: $schedule);

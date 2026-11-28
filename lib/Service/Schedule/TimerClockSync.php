@@ -18,15 +18,15 @@
  * moment, is followed by a new one; an unfired timer an hour past its moment
  * hands the clock back to the local tick.
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @category Service
  * @package  OCA\Hermiq\Service\Schedule
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://conduction.nl
  *
@@ -80,6 +80,9 @@ abstract class TimerClockSync {
 	 * @param ScheduleServiceInterface $scheduleService Writes and clears the clock's marker.
 	 * @param ScheduleOnceTimer $timers The OpenRegister timer surface.
 	 * @param LoggerInterface $logger Sync diagnostics.
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	public function __construct(
 		protected readonly ScheduleServiceInterface $scheduleService,
@@ -92,6 +95,9 @@ abstract class TimerClockSync {
 	 * The schedule field that records the timer owning this clock.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	abstract protected function markerField(): string;
 
@@ -99,6 +105,9 @@ abstract class TimerClockSync {
 	 * Which clock the timer is (`ScheduleOnceTimer::CLOCK_*`).
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	abstract protected function clock(): string;
 
@@ -108,6 +117,9 @@ abstract class TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	abstract protected function concerns(ObjectEntity $schedule): bool;
 
@@ -119,6 +131,9 @@ abstract class TimerClockSync {
 	 * @param string|null $runAs The identity its run acts as, null for nobody.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	abstract protected function holdReason(ObjectEntity $schedule, ?string $runAs): ?string;
 
@@ -129,6 +144,9 @@ abstract class TimerClockSync {
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	abstract protected function pendingReason(ObjectEntity $schedule, DateTimeImmutable $now): ?string;
 
@@ -139,6 +157,9 @@ abstract class TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	abstract protected function unarmedReason(ObjectEntity $schedule): string;
 
@@ -148,6 +169,9 @@ abstract class TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return DateTimeImmutable|null
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	abstract protected function fireAt(ObjectEntity $schedule): ?DateTimeImmutable;
 
@@ -157,6 +181,9 @@ abstract class TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	abstract protected function momentLabel(ObjectEntity $schedule): string;
 
@@ -239,6 +266,9 @@ abstract class TimerClockSync {
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string The outcome.
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	private function outcomeOf(ObjectEntity $schedule, ScheduleFlowBridge $identities, DateTimeImmutable $now): string {
 		if ($this->concerns(schedule: $schedule) === false && $this->marker(schedule: $schedule) === '') {
@@ -265,6 +295,9 @@ abstract class TimerClockSync {
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string One of kept|rearmed|retired.
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	private function held(ObjectEntity $schedule, OnceTimerHold $held, DateTimeImmutable $now): string {
 		$reason = $this->holdReason(schedule: $schedule, runAs: $held->runAs) ?? $this->firingReason(schedule: $schedule, held: $held, now: $now);
@@ -290,6 +323,9 @@ abstract class TimerClockSync {
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	private function firingReason(ObjectEntity $schedule, OnceTimerHold $held, DateTimeImmutable $now): ?string {
 		$armedAt = $this->timers->armedFireAt(timerUuid: $held->timerId);
@@ -317,6 +353,9 @@ abstract class TimerClockSync {
 	 * @param string $runAs The identity its run acts as (the arming identity).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	private function arm(ObjectEntity $schedule, string $runAs): void {
 		$fireAt = $this->fireAt(schedule: $schedule);
@@ -344,6 +383,9 @@ abstract class TimerClockSync {
 	 * @param string $timerId The armed timer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	abstract protected function mark(ObjectEntity $schedule, string $timerId): void;
 
@@ -353,6 +395,9 @@ abstract class TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	abstract protected function clear(ObjectEntity $schedule): void;
 
@@ -363,6 +408,9 @@ abstract class TimerClockSync {
 	 * @param string $reason Why, recorded on the timer's ledger.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	private function retire(ObjectEntity $schedule, string $reason): void {
 		$this->clear(schedule: $schedule);
@@ -381,6 +429,9 @@ abstract class TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	private function marker(ObjectEntity $schedule): string {
 		return trim((string)($schedule->getObject()[$this->markerField()] ?? ''));

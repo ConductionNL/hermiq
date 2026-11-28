@@ -68,6 +68,8 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 * @param ScheduleOnceTimer $timers The OpenRegister timer surface.
 	 * @param ScheduleCadenceMapper $cadence Tells an interval a mirror flow carries from one it cannot.
 	 * @param LoggerInterface $logger Sync diagnostics.
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function __construct(
 		ScheduleServiceInterface $scheduleService,
@@ -82,6 +84,8 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 * The occurrence timer's marker.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	protected function markerField(): string {
 		return 'engineTimerId';
@@ -91,6 +95,8 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 * The occurrence clock.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	protected function clock(): string {
 		return ScheduleOnceTimer::CLOCK_OCCURRENCE;
@@ -208,6 +214,8 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	protected function momentLabel(ObjectEntity $schedule): string {
 		if ($this->isInterval(schedule: $schedule) === true) {
@@ -224,6 +232,8 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 * @param string $timerId The armed timer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	protected function mark(ObjectEntity $schedule, string $timerId): void {
 		$this->scheduleService->markEngineTimer(schedule: $schedule, timerId: $timerId);
@@ -235,6 +245,8 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	protected function clear(ObjectEntity $schedule): void {
 		$this->scheduleService->clearEngineTimer(schedule: $schedule);
@@ -246,6 +258,8 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	private function isInterval(ObjectEntity $schedule): bool {
 		return (string)($schedule->getObject()['kind'] ?? '') === 'interval';
