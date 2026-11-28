@@ -12,7 +12,7 @@ does not, onto an engine primitive:
 | `kind=once` (`runAt`) | `FlowTimerService` one-shot timer: a deadline, which is exactly the timer service's primitive (`engineTimerId`; the firing re-enters `runNow()`, no mirror flow) | 2.1 |
 | `kind=cron`, 5-field, timezone-sensitive | `openregister.trigger-schedule` with `timezone` = the owner's zone, when the installed OpenRegister reads that key (`TriggerScheduleNode::CONFIG_TIMEZONE`); local otherwise | 2.2 |
 | `kind=cron`, 6-field | none yet; the engine takes 5 fields only | staged |
-| `kind=interval`, inexpressible (for example 90 minutes) | none; would need timer re-arm chains | staged |
+| `kind=interval`, inexpressible (for example 90 minutes) | `FlowTimerService` one-shot timer at `nextRun`, re-armed after each firing (a chain: the run moves `nextRun`, the next pass arms the next link; `engineTimerId`) | 2.3 |
 | A pending retry attempt (`retryState.nextAttemptAt`) | none; retry backoff is domain bookkeeping, not a cadence | stays local |
 
 A schedule that maps stays governed by everything it had, because the mirror

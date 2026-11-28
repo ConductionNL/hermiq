@@ -1019,8 +1019,9 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * Due by `nextRun` UNLESS the clock is delegated to the engine
 	 * (schedules-onto-engine-triggers): a schedule carrying `engineFlowId`
 	 * has its occurrences fired by the OpenRegister flow that owns it, and a
-	 * once schedule carrying `engineTimerId` by the one-shot timer that owns
-	 * it, so selecting it here too would be a double clock. Due by a pending
+	 * once schedule (or an interval no cron expresses) carrying `engineTimerId`
+	 * by the one-shot timer that owns it, so selecting it here too would be a
+	 * double clock. Due by a pending
 	 * retry's `nextAttemptAt` REGARDLESS of delegation, so an open retry
 	 * sequence is never silently dropped by handing the clock over.
 	 *
@@ -1032,6 +1033,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-per-schedule-opt-in-bounded-retry-with-exponential-backoff-mvp
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	private function isDueAt(array $data, DateTimeImmutable $now): bool {
 		$delegated = (trim((string)($data['engineFlowId'] ?? '')) !== '' || trim((string)($data['engineTimerId'] ?? '')) !== '');

@@ -4,7 +4,10 @@
  * Hermiq ScheduleTimerFiredListener.
  *
  * Runs a once schedule when the one-shot OpenRegister timer that owns its
- * clock fires (schedules-onto-engine-triggers task 2.1). The occurrence goes
+ * clock fires (schedules-onto-engine-triggers task 2.1), and an interval no
+ * cron expresses when the current link of its timer chain fires (task 2.3:
+ * the run moves `nextRun` on and the next sync pass arms the next link). The
+ * occurrence goes
  * through `ScheduleService::runNow()`, the same governed path a tick, a
  * "Run now" and the mirror flows' dispatch step use: the kill switch, budget,
  * approval gate, retry, delivery and audit all still apply, and the run
@@ -29,6 +32,7 @@
  * @link https://conduction.nl
  *
  * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+ * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
  */
 
 declare(strict_types=1);
