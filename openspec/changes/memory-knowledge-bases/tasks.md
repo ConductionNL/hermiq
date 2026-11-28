@@ -25,6 +25,7 @@ Kind: code. Size L. Rows `hermiq:me-kb-upload`, `me-external-kb`.
 - [x] Test (PHPUnit; Newman upload as owner and non-owner)
   - PHPUnit done: `KnowledgeBaseServiceTest` (6), `KnowledgeBaseControllerTest` (5). Newman written: folder "Knowledge base upload" in `tests/integration/hermiq.postman_collection.json` (the owner uploads two PDFs into the default folder, reads them back as file sources; a second user gets 404 on upload and sources and adds nothing). Not run yet: it needs a live instance, so the box stays open.
   - 2026-11-24: written, runs in nightly (UNBLOCK rule 3); not verified against a live instance here.
+  - 2026-11-28: run live (sandbox Nextcloud 34 on PostgreSQL 16, OpenRegister main): 10/10 on a fresh instance. A second run on the same instance failed the two non-owner checks with 401: the reader from the first run kept its old random password. The folder now sets the reader's password after creating it (an existing reader is fine, as its description says); two runs in a row 11/11 each.
 
 ### Task 3: Retrieval scoped to the knowledge bases
 - **spec_ref**: `openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002`

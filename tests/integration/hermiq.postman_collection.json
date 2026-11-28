@@ -2202,6 +2202,41 @@
 					]
 				},
 				{
+					"name": "Set the knowledge base reader's password",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIREQUEST",
+								"value": "true"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/ocs/v2.php/cloud/users/{{kb_user}}?format=json",
+						"description": "memory-knowledge-bases Task 2: an existing reader (from an earlier run on the same instance) keeps its old password, so the admin sets this run's password; without it the non-owner requests answer 401 instead of 404.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"key\": \"password\", \"value\": \"{{kb_password}}\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('The reader has this run\\'s password', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
 					"name": "Create a knowledge base as the admin",
 					"request": {
 						"method": "POST",
