@@ -540,6 +540,10 @@ class ContextRetrievalHandler {
 	 *
 	 * The empty-views gate holds here too: without a resolved view set the facade is
 	 * not asked, and {@see searchScoped()} decides (the app's registers, or nothing).
+	 * One exception: a turn that searches files only, within a known non-empty file
+	 * set, has nothing to fan out over, so the facade is asked for it. That is every
+	 * validated turn, whose views are dropped on purpose (found live: without it a
+	 * validated agent never received a passage and abstained on every question).
 	 *
 	 * The agent's file set goes along, so a facade with a file scope searches only those
 	 * files; {@see withinFileScope()} still drops file rows outside it afterwards.
@@ -553,9 +557,10 @@ class ContextRetrievalHandler {
 	 * @spec openspec/changes/vector-rag/tasks.md#task-2-1
 	 * @spec openspec/changes/vector-rag/tasks.md#task-2-2
 	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */
 	private function vectorRows(array $run, string $searchMode, int $limit): ?array {
-		if (empty($run['viewFilters']) === true) {
+		if (empty($run['viewFilters']) === true && self::searchesKnownFilesOnly(run: $run) === false) {
 			return null;
 		}
 
@@ -574,6 +579,28 @@ class ContextRetrievalHandler {
 			scope: ['views' => array_values($run['viewFilters']), 'fileIds' => ($run['fileIds'] ?? null)]
 		);
 	}//end vectorRows()
+
+	/**
+	 * Whether the turn searches files only, within a known non-empty file set.
+	 *
+	 * Such a search cannot fan out across the instance's registers, so the
+	 * empty-views gate does not apply to it.
+	 *
+	 * @param array<string, mixed> $run The turn's run, with `settings` and `fileIds`.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/memory-retrieval-scope/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 */
+	private static function searchesKnownFilesOnly(array $run): bool {
+		$include = ($run['settings']['include'] ?? []);
+		$fileIds = ($run['fileIds'] ?? null);
+
+		return ($include['object'] ?? true) === false
+			&& ($include['file'] ?? false) !== false
+			&& is_array($fileIds) === true
+			&& $fileIds !== [];
+	}//end searchesKnownFilesOnly()
 
 	/**
 	 * The file rows of the agent's knowledge bases, first in the source list.
