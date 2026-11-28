@@ -680,7 +680,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             "trace.end:1:ok",
@@ -1010,7 +1011,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -1650,7 +1652,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -1962,7 +1965,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -2442,7 +2446,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -2738,7 +2743,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             "trace.end:1:ok",
@@ -3102,7 +3108,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -3570,7 +3577,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -4293,7 +4301,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             {
@@ -4815,7 +4824,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -5228,7 +5238,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -5546,7 +5557,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -5837,7 +5849,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -6530,7 +6543,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -6927,7 +6941,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             {
@@ -7109,7 +7124,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -7390,7 +7406,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -7910,7 +7927,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -8625,7 +8643,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -8898,7 +8917,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             {
@@ -9242,7 +9262,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -9551,7 +9572,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -9850,7 +9872,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -10006,7 +10029,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -10976,7 +11000,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -12251,7 +12276,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -13186,7 +13212,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -13405,7 +13432,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -13671,7 +13699,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -14222,7 +14251,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -14539,7 +14569,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             "trace.end:1:ok",
@@ -14911,7 +14942,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -15496,7 +15528,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -15704,7 +15737,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -16012,7 +16046,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -16709,7 +16744,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -17290,7 +17326,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -17485,7 +17522,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -17863,7 +17901,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -18366,7 +18405,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -18582,7 +18622,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             {
@@ -19110,7 +19151,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             "trace.end:1:ok",
@@ -19358,7 +19400,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -20004,7 +20047,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -20355,7 +20399,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -21224,7 +21269,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -21384,7 +21430,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             {
@@ -21607,7 +21654,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             "trace.end:1:ok",
@@ -22303,7 +22351,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -22576,7 +22625,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -23079,7 +23129,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -24595,7 +24646,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             {
@@ -24866,7 +24918,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             "trace.end:1:ok",
@@ -26204,7 +26257,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -26456,7 +26510,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -26748,7 +26803,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             "trace.end:2:ok",
@@ -27046,7 +27102,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -27476,7 +27533,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -27814,7 +27872,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -28018,7 +28077,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -28555,7 +28615,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -28701,7 +28762,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -29054,7 +29116,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -29607,7 +29670,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:2:ok",
@@ -29808,7 +29872,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -30132,7 +30197,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:2:ok",
@@ -30453,7 +30519,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             "trace.end:1:ok",
@@ -30716,7 +30783,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -30900,7 +30968,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -31354,7 +31423,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             {
@@ -31573,7 +31643,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -32612,7 +32683,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -32825,7 +32897,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -33360,7 +33433,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -33624,7 +33698,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -34015,7 +34090,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -34612,7 +34688,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -34922,7 +34999,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:2:ok",
@@ -35198,7 +35276,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -35365,7 +35444,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -35642,7 +35722,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -35850,7 +35931,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -36406,7 +36488,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -36834,7 +36917,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -37035,7 +37119,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -37311,7 +37396,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -37601,7 +37687,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -37964,7 +38051,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -38450,7 +38538,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -38679,7 +38768,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -39040,7 +39130,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -39314,7 +39405,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -39534,7 +39626,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -39684,7 +39777,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -39858,7 +39952,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -40065,7 +40160,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -40363,7 +40459,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -41026,7 +41123,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -41489,7 +41587,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -41682,7 +41781,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -42602,7 +42702,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -42835,7 +42936,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -43079,7 +43181,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             "trace.end:2:ok",
@@ -43415,7 +43518,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -43788,7 +43892,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -44004,7 +44109,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             {
@@ -44297,7 +44403,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -46076,7 +46183,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -46950,7 +47058,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -47244,7 +47353,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -47797,7 +47907,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -48229,7 +48340,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -48719,7 +48831,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -49099,7 +49212,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -49437,7 +49551,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -49770,7 +49885,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             {
@@ -50020,7 +50136,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:2:ok",
@@ -50261,7 +50378,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:2:ok",
@@ -50509,7 +50627,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -50914,7 +51033,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -51797,7 +51917,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             {
@@ -52126,7 +52247,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             {
@@ -52767,7 +52889,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "carol"
                 }
             },
             "trace.end:1:ok",
@@ -53295,7 +53418,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "alice"
                 }
             },
             "trace.end:1:ok",
@@ -53610,7 +53734,8 @@
                     ],
                     "ragSettings": {
                         "includeFiles": false
-                    }
+                    },
+                    "speaker": "bob"
                 }
             },
             "trace.end:1:ok",

@@ -560,21 +560,22 @@ class Engine implements EngineInterface {
 	}//end turnContext()
 
 	/**
-	 * The uid a scoped turn's files are read as: the speaker, never the owner.
-	 * An unscoped turn reads no Files, so it passes none.
+	 * The uid a turn's files are read as: the speaker, never the owner.
+	 *
+	 * A scoped turn reads its document as the speaker, and so does an unscoped
+	 * one: the agent's knowledge bases are opened in the speaker's own Files
+	 * (memory-knowledge-bases REQ-KB-003). Found live: with no speaker on an
+	 * unscoped turn, a knowledge base was never searched in a chat turn.
 	 *
 	 * @param array<string, mixed> $turn The turn.
 	 *
-	 * @return string The speaker's uid, or ''.
+	 * @return string The speaker's uid, or '' when the turn has none.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-chat-about-a-document-cites-its-sources/specs/document-chat/spec.md#requirement-a-turn-can-be-about-one-document-req-dchat-001
+	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
 	 */
 	private function scopeSpeaker(array $turn): string {
-		if (is_array($turn['ragSettings']['scope'] ?? null) === false) {
-			return '';
-		}
-
-		return (string)($turn['authorId'] ?? $turn['userId']);
+		return (string)($turn['authorId'] ?? $turn['userId'] ?? '');
 	}//end scopeSpeaker()
 
 	/**

@@ -171,7 +171,8 @@ class EngineTest extends TestCase {
 		];
 		$contextHandler->expects($this->once())
 			->method('retrieveContext')
-			->with('Hello?', $agent, ['view-1'], ['includeFiles' => false])
+			// The speaker reaches an unscoped turn too: its knowledge bases are read as them (REQ-KB-003).
+			->with('Hello?', $agent, ['view-1'], ['includeFiles' => false], 'alice')
 			->willReturn($ragContext);
 
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
