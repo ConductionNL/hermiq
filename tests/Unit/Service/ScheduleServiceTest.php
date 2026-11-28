@@ -3974,6 +3974,79 @@ class ScheduleServiceTest extends TestCase {
 	}//end testMarkAndClearEngineDelegationPersistTheMarker()
 
 	/**
+	 * A once schedule whose clock waits on an OpenRegister timer
+	 * (engineTimerId set) is never selected as due by nextRun: only the
+	 * timer's firing runs it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 */
+	public function testAOnceScheduleOnItsTimerIsNotDueByNextRun(): void {
+		$this->objectService->method('findAll')->willReturn(
+			[
+				$this->schedule(
+					[
+						'kind' => 'once',
+						'runAt' => '2000-01-01T00:00:00+00:00',
+						'agentId' => 'agent-uuid',
+						'prompt' => 'go',
+						'deliver' => 'none',
+						'enabled' => true,
+						'nextRun' => '2000-01-01T00:00:00+00:00',
+						'engineTimerId' => 'timer-owns-this-clock',
+						'repeat' => ['times' => 0, 'completed' => 0],
+					]
+				),
+			]
+		);
+
+		$this->objectService->expects($this->never())->method('saveObject');
+		$this->chatService->expects($this->never())->method('processMessage');
+
+		$this->service->run();
+
+	}//end testAOnceScheduleOnItsTimerIsNotDueByNextRun()
+
+	/**
+	 * The timer marker round-trips through the sanitised persist:
+	 * markEngineTimer() stores the trimmed timer uuid, clearEngineTimer()
+	 * empties it, and neither touches the mirror-flow marker.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 */
+	public function testMarkAndClearEngineTimerPersistTheMarker(): void {
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return new ObjectEntity();
+			}
+		);
+
+		$schedule = $this->schedule(
+			[
+				'kind' => 'once',
+				'runAt' => '2999-01-01T09:00:00+00:00',
+				'agentId' => 'agent-uuid',
+				'deliver' => 'none',
+				'enabled' => true,
+			]
+		);
+
+		$this->service->markEngineTimer(schedule: $schedule, timerId: ' timer-1 ');
+		$this->service->clearEngineTimer(schedule: $schedule);
+
+		$this->assertCount(2, $saved);
+		$this->assertSame('timer-1', $saved[0]['engineTimerId'], 'The marker must store the trimmed timer uuid.');
+		$this->assertSame('', $saved[1]['engineTimerId'], 'Clearing must empty the marker.');
+		$this->assertArrayNotHasKey('engineFlowId', $saved[0], 'The timer marker must leave the mirror-flow marker alone.');
+
+	}//end testMarkAndClearEngineTimerPersistTheMarker()
+
+	/**
 	 * A due schedule of a switched-off agent is skipped: no model is called, the
 	 * occurrence is recorded as `skipped_agent_off` and its next run advances.
 	 *
