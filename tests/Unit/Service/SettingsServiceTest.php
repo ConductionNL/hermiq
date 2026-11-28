@@ -99,7 +99,7 @@ class SettingsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-4-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-4-1
 	 */
 	public function testTheReadOutNamesTheRetrievalTier(): void {
 		$vectors = $this->createMock(\OCA\Hermiq\Service\Engine\VectorSearch::class);

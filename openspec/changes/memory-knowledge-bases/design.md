@@ -9,7 +9,7 @@ The change adds a schema and code together. Hydra ADR-032 asks for a chain when 
 - `lib/Service/Engine/ContextRetrievalHandler.php:101-140` settings and view resolution; `:149-162` semantic and hybrid degrade to keyword; `:164-200` the source loop that already handles `entity_type: file` rows with `chunk_text` and `similarity`; `:297` `resolveViewFilters()`; `:334-350` `searchScoped()` and its empty-views gate; `:388-396` `searchKeywordOnly()`.
 - `lib/Settings/hermiq_register.json:2946` `Context` (files, documents, objectQueries, viewRefs, charBudget); `:2630-2640` `Agent.contextRefs`; `:1426` `Memory`.
 - hermiq ADR-024 (three concepts, one assembly seam) and ADR-003 (memory and skills as OpenRegister objects, recall on OpenRegister's search).
-- `openspec/changes/vector-rag/design.md`, "The facade is a dependency requirement, modeled on `ToolRegistryFacade`", "Lazy, guarded resolution", and the RBAC rule that the facade returns only chunks the acting user may read.
+- `openspec/changes/archive/2026-11-28-vector-rag/design.md`, "The facade is a dependency requirement, modeled on `ToolRegistryFacade`", "Lazy, guarded resolution", and the RBAC rule that the facade returns only chunks the acting user may read.
 - integriq at 413357ec (read only): `lib/Service/Adapter/DocumentCms/SharePointOnlineAdapter.php:153` `listDocuments()`, `:195` `fetchDocument()`; `openspec/specs/document-cms-connectors/spec.md` purpose.
 - `src/manifest.json` menu: 19 items, including `AgentMemory` at `/memory`.
 

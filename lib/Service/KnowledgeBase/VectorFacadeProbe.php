@@ -85,7 +85,7 @@ class VectorFacadeProbe {
 	 * @param string             $facadeClass The facade class name.
 	 *
 	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -204,7 +204,7 @@ class VectorFacadeProbe {
 	 *
 	 * @return object|null
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	private function facade(): ?object {
 		return $this->locator->facade();
@@ -217,7 +217,7 @@ class VectorFacadeProbe {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	private function isAvailable(object $facade): bool {
 		return $this->locator->hasBackend(facade: $facade);

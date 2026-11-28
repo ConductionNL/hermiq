@@ -79,7 +79,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array{tier: string, reason: string}
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-4-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-4-1
 	 */
 	public function retrievalTier(): array {
 		if ($this->vectorSearch === null) {

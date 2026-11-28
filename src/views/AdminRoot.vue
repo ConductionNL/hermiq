@@ -405,7 +405,7 @@ const SEARCH_PROVIDER_LABELS = {
  * @param {{tier: string, reason: string}|null} tier The tier from the settings read-out.
  * @param {(app: string, text: string) => string} t The translate function.
  * @return {string} The label.
- * @spec openspec/changes/vector-rag/tasks.md#task-4-1
+ * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-4-1
  */
 export function retrievalTierLabel(tier, t) {
 	if (tier && tier.tier === 'vector-live') {
@@ -574,7 +574,7 @@ export default {
 		 * The retrieval tier as the admin reads it.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/vector-rag/tasks.md#task-4-1
+		 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-4-1
 		 */
 		retrievalTierLabel() {
 			return retrievalTierLabel(this.retrievalTier, this.t)
@@ -678,7 +678,7 @@ export default {
 		/**
 		 * Load which retrieval tier is live; a failed read shows nothing.
 		 *
-		 * @spec openspec/changes/vector-rag/tasks.md#task-4-1
+		 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-4-1
 		 */
 		async refreshRetrievalTier() {
 			this.retrievalTier = await getRetrievalTier()

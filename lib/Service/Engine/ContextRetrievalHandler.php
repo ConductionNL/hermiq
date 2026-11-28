@@ -35,7 +35,7 @@
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-3
- * @spec openspec/changes/vector-rag/tasks.md#task-2-1
+ * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-2-1
  */
 
 declare(strict_types=1);
@@ -563,8 +563,8 @@ class ContextRetrievalHandler {
 	 *
 	 * @return array<int, array<string, mixed>>|null The rows, or null for the keyword path.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-2-1
-	 * @spec openspec/changes/vector-rag/tasks.md#task-2-2
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-2-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-2-2
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 	 */

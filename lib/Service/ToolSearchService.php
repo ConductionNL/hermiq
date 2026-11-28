@@ -112,7 +112,7 @@ class ToolSearchService implements ToolSearchServiceInterface {
 	 * @param VectorSearch|null $vectors   OpenRegister's embeddings (vector-rag); null keeps substring matching.
 	 * @param IAppConfig|null   $appConfig Reads the similarity floor.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-3-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-3-1
 	 */
 	public function __construct(
 		private readonly ?VectorSearch $vectors = null,
@@ -226,7 +226,7 @@ class ToolSearchService implements ToolSearchServiceInterface {
 	 *
 	 * @return array<int, array<string,mixed>>|null The matches, or null for the substring path.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-3-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-3-1
 	 */
 	private function rankBySimilarity(string $query): ?array {
 		if ($this->vectors === null || $this->resolved === []) {
@@ -268,7 +268,7 @@ class ToolSearchService implements ToolSearchServiceInterface {
 	 *
 	 * @return array<string, array<int, float>>|null Vectors by id, or null when they cannot be made.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-3-2
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-3-2
 	 */
 	private function descriptorVectors(): ?array {
 		$ids = array_map('strval', array_keys($this->resolved));
@@ -298,7 +298,7 @@ class ToolSearchService implements ToolSearchServiceInterface {
 	 *
 	 * @return float The floor; the default when unset or not a number.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-3-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-3-1
 	 */
 	private function similarityFloor(): float {
 		$raw = '';
@@ -321,7 +321,7 @@ class ToolSearchService implements ToolSearchServiceInterface {
 	 *
 	 * @return float The similarity.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-3-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-3-1
 	 */
 	public static function cosine(array $a, array $b): float {
 		$a = array_values($a);

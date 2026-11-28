@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+ * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * in the log line when the facade cannot be resolved. A server whose
  * OpenRegister predates the facade answers null here, never an error.
  *
- * @spec openspec/changes/vector-rag/specs/vector-rag/spec.md
+ * @spec openspec/specs/vector-rag/spec.md
  */
 class VectorFacadeLocator {
 
@@ -52,7 +52,7 @@ class VectorFacadeLocator {
 	 * @param string             $facadeClass The facade class; tests point it at a stub.
 	 * @param string             $caller      The caller's name, for the log line.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -67,7 +67,7 @@ class VectorFacadeLocator {
 	 *
 	 * @return object|null The facade, or null when OpenRegister has none.
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	public function facade(): ?object {
 		if ($this->facade === null) {
@@ -88,7 +88,7 @@ class VectorFacadeLocator {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/vector-rag/tasks.md#task-1-1
+	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	public function hasBackend(object $facade): bool {
 		try {
