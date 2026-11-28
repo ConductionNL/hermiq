@@ -28,4 +28,5 @@
 - [x] 3.2 Evaluate `TaskSequenceService::provision()` for multi-step approval (skill drafts with maintainer + owner sign-off); adopt or record the rejection
       - 2026-11-27: rejected and recorded in design.md Decision 6: a skill draft has one pending Approval routed to the skill owner (or the `admin` group), so a sequence would be a chain of one; the adoption path for a future second sign-off is written down there.
 - [ ] 3.3 Adopt `expiresAt`/`onTimeout` for TTL-bounded `toolcall` approvals once OpenRegister's `task-expiry-and-outcomes` change lands, replacing the app-local TTL constant
+      - 2026-11-28: DROPPED for now (FINISH-ORDER.md DECISIONS, 28 Nov, option (b)): OpenRegister's task expiry governs only OPEN tasks, while `TOOLCALL_APPROVAL_TTL_SECONDS` is a post-decision window, and `onTimeout: skip` would read as an approval (fail-open). Pending approvals stay open until decided; revisit with option (a) only if stale requests pile up. Left unticked: no code.
 - [ ] 3.4 Retire the approval schema's decision fields that the task now owns; `occ openregister:schemas:prune-retired` for anything dropped
