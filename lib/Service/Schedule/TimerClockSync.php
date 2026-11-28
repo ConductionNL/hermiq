@@ -424,6 +424,28 @@ abstract class TimerClockSync {
 	}//end retire()
 
 	/**
+	 * A stored date-time as a moment, or null when it is empty or not one.
+	 *
+	 * @param string $value The stored value.
+	 *
+	 * @return DateTimeImmutable|null
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	protected function moment(string $value): ?DateTimeImmutable {
+		if (trim($value) === '') {
+			return null;
+		}
+
+		try {
+			return new DateTimeImmutable(trim($value));
+		} catch (Throwable) {
+			return null;
+		}
+	}//end moment()
+
+	/**
 	 * The timer the schedule names as this clock's owner, or ''.
 	 *
 	 * @param ObjectEntity $schedule The schedule.

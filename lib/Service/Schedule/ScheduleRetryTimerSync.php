@@ -48,7 +48,6 @@ namespace OCA\Hermiq\Service\Schedule;
 
 use DateTimeImmutable;
 use OCA\OpenRegister\Db\ObjectEntity;
-use Throwable;
 
 /**
  * The retry clock of a flow-delegated schedule.
@@ -162,15 +161,7 @@ class ScheduleRetryTimerSync extends TimerClockSync {
 	 */
 	protected function fireAt(ObjectEntity $schedule): ?DateTimeImmutable {
 		$retryState = (new ScheduleRecordNormaliser())->normaliseRetryState(raw: ($schedule->getObject()['retryState'] ?? null));
-		if ($retryState === null) {
-			return null;
-		}
-
-		try {
-			return new DateTimeImmutable($retryState['nextAttemptAt']);
-		} catch (Throwable) {
-			return null;
-		}
+		return $this->moment(value: (string)($retryState['nextAttemptAt'] ?? ''));
 	}//end fireAt()
 
 	/**

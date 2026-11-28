@@ -51,7 +51,6 @@ use DateTimeImmutable;
 use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * The occurrence clock of once schedules and of intervals no cron expresses.
@@ -196,16 +195,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	protected function fireAt(ObjectEntity $schedule): ?DateTimeImmutable {
-		$value = trim((string)($schedule->getObject()[$this->momentLabel(schedule: $schedule)] ?? ''));
-		if ($value === '') {
-			return null;
-		}
-
-		try {
-			return new DateTimeImmutable($value);
-		} catch (Throwable) {
-			return null;
-		}
+		return $this->moment(value: (string)($schedule->getObject()[$this->momentLabel(schedule: $schedule)] ?? ''));
 	}//end fireAt()
 
 	/**
