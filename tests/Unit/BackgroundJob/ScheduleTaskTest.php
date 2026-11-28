@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\BackgroundJob;
 use OCA\Hermiq\BackgroundJob\ScheduleTask;
 use OCA\Hermiq\Service\GoalService;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowBridge;
+use OCA\Hermiq\Service\Schedule\ScheduleOnceTimerSync;
 use OCA\Hermiq\Service\ScheduleService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
@@ -68,6 +69,7 @@ class ScheduleTaskTest extends TestCase {
 			time: $this->createMock(ITimeFactory::class),
 			scheduleService: $scheduleService,
 			flowBridge: $bridge,
+			onceTimers: $this->createMock(ScheduleOnceTimerSync::class),
 			goals: $this->createMock(GoalService::class),
 			logger: $this->createMock(LoggerInterface::class),
 		);
@@ -96,6 +98,7 @@ class ScheduleTaskTest extends TestCase {
 			time: $this->createMock(ITimeFactory::class),
 			scheduleService: $scheduleService,
 			flowBridge: $bridge,
+			onceTimers: $this->createMock(ScheduleOnceTimerSync::class),
 			goals: $this->createMock(GoalService::class),
 			logger: $this->createMock(LoggerInterface::class),
 		);
@@ -131,6 +134,7 @@ class ScheduleTaskTest extends TestCase {
 			time: $this->createMock(ITimeFactory::class),
 			scheduleService: $scheduleService,
 			flowBridge: $this->createMock(ScheduleFlowBridge::class),
+			onceTimers: $this->createMock(ScheduleOnceTimerSync::class),
 			goals: $goals,
 			logger: $this->createMock(LoggerInterface::class),
 		);
@@ -139,6 +143,52 @@ class ScheduleTaskTest extends TestCase {
 		$this->assertSame(['dispatch', 'goals'], $order);
 
 	}//end testTheTickTakesGoalTurnsAfterTheSchedules()
+
+	/**
+	 * The tick arms once schedules on OpenRegister's one-shot timer after the
+	 * mirror flows and before dispatching, and a timer-sync failure never
+	 * blocks the tick (schedules-onto-engine-triggers 2.1).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 */
+	public function testTheTickArmsOnceTimersBeforeDispatching(): void {
+		$order = [];
+		$bridge = $this->createMock(ScheduleFlowBridge::class);
+		$bridge->method('syncAll')->willReturnCallback(
+			function () use (&$order): array {
+				$order[] = 'mirrors';
+				return [];
+			}
+		);
+		$onceTimers = $this->createMock(ScheduleOnceTimerSync::class);
+		$onceTimers->expects($this->once())->method('syncAll')->willReturnCallback(
+			function () use (&$order): array {
+				$order[] = 'timers';
+				throw new RuntimeException('timer store down');
+			}
+		);
+		$scheduleService = $this->createMock(ScheduleService::class);
+		$scheduleService->expects($this->once())->method('run')->willReturnCallback(
+			function () use (&$order): void {
+				$order[] = 'dispatch';
+			}
+		);
+
+		$task = new ScheduleTask(
+			time: $this->createMock(ITimeFactory::class),
+			scheduleService: $scheduleService,
+			flowBridge: $bridge,
+			onceTimers: $onceTimers,
+			goals: $this->createMock(GoalService::class),
+			logger: $this->createMock(LoggerInterface::class),
+		);
+		$task->run(argument: null);
+
+		$this->assertSame(['mirrors', 'timers', 'dispatch'], $order);
+
+	}//end testTheTickArmsOnceTimersBeforeDispatching()
 	/**
 	 * The dispatcher never starts a tick while the previous one still runs, so a
 	 * schedule whose run is still going is not started a second time: parallel
@@ -153,6 +203,7 @@ class ScheduleTaskTest extends TestCase {
 			time: $this->createMock(ITimeFactory::class),
 			scheduleService: $this->createMock(ScheduleService::class),
 			flowBridge: $this->createMock(ScheduleFlowBridge::class),
+			onceTimers: $this->createMock(ScheduleOnceTimerSync::class),
 			goals: $this->createMock(GoalService::class),
 			logger: $this->createMock(LoggerInterface::class),
 		);
