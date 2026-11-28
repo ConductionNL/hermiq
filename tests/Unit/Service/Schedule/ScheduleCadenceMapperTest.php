@@ -207,4 +207,23 @@ class ScheduleCadenceMapperTest extends TestCase {
 			message: 'A pure cadence needs no zone.'
 		);
 	}//end testAnUnknownOwnerZoneKeepsASensitiveCronLocal()
+
+	/**
+	 * The gap reason names where each unmirrored shape goes: a once schedule
+	 * and an interval no cron expresses both wait on the one-shot timer.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 */
+	public function testTheGapReasonNamesTheTimerForAnInexpressibleInterval(): void {
+		$mapper = $this->mapper(sameZone: true);
+
+		$this->assertStringContainsString(
+			needle: 'rides a re-armed one-shot timer',
+			haystack: $mapper->gapReason(data: ['kind' => 'interval', 'intervalMinutes' => 90])
+		);
+		$this->assertStringContainsString(needle: 'one-shot timer', haystack: $mapper->gapReason(data: ['kind' => 'once']));
+		$this->assertStringContainsString(needle: 'stays local', haystack: $mapper->gapReason(data: ['kind' => 'cron']));
+	}//end testTheGapReasonNamesTheTimerForAnInexpressibleInterval()
 }//end class

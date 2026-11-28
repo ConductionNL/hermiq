@@ -77,7 +77,19 @@
         the trigger, the bridge compares it so a zone change refreshes the mirror. Tests:
         `ScheduleCadenceMapperTest`, `ScheduleFlowBridgeTest::testASensitiveCronMirrorsWithTheOwnersZone`,
         `testAZoneDriftRedefinesTheMirror`.
-- [ ] 2.3 Inexpressible intervals via timer re-arm chains.
+- [x] 2.3 Inexpressible intervals via timer re-arm chains.
+      - 2026-11-28: `ScheduleOnceTimerSync` also times an interval no 5-field cron expresses
+        (`ScheduleCadenceMapper::mappedCron()` null): one timer at `nextRun`, same subject
+        contract and `engineTimerId` marker as a once schedule. The firing runs `runNow()`
+        through `ScheduleTimerFiredListener` (unchanged), which moves `nextRun` one interval on;
+        the next pass takes the fired link back marker-first and arms the next at the new
+        `nextRun`. A link whose `nextRun` did not move into the future, or an open retry, hands
+        the clock back to the local tick; an interval edited into an expressible one loses its
+        timer and mirrors as a flow. Rolling semantics are kept (no alignment shift). Tests:
+        `ScheduleOnceTimerSyncTest::testAnInexpressibleIntervalIsArmedAtItsNextRun`,
+        `testAFiredLinkIsFollowedByTheNextOne`, `testAFiredLinkThatDidNotMoveHandsTheClockBack`,
+        `testAnArmedLinkIsKeptMovedOrRetired`, `testThePassSkipsAnExpressibleInterval`,
+        `ScheduleCadenceMapperTest::testTheGapReasonNamesTheTimerForAnInexpressibleInterval`.
 - [ ] 2.4 Retry re-arming through the engine, so a delegated schedule's
       backoff no longer needs the local tick.
 

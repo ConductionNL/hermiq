@@ -24,11 +24,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Schedule;
 
 use DateTimeImmutable;
 use OCA\Hermiq\Service\Schedule\OnceTimerSubject;
+use OCA\Hermiq\Service\Schedule\ScheduleCadenceMapper;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowBridge;
 use OCA\Hermiq\Service\Schedule\ScheduleOnceTimer;
 use OCA\Hermiq\Service\Schedule\ScheduleOnceTimerSync;
 use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCP\IConfig;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -123,6 +125,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		return new ScheduleOnceTimerSync(
 			scheduleService: $this->scheduleService,
 			timers: $this->timers,
+			cadence: new ScheduleCadenceMapper(config: $this->createMock(originalClassName: IConfig::class)),
 			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 	}//end sync()
@@ -204,7 +207,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 
 		$cases = [
 			'runAt has passed; the local dispatcher fires it on its next tick' => $this->schedule(payload: ['runAt' => '2030-03-01T11:59:00+00:00']),
-			'not a once schedule' => $this->schedule(payload: ['kind' => 'cron', 'cronExpr' => '0 8 * * *']),
+			'neither a once schedule nor an interval without a cron form' => $this->schedule(payload: ['kind' => 'cron', 'cronExpr' => '0 8 * * *']),
 			'the schedule is disabled' => $this->schedule(payload: ['enabled' => false]),
 			'the schedule has no organisation' => $this->schedule(payload: [], organisation: ''),
 			'runAt is not a moment' => $this->schedule(payload: ['runAt' => 'tomorrow-ish']),
@@ -366,4 +369,131 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$this->assertSame(expected: ['arm:sched-1@' . self::RUN_AT . ' as bob in org-1', 'mark:timer-1'], actual: $this->calls);
 
 	}//end testThePassArmsAsTheIdentityTheBridgeResolves()
+
+	/**
+	 * A 90-minute interval schedule (no cron form).
+	 *
+	 * @param array<string, mixed> $payload Overrides.
+	 *
+	 * @return ObjectEntity
+	 */
+	private function interval(array $payload = []): ObjectEntity {
+		return $this->schedule(payload: $payload + ['kind' => 'interval', 'intervalMinutes' => 90, 'nextRun' => self::RUN_AT, 'runAt' => '']);
+	}//end interval()
+
+	/**
+	 * An interval no cron expresses is armed at its nextRun; an expressible
+	 * one is the mirror flow's and never gets a timer.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 */
+	public function testAnInexpressibleIntervalIsArmedAtItsNextRun(): void {
+		$this->armReturns(timerId: 'timer-1');
+
+		$this->assertSame(expected: 'armed', actual: $this->syncOne(schedule: $this->interval()));
+		$this->assertSame(expected: ['arm:sched-1@' . self::RUN_AT . ' as alice in org-1', 'mark:timer-1'], actual: $this->calls);
+
+		$sync = $this->sync();
+		$now = new DateTimeImmutable(self::NOW);
+		$this->assertSame(
+			expected: 'neither a once schedule nor an interval without a cron form',
+			actual: $sync->armReason(schedule: $this->interval(payload: ['intervalMinutes' => 15]), runAs: 'alice', now: $now)
+		);
+		$this->assertSame(
+			expected: 'nextRun is not a moment',
+			actual: $sync->armReason(schedule: $this->interval(payload: ['nextRun' => '']), runAs: 'alice', now: $now)
+		);
+		$this->assertSame(
+			expected: 'nextRun has passed; the local dispatcher fires it on its next tick',
+			actual: $sync->armReason(schedule: $this->interval(payload: ['nextRun' => '2030-03-01T11:00:00+00:00']), runAs: 'alice', now: $now)
+		);
+
+	}//end testAnInexpressibleIntervalIsArmedAtItsNextRun()
+
+	/**
+	 * The pass never resolves an identity for, nor arms, an expressible
+	 * interval without a timer: that schedule is the mirror flow's.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 */
+	public function testThePassSkipsAnExpressibleInterval(): void {
+		$this->timers->expects($this->never())->method('arm');
+		$bridge = $this->createMock(originalClassName: ScheduleFlowBridge::class);
+		$bridge->expects($this->never())->method('resolveRunAs');
+
+		$expressible = $this->interval(payload: ['intervalMinutes' => 30]);
+		$stats = $this->sync()->syncSchedules(schedules: [$expressible], identities: $bridge, now: new DateTimeImmutable(self::NOW));
+
+		$this->assertSame(expected: 1, actual: $stats['skipped']);
+
+	}//end testThePassSkipsAnExpressibleInterval()
+
+	/**
+	 * The chain: once a link fired and the run moved nextRun on, the next
+	 * pass takes the fired link back (marker first) and arms the next one at
+	 * the new nextRun.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 */
+	public function testAFiredLinkIsFollowedByTheNextOne(): void {
+		$this->timers->method('armedFireAt')->willReturn(null);
+		$this->armReturns(timerId: 'timer-2');
+		$next = '2030-03-05T10:30:00+00:00';
+
+		$fired = $this->interval(payload: ['engineTimerId' => 'timer-1', 'nextRun' => $next]);
+		$this->assertSame(expected: 'rearmed', actual: $this->syncOne(schedule: $fired));
+		$this->assertSame(expected: ['clear', 'cancel:sched-1', 'arm:sched-1@' . $next . ' as alice in org-1', 'mark:timer-2'], actual: $this->calls);
+
+	}//end testAFiredLinkIsFollowedByTheNextOne()
+
+	/**
+	 * A fired link whose run did not move nextRun into the future (it ran
+	 * nothing), or an interval with an open retry, hands the clock back to
+	 * the local tick instead of arming a link in the past.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 */
+	public function testAFiredLinkThatDidNotMoveHandsTheClockBack(): void {
+		$this->timers->method('armedFireAt')->willReturn(null);
+		$this->timers->expects($this->never())->method('arm');
+
+		$stale = $this->interval(payload: ['engineTimerId' => 'timer-1', 'nextRun' => '2030-03-01T10:30:00+00:00']);
+		$retrying = $this->interval(payload: ['engineTimerId' => 'timer-1', 'retryState' => ['attempt' => 1, 'nextAttemptAt' => self::RUN_AT]]);
+		$this->assertSame(expected: 'retired', actual: $this->syncOne(schedule: $stale));
+		$this->assertSame(expected: 'retired', actual: $this->syncOne(schedule: $retrying));
+		$this->assertSame(expected: ['clear', 'cancel:sched-1', 'clear', 'cancel:sched-1'], actual: $this->calls);
+
+	}//end testAFiredLinkThatDidNotMoveHandsTheClockBack()
+
+	/**
+	 * An armed link stays while nextRun matches it, re-arms when nextRun moved
+	 * (a manual run), and is retired when the interval becomes expressible,
+	 * because a mirror flow takes that schedule.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 */
+	public function testAnArmedLinkIsKeptMovedOrRetired(): void {
+		$this->timers->method('armedFireAt')->willReturn(new DateTimeImmutable(self::RUN_AT));
+		$this->armReturns(timerId: 'timer-2');
+		$moved = '2030-03-05T11:00:00+00:00';
+
+		$this->assertSame(expected: 'kept', actual: $this->syncOne(schedule: $this->interval(payload: ['engineTimerId' => 'timer-1'])));
+		$movedLink = $this->interval(payload: ['engineTimerId' => 'timer-1', 'nextRun' => $moved]);
+		$hourly = $this->interval(payload: ['engineTimerId' => 'timer-1', 'intervalMinutes' => 60]);
+		$this->assertSame(expected: 'rearmed', actual: $this->syncOne(schedule: $movedLink));
+		$this->assertSame(expected: 'retired', actual: $this->syncOne(schedule: $hourly));
+		$expected = ['clear', 'cancel:sched-1', 'arm:sched-1@' . $moved . ' as alice in org-1', 'mark:timer-2', 'clear', 'cancel:sched-1'];
+		$this->assertSame(expected: $expected, actual: $this->calls);
+
+	}//end testAnArmedLinkIsKeptMovedOrRetired()
 }//end class

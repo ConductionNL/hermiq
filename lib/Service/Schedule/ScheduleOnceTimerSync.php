@@ -21,6 +21,14 @@
  * not fired an armed timer within an hour of `runAt` (no timer worker runs).
  * A moved `runAt` re-arms.
  *
+ * An interval schedule whose interval has no 5-field cron form (90 minutes,
+ * say, which no mirror flow can carry) rides the same timer as a re-arm
+ * chain (task 2.3): its timer fires at the schedule's `nextRun`, the firing
+ * runs it through `runNow()`, which moves `nextRun` one interval on, and the
+ * next pass arms the following link at the new `nextRun`. A link whose
+ * `nextRun` did not move into the future (a firing that ran nothing) hands
+ * the clock back to the local tick, which fires the overdue occurrence.
+ *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -34,6 +42,7 @@
  * @link https://conduction.nl
  *
  * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+ * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
  */
 
 declare(strict_types=1);
@@ -47,9 +56,11 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Arms, keeps, re-arms and retires the one-shot timers of once schedules.
+ * Arms, keeps, re-arms and retires the one-shot timers of once schedules
+ * and of intervals no cron expresses.
  *
  * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+ * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
  */
 class ScheduleOnceTimerSync {
 
@@ -62,15 +73,32 @@ class ScheduleOnceTimerSync {
 	public const FIRE_GRACE = '-1 hour';
 
 	/**
+	 * The reason a timer that no longer fits is replaced by a new one, not
+	 * handed back: its fire moment moved, or an interval's link fired.
+	 *
+	 * @var string
+	 */
+	private const REASON_MOVED = 'its fire moment moved';
+
+	/**
+	 * The reason an interval's fired link is followed by the next one.
+	 *
+	 * @var string
+	 */
+	private const REASON_LINK_FIRED = 'its interval link fired';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ScheduleServiceInterface $scheduleService Writes and clears the `engineTimerId` marker.
 	 * @param ScheduleOnceTimer $timers The OpenRegister timer surface.
+	 * @param ScheduleCadenceMapper $cadence Tells an interval a mirror flow carries from one it cannot.
 	 * @param LoggerInterface $logger Sync diagnostics.
 	 */
 	public function __construct(
 		private readonly ScheduleServiceInterface $scheduleService,
 		private readonly ScheduleOnceTimer $timers,
+		private readonly ScheduleCadenceMapper $cadence,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
@@ -113,11 +141,12 @@ class ScheduleOnceTimerSync {
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string The outcome.
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	private function outcomeOf(ObjectEntity $schedule, ScheduleFlowBridge $identities, DateTimeImmutable $now): string {
-		$data = $schedule->getObject();
-		if ((string)($data['kind'] ?? '') !== 'once' && trim((string)($data['engineTimerId'] ?? '')) === '') {
-			// Neither a once schedule nor one that still carries a timer.
+		if ($this->timedShape(schedule: $schedule) === false && trim((string)($schedule->getObject()['engineTimerId'] ?? '')) === '') {
+			// Not a shape a timer times, and no timer left to take back.
 			return 'skipped';
 		}
 
@@ -167,11 +196,12 @@ class ScheduleOnceTimerSync {
 	 * @return string|null The reason it stays local, or null.
 	 *
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	public function armReason(ObjectEntity $schedule, ?string $runAs, DateTimeImmutable $now): ?string {
-		$runAt = $this->runAt(schedule: $schedule);
+		$fireAt = $this->fireAt(schedule: $schedule);
 		$reasons = [
-			'runAt has passed; the local dispatcher fires it on its next tick' => ($runAt !== null && $runAt <= $now),
+			$this->momentField(schedule: $schedule) . ' has passed; the local dispatcher fires it on its next tick' => ($fireAt !== null && $fireAt <= $now),
 			'an open retry sequence stays on the local dispatcher' => (($schedule->getObject()['retryState'] ?? null) !== null),
 		];
 
@@ -186,14 +216,16 @@ class ScheduleOnceTimerSync {
 	 * @param string|null $runAs The identity its run acts as, null for nobody.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	private function holdReason(ObjectEntity $schedule, ?string $runAs): ?string {
 		$data = $schedule->getObject();
 		$reasons = [
-			'not a once schedule' => ((string)($data['kind'] ?? '') !== 'once'),
+			'neither a once schedule nor an interval without a cron form' => ($this->timedShape(schedule: $schedule) === false),
 			'the schedule is disabled' => (($data['enabled'] ?? false) !== true),
 			'the schedule has no organisation' => (trim((string)($schedule->getOrganisation() ?? '')) === ''),
-			'runAt is not a moment' => ($this->runAt(schedule: $schedule) === null),
+			$this->momentField(schedule: $schedule) . ' is not a moment' => ($this->fireAt(schedule: $schedule) === null),
 			'no live acting identity resolves' => ($runAs === null),
 		];
 
@@ -208,6 +240,8 @@ class ScheduleOnceTimerSync {
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string One of kept|rearmed|retired.
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	private function held(ObjectEntity $schedule, OnceTimerHold $held, DateTimeImmutable $now): string {
 		$reason = $this->holdReason(schedule: $schedule, runAs: $held->runAs) ?? $this->firingReason(schedule: $schedule, held: $held, now: $now);
@@ -216,7 +250,7 @@ class ScheduleOnceTimerSync {
 		}
 
 		$this->retire(schedule: $schedule, reason: $reason);
-		if ($reason !== 'runAt moved') {
+		if ($reason !== self::REASON_MOVED && $reason !== self::REASON_LINK_FIRED) {
 			return 'retired';
 		}
 
@@ -231,30 +265,41 @@ class ScheduleOnceTimerSync {
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	private function firingReason(ObjectEntity $schedule, OnceTimerHold $held, DateTimeImmutable $now): ?string {
-		$fireAt = $this->timers->armedFireAt(timerUuid: $held->timerId);
-		$runAt = $this->runAt(schedule: $schedule);
-		if ($fireAt === null || $runAt === null) {
+		$armedAt = $this->timers->armedFireAt(timerUuid: $held->timerId);
+		$fireAt = $this->fireAt(schedule: $schedule);
+		if ($armedAt === null && $this->isInterval(schedule: $schedule) === true) {
+			// The link fired (or was cancelled): follow it with the next one,
+			// which re-arming refuses when nextRun did not move into the future.
+			return self::REASON_LINK_FIRED;
+		}
+
+		if ($armedAt === null || $fireAt === null) {
 			return 'its timer is no longer armed';
 		}
 
 		$reasons = [
-			'runAt moved' => ($fireAt->getTimestamp() !== $runAt->getTimestamp()),
-			'the engine did not fire its timer within an hour of runAt' => ($runAt < $now->modify(self::FIRE_GRACE)),
+			self::REASON_MOVED => ($armedAt->getTimestamp() !== $fireAt->getTimestamp()),
+			'the engine did not fire its timer within an hour of ' . $this->momentField(schedule: $schedule) => ($fireAt < $now->modify(self::FIRE_GRACE)),
 		];
 
 		return array_key_first(array_filter($reasons));
 	}//end firingReason()
 
 	/**
-	 * Arm a taken-back schedule again at its moved runAt, when it still may.
+	 * Arm a taken-back schedule again at its moved fire moment, or arm an
+	 * interval's next link, when it still may.
 	 *
 	 * @param ObjectEntity $schedule The schedule, its marker already cleared.
 	 * @param string|null $runAs The identity its run acts as.
 	 * @param DateTimeImmutable $now The clock.
 	 *
 	 * @return string rearmed or retired.
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	private function rearm(ObjectEntity $schedule, ?string $runAs, DateTimeImmutable $now): string {
 		if ($runAs === null || $this->armReason(schedule: $schedule, runAs: $runAs, now: $now) !== null) {
@@ -272,9 +317,11 @@ class ScheduleOnceTimerSync {
 	 * @param string $runAs The identity its run acts as (the arming identity).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	private function arm(ObjectEntity $schedule, string $runAs): void {
-		$runAt = $this->runAt(schedule: $schedule);
+		$runAt = $this->fireAt(schedule: $schedule);
 		if ($runAt === null) {
 			return;
 		}
@@ -311,14 +358,65 @@ class ScheduleOnceTimerSync {
 	}//end retire()
 
 	/**
-	 * The schedule's runAt as a moment, or null when it is not one.
+	 * Whether a timer times this schedule's shape: a once schedule, or an
+	 * interval no 5-field cron expresses (an expressible one is a mirror flow).
+	 *
+	 * @param ObjectEntity $schedule The schedule.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 */
+	private function timedShape(ObjectEntity $schedule): bool {
+		if ((string)($schedule->getObject()['kind'] ?? '') === 'once') {
+			return true;
+		}
+
+		return $this->isInterval(schedule: $schedule) === true && $this->cadence->mappedCron(schedule: $schedule) === null;
+	}//end timedShape()
+
+	/**
+	 * Whether the schedule is an interval schedule.
+	 *
+	 * @param ObjectEntity $schedule The schedule.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 */
+	private function isInterval(ObjectEntity $schedule): bool {
+		return (string)($schedule->getObject()['kind'] ?? '') === 'interval';
+	}//end isInterval()
+
+	/**
+	 * The field that holds the moment the timer fires at: an interval's
+	 * `nextRun`, a once schedule's `runAt`.
+	 *
+	 * @param ObjectEntity $schedule The schedule.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 */
+	private function momentField(ObjectEntity $schedule): string {
+		if ($this->isInterval(schedule: $schedule) === true) {
+			return 'nextRun';
+		}
+
+		return 'runAt';
+	}//end momentField()
+
+	/**
+	 * The moment the schedule's timer fires at, or null when it is not one.
 	 *
 	 * @param ObjectEntity $schedule The schedule.
 	 *
 	 * @return DateTimeImmutable|null
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
-	private function runAt(ObjectEntity $schedule): ?DateTimeImmutable {
-		$value = trim((string)($schedule->getObject()['runAt'] ?? ''));
+	private function fireAt(ObjectEntity $schedule): ?DateTimeImmutable {
+		$value = trim((string)($schedule->getObject()[$this->momentField(schedule: $schedule)] ?? ''));
 		if ($value === '') {
 			return null;
 		}
@@ -328,5 +426,5 @@ class ScheduleOnceTimerSync {
 		} catch (Throwable) {
 			return null;
 		}
-	}//end runAt()
+	}//end fireAt()
 }//end class

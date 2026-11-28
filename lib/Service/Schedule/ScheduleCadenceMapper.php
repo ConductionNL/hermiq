@@ -88,11 +88,15 @@ class ScheduleCadenceMapper {
 	/**
 	 * Name the staged phase that covers this schedule's timing shape.
 	 *
+	 * An interval no cron expresses waits on the one-shot timer chain of
+	 * task 2.3 instead of a mirror flow, like a once schedule.
+	 *
 	 * @param array<string,mixed> $data The schedule payload.
 	 *
 	 * @return string The reason the shape stays local.
 	 *
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	public function gapReason(array $data): string {
 		$kind = (string)($data['kind'] ?? '');
@@ -102,7 +106,7 @@ class ScheduleCadenceMapper {
 		}
 
 		if ($kind === 'interval') {
-			return 'this interval has no 5-field cron form; it stays local (staged phase 2)';
+			return 'this interval has no 5-field cron form: it gets no mirror flow, it rides a re-armed one-shot timer (ScheduleOnceTimerSync)';
 		}
 
 		return 'this cron is not a 5-field expression the engine can evaluate in its owner\'s timezone; it stays local (staged phase 2)';

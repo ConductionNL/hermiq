@@ -44,7 +44,8 @@ publish.
 - **GIVEN** an enabled `kind=once` schedule, or an interval no 5-field cron
   expresses
 - **WHEN** the bridge syncs
-- **THEN** no flow is created and the schedule stays on the local dispatcher
+- **THEN** no flow is created; the schedule waits on a one-shot timer where
+  the timer surface exists, and otherwise stays on the local dispatcher
 
 #### Scenario: A mirrored flow is published so the engine will run it
 
@@ -191,6 +192,53 @@ would not fire at `runAt` SHALL be cancelled and the schedule left local.
 - **WHEN** it is disabled, or its `runAt` moves
 - **THEN** the marker is cleared and the timer cancelled; a moved, still
   future `runAt` is armed again on a new timer
+
+@e2e exclude {background timer and dispatch tick; no browser surface.
+Verified by unit tests.}
+
+### Requirement: An inexpressible interval rides a re-armed one-shot timer
+
+An enabled `kind=interval` schedule whose interval has no 5-field cron form
+(for example 90 minutes), whose `nextRun` lies in the future, that has an
+organisation, a live acting identity and no open retry sequence, SHALL wait
+on exactly one OpenRegister business timer with the same subject contract as
+a once schedule, firing at `nextRun`, and SHALL carry that timer's uuid as
+`engineTimerId`. When the timer fires, hermiq SHALL run the schedule through
+the governed `runNow()` path, which moves `nextRun` one interval on; the next
+sync pass SHALL take the fired timer back (marker first) and arm the next
+timer at the new `nextRun`. A fired timer whose `nextRun` did not move into
+the future SHALL hand the clock back to the app-local dispatcher. An interval
+that a cron can express SHALL never get a timer, and a timer it still carries
+SHALL be taken back.
+
+#### Scenario: A 90-minute interval is armed at its nextRun
+
+- **GIVEN** an enabled 90-minute interval schedule with `nextRun` tomorrow 09:00 UTC
+- **WHEN** the dispatch tick syncs
+- **THEN** one timer is armed for it, firing at 09:00 UTC, and its uuid is
+  stored as `engineTimerId`
+
+#### Scenario: A fired link is followed by the next one
+
+- **GIVEN** an interval schedule whose timer fired and whose run moved
+  `nextRun` to 10:30 UTC
+- **WHEN** the dispatch tick syncs
+- **THEN** the marker is cleared, the fired timer released, and a new timer is
+  armed at 10:30 UTC
+
+#### Scenario: A link that did not move hands the clock back
+
+- **GIVEN** an interval schedule whose timer fired while its `nextRun` stayed
+  in the past, or that has an open retry sequence
+- **WHEN** the dispatch tick syncs
+- **THEN** the marker is cleared, no timer is armed, and the local dispatcher
+  fires the occurrence by `nextRun`
+
+#### Scenario: An expressible interval is the mirror flow's
+
+- **GIVEN** an interval schedule edited from 90 to 60 minutes while it waits on a timer
+- **WHEN** the dispatch tick syncs
+- **THEN** the timer is taken back and the schedule mirrors as a flow
 
 @e2e exclude {background timer and dispatch tick; no browser surface.
 Verified by unit tests.}
