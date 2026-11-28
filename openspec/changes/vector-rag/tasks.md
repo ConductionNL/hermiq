@@ -65,11 +65,12 @@
 - [x] 5.2 Fresh containerized PHPUnit run vs. the current baseline — report both
       counts.
       PHP 8.3 CLI, `phpunit-unit.xml`: 5736 tests, 0 failures on development; 5757 tests, 0 failures on the branch.
-- [ ] 5.3 Live-verify (AFTER the OR facade change lands): on a dev instance with an
+- [x] 5.3 Live-verify (AFTER the OR facade change lands): on a dev instance with an
       Ollama embedding model configured, run one agent turn in semantic mode and one
       in hybrid mode and confirm facade-sourced results (similarity < 1.0 present);
       then unset the backend and confirm the same agent still answers on the keyword
       tier with the degradation visible in settings.
+  - 2026-11-28, live (sandbox Nextcloud 34 on PostgreSQL 16, OpenRegister main dc43417a with the facade and the php vector backend, a stub Ollama serving embeddings and chat; two text files extracted and vectorised): `GET /api/settings` read `retrievalTier` `vector-live`. An agent with a file filter (name `riverside`, objects off) answered one turn in semantic mode from the facade (file 105, similarity 0.78) and one in hybrid mode (file 105, fused score 0.055); both below 1.0, so facade-sourced, not keyword stubs. With OpenRegister's embedding provider unset, the read-out said `keyword-degraded` / `no-embedding-backend`, the embedding service was not called, and the same agent still answered in both modes (no sources). Provider set back: `vector-live` again.
 - [x] 5.4 `openspec validate vector-rag --strict`; phpcs/psalm/phpstan clean; hydra
       gates diff-scoped vs `origin/development` — report results. Explicitly grep
       for `OCA\OpenRegister\Service\Vectorization` in `lib/` and report zero hits.
