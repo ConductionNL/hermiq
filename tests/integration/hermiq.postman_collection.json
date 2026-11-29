@@ -8712,6 +8712,41 @@
 					]
 				},
 				{
+					"name": "Set the member's password",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIREQUEST",
+								"value": "true"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/ocs/v2.php/cloud/users/{{acache_user}}?format=json",
+						"description": "A member left by an earlier run on the same instance keeps its old password, so the admin sets this run's; without it the member's requests answer 401 and the refusals below prove nothing.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"key\": \"password\", \"value\": \"{{acache_password}}\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('The password is set', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
 					"name": "The admin's active organisation",
 					"request": {
 						"method": "GET",
@@ -8760,7 +8795,7 @@
 							}
 						],
 						"url": "{{base_url}}/index.php/apps/openregister/api/organisations",
-						"description": "\"Gemeente Anders\", with a fixed uuid so a rerun finds it (409 when it already exists).",
+						"description": "\"Gemeente Anders\", with a fixed uuid so a rerun finds it (400 'UUID already exists' when an earlier run made it).",
 						"body": {
 							"mode": "raw",
 							"raw": "{\"name\": \"Gemeente Anders (Newman answer cache)\", \"description\": \"Second organisation of the answer cache boundary check.\", \"uuid\": \"{{acache_org}}\"}"
@@ -8772,7 +8807,11 @@
 							"script": {
 								"exec": [
 									"pm.test('The second organisation exists', function () {",
-									"    pm.expect([201, 409]).to.include(pm.response.code);",
+									"    if (pm.response.code === 400) {",
+									"        pm.expect(pm.response.json().error).to.include('already exists');",
+									"    } else {",
+									"        pm.expect([201, 409]).to.include(pm.response.code);",
+									"    }",
 									"});"
 								],
 								"type": "text/javascript"
@@ -8897,6 +8936,43 @@
 					]
 				},
 				{
+					"name": "Create the agent the answer belongs to",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIREQUEST",
+								"value": "true"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/hermiq/agent",
+						"description": "An agent of the first organisation; an entry names its agent by uuid.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"Newman answer cache agent\", \"description\": \"Agent for the answer cache boundary check.\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('The agent is saved', function () {",
+									"    pm.expect([200, 201]).to.include(pm.response.code);",
+									"    const body = pm.response.json();",
+									"    pm.collectionVariables.set('acache_agent', body.id || body.uuid || (body['@self'] || {}).id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
 					"name": "Store a cached answer in the first organisation",
 					"request": {
 						"method": "POST",
@@ -8914,7 +8990,7 @@
 						"description": "An entry as AnswerCacheService::store() writes it, stored while the admin acts in the first organisation.",
 						"body": {
 							"mode": "raw",
-							"raw": "{\"agentId\": \"newman-answer-cache-agent\", \"agentVersionId\": \"1\", \"keyHash\": \"{{acache_key}}\", \"question\": \"Wanneer wordt het oud papier opgehaald?\", \"answer\": \"Het oud papier wordt elke tweede dinsdag van de maand opgehaald.\", \"provider\": \"openai\", \"model\": \"gpt-4o-mini\", \"userId\": \"{{admin_user}}\", \"createdAt\": \"{{acache_created}}\", \"expiresAt\": \"{{acache_expires}}\", \"hitCount\": 0}"
+							"raw": "{\"agentId\": \"{{acache_agent}}\", \"agentVersionId\": \"1\", \"keyHash\": \"{{acache_key}}\", \"question\": \"Wanneer wordt het oud papier opgehaald?\", \"answer\": \"Het oud papier wordt elke tweede dinsdag van de maand opgehaald.\", \"provider\": \"openai\", \"model\": \"gpt-4o-mini\", \"userId\": \"{{admin_user}}\", \"createdAt\": \"{{acache_created}}\", \"expiresAt\": \"{{acache_expires}}\", \"hitCount\": 0}"
 						}
 					},
 					"event": [
@@ -8922,7 +8998,7 @@
 							"listen": "prerequest",
 							"script": {
 								"exec": [
-									"pm.collectionVariables.set('acache_key', CryptoJS.SHA256('newman-answer-cache-' + Date.now()).toString());",
+									"pm.collectionVariables.set('acache_key', require('crypto-js').SHA256('newman-answer-cache-' + Date.now()).toString());",
 									"pm.collectionVariables.set('acache_created', new Date().toISOString());",
 									"pm.collectionVariables.set('acache_expires', new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString());"
 								],
@@ -9018,7 +9094,7 @@
 							"script": {
 								"exec": [
 									"pm.test('The entry is not handed to the second organisation', function () {",
-									"    pm.expect(pm.response.code).to.not.eql(200);",
+									"    pm.expect([200, 401]).to.not.include(pm.response.code);",
 									"    pm.expect(pm.response.text()).to.not.include('tweede dinsdag');",
 									"});"
 								],
@@ -9065,6 +9141,7 @@
 							"script": {
 								"exec": [
 									"pm.test('The list holds no entry of the first organisation', function () {",
+									"    pm.expect(pm.response.code).to.not.eql(401);",
 									"    pm.expect(pm.response.text()).to.not.include(pm.collectionVariables.get('acache_key'));",
 									"    pm.expect(pm.response.text()).to.not.include('tweede dinsdag');",
 									"    if (pm.response.code === 200) {",
@@ -9097,7 +9174,7 @@
 						"description": "Entries are written by the server for the turn; a member cannot plant one through the object API.",
 						"body": {
 							"mode": "raw",
-							"raw": "{\"agentId\": \"newman-answer-cache-agent\", \"keyHash\": \"{{acache_key}}\", \"answer\": \"Geplant antwoord.\", \"expiresAt\": \"{{acache_expires}}\"}"
+							"raw": "{\"agentId\": \"{{acache_agent}}\", \"keyHash\": \"{{acache_key}}\", \"answer\": \"Geplant antwoord.\", \"expiresAt\": \"{{acache_expires}}\"}"
 						},
 						"auth": {
 							"type": "basic",
@@ -9121,7 +9198,7 @@
 							"script": {
 								"exec": [
 									"pm.test('The write is refused', function () {",
-									"    pm.expect([200, 201]).to.not.include(pm.response.code);",
+									"    pm.expect([200, 201, 401]).to.not.include(pm.response.code);",
 									"});"
 								],
 								"type": "text/javascript"
@@ -9152,6 +9229,37 @@
 							"script": {
 								"exec": [
 									"pm.test('The entry is removed', function () {",
+									"    pm.expect([200, 204]).to.include(pm.response.code);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "Clean up the agent",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIREQUEST",
+								"value": "true"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/hermiq/agent/{{acache_agent}}",
+						"description": "The admin removes the agent."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('The agent is removed', function () {",
 									"    pm.expect([200, 204]).to.include(pm.response.code);",
 									"});"
 								],
