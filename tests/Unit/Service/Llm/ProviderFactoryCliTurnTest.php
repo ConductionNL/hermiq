@@ -208,11 +208,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 
 		/**
 		 * A governed, pooled turn sends the MCP config, run token and pool key; its
-		 * token lives for the pooled process and is not consumed after the turn.
+		 * token has the default per-run TTL and dies with the turn (D0.1 option a).
 		 *
 		 * @return void
+		 *
+		 * @spec openspec/changes/persistent-llm-process/tasks.md#0-sequencing-and-the-blocking-decision
 		 */
-		public function testAGovernedPooledTurnKeepsItsTokenForTheProcess(): void {
+		public function testAGovernedPooledTurnsTokenDiesWithTheTurn(): void {
 			$factory = $this->factory();
 			$this->answer = $this->response(status: 200, text: 'Answered.');
 
@@ -230,9 +232,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 				$params['mcpConfig']['mcpServers']['hermiq']
 			);
 			self::assertArrayHasKey('timeout', $options);
-			self::assertSame(630, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
-			self::assertNotNull($this->tokens->verify(token: $params['runToken']), 'A pooled token outlives the turn.');
-		}//end testAGovernedPooledTurnKeepsItsTokenForTheProcess()
+			self::assertSame(150, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt'], 'The default TTL: no lifetime is widened.');
+			self::assertNull($this->tokens->verify(token: $params['runToken']), 'A pooled turn consumes its token too.');
+			self::assertTrue($this->tokens->isKnown(token: $params['runToken']));
+		}//end testAGovernedPooledTurnsTokenDiesWithTheTurn()
 
 		/**
 		 * A text-only turn outside a conversation carries only an egress token, which dies with the turn.
@@ -272,9 +275,12 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 
 		/**
 		 * A governed warm-up starts the process the first turn will use: no messages,
-		 * the same MCP config, a pooled token and the warm-only flag.
+		 * the same MCP config and the warm-only flag; its token has the default TTL and
+		 * dies with the warm-up (D0.1 option a).
 		 *
 		 * @return void
+		 *
+		 * @spec openspec/changes/persistent-llm-process/tasks.md#0-sequencing-and-the-blocking-decision
 		 */
 		public function testAGovernedWarmUpStartsTheTurnsProcess(): void {
 			$factory = $this->factory();
@@ -286,7 +292,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 			self::assertSame(['provider', 'model', 'messages', 'credentialEnv', 'mcpConfig', 'runToken', 'poolKey', 'poolLifetimeSeconds', 'warmOnly'], array_keys($params));
 			self::assertSame([[], hash('sha256', 'conv-1|agent-1|claude-sonnet'), 600, true], [$params['messages'], $params['poolKey'], $params['poolLifetimeSeconds'], $params['warmOnly']]);
 			self::assertSame('Bearer ' . $params['runToken'], $params['mcpConfig']['mcpServers']['hermiq']['headers']['Authorization']);
-			self::assertSame(630, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
+			self::assertSame(150, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
+			self::assertNull($this->tokens->verify(token: $params['runToken']), 'The warm-up consumes its token.');
 			self::assertSame(['timeout' => 10], $options);
 		}//end testAGovernedWarmUpStartsTheTurnsProcess()
 
@@ -303,7 +310,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 			$params = $this->requests[0][4];
 			self::assertNull($params['mcpConfig']);
 			self::assertNotSame('', $params['runToken']);
-			self::assertNotSame(630, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
+			self::assertSame(150, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
+			self::assertNull($this->tokens->verify(token: $params['runToken']), 'The warm-up consumes its token.');
 			self::assertCount(1, $this->store->rows, 'Exactly one token per warm-up.');
 		}//end testAnUngovernedWarmUpCarriesOnlyAnEgressToken()
 	}//end class

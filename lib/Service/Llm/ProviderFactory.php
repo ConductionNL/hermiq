@@ -124,21 +124,17 @@ class ProviderFactory implements ProviderFactoryInterface {
 	private const CLI_DISPATCH_TIMEOUT_SLACK_SECONDS = 30;
 
 	/**
-	 * How long a pooled CLI process may live, in seconds, and therefore how long
-	 * its run token stays valid.
+	 * How long a pooled CLI process may live, in seconds. The runner is told this
+	 * number rather than keeping its own.
 	 *
-	 * ⚠️ THIS IS A SECURITY PARAMETER, not a tuning knob. The CLI reads its
-	 * `--mcp-config` once at startup and never re-reads it (measured 2026-08-17,
-	 * `REREAD=false`), so a pooled process cannot be handed a fresh token — its
-	 * original token must stay valid for as long as the process is reusable. That
-	 * is design D0.1 option 1, adopted deliberately, and it widens the window a
-	 * leaked token is useful in from one turn to this value.
-	 *
-	 * Raising it buys a higher pool hit rate and lengthens that window by exactly
-	 * the same amount. The runner is told this number rather than keeping its own,
-	 * so the process cap and the token TTL cannot drift apart.
+	 * It no longer sets any token's lifetime. Design D0.1 is decided (29 Nov 2026,
+	 * FINISH-ORDER.md DECISIONS): option (a), a fresh run token per turn with the
+	 * default TTL, consumed when the turn ends; no token lifetime is widened for a
+	 * pooled process (CliRunTokens::consumeRunToken()).
 	 *
 	 * @var int
+	 *
+	 * @spec openspec/changes/persistent-llm-process/tasks.md#0-sequencing-and-the-blocking-decision
 	 */
 	private const POOL_PROCESS_LIFETIME_SECONDS = 600;
 
@@ -410,8 +406,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 				runTokenService: $this->runTokenService,
 				urlGenerator: $this->urlGenerator,
 				appConfig: $this->appConfig,
-				logger: $this->logger,
-				pooledTokenTtl: (self::POOL_PROCESS_LIFETIME_SECONDS + self::CLI_DISPATCH_TIMEOUT_SLACK_SECONDS)
+				logger: $this->logger
 			);
 		}
 
@@ -1713,7 +1708,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 			// 4+5. Dispatch and map.
 			return $this->dispatchCliTurn(turn: $turn, token: $token);
 		} finally {
-			$this->cliRunTokens()->consumeColdRunToken(turn: $turn);
+			$this->cliRunTokens()->consumeRunToken(turn: $turn);
 		}
 	}//end answerCliTurn()
 
@@ -1805,6 +1800,8 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @param CliTurn $turn The warm-up.
 	 *
 	 * @return bool True when a warm-up was dispatched.
+	 *
+	 * @spec openspec/changes/persistent-llm-process/tasks.md#0-sequencing-and-the-blocking-decision
 	 */
 	private function warmCliProcess(CliTurn $turn): bool {
 		$turn->poolKey = $this->poolKeyFor(conversationId: $turn->conversationId, agentId: $turn->agentId, model: $turn->model);
@@ -1835,6 +1832,10 @@ class ProviderFactory implements ProviderFactoryInterface {
 			);
 
 			return false;
+		} finally {
+			// D0.1 option (a): the warm-up's token dies with the warm-up, like a
+			// turn's. A pooled process receives each turn's fresh token instead.
+			$this->cliRunTokens()->consumeRunToken(turn: $turn);
 		}//end try
 	}//end warmCliProcess()
 

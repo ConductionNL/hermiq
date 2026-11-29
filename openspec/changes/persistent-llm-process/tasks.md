@@ -4,7 +4,9 @@
 
 - [x] Land `tool-scope-security-default` first
   - 2026-11-27: landed; archived as `openspec/changes/archive/2026-11-17-tool-scope-security-default/`. The token strategy (D0.1) is still open and still blocks the pool.
-- [ ] Decide the token strategy (design D0.1) before writing any pool code
+- [x] Decide the token strategy (design D0.1) before writing any pool code
+  - 2026-11-29 (coordinator, delegated by Ruben; FINISH-ORDER.md DECISIONS): option (a), re-handshake per turn with a fresh run token, token semantics unchanged; the pool is keyed by (agent, user) and a pooled process is recycled before its egress-proxy run token expires. No token lifetime is widened.
+  - Applied in PHP: every `cli` turn's and warm-up's run token has the default per-run TTL and is consumed when it ends, pooled or not (`CliRunTokens::consumeRunToken()`); the option-1 code (a pooled turn's token living 630 s, unconsumed) is removed. It widened the leak window while the runner pooled nothing: the runner ignores `poolKey`, and answers the empty-message warm-up 400, so each chat open minted a 630 s governed token for a process that never existed.
 
 Acceptance criteria:
 - Pooling a process that holds a stale, over-broad tool set is strictly worse than spawning a correct one each time.
