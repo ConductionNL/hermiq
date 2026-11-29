@@ -20,6 +20,8 @@ use OCA\Hermiq\Controller\AiOversightController;
 use OCA\Hermiq\Service\AiOversightAccess;
 use OCA\Hermiq\Service\AiOversightService;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\IRequest;
 use OCP\IUser;
@@ -27,6 +29,7 @@ use OCP\IUserSession;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use ReflectionMethod;
 
 /**
  * Covers the subject route: access is decided before anything is read.
@@ -272,6 +275,21 @@ class AiOversightControllerTest extends TestCase {
         $this->assertSame(expected: Http::STATUS_UNAUTHORIZED, actual: $response->getStatus());
 
     }//end testDownloadNeedsASessionAndASubject()
+
+    /**
+     * The download is a browser navigation, which sends no CSRF token, so the
+     * route must not ask for one; the role check still decides who gets rows.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/ai-oversight/spec.md
+     */
+    public function testTheDownloadIsReachableByANavigation(): void {
+        $method = new ReflectionMethod(AiOversightController::class, 'subjectExport');
+        $this->assertCount(expectedCount: 1, haystack: $method->getAttributes(name: NoCSRFRequired::class));
+        $this->assertCount(expectedCount: 1, haystack: $method->getAttributes(name: NoAdminRequired::class));
+
+    }//end testTheDownloadIsReachableByANavigation()
 
 
 }//end class
