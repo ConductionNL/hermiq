@@ -27,7 +27,10 @@ const https = require('https')
 const os = require('os')
 const path = require('path')
 
+const { createPool } = require('./pool')
+const { parseClaudeJson } = require('./providers')
 const { proxyEnvFor } = require('./proxyEnv')
+const { createRelay } = require('./relay')
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.RUNNER_TIMEOUT_MS || '120000')
 const MAX_OUTPUT_BYTES = Number(
@@ -681,8 +684,126 @@ function cleanup(dir) {
 	}
 }
 
+/**
+ * Start a long-lived stream-json CLI for a pooled turn (persistent-llm-process).
+ *
+ * The process is given only loopback addresses with its own secret: its MCP
+ * config names the relay (never Hermiq's endpoint or a token), and its proxy is
+ * the relay. The relay presents the CURRENT turn's run token and MCP headers
+ * upstream for the length of that turn only, so the process holds no token of its
+ * own between turns (D0.1 option (a), decided 29 Nov 2026). The governed lockdown
+ * flags are asserted exactly as on the one-shot path, and a governed process
+ * proves the real endpoint is reachable before it starts.
+ *
+ * @param {object} turn The turn that starts the process.
+ * @param {object} registration The relay registration: `{id, secret, proxyUrl, mcpUrl}`.
+ * @returns {Promise<ChildProcess>} The running process; its scratch dir is removed when it exits.
+ *
+ * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md
+ */
+async function spawnPooledProcess(turn, registration) {
+	const governed = Boolean(turn.mcpConfig && typeof turn.mcpConfig === 'object')
+	if (governed) {
+		await assertMcpEndpointReachable(turn.mcpConfig)
+	}
+
+	const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'llm-runner-pool-'))
+	try {
+		const mcpConfigPath = writeMcpConfig(
+			governed ? relayMcpConfig(turn.mcpConfig, registration) : null,
+			scratch,
+		)
+		writeAuthFiles(turn.provider, turn.credentialEnv, scratch)
+		const args = turn.provider.streamArgs(turn.model, { mcpConfigPath })
+		refuseUngoverned(args, mcpConfigPath)
+		debugArgv({ bin: turn.provider.bin, args, mcpConfigPath })
+
+		const child = spawn(turn.provider.bin, args, {
+			cwd: scratch,
+			env: pooledEnv(turn, scratch, registration),
+			stdio: ['pipe', 'pipe', 'pipe'],
+		})
+		// Drain stderr so a chatty process can never block on a full pipe.
+		child.stderr.on('data', () => {})
+		child.on('close', () => cleanup(scratch))
+		return child
+	} catch (err) {
+		cleanup(scratch)
+		throw err
+	}
+}
+
+/**
+ * The MCP config a pooled process is given: every governed server pointed at the
+ * relay, with the process's own secret in place of the run token.
+ *
+ * @param {object} mcpConfig The turn's real config ({mcpServers:{...}}).
+ * @param {object} registration The relay registration.
+ * @returns {object} The relay config.
+ */
+function relayMcpConfig(mcpConfig, registration) {
+	const servers = {}
+	for (const [name, server] of Object.entries(mcpConfig.mcpServers || {})) {
+		servers[name] = {
+			type: (server && server.type) || 'http',
+			url: registration.mcpUrl,
+			headers: { Authorization: `Bearer ${registration.secret}` },
+		}
+	}
+	return { mcpServers: servers }
+}
+
+/**
+ * The environment of a pooled process: as a one-shot turn's, but its proxy is the
+ * relay (which carries no run token) instead of the egress proxy with the token.
+ *
+ * @param {object} turn The turn.
+ * @param {string} scratch The scratch dir.
+ * @param {object} registration The relay registration.
+ * @returns {object} The environment.
+ */
+function pooledEnv(turn, scratch, registration) {
+	const env = turnEnv({ provider: turn.provider, credentialEnv: turn.credentialEnv, runToken: '' }, scratch)
+	const url = registration.proxyUrl
+	return { ...env, HTTPS_PROXY: url, https_proxy: url, HTTP_PROXY: url, http_proxy: url }
+}
+
+const relay = createRelay({ egressAuthority: EGRESS_PROXY_AUTHORITY })
+const pool = createPool(
+	{
+		spawnProcess: spawnPooledProcess,
+		coldRun: run,
+		relay,
+		buildPrompt,
+		flatten: normaliseContent,
+		parseResult: (line) => parseClaudeJson(JSON.stringify(line)),
+		// eslint-disable-next-line no-console
+		log: (level, message) => console.log(`[hermiq-llm-runner] ${level}: ${message}`),
+	},
+	{ turnTimeoutMs: DEFAULT_TIMEOUT_MS },
+)
+
+/**
+ * Serve one turn through the pool: warm when its process is live, pooled when it
+ * carries a pool key, cold otherwise (and on every pool failure).
+ *
+ * @param {object} turn The turn (see {@link run}), plus `poolKey`, `poolAgent`,
+ *        `poolLifetimeSeconds` and `warmOnly`.
+ * @returns {Promise<object>} `{text, toolCalls, usage, pool}`, or `{warmed, pool}` for a warm-up.
+ *
+ * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md
+ */
+function dispatch(turn) {
+	return pool.dispatch(turn)
+}
+
 module.exports = {
 	run,
+	dispatch,
+	pool,
+	relay,
+	relayMcpConfig,
+	spawnPooledProcess,
 	buildPrompt,
 	selectCredentialEnv,
 	redact,

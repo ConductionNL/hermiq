@@ -25,7 +25,7 @@ const http = require('http')
 
 const auth = require('./auth')
 const { getProvider } = require('./providers')
-const { run } = require('./runner')
+const { dispatch, pool } = require('./runner')
 const { runStage } = require('./stage')
 const jobs = require('./jobs')
 const login = require('./login')
@@ -146,7 +146,10 @@ function parseJsonBody(res, rawBody) {
 }
 
 // The fields a /run body hands to the CLI turn besides the provider.
-const RUN_FIELDS = ['model', 'messages', 'credentialEnv', 'mcpConfig', 'runToken']
+// The pool fields (persistent-llm-process): the hashed (conversation, agent, user,
+// model) key, the agent's hashed tag for invalidation, the process lifetime and the
+// warm-up flag. Absent ⇒ the cold one-shot path, unchanged.
+const RUN_FIELDS = ['model', 'messages', 'credentialEnv', 'mcpConfig', 'runToken', 'poolKey', 'poolAgent', 'poolLifetimeSeconds', 'warmOnly']
 
 /**
  * Read the assembled turn from a `/run` body, answering 400 for one that
@@ -184,11 +187,25 @@ function turnProblem(turn) {
 	if (!turn.args.provider) {
 		return `unknown provider '${turn.providerId}'`
 	}
+	if (turn.args.warmOnly === true) {
+		return warmUpProblem(turn.args)
+	}
 	const { messages } = turn.args
 	if (!Array.isArray(messages) || messages.length === 0) {
 		return 'messages must be a non-empty array'
 	}
 	return null
+}
+
+/**
+ * Why a warm-up cannot be run, if it cannot. A warm-up starts the conversation's
+ * pooled process and sends nothing, so it needs a pool key and no messages.
+ *
+ * @param {object} args The warm-up's fields.
+ * @returns {string|null} The 400 message, or null.
+ */
+function warmUpProblem(args) {
+	return typeof args.poolKey === 'string' && args.poolKey !== '' ? null : 'a warm-up needs a poolKey'
 }
 
 /**
@@ -198,8 +215,10 @@ function turnProblem(turn) {
  * @returns {string} The log line.
  */
 function runLogLine(turn) {
-	const { model, messages, mcpConfig } = turn.args
-	return `/run provider=${turn.providerId} model=${model || '(default)'} messages=${messages.length} governed=${mcpConfig ? 'yes' : 'no'}`
+	const { model, messages, mcpConfig, poolKey, warmOnly } = turn.args
+	const count = Array.isArray(messages) ? messages.length : 0
+	const pooled = typeof poolKey === 'string' && poolKey !== '' ? 'yes' : 'no'
+	return `/run provider=${turn.providerId} model=${model || '(default)'} messages=${count} governed=${mcpConfig ? 'yes' : 'no'} pooled=${pooled}${warmOnly === true ? ' warm-only' : ''}`
 }
 
 /**
@@ -219,17 +238,86 @@ function runLogLine(turn) {
 async function runTurn(res, turn) {
 	log('info', runLogLine(turn))
 	try {
-		const result = await run(turn.args)
+		const result = await dispatch(turn.args)
+		if (turn.args.warmOnly === true) {
+			sendJson(res, 202, { warmed: result.warmed === true, pool: result.pool })
+			return
+		}
+		// `pool` names how the turn was served (hit, spawn, cold, fallback), so
+		// a pool that never hits is visible as such (design D3).
+		log('info', `/run served pool=${result.pool}`)
 		sendJson(res, 200, {
 			text: result.text,
 			toolCalls: result.toolCalls,
 			usage: result.usage,
+			pool: result.pool,
 		})
 	} catch (err) {
 		// err.message is already redacted in runner.js.
 		log('error', `/run failed: ${err.message}`)
 		sendJson(res, 502, { error: 'runner execution failed', detail: err.message })
 	}
+}
+
+/**
+ * Handle `POST /pool/invalidate`: reap every pooled process of an agent at once
+ * (design D2: a grant change is observed before the next turn, never at idle reap).
+ *
+ * Body: `{"poolAgent": "<the agent's hashed pool tag>"}`. Authenticated like /run.
+ *
+ * @param {http.IncomingMessage} req The request.
+ * @param {http.ServerResponse} res The response.
+ * @param {Buffer} rawBody The raw request body.
+ * @returns {void}
+ *
+ * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md
+ */
+function handlePoolInvalidate(req, res, rawBody) {
+	const payload = authorisedPoolRequest(req, res, rawBody)
+	if (payload === undefined) {
+		return
+	}
+	if (typeof payload.poolAgent !== 'string' || !/^[0-9a-f]{64}$/.test(payload.poolAgent)) {
+		sendJson(res, 400, { error: 'poolAgent must be a sha256 hex digest' })
+		return
+	}
+	const reaped = pool.invalidateAgent(payload.poolAgent)
+	log('info', `/pool/invalidate reaped=${reaped}`)
+	sendJson(res, 200, { reaped })
+}
+
+/**
+ * Handle `GET /pool`: the pool's counters and hit rate (design D3: a pool that
+ * never hits reads as a zero hit rate). Authenticated like /run.
+ *
+ * @param {http.IncomingMessage} req The request.
+ * @param {http.ServerResponse} res The response.
+ * @returns {void}
+ *
+ * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md
+ */
+function handlePoolStats(req, res) {
+	if (authorisedPoolRequest(req, res, Buffer.alloc(0)) !== undefined) {
+		sendJson(res, 200, pool.snapshot())
+	}
+}
+
+/**
+ * Authenticate a pool request like /run and parse its body.
+ *
+ * @param {http.IncomingMessage} req The request.
+ * @param {http.ServerResponse} res The response, answered 401/403/400 on refusal.
+ * @param {Buffer} rawBody The raw request body.
+ * @returns {*} The parsed body, or `undefined` once a refusal has been sent.
+ */
+function authorisedPoolRequest(req, res, rawBody) {
+	const verdict = auth.verify(lowerHeaders(req.headers), rawBody)
+	if (verdict.ok) {
+		return parseJsonBody(res, rawBody)
+	}
+	log('warn', `${req.url} rejected: ${verdict.reason}`)
+	sendJson(res, verdict.status, { error: 'unauthorised' })
+	return undefined
 }
 
 /**
@@ -829,7 +917,9 @@ function pathOnly(path) {
  * - `PUT /enabled`: AppAPI enable/disable lifecycle call.
  * - `POST /stage`: run a stage (body may carry a tool tree, so its own cap).
  * - `GET /stage`: collect an async stage.
- * - `POST /run`: one CLI turn.
+ * - `POST /run`: one CLI turn (pooled when it carries a pool key).
+ * - `POST /pool/invalidate`: reap an agent's pooled processes (a grant change).
+ * - `GET /pool`: the pool's counters and hit rate.
  * - `GET /login`: the providers that offer a subscription sign-in.
  * - `POST /login`: start a sign-in.
  * - `POST /login/{id}/code`: finish a sign-in, the token returned once.
@@ -846,6 +936,8 @@ const ROUTES = [
 	},
 	{ method: 'GET', matches: pathOnly('/stage'), handle: handleStagePoll },
 	{ method: 'POST', matches: exactUrl('/run'), handle: withBody(handleRun) },
+	{ method: 'POST', matches: exactUrl('/pool/invalidate'), handle: withBody(handlePoolInvalidate) },
+	{ method: 'GET', matches: pathOnly('/pool'), handle: handlePoolStats },
 	{ method: 'GET', matches: exactUrl('/login'), handle: handleLoginProviders },
 	{ method: 'POST', matches: exactUrl('/login'), handle: withBody(handleLoginStart) },
 	{

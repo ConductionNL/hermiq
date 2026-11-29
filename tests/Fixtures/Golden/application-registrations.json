@@ -37,6 +37,18 @@
         ],
         [
             "registerEventListener",
+            "OCA\\OpenRegister\\Event\\ObjectUpdatedEvent",
+            "OCA\\Hermiq\\Listener\\AgentPoolInvalidationListener",
+            0
+        ],
+        [
+            "registerEventListener",
+            "OCA\\OpenRegister\\Event\\ObjectDeletedEvent",
+            "OCA\\Hermiq\\Listener\\AgentPoolInvalidationListener",
+            0
+        ],
+        [
+            "registerEventListener",
             "OCA\\OpenRegister\\Event\\ObjectCreatingEvent",
             "OCA\\Hermiq\\Listener\\AgentActingUserGuardListener",
             0
