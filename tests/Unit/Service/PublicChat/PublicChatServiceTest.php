@@ -224,7 +224,7 @@ class PublicChatServiceTest extends TestCase {
 		self::assertSame(
 			[
 				'answer' => 'On the first Monday [1]. (checked)',
-				'sources' => [['title' => 'Bulky waste', 'url' => 'https://www.example.nl/bulky-waste']],
+				'sources' => [['title' => 'Bulky waste', 'url' => 'https://www.example.nl/bulky-waste', 'register' => 'publication', 'schema' => 'page']],
 				'conversationToken' => 'newtoken0123456789abcdef',
 				'disclosure' => 'You are chatting with an AI.',
 				'available' => true,
@@ -248,7 +248,7 @@ class PublicChatServiceTest extends TestCase {
 		self::assertSame(
 			[
 				['role' => 'user', 'content' => 'When is bulky waste collected? Call [phone]', 'at' => '2026-11-14T10:00:00+00:00'],
-				['role' => 'assistant', 'content' => 'On the first Monday [1]. (checked)', 'at' => '2026-11-14T10:00:00+00:00', 'sources' => [['title' => 'Bulky waste', 'url' => 'https://www.example.nl/bulky-waste']]],
+				['role' => 'assistant', 'content' => 'On the first Monday [1]. (checked)', 'at' => '2026-11-14T10:00:00+00:00', 'sources' => [['title' => 'Bulky waste', 'url' => 'https://www.example.nl/bulky-waste', 'register' => 'publication', 'schema' => 'page']]],
 			],
 			$this->saved[0]['turns']
 		);
