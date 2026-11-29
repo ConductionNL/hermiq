@@ -123,8 +123,14 @@ class CheckOpenRegisterCompatibilityTest extends TestCase {
 	public function testAnOpenRegisterWithoutTheStoreAndTimerEnginesIsReported(): void {
 		$required = (new \ReflectionClass(CheckOpenRegisterCompatibility::class))->getConstant('REQUIRED_CLASSES');
 
-		$this->assertArrayHasKey('OCA\\OpenRegister\\Service\\Config\\RepoFilesPublish', $required);
-		$this->assertArrayHasKey('OCA\\OpenRegister\\Service\\Flow\\Timer\\FlowTimerService', $required);
-		$this->assertTrue(version_compare(CheckOpenRegisterCompatibility::MIN_OPENREGISTER_VERSION, '2.2.0-dev.20261125024057', '>='));
+		$this->assertArrayHasKey(key: 'OCA\\OpenRegister\\Service\\Config\\RepoFilesPublish', array: $required);
+		$this->assertArrayHasKey(key: 'OCA\\OpenRegister\\Service\\Flow\\Timer\\FlowTimerService', array: $required);
+		$this->assertTrue(
+			condition: version_compare(
+				version1: CheckOpenRegisterCompatibility::MIN_OPENREGISTER_VERSION,
+				version2: '2.2.0-dev.20261125024057',
+				operator: '>='
+			)
+		);
 	}//end testAnOpenRegisterWithoutTheStoreAndTimerEnginesIsReported()
 }//end class

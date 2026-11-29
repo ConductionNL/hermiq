@@ -105,8 +105,8 @@ class CheckOpenRegisterCompatibility implements IRepairStep {
 		// can be present independently.
 		ToolGrantResolver::class => 'OCA\OpenRegister\Service\Capability\ToolGrantResolver (ADR-099 §5 relocation)',
 		BulkWriteEvents::class => 'OCA\OpenRegister\Service\Object\BulkWriteEvents (without it a bulk save of agents leaves no waiver record)',
-		RepoFilesPublish::class => 'OCA\OpenRegister\Service\Config\RepoFilesPublish (without it the store cannot search, install or publish through the federated config engine)',
-		FlowTimerService::class => 'OCA\OpenRegister\Service\Flow\Timer\FlowTimerService (without it one-off and timer-driven schedules have no engine clock)',
+		RepoFilesPublish::class => 'OCA\OpenRegister\Service\Config\RepoFilesPublish (the store\'s federated config engine)',
+		FlowTimerService::class => 'OCA\OpenRegister\Service\Flow\Timer\FlowTimerService (the schedules\' engine clock)',
 	];
 
 	/**
