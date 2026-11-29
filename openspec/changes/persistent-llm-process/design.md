@@ -86,6 +86,35 @@ leaving the security contract untouched, and it can ship before the harder quest
 is settled. Option 1 is a governance change and belongs in its own proposal with the
 security owner in the room.
 
+### D0.1b — Option (a) as built: a per-process relay presents each turn's token (29 Nov 2026)
+
+Decided 29 Nov 2026 (FINISH-ORDER DECISIONS, delegated by Ruben): option (a), a fresh run
+token per turn with token semantics unchanged, the pool keyed by (agent, user), and a
+process lifetime no longer than a token's. Because the CLI reads both `--mcp-config` and its
+proxy environment once, at startup (D0.1a), the only way to hand a live process a fresh token
+is a hop it is pointed at once. The runner therefore starts a loopback relay per pooled
+process (`exapp/llm-runner/src/relay.js`):
+
+- the process's MCP config names the relay, authenticated by a random per-process secret
+  that is worth nothing outside the container; the relay forwards each request to Hermiq's
+  MCP endpoint with the CURRENT turn's `Authorization: Bearer <run token>`. Hermiq checks
+  nothing on `Mcp-Session-Id` (a digest of the token), so the session survives the swap;
+- the process's `HTTPS_PROXY` names the relay too; each CONNECT is opened through the egress
+  proxy with the current turn's token as `Proxy-Authorization`;
+- between turns the relay holds no token and answers 503, and at turn end it cuts every
+  tunnel and request it opened, so no connection authorised by one turn carries the next.
+
+So no run token is ever in a pooled process's file, argv or environment; Hermiq mints and
+consumes the token per run exactly as for a one-shot (`CliRunTokens::consumeColdRunToken()`
+now consumes every turn's token, and the pooled-TTL exception of the 17 Aug option-1 work is
+gone). A warm-up arms the relay with its own token until the first turn replaces it.
+
+The key is narrower than (agent, user): the conversation, agent, user and model. A
+stream-json process remembers its turns (measured 17 Aug), so a key wider than one
+conversation would break "no state between turns"; it still contains both the agent and the
+user, as D1 and the decision require. The turn also carries a grants fingerprint; a process
+of the same agent and user started under other grants is reaped before the turn (D2).
+
 ### D0.2 — ⚠️ An auth failure does not fail fast; it backs off for minutes
 
 Observed in the same probe, with a deliberately invalid key:

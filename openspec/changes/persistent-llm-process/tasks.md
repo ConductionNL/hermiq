@@ -4,7 +4,8 @@
 
 - [x] Land `tool-scope-security-default` first
   - 2026-11-27: landed; archived as `openspec/changes/archive/2026-11-17-tool-scope-security-default/`. The token strategy (D0.1) is still open and still blocks the pool.
-- [ ] Decide the token strategy (design D0.1) before writing any pool code
+- [x] Decide the token strategy (design D0.1) before writing any pool code
+  - 2026-11-29: decided (FINISH-ORDER DECISIONS, delegated by Ruben): option (a), a fresh run token per turn, token semantics unchanged; pool keyed by (agent, user), process lifetime bounded. Built as design D0.1b: a per-process relay presents each turn's token on both channels.
 
 Acceptance criteria:
 - Pooling a process that holds a stale, over-broad tool set is strictly worse than spawning a correct one each time.
@@ -13,10 +14,10 @@ Acceptance criteria:
 
 ## 1. Pool the process
 
-- [ ] Switch the anthropic provider from `-p` one-shot to `--input-format stream-json` + `--output-format stream-json`
-- [ ] Add a process pool in `exapp/llm-runner` keyed by (agent, user)
-- [ ] Dispatch a turn as a newline-delimited `{"type":"user","message":{…}}` frame to a live process
-- [ ] Bound the pool and reap idle processes
+- [x] Switch the anthropic provider from `-p` one-shot to `--input-format stream-json` + `--output-format stream-json` (`providers.js` `streamJson`; the one-shot argv stays for the cold path)
+- [x] Add a process pool in `exapp/llm-runner` keyed by (agent, user) (`src/pool.js`; the key is the conversation, agent, user and model, so it is never wider than one user and one conversation, `ProviderFactory::assignPool()`)
+- [x] Dispatch a turn as a newline-delimited `{"type":"user","message":{…}}` frame to a live process (`pool.userFrame()`; full history to a new process, the newest message to a warm one)
+- [x] Bound the pool and reap idle processes (`RUNNER_POOL_MAX` 8, `RUNNER_POOL_IDLE_MS` 120 s, the lifetime Hermiq sends; a full pool takes the cold path)
 
 Acceptance criteria:
 - The mechanism is verified, not assumed: a probe against the real binary reached `{"type":"system","subtype":"init"}` at **1676 ms** and the process stayed alive for further stdin frames (design D0).
@@ -25,10 +26,10 @@ Acceptance criteria:
 
 ## 2. Keep the guarantees a fresh process gave for free
 
-- [ ] Prove no conversation state crosses turns, using a distinctive token
-- [ ] Invalidate an agent's pooled processes when its grants change, immediately — not at idle reap
-- [ ] Reap a process on repeated `api_retry` with `error_status: 401`
-- [ ] Fall back to spawning on any pool miss, unhealthy process, or dispatch failure
+- [x] Prove no conversation state crosses turns, using a distinctive token (`test/pool.test.js`: a canary of alice's process never reaches bob's, and a process restarted after a grant change starts clean; against the stream-json stub, which remembers like the real CLI)
+- [x] Invalidate an agent's pooled processes when its grants change, immediately — not at idle reap (the turn's `poolGrants` fingerprint; `pool.invalidateStaleGrants()` runs before the turn is served)
+- [x] Reap a process on repeated `api_retry` with `error_status: 401` (two in one turn are terminal)
+- [x] Fall back to spawning on any pool miss, unhealthy process, or dispatch failure (every fallback counted with its reason in `/pool-stats`)
 
 Acceptance criteria:
 - A revoked tool is not callable on the next turn. Scoping tools is worthless if a warm process ignores the scope.
@@ -38,7 +39,7 @@ Acceptance criteria:
 ## 3. Measure
 
 - [ ] Measure request-start → first MCP packet, before and after, same instance, same prompt
-- [ ] Expose the pool hit rate
+- [x] Expose the pool hit rate (`GET /pool-stats` on the runner, AppAPI-authenticated: hits, cold starts, fallbacks by reason, hit rate)
 - [ ] Report the result even if it disappoints
 
 Acceptance criteria:
