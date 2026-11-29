@@ -3894,6 +3894,49 @@ class ScheduleServiceTest extends TestCase {
 	}//end testDelegatedScheduleIsNotDueByNextRun()
 
 	/**
+	 * The fallback clock: a schedule no engine marker owns (the bridge could
+	 * not hand it over) is still selected by its passed nextRun and runs.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-the-local-tick-is-the-fallback-clock-for-schedules-the-engine-cannot-take
+	 */
+	public function testAnUndelegatedScheduleKeepsTheLocalClock(): void {
+		$this->objectService->method('findAll')->willReturn(
+			[
+				$this->schedule(
+					payload: [
+						'kind' => 'interval',
+						'intervalMinutes' => 15,
+						'agentId' => 'agent-uuid',
+						'prompt' => 'go',
+						'deliver' => 'none',
+						'enabled' => true,
+						'nextRun' => '2000-01-01T00:00:00+00:00',
+						'engineFlowId' => '',
+						'engineTimerId' => '',
+						'engineRetryTimerId' => '',
+						'repeat' => ['times' => 0, 'completed' => 0],
+					]
+				),
+			]
+		);
+
+		$saves = 0;
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function () use (&$saves): ObjectEntity {
+				$saves++;
+				return new ObjectEntity();
+			}
+		);
+
+		$this->service->run();
+
+		$this->assertGreaterThan(expected: 0, actual: $saves, message: 'A schedule the engine does not own must keep running on the local clock.');
+
+	}//end testAnUndelegatedScheduleKeepsTheLocalClock()
+
+	/**
 	 * Delegation never drops an open retry sequence: a delegated schedule with
 	 * a due retryState still fires from the local tick.
 	 *
