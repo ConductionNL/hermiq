@@ -144,3 +144,8 @@
         `ScheduleFlowBridgeTest::testThePassHandsItsSchedulesToTheEngineNextRunSync`,
         `ScheduleServiceTest::testMarkEngineNextRunWritesTheEnginesClock`.
         Takes effect once OpenRegister ships #11423.
+        Live 2026-11-29 (sandbox NC 34, PostgreSQL 16, OpenRegister main + #11423,
+        hermiq this branch): a `0 7 * * *` schedule stored with `nextRun` 06:00Z
+        mirrored on the first tick (flow `engineFlowId` set); the second tick
+        wrote the engine's next run, 07:00Z, equal to `FlowScheduleService::nextRuns()`
+        for that flow, and the read recorded no `flow_sched_last_*` value.
