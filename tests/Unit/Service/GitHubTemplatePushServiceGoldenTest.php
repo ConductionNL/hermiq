@@ -97,7 +97,10 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 	 */
 	public function answer(array $args): mixed {
 		[$credentialId, $appId, $method, $path, $headers, $body, $actingUserId] = $args;
-		$this->calls[] = implode(' | ', [$credentialId, $appId, $method, $path, json_encode($headers), var_export($body, true), var_export($actingUserId, true)]);
+		$this->calls[] = implode(
+			' | ',
+			[$credentialId, $appId, $method, $path, json_encode($headers), var_export($body, true), var_export($actingUserId, true)]
+		);
 		$answer = $this->answers[$method . ' ' . $path] ?? ['status' => 500, 'body' => ''];
 		if ($answer instanceof \Throwable) {
 			throw $answer;
@@ -178,7 +181,18 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 	 */
 	private function call(string $method, string $path, ?array $body = null): string {
 		$encoded = $body === null ? null : (string)json_encode($body);
-		return implode(' | ', ['cred-1', 'hermiq', $method, $path, '{"Accept":"application\/vnd.github+json","Content-Type":"application\/json"}', var_export($encoded, true), "'alice'"]);
+		return implode(
+			' | ',
+			[
+				'cred-1',
+				'hermiq',
+				$method,
+				$path,
+				'{"Accept":"application\/vnd.github+json","Content-Type":"application\/json"}',
+				var_export($encoded, true),
+				"'alice'"
+			]
+		);
 	}//end call()
 
 
@@ -238,21 +252,36 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 			credentialId: 'cred-1',
 			actingUserId: 'alice',
 			kind: GitHubTemplatePushService::KIND_SKILL,
-			auxFiles: ['x', ['name' => ''], ['name' => '../up', 'content' => 'no'], ['name' => 'learnings.md', 'content' => 'L'], ['name' => 'docs/a.md']]
+			auxFiles: [
+				'x',
+				['name' => ''],
+				['name' => '../up', 'content' => 'no'],
+				['name' => 'learnings.md', 'content' => 'L'],
+				['name' => 'docs/a.md']
+			]
 		);
 
-		$this->assertSame(['repoUrl' => 'https://github.com/acme/demo-html', 'commitSha' => 'engine-commit-sha'], $result);
+		$this->assertSame(expected: ['repoUrl' => 'https://github.com/acme/demo-html', 'commitSha' => 'engine-commit-sha'], actual: $result);
 		$this->assertSame(
-			[
-				$this->call('GET', '/repos/acme/demo'),
-				$this->call('POST', '/orgs/acme/repos', ['name' => 'demo', 'private' => false, 'auto_init' => true, 'description' => 'Published from Hermiq — a portable Hermiq agent skill.']),
-				$this->call('GET', '/repos/acme/demo/topics'),
-				$this->call('PUT', '/repos/acme/demo/topics', ['names' => ['hermiq-skill', 'openbuild-app']]),
+			expected: [
+				$this->call(method: 'GET', path: '/repos/acme/demo'),
+				$this->call(
+					method: 'POST',
+					path: '/orgs/acme/repos',
+					body: [
+						'name' => 'demo',
+						'private' => false,
+						'auto_init' => true,
+						'description' => 'Published from Hermiq — a portable Hermiq agent skill.'
+					]
+				),
+				$this->call(method: 'GET', path: '/repos/acme/demo/topics'),
+				$this->call(method: 'PUT', path: '/repos/acme/demo/topics', body: ['names' => ['hermiq-skill', 'openbuild-app']]),
 			],
-			$this->calls
+			actual: $this->calls
 		);
 		$this->assertSame(
-			[[
+			expected: [[
 				'acme/demo',
 				'trunk',
 				false,
@@ -262,9 +291,12 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 				'hermiq',
 				'alice',
 			]],
-			$this->publishes()
+			actual: $this->publishes()
 		);
-		$this->assertSame(['info: Hermiq GitHub publish: creating repository {"owner":"acme","repo":"demo","kind":"skill"}'], $this->logged);
+		$this->assertSame(
+			expected: ['info: Hermiq GitHub publish: creating repository {"owner":"acme","repo":"demo","kind":"skill"}'],
+			actual: $this->logged
+		);
 	}//end testPushOfASkill()
 
 	/**
@@ -278,17 +310,53 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 		$this->answers['POST /orgs/acme/repos'] = ['status' => 201, 'body' => '{}'];
 		$this->answers['GET /repos/acme/demo/topics'] = ['status' => 404, 'body' => ''];
 		$this->answers['PUT /repos/acme/demo/topics'] = ['status' => 422, 'body' => ''];
-		$result = $this->service()->push(package: '{}', owner: 'acme', repo: 'demo', visibility: 'private', credentialId: 'cred-1', actingUserId: 'alice');
-
-		$this->assertSame(['repoUrl' => 'https://github.com/acme/demo', 'commitSha' => 'engine-commit-sha'], $result);
-		$this->assertSame($this->call('POST', '/orgs/acme/repos', ['name' => 'demo', 'private' => true, 'auto_init' => true, 'description' => 'Published from Hermiq — a portable Hermiq agent template.']), $this->calls[1]);
-		$this->assertSame($this->call('PUT', '/repos/acme/demo/topics', ['names' => ['hermiq-agent-template']]), $this->calls[3]);
-		$this->assertCount(4, $this->calls);
-		$this->assertSame(
-			[['acme/demo', 'main', true, 'chore: publish agent template from Hermiq', ['hermiq-agent-template.json' => '{}'], 'cred-1', 'hermiq', 'alice']],
-			$this->publishes()
+		$result = $this->service()->push(
+			package: '{}',
+			owner: 'acme',
+			repo: 'demo',
+			visibility: 'private',
+			credentialId: 'cred-1',
+			actingUserId: 'alice'
 		);
-		$this->assertSame(['info: Hermiq GitHub publish: creating repository {"owner":"acme","repo":"demo","kind":"agent-template"}'], $this->logged);
+
+		$this->assertSame(expected: ['repoUrl' => 'https://github.com/acme/demo', 'commitSha' => 'engine-commit-sha'], actual: $result);
+		$this->assertSame(
+			expected: $this->call(
+				method: 'POST',
+				path: '/orgs/acme/repos',
+				body: [
+					'name' => 'demo',
+					'private' => true,
+					'auto_init' => true,
+					'description' => 'Published from Hermiq — a portable Hermiq agent template.'
+				]
+			),
+			actual: $this->calls[1]
+		);
+		$this->assertSame(
+			expected: $this->call(method: 'PUT', path: '/repos/acme/demo/topics', body: ['names' => ['hermiq-agent-template']]),
+			actual: $this->calls[3]
+		);
+		$this->assertCount(expectedCount: 4, haystack: $this->calls);
+		$this->assertSame(
+			expected: [
+				[
+					'acme/demo',
+					'main',
+					true,
+					'chore: publish agent template from Hermiq',
+					['hermiq-agent-template.json' => '{}'],
+					'cred-1',
+					'hermiq',
+					'alice'
+				]
+			],
+			actual: $this->publishes()
+		);
+		$this->assertSame(
+			expected: ['info: Hermiq GitHub publish: creating repository {"owner":"acme","repo":"demo","kind":"agent-template"}'],
+			actual: $this->logged
+		);
 	}//end testPushOfATemplateWithDefaults()
 
 	/**
@@ -301,15 +369,27 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 			package: '{}', owner: $owner, repo: 'demo', visibility: 'private', credentialId: $credential, actingUserId: 'alice'
 		);
 
-		$this->assertSame('GitHub publish requires a broker credential.', $this->refusal($push(credential: '')));
-		$this->assertSame([], $this->calls);
-		$this->assertSame('GitHub publish requires a valid owner and repository name.', $this->refusal($push(owner: 'ac me')));
-		$this->assertSame([], $this->calls);
+		$this->assertSame(expected: 'GitHub publish requires a broker credential.', actual: $this->refusal(publish: $push(credential: '')));
+		$this->assertSame(expected: [], actual: $this->calls);
+		$this->assertSame(
+			expected: 'GitHub publish requires a valid owner and repository name.',
+			actual: $this->refusal(publish: $push(owner: 'ac me'))
+		);
+		$this->assertSame(expected: [], actual: $this->calls);
 
 		$cases = [
 			'exists' => [['GET /repos/acme/demo' => ['status' => 200, 'body' => '{}']], 'Repository acme/demo already exists', 1, []],
-			'create fails' => [['POST /orgs/acme/repos' => ['status' => 403, 'body' => '']], 'GitHub create-repo failed.', 2, ['warning: Hermiq GitHub template publish: POST /orgs/acme/repos returned HTTP 403']],
-			'engine fails' => [['__engine' => true], 'GitHub publish: OpenRegister\'s federated config engine did not commit; nothing was published.', 4, ['warning: [FederatedPackagePublish] engine commit failed, nothing was published: engine publish failed']],
+			'create fails' => [
+				['POST /orgs/acme/repos' => ['status' => 403, 'body' => '']],
+				'GitHub create-repo failed.',
+				2,
+				['warning: Hermiq GitHub template publish: POST /orgs/acme/repos returned HTTP 403']
+			],
+			'engine fails' => [[
+				'__engine' => true
+			], 'GitHub publish: OpenRegister\'s federated config engine did not commit; nothing was published.', 4, [
+				'warning: [FederatedPackagePublish] engine commit failed, nothing was published: engine publish failed'
+			]],
 		];
 		foreach ($cases as $name => [$answers, $message, $callCount, $warnings]) {
 			$this->setUp();
@@ -319,9 +399,16 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 			}
 
 			$this->answers = array_merge($this->answers, $answers);
-			$this->assertSame($message, $this->refusal($push()), $name);
-			$this->assertCount($callCount, $this->calls, $name);
-			$this->assertSame(array_merge(['info: Hermiq GitHub publish: creating repository {"owner":"acme","repo":"demo","kind":"agent-template"}'], $warnings), $this->logged, $name);
+			$this->assertSame(expected: $message, actual: $this->refusal(publish: $push()), message: $name);
+			$this->assertCount(expectedCount: $callCount, haystack: $this->calls, message: $name);
+			$this->assertSame(
+				expected: array_merge(
+					['info: Hermiq GitHub publish: creating repository {"owner":"acme","repo":"demo","kind":"agent-template"}'],
+					$warnings
+				),
+				actual: $this->logged,
+				message: $name
+			);
 		}
 	}//end testPushRefusals()
 
@@ -342,32 +429,64 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 			actingUserId: 'alice',
 			auxFiles: [['name' => 'learnings.md', 'content' => 'L']]
 		);
-		$this->assertSame(['repoUrl' => 'https://github.com/acme/demo', 'commitSha' => 'engine-commit-sha'], $result);
-		$this->assertSame([$this->call('GET', '/repos/acme/demo')], $this->calls);
+		$this->assertSame(expected: ['repoUrl' => 'https://github.com/acme/demo', 'commitSha' => 'engine-commit-sha'], actual: $result);
+		$this->assertSame(expected: [$this->call(method: 'GET', path: '/repos/acme/demo')], actual: $this->calls);
 		$this->assertSame(
-			[['acme/demo', 'trunk', true, 'chore: publish agent skill from Hermiq', ['hermiq-skill.md' => 'PKG', 'learnings.md' => 'L'], 'cred-1', 'hermiq', 'alice']],
-			$this->publishes()
+			expected: [
+				[
+					'acme/demo',
+					'trunk',
+					true,
+					'chore: publish agent skill from Hermiq',
+					['hermiq-skill.md' => 'PKG', 'learnings.md' => 'L'],
+					'cred-1',
+					'hermiq',
+					'alice'
+				]
+			],
+			actual: $this->publishes()
 		);
-		$this->assertSame(['info: Hermiq GitHub republish: updating repository {"owner":"acme","repo":"demo","kind":"skill"}'], $this->logged);
+		$this->assertSame(
+			expected: ['info: Hermiq GitHub republish: updating repository {"owner":"acme","repo":"demo","kind":"skill"}'],
+			actual: $this->logged
+		);
 
 		$this->setUp();
 		$this->assertSame(
-			'Repository acme/demo does not exist — cannot republish.',
-			$this->refusal(fn () => $this->service()->pushUpdate(package: 'P', owner: 'acme', repo: 'demo', credentialId: 'cred-1', actingUserId: 'alice'))
+			expected: 'Repository acme/demo does not exist — cannot republish.',
+			actual: $this->refusal(
+				publish: fn () => $this->service()->pushUpdate(
+					package: 'P',
+					owner: 'acme',
+					repo: 'demo',
+					credentialId: 'cred-1',
+					actingUserId: 'alice'
+				)
+			)
 		);
 		$this->assertSame(
-			['info: Hermiq GitHub republish: updating repository {"owner":"acme","repo":"demo","kind":"skill"}', 'warning: Hermiq GitHub template publish: GET /repos/acme/demo returned HTTP 404'],
-			$this->logged
+			expected: [
+				'info: Hermiq GitHub republish: updating repository {"owner":"acme","repo":"demo","kind":"skill"}',
+				'warning: Hermiq GitHub template publish: GET /repos/acme/demo returned HTTP 404'
+			],
+			actual: $this->logged
 		);
 
 		$this->setUp();
-		$this->assertSame('GitHub republish requires a broker credential.', $this->refusal(fn () => $this->service()->pushUpdate(package: 'P', owner: 'acme', repo: 'demo', credentialId: '')));
-		$this->assertSame('GitHub republish requires a valid owner and repository name.', $this->refusal(fn () => $this->service()->pushUpdate(package: 'P', owner: 'acme', repo: '', credentialId: 'c')));
-		$this->assertSame('GitHub publish: OpenRegister\'s federated config engine did not commit; nothing was published.', $this->refusal(function () {
+		$this->assertSame(
+			expected: 'GitHub republish requires a broker credential.',
+			actual: $this->refusal(publish: fn () => $this->service()->pushUpdate(package: 'P', owner: 'acme', repo: 'demo', credentialId: ''))
+		);
+		$this->assertSame(
+			expected: 'GitHub republish requires a valid owner and repository name.',
+			actual: $this->refusal(publish: fn () => $this->service()->pushUpdate(package: 'P', owner: 'acme', repo: '', credentialId: 'c'))
+		);
+		$failed = $this->refusal(publish: function () {
 			$this->answers['GET /repos/acme/demo'] = ['status' => 200, 'body' => '{}'];
 			$this->failEngine = true;
 			$this->service()->pushUpdate(package: 'P', owner: 'acme', repo: 'demo', credentialId: 'cred-1', actingUserId: 'alice');
-		}));
+		});
+		$this->assertSame(expected: 'GitHub publish: OpenRegister\'s federated config engine did not commit; nothing was published.', actual: $failed);
 	}//end testRepublish()
 
 	/**
@@ -379,37 +498,84 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 	 */
 	public function testBundlePublish(): void {
 		$files = ['hermiq-skills.json' => '{}', '' => 'empty', '../x' => 'up', 'skills/a/SKILL.md' => 7];
-		$result = $this->service()->publishBundle(files: $files, owner: 'acme', repo: 'demo', visibility: 'private', credentialId: 'cred-1', actingUserId: 'alice');
-		$this->assertSame(['repoUrl' => 'https://github.com/acme/demo-html', 'commitSha' => 'engine-commit-sha', 'created' => true], $result);
+		$result = $this->service()->publishBundle(
+			files: $files,
+			owner: 'acme',
+			repo: 'demo',
+			visibility: 'private',
+			credentialId: 'cred-1',
+			actingUserId: 'alice'
+		);
 		$this->assertSame(
-			[
-				$this->call('GET', '/repos/acme/demo'),
-				$this->call('POST', '/orgs/acme/repos', ['name' => 'demo', 'private' => true, 'auto_init' => true, 'description' => 'Published from Hermiq — a portable Hermiq agent template.']),
-				$this->call('GET', '/repos/acme/demo/topics'),
-				$this->call('PUT', '/repos/acme/demo/topics', ['names' => ['hermiq-skill', 'hermiq-skill-bundle', 'openbuild-app']]),
+			expected: ['repoUrl' => 'https://github.com/acme/demo-html', 'commitSha' => 'engine-commit-sha', 'created' => true],
+			actual: $result
+		);
+		$this->assertSame(
+			expected: [
+				$this->call(method: 'GET', path: '/repos/acme/demo'),
+				$this->call(
+					method: 'POST',
+					path: '/orgs/acme/repos',
+					body: [
+						'name' => 'demo',
+						'private' => true,
+						'auto_init' => true,
+						'description' => 'Published from Hermiq — a portable Hermiq agent template.'
+					]
+				),
+				$this->call(method: 'GET', path: '/repos/acme/demo/topics'),
+				$this->call(
+					method: 'PUT',
+					path: '/repos/acme/demo/topics',
+					body: ['names' => ['hermiq-skill', 'hermiq-skill-bundle', 'openbuild-app']]
+				),
 			],
-			$this->calls
+			actual: $this->calls
 		);
 		$this->assertSame(
-			[['acme/demo', 'trunk', true, 'chore: publish agent skill bundle from Hermiq', ['hermiq-skills.json' => '{}', 'skills/a/SKILL.md' => '7'], 'cred-1', 'hermiq', 'alice']],
-			$this->publishes()
+			expected: [
+				[
+					'acme/demo',
+					'trunk',
+					true,
+					'chore: publish agent skill bundle from Hermiq',
+					['hermiq-skills.json' => '{}', 'skills/a/SKILL.md' => '7'],
+					'cred-1',
+					'hermiq',
+					'alice'
+				]
+			],
+			actual: $this->publishes()
 		);
 		$this->assertSame(
-			[
+			expected: [
 				'warning: Hermiq bundle publish: skipped unsafe path. {"path":""}',
 				'warning: Hermiq bundle publish: skipped unsafe path. {"path":"..\/x"}',
 				'info: Hermiq GitHub bundle publish complete {"owner":"acme","repo":"demo","created":true,"entries":4}',
 			],
-			array_values(array_filter($this->logged, static fn (string $l): bool => str_contains($l, 'bundle')))
+			actual: array_values(array_filter($this->logged, static fn (string $l): bool => str_contains($l, 'bundle')))
 		);
 
 		$this->setUp();
 		$this->answers['GET /repos/acme/demo'] = ['status' => 200, 'body' => '{"html_url":"https://github.com/acme/x"}'];
-		$result = $this->service()->publishBundle(files: ['a.md' => 'a'], owner: 'acme', repo: 'demo', visibility: 'public', credentialId: 'cred-1', actingUserId: 'alice');
-		$this->assertSame(['repoUrl' => 'https://github.com/acme/x', 'commitSha' => 'engine-commit-sha', 'created' => false], $result);
-		$this->assertSame($this->call('GET', '/repos/acme/demo/topics'), $this->calls[1]);
-		$this->assertSame('main', $this->publishes()[0][1]);
-		$this->assertSame(['info: Hermiq GitHub bundle publish complete {"owner":"acme","repo":"demo","created":false,"entries":1}'], $this->logged);
+		$result = $this->service()->publishBundle(
+			files: ['a.md' => 'a'],
+			owner: 'acme',
+			repo: 'demo',
+			visibility: 'public',
+			credentialId: 'cred-1',
+			actingUserId: 'alice'
+		);
+		$this->assertSame(
+			expected: ['repoUrl' => 'https://github.com/acme/x', 'commitSha' => 'engine-commit-sha', 'created' => false],
+			actual: $result
+		);
+		$this->assertSame(expected: $this->call(method: 'GET', path: '/repos/acme/demo/topics'), actual: $this->calls[1]);
+		$this->assertSame(expected: 'main', actual: $this->publishes()[0][1]);
+		$this->assertSame(
+			expected: ['info: Hermiq GitHub bundle publish complete {"owner":"acme","repo":"demo","created":false,"entries":1}'],
+			actual: $this->logged
+		);
 	}//end testBundlePublish()
 
 	/**
@@ -421,23 +587,35 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 		$bundle = fn (array $files, string $credential = 'cred-1', string $repo = 'demo') => fn () => $this->service()->publishBundle(
 			files: $files, owner: 'acme', repo: $repo, visibility: 'private', credentialId: $credential, actingUserId: 'alice'
 		);
-		$this->assertSame('GitHub bundle publish requires a broker credential.', $this->refusal($bundle(['a' => 'a'], credential: '')));
-		$this->assertSame('GitHub bundle publish requires a valid owner and repository name.', $this->refusal($bundle(['a' => 'a'], repo: 'x/y')));
-		$this->assertSame('GitHub bundle publish requires a non-empty tree.', $this->refusal($bundle([])));
-		$this->assertSame([], $this->calls);
+		$this->assertSame(
+			expected: 'GitHub bundle publish requires a broker credential.',
+			actual: $this->refusal(publish: $bundle(['a' => 'a'], credential: ''))
+		);
+		$this->assertSame(
+			expected: 'GitHub bundle publish requires a valid owner and repository name.',
+			actual: $this->refusal(publish: $bundle(['a' => 'a'], repo: 'x/y'))
+		);
+		$this->assertSame(expected: 'GitHub bundle publish requires a non-empty tree.', actual: $this->refusal(publish: $bundle([])));
+		$this->assertSame(expected: [], actual: $this->calls);
 
-		$this->assertSame('GitHub bundle publish: no publishable entries after path validation.', $this->refusal($bundle(['/abs' => 'a'])));
-		$this->assertCount(4, $this->calls);
-		$this->assertSame([], $this->engine->publishes);
+		$this->assertSame(
+			expected: 'GitHub bundle publish: no publishable entries after path validation.',
+			actual: $this->refusal(publish: $bundle(['/abs' => 'a']))
+		);
+		$this->assertCount(expectedCount: 4, haystack: $this->calls);
+		$this->assertSame(expected: [], actual: $this->engine->publishes);
 
 		$this->setUp();
 		$this->failEngine = true;
-		$this->assertSame('GitHub publish: OpenRegister\'s federated config engine did not commit; nothing was published.', $this->refusal($bundle(['a.md' => 'a'])));
+		$this->assertSame(
+			expected: 'GitHub publish: OpenRegister\'s federated config engine did not commit; nothing was published.',
+			actual: $this->refusal(publish: $bundle(['a.md' => 'a']))
+		);
 
 		$this->setUp();
 		$this->answers['GET /repos/acme/demo'] = new RuntimeException('down');
 		$this->answers['POST /orgs/acme/repos'] = ['status' => 422, 'body' => ''];
-		$this->assertSame('GitHub create-repo failed.', $this->refusal($bundle(['a.md' => 'a'])));
-		$this->assertSame(['warning: Hermiq GitHub template publish: POST /orgs/acme/repos returned HTTP 422'], $this->logged);
+		$this->assertSame(expected: 'GitHub create-repo failed.', actual: $this->refusal(publish: $bundle(['a.md' => 'a'])));
+		$this->assertSame(expected: ['warning: Hermiq GitHub template publish: POST /orgs/acme/repos returned HTTP 422'], actual: $this->logged);
 	}//end testBundleRefusals()
 }//end class
