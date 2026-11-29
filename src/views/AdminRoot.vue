@@ -65,7 +65,7 @@
 		tabsVariant="underline"
 		tabInFragment
 		lazyTabs
-		@tab-change="onTabChange">
+		@tabChange="onTabChange">
 		<template #tab-general>
 			<NcSettingsSection
 				id="section-ai-provider"
