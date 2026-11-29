@@ -101,7 +101,7 @@ class AdminSettingsFormTest extends TestCase {
 
 		$provided = [];
 		$initialState = $this->createMock(IInitialState::class);
-		$initialState->expects($this->exactly(3))->method('provideInitialState')->willReturnCallback(
+		$initialState->expects($this->exactly(count: 3))->method('provideInitialState')->willReturnCallback(
 			function (string $key, mixed $value) use (&$provided): void {
 				$provided[] = [$key, $value];
 			}
@@ -109,6 +109,6 @@ class AdminSettingsFormTest extends TestCase {
 
 		$this->settings($appManager, $groupManager, $initialState, 'carol')->getForm();
 
-		$this->assertSame([['version', '2.4.1'], ['is_admin', false], ['opencatalogi_available', true]], $provided);
+		$this->assertSame(expected: [['version', '2.4.1'], ['is_admin', false], ['opencatalogi_available', true]], actual: $provided);
 	}//end testASignedInNonAdminIsNotFlaggedAdmin()
 }//end class
