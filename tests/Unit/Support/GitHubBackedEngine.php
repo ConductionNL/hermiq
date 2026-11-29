@@ -121,6 +121,13 @@ class GitHubBackedEngine extends FederatedConfigService {
 	public array $reads = [];
 
 	/**
+	 * Every package read's broker identity, in order.
+	 *
+	 * @var array<int, BrokerIdentity|null>
+	 */
+	public array $identities = [];
+
+	/**
 	 * Read a repository's files from the fake GitHub: its recursive tree, then each
 	 * wanted blob through the contents API, as the engine's per-file read does.
 	 *
@@ -140,17 +147,14 @@ class GitHubBackedEngine extends FederatedConfigService {
 		?BrokerIdentity $identity = null
 	): array {
 		$this->reads[] = [$repo, $ref, $paths, $credentialId];
+		$this->identities[] = $identity;
 		$base = 'https://api.github.com/repos/' . $repo;
 		$treeRef = 'HEAD';
 		if ($ref !== null && $ref !== '') {
 			$treeRef = $ref;
 		}
 
-		$tree = json_decode((string)$this->get(url: $base . '/git/trees/' . rawurlencode($treeRef) . '?recursive=1'), true);
-		$entries = [];
-		if (is_array($tree) === true && is_array($tree['tree'] ?? null) === true) {
-			$entries = $tree['tree'];
-		}
+		$entries = $this->entries(base: $base, treeRef: $treeRef, paths: $paths);
 
 		$files = [];
 		foreach ($entries as $entry) {
@@ -172,6 +176,30 @@ class GitHubBackedEngine extends FederatedConfigService {
 
 		return ['files' => $files, 'truncated' => false];
 	}//end fetchPackage()
+
+	/**
+	 * The blobs a read looks at: exact paths are read as they are, with no tree;
+	 * a prefix, or every file, needs the repository's recursive tree.
+	 *
+	 * @param string             $base    The repository's API base.
+	 * @param string             $treeRef The ref, HEAD for the default branch.
+	 * @param array<int, string> $paths   The wanted paths and prefixes.
+	 *
+	 * @return array<int, mixed> The tree entries.
+	 */
+	private function entries(string $base, string $treeRef, array $paths): array {
+		$prefixed = array_filter($paths, static fn (string $path): bool => str_ends_with($path, '/'));
+		if ($paths !== [] && $prefixed === []) {
+			return array_map(static fn (string $path): array => ['type' => 'blob', 'path' => $path], $paths);
+		}
+
+		$tree = json_decode((string)$this->get(url: $base . '/git/trees/' . rawurlencode($treeRef) . '?recursive=1'), true);
+		if (is_array($tree) === false || is_array($tree['tree'] ?? null) === false) {
+			return [];
+		}
+
+		return $tree['tree'];
+	}//end entries()
 
 	/**
 	 * The body of a 2xx GET on the fake GitHub, or null.

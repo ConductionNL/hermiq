@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Config\BrokerIdentity;
 use OCA\OpenRegister\Service\Config\FederatedConfigService;
 use OCP\Http\Client\IClient;
@@ -277,7 +278,6 @@ final class GitHubTemplateCatalogEngineReadTest extends TestCase {
 		);
 
 		return new GitHubTemplateCatalogService(
-			clientService: $clientService,
 			cacheFactory: $cacheFactory,
 			logger: new NullLogger(),
 			container: $container,

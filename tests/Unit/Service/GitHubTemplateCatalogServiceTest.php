@@ -96,7 +96,6 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	 */
 	private function searchingService(IClientService $clientService, ?ICacheFactory $cacheFactory = null): GitHubTemplateCatalogService {
 		return new GitHubTemplateCatalogService(
-			clientService: $clientService,
 			cacheFactory: ($cacheFactory ?? $this->noCacheFactory()),
 			logger: new NullLogger(),
 			container: (new GitHubBackedEngine(clientService: $clientService))->container()
@@ -204,7 +203,11 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$service = new GitHubTemplateCatalogService(clientService: $clientService, cacheFactory: $this->noCacheFactory(), logger: new NullLogger());
+		$service = new GitHubTemplateCatalogService(
+			cacheFactory: $this->noCacheFactory(),
+			logger: new NullLogger(),
+			container: (new GitHubBackedEngine(clientService: $clientService))->container()
+		);
 
 		$this->assertNull($service->fetchTemplateFile(owner: '../evil', repo: 'demo', ref: null, actingUserId: 'alice'));
 		$this->assertNull($service->fetchTemplateFile(owner: 'acme', repo: 'demo', ref: 'bad ref!', actingUserId: 'alice'));
@@ -221,9 +224,9 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$contentsBody = json_encode(['content' => base64_encode($packageJson), 'encoding' => 'base64']);
 
 		$service = new GitHubTemplateCatalogService(
-			$this->clientService([$this->response(200, (string)$contentsBody)]),
-			$this->noCacheFactory(),
-			new NullLogger()
+			cacheFactory: $this->noCacheFactory(),
+			logger: new NullLogger(),
+			container: (new GitHubBackedEngine(clientService: $this->clientService(responses: [$this->response(status: 200, body: (string)$contentsBody)])))->container()
 		);
 
 		$result = $service->fetchTemplateFile(owner: 'acme', repo: 'demo', ref: null, actingUserId: 'alice');
@@ -240,9 +243,9 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	 */
 	public function testValidRepoEnforcesSafePatterns(): void {
 		$service = new GitHubTemplateCatalogService(
-			clientService: $this->clientService(responses: []),
 			cacheFactory: $this->noCacheFactory(),
-			logger: new NullLogger()
+			logger: new NullLogger(),
+			container: (new GitHubBackedEngine(clientService: $this->clientService(responses: [])))->container()
 		);
 
 		$this->assertTrue($service->validRepo(owner: 'acme-council', repo: 'demo_template.v2', ref: 'main'));
@@ -290,9 +293,9 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	 */
 	public function testBrokerAvailabilityIsCheckedAgainstOpenRegister(): void {
 		$service = new GitHubTemplateCatalogService(
-			clientService: $this->clientService(responses: []),
 			cacheFactory: $this->noCacheFactory(),
-			logger: new NullLogger()
+			logger: new NullLogger(),
+			container: (new GitHubBackedEngine(clientService: $this->clientService(responses: [])))->container()
 		);
 
 		$this->assertTrue($service->isBrokerAvailable());
@@ -345,12 +348,17 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$contentsBody = json_encode(['content' => base64_encode($skillPackage), 'encoding' => 'base64']);
 
 		$client = $this->createMock(IClient::class);
-		$client->expects($this->exactly(2))
+		// The search, then one engine read asking for the package and the engine envelope.
+		$client->expects($this->exactly(3))
 			->method('get')
 			->willReturnCallback(function (string $url) use ($searchBody, $contentsBody) {
 				if (str_contains($url, '/search/repositories') === true) {
 					$this->assertStringContainsString('topic%3Ahermiq-skill', $url);
 					return $this->response(200, (string)$searchBody);
+				}
+
+				if (str_contains($url, 'hermiq-skill.json') === true) {
+					return $this->response(status: 404, body: '');
 				}
 
 				$this->assertStringContainsString('hermiq-skill.md', $url);
@@ -387,7 +395,11 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$service = new GitHubTemplateCatalogService(clientService: $clientService, cacheFactory: $this->noCacheFactory(), logger: new NullLogger());
+		$service = new GitHubTemplateCatalogService(
+			cacheFactory: $this->noCacheFactory(),
+			logger: new NullLogger(),
+			container: (new GitHubBackedEngine(clientService: $clientService))->container()
+		);
 
 		$this->assertNull(
 			$service->fetchPackageFile(
@@ -412,9 +424,9 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$contentsBody = json_encode(['content' => base64_encode($packageJson), 'encoding' => 'base64']);
 
 		$service = new GitHubTemplateCatalogService(
-			$this->clientService([$this->response(200, (string)$contentsBody)]),
-			$this->noCacheFactory(),
-			new NullLogger()
+			cacheFactory: $this->noCacheFactory(),
+			logger: new NullLogger(),
+			container: (new GitHubBackedEngine(clientService: $this->clientService(responses: [$this->response(status: 200, body: (string)$contentsBody)])))->container()
 		);
 
 		$viaTemplate = $service->fetchTemplateFile(owner: 'acme', repo: 'demo', ref: null, actingUserId: 'alice');

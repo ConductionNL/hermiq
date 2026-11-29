@@ -290,7 +290,6 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 		$this->pick(pool: ['with-manifest', 'with-manifest', 'without-manifest', 'unreadable']);
 
 		return new GitHubTemplateCatalogService(
-			clientService: $clientService,
 			cacheFactory: $cacheFactory,
 			logger: $logger,
 			// Searches and auxiliary-file reads run only through the engine, which reads this fake GitHub.

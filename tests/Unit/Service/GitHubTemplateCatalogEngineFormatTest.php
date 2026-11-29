@@ -48,6 +48,13 @@ use Psr\Log\NullLogger;
  * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
  */
 final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
+	/**
+	 * The engine the last built catalogue reads through.
+	 *
+	 * @var GitHubBackedEngine
+	 */
+	private GitHubBackedEngine $engine;
+
 
 	private const SKILL_MD = "---\nname: meeting-notes\ndescription: Writes the notes of a meeting.\n---\n\nTake notes.";
 
@@ -87,7 +94,11 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 		$service = $this->service(files: ['hermiq-skill.md' => self::SKILL_MD, 'hermiq-skill.json' => $this->skillEnvelope(package: 'other')]);
 
 		$this->assertSame(self::SKILL_MD, $service->fetchPackageFile(kind: GitHubTemplateCatalogService::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null));
-		$this->assertSame(['https://api.github.com/repos/acme/notes/contents/hermiq-skill.md'], $this->urls);
+		$this->assertSame(
+			expected: [['acme/notes', null, ['hermiq-skill.md', 'hermiq-skill.json'], null]],
+			actual: $this->engine->reads,
+			message: 'One engine read asks for both names; the store\'s own file wins.'
+		);
 	}//end testANativeSkillIsReadWithoutTheEngineFile()
 
 	/**
@@ -213,11 +224,12 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 		$cache->method('isAvailable')->willReturn(false);
 
 		// Searches and repository reads run only through the engine, which reads this fake GitHub.
+		$this->engine = new GitHubBackedEngine(clientService: $clients);
+
 		return new GitHubTemplateCatalogService(
-			clientService: $clients,
 			cacheFactory: $cache,
 			logger: new NullLogger(),
-			container: (new GitHubBackedEngine(clientService: $clients))->container(),
+			container: $this->engine->container(),
 		);
 	}//end service()
 }//end class

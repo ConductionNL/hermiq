@@ -93,7 +93,6 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 		);
 
 		return new GitHubTemplateCatalogService(
-			clientService: $clientService,
 			cacheFactory: $cache,
 			logger: new NullLogger(),
 			container: (new GitHubBackedEngine(clientService: $clientService))->container(),

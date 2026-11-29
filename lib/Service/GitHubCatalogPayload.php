@@ -161,36 +161,4 @@ final class GitHubCatalogPayload {
 		return ['name' => $name, 'description' => $parsed['description'], 'category' => '', 'version' => ''];
 
 	}//end skillFields()
-
-	/**
-	 * The file a contents-API body carries, or null when it is absent or unreadable.
-	 *
-	 * @param string $body The raw contents-API response body.
-	 *
-	 * @return string|null The decoded file contents.
-	 *
-	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-template-through-the-existing-quarantine-gate
-	 */
-	public function fileContents(string $body): ?string {
-		$decoded = json_decode($body, true);
-		if (is_array($decoded) === false) {
-			return null;
-		}
-
-		$content = (string)($decoded['content'] ?? '');
-		if ((string)($decoded['encoding'] ?? '') === 'base64') {
-			$raw = base64_decode(str_replace("\n", '', $content), true);
-			if ($raw === false) {
-				return null;
-			}
-
-			return $raw;
-		}
-
-		if ($content === '') {
-			return null;
-		}
-
-		return $content;
-	}//end fileContents()
 }//end class
