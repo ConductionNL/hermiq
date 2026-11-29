@@ -6,7 +6,7 @@
             "title": "AI provider",
             "description": "The language model agents run on: OpenAI, Anthropic, Fireworks AI, Ollama or Nextcloud Assistant.",
             "order": 10,
-            "settingsUrl": "/settings/admin/hermiq#section-ai-provider",
+            "settingsUrl": "/settings/admin/hermiq#general",
             "unconfiguredMessage": "Nothing saved yet. Choose a provider in the AI provider section. Chat answers 503 until one is chosen."
         },
         {
@@ -29,7 +29,7 @@
             "title": "Web search",
             "description": "The SearXNG or JSON search API that agents search the web with.",
             "order": 40,
-            "settingsUrl": "/settings/admin/hermiq#section-web-research",
+            "settingsUrl": "/settings/admin/hermiq#research",
             "unconfiguredMessage": "Nothing saved yet. Set a search backend in the web research section. Until then web search answers search_unavailable."
         },
         {
@@ -44,7 +44,7 @@
             "title": "GitHub marketplace",
             "description": "Finds and installs agent templates and skills from GitHub repositories.",
             "order": 60,
-            "settingsUrl": "/settings/admin/hermiq#section-organisation-credentials",
+            "settingsUrl": "/settings/admin/hermiq#general",
             "unconfiguredMessage": "Not checked yet. The row shows what GitHub answered on the last store search."
         },
         {
@@ -52,7 +52,7 @@
             "title": "Trace export",
             "description": "Sends run and chat traces over OpenTelemetry (OTLP) to a tool such as Langfuse.",
             "order": 70,
-            "settingsUrl": "/settings/admin/hermiq#section-trace-export",
+            "settingsUrl": "/settings/admin/hermiq#runs",
             "unconfiguredMessage": "Trace export is off. Switch it on in the trace export section and choose a credential."
         }
     ]

@@ -2,17 +2,30 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * The admin settings panel: the current AI provider and search backend it
- * reads on mount, the two configuration modals it opens, and the
- * organisation credentials section.
+ * The admin settings panel: the six tabs of board HmBeheer and the sections
+ * each holds, the current AI provider and search backend it reads on mount,
+ * the two configuration modals it opens, and the organisation credentials
+ * section.
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@conduction/nextcloud-vue', () => ({
-	CnCredentials: { name: 'CnCredentials', props: ['scope', 'appId', 'appName', 'appCredentials'], render: () => null },
-}))
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { h } = await import('vue')
+	return {
+		CnCredentials: { name: 'CnCredentials', props: ['scope', 'appId', 'appName', 'appCredentials'], render: () => null },
+		// The shell draws every tab's slot in a <section data-tab>, so a test can
+		// see which tab holds which section.
+		CnAdminSettingsShell: {
+			name: 'CnAdminSettingsShell',
+			props: { appId: String, appName: String, look: String, tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean },
+			render() {
+				return h('div', this.tabs.map((tab) => h('section', { 'data-tab': tab.id }, this.$slots[`tab-${tab.id}`] ? this.$slots[`tab-${tab.id}`]() : [])))
+			},
+		},
+	}
+})
 vi.mock('../../src/components/settings/CodeSandboxSettings.vue', () => ({ default: { name: 'CodeSandboxSettings', render: () => null } }))
 vi.mock('../../src/components/settings/AssistantPromptLibrary.vue', () => ({ default: { name: 'AssistantPromptLibrary', render: () => null } }))
 vi.mock('../../src/components/settings/IntakeSettings.vue', () => ({ default: { name: 'IntakeSettings', render: () => null } }))
@@ -37,7 +50,7 @@ const llm = await import('../../src/api/llm.js')
 const webResearch = await import('../../src/api/webResearch.js')
 const backup = await import('../../src/api/backup.js')
 const { default: manifest } = await import('../../src/manifest.json')
-const { default: AdminRoot } = await import('../../src/views/AdminRoot.vue')
+const { default: AdminRoot, adminTabs } = await import('../../src/views/AdminRoot.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -165,7 +178,7 @@ describe('AdminRoot', () => {
 		const w = await mountPanel()
 		const modal = () => w.findComponent({ name: 'WebResearchSettingsModal' })
 
-		await w.findAllComponents({ name: 'NcButton' })[1].vm.$emit('click')
+		await w.findAllComponents({ name: 'NcButton' }).find((b) => b.text().includes('Configure web research')).vm.$emit('click')
 		expect(modal().props('show')).toBe(true)
 
 		await modal().vm.$emit('saved', 'generic-json')
@@ -183,21 +196,21 @@ describe('AdminRoot', () => {
 
 		expect(w.findAll('nc-settingssection').map((s) => s.attributes('data-name'))).toEqual([
 			'AI provider',
-			'Web research',
 			'AI features',
-			'Conversational intake',
-			'Report grouping',
 			'Assistant prompts',
+			'Conversational intake',
 			'Validated documents',
-			'AI run retention',
-			'Scheduled runs in parallel',
-			'Backups',
-			'Code sandbox',
+			'Report grouping',
 			'Voices for translated recordings',
-			'Computer targets',
+			'Scheduled runs in parallel',
+			'AI run retention',
 			'Trace export',
+			'Code sandbox',
+			'Computer targets',
+			'Web research',
 			'Talk chat bridge',
 			'Remote agents',
+			'Backups',
 		])
 		// CnCredentials brings its own heading, so it sits outside a settings
 		// section, under the anchor the connection registry links to.
@@ -211,6 +224,50 @@ describe('AdminRoot', () => {
 			appId: 'hermiq',
 			appName: 'Hermiq',
 			appCredentials: manifest.credentials || [],
+		})
+	})
+
+	describe('tabs (admin-settings-tabs)', () => {
+		it('lists the six tabs of board HmBeheer in its order', () => {
+			expect(adminTabs(t)).toEqual([
+				{ id: 'general', label: 'General' },
+				{ id: 'assistants', label: 'Assistants' },
+				{ id: 'runs', label: 'Runs' },
+				{ id: 'research', label: 'Web research' },
+				{ id: 'integrations', label: 'Integrations' },
+				{ id: 'backups', label: 'Backups' },
+			])
+		})
+
+		it('draws the page in the board look, underline tabs, the tab in the fragment and only the open tab', async () => {
+			llm.getLlmSettings.mockResolvedValue({})
+			webResearch.getWebResearchSettings.mockResolvedValue({})
+			const shell = (await mountPanel()).findComponent({ name: 'CnAdminSettingsShell' })
+
+			expect(shell.props()).toEqual({
+				appId: 'hermiq',
+				appName: 'Hermiq',
+				look: 'board',
+				tabs: adminTabs(t),
+				tabsVariant: 'underline',
+				tabInFragment: true,
+				lazyTabs: true,
+			})
+		})
+
+		it('puts every section on its tab', async () => {
+			llm.getLlmSettings.mockResolvedValue({})
+			webResearch.getWebResearchSettings.mockResolvedValue({})
+			const w = await mountPanel()
+			const onTab = (id) => w.findAll(`section[data-tab="${id}"] nc-settingssection`).map((s) => s.attributes('data-name'))
+
+			expect(onTab('general')).toEqual(['AI provider', 'AI features'])
+			expect(w.find('section[data-tab="general"] #section-organisation-credentials').exists()).toBe(true)
+			expect(onTab('assistants')).toEqual(['Assistant prompts', 'Conversational intake', 'Validated documents', 'Report grouping', 'Voices for translated recordings'])
+			expect(onTab('runs')).toEqual(['Scheduled runs in parallel', 'AI run retention', 'Trace export', 'Code sandbox', 'Computer targets'])
+			expect(onTab('research')).toEqual(['Web research'])
+			expect(onTab('integrations')).toEqual(['Talk chat bridge', 'Remote agents'])
+			expect(onTab('backups')).toEqual(['Backups'])
 		})
 	})
 
