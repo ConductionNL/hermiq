@@ -211,8 +211,14 @@ const PROVIDERS = {
 		// built-in could appear un-denied — that residual risk is carried by the
 		// container itself (no default route beyond the egress allowlist, read-only fs,
 		// no mounts, non-root), which is the backstop layer by design.
+		// A pooled process (persistent-llm-process) reads newline-delimited user
+		// frames on stdin and stays alive between turns. Its argv takes the SAME
+		// lockdown below: a pooled process is exactly as governed as a one-shot.
+		streamJson: true,
 		args: (model, options) => {
-			const base = ['-p', '--output-format', 'json']
+			const base = (options && options.streamJson) === true
+				? ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose']
+				: ['-p', '--output-format', 'json']
 			const withModel = model ? base.concat(['--model', model]) : base
 			if (options && options.mcpConfigPath) {
 				return withModel.concat([

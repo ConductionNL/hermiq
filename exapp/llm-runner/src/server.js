@@ -26,6 +26,7 @@ const http = require('http')
 const auth = require('./auth')
 const { getProvider } = require('./providers')
 const { run } = require('./runner')
+const pool = require('./pool')
 const { runStage } = require('./stage')
 const jobs = require('./jobs')
 const login = require('./login')
@@ -130,6 +131,30 @@ async function handleRun(req, res, rawBody) {
 }
 
 /**
+ * Handle `GET /pool-stats`: the process pool's hit rate and fallbacks
+ * (persistent-llm-process 3.2). Authenticated like `/run`; it carries counters
+ * and reasons only, never a key, a prompt or a token.
+ *
+ * A pool that silently never hits is indistinguishable from one that works
+ * unless this is readable: with no hits its rate is 0.
+ *
+ * @param {http.IncomingMessage} req The request.
+ * @param {http.ServerResponse} res The response.
+ * @returns {void}
+ *
+ * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md#requirement-the-saving-must-be-measured-before-and-after
+ */
+function handlePoolStats(req, res) {
+	const verdict = auth.verify(lowerHeaders(req.headers), Buffer.alloc(0))
+	if (!verdict.ok) {
+		log('warn', `/pool-stats rejected: ${verdict.reason}`)
+		sendJson(res, verdict.status, { error: 'unauthorised' })
+		return
+	}
+	sendJson(res, 200, pool.stats())
+}
+
+/**
  * Parse a request body as JSON; an empty body is `{}`.
  *
  * @param {http.ServerResponse} res The response, answered 400 when the body is not JSON.
@@ -146,7 +171,18 @@ function parseJsonBody(res, rawBody) {
 }
 
 // The fields a /run body hands to the CLI turn besides the provider.
-const RUN_FIELDS = ['model', 'messages', 'credentialEnv', 'mcpConfig', 'runToken']
+const RUN_FIELDS = [
+	'model',
+	'messages',
+	'credentialEnv',
+	'mcpConfig',
+	'runToken',
+	'poolKey',
+	'poolGroup',
+	'poolGrants',
+	'poolLifetimeSeconds',
+	'warmOnly',
+]
 
 /**
  * Read the assembled turn from a `/run` body, answering 400 for one that
@@ -184,7 +220,11 @@ function turnProblem(turn) {
 	if (!turn.args.provider) {
 		return `unknown provider '${turn.providerId}'`
 	}
-	const { messages } = turn.args
+	const { messages, warmOnly } = turn.args
+	// A warm-up carries no messages by definition: it starts a pooled process.
+	if (warmOnly === true) {
+		return Array.isArray(messages) ? null : 'messages must be an array'
+	}
 	if (!Array.isArray(messages) || messages.length === 0) {
 		return 'messages must be a non-empty array'
 	}
@@ -830,6 +870,7 @@ function pathOnly(path) {
  * - `POST /stage`: run a stage (body may carry a tool tree, so its own cap).
  * - `GET /stage`: collect an async stage.
  * - `POST /run`: one CLI turn.
+ * - `GET /pool-stats`: the process pool's counters.
  * - `GET /login`: the providers that offer a subscription sign-in.
  * - `POST /login`: start a sign-in.
  * - `POST /login/{id}/code`: finish a sign-in, the token returned once.
@@ -846,6 +887,7 @@ const ROUTES = [
 	},
 	{ method: 'GET', matches: pathOnly('/stage'), handle: handleStagePoll },
 	{ method: 'POST', matches: exactUrl('/run'), handle: withBody(handleRun) },
+	{ method: 'GET', matches: exactUrl('/pool-stats'), handle: handlePoolStats },
 	{ method: 'GET', matches: exactUrl('/login'), handle: handleLoginProviders },
 	{ method: 'POST', matches: exactUrl('/login'), handle: withBody(handleLoginStart) },
 	{

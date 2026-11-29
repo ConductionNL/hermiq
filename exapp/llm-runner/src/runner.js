@@ -27,6 +27,7 @@ const https = require('https')
 const os = require('os')
 const path = require('path')
 
+const pool = require('./pool')
 const { proxyEnvFor } = require('./proxyEnv')
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.RUNNER_TIMEOUT_MS || '120000')
@@ -318,7 +319,7 @@ function probeUrl(url, headers) {
 /**
  * Run one LLM turn through the given provider's CLI.
  *
- * @param {object} args Arguments.
+ * @param {object} turn The turn (named `args` below).
  * @param {object} args.provider The resolved provider adapter.
  * @param {string} args.model Model id (may be empty).
  * @param {Array<object>} args.messages Assembled message history.
@@ -331,33 +332,151 @@ function probeUrl(url, headers) {
  * @param {string} [args.runToken] The per-run token. Used to build the CLI's proxy env
  *        so the governed egress proxy can identify the run to Hermiq's PDP. Sent on
  *        every turn, governed or not — the proxy is the container's only route out.
+ * @param {string} [args.poolKey] The pooled process's key (conversation, agent, user, model,
+ *        grants). Absent ⇒ the cold path, always (persistent-llm-process).
+ * @param {string} [args.poolGroup] The agent group (agent and user) for grant invalidation.
+ * @param {string} [args.poolGrants] The agent's grants fingerprint.
+ * @param {number} [args.poolLifetimeSeconds] How long a pooled process may live.
+ * @param {boolean} [args.warmOnly] Start the pooled process without running a turn.
  * @returns {Promise<{text: string, toolCalls: Array, usage: object}>} Result.
+ *
+ * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md#requirement-pooling-must-not-be-able-to-fail-a-turn-that-would-otherwise-succeed
  */
-function run({ provider, model, messages, credentialEnv, mcpConfig, runToken }) {
+function run(turn) {
+	const cold = () => spawnTurn(turn)
+
 	// A governed turn proves it can REACH its governance before it spawns. See
 	// assertMcpEndpointReachable() — an unreachable endpoint produces a run that
 	// looks successful and is silently tool-less, which is worse than a refusal.
-	if (mcpConfig && typeof mcpConfig === 'object') {
-		return assertMcpEndpointReachable(mcpConfig).then(() =>
-			spawnTurn({
-				provider,
-				model,
-				messages,
-				credentialEnv,
-				mcpConfig,
-				runToken,
-			}),
-		)
-	}
+	// The pool does not change that: a pooled process reaches the same endpoint
+	// through its relay, so the preflight gates both paths.
+	const preflight = turn.mcpConfig && typeof turn.mcpConfig === 'object'
+		? assertMcpEndpointReachable(turn.mcpConfig)
+		: Promise.resolve()
 
-	return spawnTurn({
-		provider,
-		model,
-		messages,
-		credentialEnv,
-		mcpConfig,
-		runToken,
+	return preflight.then(() => {
+		if (!poolable(turn)) {
+			if (turn.warmOnly === true) {
+				return { text: '', toolCalls: [], usage: { warm: { warmed: false, reason: 'not poolable' } } }
+			}
+			return cold()
+		}
+		if (turn.warmOnly === true) {
+			// Start the process and answer at once: the caller pre-pays the init
+			// while the user types; nothing is asked of the model.
+			return pool
+				.warm(poolOptions(turn))
+				.catch((err) => ({ warmed: false, reason: err.message }))
+				.then((verdict) => ({ text: '', toolCalls: [], usage: { warm: verdict } }))
+		}
+		return pool
+			.dispatch(poolOptions(turn))
+			.catch((err) => {
+				poolLog('warn', `pool dispatch threw: ${err.message} -- falling back`)
+				return null
+			})
+			.then((res) => (res ? { text: res.text, toolCalls: [], usage: res.usage } : cold()))
 	})
+}
+
+/**
+ * Whether a turn may be served by the process pool.
+ *
+ * Only an adapter with a stream-json mode pools, and only a turn that names its
+ * pool key. A turn without one (no conversation, no agent, no user: an
+ * unattributable turn) always takes the cold path (spec: never routed to a pool).
+ *
+ * @param {object} turn The turn.
+ * @returns {boolean} True when the pool may serve it.
+ */
+function poolable(turn) {
+	return typeof turn.poolKey === 'string'
+		&& /^[A-Za-z0-9_-]{16,128}$/.test(turn.poolKey)
+		&& turn.provider
+		&& turn.provider.streamJson === true
+		&& process.env.RUNNER_POOL_DISABLED !== '1'
+}
+
+/**
+ * The pool options of a turn: how to launch its process, and the turn's own
+ * token, which only the relay ever holds.
+ *
+ * @param {object} turn The turn.
+ * @returns {object} Options for pool.dispatch()/pool.warm().
+ */
+function poolOptions(turn) {
+	const seconds = Number(turn.poolLifetimeSeconds)
+	return {
+		key: turn.poolKey,
+		group: typeof turn.poolGroup === 'string' ? turn.poolGroup : '',
+		grants: typeof turn.poolGrants === 'string' ? turn.poolGrants : '',
+		bin: turn.provider.bin,
+		mcpConfig: turn.mcpConfig && typeof turn.mcpConfig === 'object' ? turn.mcpConfig : null,
+		runToken: typeof turn.runToken === 'string' ? turn.runToken : '',
+		egressAuthority: EGRESS_PROXY_AUTHORITY,
+		prompt: buildPrompt(turn.messages),
+		latestMessage: latestUserText(turn.messages || []),
+		lifetimeMs: seconds > 0 ? seconds * 1000 : 600000,
+		log: poolLog,
+		launch: (relayed) => launchPooled(turn, relayed),
+	}
+}
+
+/**
+ * Build the argv, environment and home of a pooled process.
+ *
+ * The process is given the RELAY's MCP config and proxy environment, never the
+ * turn's: no run token reaches its file, its argv or its environment. Its argv
+ * carries the same lockdown as a one-shot and is refused without it.
+ *
+ * @param {object} turn The turn.
+ * @param {{mcpConfig: object|null, proxyEnv: object}} relayed What the relay hands the process.
+ * @returns {{args: Array<string>, env: object, home: string}} The launch.
+ */
+function launchPooled(turn, relayed) {
+	const home = fs.mkdtempSync(path.join(os.tmpdir(), 'llm-pool-'))
+	try {
+		const mcpConfigPath = writeMcpConfig(relayed.mcpConfig, home)
+		const args = turn.provider.args(turn.model, { mcpConfigPath, streamJson: true })
+		refuseUngoverned(args, mcpConfigPath)
+		const env = {
+			...turnEnv({ provider: turn.provider, credentialEnv: turn.credentialEnv, runToken: '' }, home),
+			...relayed.proxyEnv,
+		}
+		return { args, env, home }
+	} catch (err) {
+		cleanup(home)
+		throw err
+	}
+}
+
+/**
+ * Pool logger. The pool reports occupancy and reap reasons, never content or tokens.
+ *
+ * @param {string} level Log level.
+ * @param {string} message The message.
+ * @returns {void}
+ */
+function poolLog(level, message) {
+	// eslint-disable-next-line no-console
+	console.log(`[hermiq-llm-runner] ${level}: ${message}`)
+}
+
+/**
+ * The newest user message as plain text: all a warm process needs, since it
+ * already holds every earlier turn of its conversation.
+ *
+ * @param {Array<object>} messages Ordered history.
+ * @returns {string} The last user message's text, or ''.
+ */
+function latestUserText(messages) {
+	for (let i = messages.length - 1; i >= 0; i -= 1) {
+		const message = messages[i]
+		if (message && message.role === 'user') {
+			return normaliseContent(message.content)
+		}
+	}
+	return ''
 }
 
 /**
@@ -683,6 +802,8 @@ function cleanup(dir) {
 
 module.exports = {
 	run,
+	poolable,
+	latestUserText,
 	buildPrompt,
 	selectCredentialEnv,
 	redact,

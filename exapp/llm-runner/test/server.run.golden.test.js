@@ -175,6 +175,11 @@ test('a runnable turn hands exactly its fields to run() and answers its result',
 		credentialEnv: { A: '1' },
 		mcpConfig: { mcpServers: {} },
 		runToken: 'rt',
+		poolKey: undefined,
+		poolGroup: undefined,
+		poolGrants: undefined,
+		poolLifetimeSeconds: undefined,
+		warmOnly: undefined,
 	})
 	assert.deepStrictEqual(out.logs, [
 		LOG('info', '/run provider=anthropic model=m1 messages=1 governed=yes'),
@@ -195,6 +200,11 @@ test('a turn without model or MCP config logs the defaults', async () => {
 		credentialEnv: undefined,
 		mcpConfig: undefined,
 		runToken: undefined,
+		poolKey: undefined,
+		poolGroup: undefined,
+		poolGrants: undefined,
+		poolLifetimeSeconds: undefined,
+		warmOnly: undefined,
 	})
 })
 

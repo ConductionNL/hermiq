@@ -124,19 +124,14 @@ class ProviderFactory implements ProviderFactoryInterface {
 	private const CLI_DISPATCH_TIMEOUT_SLACK_SECONDS = 30;
 
 	/**
-	 * How long a pooled CLI process may live, in seconds, and therefore how long
-	 * its run token stays valid.
+	 * How long a pooled CLI process may live, in seconds.
 	 *
-	 * ⚠️ THIS IS A SECURITY PARAMETER, not a tuning knob. The CLI reads its
-	 * `--mcp-config` once at startup and never re-reads it (measured 2026-08-17,
-	 * `REREAD=false`), so a pooled process cannot be handed a fresh token — its
-	 * original token must stay valid for as long as the process is reusable. That
-	 * is design D0.1 option 1, adopted deliberately, and it widens the window a
-	 * leaked token is useful in from one turn to this value.
-	 *
-	 * Raising it buys a higher pool hit rate and lengthens that window by exactly
-	 * the same amount. The runner is told this number rather than keeping its own,
-	 * so the process cap and the token TTL cannot drift apart.
+	 * The process holds no run token (persistent-llm-process D0.1, option (a),
+	 * decided 29 Nov 2026): it reaches the MCP endpoint and the egress proxy only
+	 * through the runner's relay, armed with each turn's own token, which is
+	 * minted and consumed per run. This bounds how long a process, its resolved
+	 * subscription credential and its remembered conversation stay in memory.
+	 * The runner is told this number rather than keeping its own.
 	 *
 	 * @var int
 	 */
@@ -410,8 +405,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 				runTokenService: $this->runTokenService,
 				urlGenerator: $this->urlGenerator,
 				appConfig: $this->appConfig,
-				logger: $this->logger,
-				pooledTokenTtl: (self::POOL_PROCESS_LIFETIME_SECONDS + self::CLI_DISPATCH_TIMEOUT_SLACK_SECONDS)
+				logger: $this->logger
 			);
 		}
 
@@ -1691,15 +1685,16 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @spec openspec/changes/cli-runner-text-turn-dispatch/specs/cli-execution-mode/spec.md#requirement-the-turn-is-dispatched-over-appapi-with-an-explicit-timeout-and-every-failure-is-surfaced
 	 */
 	private function answerCliTurn(CliTurn $turn): string {
-		// A turn is POOLABLE only when it belongs to an identified conversation.
-		// Without one there is nothing safe to key a remembering process by, so the
-		// turn takes the cold path — the behaviour that shipped before pooling.
-		$turn->poolKey = $this->poolKeyFor(conversationId: $turn->conversationId, agentId: $turn->agentId, model: $turn->model);
-
 		// 1. Availability — each component named separately, before any secret is touched.
 		$this->cliRunner()->assertAvailable();
 
 		$turn->uid = $this->currentUid();
+
+		// A turn is POOLABLE only when it belongs to an identified conversation, agent
+		// and user. Without all three there is nothing safe to key a remembering
+		// process by, so the turn takes the cold path — the behaviour before pooling.
+		$this->assignPool(turn: $turn);
+		$turn->poolGrants = $this->grantsFingerprint(functions: $turn->functions);
 
 		try {
 			// 2. The turn's run token (and, for a governed turn, its MCP config).
@@ -1718,37 +1713,65 @@ class ProviderFactory implements ProviderFactoryInterface {
 	}//end answerCliTurn()
 
 	/**
-	 * Derive the key a pooled CLI process is reused under, or '' for the cold path.
+	 * Set a turn's pool key and pool group, or '' for the cold path.
 	 *
-	 * The key is the CONVERSATION, plus the agent and model whose process it is.
-	 * That is narrower than the (agent, user) key design D1 originally proposed,
-	 * and the narrowing is not caution — it is required. A stream-json process
-	 * REMEMBERS its turns: measured 2026-08-17, a second turn recalled a canary
-	 * word with no history re-sent. Any key wider than one conversation therefore
-	 * carries one conversation's context into another's turn.
+	 * The key is the CONVERSATION, the agent, the acting USER and the model. A
+	 * stream-json process REMEMBERS its turns (measured 17 Aug 2026: a second
+	 * turn recalled a canary with no history re-sent), so a key wider than one
+	 * conversation would carry one conversation into another's turn. The user is
+	 * in the key because a process holds the resolved credential and a shared
+	 * conversation has more than one member: a key without it would route one
+	 * member's turn through another member's process (design D1, the 29 Nov
+	 * decision's (agent, user) key, narrowed to the conversation). The model is
+	 * a startup argument of the CLI.
 	 *
-	 * The agent is in the key because a process's granted tool set is fixed at
-	 * startup (the CLI never re-reads `--mcp-config`), so two agents must never
-	 * share a process. The model is in the key because it is a startup argument.
+	 * The group (agent and user) lets the runner reap every process of that
+	 * agent and user started under other grants before the next turn (D2).
 	 *
-	 * An empty conversation id yields '' — no pooling, cold path, previous
-	 * behaviour. That is the correct answer for title generation and any other
-	 * caller with no conversation to belong to.
+	 * Any of conversation, agent or user missing yields '' — no pooling: an
+	 * unattributable turn never reaches a pooled process.
 	 *
-	 * @param string      $conversationId The conversation UUID, or '' when unknown.
-	 * @param string|null $agentId        The acting agent UUID, or null.
-	 * @param string      $model          The model id (a startup argument).
+	 * @param CliTurn $turn The turn; its uid must be resolved.
 	 *
-	 * @return string The pool key, or '' when the turn must not be pooled.
+	 * @return void
+	 *
+	 * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md#requirement-a-pooled-process-must-not-be-shared-across-users
 	 */
-	private function poolKeyFor(string $conversationId, ?string $agentId, string $model): string {
-		if ($conversationId === '' || $agentId === null || $agentId === '') {
-			return '';
+	private function assignPool(CliTurn $turn): void {
+		$agentId = (string)$turn->agentId;
+		$uid = (string)$turn->uid;
+		$turn->poolKey = '';
+		$turn->poolGroup = '';
+		if ($turn->conversationId === '' || $agentId === '' || $uid === '') {
+			return;
 		}
 
 		// Hashed so the key carries no identifier into the runner's logs.
-		return hash('sha256', $conversationId . '|' . $agentId . '|' . $model);
-	}//end poolKeyFor()
+		$turn->poolKey = hash('sha256', $turn->conversationId . '|' . $agentId . '|' . $uid . '|' . $turn->model);
+		$turn->poolGroup = hash('sha256', 'pool-group|' . $agentId . '|' . $uid);
+	}//end assignPool()
+
+	/**
+	 * A fingerprint of the functions a turn offers the model.
+	 *
+	 * A pooled process lists its tools once, at startup. When this fingerprint
+	 * changes, the runner reaps the agent's processes started under the old one
+	 * before the turn is served, so a revoked or added grant is seen at once,
+	 * not at idle reaping (persistent-llm-process D2).
+	 *
+	 * @param array<int, mixed> $functions The functions offered to the model.
+	 *
+	 * @return string The fingerprint ('' for a tool-less turn).
+	 *
+	 * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md#requirement-a-grant-change-must-invalidate-that-agents-pooled-processes
+	 */
+	private function grantsFingerprint(array $functions): string {
+		if ($functions === []) {
+			return '';
+		}
+
+		return hash('sha256', (string)json_encode($functions));
+	}//end grantsFingerprint()
 
 	/**
 	 * Start the pooled CLI process for a conversation WITHOUT running a turn.
@@ -1807,14 +1830,14 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @return bool True when a warm-up was dispatched.
 	 */
 	private function warmCliProcess(CliTurn $turn): bool {
-		$turn->poolKey = $this->poolKeyFor(conversationId: $turn->conversationId, agentId: $turn->agentId, model: $turn->model);
+		$turn->uid = $this->currentUid();
+		$this->assignPool(turn: $turn);
 		if ($turn->poolKey === '') {
 			return false;
 		}
 
 		try {
 			$this->cliRunner()->assertAvailable();
-			$turn->uid = $this->currentUid();
 
 			// The warmed process must be built EXACTLY as the first turn will
 			// build it — same governed argv, same token, same mcp config — or it

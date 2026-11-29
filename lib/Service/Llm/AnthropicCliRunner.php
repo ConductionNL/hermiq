@@ -444,6 +444,8 @@ final class AnthropicCliRunner {
 			'mcpConfig' => $turn->mcpConfig,
 			'runToken' => $turn->runToken,
 			'poolKey' => $turn->poolKey,
+			'poolGroup' => $turn->poolGroup,
+			'poolGrants' => $turn->poolGrants,
 			'poolLifetimeSeconds' => $this->poolLifetimeSeconds,
 			'warmOnly' => true,
 		];
@@ -484,17 +486,18 @@ final class AnthropicCliRunner {
 			$params['runToken'] = $turn->runToken;
 		}
 
-		// The pool key is the CONVERSATION, never the agent or the user. A
-		// stream-json process REMEMBERS its turns (measured: a second turn recalled
-		// a canary with no history re-sent), so any key wider than one conversation
-		// carries one conversation's context into another's turn. Absent key = the
-		// runner takes the cold path, which is always correct and never pooled.
+		// The pool key is the conversation, the agent, the user and the model
+		// (ProviderFactory::assignPool()). A stream-json process REMEMBERS its turns,
+		// so no key may be wider than one conversation and one user. Absent key = the
+		// runner takes the cold path, which is always correct and never pooled. The
+		// group and grants fingerprint let the runner reap a process started under
+		// other grants before this turn (persistent-llm-process D2).
 		if ($turn->poolKey !== '') {
 			$params['poolKey'] = $turn->poolKey;
-			// Sent rather than configured separately in the runner: this bounds BOTH
-			// the process's reusable life and its token's validity, and the two
-			// drifting apart is precisely the failure that ends in a live process
-			// holding a dead token.
+			$params['poolGroup'] = $turn->poolGroup;
+			$params['poolGrants'] = $turn->poolGrants;
+			// Sent rather than configured separately in the runner, so the process cap
+			// has one source.
 			$params['poolLifetimeSeconds'] = $this->poolLifetimeSeconds;
 		}
 

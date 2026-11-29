@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: EUPL-1.2
+// Copyright 2026 Conduction B.V.
+//
+// Stub `claude` for the process-pool tests (persistent-llm-process). It speaks
+// `--input-format stream-json` like the real CLI: one JSON user frame per line on
+// stdin, one `result` event per frame on stdout, and it stays alive between
+// frames. Like the real CLI it REMEMBERS earlier frames, so a test can prove a
+// canary never crosses into another pooled process.
+//
+// Commands in the frame text:
+//   CALLTOOL      POST to the MCP url of --mcp-config with its headers; answer the body.
+//   CONNECT       open a CONNECT tunnel through HTTPS_PROXY; answer the status line.
+//   AUTH401       emit two api_retry 401 events and never answer.
+//   CRASH         exit 3 mid-turn.
+//   NOMCP         report the MCP server as failed in the init event.
+//   anything else answer `ECHO:<text>|SEEN:<earlier frames>|PID:<pid>`.
+// Without stream-json it is a one-shot: answers `COLD:<stdin>` as JSON and exits.
+
+'use strict'
+
+const fs = require('fs')
+const http = require('http')
+const net = require('net')
+
+const argv = process.argv.slice(2)
+const streaming = argv.includes('--input-format')
+const cfgIdx = argv.indexOf('--mcp-config')
+const mcpConfig = cfgIdx === -1 ? null : JSON.parse(fs.readFileSync(argv[cfgIdx + 1], 'utf8'))
+
+if (process.env.STUB_RECORD) {
+	fs.appendFileSync(process.env.STUB_RECORD, JSON.stringify({
+		pid: process.pid,
+		argv,
+		env: process.env,
+		mcpConfig,
+	}) + '\n')
+}
+
+function emit(evt) {
+	process.stdout.write(JSON.stringify(evt) + '\n')
+}
+
+if (!streaming) {
+	let input = ''
+	process.stdin.on('data', (c) => { input += c })
+	process.stdin.on('end', () => {
+		process.stdout.write(JSON.stringify({ type: 'result', result: `COLD:${input}` }))
+	})
+	return
+}
+
+const seen = []
+let initialised = false
+let buffer = ''
+
+function callTool() {
+	const server = Object.values(mcpConfig.mcpServers)[0]
+	return new Promise((resolve) => {
+		const req = http.request(server.url, { method: 'POST', headers: { ...server.headers, 'content-type': 'application/json' } }, (res) => {
+			let body = ''
+			res.on('data', (c) => { body += c })
+			res.on('end', () => resolve(`${res.statusCode}:${body}`))
+		})
+		req.on('error', (e) => resolve(`ERR:${e.message}`))
+		req.end('{"jsonrpc":"2.0","id":1,"method":"tools/call"}')
+	})
+}
+
+function connect() {
+	const proxy = new URL(process.env.HTTPS_PROXY)
+	return new Promise((resolve) => {
+		const sock = net.connect(Number(proxy.port), proxy.hostname, () => {
+			const auth = Buffer.from(`${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`).toString('base64')
+			sock.write(`CONNECT api.anthropic.com:443 HTTP/1.1\r\nHost: api.anthropic.com:443\r\nProxy-Authorization: Basic ${auth}\r\n\r\n`)
+		})
+		let got = ''
+		sock.on('data', (c) => {
+			got += c
+			if (got.includes('\r\n')) {
+				resolve(got.split('\r\n')[0])
+				sock.destroy()
+			}
+		})
+		sock.on('error', (e) => resolve(`ERR:${e.message}`))
+	})
+}
+
+async function onFrame(frame) {
+	const text = frame.message.content.map((b) => b.text).join('')
+	if (!initialised) {
+		initialised = true
+		emit({
+			type: 'system',
+			subtype: 'init',
+			mcp_servers: mcpConfig ? [{ name: 'hermiq', status: text.includes('NOMCP') ? 'failed' : 'connected' }] : [],
+		})
+	}
+	if (text.includes('CRASH')) {
+		process.exit(3)
+	}
+	if (text.includes('AUTH401')) {
+		emit({ type: 'system', subtype: 'api_retry', error_status: 401 })
+		emit({ type: 'system', subtype: 'api_retry', error_status: 401 })
+		return
+	}
+	let answer
+	if (text.includes('CALLTOOL')) {
+		answer = await callTool()
+	} else if (text.includes('CONNECT')) {
+		answer = await connect()
+	} else {
+		answer = `ECHO:${text}|SEEN:${seen.join(',')}|PID:${process.pid}`
+	}
+	seen.push(text)
+	emit({ type: 'result', subtype: 'success', is_error: false, result: answer, usage: { input_tokens: 1 } })
+}
+
+process.stdin.on('data', (chunk) => {
+	buffer += chunk
+	const lines = buffer.split('\n')
+	buffer = lines.pop()
+	for (const line of lines) {
+		if (line.trim() !== '') {
+			onFrame(JSON.parse(line))
+		}
+	}
+})

@@ -106,7 +106,7 @@ class CliRunTokensTest extends TestCase {
 			$urls = $this->urls;
 		}
 
-		return new CliRunTokens($tokens, $urls, $this->config, $this->logger, 630);
+		return new CliRunTokens(runTokenService: $tokens, urlGenerator: $urls, appConfig: $this->config, logger: $this->logger);
 	}//end subject()
 
 	/**
@@ -180,13 +180,16 @@ class CliRunTokensTest extends TestCase {
 	}//end testAGovernedTurnMintsABoundTokenAndItsMcpConfig()
 
 	/**
-	 * A pooled governed turn's token lives for the pooled process (600 s + 30 s slack).
+	 * A pooled governed turn's token keeps the per-run lifetime: the pooled process
+	 * never holds it, the runner's relay presents it for this turn only (D0.1 option (a)).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md#requirement-a-pooled-process-must-not-be-shared-across-users
 	 */
-	public function testAPooledGovernedTurnTokenLivesForTheProcess(): void {
+	public function testAPooledGovernedTurnTokenKeepsThePerRunLifetime(): void {
 		$this->tokens->expects($this->once())->method('mint')
-			->with($this->anything(), 'agent-1', 'alice', 'conv-1', 630)
+			->with($this->anything(), 'agent-1', 'alice', 'conv-1', null)
 			->willReturn('TOKEN');
 		$turn = $this->turn(agentId: 'agent-1', uid: 'alice');
 		$turn->functions = [['name' => 'book_room']];
@@ -195,7 +198,7 @@ class CliRunTokensTest extends TestCase {
 		$this->call($this->subject(), 'mintTurnTokens', [$turn]);
 
 		$this->assertSame('TOKEN', $turn->runToken);
-	}//end testAPooledGovernedTurnTokenLivesForTheProcess()
+	}//end testAPooledGovernedTurnTokenKeepsThePerRunLifetime()
 
 	/**
 	 * The container-facing base override rewrites the MCP endpoint's origin.
@@ -350,12 +353,18 @@ class CliRunTokensTest extends TestCase {
 	}//end testAGovernedWarmUpWithoutAUserIsRefused()
 
 	/**
-	 * A cold turn's token is consumed; a pooled turn's, or a turn without one, is not.
+	 * Every turn's token is consumed, pooled or not; a turn without one consumes nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md#requirement-a-pooled-process-must-not-be-shared-across-users
 	 */
-	public function testOnlyAColdTurnsTokenIsConsumed(): void {
-		$this->tokens->expects($this->once())->method('consume')->with('COLD');
+	public function testEveryTurnsTokenIsConsumedPooledOrNot(): void {
+		$consumed = [];
+		$this->tokens->expects($this->exactly(count: 2))->method('consume')
+			->willReturnCallback(function (string $token) use (&$consumed): void {
+				$consumed[] = $token;
+			});
 		$cold = $this->turn(agentId: 'agent-1', uid: 'alice');
 		$cold->runToken = 'COLD';
 		$pooled = $this->turn(agentId: 'agent-1', uid: 'alice');
@@ -368,7 +377,9 @@ class CliRunTokensTest extends TestCase {
 		$this->call($subject, 'consumeColdRunToken', [$pooled]);
 		$this->call($subject, 'consumeColdRunToken', [$none]);
 		$this->call($this->subject(withTokens: false), 'consumeColdRunToken', [$cold]);
-	}//end testOnlyAColdTurnsTokenIsConsumed()
+
+		$this->assertSame(expected: ['COLD', 'POOLED'], actual: $consumed);
+	}//end testEveryTurnsTokenIsConsumedPooledOrNot()
 
 	/**
 	 * `mintGovernedRunToken()` fails LOUD (503) when the run-token service is unavailable —
@@ -508,7 +519,7 @@ class CliRunTokensTest extends TestCase {
 		?\OCA\Hermiq\Service\Llm\RunTokenService $runTokenService = null,
 		?\OCP\IURLGenerator $urlGenerator = null,
 	): CliRunTokens {
-		return new CliRunTokens($runTokenService, $urlGenerator, null, new NullLogger(), 630);
+		return new CliRunTokens(runTokenService: $runTokenService, urlGenerator: $urlGenerator, appConfig: null, logger: new NullLogger());
 
 	}//end runTokens()
 

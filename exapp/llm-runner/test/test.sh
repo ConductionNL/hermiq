@@ -37,7 +37,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-chmod +x "${ROOT}/test/stub-cli/claude" "${ROOT}/test/stub-cli/codex"
+chmod +x "${ROOT}/test/stub-cli/claude" "${ROOT}/test/stub-cli/codex" "${ROOT}/test/stub-cli/claude-stream"
 
 # --- Start the real server with stub CLIs wired in ---------------------------
 APP_SECRET="${APP_SECRET}" \
@@ -371,6 +371,17 @@ if node --test "${ROOT}/test/login.test.js" > "${WORK}/login.log" 2>&1; then
     pass "(m) sign-in tests (code and device sign-in, cleanup, time limit, auth file)"
 else
     fail "(m) sign-in tests failed"; cat "${WORK}/login.log" || true
+fi
+
+# =============================================================================
+# (n) Persistent CLI process pool (persistent-llm-process): hits on one key,
+#     never across users or conversations, per-turn tokens through the relay,
+#     grant invalidation, and a recorded cold-path fallback on every failure
+# =============================================================================
+if node --test "${ROOT}/test/pool.test.js" > "${WORK}/pool.log" 2>&1; then
+    pass "(n) process-pool tests (hit, isolation, per-turn token relay, fallback)"
+else
+    fail "(n) process-pool tests failed"; cat "${WORK}/pool.log" || true
 fi
 
 # =============================================================================

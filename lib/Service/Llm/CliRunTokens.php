@@ -70,15 +70,12 @@ final class CliRunTokens {
 	 * @param IURLGenerator|null   $urlGenerator    Resolves the governed MCP endpoint.
 	 * @param IAppConfig|null      $appConfig       Reads `mcp_run_base_url`.
 	 * @param LoggerInterface      $logger          Logger.
-	 * @param int                  $pooledTokenTtl  The lifetime, in seconds, of a pooled turn's
-	 *                                              governed token: as long as its process may live.
 	 */
 	public function __construct(
 		private readonly ?RunTokenService $runTokenService,
 		private readonly ?IURLGenerator $urlGenerator,
 		private readonly ?IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
-		private readonly int $pooledTokenTtl,
 	) {
 	}//end __construct()
 
@@ -129,32 +126,26 @@ final class CliRunTokens {
 	}//end mintTurnTokens()
 
 	/**
-	 * Consume the turn's run token once the turn is over, unless the turn is pooled.
+	 * Consume the turn's run token once the turn is over, pooled or not.
 	 *
 	 * The run token dies with the turn (success, error, or timeout), so a token
 	 * outliving its run has no legitimate caller.
 	 *
-	 * EXCEPT on a poolable turn. The CLI reads `--mcp-config` ONCE at startup
-	 * and never re-reads it (measured 2026-08-17, `REREAD=false`), so a pooled
-	 * process cannot be handed a fresh token: consuming here would kill the
-	 * token its own next turn must present, and the failure is silent — the
-	 * model simply reports it has no tools.
-	 *
-	 * This is design D0.1 option 1, adopted deliberately: the token's lifetime
-	 * follows the pooled process instead of the turn. The window is bounded by
-	 * the pool's idle/hard cap, which is therefore a SECURITY parameter and not
-	 * merely a performance one. The token still expires on its own TTL if the
-	 * runner never reaps.
+	 * A pooled process does not change that (persistent-llm-process D0.1, option
+	 * (a), decided 29 Nov 2026). The pooled CLI is never given a run token: it
+	 * reaches Hermiq's MCP endpoint and the egress proxy only through the
+	 * runner's per-process relay, which presents the CURRENT turn's token and
+	 * refuses everything between turns. So the token keeps its per-run lifetime
+	 * and is consumed here exactly as for a one-shot turn.
 	 *
 	 * @param CliTurn $turn The finished turn.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-a-turn-that-cannot-be-governed-fails-loudly-and-is-never-silently-tool-less
+	 * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md#requirement-a-pooled-process-must-not-be-shared-across-users
 	 */
 	public function consumeColdRunToken(CliTurn $turn): void {
-		$consume = ($turn->runToken !== null && $this->runTokenService !== null);
-		if ($consume === true && $turn->poolKey === '') {
+		if ($turn->runToken !== null && $this->runTokenService !== null) {
 			$this->runTokenService->consume(token: $turn->runToken);
 		}
 	}//end consumeColdRunToken()
@@ -164,8 +155,7 @@ final class CliRunTokens {
 	 * tool-requiring `cli` turn. Fails LOUD (503) when the turn cannot be governed: no agent
 	 * identity to bind it to, no user context, or the token service is unavailable.
 	 *
-	 * @param CliTurn $turn The turn: its agent, user and conversation, and its pool key (a pooled
-	 *                      process needs a token that outlives the turn, D0.1 option 1).
+	 * @param CliTurn $turn The turn: its agent, user and conversation.
 	 *
 	 * @return string The minted run token (never logged, never on argv).
 	 *
@@ -183,7 +173,6 @@ final class CliRunTokens {
 				agentId: (string)$turn->agentId,
 				userId: (string)$turn->uid,
 				conversationId: $turn->conversationId,
-				ttlSeconds: $this->governedTokenTtl(turn: $turn),
 				projectKey: $turn->projectKey
 			);
 		} catch (Throwable $e) {
@@ -237,26 +226,6 @@ final class CliRunTokens {
 
 		return null;
 	}//end governanceGap()
-
-	/**
-	 * The governed token's lifetime override.
-	 *
-	 * A poolable turn's token must stay valid for as long as the process that
-	 * holds it can be reused, because the CLI never re-reads the config it was
-	 * given at startup. Otherwise the default per-run TTL applies and the token
-	 * still dies with the turn.
-	 *
-	 * @param CliTurn $turn The turn.
-	 *
-	 * @return int|null The lifetime in seconds, or null for the default.
-	 */
-	private function governedTokenTtl(CliTurn $turn): ?int {
-		if ($turn->poolKey === '') {
-			return null;
-		}
-
-		return $this->pooledTokenTtl;
-	}//end governedTokenTtl()
 
 	/**
 	 * The token and MCP config a warm-up must be built with.

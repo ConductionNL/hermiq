@@ -90,6 +90,21 @@ final class CliTurn {
 	public string $poolKey = '';
 
 	/**
+	 * The agent and user a pooled process belongs to (hashed), or ''. The runner
+	 * reaps this group's processes started under other grants (persistent-llm-process D2).
+	 *
+	 * @var string
+	 */
+	public string $poolGroup = '';
+
+	/**
+	 * A fingerprint of the functions offered to the model, or '' for a warm-up.
+	 *
+	 * @var string
+	 */
+	public string $poolGrants = '';
+
+	/**
 	 * The run token minted for the turn, or null before one is.
 	 *
 	 * @var string|null
