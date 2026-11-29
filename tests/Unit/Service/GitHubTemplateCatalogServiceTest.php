@@ -28,6 +28,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubArchiveExtractor;
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedSearchEngine;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
@@ -102,6 +103,25 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	}//end clientService()
 
 	/**
+	 * The service as a search runs it: through the federated config engine, which
+	 * here reads the repository search from the same fake GitHub.
+	 *
+	 * @param IClientService $clientService The fake GitHub.
+	 * @param ICacheFactory|null $cacheFactory The cache, none when null.
+	 *
+	 * @return GitHubTemplateCatalogService
+	 */
+	private function searchingService(IClientService $clientService, ?ICacheFactory $cacheFactory = null): GitHubTemplateCatalogService {
+		return new GitHubTemplateCatalogService(
+			clientService: $clientService,
+			cacheFactory: ($cacheFactory ?? $this->noCacheFactory()),
+			logger: new NullLogger(),
+			archiveExtractor: $this->tempManager(),
+			container: (new GitHubBackedSearchEngine(clientService: $clientService))->container()
+		);
+	}//end searchingService()
+
+	/**
 	 * search() with no credential queries GitHub anonymously and builds a card per
 	 * hit whose package file resolves.
 	 *
@@ -130,12 +150,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 			'encoding' => 'base64',
 		]);
 
-		$service = new GitHubTemplateCatalogService(
-			$this->clientService([$this->response(200, (string)$searchBody), $this->response(200, (string)$contentsBody)]),
-			$this->noCacheFactory(),
-			new NullLogger(),
-			$this->tempManager()
-		);
+		$service = $this->searchingService(clientService: $this->clientService([$this->response(200, (string)$searchBody), $this->response(200, (string)$contentsBody)]));
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
@@ -163,12 +178,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 			],
 		]);
 
-		$service = new GitHubTemplateCatalogService(
-			$this->clientService([$this->response(200, (string)$searchBody), $this->response(404, '')]),
-			$this->noCacheFactory(),
-			new NullLogger(),
-			$this->tempManager()
-		);
+		$service = $this->searchingService(clientService: $this->clientService([$this->response(200, (string)$searchBody), $this->response(404, '')]));
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
@@ -185,12 +195,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testSearchRateLimitedDegradesGracefully(): void {
-		$service = new GitHubTemplateCatalogService(
-			$this->clientService([$this->response(403, 'rate limit exceeded')]),
-			$this->noCacheFactory(),
-			new NullLogger(),
-			$this->tempManager()
-		);
+		$service = $this->searchingService(clientService: $this->clientService([$this->response(403, 'rate limit exceeded')]));
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
@@ -280,7 +285,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$service = new GitHubTemplateCatalogService($clientService, $cacheFactory, new NullLogger(), $this->tempManager());
+		$service = $this->searchingService(clientService: $clientService, cacheFactory: $cacheFactory);
 		$result = $service->search(query: null, actingUserId: 'alice');
 
 		$this->assertSame(GitHubTemplateCatalogService::OUTCOME_OK, $result['outcome']);
@@ -317,12 +322,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$packageJson = json_encode(['name' => 'Morning briefing', 'description' => 'Summarises overnight tickets.']);
 		$contentsBody = json_encode(['content' => base64_encode((string)$packageJson), 'encoding' => 'base64']);
 
-		$service = new GitHubTemplateCatalogService(
-			$this->clientService([$this->response(200, (string)$searchBody), $this->response(200, (string)$contentsBody)]),
-			$this->noCacheFactory(),
-			new NullLogger(),
-			$this->tempManager()
-		);
+		$service = $this->searchingService(clientService: $this->clientService([$this->response(200, (string)$searchBody), $this->response(200, (string)$contentsBody)]));
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
@@ -363,7 +363,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$service = new GitHubTemplateCatalogService($clientService, $this->noCacheFactory(), new NullLogger(), $this->tempManager());
+		$service = $this->searchingService(clientService: $clientService);
 
 		$result = $service->search(query: null, actingUserId: 'alice', credentialId: null, kind: GitHubTemplateCatalogService::KIND_SKILL);
 
