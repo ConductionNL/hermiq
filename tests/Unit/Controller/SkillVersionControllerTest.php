@@ -110,7 +110,7 @@ class SkillVersionControllerTest extends TestCase {
 	private function controller(IUserSession $session, bool $callerIsAdmin = false): SkillVersionController {
 		$this->skillService = $this->createMock(SkillService::class);
 		$this->versionService = $this->createMock(SkillVersionService::class);
-		$this->pushService = $this->createMock(FederatedStorePublisher::class);
+		$this->pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$this->request = $this->createMock(IRequest::class);
 
 		$groupManager = $this->createMock(IGroupManager::class);

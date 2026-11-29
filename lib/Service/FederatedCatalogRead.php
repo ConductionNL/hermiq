@@ -30,6 +30,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\Hermiq\Kernel\Contracts\GitHubTemplateCatalogServiceInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -109,6 +110,54 @@ final class FederatedCatalogRead {
 
 		return true;
 	}//end collect()
+
+	/**
+	 * A repository's package for a store kind: its own package file (unwrapped when it
+	 * is an engine envelope), else for a skill the `hermiq-skill.json` envelope an
+	 * engine-published repository carries; both asked for in one engine read.
+	 *
+	 * @param CatalogFetch $fetch       The repository, ref and caller.
+	 * @param string       $kind        The store kind.
+	 * @param string       $packageFile The kind's own package file name.
+	 *
+	 * @return string|null The package text, or null when there is none.
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 */
+	public function packageFile(CatalogFetch $fetch, string $kind, string $packageFile): ?string {
+		$skill = ($kind === GitHubTemplateCatalogServiceInterface::KIND_SKILL);
+		$paths = [$packageFile];
+		if ($skill === true) {
+			$paths[] = EnginePackageEnvelope::SKILL_FILE;
+		}
+
+		$files = $this->files(fetch: $fetch, paths: $paths);
+		$envelope = new EnginePackageEnvelope();
+		if (isset($files[$packageFile]) === true) {
+			return ($envelope->packageOf(kind: $kind, contents: $files[$packageFile]) ?? $files[$packageFile]);
+		}
+
+		if ($skill === true && isset($files[EnginePackageEnvelope::SKILL_FILE]) === true) {
+			return $envelope->packageOf(kind: $kind, contents: $files[EnginePackageEnvelope::SKILL_FILE]);
+		}
+
+		return null;
+	}//end packageFile()
+
+	/**
+	 * Whether a repository path is the engine-format envelope of a skill, which is
+	 * the package and never one of its auxiliary files.
+	 *
+	 * @param string $kind The store kind.
+	 * @param string $path The repo-relative path.
+	 *
+	 * @return bool Whether it is.
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
+	 */
+	public function isEnvelopeOf(string $kind, string $path): bool {
+		return ($kind === GitHubTemplateCatalogServiceInterface::KIND_SKILL && $path === EnginePackageEnvelope::SKILL_FILE);
+	}//end isEnvelopeOf()
 
 	/**
 	 * A repository's files at exact paths (and prefixes ending in `/`), as the engine read them.

@@ -93,7 +93,8 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 	public function testANativeSkillIsReadWithoutTheEngineFile(): void {
 		$service = $this->service(files: ['hermiq-skill.md' => self::SKILL_MD, 'hermiq-skill.json' => $this->skillEnvelope(package: 'other')]);
 
-		$this->assertSame(self::SKILL_MD, $service->fetchPackageFile(kind: FederatedStoreCatalog::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null));
+		$package = $service->fetchPackageFile(kind: FederatedStoreCatalog::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null);
+		$this->assertSame(expected: self::SKILL_MD, actual: $package);
 		$this->assertSame(
 			expected: [['acme/notes', null, ['hermiq-skill.md', 'hermiq-skill.json'], null]],
 			actual: $this->engine->reads,
@@ -109,7 +110,8 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 	public function testAnEngineFileOfAnotherShapeGivesNothing(): void {
 		$service = $this->service(files: ['hermiq-skill.json' => '{"type":"hermiq.agent-template","templates":[{"package":"x"}]}']);
 
-		$this->assertNull($service->fetchPackageFile(kind: FederatedStoreCatalog::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null));
+		$package = $service->fetchPackageFile(kind: FederatedStoreCatalog::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null);
+		$this->assertNull(actual: $package);
 	}//end testAnEngineFileOfAnotherShapeGivesNothing()
 
 	/**
@@ -120,7 +122,14 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 	public function testAMissingTemplateIsNotLookedForElsewhere(): void {
 		$service = $this->service(files: ['hermiq-skill.json' => $this->skillEnvelope()]);
 
-		$this->assertNull($service->fetchPackageFile(kind: FederatedStoreCatalog::KIND_AGENT_TEMPLATE, owner: 'acme', repo: 'notes', ref: null, actingUserId: null));
+		$package = $service->fetchPackageFile(
+			kind: FederatedStoreCatalog::KIND_AGENT_TEMPLATE,
+			owner: 'acme',
+			repo: 'notes',
+			ref: null,
+			actingUserId: null
+		);
+		$this->assertNull(actual: $package);
 		$this->assertSame(['https://api.github.com/repos/acme/notes/contents/hermiq-agent-template.json'], $this->urls);
 	}//end testAMissingTemplateIsNotLookedForElsewhere()
 

@@ -489,6 +489,8 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 			 * @return void
 			 */
 			public function log($level, string|Stringable $message, array $context = []): void {
+				// Where a line was logged from is not behaviour, and differs per checkout.
+				unset($context['file'], $context['line']);
 				$this->lines[] = [$level, (string)$message, $context];
 			}//end log()
 		};

@@ -97,7 +97,7 @@ class SkillVersionControllerRepublishGoldenTest extends TestCase {
 	 */
 	private function controller(bool $signedIn = true): SkillVersionController {
 		$this->skillService = $this->createMock(SkillService::class);
-		$this->pushService = $this->createMock(FederatedStorePublisher::class);
+		$this->pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$this->actionAuth = $this->createMock(ActionAuthService::class);
 		$this->audit = $this->createMock(AuditTrailMapper::class);
 		$this->logger = $this->createMock(LoggerInterface::class);

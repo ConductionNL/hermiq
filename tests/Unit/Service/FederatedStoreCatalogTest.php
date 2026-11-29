@@ -138,7 +138,7 @@ class FederatedStoreCatalogTest extends TestCase {
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
-		$this->assertSame(FederatedStoreCatalog::OUTCOME_OK, $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_OK, actual: $result['outcome']);
 		$this->assertCount(1, $result['cards']);
 		$this->assertSame('acme', $result['cards'][0]['owner']);
 		$this->assertSame('demo', $result['cards'][0]['repo']);
@@ -185,7 +185,7 @@ class FederatedStoreCatalogTest extends TestCase {
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
-		$this->assertSame(FederatedStoreCatalog::OUTCOME_RATE_LIMITED, $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_RATE_LIMITED, actual: $result['outcome']);
 		$this->assertSame([], $result['cards']);
 		$this->assertTrue($result['rateLimited']);
 
@@ -283,7 +283,7 @@ class FederatedStoreCatalogTest extends TestCase {
 		$service = $this->searchingService(clientService: $clientService, cacheFactory: $cacheFactory);
 		$result = $service->search(query: null, actingUserId: 'alice');
 
-		$this->assertSame(FederatedStoreCatalog::OUTCOME_OK, $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_OK, actual: $result['outcome']);
 
 	}//end testSearchCachesResultsForRepeatCalls()
 
@@ -328,8 +328,8 @@ class FederatedStoreCatalogTest extends TestCase {
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
-		$this->assertSame(FederatedStoreCatalog::OUTCOME_OK, $result['outcome']);
-		$this->assertSame(FederatedStoreCatalog::KIND_AGENT_TEMPLATE, $result['cards'][0]['kind']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_OK, actual: $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::KIND_AGENT_TEMPLATE, actual: $result['cards'][0]['kind']);
 
 	}//end testSearchDefaultsToAgentTemplateKindAndTagsCards()
 
@@ -374,9 +374,9 @@ class FederatedStoreCatalogTest extends TestCase {
 
 		$result = $service->search(query: null, actingUserId: 'alice', credentialId: null, kind: FederatedStoreCatalog::KIND_SKILL);
 
-		$this->assertSame(FederatedStoreCatalog::OUTCOME_OK, $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_OK, actual: $result['outcome']);
 		$this->assertCount(1, $result['cards']);
-		$this->assertSame(FederatedStoreCatalog::KIND_SKILL, $result['cards'][0]['kind']);
+		$this->assertSame(expected: FederatedStoreCatalog::KIND_SKILL, actual: $result['cards'][0]['kind']);
 		$this->assertTrue($result['cards'][0]['installable']);
 		$this->assertSame('Demo skill', $result['cards'][0]['name']);
 		$this->assertSame('A demo skill.', $result['cards'][0]['description']);

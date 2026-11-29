@@ -127,7 +127,7 @@ class SkillMarketplaceControllerTest extends TestCase {
 			$session,
 			$this->createMock(LoggerInterface::class),
 			($skillService ?? $this->createMock(SkillService::class)),
-			($pushService ?? $this->createMock(FederatedStorePublisher::class))
+			($pushService ?? $this->createMock(originalClassName: FederatedStorePublisher::class))
 		);
 
 	}//end controller()
@@ -496,7 +496,7 @@ class SkillMarketplaceControllerTest extends TestCase {
 		$skillService = $this->createMock(SkillService::class);
 		$skillService->method('exportSkill')->willReturn(null);
 
-		$pushService = $this->createMock(FederatedStorePublisher::class);
+		$pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$pushService->expects($this->never())->method('push');
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'demo-skill', 'credentialId' => 'cred-uuid']);
@@ -526,7 +526,7 @@ name: Demo skill
 ---
 Body.');
 
-		$pushService = $this->createMock(FederatedStorePublisher::class);
+		$pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$pushService->method('isBrokerAvailable')->willReturn(false);
 		$pushService->expects($this->never())->method('push');
 
@@ -560,7 +560,7 @@ Body.');
 			->method('stampGithubPublish')
 			->with('skill-1', 'acme', 'demo-skill', $this->isType('string'));
 
-		$pushService = $this->createMock(FederatedStorePublisher::class);
+		$pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$pushService->method('isBrokerAvailable')->willReturn(true);
 		$pushService->expects($this->once())
 			->method('push')
@@ -603,7 +603,7 @@ name: Demo skill
 Body.');
 		$skillService->expects($this->never())->method('stampGithubPublish');
 
-		$pushService = $this->createMock(FederatedStorePublisher::class);
+		$pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$pushService->method('isBrokerAvailable')->willReturn(true);
 		$pushService->method('push')->willThrowException(new RuntimeException('Repository acme/demo-skill already exists'));
 

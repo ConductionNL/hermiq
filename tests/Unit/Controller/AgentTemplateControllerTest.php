@@ -156,8 +156,8 @@ class AgentTemplateControllerTest extends TestCase {
 			$session,
 			($mapper ?? $this->organisationMapper()),
 			$this->createMock(LoggerInterface::class),
-			($catalog ?? $this->createMock(FederatedStoreCatalog::class)),
-			($push ?? $this->createMock(FederatedStorePublisher::class)),
+			($catalog ?? $this->createMock(originalClassName: FederatedStoreCatalog::class)),
+			($push ?? $this->createMock(originalClassName: FederatedStorePublisher::class)),
 			// REAL guards over mocked lookups: the predicates under test are the
 			// production ones, not doubles shaped to what the caller expects.
 			new SeedCustodyService($this->createMock(IGroupManager::class)),
@@ -432,7 +432,7 @@ class AgentTemplateControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubSearchUnauthenticated(): void {
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->expects($this->never())->method('search');
 
 		$response = $this->controller(
@@ -454,7 +454,7 @@ class AgentTemplateControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubSearchReturnsCards(): void {
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->method('search')->willReturn([
 			'outcome' => 'ok',
 			'cards' => [['owner' => 'acme', 'repo' => 'demo']],
@@ -484,7 +484,7 @@ class AgentTemplateControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubSearchDegradesOnFailure(): void {
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->method('search')->willThrowException(new RuntimeException('boom'));
 
 		$response = $this->controller(
@@ -498,7 +498,7 @@ class AgentTemplateControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame([], $response->getData()['cards']);
-		$this->assertSame(FederatedStoreCatalog::OUTCOME_UNREACHABLE, $response->getData()['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_UNREACHABLE, actual: $response->getData()['outcome']);
 
 	}//end testGithubSearchDegradesOnFailure()
 
@@ -508,7 +508,7 @@ class AgentTemplateControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubInstallUnauthenticated(): void {
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->expects($this->never())->method('fetchTemplateFile');
 
 		$response = $this->controller(
@@ -530,7 +530,7 @@ class AgentTemplateControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubInstallInvalidRepoIsBadRequest(): void {
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->expects($this->never())->method('fetchTemplateFile');
 
 		$request = $this->request(['owner' => '../evil', 'repo' => 'demo']);
@@ -557,7 +557,7 @@ class AgentTemplateControllerTest extends TestCase {
 		$service = $this->createMock(AgentTemplateService::class);
 		$service->expects($this->never())->method('importPackage');
 
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->method('fetchTemplateFile')->willReturn(null);
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'demo']);
@@ -579,7 +579,7 @@ class AgentTemplateControllerTest extends TestCase {
 			->with('{"name":"Demo"}', 'hub', 'alice')
 			->willReturn($this->template('quarantined'));
 
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->method('fetchTemplateFile')->willReturn('{"name":"Demo"}');
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'demo']);
@@ -652,7 +652,7 @@ class AgentTemplateControllerTest extends TestCase {
 		$service = $this->createMock(AgentTemplateService::class);
 		$service->method('exportTemplate')->willReturn(null);
 
-		$push = $this->createMock(FederatedStorePublisher::class);
+		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$push->expects($this->never())->method('push');
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'demo', 'credentialId' => 'cred-1']);
@@ -671,7 +671,7 @@ class AgentTemplateControllerTest extends TestCase {
 		$service = $this->createMock(AgentTemplateService::class);
 		$service->method('exportTemplate')->willReturn('{"name":"Demo"}');
 
-		$push = $this->createMock(FederatedStorePublisher::class);
+		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$push->method('isBrokerAvailable')->willReturn(false);
 		$push->expects($this->never())->method('push');
 
@@ -702,7 +702,7 @@ class AgentTemplateControllerTest extends TestCase {
 			)
 			->willReturn($this->template());
 
-		$push = $this->createMock(FederatedStorePublisher::class);
+		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$push->method('isBrokerAvailable')->willReturn(true);
 		$push->expects($this->once())
 			->method('push')
@@ -728,7 +728,7 @@ class AgentTemplateControllerTest extends TestCase {
 		$service->method('exportTemplate')->willReturn('{"name":"Demo"}');
 		$service->expects($this->never())->method('update');
 
-		$push = $this->createMock(FederatedStorePublisher::class);
+		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$push->method('isBrokerAvailable')->willReturn(true);
 		$push->method('push')->willThrowException(new RuntimeException('Repository acme/demo already exists'));
 
@@ -1070,7 +1070,7 @@ class AgentTemplateControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubInstallRefusalsAndFetchArguments(): void {
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->expects($this->once())
 			->method('fetchTemplateFile')
 			->with('acme', 'demo', 'v1.2', 'alice', 'cred-9')
@@ -1087,7 +1087,10 @@ class AgentTemplateControllerTest extends TestCase {
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'demo', 'ref' => 'v1.2', 'credentialId' => 'cred-9']);
 		$missing = $this->controller($service, $auth, $this->session('alice'), $request, null, $catalog)->githubInstall();
-		$this->assertSame([Http::STATUS_NOT_FOUND, ['error' => FederatedStoreCatalog::OUTCOME_UNREACHABLE]], [$missing->getStatus(), $missing->getData()]);
+		$this->assertSame(
+			expected: [Http::STATUS_NOT_FOUND, ['error' => FederatedStoreCatalog::OUTCOME_UNREACHABLE]],
+			actual: [$missing->getStatus(), $missing->getData()]
+		);
 
 		$unauthenticated = $this->controller($service, $auth, $this->session(null), $request, null, $catalog)->githubInstall();
 		$this->assertSame([Http::STATUS_UNAUTHORIZED, ['error' => 'Unauthenticated']], [$unauthenticated->getStatus(), $unauthenticated->getData()]);
@@ -1101,7 +1104,7 @@ class AgentTemplateControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubInstallEmptyRefAndFailingImport(): void {
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->expects($this->once())
 			->method('fetchTemplateFile')
 			->with('acme', 'demo', null, 'alice', null)
@@ -1132,7 +1135,7 @@ class AgentTemplateControllerTest extends TestCase {
 			}
 		);
 		$service->expects($this->never())->method('update');
-		$push = $this->createMock(FederatedStorePublisher::class);
+		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$push->method('isBrokerAvailable')->willReturnCallback(
 			function () use (&$calls): bool {
 				$calls[] = 'broker';
@@ -1170,7 +1173,7 @@ class AgentTemplateControllerTest extends TestCase {
 		$service->method('exportTemplate')->willReturn('{"name":"Demo"}');
 		$service->expects($this->never())->method('update');
 		$visibilities = [];
-		$push = $this->createMock(FederatedStorePublisher::class);
+		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$push->method('isBrokerAvailable')->willReturn(true);
 		$push->method('push')->willReturnCallback(
 			function (string $package, string $owner, string $repo, string $visibility) use (&$visibilities): array {

@@ -99,7 +99,7 @@ class SkillBundleInstallerFromRepoTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->catalog     = $this->createMock(FederatedStoreCatalog::class);
+		$this->catalog     = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$this->serializer  = $this->createMock(SkillBundleSerializer::class);
 		$this->marketplace = $this->createMock(SkillMarketplaceService::class);
 		$this->logger      = $this->createMock(LoggerInterface::class);

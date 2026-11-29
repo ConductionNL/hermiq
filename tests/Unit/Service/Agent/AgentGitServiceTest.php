@@ -179,7 +179,7 @@ final class AgentGitServiceTest extends TestCase {
 
 		$call = $this->pushCalls['pushUpdate'][0];
 		self::assertSame(['gemeente-x', 'complaint-router-agent'], [$call['owner'], $call['repo']]);
-		self::assertSame(FederatedStorePublisher::KIND_AGENT_TEMPLATE, $call['kind']);
+		self::assertSame(expected: FederatedStorePublisher::KIND_AGENT_TEMPLATE, actual: $call['kind']);
 	}//end testAPushGoesToTheStampedRepositoryOnly()
 
 	public function testAPushWithoutAStampedRepositoryIs409(): void {
@@ -394,7 +394,7 @@ final class AgentGitServiceTest extends TestCase {
 			}
 		};
 
-		$push = $this->createMock(FederatedStorePublisher::class);
+		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$push->method('push')->willReturnCallback(
 			function (string $package, string $owner, string $repo, string $visibility, string $credentialId, ?string $actingUserId = null, string $kind = '', array $auxFiles = []): array {
 				$this->pushCalls['push'][] = compact('package', 'owner', 'repo', 'visibility', 'credentialId', 'actingUserId', 'kind');
@@ -412,7 +412,7 @@ final class AgentGitServiceTest extends TestCase {
 			}
 		);
 
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->method('fetchPackageFile')->willReturnCallback(
 			function (string $kind, string $owner, string $repo, ?string $ref = null, ?string $actingUserId = null, ?string $credentialId = null): ?string {
 				$this->fetchCalls[] = compact('kind', 'owner', 'repo', 'ref', 'actingUserId', 'credentialId');

@@ -110,7 +110,7 @@ class SkillBundleInstallerTest extends TestCase {
 	 */
 	private function installer(ObjectService $objectService): SkillBundleInstaller {
 		return new SkillBundleInstaller(
-			$this->createMock(FederatedStoreCatalog::class),
+			$this->createMock(originalClassName: FederatedStoreCatalog::class),
 			$this->createMock(SkillBundleSerializer::class),
 			$this->createMock(SkillMarketplaceService::class),
 			$this->createMock(SkillIdentityResolver::class),
@@ -302,7 +302,7 @@ class SkillBundleInstallerTest extends TestCase {
 	 * @return void
 	 */
 	public function testInstallFromRepoThrowsWhenTheRepoCarriesNoBundle(): void {
-		$catalog = $this->createMock(FederatedStoreCatalog::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->method('fetchBundle')->willReturn(null);
 
 		$installer = new SkillBundleInstaller(

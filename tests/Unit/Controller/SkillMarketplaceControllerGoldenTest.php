@@ -100,7 +100,7 @@ class SkillMarketplaceControllerGoldenTest extends TestCase {
 		$this->marketplace = $this->createMock(SkillMarketplaceService::class);
 		$this->actionAuth = $this->createMock(ActionAuthService::class);
 		$this->skills = $this->createMock(SkillService::class);
-		$this->push = $this->createMock(FederatedStorePublisher::class);
+		$this->push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->reads = [];
 

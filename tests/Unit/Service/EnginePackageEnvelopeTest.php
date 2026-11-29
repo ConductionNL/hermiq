@@ -51,7 +51,10 @@ final class EnginePackageEnvelopeTest extends TestCase {
 			]
 		);
 
-		$this->assertSame("---\nname: a\n---\nBody", EnginePackageEnvelope::packageOf(kind: FederatedStoreCatalog::KIND_SKILL, contents: $envelope));
+		$this->assertSame(
+			expected: "---\nname: a\n---\nBody",
+			actual: EnginePackageEnvelope::packageOf(kind: FederatedStoreCatalog::KIND_SKILL, contents: $envelope)
+		);
 	}//end testASkillEnvelopeGivesItsFirstPackage()
 
 	/**
@@ -62,7 +65,10 @@ final class EnginePackageEnvelopeTest extends TestCase {
 	public function testATemplateEnvelopeReadsItsTemplates(): void {
 		$envelope = (string)json_encode(['type' => 'hermiq.agent-template', 'version' => '1.0', 'templates' => [['name' => 'Demo', 'package' => '{"name":"Demo"}']]]);
 
-		$this->assertSame('{"name":"Demo"}', EnginePackageEnvelope::packageOf(kind: FederatedStoreCatalog::KIND_AGENT_TEMPLATE, contents: $envelope));
+		$this->assertSame(
+			expected: '{"name":"Demo"}',
+			actual: EnginePackageEnvelope::packageOf(kind: FederatedStoreCatalog::KIND_AGENT_TEMPLATE, contents: $envelope)
+		);
 	}//end testATemplateEnvelopeReadsItsTemplates()
 
 	/**

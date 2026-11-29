@@ -541,38 +541,12 @@
       <code><![CDATA[unavailable]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/GitHubArchiveExtractor.php">
-    <UnusedMethod>
-      <code><![CDATA[cleanup]]></code>
-      <code><![CDATA[collect]]></code>
-      <code><![CDATA[removeDirectoryRecursive]]></code>
-      <code><![CDATA[resolveRoot]]></code>
-      <code><![CDATA[temporaryPaths]]></code>
-      <code><![CDATA[unpack]]></code>
-      <code><![CDATA[unpackedRoot]]></code>
-      <code><![CDATA[workspaceFor]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/GitHubCommitWriter.php">
-    <UnusedMethod>
-      <code><![CDATA[requiredBlobSha]]></code>
-      <code><![CDATA[uploadBlobs]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/GitHubTemplateCatalogService.php">
+  <file src="lib/Service/FederatedStoreCatalog.php">
     <UnusedMethod>
       <code><![CDATA[auxFilesOf]]></code>
-      <code><![CDATA[collectBlob]]></code>
-      <code><![CDATA[collectTreeBlobs]]></code>
-      <code><![CDATA[fetchArchiveBlobs]]></code>
-      <code><![CDATA[fetchBundlePerFile]]></code>
-      <code><![CDATA[fetchGet]]></code>
-      <code><![CDATA[fetchTree]]></code>
-      <code><![CDATA[isEngineFile]]></code>
-      <code><![CDATA[treeEntries]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/GitHubTemplatePushService.php">
+  <file src="lib/Service/FederatedStorePublisher.php">
     <UnusedMethod>
       <code><![CDATA[bundleRepository]]></code>
       <code><![CDATA[logBundlePublished]]></code>

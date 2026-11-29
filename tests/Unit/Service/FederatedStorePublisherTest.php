@@ -116,7 +116,7 @@ final class FederatedStorePublisherTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushFailsClosedWhenTheBrokerCannotServeTheCall(): void {
-		$service = new FederatedStorePublisher(new NullLogger());
+		$service = new FederatedStorePublisher(logger: new NullLogger());
 
 		$this->expectException(RuntimeException::class);
 
@@ -136,7 +136,7 @@ final class FederatedStorePublisherTest extends TestCase {
 	 * @return void
 	 */
 	public function testBrokerAvailabilityIsCheckedAgainstOpenRegister(): void {
-		$service = new FederatedStorePublisher(new NullLogger());
+		$service = new FederatedStorePublisher(logger: new NullLogger());
 
 		self::assertTrue(
 			$service->isBrokerAvailable(),
@@ -150,7 +150,7 @@ final class FederatedStorePublisherTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushRefusesAnEmptyCredential(): void {
-		$service = new FederatedStorePublisher(new NullLogger());
+		$service = new FederatedStorePublisher(logger: new NullLogger());
 
 		$this->expectException(RuntimeException::class);
 
@@ -169,7 +169,7 @@ final class FederatedStorePublisherTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushRefusesInvalidRepo(): void {
-		$service = new FederatedStorePublisher(new NullLogger());
+		$service = new FederatedStorePublisher(logger: new NullLogger());
 
 		$this->expectException(RuntimeException::class);
 
@@ -200,7 +200,7 @@ final class FederatedStorePublisherTest extends TestCase {
 
 		self::assertNotNull($kind, 'push() must carry a kind parameter (hermiq-github-store)');
 		self::assertTrue($kind->isDefaultValueAvailable(), 'kind must default (regression-safe for every existing caller)');
-		self::assertSame(FederatedStorePublisher::KIND_AGENT_TEMPLATE, $kind->getDefaultValue());
+		self::assertSame(expected: FederatedStorePublisher::KIND_AGENT_TEMPLATE, actual: $kind->getDefaultValue());
 	}//end testPushKindParameterDefaultsToAgentTemplate()
 
 	/**
@@ -212,9 +212,9 @@ final class FederatedStorePublisherTest extends TestCase {
 	 * @return void
 	 */
 	public function testKindConstantsAreDistinctStrings(): void {
-		self::assertSame('agent-template', FederatedStorePublisher::KIND_AGENT_TEMPLATE);
-		self::assertSame('skill', FederatedStorePublisher::KIND_SKILL);
-		self::assertNotSame(FederatedStorePublisher::KIND_AGENT_TEMPLATE, FederatedStorePublisher::KIND_SKILL);
+		self::assertSame(expected: 'agent-template', actual: FederatedStorePublisher::KIND_AGENT_TEMPLATE);
+		self::assertSame(expected: 'skill', actual: FederatedStorePublisher::KIND_SKILL);
+		self::assertNotSame(expected: FederatedStorePublisher::KIND_AGENT_TEMPLATE, actual: FederatedStorePublisher::KIND_SKILL);
 	}//end testKindConstantsAreDistinctStrings()
 
 	/**
@@ -226,7 +226,7 @@ final class FederatedStorePublisherTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushRefusesInvalidRepoForSkillKindToo(): void {
-		$service = new FederatedStorePublisher(new NullLogger());
+		$service = new FederatedStorePublisher(logger: new NullLogger());
 
 		$this->expectException(RuntimeException::class);
 
