@@ -30,7 +30,6 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
-use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
@@ -89,195 +88,29 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 	}//end testSearchSendsTheFreeTextTermToTheEngine()
 
 	/**
-	 * A brokered read names hermiq and the acting user, and falls back to an
-	 * anonymous read when the broker refuses the credential.
+	 * A package read hands the engine hermiq's app id, the acting user and the
+	 * credential, and makes no GitHub call of its own: brokering, and the anonymous
+	 * fallback when the broker refuses, are the engine's.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testABrokeredReadNamesHermiqAndFallsBackToAnonymousWhenRefused(): void {
-		$broker = new class() extends CredentialBrokerService {
-			/**
-			 * Every call's app id and acting user.
-			 *
-			 * @var array<int, array{0: string, 1: string|null}>
-			 */
-			public array $recorded = [];
+	public function testAPackageReadNamesHermiqTheActingUserAndTheCredentialToTheEngine(): void {
+		$service = $this->service(routes: ['/contents/hermiq-agent-template.json' => $this->contents(text: '{"name":"Demo"}')]);
 
-			/**
-			 * Stand in for the parent constructor without its seven collaborators.
-			 *
-			 * The parent takes at least seven services, none of which this double
-			 * touches: every method it inherits is overridden below. Calling
-			 * `parent::__construct()` would only be a way to fail with
-			 * ArgumentCountError, which is exactly what an implicit inherited
-			 * constructor did here.
-			 *
-			 * @return void
-			 */
-			public function __construct() {
-				// No parent call: this double overrides everything it uses.
-			}//end __construct()
+		$package = $service->fetchTemplateFile(owner: 'acme', repo: 'demo', ref: 'v1', actingUserId: 'alice', credentialId: 'cred-uuid');
 
-			/**
-			 * Record the call, then refuse it the way the broker's app guard does.
-			 *
-			 * @param string $credentialId The credential.
-			 * @param string $appId The calling app.
-			 * @param string $method The HTTP method.
-			 * @param string $path The GitHub path.
-			 * @param array $headers The headers.
-			 * @param string|null $body The body.
-			 * @param string|null $actingUserId The acting user.
-			 *
-			 * @return array Never returns.
-			 *
-			 * @throws RuntimeException Always.
-			 */
-			public function request(
-				string $credentialId,
-				string $appId,
-				string $method,
-				string $path,
-				array $headers = [],
-				?string $body = null,
-				?string $actingUserId = null,
-			): array {
-				$this->recorded[] = [$appId, $actingUserId];
-				throw new RuntimeException('app not in allowedApps');
-			}//end request()
-		};
-
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
-		$container->method('get')->willReturn($broker);
-
-		$service = $this->service(
-			routes: ['/contents/hermiq-agent-template.json' => $this->contents(text: '{"name":"Demo"}')],
-			container: $container
+		self::assertSame(expected: '{"name":"Demo"}', actual: $package);
+		self::assertSame(expected: [['acme/demo', 'v1', ['hermiq-agent-template.json'], 'cred-uuid']], actual: $this->engine->reads);
+		self::assertSame(expected: 'hermiq', actual: $this->engine->identities[0]?->appId);
+		self::assertSame(expected: 'alice', actual: $this->engine->identities[0]?->actingUserId);
+		self::assertSame(
+			expected: ['https://api.github.com/repos/acme/demo/contents/hermiq-agent-template.json?ref=v1'],
+			actual: $this->urls,
+			message: 'Only the engine read GitHub.'
 		);
-
-		$package = $service->fetchTemplateFile(owner: 'acme', repo: 'demo', ref: null, actingUserId: 'alice', credentialId: 'cred-uuid');
-
-		self::assertSame(expected: [['hermiq', 'alice']], actual: $broker->recorded);
-		self::assertSame(expected: '{"name":"Demo"}', actual: $package, message: 'A refused broker call falls back to the anonymous read.');
-		self::assertCount(expectedCount: 1, haystack: $this->urls);
-	}//end testABrokeredReadNamesHermiqAndFallsBackToAnonymousWhenRefused()
-
-	/**
-	 * Golden: searches and package reads with a credential (empty, missing or set)
-	 * and an acting user (set or not) go through the broker only with a
-	 * credential, carry hermiq's id and the acting user, shape what the broker
-	 * answers (ok, rate-limited, failed) and fall back to an anonymous read when
-	 * the broker refuses, exactly as recorded. GOLDEN_RECORD=1 rewrites the fixture.
-	 *
-	 * @return void
-	 */
-	public function testBrokeredAndAnonymousReadsMatchTheRecordedFixture(): void {
-		$fixture = __DIR__ . '/../../Fixtures/Golden/github-catalog-reads.json';
-		$actual = [];
-		foreach (['cred-uuid', '', null] as $credentialId) {
-			foreach (['alice', null] as $actingUserId) {
-				$broker = $this->answeringBroker();
-				$container = $this->createMock(originalClassName: ContainerInterface::class);
-				$container->method('get')->willReturn($broker);
-				$this->urls = [];
-				$service = $this->service(
-					routes: [
-						'/search/repositories' => ['status' => 200, 'body' => '{"items":[{"name":"demo","owner":{"login":"acme"},"stargazers_count":3},{"name":"refuse","owner":{"login":"acme"}}]}'],
-						'/contents/' => $this->contents(text: '{"name":"Anonymous"}'),
-					],
-					container: $container
-				);
-				$reads = [
-					'search' => $service->search(query: 'notes', actingUserId: $actingUserId, credentialId: $credentialId),
-				];
-				foreach (['demo', 'limited', 'failing', 'refuse'] as $repo) {
-					$reads[$repo] = $service->fetchTemplateFile(owner: 'acme', repo: $repo, ref: 'v1', actingUserId: $actingUserId, credentialId: $credentialId);
-				}
-
-				$key = (string)json_encode(['credentialId' => $credentialId, 'actingUserId' => $actingUserId]);
-				$actual[$key] = ['reads' => $reads, 'broker' => $broker->recorded, 'anonymous' => $this->urls];
-			}
-		}
-
-		$actual = json_decode(json_encode($actual, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
-		if (getenv('GOLDEN_RECORD') === '1') {
-			file_put_contents($fixture, json_encode($actual, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n");
-			$this->markTestSkipped('Fixture recorded.');
-		}
-
-		$expected = json_decode((string)file_get_contents($fixture), true, 512, JSON_THROW_ON_ERROR);
-		self::assertSame(expected: $expected, actual: $actual);
-	}//end testBrokeredAndAnonymousReadsMatchTheRecordedFixture()
-
-	/**
-	 * A broker double that records every call and answers by repository: `limited`
-	 * is rate-limited, `failing` answers 500, `refuse` is refused, anything else is
-	 * answered.
-	 *
-	 * @return CredentialBrokerService
-	 */
-	private function answeringBroker(): CredentialBrokerService {
-		return new class() extends CredentialBrokerService {
-			/**
-			 * Every call's arguments.
-			 *
-			 * @var array<int, array<int, mixed>>
-			 */
-			public array $recorded = [];
-
-			/**
-			 * No parent call: this double overrides everything it uses.
-			 *
-			 * @return void
-			 */
-			public function __construct() {
-			}//end __construct()
-
-			/**
-			 * Record the call and answer by repository.
-			 *
-			 * @param string $credentialId The credential.
-			 * @param string $appId The calling app.
-			 * @param string $method The HTTP method.
-			 * @param string $path The GitHub path.
-			 * @param array $headers The headers.
-			 * @param string|null $body The body.
-			 * @param string|null $actingUserId The acting user.
-			 *
-			 * @return array The answer.
-			 *
-			 * @throws RuntimeException For the refused repository.
-			 */
-			public function request(
-				string $credentialId,
-				string $appId,
-				string $method,
-				string $path,
-				array $headers = [],
-				?string $body = null,
-				?string $actingUserId = null,
-			): array {
-				$this->recorded[] = [$credentialId, $appId, $method, $path, $headers, $body, $actingUserId];
-				if (str_contains($path, '/refuse/') === true) {
-					throw new RuntimeException('app not in allowedApps');
-				}
-
-				if (str_contains($path, '/limited/') === true) {
-					return ['status' => 403, 'body' => '{"message":"rate limited"}'];
-				}
-
-				if (str_contains($path, '/failing/') === true) {
-					return ['status' => 500];
-				}
-
-				if (str_contains($path, '/search/') === true) {
-					return ['status' => 200, 'body' => '{"items":[{"name":"demo","owner":{"login":"acme"}}]}'];
-				}
-
-				return ['status' => 200, 'body' => (string)json_encode(['content' => base64_encode('{"name":"Brokered"}'), 'encoding' => 'base64'])];
-			}//end request()
-		};
-	}//end answeringBroker()
+	}//end testAPackageReadNamesHermiqTheActingUserAndTheCredentialToTheEngine()
 
 	/**
 	 * A skill install fetches every blob beside the package file, and never the package twice.
@@ -382,7 +215,6 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 		$this->engine = new GitHubBackedEngine(clientService: $clientService);
 
 		return new GitHubTemplateCatalogService(
-			clientService: $clientService,
 			cacheFactory: $cacheFactory,
 			logger: new NullLogger(),
 			container: $this->engine->container(inner: $container),

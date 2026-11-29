@@ -81,7 +81,6 @@ final class GitHubTemplateCatalogAuxBoundGoldenTest extends TestCase {
 
 		// The engine reads the repository (here: the fake GitHub's tree and contents); the bound is the store's.
 		$service = new GitHubTemplateCatalogService(
-			clientService: $clients,
 			cacheFactory: $cache,
 			logger: $logger,
 			container: (new GitHubBackedEngine(clientService: $clients))->container(),

@@ -15,20 +15,14 @@
  * Every existing caller that omits the `$kind` parameter gets the exact
  * agent-template-only behaviour this service had before hermiq-github-store.
  *
- * SSRF-safe by construction (mirrors OpenBuild's GitHubCatalogService, verified
- * at HEAD in `openbuild/lib/Service/GitHubCatalogService.php`): every outbound
- * host is the compile-time constant `api.github.com` — there is NO admin-
- * configurable URL — and `owner`/`repo`/`ref` are pattern-validated before path
- * interpolation. Browsing is anonymous-first (usable with no credential); when
- * the acting user supplies an allowed broker `github` credential the call is
- * transparently upgraded through OpenRegister's CredentialBrokerService so the
- * token stays broker-side and NEVER enters Hermiq. The broker is resolved
- * lazily (`class_exists` + a lookup on the injected container, mirroring
- * BrokerHttpClient/WebSearchClient) so a missing/older OpenRegister falls back
- * to anonymous cleanly. Search results are cached short-TTL against the tight
- * anonymous rate limit; the raw GitHub body and any token are never returned or
- * logged.
- *
+ * Every GitHub call is OpenRegister's federated config engine's
+ * (store-through-federated-config): the search through `discoverOutcome()`, every
+ * repository read through `fetchPackage()`, both naming hermiq and the acting user
+ * to the credential broker so a token stays broker-side and NEVER enters Hermiq.
+ * This class makes no outbound call of its own. `owner`/`repo`/`ref` are still
+ * pattern-validated before any read. Search results are cached short-TTL; an
+ * absent or failed engine is an unreachable store.
+
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
@@ -51,35 +45,18 @@ namespace OCA\Hermiq\Service;
 
 use OCA\Hermiq\Kernel\Contracts\GitHubTemplateCatalogServiceInterface;
 use OCA\Hermiq\Service\Connection\ConnectionReporter;
-use OCP\Http\Client\IClientService;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
-use Throwable;
 
 /**
- * Fixed-host, SSRF-safe GitHub catalogue source with optional broker upgrade.
- *
- * @SuppressWarnings(PHPMD.ExcessiveClassLength)     Same rationale as the complexity
- *   suppression below: the SSRF-safe fixed-host invariant is only meaningful if
- *   every outbound call lives behind it, so splitting the read-path across classes
- *   would weaken the guarantee it exists to hold.
- * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) One class owns the whole
- *   catalogue read-path (search, card build, package fetch, brokered vs anonymous
- *   GET, caching) so the SSRF-safe fixed-host invariant stays in a single place.
+ * The store's catalogue: search, cards and package reads, all through OpenRegister's federated config engine.
  *
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
+ * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
  */
 class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterface {
-	/**
-	 * The fixed GitHub API host — compile-time constant, no SSRF surface.
-	 *
-	 * @var string
-	 */
-	private const API_BASE = 'https://api.github.com';
-
 	/**
 	 * Per-kind discovery topic (hermiq-github-store: generalised from the single
 	 * agent-template-only `DISCOVERY_TOPIC`). Every conforming repo of a kind
@@ -181,13 +158,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	private const SEARCH_TTL = 60;
 
 	/**
-	 * Connect + request timeout (seconds) for every anonymous call.
-	 *
-	 * @var int
-	 */
-	private const TIMEOUT = 10;
-
-	/**
 	 * Maximum number of search hits turned into cards (per-hit fetch cost).
 	 *
 	 * @var int
@@ -253,7 +223,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	/**
 	 * Constructor.
 	 *
-	 * @param IClientService $clientService NC HTTP client factory (anonymous calls).
 	 * @param ICacheFactory $cacheFactory NC cache factory (short-TTL server cache).
 	 * @param LoggerInterface $logger PSR logger (secret-free diagnostics only).
 	 * @param ContainerInterface|null $container The app container the optional cross-app
@@ -264,10 +233,9 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	 *                                                    hand in a test.
 	 */
 	public function __construct(
-		private readonly IClientService $clientService,
 		ICacheFactory $cacheFactory,
 		private readonly LoggerInterface $logger,
-		private readonly ?ContainerInterface $container = null,
+		?ContainerInterface $container = null,
 		private readonly ?ConnectionReporter $connectionReporter = null,
 	) {
 		$cache = null;
@@ -281,32 +249,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 		$this->engineSearch = new FederatedCatalogSearch(locator: $locator, logger: $logger);
 		$this->engineRead = new FederatedCatalogRead(locator: $locator, logger: $logger);
 	}//end __construct()
-
-	/**
-	 * The container the optional OpenRegister credential broker is resolved from.
-	 *
-	 * The broker is another app's class, feature-detected by class-string, so it can
-	 * never be a constructor type here. It used to come from `\OCP\Server::get()`,
-	 * which outside a booted Nextcloud autowires from scratch and can recurse through
-	 * a constructor cycle until memory runs out. The container is nullable because the
-	 * unit tests build this service with its four real collaborators and never reach
-	 * a brokered call; a null is the same dead end as the broker being absent, and the
-	 * caller already falls back to the anonymous GET.
-	 *
-	 * @return ContainerInterface The injected container.
-	 *
-	 * @throws RuntimeException When the service was built without one.
-	 */
-	private function serviceContainer(): ContainerInterface {
-		if ($this->container === null) {
-			throw new RuntimeException(
-				'Hermiq GitHub template catalog: this service was constructed without a container, '
-				. 'so the OpenRegister credential broker cannot be resolved.'
-			);
-		}
-
-		return $this->container;
-	}//end serviceContainer()
 
 	/**
 	 * Whether the OpenRegister credential broker is present on this instance.
@@ -502,6 +444,7 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-template-through-the-existing-quarantine-gate
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-validate-repo-coordinates-before-any-github-call
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-skill-through-the-skill-quarantine-gate
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function fetchPackageFile(
 		string $kind,
@@ -520,40 +463,26 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 		$fetch->actingUserId = $actingUserId;
 		$fetch->credentialId = $credentialId;
 
-		$contents = $this->fetchFileContents(fetch: $fetch, path: $this->packageFileFor(kind: $kind));
-		if ($contents !== null) {
-			return (EnginePackageEnvelope::packageOf(kind: $kind, contents: $contents) ?? $contents);
+		// Only through OpenRegister's shared engine: the store's package file, and for a
+		// skill also the `hermiq-skill.json` envelope an engine-published repository carries.
+		$packageFile = $this->packageFileFor(kind: $kind);
+		$paths = [$packageFile];
+		if ($kind === self::KIND_SKILL) {
+			$paths[] = EnginePackageEnvelope::SKILL_FILE;
 		}
 
-		return $this->enginePackageFile(kind: $kind, fetch: $fetch);
+		$files = $this->engineRead->files(fetch: $fetch, paths: $paths);
+		$envelope = new EnginePackageEnvelope();
+		if (isset($files[$packageFile]) === true) {
+			return ($envelope->packageOf(kind: $kind, contents: $files[$packageFile]) ?? $files[$packageFile]);
+		}
+
+		if ($kind === self::KIND_SKILL && isset($files[EnginePackageEnvelope::SKILL_FILE]) === true) {
+			return $envelope->packageOf(kind: $kind, contents: $files[EnginePackageEnvelope::SKILL_FILE]);
+		}
+
+		return null;
 	}//end fetchPackageFile()
-
-	/**
-	 * The package of a skill repository the engine published: its
-	 * `hermiq-skill.json` envelope, read when `hermiq-skill.md` is absent.
-	 *
-	 * An agent-template repository carries no second file name, since the
-	 * engine and the store both write `hermiq-agent-template.json`.
-	 *
-	 * @param string       $kind  The store kind (KIND_SKILL|KIND_AGENT_TEMPLATE).
-	 * @param CatalogFetch $fetch The read: repository, ref and caller.
-	 *
-	 * @return string|null The package text, or null when there is none.
-	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
-	 */
-	private function enginePackageFile(string $kind, CatalogFetch $fetch): ?string {
-		if ($kind !== self::KIND_SKILL) {
-			return null;
-		}
-
-		$contents = $this->fetchFileContents(fetch: $fetch, path: EnginePackageEnvelope::SKILL_FILE);
-		if ($contents === null) {
-			return null;
-		}
-
-		return EnginePackageEnvelope::packageOf(kind: $kind, contents: $contents);
-	}//end enginePackageFile()
 
 	/**
 	 * Fetch a published skill repo's AUXILIARY files — every blob in the repo tree
@@ -729,59 +658,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	}//end hitPackageFile()
 
 	/**
-	 * Fetch a single file's decoded contents via the GitHub contents API.
-	 *
-	 * @param CatalogFetch $fetch The read: repository, ref and caller.
-	 * @param string $path Repo-relative file path.
-	 *
-	 * @return string|null The decoded file contents, or null when absent/unreadable.
-	 */
-	private function fetchFileContents(CatalogFetch $fetch, string $path): ?string {
-		$apiPath = $this->contentsPath(fetch: $fetch, path: $path);
-
-		$result = $this->get(path: $apiPath, caller: $this->callerOf(fetch: $fetch));
-		if ($result['ok'] === false) {
-			// Rate-limit exhaustion specifically flagged: a failed per-file fetch
-			// silently reads to a caller as "file absent", not "fetch failed" —
-			// live-verified this is how a large bundle install came back a clean
-			// but wrong `0 installed` instead of surfacing the real 403. Logged
-			// here, at the one place that knows the real HTTP status, since
-			// nothing downstream can tell the difference once it sees null.
-			// `rateLimited` and `status` are declared members of get()'s return
-			// shape and are always present — a `??` fallback here reads as a
-			// guard against a key that cannot be absent, which is why phpstan
-			// rejects it.
-			if ($result['rateLimited'] === true) {
-				$this->logger->warning(
-					'Hermiq GitHub template catalog: rate-limited fetching ' . $apiPath . ' — result will read as "file absent", not "fetch failed".',
-					['status' => $result['status']]
-				);
-			}
-
-			return null;
-		}
-
-		return $this->payload->fileContents(body: $result['body']);
-	}//end fetchFileContents()
-
-	/**
-	 * The contents-API path of a repo-relative file at the read's ref.
-	 *
-	 * @param CatalogFetch $fetch The read: repository and ref.
-	 * @param string       $path  Repo-relative file path.
-	 *
-	 * @return string The API path.
-	 */
-	private function contentsPath(CatalogFetch $fetch, string $path): string {
-		$apiPath = $fetch->apiPath() . '/contents/' . implode('/', array_map('rawurlencode', explode('/', $path)));
-		if ($fetch->ref !== null && $fetch->ref !== '') {
-			$apiPath .= '?ref=' . rawurlencode($fetch->ref);
-		}
-
-		return $apiPath;
-	}//end contentsPath()
-
-	/**
 	 * Tell integriq what a live store search met, at most once an hour per status.
 	 *
 	 * Throttled, because a search runs whenever someone opens the store
@@ -816,142 +692,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 
 		$this->connectionReporter->reportThrottled(key: 'github-templates', status: $status, message: $message);
 	}//end reportSearchOutcome()
-
-	/**
-	 * Perform a GET — via the broker when a credential is supplied and the broker
-	 * admits the call, else anonymously (feature-detect + fall back).
-	 *
-	 * @param string        $path   The GitHub-relative path (starts with `/`).
-	 * @param CatalogCaller $caller The session UID (broker owner-guard identity) and
-	 *                              the optional allowed `github` credential.
-	 *
-	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}
-	 */
-	private function get(string $path, CatalogCaller $caller): array {
-		if ($caller->hasCredential() === true && $this->isBrokerAvailable() === true) {
-			$brokered = $this->brokerGet(path: $path, caller: $caller);
-			if ($brokered !== null) {
-				return $brokered;
-			}
-
-			// Broker denied / rules missing — fall through to anonymous.
-		}
-
-		return $this->anonymousGet(path: $path);
-	}//end get()
-
-	/**
-	 * The caller a read was assigned.
-	 *
-	 * @param CatalogFetch $fetch The read.
-	 *
-	 * @return CatalogCaller
-	 */
-	private function callerOf(CatalogFetch $fetch): CatalogCaller {
-		return new CatalogCaller(actingUserId: $fetch->actingUserId, credentialId: $fetch->credentialId);
-	}//end callerOf()
-
-	/**
-	 * Route a GET through the OpenRegister credential broker.
-	 *
-	 * @param string        $path   The GitHub-relative path.
-	 * @param CatalogCaller $caller The `github` credential and the session UID for the
-	 *                              broker owner guard.
-	 *
-	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}|null Null when the broker
-	 *                                                                                     denies the call (caller falls back to anonymous).
-	 */
-	private function brokerGet(string $path, CatalogCaller $caller): ?array {
-		try {
-			$response = $this->brokerRequest(path: $path, caller: $caller);
-		} catch (Throwable $e) {
-			$this->logger->debug('Hermiq GitHub template catalog: broker call not admitted, falling back to anonymous.');
-			return null;
-		}
-
-		return $this->brokerResult(response: $response);
-	}//end brokerGet()
-
-	/**
-	 * The GET result of a broker answer.
-	 *
-	 * @param mixed $response The broker's answer (`status`, `body`).
-	 *
-	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}
-	 */
-	private function brokerResult(mixed $response): array {
-		$status = (int)($response['status'] ?? 0);
-
-		return [
-			'ok' => ($status >= 200 && $status < 300),
-			'status' => $status,
-			'body' => (string)($response['body'] ?? ''),
-			'rateLimited' => ($status === 403 || $status === 429),
-			'brokerUsed' => true,
-		];
-	}//end brokerResult()
-
-	/**
-	 * Ask the broker to make the GET with the caller's credential, as hermiq.
-	 *
-	 * @param string        $path   The GitHub-relative path.
-	 * @param CatalogCaller $caller The credential and the acting user.
-	 *
-	 * @return mixed The broker's answer (`status`, `body`).
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) The optional OpenRegister broker is named by
-	 *   class-string and resolved through the injected container, so this class stays
-	 *   constructible when the broker is absent (feature-detected via class_exists).
-	 */
-	private function brokerRequest(string $path, CatalogCaller $caller): mixed {
-		$broker = $this->serviceContainer()->get(self::BROKER_CLASS);
-
-		return $broker->request(
-			(string)$caller->credentialId,
-			self::APP_ID,
-			'GET',
-			$path,
-			['Accept' => 'application/vnd.github+json'],
-			null,
-			$caller->actingUserId
-		);
-	}//end brokerRequest()
-
-	/**
-	 * Perform an anonymous GET against the fixed GitHub host.
-	 *
-	 * @param string $path The GitHub-relative path.
-	 *
-	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}
-	 */
-	private function anonymousGet(string $path): array {
-		try {
-			$response = $this->clientService->newClient()->get(
-				self::API_BASE . $path,
-				[
-					'timeout' => self::TIMEOUT,
-					'connect_timeout' => self::TIMEOUT,
-					'headers' => [
-						'Accept' => 'application/vnd.github+json',
-						'User-Agent' => 'Hermiq-Agent-Template-Store',
-					],
-				]
-			);
-		} catch (Throwable $e) {
-			$rateLimited = (str_contains($e->getMessage(), '403') === true || str_contains($e->getMessage(), '429') === true);
-			return ['ok' => false, 'status' => 0, 'body' => '', 'rateLimited' => $rateLimited, 'brokerUsed' => false];
-		}
-
-		$status = $response->getStatusCode();
-
-		return [
-			'ok' => ($status >= 200 && $status < 300),
-			'status' => $status,
-			'body' => (string)$response->getBody(),
-			'rateLimited' => ($status === 403 || $status === 429),
-			'brokerUsed' => false,
-		];
-	}//end anonymousGet()
 
 	/**
 	 * Validate owner/repo/ref against safe patterns before path interpolation.

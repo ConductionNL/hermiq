@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Config\BrokerIdentity;
 use OCA\OpenRegister\Service\Config\FederatedConfigService;
 use OCP\Http\Client\IClient;
@@ -121,8 +122,7 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 		self::assertSame(expected: 'triage', actual: $card['repo']);
 		self::assertSame(expected: 4, actual: $card['stars']);
 		self::assertSame(expected: GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE, actual: $card['kind']);
-		self::assertFalse(condition: $card['installable'], message: 'The fake GitHub has no package file, so the hit is surfaced as not installable.');
-		self::assertStringContainsString(needle: '/repos/acme/triage/', haystack: (string)($this->urls[0] ?? ''));
+		self::assertFalse(condition: $card['installable'], message: 'The engine read no package file, so the hit is surfaced as not installable.');
 	}//end testAnEngineHitBecomesACard()
 
 	/**
@@ -266,7 +266,6 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 		);
 
 		return new GitHubTemplateCatalogService(
-			clientService: $clientService,
 			cacheFactory: $cacheFactory,
 			logger: new NullLogger(),
 			container: $container,

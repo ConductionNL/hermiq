@@ -111,6 +111,20 @@ final class FederatedCatalogRead {
 	}//end collect()
 
 	/**
+	 * A repository's files at exact paths (and prefixes ending in `/`), as the engine read them.
+	 *
+	 * @param CatalogFetch       $fetch The repository, ref and caller.
+	 * @param array<int, string> $paths The paths; [] reads every file.
+	 *
+	 * @return array<string, string> The files read; none when the engine is absent, failed or found none.
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 */
+	public function files(CatalogFetch $fetch, array $paths): array {
+		return ($this->package(fetch: $fetch, paths: $paths)['files'] ?? []);
+	}//end files()
+
+	/**
 	 * The engine's read of a repository's files, or null when there is none to have.
 	 *
 	 * @param CatalogFetch       $fetch The repository, ref and caller.
@@ -134,7 +148,7 @@ final class FederatedCatalogRead {
 			);
 		} catch (Throwable $e) {
 			$this->logger->debug(
-				message: '[FederatedCatalogRead] engine read failed, reading GitHub directly: ' . $e->getMessage(),
+				message: '[FederatedCatalogRead] engine read failed, the store read nothing: ' . $e->getMessage(),
 				context: ['file' => __FILE__, 'line' => __LINE__]
 			);
 			return null;
@@ -142,8 +156,7 @@ final class FederatedCatalogRead {
 
 		$files = array_filter((array)($answer['files'] ?? []), 'is_string');
 		if ($files === []) {
-			// Nothing read: an unreachable repository or an engine that could not get in. The
-			// store's own path has its own fallbacks, so it gets the last word.
+			// Nothing read: an unreachable repository or an engine that could not get in.
 			return null;
 		}
 
