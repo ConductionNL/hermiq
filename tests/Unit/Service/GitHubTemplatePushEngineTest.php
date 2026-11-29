@@ -182,22 +182,31 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 	}//end testABundlePublishCommitsThroughTheEngine()
 
 	/**
-	 * When the engine throws, hermiq commits through its own Git Data writer.
+	 * When the engine throws, the publish fails: hermiq has no Git Data commit of its own.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testAFailingEngineFallsBackToTheOwnCommit(): void {
-		$result = $this->service(engine: $this->engine(commit: null))->push(
-			package: '{}',
-			owner: 'acme',
-			repo: 'demo',
-			visibility: 'private',
-			credentialId: 'cred-uuid'
-		);
+	public function testAFailingEngineFailsThePublish(): void {
+		$refusal = null;
+		try {
+			$this->service(engine: $this->engine(commit: null))->push(
+				package: '{}',
+				owner: 'acme',
+				repo: 'demo',
+				visibility: 'private',
+				credentialId: 'cred-uuid'
+			);
+		} catch (RuntimeException $e) {
+			$refusal = $e;
+		}
 
-		self::assertSame(expected: 'own-commit-sha', actual: $result['commitSha']);
-		self::assertContains(needle: 'POST /repos/acme/demo/git/trees', haystack: $this->brokerCalls);
-	}//end testAFailingEngineFallsBackToTheOwnCommit()
+		self::assertNotNull(actual: $refusal);
+		self::assertStringContainsString(needle: 'did not commit', haystack: $refusal->getMessage());
+		self::assertNotContains(needle: 'POST /repos/acme/demo/git/trees', haystack: $this->brokerCalls);
+		self::assertNotContains(needle: 'POST /repos/acme/demo/git/blobs', haystack: $this->brokerCalls);
+	}//end testAFailingEngineFailsThePublish()
 
 	/**
 	 * An engine that records its publishes and answers with a commit, or throws on null.
@@ -320,11 +329,6 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 		$answers = [
 			'POST /orgs/acme/repos' => [201, $repo],
 			'GET /repos/acme/demo/topics' => [200, ['names' => []]],
-			'GET /repos/acme/demo/git/refs/heads/trunk' => [200, ['object' => ['sha' => 'base-commit-sha']]],
-			'GET /repos/acme/demo/git/commits/base-commit-sha' => [200, ['tree' => ['sha' => 'base-tree-sha']]],
-			'POST /repos/acme/demo/git/blobs' => [201, ['sha' => 'blob-sha']],
-			'POST /repos/acme/demo/git/trees' => [201, ['sha' => 'own-tree-sha']],
-			'POST /repos/acme/demo/git/commits' => [201, ['sha' => 'own-commit-sha']],
 		];
 		if ($method . ' ' . $path === 'GET /repos/acme/demo' && $this->repoExists === false) {
 			return ['status' => 404, 'body' => '{"message":"Not Found"}'];
