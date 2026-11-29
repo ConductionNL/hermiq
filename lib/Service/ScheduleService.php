@@ -893,7 +893,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function markEngineDelegation(ObjectEntity $schedule, string $flowId): void {
 		$data = $schedule->getObject();
@@ -915,7 +915,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function clearEngineDelegation(ObjectEntity $schedule): void {
 		$data = $schedule->getObject();
@@ -937,7 +937,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function markEngineTimer(ObjectEntity $schedule, string $timerId): void {
 		$data = $schedule->getObject();
@@ -957,7 +957,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function clearEngineTimer(ObjectEntity $schedule): void {
 		$data = $schedule->getObject();
@@ -981,7 +981,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	public function markEngineRetryTimer(ObjectEntity $schedule, string $timerId): void {
 		$data = $schedule->getObject();
@@ -1000,7 +1000,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	public function clearEngineRetryTimer(ObjectEntity $schedule): void {
 		$data = $schedule->getObject();
@@ -1021,7 +1021,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
 	 */
 	public function markEngineNextRun(ObjectEntity $schedule, DateTimeInterface $nextRun): void {
 		$data = $schedule->getObject();
@@ -1047,7 +1047,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-schedule-dispatcher/tasks.md#3-scheduleservice-dispatch-logic
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-per-schedule-opt-in-bounded-retry-with-exponential-backoff-mvp
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	private function findDueSchedules(DateTimeImmutable $now): array {
 		$objects = $this->objectService
@@ -1102,12 +1102,12 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @return bool Whether the schedule should fire this tick.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-per-schedule-opt-in-bounded-retry-with-exponential-backoff-mvp
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-the-local-tick-is-the-fallback-clock-for-schedules-the-engine-cannot-take
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-local-tick-is-the-fallback-clock-for-schedules-the-engine-cannot-take
 	 */
 	private function isDueAt(array $data, DateTimeImmutable $now): bool {
 		$delegated = (trim((string)($data['engineFlowId'] ?? '')) !== '' || trim((string)($data['engineTimerId'] ?? '')) !== '');

@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ namespace OCA\Hermiq\Service\Schedule;
 /**
  * Builds and reads the mirror flow's node and edge lists.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
  */
 class ScheduleMirrorDefinition {
 
@@ -52,8 +52,8 @@ class ScheduleMirrorDefinition {
 	 *
 	 * @return array<int,array<string,mixed>> The nodes.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-2-2
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	public function nodes(string $scheduleUuid, string $cron, string $runAs, string $timezone = ''): array {
 		$trigger = ['cron' => $cron, 'runAs' => $runAs];
@@ -88,7 +88,7 @@ class ScheduleMirrorDefinition {
 	 *
 	 * @return array<int,array<string,string>> The edges.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function edges(): array {
 		return [
@@ -114,7 +114,7 @@ class ScheduleMirrorDefinition {
 	 *
 	 * @return string The declared runAs, or ''.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function triggerRunAs(mixed $nodes): string {
 		return $this->triggerValue(nodes: $nodes, key: 'runAs');
@@ -127,7 +127,7 @@ class ScheduleMirrorDefinition {
 	 *
 	 * @return string The declared timezone, or '' when the trigger names none.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-2-2
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	public function triggerTimezone(mixed $nodes): string {
 		return $this->triggerValue(nodes: $nodes, key: self::TRIGGER_TIMEZONE);
@@ -141,7 +141,7 @@ class ScheduleMirrorDefinition {
 	 *
 	 * @return string The trimmed value, or ''.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-2-2
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	private function triggerValue(mixed $nodes, string $key): string {
 		if (is_array($nodes) === false) {
@@ -167,7 +167,7 @@ class ScheduleMirrorDefinition {
 	 *
 	 * @return string The schedule uuid, or '' when the flow has no dispatch node naming one.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-3-1
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-3-1
 	 */
 	public function dispatchedScheduleId(mixed $nodes): string {
 		if (is_array($nodes) === false) {
@@ -191,7 +191,7 @@ class ScheduleMirrorDefinition {
 	 *
 	 * @return string The uuid.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function newUuid(): string {
 		$bytes = random_bytes(16);

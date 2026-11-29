@@ -2399,7 +2399,7 @@
 					"openspec/specs/agent-schedule :: Define a schedule for an agent [MVP]",
 					"openspec/specs/agent-schedule :: Fire due schedules and run the agent [MVP]"
 				],
-				"change": "openspec/changes/schedules-onto-engine-triggers"
+				"change": "openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers"
 			},
 			"reachedOn": "/agents/:id AgentDetail -> agent-run-operations widget -> Attach/Edit schedule (ScheduleFormModal.vue)",
 			"provider": "hermiq",

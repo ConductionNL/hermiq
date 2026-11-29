@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use UnexpectedValueException;
 /**
  * Delegation guard, gate pass-through and item annotation.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
  */
 class HermiqScheduleDispatchNodeTest extends TestCase {
 
@@ -125,7 +125,7 @@ class HermiqScheduleDispatchNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function testExecuteRefusesWithoutScheduleId(): void {
 		$this->expectException(UnexpectedValueException::class);
@@ -139,7 +139,7 @@ class HermiqScheduleDispatchNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function testStaleDelegationRefusesAndDisablesTheFlow(): void {
 		$this->objectService->method('find')->willReturn(
@@ -183,7 +183,7 @@ class HermiqScheduleDispatchNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function testDisabledScheduleRefuses(): void {
 		$this->objectService->method('find')->willReturn(
@@ -208,7 +208,7 @@ class HermiqScheduleDispatchNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function testDispatchRunsOnceAndAnnotatesItems(): void {
 		$this->objectService->method('find')->willReturn(
@@ -237,7 +237,7 @@ class HermiqScheduleDispatchNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function testPaletteSurfaceAndConfigValidation(): void {
 		$node = $this->node();
@@ -261,7 +261,7 @@ class HermiqScheduleDispatchNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function testMissingScheduleRefusesAndDisablesTheFlow(): void {
 		$this->objectService->method('find')->willReturn(null);
@@ -304,7 +304,7 @@ class HermiqScheduleDispatchNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function testUnreadableRefreshAnswersUnknown(): void {
 		$schedule = $this->schedule(['enabled' => true, 'engineFlowId' => 'flow-1']);
@@ -329,7 +329,7 @@ class HermiqScheduleDispatchNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function testGateSkipIsAStepSuccessWithTheGateStatus(): void {
 		$schedule = $this->schedule(

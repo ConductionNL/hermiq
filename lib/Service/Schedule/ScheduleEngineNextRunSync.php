@@ -31,7 +31,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Throwable;
 /**
  * Writes the engine's next run into each flow-delegated schedule.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
  */
 class ScheduleEngineNextRunSync {
 
@@ -82,7 +82,7 @@ class ScheduleEngineNextRunSync {
 	 *
 	 * @return int How many schedules got a new `nextRun`.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
 	 */
 	public function syncSchedules(array $schedules, DateTimeImmutable $now): int {
 		$engine = $this->engineNextRuns(now: $now);
@@ -123,7 +123,7 @@ class ScheduleEngineNextRunSync {
 	 *
 	 * @return DateTimeInterface|null The engine's next run, or null to leave the schedule alone.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
 	 */
 	private function engineNextRunOf(ObjectEntity $schedule, array $engine): ?DateTimeInterface {
 		$data = $schedule->getObject();
@@ -154,7 +154,7 @@ class ScheduleEngineNextRunSync {
 	 * @return array<string, DateTimeInterface> The next run per flow uuid; empty
 	 *                                          when OpenRegister cannot answer.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
 	 */
 	private function engineNextRuns(DateTimeImmutable $now): array {
 		try {
