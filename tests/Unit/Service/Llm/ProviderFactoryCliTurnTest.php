@@ -223,20 +223,23 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 
 			[$appId, $route, $uid, $verb, $params, $options] = $this->requests[0];
 			self::assertSame(['hermiq-llm-runner', '/run', 'alice', 'POST'], [$appId, $route, $uid, $verb]);
-			self::assertSame(['provider', 'model', 'messages', 'credentialEnv', 'mcpConfig', 'runToken', 'poolKey', 'poolAgent', 'poolLifetimeSeconds'], array_keys($params));
-			self::assertSame(hash('sha256', 'agent|agent-1'), $params['poolAgent']);
+			self::assertSame(
+				expected: ['provider', 'model', 'messages', 'credentialEnv', 'mcpConfig', 'runToken', 'poolKey', 'poolAgent', 'poolLifetimeSeconds'],
+				actual: array_keys($params)
+			);
+			self::assertSame(expected: hash('sha256', 'agent|agent-1'), actual: $params['poolAgent']);
 			self::assertSame('claude-sonnet', $params['model']);
 			self::assertSame(['CLAUDE_CODE_OAUTH_TOKEN' => 'sub-token-for-cred-1-hermiq-alice'], $params['credentialEnv']);
-			self::assertSame(hash('sha256', 'conv-1|agent-1|alice|claude-sonnet'), $params['poolKey']);
+			self::assertSame(expected: hash('sha256', 'conv-1|agent-1|alice|claude-sonnet'), actual: $params['poolKey']);
 			self::assertSame(600, $params['poolLifetimeSeconds']);
 			self::assertSame(
 				['type' => 'http', 'url' => 'https://cloud.example/apps/hermiq/mcp/run', 'headers' => ['Authorization' => 'Bearer ' . $params['runToken'], 'OCS-APIRequest' => 'true']],
 				$params['mcpConfig']['mcpServers']['hermiq']
 			);
 			self::assertArrayHasKey('timeout', $options);
-			self::assertSame(150, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
-			self::assertNull($this->tokens->verify(token: $params['runToken']), 'A pooled turn consumes its token.');
-			self::assertTrue($this->tokens->isKnown(token: $params['runToken']));
+			self::assertSame(expected: 150, actual: $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
+			self::assertNull(actual: $this->tokens->verify(token: $params['runToken']), message: 'A pooled turn consumes its token.');
+			self::assertTrue(condition: $this->tokens->isKnown(token: $params['runToken']));
 		}//end testAGovernedPooledTurnConsumesItsFreshToken()
 
 		/**
@@ -288,10 +291,16 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 
 			[$appId, $route, $uid, $verb, $params, $options] = $this->requests[0];
 			self::assertSame(['hermiq-llm-runner', '/run', 'alice', 'POST'], [$appId, $route, $uid, $verb]);
-			self::assertSame(['provider', 'model', 'messages', 'credentialEnv', 'mcpConfig', 'runToken', 'poolKey', 'poolAgent', 'poolLifetimeSeconds', 'warmOnly'], array_keys($params));
-			self::assertSame([[], hash('sha256', 'conv-1|agent-1|alice|claude-sonnet'), 600, true], [$params['messages'], $params['poolKey'], $params['poolLifetimeSeconds'], $params['warmOnly']]);
+			self::assertSame(
+				expected: ['provider', 'model', 'messages', 'credentialEnv', 'mcpConfig', 'runToken', 'poolKey', 'poolAgent', 'poolLifetimeSeconds', 'warmOnly'],
+				actual: array_keys($params)
+			);
+			self::assertSame(
+				expected: [[], hash('sha256', 'conv-1|agent-1|alice|claude-sonnet'), 600, true],
+				actual: [$params['messages'], $params['poolKey'], $params['poolLifetimeSeconds'], $params['warmOnly']]
+			);
 			self::assertSame('Bearer ' . $params['runToken'], $params['mcpConfig']['mcpServers']['hermiq']['headers']['Authorization']);
-			self::assertSame(150, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
+			self::assertSame(expected: 150, actual: $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
 			self::assertSame(['timeout' => 10], $options);
 		}//end testAGovernedWarmUpStartsTheTurnsProcess()
 

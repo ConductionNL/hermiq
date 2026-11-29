@@ -42,9 +42,9 @@ final class CliPoolInvalidatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheAgentTagCarriesNoIdentifier(): void {
-		$this->assertSame(hash('sha256', 'agent|agent-1'), CliPoolInvalidator::agentTag(agentId: 'agent-1'));
-		$this->assertStringNotContainsString('agent-1', CliPoolInvalidator::agentTag(agentId: 'agent-1'));
-		$this->assertSame('', CliPoolInvalidator::agentTag(agentId: ''));
+		$this->assertSame(expected: hash('sha256', 'agent|agent-1'), actual: CliPoolInvalidator::agentTag(agentId: 'agent-1'));
+		$this->assertStringNotContainsString(needle: 'agent-1', haystack: CliPoolInvalidator::agentTag(agentId: 'agent-1'));
+		$this->assertSame(expected: '', actual: CliPoolInvalidator::agentTag(agentId: ''));
 	}//end testTheAgentTagCarriesNoIdentifier()
 
 	/**
@@ -53,14 +53,17 @@ final class CliPoolInvalidatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTheRunnerNothingIsAsked(): void {
-		$disabled = $this->createMock(IAppManager::class);
+		$disabled = $this->createMock(originalClassName: IAppManager::class);
 		$disabled->method('isEnabledForAnyone')->willReturn(false);
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->expects($this->never())->method('get');
-		$this->assertFalse((new CliPoolInvalidator($disabled, $container, $this->createMock(LoggerInterface::class)))->invalidateAgent(agentId: 'agent-1'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$withoutAppApi = new CliPoolInvalidator(appManager: $disabled, container: $container, logger: $logger);
+		$this->assertFalse(condition: $withoutAppApi->invalidateAgent(agentId: 'agent-1'));
 
-		$enabled = $this->createMock(IAppManager::class);
+		$enabled = $this->createMock(originalClassName: IAppManager::class);
 		$enabled->method('isEnabledForAnyone')->willReturn(true);
-		$this->assertFalse((new CliPoolInvalidator($enabled, $container, $this->createMock(LoggerInterface::class)))->invalidateAgent(agentId: ''));
+		$withAppApi = new CliPoolInvalidator(appManager: $enabled, container: $container, logger: $logger);
+		$this->assertFalse(condition: $withAppApi->invalidateAgent(agentId: ''));
 	}//end testWithoutTheRunnerNothingIsAsked()
 }//end class

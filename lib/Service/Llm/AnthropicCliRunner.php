@@ -434,6 +434,10 @@ final class AnthropicCliRunner {
 	 * @param string  $token The subscription token.
 	 *
 	 * @return array<string, mixed> The request parameters.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
+	 *   digest shared with the invalidator, so the tag a pooled process is filed under
+	 *   and the tag a grant change reaps can never be computed two ways.
 	 */
 	private function warmupParams(CliTurn $turn, string $token): array {
 		return [
@@ -458,6 +462,10 @@ final class AnthropicCliRunner {
 	 * @param string  $token The subscription token.
 	 *
 	 * @return array<string, mixed> The request parameters.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
+	 *   digest shared with the invalidator, so the tag a pooled process is filed under
+	 *   and the tag a grant change reaps can never be computed two ways.
 	 */
 	private function dispatchParams(CliTurn $turn, string $token): array {
 		// `credentialEnv`'s key is EXACTLY the one the runner's anthropic adapter allowlists.

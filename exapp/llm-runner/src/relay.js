@@ -215,15 +215,11 @@ function createRelay(options = {}) {
 			return
 		}
 		track(entry, socket)
+		socket.on('error', () => socket.destroy())
 		openTunnel(req.url, entry.turn.runToken)
 			.then((upstream) => {
 				track(entry, upstream)
-				socket.write('HTTP/1.1 200 Connection Established\r\n\r\n')
-				if (head && head.length > 0) {
-					upstream.write(head)
-				}
-				upstream.pipe(socket)
-				socket.pipe(upstream)
+				splice(socket, upstream, head)
 			})
 			.catch((err) => {
 				socket.end(`HTTP/1.1 ${err.status || 502} Bad Gateway\r\nContent-Length: 0\r\n\r\n`)
@@ -384,6 +380,24 @@ function createRelay(options = {}) {
 	}
 
 	return { start, register, beginTurn, endTurn, unregister, hasTurn, stop, port: () => port }
+}
+
+/**
+ * Answer a CONNECT as established and join the client to its upstream tunnel.
+ *
+ * @param {net.Socket} client The CLI's socket.
+ * @param {net.Socket} upstream The tunnel.
+ * @param {Buffer} head Bytes the client sent after its request head.
+ * @returns {void}
+ */
+function splice(client, upstream, head) {
+	upstream.on('error', () => client.destroy())
+	client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
+	if (head && head.length > 0) {
+		upstream.write(head)
+	}
+	upstream.pipe(client).on('error', () => upstream.destroy())
+	client.pipe(upstream)
 }
 
 /**

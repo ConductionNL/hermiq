@@ -91,23 +91,19 @@ class AgentPoolInvalidationListener implements IEventListener {
 	 * @return ObjectEntity|null The agent, or null when nothing a process holds changed.
 	 */
 	private function changedAgent(Event $event): ?ObjectEntity {
+		$agent = null;
+		$toolsChanged = true;
 		if ($event instanceof ObjectDeletedEvent) {
 			$agent = $event->getObject();
-			return $this->agents->isAgent(object: $agent) === true ? $agent : null;
 		}
 
-		if (($event instanceof ObjectUpdatedEvent) === false) {
-			return null;
+		if ($event instanceof ObjectUpdatedEvent) {
+			$agent = $event->getNewObject();
+			$before = ($event->getOldObject()?->getObject()['tools'] ?? []);
+			$toolsChanged = (json_encode($before) !== json_encode(($agent->getObject()['tools'] ?? [])));
 		}
 
-		$agent = $event->getNewObject();
-		if ($this->agents->isAgent(object: $agent) === false) {
-			return null;
-		}
-
-		$before = ($event->getOldObject()?->getObject()['tools'] ?? []);
-		$after = ($agent->getObject()['tools'] ?? []);
-		if (json_encode($before) === json_encode($after)) {
+		if ($agent === null || $toolsChanged === false || $this->agents->isAgent(object: $agent) === false) {
 			return null;
 		}
 

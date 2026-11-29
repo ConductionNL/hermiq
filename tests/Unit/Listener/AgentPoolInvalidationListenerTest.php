@@ -119,20 +119,20 @@ namespace OCA\Hermiq\Tests\Unit\Listener {
 				}
 			};
 
-			$container = $this->createMock(ContainerInterface::class);
+			$container = $this->createMock(originalClassName: ContainerInterface::class);
 			$container->method('get')->willReturn($appApi);
-			$appManager = $this->createMock(IAppManager::class);
+			$appManager = $this->createMock(originalClassName: IAppManager::class);
 			$appManager->method('isEnabledForAnyone')->willReturn(true);
 
-			$matcher = $this->createMock(AgentObjectMatcher::class);
+			$matcher = $this->createMock(originalClassName: AgentObjectMatcher::class);
 			$matcher->method('isAgent')->willReturnCallback(
 				static fn (ObjectEntity $object): bool => ((string)$object->getSchema() === 'agent')
 			);
 
 			$this->listener = new AgentPoolInvalidationListener(
-				new CliPoolInvalidator($appManager, $container, $this->createMock(LoggerInterface::class)),
+				new CliPoolInvalidator(appManager: $appManager, container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class)),
 				$matcher,
-				$this->createMock(LoggerInterface::class)
+				$this->createMock(originalClassName: LoggerInterface::class)
 			);
 		}//end setUp()
 
@@ -175,9 +175,10 @@ namespace OCA\Hermiq\Tests\Unit\Listener {
 		 * @return void
 		 */
 		public function testARevokedToolReapsTheAgentsProcesses(): void {
-			$this->listener->handle(new ObjectUpdatedEvent($this->object(['files.listFiles']), $this->object(['files.listFiles', 'hermiq.sendMail'])));
+			$before = $this->object(tools: ['files.listFiles', 'hermiq.sendMail']);
+			$this->listener->handle(new ObjectUpdatedEvent($this->object(tools: ['files.listFiles']), $before));
 
-			$this->assertSame([['/pool/invalidate', ['poolAgent' => hash('sha256', 'agent|agent-1')]]], $this->requests);
+			$this->assertSame(expected: [['/pool/invalidate', ['poolAgent' => hash('sha256', 'agent|agent-1')]]], actual: $this->requests);
 		}//end testARevokedToolReapsTheAgentsProcesses()
 
 		/**
@@ -186,9 +187,9 @@ namespace OCA\Hermiq\Tests\Unit\Listener {
 		 * @return void
 		 */
 		public function testADeletedAgentsProcessesAreReaped(): void {
-			$this->listener->handle(new ObjectDeletedEvent($this->object(['files.listFiles'])));
+			$this->listener->handle(new ObjectDeletedEvent($this->object(tools: ['files.listFiles'])));
 
-			$this->assertCount(1, $this->requests);
+			$this->assertCount(expectedCount: 1, haystack: $this->requests);
 		}//end testADeletedAgentsProcessesAreReaped()
 
 		/**
@@ -197,12 +198,12 @@ namespace OCA\Hermiq\Tests\Unit\Listener {
 		 * @return void
 		 */
 		public function testNothingAProcessHoldsChangedReapsNothing(): void {
-			$this->listener->handle(new ObjectUpdatedEvent($this->object(['files.listFiles']), $this->object(['files.listFiles'])));
-			$this->listener->handle(new ObjectUpdatedEvent($this->object(['a'], 'note'), $this->object(['b'], 'note')));
-			$this->listener->handle(new ObjectDeletedEvent($this->object(['a'], 'note')));
-			$this->listener->handle(new ObjectCreatedEvent($this->object(['a'])));
+			$this->listener->handle(new ObjectUpdatedEvent($this->object(tools: ['files.listFiles']), $this->object(tools: ['files.listFiles'])));
+			$this->listener->handle(new ObjectUpdatedEvent($this->object(tools: ['a'], schema: 'note'), $this->object(tools: ['b'], schema: 'note')));
+			$this->listener->handle(new ObjectDeletedEvent($this->object(tools: ['a'], schema: 'note')));
+			$this->listener->handle(new ObjectCreatedEvent($this->object(tools: ['a'])));
 
-			$this->assertSame([], $this->requests);
+			$this->assertSame(expected: [], actual: $this->requests);
 		}//end testNothingAProcessHoldsChangedReapsNothing()
 
 		/**
@@ -213,9 +214,9 @@ namespace OCA\Hermiq\Tests\Unit\Listener {
 		public function testAFailingRunnerNeverFailsTheSave(): void {
 			$this->runnerFails = true;
 
-			$this->listener->handle(new ObjectUpdatedEvent($this->object([]), $this->object(['hermiq.sendMail'])));
+			$this->listener->handle(new ObjectUpdatedEvent($this->object(tools: []), $this->object(tools: ['hermiq.sendMail'])));
 
-			$this->assertSame([], $this->requests);
+			$this->assertSame(expected: [], actual: $this->requests);
 		}//end testAFailingRunnerNeverFailsTheSave()
 	}//end class
 }

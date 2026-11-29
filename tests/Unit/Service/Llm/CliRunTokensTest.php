@@ -106,7 +106,7 @@ class CliRunTokensTest extends TestCase {
 			$urls = $this->urls;
 		}
 
-		return new CliRunTokens($tokens, $urls, $this->config, $this->logger);
+		return new CliRunTokens(runTokenService: $tokens, urlGenerator: $urls, appConfig: $this->config, logger: $this->logger);
 	}//end subject()
 
 	/**
@@ -374,12 +374,12 @@ class CliRunTokensTest extends TestCase {
 		$none = $this->turn(agentId: 'agent-1', uid: 'alice');
 
 		$subject = $this->subject();
-		$this->call($subject, 'consumeTurnToken', [$cold]);
-		$this->call($subject, 'consumeTurnToken', [$pooled]);
-		$this->call($subject, 'consumeTurnToken', [$none]);
-		$this->call($this->subject(withTokens: false), 'consumeTurnToken', [$cold]);
+		$this->call(subject: $subject, method: 'consumeTurnToken', args: [$cold]);
+		$this->call(subject: $subject, method: 'consumeTurnToken', args: [$pooled]);
+		$this->call(subject: $subject, method: 'consumeTurnToken', args: [$none]);
+		$this->call(subject: $this->subject(withTokens: false), method: 'consumeTurnToken', args: [$cold]);
 
-		$this->assertSame(['COLD', 'POOLED'], $consumed);
+		$this->assertSame(expected: ['COLD', 'POOLED'], actual: $consumed);
 	}//end testEveryTurnsTokenIsConsumed()
 
 	/**
@@ -520,7 +520,7 @@ class CliRunTokensTest extends TestCase {
 		?\OCA\Hermiq\Service\Llm\RunTokenService $runTokenService = null,
 		?\OCP\IURLGenerator $urlGenerator = null,
 	): CliRunTokens {
-		return new CliRunTokens($runTokenService, $urlGenerator, null, new NullLogger());
+		return new CliRunTokens(runTokenService: $runTokenService, urlGenerator: $urlGenerator, appConfig: null, logger: new NullLogger());
 
 	}//end runTokens()
 

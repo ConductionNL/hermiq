@@ -115,22 +115,38 @@ function createPool(deps, options = {}) {
 		}
 
 		const entry = entries.get(turn.poolKey)
-		if (entry && !entry.busy && usable(entry) && sameStartup(entry, turn)) {
-			const fresh = newMessagesAfter(entry.seen, turn.messages, deps.flatten)
-			if (fresh !== null) {
-				return serveWarm(entry, turn, fresh)
-			}
-			if (turn.warmOnly) {
-				return { warmed: false, pool: 'hit' }
-			}
-			reap(entry, 'diverged')
-		} else if (entry && entry.busy) {
+		if (entry && entry.busy) {
 			// Never queue behind a busy process: the cold path is always correct.
 			return turn.warmOnly ? { warmed: false, pool: 'busy' } : cold(turn, 'cold')
-		} else if (entry) {
+		}
+		if (entry && usable(entry) && sameStartup(entry, turn)) {
+			return reuse(entry, turn)
+		}
+		if (entry) {
 			reap(entry, usable(entry) ? 'diverged' : 'expired')
 		}
 
+		return spawnPooled(turn)
+	}
+
+	/**
+	 * Serve a turn on its conversation's live process when the history extends what
+	 * the process has seen; otherwise discard the process and spawn a fresh one.
+	 *
+	 * @param {object} entry The live, idle pool entry started for this turn's shape.
+	 * @param {object} turn The turn.
+	 * @returns {Promise<object>} The result.
+	 */
+	function reuse(entry, turn) {
+		const fresh = newMessagesAfter(entry.seen, turn.messages, deps.flatten)
+		if (fresh !== null) {
+			return serveOn(entry, turn, fresh, 'hit')
+		}
+		if (turn.warmOnly) {
+			// The conversation's process is already warm: nothing to start.
+			return Promise.resolve({ warmed: false, pool: 'hit' })
+		}
+		reap(entry, 'diverged')
 		return spawnPooled(turn)
 	}
 
@@ -214,18 +230,6 @@ function createPool(deps, options = {}) {
 		}
 
 		return serveOn(entry, turn, turn.messages, 'spawn')
-	}
-
-	/**
-	 * Serve a turn on a warm process, falling back cold when it fails before answering.
-	 *
-	 * @param {object} entry The pool entry.
-	 * @param {object} turn The turn.
-	 * @param {Array<object>} fresh The messages the process has not seen.
-	 * @returns {Promise<object>} The result.
-	 */
-	function serveWarm(entry, turn, fresh) {
-		return serveOn(entry, turn, fresh, 'hit')
 	}
 
 	/**

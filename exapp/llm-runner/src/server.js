@@ -264,12 +264,7 @@ async function runTurn(res, turn) {
  * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md
  */
 function handlePoolInvalidate(req, res, rawBody) {
-	const verdict = auth.verify(lowerHeaders(req.headers), rawBody)
-	if (!verdict.ok) {
-		sendJson(res, verdict.status, { error: 'unauthorised' })
-		return
-	}
-	const payload = parseJsonBody(res, rawBody)
+	const payload = authorisedPoolRequest(req, res, rawBody)
 	if (payload === undefined) {
 		return
 	}
@@ -293,12 +288,27 @@ function handlePoolInvalidate(req, res, rawBody) {
  * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md
  */
 function handlePoolStats(req, res) {
-	const verdict = auth.verify(lowerHeaders(req.headers), Buffer.alloc(0))
-	if (!verdict.ok) {
-		sendJson(res, verdict.status, { error: 'unauthorised' })
-		return
+	if (authorisedPoolRequest(req, res, Buffer.alloc(0)) !== undefined) {
+		sendJson(res, 200, pool.snapshot())
 	}
-	sendJson(res, 200, pool.snapshot())
+}
+
+/**
+ * Authenticate a pool request like /run and parse its body.
+ *
+ * @param {http.IncomingMessage} req The request.
+ * @param {http.ServerResponse} res The response, answered 401/403/400 on refusal.
+ * @param {Buffer} rawBody The raw request body.
+ * @returns {*} The parsed body, or `undefined` once a refusal has been sent.
+ */
+function authorisedPoolRequest(req, res, rawBody) {
+	const verdict = auth.verify(lowerHeaders(req.headers), rawBody)
+	if (verdict.ok) {
+		return parseJsonBody(res, rawBody)
+	}
+	log('warn', `${req.url} rejected: ${verdict.reason}`)
+	sendJson(res, verdict.status, { error: 'unauthorised' })
+	return undefined
 }
 
 /**
