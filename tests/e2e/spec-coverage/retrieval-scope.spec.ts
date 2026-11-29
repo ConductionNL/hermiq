@@ -210,7 +210,7 @@ test.describe('memory-retrieval-scope: the validated tag and the recorded scope'
 				: route.continue(),
 		)
 
-		await page.goto('/index.php/settings/admin/hermiq', {
+		await page.goto('/index.php/settings/admin/hermiq#assistants', {
 			waitUntil: 'domcontentloaded',
 		})
 		await dismissTour(page)

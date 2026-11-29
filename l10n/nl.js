@@ -3688,7 +3688,8 @@ OC.L10N.register(
         "Ran {language}: timed out": "{language} uitgevoerd: tijdslimiet overschreden",
         "Ran {language}: exit code {code}": "{language} uitgevoerd: afsluitcode {code}",
         "Ran {language}: failed ({error})": "{language} uitgevoerd: mislukt ({error})",
-        "Ran {language}": "{language} uitgevoerd"
+        "Ran {language}": "{language} uitgevoerd",
+        "Assistants": "Assistenten"
     },
     "nplurals=2; plural=(n != 1);"
 )

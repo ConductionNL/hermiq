@@ -178,7 +178,7 @@ test.describe('the declared tool surface and the prompt library', () => {
 			return (body.results || []) as Array<Record<string, unknown>>
 		})
 
-		await page.goto('/settings/admin/hermiq', { waitUntil: 'domcontentloaded' })
+		await page.goto('/settings/admin/hermiq#assistants', { waitUntil: 'domcontentloaded' })
 		await expect(page.locator('.prompt-library').first()).toBeVisible({
 			timeout: 30_000,
 		})

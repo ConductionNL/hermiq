@@ -3,8 +3,9 @@
 /**
  * Unit tests for the form AdminSettings::getForm() renders.
  *
- * Pins the template, the version parameter read for the hermiq app id, and the
- * is_admin flag for a signed-in user who is not an administrator.
+ * Pins the template, the version parameter read for the hermiq app id, the
+ * version state the admin shell's version card reads, and the is_admin flag for
+ * a signed-in user who is not an administrator.
  *
  * @category Test
  * @package  OCA\Hermiq\Tests\Unit\Settings
@@ -100,7 +101,7 @@ class AdminSettingsFormTest extends TestCase {
 
 		$provided = [];
 		$initialState = $this->createMock(IInitialState::class);
-		$initialState->expects($this->exactly(2))->method('provideInitialState')->willReturnCallback(
+		$initialState->expects($this->exactly(count: 3))->method('provideInitialState')->willReturnCallback(
 			function (string $key, mixed $value) use (&$provided): void {
 				$provided[] = [$key, $value];
 			}
@@ -108,6 +109,6 @@ class AdminSettingsFormTest extends TestCase {
 
 		$this->settings($appManager, $groupManager, $initialState, 'carol')->getForm();
 
-		$this->assertSame([['is_admin', false], ['opencatalogi_available', true]], $provided);
+		$this->assertSame(expected: [['version', '2.4.1'], ['is_admin', false], ['opencatalogi_available', true]], actual: $provided);
 	}//end testASignedInNonAdminIsNotFlaggedAdmin()
 }//end class

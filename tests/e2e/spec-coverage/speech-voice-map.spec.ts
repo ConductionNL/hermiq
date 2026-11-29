@@ -76,7 +76,7 @@ async function writeVoices(req: APIRequestContext, token: string, voices: Record
  * @return The section locator.
  */
 async function openSection(page: Page) {
-	await page.goto('/index.php/settings/admin/hermiq', { waitUntil: 'domcontentloaded' })
+	await page.goto('/index.php/settings/admin/hermiq#assistants', { waitUntil: 'domcontentloaded' })
 	await dismissTour(page)
 	const section = page.getByTestId('speech-voice-settings')
 	await expect(section).toBeVisible({ timeout: 30_000 })

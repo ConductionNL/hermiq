@@ -189,16 +189,25 @@ class ConnectionsDeclarationTest extends TestCase {
 	}//end testNoTextCarriesAnEmDash()
 
 	/**
-	 * Every settings link lands on an element id that exists under src/ or templates/.
+	 * Every settings link opens the admin tab that holds the linked section.
 	 *
-	 * A link into a section that does not exist opens the settings page at the
-	 * top and logs nothing. A copy of the link itself does not count as the
-	 * element, so only an `id="..."` attribute is accepted.
+	 * The admin page keeps the open tab in the address fragment
+	 * (admin-settings-tabs), so a link names a tab id of src/views/AdminRoot.vue,
+	 * and that tab's slot holds the section the row is about. A fragment that
+	 * names no tab opens the page on its first tab and logs nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/app-connections/spec.md
 	 */
-	public function testEverySettingsLinkPointsAtAnExistingElement(): void {
-		$sources = $this->sourcesUnder(dirs: ['src', 'templates']);
+	public function testEverySettingsLinkOpensTheTabThatHoldsItsSection(): void {
+		$adminRoot = (string)file_get_contents($this->root() . '/src/views/AdminRoot.vue');
+		$sections  = [
+			'llm'              => 'section-ai-provider',
+			'web-search'       => 'section-web-research',
+			'github-templates' => 'section-organisation-credentials',
+			'trace-export'     => 'section-trace-export',
+		];
 		$linked = [];
 
 		foreach ($this->declaration()['connections'] as $connection) {
@@ -207,18 +216,48 @@ class ConnectionsDeclarationTest extends TestCase {
 			}
 
 			$url = (string)$connection['settingsUrl'];
-			$this->assertStringStartsWith(prefix: '/settings/admin/hermiq#section-', string: $url, message: $connection['key']);
-			$anchor = substr($url, (int)strpos($url, '#') + 1);
+			$this->assertMatchesRegularExpression(pattern: '/^\/settings\/admin\/hermiq#[a-z-]+$/', string: $url, message: $connection['key']);
+			$tab = substr($url, (int)strpos($url, '#') + 1);
 			$this->assertMatchesRegularExpression(
-				pattern: '/\bid="' . preg_quote($anchor, '/') . '"/',
-				string: $sources,
-				message: $connection['key'] . ' links to a missing element #' . $anchor
+				pattern: "/\\{ id: '" . preg_quote($tab, '/') . "', label:/",
+				string: $adminRoot,
+				message: $connection['key'] . ' links to a tab the admin page does not have: #' . $tab
+			);
+			$this->assertArrayHasKey(key: $connection['key'], array: $sections);
+			$this->assertSame(
+				expected: $tab,
+				actual: $this->tabHolding(adminRoot: $adminRoot, elementId: $sections[$connection['key']]),
+				message: $connection['key'] . ' links to a tab that does not hold #' . $sections[$connection['key']]
 			);
 			$linked[] = $connection['key'];
-		}
+		}//end foreach
 
 		$this->assertSame(expected: ['llm', 'web-search', 'github-templates', 'trace-export'], actual: $linked);
-	}//end testEverySettingsLinkPointsAtAnExistingElement()
+	}//end testEverySettingsLinkOpensTheTabThatHoldsItsSection()
+
+	/**
+	 * The tab whose slot (`<template #tab-<id>>`) holds the element with this id.
+	 *
+	 * @param string $adminRoot The source of AdminRoot.vue.
+	 * @param string $elementId The element id.
+	 *
+	 * @return string The tab id, or '' when no slot holds the element.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/app-connections/spec.md
+	 */
+	private function tabHolding(string $adminRoot, string $elementId): string {
+		$position = strpos($adminRoot, 'id="' . $elementId . '"');
+		if ($position === false) {
+			return '';
+		}
+
+		$before = substr($adminRoot, 0, $position);
+		if (preg_match_all('/<template #tab-([a-z-]+)>/', $before, $matches) === 0) {
+			return '';
+		}
+
+		return (string)end($matches[1]);
+	}//end tabHolding()
 
 	/**
 	 * No row can read Simulated, because nothing in hermiq is a mock.

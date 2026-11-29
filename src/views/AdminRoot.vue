@@ -4,6 +4,11 @@
 <!--
  Nextcloud admin app-settings panel.
 
+ One CnAdminSettingsShell in the board look with six tabs (admin-settings-tabs,
+ board HmBeheer): General, Assistants, Runs, Web research, Integrations and
+ Backups. The open tab is the URL fragment and only the open tab is mounted;
+ the data the sections show is read once on mount, whichever tab is open.
+
  Mounted into `#hermiq-settings` by `src/settings.js` (which
  itself is loaded from `templates/settings/admin.php` via
  `Util::addScript`). This is the panel users reach via Nextcloud's
@@ -47,319 +52,343 @@
  admin panel never reintroduces a personal-scope surface.
 -->
 <template>
-	<div class="hermiq-admin-settings">
-		<NcSettingsSection
-			id="section-ai-provider"
-			:name="t('hermiq', 'AI provider')"
-			:description="
-				t(
-					'hermiq',
-					'Hermiq uses the AI provider set up for the whole Nextcloud instance. You enter the API key once, under Administration settings > Artificial intelligence.',
-				)
-			">
-			<p class="hermiq-admin-settings__lead">
-				{{
+	<!-- The shared admin settings shell in the board look, with the tab strip
+	     board HmBeheer draws (admin-settings-tabs): the version card heads the
+	     first tab, each tab's sections render in its own slot, only the open
+	     tab is mounted, and the open tab is the URL fragment (`#runs`). -->
+	<CnAdminSettingsShell
+		class="hermiq-admin-settings"
+		appId="hermiq"
+		:appName="t('hermiq', 'Hermiq')"
+		look="board"
+		:tabs="tabs"
+		tabsVariant="underline"
+		tabInFragment
+		lazyTabs>
+		<template #tab-general>
+			<NcSettingsSection
+				id="section-ai-provider"
+				:name="t('hermiq', 'AI provider')"
+				:description="
 					t(
 						'hermiq',
-						'Hermiq sends chats, agent tool calls and summaries there, as the person it works for.',
+						'Hermiq uses the AI provider set up for the whole Nextcloud instance. You enter the API key once, under Administration settings > Artificial intelligence.',
 					)
-				}}
-			</p>
+				">
+				<p class="hermiq-admin-settings__lead">
+					{{
+						t(
+							'hermiq',
+							'Hermiq sends chats, agent tool calls and summaries there, as the person it works for.',
+						)
+					}}
+				</p>
 
-			<ul
-				v-if="usesNextcloudAi"
-				class="hermiq-admin-settings__task-types"
-				data-testid="hermiq-nextcloud-ai-status">
-				<li
-					v-for="row in taskTypeRows"
-					:key="row.key"
-					class="hermiq-admin-settings__task-type">
+				<ul
+					v-if="usesNextcloudAi"
+					class="hermiq-admin-settings__task-types"
+					data-testid="hermiq-nextcloud-ai-status">
+					<li
+						v-for="row in taskTypeRows"
+						:key="row.key"
+						class="hermiq-admin-settings__task-type">
+						<span class="hermiq-admin-settings__provider-label"
+							>{{ row.label }}:</span
+						>
+						<strong v-if="row.available">{{
+							t('hermiq', 'Ready: {provider}', {
+								provider: row.provider,
+							})
+						}}</strong>
+						<strong v-else>{{ t('hermiq', 'No provider') }}</strong>
+					</li>
+				</ul>
+
+				<NcNoteCard v-if="nextcloudAiMissing" type="warning">
+					{{ nextcloudAi.adminMessage }}
+				</NcNoteCard>
+
+				<div class="hermiq-admin-settings__actions">
+					<NcButton
+						v-if="nextcloudAi.settingsUrl"
+						variant="primary"
+						:href="nextcloudAi.settingsUrl">
+						<template #icon>
+							<OpenInNew :size="20" />
+						</template>
+						{{ t('hermiq', 'Open Artificial intelligence settings') }}
+					</NcButton>
+				</div>
+
+				<div class="hermiq-admin-settings__provider">
 					<span class="hermiq-admin-settings__provider-label"
-						>{{ row.label }}:</span
+						>{{ t('hermiq', 'Current provider') }}:</span
 					>
-					<strong v-if="row.available">{{
-						t('hermiq', 'Ready: {provider}', {
-							provider: row.provider,
-						})
-					}}</strong>
-					<strong v-else>{{ t('hermiq', 'No provider') }}</strong>
-				</li>
-			</ul>
-
-			<NcNoteCard v-if="nextcloudAiMissing" type="warning">
-				{{ nextcloudAi.adminMessage }}
-			</NcNoteCard>
-
-			<div class="hermiq-admin-settings__actions">
-				<NcButton
-					v-if="nextcloudAi.settingsUrl"
-					variant="primary"
-					:href="nextcloudAi.settingsUrl">
+					<strong>{{ currentProviderLabel }}</strong>
+				</div>
+				<p v-if="!usesNextcloudAi" class="hermiq-admin-settings__lead">
+					{{
+						t('hermiq', 'Hermiq uses this provider instead of Nextcloud AI.')
+					}}
+				</p>
+				<div
+					v-if="retrievalTier"
+					class="hermiq-admin-settings__provider"
+					data-testid="retrieval-tier">
+					<span class="hermiq-admin-settings__provider-label"
+						>{{ t('hermiq', 'Semantic search') }}:</span
+					>
+					<strong>{{ retrievalTierLabel }}</strong>
+				</div>
+				<NcButton variant="secondary" @click="showModal = true">
 					<template #icon>
-						<OpenInNew :size="20" />
+						<Cog :size="20" />
 					</template>
-					{{ t('hermiq', 'Open Artificial intelligence settings') }}
+					{{ t('hermiq', 'Use another provider') }}
 				</NcButton>
-			</div>
 
-			<div class="hermiq-admin-settings__provider">
-				<span class="hermiq-admin-settings__provider-label"
-					>{{ t('hermiq', 'Current provider') }}:</span
-				>
-				<strong>{{ currentProviderLabel }}</strong>
-			</div>
-			<p v-if="!usesNextcloudAi" class="hermiq-admin-settings__lead">
-				{{
-					t('hermiq', 'Hermiq uses this provider instead of Nextcloud AI.')
-				}}
-			</p>
+				<LlmProviderModal
+					:show="showModal"
+					@close="showModal = false"
+					@saved="onSaved" />
+			</NcSettingsSection>
+
+			<NcSettingsSection
+				:name="t('hermiq', 'AI features')"
+				:description="
+					t(
+						'hermiq',
+						'Review the EU AI Act risk classification of each AI feature and acknowledge it as DPO before it may be enabled instance-wide.',
+					)
+				">
+				<AiFeatureRegister />
+			</NcSettingsSection>
+
+			<!-- CnCredentials renders its own heading and description, so no
+			     settings-section title wraps it (that duplicated both). -->
 			<div
-				v-if="retrievalTier"
-				class="hermiq-admin-settings__provider"
-				data-testid="retrieval-tier">
-				<span class="hermiq-admin-settings__provider-label"
-					>{{ t('hermiq', 'Semantic search') }}:</span
-				>
-				<strong>{{ retrievalTierLabel }}</strong>
+				id="section-organisation-credentials"
+				class="hermiq-admin-settings__credentials">
+				<CnCredentials
+					scope="organisation"
+					appId="hermiq"
+					:appName="t('hermiq', 'Hermiq')"
+					:appCredentials="(manifest && manifest.credentials) || []" />
 			</div>
-			<NcButton variant="secondary" @click="showModal = true">
-				<template #icon>
-					<Cog :size="20" />
-				</template>
-				{{ t('hermiq', 'Use another provider') }}
-			</NcButton>
+		</template>
 
-			<LlmProviderModal
-				:show="showModal"
-				@close="showModal = false"
-				@saved="onSaved" />
-		</NcSettingsSection>
+		<template #tab-assistants>
+			<NcSettingsSection
+				:name="t('hermiq', 'Assistant prompts')"
+				:description="
+					t(
+						'hermiq',
+						'The prompts the assistant offers on a record, with the exact text that is sent to the model. Read them here when you need to explain an answer, and switch them off in one act when you need to stop giving any.',
+					)
+				">
+				<AssistantPromptLibrary />
+			</NcSettingsSection>
 
-		<NcSettingsSection
-			id="section-web-research"
-			:name="t('hermiq', 'Web research')"
-			:description="
-				t(
-					'hermiq',
-					'Configure the web-search backend and the web.fetch allowlist/denylist that hermiq.webSearch/hermiq.webFetch run behind.',
-				)
-			">
-			<div class="hermiq-admin-settings__provider">
-				<span class="hermiq-admin-settings__provider-label"
-					>{{ t('hermiq', 'Search backend') }}:</span
-				>
-				<strong>{{ currentSearchProviderLabel }}</strong>
-			</div>
-			<NcButton variant="primary" @click="showWebResearchModal = true">
-				<template #icon>
-					<Cog :size="20" />
-				</template>
-				{{ t('hermiq', 'Configure web research') }}
-			</NcButton>
+			<NcSettingsSection
+				:name="t('hermiq', 'Conversational intake')"
+				:description="
+					t(
+						'hermiq',
+						'How certain the intake has to be before it files a request on somebody’s behalf. Under this, the conversation goes to a person instead, carrying everything that was said.',
+					)
+				">
+				<IntakeSettings />
+			</NcSettingsSection>
 
-			<WebResearchSettingsModal
-				:show="showWebResearchModal"
-				@close="showWebResearchModal = false"
-				@saved="onWebResearchSaved" />
-		</NcSettingsSection>
+			<NcSettingsSection
+				id="section-validated-documents"
+				:name="t('hermiq', 'Validated documents')"
+				:description="
+					t(
+						'hermiq',
+						'The Nextcloud tag that marks a document as validated. An agent set to answer only from validated documents searches only files carrying it, and declines without asking the model when none of them matches.',
+					)
+				">
+				<ValidatedTagSettings />
+			</NcSettingsSection>
 
-		<NcSettingsSection
-			:name="t('hermiq', 'AI features')"
-			:description="
-				t(
-					'hermiq',
-					'Review the EU AI Act risk classification of each AI feature and acknowledge it as DPO before it may be enabled instance-wide.',
-				)
-			">
-			<AiFeatureRegister />
-		</NcSettingsSection>
+			<NcSettingsSection
+				:name="t('hermiq', 'Report grouping')"
+				:description="
+					t(
+						'hermiq',
+						'Where the line falls between one event and two. Two hundred meldingen about one street-wide power cut should read as one item with a count, and a report that only looks alike should not disappear into it.',
+					)
+				">
+				<ReportGroupingSettings />
+			</NcSettingsSection>
 
-		<NcSettingsSection
-			:name="t('hermiq', 'Conversational intake')"
-			:description="
-				t(
-					'hermiq',
-					'How certain the intake has to be before it files a request on somebody’s behalf. Under this, the conversation goes to a person instead, carrying everything that was said.',
-				)
-			">
-			<IntakeSettings />
-		</NcSettingsSection>
+			<NcSettingsSection
+				:name="t('hermiq', 'Voices for translated recordings')"
+				:description="
+					t(
+						'hermiq',
+						'The voice that speaks a translated recording in each language. A language without a voice gets a written translation only.',
+					)
+				">
+				<SpeechVoiceSettings />
+			</NcSettingsSection>
+		</template>
 
-		<NcSettingsSection
-			:name="t('hermiq', 'Report grouping')"
-			:description="
-				t(
-					'hermiq',
-					'Where the line falls between one event and two. Two hundred meldingen about one street-wide power cut should read as one item with a count, and a report that only looks alike should not disappear into it.',
-				)
-			">
-			<ReportGroupingSettings />
-		</NcSettingsSection>
+		<template #tab-runs>
+			<NcSettingsSection
+				:name="t('hermiq', 'Scheduled runs in parallel')"
+				:description="
+					t(
+						'hermiq',
+						'How many scheduled agent runs go at once. The schedule tick hands each due run to a background worker, and each run still runs once. The limit per organisation keeps one organisation\'s nightly agents from holding every worker.',
+					)
+				">
+				<RunConcurrencySettings />
+			</NcSettingsSection>
 
-		<NcSettingsSection
-			:name="t('hermiq', 'Assistant prompts')"
-			:description="
-				t(
-					'hermiq',
-					'The prompts the assistant offers on a record, with the exact text that is sent to the model. Read them here when you need to explain an answer, and switch them off in one act when you need to stop giving any.',
-				)
-			">
-			<AssistantPromptLibrary />
-		</NcSettingsSection>
+			<NcSettingsSection
+				:name="t('hermiq', 'AI run retention')"
+				:description="
+					t(
+						'hermiq',
+						'How long the record of an AI run is kept. Each run is written with the retention that applied at the time, so changing this does not move a promise already made. A daily job removes what a run recorded once it expires, and leaves the audit entry itself in place.',
+					)
+				">
+				<RunRetentionSettings />
+			</NcSettingsSection>
 
-		<NcSettingsSection
-			id="section-validated-documents"
-			:name="t('hermiq', 'Validated documents')"
-			:description="
-				t(
-					'hermiq',
-					'The Nextcloud tag that marks a document as validated. An agent set to answer only from validated documents searches only files carrying it, and declines without asking the model when none of them matches.',
-				)
-			">
-			<ValidatedTagSettings />
-		</NcSettingsSection>
+			<NcSettingsSection
+				id="section-trace-export"
+				:name="t('hermiq', 'Trace export')"
+				:description="
+					t(
+						'hermiq',
+						'Send run and chat traces over OpenTelemetry (OTLP) to a tool such as Langfuse, Grafana Tempo or Jaeger. The export runs in the background and never slows a run.',
+					)
+				">
+				<TraceExportSettings />
+			</NcSettingsSection>
 
-		<NcSettingsSection
-			:name="t('hermiq', 'AI run retention')"
-			:description="
-				t(
-					'hermiq',
-					'How long the record of an AI run is kept. Each run is written with the retention that applied at the time, so changing this does not move a promise already made. A daily job removes what a run recorded once it expires, and leaves the audit entry itself in place.',
-				)
-			">
-			<RunRetentionSettings />
-		</NcSettingsSection>
+			<NcSettingsSection
+				:name="t('hermiq', 'Code sandbox')"
+				:description="
+					t(
+						'hermiq',
+						'Where the code an agent or a flow runs is executed: in the sandbox app on this server, or at a hosted sandbox provider reached through integriq.',
+					)
+				">
+				<CodeSandboxSettings />
+			</NcSettingsSection>
 
-		<NcSettingsSection
-			:name="t('hermiq', 'Scheduled runs in parallel')"
-			:description="
-				t(
-					'hermiq',
-					'How many scheduled agent runs go at once. The schedule tick hands each due run to a background worker, and each run still runs once. The limit per organisation keeps one organisation\'s nightly agents from holding every worker.',
-				)
-			">
-			<RunConcurrencySettings />
-		</NcSettingsSection>
+			<NcSettingsSection
+				:name="t('hermiq', 'Computer targets')"
+				:description="
+					t(
+						'hermiq',
+						'The machines an agent may operate, each reached only through an integriq source whose key stays in the credential broker. A machine is off until you switch it on, and every action on it still needs a person\'s approval.',
+					)
+				">
+				<ComputerTargets />
+			</NcSettingsSection>
+		</template>
 
-		<NcSettingsSection
-			id="section-backups"
-			:name="t('hermiq', 'Backups')"
-			:description="
-				t(
-					'hermiq',
-					'Back up every organisation\'s hermiq data into a folder in your Files every night: agents, skills, memories, schedules, policies and the other hermiq objects, one file per organisation. Only an administrator sees this section.',
-				)
-			">
-			<p class="hermiq-admin-settings__provider" data-testid="backup-summary">
-				{{ backupSummary }}
-			</p>
-			<NcButton variant="primary" @click="showBackupModal = true">
-				<template #icon>
-					<Cog :size="20" />
-				</template>
-				{{ t('hermiq', 'Configure backups') }}
-			</NcButton>
-			<NcButton :disabled="!backup || !backup.ownerUid || backupQueued" @click="onBackupNow">
-				{{ backupQueued ? t('hermiq', 'Backup queued') : t('hermiq', 'Back up now') }}
-			</NcButton>
-			<NcButton data-testid="restore-open" @click="showRestoreDialog = true">
-				{{ t('hermiq', 'Restore') }}
-			</NcButton>
+		<template #tab-research>
+			<NcSettingsSection
+				id="section-web-research"
+				:name="t('hermiq', 'Web research')"
+				:description="
+					t(
+						'hermiq',
+						'Configure the web-search backend and the web.fetch allowlist/denylist that hermiq.webSearch/hermiq.webFetch run behind.',
+					)
+				">
+				<div class="hermiq-admin-settings__provider">
+					<span class="hermiq-admin-settings__provider-label"
+						>{{ t('hermiq', 'Search backend') }}:</span
+					>
+					<strong>{{ currentSearchProviderLabel }}</strong>
+				</div>
+				<NcButton variant="primary" @click="showWebResearchModal = true">
+					<template #icon>
+						<Cog :size="20" />
+					</template>
+					{{ t('hermiq', 'Configure web research') }}
+				</NcButton>
 
-			<BackupSettingsModal
-				:show="showBackupModal"
-				:settings="backup"
-				@close="showBackupModal = false"
-				@saved="backup = $event" />
-			<RestoreDialog
-				:show="showRestoreDialog"
-				@close="showRestoreDialog = false" />
-		</NcSettingsSection>
+				<WebResearchSettingsModal
+					:show="showWebResearchModal"
+					@close="showWebResearchModal = false"
+					@saved="onWebResearchSaved" />
+			</NcSettingsSection>
+		</template>
 
-		<NcSettingsSection
-			:name="t('hermiq', 'Code sandbox')"
-			:description="
-				t(
-					'hermiq',
-					'Where the code an agent or a flow runs is executed: in the sandbox app on this server, or at a hosted sandbox provider reached through integriq.',
-				)
-			">
-			<CodeSandboxSettings />
-		</NcSettingsSection>
+		<template #tab-integrations>
+			<NcSettingsSection
+				:name="t('hermiq', 'Talk chat bridge')"
+				:description="
+					t(
+						'hermiq',
+						'Let people converse with an agent from a Nextcloud Talk conversation, including the Talk mobile apps. A conversation only becomes active when a Talk moderator enables the Hermiq bot in it AND an opted-in agent is bound to it here.',
+					)
+				">
+				<TalkBridgeSettings />
+			</NcSettingsSection>
 
-		<NcSettingsSection
-			:name="t('hermiq', 'Voices for translated recordings')"
-			:description="
-				t(
-					'hermiq',
-					'The voice that speaks a translated recording in each language. A language without a voice gets a written translation only.',
-				)
-			">
-			<SpeechVoiceSettings />
-		</NcSettingsSection>
+			<NcSettingsSection
+				id="section-remote-agents"
+				:name="t('hermiq', 'Remote agents')"
+				:description="
+					t(
+						'hermiq',
+						'Agents on other servers that a local agent may hand work to and wait for. Each is reached through an integriq source, which holds the address and the credential; Hermiq keeps only the agent card it fetched.',
+					)
+				">
+				<RemoteAgents />
+			</NcSettingsSection>
+		</template>
 
-		<NcSettingsSection
-			:name="t('hermiq', 'Computer targets')"
-			:description="
-				t(
-					'hermiq',
-					'The machines an agent may operate, each reached only through an integriq source whose key stays in the credential broker. A machine is off until you switch it on, and every action on it still needs a person\'s approval.',
-				)
-			">
-			<ComputerTargets />
-		</NcSettingsSection>
+		<template #tab-backups>
+			<NcSettingsSection
+				id="section-backups"
+				:name="t('hermiq', 'Backups')"
+				:description="
+					t(
+						'hermiq',
+						'Back up every organisation\'s hermiq data into a folder in your Files every night: agents, skills, memories, schedules, policies and the other hermiq objects, one file per organisation. Only an administrator sees this section.',
+					)
+				">
+				<p class="hermiq-admin-settings__provider" data-testid="backup-summary">
+					{{ backupSummary }}
+				</p>
+				<NcButton variant="primary" @click="showBackupModal = true">
+					<template #icon>
+						<Cog :size="20" />
+					</template>
+					{{ t('hermiq', 'Configure backups') }}
+				</NcButton>
+				<NcButton :disabled="!backup || !backup.ownerUid || backupQueued" @click="onBackupNow">
+					{{ backupQueued ? t('hermiq', 'Backup queued') : t('hermiq', 'Back up now') }}
+				</NcButton>
+				<NcButton data-testid="restore-open" @click="showRestoreDialog = true">
+					{{ t('hermiq', 'Restore') }}
+				</NcButton>
 
-		<NcSettingsSection
-			id="section-trace-export"
-			:name="t('hermiq', 'Trace export')"
-			:description="
-				t(
-					'hermiq',
-					'Send run and chat traces over OpenTelemetry (OTLP) to a tool such as Langfuse, Grafana Tempo or Jaeger. The export runs in the background and never slows a run.',
-				)
-			">
-			<TraceExportSettings />
-		</NcSettingsSection>
-
-		<NcSettingsSection
-			:name="t('hermiq', 'Talk chat bridge')"
-			:description="
-				t(
-					'hermiq',
-					'Let people converse with an agent from a Nextcloud Talk conversation, including the Talk mobile apps. A conversation only becomes active when a Talk moderator enables the Hermiq bot in it AND an opted-in agent is bound to it here.',
-				)
-			">
-			<TalkBridgeSettings />
-		</NcSettingsSection>
-
-		<NcSettingsSection
-			id="section-remote-agents"
-			:name="t('hermiq', 'Remote agents')"
-			:description="
-				t(
-					'hermiq',
-					'Agents on other servers that a local agent may hand work to and wait for. Each is reached through an integriq source, which holds the address and the credential; Hermiq keeps only the agent card it fetched.',
-				)
-			">
-			<RemoteAgents />
-		</NcSettingsSection>
-
-		<!-- CnCredentials renders its own heading and description, so no
-		     settings-section title wraps it (that duplicated both). -->
-		<div
-			id="section-organisation-credentials"
-			class="hermiq-admin-settings__credentials">
-			<CnCredentials
-				scope="organisation"
-				appId="hermiq"
-				:appName="t('hermiq', 'Hermiq')"
-				:appCredentials="(manifest && manifest.credentials) || []" />
-		</div>
-	</div>
+				<BackupSettingsModal
+					:show="showBackupModal"
+					:settings="backup"
+					@close="showBackupModal = false"
+					@saved="backup = $event" />
+				<RestoreDialog
+					:show="showRestoreDialog"
+					@close="showRestoreDialog = false" />
+			</NcSettingsSection>
+		</template>
+	</CnAdminSettingsShell>
 </template>
 
 <script>
-import { CnCredentials } from '@conduction/nextcloud-vue'
+import { CnAdminSettingsShell, CnCredentials } from '@conduction/nextcloud-vue'
 import { NcButton, NcNoteCard, NcSettingsSection } from '@nextcloud/vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
@@ -417,12 +446,36 @@ export function retrievalTierLabel(tier, t) {
 	return t('hermiq', 'Keyword search: this Open Register has no vector search')
 }
 
+/**
+ * The admin page's tabs, in the order board HmBeheer draws them, with the
+ * sections each holds. Ids are the address (`#runs`); keep them once shipped.
+ *
+ * @param {(app: string, text: string) => string} t The translate function.
+ * @return {Array<{id: string, label: string}>} The tabs for CnAdminSettingsShell.
+ * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.1
+ */
+export function adminTabs(t) {
+	return [
+		// Version card (the shell), AI provider, AI features, credentials.
+		{ id: 'general', label: t('hermiq', 'General') },
+		// Assistant prompts, conversational intake, validated documents, report grouping, voices.
+		{ id: 'assistants', label: t('hermiq', 'Assistants') },
+		// Scheduled runs in parallel, run retention, trace export, code sandbox, computer targets.
+		{ id: 'runs', label: t('hermiq', 'Runs') },
+		{ id: 'research', label: t('hermiq', 'Web research') },
+		// Talk chat bridge, remote agents.
+		{ id: 'integrations', label: t('hermiq', 'Integrations') },
+		{ id: 'backups', label: t('hermiq', 'Backups') },
+	]
+}
+
 export default {
 	name: 'AdminRoot',
 	components: {
 		AiFeatureRegister,
 		AssistantPromptLibrary,
 		BackupSettingsModal,
+		CnAdminSettingsShell,
 		CnCredentials,
 		Cog,
 		LlmProviderModal,
@@ -471,6 +524,16 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The tab strip of board HmBeheer.
+		 *
+		 * @return {Array<{id: string, label: string}>} The tabs.
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.1
+		 */
+		tabs() {
+			return adminTabs(this.t)
+		},
+
 		/**
 		 * One line on the backup: off, or when, where and how many are kept.
 		 *
@@ -700,10 +763,6 @@ export default {
 </script>
 
 <style scoped>
-.hermiq-admin-settings {
-	max-width: 720px;
-}
-
 .hermiq-admin-settings__provider {
 	display: flex;
 	align-items: center;

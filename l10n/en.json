@@ -3726,7 +3726,9 @@
         "Ran {language}: timed out": "Ran {language}: timed out",
         "Ran {language}: exit code {code}": "Ran {language}: exit code {code}",
         "Ran {language}: failed ({error})": "Ran {language}: failed ({error})",
-        "Ran {language}": "Ran {language}"
+        "Ran {language}": "Ran {language}",
+        "General": "General",
+        "Assistants": "Assistants"
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

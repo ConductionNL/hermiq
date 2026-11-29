@@ -35,7 +35,7 @@ const TARGETS = '/index.php/apps/hermiq/api/settings/computer-targets'
 
 test.describe('hermiq computer use', () => {
 	test('the admin settings list the computer targets with an add button', async ({ page }) => {
-		await page.goto('/index.php/settings/admin/hermiq', { waitUntil: 'domcontentloaded' })
+		await page.goto('/index.php/settings/admin/hermiq#runs', { waitUntil: 'domcontentloaded' })
 		await expect(page.getByRole('button', { name: 'Add computer target' })).toBeVisible({ timeout: 20_000 })
 		const empty = page.getByText('No machine is registered. Agents cannot operate a computer until an admin adds one.')
 		const table = page.getByRole('columnheader', { name: 'Agents may use it' })

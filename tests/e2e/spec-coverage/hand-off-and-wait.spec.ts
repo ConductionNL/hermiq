@@ -239,7 +239,7 @@ test.describe('flows-hand-off-and-wait: remote agents', () => {
 			await route.fallback()
 		})
 
-		await page.goto('/index.php/settings/admin/hermiq', {
+		await page.goto('/index.php/settings/admin/hermiq#integrations', {
 			waitUntil: 'domcontentloaded',
 		})
 		const section = page.getByTestId('remote-agents')
