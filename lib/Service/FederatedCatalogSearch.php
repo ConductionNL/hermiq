@@ -105,7 +105,7 @@ final class FederatedCatalogSearch {
 	 *
 	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public static function unanswered(): array {
+	public function unanswered(): array {
 		return ['ok' => false, 'status' => 0, 'body' => '', 'rateLimited' => false, 'brokerUsed' => false, 'items' => []];
 	}//end unanswered()
 

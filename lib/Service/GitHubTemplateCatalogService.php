@@ -391,7 +391,7 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 			term: $term,
 			caller: $search->caller,
 			max: self::MAX_HITS
-		) ?? FederatedCatalogSearch::unanswered();
+		) ?? $this->engineSearch->unanswered();
 
 		// A live answer is the one moment hermiq meets GitHub; a cached one met nothing.
 		$this->reportSearchOutcome(result: $result);

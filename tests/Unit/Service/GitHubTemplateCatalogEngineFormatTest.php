@@ -213,13 +213,18 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 		$cache = $this->createMock(ICacheFactory::class);
 		$cache->method('isAvailable')->willReturn(false);
 
+		// A search runs only through the engine, which reads this fake GitHub's search.
+		$container = null;
+		if ($search !== null) {
+			$container = (new GitHubBackedSearchEngine(clientService: $clients))->container();
+		}
+
 		return new GitHubTemplateCatalogService(
 			clientService: $clients,
 			cacheFactory: $cache,
 			logger: new NullLogger(),
 			archiveExtractor: $this->createMock(GitHubArchiveExtractor::class),
-			// A search runs only through the engine, which reads this fake GitHub's search.
-			container: ($search === null ? null : (new GitHubBackedSearchEngine(clientService: $clients))->container()),
+			container: $container,
 		);
 	}//end service()
 }//end class

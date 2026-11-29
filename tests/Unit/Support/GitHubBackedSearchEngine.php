@@ -91,8 +91,13 @@ class GitHubBackedSearchEngine extends FederatedConfigService {
 		}
 
 		$decoded = json_decode((string)$response->getBody(), true);
+		$items = [];
+		if (is_array($decoded) === true) {
+			$items = (array)($decoded['items'] ?? []);
+		}
+
 		$cards = [];
-		foreach ((array)(is_array($decoded) === true ? ($decoded['items'] ?? []) : []) as $item) {
+		foreach ($items as $item) {
 			if (is_array($item) === true) {
 				$cards[] = self::cardOf(item: $item);
 			}

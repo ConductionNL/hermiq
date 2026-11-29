@@ -150,7 +150,10 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 			'encoding' => 'base64',
 		]);
 
-		$service = $this->searchingService(clientService: $this->clientService([$this->response(200, (string)$searchBody), $this->response(200, (string)$contentsBody)]));
+		$client = $this->clientService(
+			responses: [$this->response(status: 200, body: (string)$searchBody), $this->response(status: 200, body: (string)$contentsBody)]
+		);
+		$service = $this->searchingService(clientService: $client);
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
@@ -178,7 +181,8 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 			],
 		]);
 
-		$service = $this->searchingService(clientService: $this->clientService([$this->response(200, (string)$searchBody), $this->response(404, '')]));
+		$client = $this->clientService(responses: [$this->response(status: 200, body: (string)$searchBody), $this->response(status: 404, body: '')]);
+		$service = $this->searchingService(clientService: $client);
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
@@ -195,7 +199,8 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testSearchRateLimitedDegradesGracefully(): void {
-		$service = $this->searchingService(clientService: $this->clientService([$this->response(403, 'rate limit exceeded')]));
+		$client = $this->clientService(responses: [$this->response(status: 403, body: 'rate limit exceeded')]);
+		$service = $this->searchingService(clientService: $client);
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
@@ -322,7 +327,10 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$packageJson = json_encode(['name' => 'Morning briefing', 'description' => 'Summarises overnight tickets.']);
 		$contentsBody = json_encode(['content' => base64_encode((string)$packageJson), 'encoding' => 'base64']);
 
-		$service = $this->searchingService(clientService: $this->clientService([$this->response(200, (string)$searchBody), $this->response(200, (string)$contentsBody)]));
+		$client = $this->clientService(
+			responses: [$this->response(status: 200, body: (string)$searchBody), $this->response(status: 200, body: (string)$contentsBody)]
+		);
+		$service = $this->searchingService(clientService: $client);
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
