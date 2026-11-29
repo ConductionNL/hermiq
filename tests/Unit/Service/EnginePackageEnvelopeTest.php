@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Hermiq\Service\EnginePackageEnvelope
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
  */
 final class EnginePackageEnvelopeTest extends TestCase {
 

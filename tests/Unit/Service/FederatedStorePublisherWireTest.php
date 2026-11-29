@@ -26,7 +26,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/specs/agent-template-github-store/spec.md#requirement-the-store-must-keep-its-github-wire-behaviour-until-the-shared-engine-carries-it
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md#requirement-the-store-must-keep-its-github-wire-behaviour-until-the-shared-engine-carries-it
  */
 
 declare(strict_types=1);
@@ -167,7 +167,7 @@ final class FederatedStorePublisherWireTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testPushReturnsTheEnginesCommitSha(): void {
 		$result = $this->service()->push(
@@ -223,7 +223,7 @@ final class FederatedStorePublisherWireTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testBundlePublishHandsTheEngineEveryPathInOneCommit(): void {
 		$this->repoExists = true;
@@ -251,7 +251,7 @@ final class FederatedStorePublisherWireTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testAFailingEngineFailsThePublish(): void {
 		$this->repoExists = true;
@@ -328,7 +328,7 @@ final class FederatedStorePublisherWireTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testRepublishCommitsAuxiliaryFilesAtTheirOwnPaths(): void {
 		$this->repoExists = true;

@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/specs/agent-template-github-store/spec.md
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Service\Config\HermiqAgentTemplateShareableConfigType
  *
- * @spec openspec/changes/store-through-federated-config/specs/agent-template-github-store/spec.md
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md
  */
 final class HermiqAgentTemplateShareableConfigTypeTest extends TestCase {
 

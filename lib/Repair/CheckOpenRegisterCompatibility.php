@@ -77,7 +77,7 @@ class CheckOpenRegisterCompatibility implements IRepairStep {
 	 * and the flow timer service (`FlowTimerService::arm()`), so the store and the
 	 * schedule clock no longer need hermiq's own GitHub and nextRun fallbacks.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-3-2
 	 *
 	 * @var string

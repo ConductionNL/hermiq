@@ -54,7 +54,7 @@ use Psr\Log\LoggerInterface;
  * The store's catalogue: search, cards and package reads, all through OpenRegister's federated config engine.
  *
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
  */
 class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	/**
@@ -300,7 +300,7 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-degrade-gracefully-when-github-is-rate-limited-or-unreachable
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	private function searchCatalog(string $term, CatalogSearch $search): array {
 		$cacheKey = $this->searchCacheKey(term: $term, search: $search);
@@ -352,7 +352,7 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	 *
 	 * @return array<int,array<string,mixed>> The cards.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	private function searchCards(array $result, CatalogSearch $search): array {
 		$cards = [];
@@ -444,7 +444,7 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-template-through-the-existing-quarantine-gate
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-validate-repo-coordinates-before-any-github-call
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-skill-through-the-skill-quarantine-gate
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function fetchPackageFile(
 		string $kind,
@@ -492,7 +492,7 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	 * @return array<int, array{name: string, content: string}> The auxiliary files.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function fetchAuxFiles(
 		string $kind,
@@ -570,7 +570,7 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	 *                                                               or null when the repo is not a bundle / unreachable.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function fetchBundle(
 		string $owner,

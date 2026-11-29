@@ -24,7 +24,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
 /**
  * Commit store packages through OpenRegister's federated config engine.
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
  */
 final class FederatedPackagePublish {
 
@@ -72,7 +72,7 @@ final class FederatedPackagePublish {
 	 *
 	 * @return string|null The commit sha, or null when the engine is absent, failed or named no commit.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	public function commit(GitHubPublishRun $run, array $files, string $message): ?string {
 		$engine = $this->engine();

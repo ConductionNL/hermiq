@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
  */
 
 declare(strict_types=1);
@@ -145,7 +145,7 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testAFailingEngineIsAnUnreachableStore(): void {
 		$engine = $this->engine(answer: null);
@@ -165,7 +165,7 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testWithoutTheEngineTheStoreIsUnreachable(): void {
 		$answer = $this->service(engine: null)->search(query: '', actingUserId: null);

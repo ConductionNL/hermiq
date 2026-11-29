@@ -23,7 +23,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
 /**
  * Read store packages through OpenRegister's federated config engine.
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
  */
 final class FederatedCatalogRead {
 
@@ -63,7 +63,7 @@ final class FederatedCatalogRead {
 	 * @return array{files: array<string, string>, truncated: bool}|null The bundle, or null when the
 	 *         engine is absent, failed, or found no manifest.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	public function bundle(CatalogFetch $fetch, string $manifest, array $prefixes): ?array {
 		$package = $this->package(fetch: $fetch, paths: array_merge([$manifest], $prefixes));
@@ -82,7 +82,7 @@ final class FederatedCatalogRead {
 	 *
 	 * @return bool True when the engine answered, false when the store must read GitHub itself.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	public function collect(CatalogFetch $fetch, callable $accept): bool {
 		$package = $this->package(fetch: $fetch, paths: []);
@@ -122,7 +122,7 @@ final class FederatedCatalogRead {
 	 *
 	 * @return string|null The package text, or null when there is none.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function packageFile(CatalogFetch $fetch, string $kind, string $packageFile): ?string {
 		$skill = ($kind === GitHubTemplateCatalogServiceInterface::KIND_SKILL);
@@ -153,7 +153,7 @@ final class FederatedCatalogRead {
 	 *
 	 * @return bool Whether it is.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
 	 */
 	public function isEnvelopeOf(string $kind, string $path): bool {
 		return ($kind === GitHubTemplateCatalogServiceInterface::KIND_SKILL && $path === EnginePackageEnvelope::SKILL_FILE);
@@ -167,7 +167,7 @@ final class FederatedCatalogRead {
 	 *
 	 * @return array<string, string> The files read; none when the engine is absent, failed or found none.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function files(CatalogFetch $fetch, array $paths): array {
 		return ($this->package(fetch: $fetch, paths: $paths)['files'] ?? []);

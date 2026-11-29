@@ -4440,7 +4440,7 @@
 					"openspec/specs/skills-marketplace :: A skill can be published to a tagged GitHub repository as the primary path",
 					"openspec/specs/agent-template-github-store :: The system MUST install a discovered skill through the skill quarantine gate"
 				],
-				"change": "openspec/changes/store-through-federated-config"
+				"change": "openspec/changes/archive/2026-11-29-store-through-federated-config"
 			},
 			"reachedOn": "Store page -> AgentTemplateGithubStore/SkillGithubPublishModal -> GitHub search/install/publish",
 			"provider": "hermiq",
@@ -7892,7 +7892,7 @@
 					"openspec/specs/agent-template-github-store :: The system MUST install a discovered template through the existing quarantine gate",
 					"openspec/specs/agent-template-github-store :: The system MUST let a template owner publish it to a new tagged GitHub repository"
 				],
-				"change": "openspec/changes/store-through-federated-config"
+				"change": "openspec/changes/archive/2026-11-29-store-through-federated-config"
 			},
 			"reachedOn": "/store page -> agent-template-github-store widget (search+install) and agent-template-row-actions -> Publish to GitHub",
 			"provider": "hermiq",

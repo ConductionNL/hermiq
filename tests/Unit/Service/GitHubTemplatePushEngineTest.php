@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
  */
 
 declare(strict_types=1);
@@ -186,7 +186,7 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testAFailingEngineFailsThePublish(): void {
 		$refusal = null;

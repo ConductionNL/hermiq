@@ -188,6 +188,80 @@ call exactly as for template installs.
 - THEN the approval is refused exactly as `SkillMarketplaceController::approve()` already refuses a
   dangerous-verdict skill, requiring the `skill.override-scan-verdict` action (ADR-023)
 
+### Requirement: The store MUST reach GitHub only through OpenRegister's federated config engine, keeping its wire behaviour
+
+The marketplace's search, install and publish SHALL run on OpenRegister's
+`FederatedConfigService` (store-through-federated-config): searches through
+`discoverOutcome()`, every repository read through `fetchPackage()`, every commit
+through `publishFiles()`. Hermiq SHALL make no GitHub search, read or commit of
+its own; it keeps only the repository creation, the refusal of an existing
+repository on a first publish, the republish existence check and the topic merge,
+all through the credential broker. An engine that is absent or fails SHALL make
+the store report GitHub unreachable, and a publish the engine did not commit SHALL
+fail with nothing committed. The behaviour below SHALL hold on that route.
+
+#### Scenario: A brokered call names hermiq and the acting user
+@e2e exclude pinned by FederatedStorePublisherWireTest::testEveryBrokerCallNamesHermiqAndTheActingUser and FederatedStoreCatalogWireTest::testAPackageReadNamesHermiqTheActingUserAndTheCredentialToTheEngine; a browser run cannot see which app id reached the broker.
+
+- GIVEN a user picks a GitHub credential whose `allowedApps` contain `hermiq`
+- WHEN the marketplace makes a brokered GitHub call with it, or asks the engine to
+- THEN the call names `hermiq` as the app and carries the user as the acting user
+
+#### Scenario: Publishing a bundle keeps the repository's other topics
+@e2e exclude pinned by FederatedStorePublisherWireTest::testBundlePublishKeepsTheRepositorysOtherTopics; an end-to-end run would write topics on a real GitHub repository.
+
+- GIVEN a repository already carries the topic `openbuild-app`
+- WHEN a skill bundle is published into it
+- THEN the repository carries both `openbuild-app` and `hermiq-skill-bundle`
+
+#### Scenario: A publish the engine did not commit fails
+@e2e exclude pinned by FederatedStorePublisherWireTest::testAFailingEngineFailsThePublish and GitHubTemplatePushEngineTest::testAFailingEngineFailsThePublish; the engine cannot be made to fail on demand in a live run.
+
+- GIVEN the engine fails or names no commit
+- WHEN a bundle, a skill or a template is published
+- THEN the publish fails saying nothing was published
+- AND hermiq uploads no blob and moves no ref of its own
+
+#### Scenario: A publish hands the engine every file and returns its commit
+@e2e exclude pinned by FederatedStorePublisherWireTest::testPushReturnsTheEnginesCommitSha, testBundlePublishHandsTheEngineEveryPathInOneCommit and testRepublishCommitsAuxiliaryFilesAtTheirOwnPaths; an end-to-end run would commit to a real GitHub repository.
+
+- GIVEN a repository the publish created or found
+- WHEN a bundle, a skill or a template is published
+- THEN every safe path is handed to the engine in one commit on the branch the repository reports
+- AND the publish returns the sha of the engine's commit
+
+#### Scenario: The chosen visibility reaches repository creation
+@e2e exclude pinned by FederatedStorePublisherWireTest::testPushCreatesTheRepositoryWithTheChosenVisibility and testBundlePublishCreatesAnAbsentRepositoryWithTheChosenVisibility; an end-to-end run would create a real GitHub repository.
+
+- GIVEN a user publishes with visibility `private`
+- WHEN the marketplace creates the repository
+- THEN the repository is created private
+- AND a marketplace publish never creates a public repository the user did not ask for
+
+#### Scenario: Install reads the whole package, not one file
+@e2e exclude pinned by FederatedStoreCatalogWireTest::testAuxiliaryFilesAreEveryBlobExceptThePackage and testABundleKeepsItsAgentDefinitions; the fake GitHub controls the tree, which a live repository cannot.
+
+- GIVEN a skill repository holds `hermiq-skill.md` and `references/steps.md`
+- AND a bundle repository holds `hermiq-skills.json`, `skills/` and `agents/`
+- WHEN either is installed
+- THEN the skill arrives with its auxiliary files
+- AND the bundle arrives with its skills and its agent definitions
+
+#### Scenario: Search sends the free-text term to the engine
+@e2e exclude pinned by FederatedStoreCatalogWireTest::testSearchSendsTheFreeTextTermToTheEngine; a browser run cannot see the query hermiq hands the engine.
+
+- GIVEN a user searches the marketplace for `meeting notes`
+- WHEN the marketplace searches
+- THEN the engine is asked for the kind's topic and the term together, as hermiq
+
+#### Scenario: Without the engine the store is unreachable, never a GitHub call of its own
+@e2e exclude pinned by GitHubTemplateCatalogEngineSearchTest::testWithoutTheEngineTheStoreIsUnreachable and GitHubTemplateCatalogEngineReadTest::testWithoutTheEngineTheStoreReadsNothing; a live instance always has the engine.
+
+- GIVEN an OpenRegister without the federated config engine
+- WHEN the marketplace searches or installs
+- THEN the search reports GitHub unreachable and the install reads nothing
+- AND hermiq makes no GitHub request itself
+
 ### Requirement: An agent owner can keep an agent in a git repository (REQ-AGEXP-004)
 
 The system MUST let an agent owner publish the agent's package to a new GitHub repository, stamp the repository on the agent, and push later edits only to that stamped repository. Coordinates MUST be read from the agent, never from the request. Publishing to an existing repository MUST be refused.
