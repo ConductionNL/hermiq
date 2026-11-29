@@ -72,7 +72,7 @@ test.describe('backup-restore', () => {
 			return route.fulfill({ status: 202, json: { queued: true, organisation: 'tilburg', writes: 12 } })
 		})
 
-		await page.goto('/settings/admin/hermiq', { waitUntil: 'domcontentloaded' })
+		await page.goto('/settings/admin/hermiq#backups', { waitUntil: 'domcontentloaded' })
 		await dismissTour(page)
 		await page.getByTestId('restore-open').click()
 

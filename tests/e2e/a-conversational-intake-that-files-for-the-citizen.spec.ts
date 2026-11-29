@@ -139,7 +139,7 @@ test.describe('a conversational intake that files for the citizen', () => {
 		expect(read.body.abstentionThreshold as number).toBeGreaterThan(0)
 		expect(read.body.abstentionThreshold as number).toBeLessThanOrEqual(1)
 
-		await page.goto('/settings/admin/hermiq', { waitUntil: 'domcontentloaded' })
+		await page.goto('/settings/admin/hermiq#assistants', { waitUntil: 'domcontentloaded' })
 		await expect(page.locator('.intake-settings').first()).toBeVisible({
 			timeout: 30_000,
 		})

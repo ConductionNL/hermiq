@@ -47,10 +47,10 @@ const DECLARED_KEYS = [
 ]
 
 /** Rows that link into the admin settings, and the element id each link names. */
-const LINKED: Record<string, string> = {
-	llm: 'section-ai-provider',
-	'web-search': 'section-web-research',
-	'github-templates': 'section-organisation-credentials',
+const LINKED: Record<string, [string, string]> = {
+	llm: ['general', 'section-ai-provider'],
+	'web-search': ['research', 'section-web-research'],
+	'github-templates': ['general', 'section-organisation-credentials'],
 }
 
 /**
@@ -159,16 +159,18 @@ test.describe('Integrations', () => {
 	test('every settings link lands on an element that exists', async ({ page }) => {
 		const byKey = await connectionsByKey(page.request)
 
-		for (const [key, anchor] of Object.entries(LINKED)) {
+		for (const [key, [tab]] of Object.entries(LINKED)) {
 			expect(String(byKey[key].settingsUrl)).toBe(
-				`/settings/admin/hermiq#${anchor}`,
+				`/settings/admin/hermiq#${tab}`,
 			)
 		}
 
-		await page.goto('/index.php/settings/admin/hermiq', {
-			waitUntil: 'domcontentloaded',
-		})
-		for (const anchor of Object.values(LINKED)) {
+		// The admin page keeps the open tab in the fragment (admin-settings-tabs),
+		// so a link opens the tab that holds its section.
+		for (const [tab, anchor] of Object.values(LINKED)) {
+			await page.goto(`/index.php/settings/admin/hermiq#${tab}`, {
+				waitUntil: 'domcontentloaded',
+			})
 			await expect(page.locator(`#${anchor}`)).toHaveCount(1, {
 				timeout: 30_000,
 			})
