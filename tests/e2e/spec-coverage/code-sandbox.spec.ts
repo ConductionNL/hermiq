@@ -52,7 +52,7 @@ async function storedChoice(
  * @return The section.
  */
 async function openSection(page: Page) {
-	await page.goto('/index.php/settings/admin/hermiq', {
+	await page.goto('/index.php/settings/admin/hermiq#runs', {
 		waitUntil: 'domcontentloaded',
 	})
 	const section = page.locator('.code-sandbox')

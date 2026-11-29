@@ -142,7 +142,7 @@ test.describe('identical reports collapse into one', () => {
 		expect(typeof read.body.lower).toBe('number')
 		expect(read.body.lower as number).toBeLessThan(read.body.upper as number)
 
-		await page.goto('/settings/admin/hermiq', { waitUntil: 'domcontentloaded' })
+		await page.goto('/settings/admin/hermiq#assistants', { waitUntil: 'domcontentloaded' })
 		await expect(page.locator('.report-grouping').first()).toBeVisible({
 			timeout: 30_000,
 		})

@@ -121,7 +121,7 @@ async function runTotal(req: APIRequestContext, token: string): Promise<number> 
  * @return The section locator.
  */
 async function openSection(page: Page) {
-	await page.goto('/index.php/settings/admin/hermiq', {
+	await page.goto('/index.php/settings/admin/hermiq#runs', {
 		waitUntil: 'domcontentloaded',
 	})
 	await dismissTour(page)
