@@ -261,7 +261,10 @@ jobs:
       # library's stylesheet and style-loader inlined all 801 KB of it into a script
       # attached to EVERY page in the instance. A check that exists, is red, and runs
       # nowhere is worth less than no check, because it reads as coverage.
-      frontend-checks: '["check:specs", "check:manifest", "test:l10n", "format", "check:l10n-js", "check:schema-l10n", "check:bundle-budget"]'
+      # `check:backend-l10n` fails on a t()/n() call in lib/ whose key is not a
+      # literal and is not declared in scripts/backend-l10n-dynamic-sites.json,
+      # so the server's catalogue can later hold only the keys PHP translates.
+      frontend-checks: '["check:specs", "check:manifest", "test:l10n", "format", "check:l10n-js", "check:backend-l10n", "check:schema-l10n", "check:bundle-budget"]'
 
       # ── Coverage ratchet ─────────────────────────────────────────────────
       # `enable-coverage-guard` defaults to FALSE, which is why both

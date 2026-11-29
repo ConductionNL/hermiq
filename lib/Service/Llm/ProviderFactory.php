@@ -124,21 +124,19 @@ class ProviderFactory implements ProviderFactoryInterface {
 	private const CLI_DISPATCH_TIMEOUT_SLACK_SECONDS = 30;
 
 	/**
-	 * How long a pooled CLI process may live, in seconds, and therefore how long
-	 * its run token stays valid.
+	 * How long a pooled CLI process may live, in seconds.
 	 *
-	 * ⚠️ THIS IS A SECURITY PARAMETER, not a tuning knob. The CLI reads its
-	 * `--mcp-config` once at startup and never re-reads it (measured 2026-08-17,
-	 * `REREAD=false`), so a pooled process cannot be handed a fresh token — its
-	 * original token must stay valid for as long as the process is reusable. That
-	 * is design D0.1 option 1, adopted deliberately, and it widens the window a
-	 * leaked token is useful in from one turn to this value.
-	 *
-	 * Raising it buys a higher pool hit rate and lengthens that window by exactly
-	 * the same amount. The runner is told this number rather than keeping its own,
-	 * so the process cap and the token TTL cannot drift apart.
+	 * No token follows this number any more (persistent-llm-process D0.1, decided
+	 * 29 Nov 2026: option (a)). Every turn, pooled or not, mints a fresh run token
+	 * with the default per-run lifetime and consumes it when the turn ends; the
+	 * runner's loopback relay presents the current turn's token on the pooled
+	 * process's MCP and egress connections, so the process itself never holds a
+	 * token that outlives its turn. The runner is told this number rather than
+	 * keeping its own, so the PHP side and the runner agree on the cap.
 	 *
 	 * @var int
+	 *
+	 * @spec openspec/changes/persistent-llm-process/tasks.md#0-sequencing-and-the-blocking-decision
 	 */
 	private const POOL_PROCESS_LIFETIME_SECONDS = 600;
 
@@ -410,8 +408,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 				runTokenService: $this->runTokenService,
 				urlGenerator: $this->urlGenerator,
 				appConfig: $this->appConfig,
-				logger: $this->logger,
-				pooledTokenTtl: (self::POOL_PROCESS_LIFETIME_SECONDS + self::CLI_DISPATCH_TIMEOUT_SLACK_SECONDS)
+				logger: $this->logger
 			);
 		}
 
@@ -1691,15 +1688,16 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @spec openspec/changes/cli-runner-text-turn-dispatch/specs/cli-execution-mode/spec.md#requirement-the-turn-is-dispatched-over-appapi-with-an-explicit-timeout-and-every-failure-is-surfaced
 	 */
 	private function answerCliTurn(CliTurn $turn): string {
-		// A turn is POOLABLE only when it belongs to an identified conversation.
-		// Without one there is nothing safe to key a remembering process by, so the
-		// turn takes the cold path — the behaviour that shipped before pooling.
-		$turn->poolKey = $this->poolKeyFor(conversationId: $turn->conversationId, agentId: $turn->agentId, model: $turn->model);
+		$turn->uid = $this->currentUid();
+
+		// A turn is POOLABLE only when it belongs to an identified conversation,
+		// agent and user. Without them there is nothing safe to key a remembering
+		// process by, so the turn takes the cold path: the behaviour that shipped
+		// before pooling.
+		$turn->poolKey = $this->poolKeyFor(turn: $turn);
 
 		// 1. Availability — each component named separately, before any secret is touched.
 		$this->cliRunner()->assertAvailable();
-
-		$turn->uid = $this->currentUid();
 
 		try {
 			// 2. The turn's run token (and, for a governed turn, its MCP config).
@@ -1713,41 +1711,43 @@ class ProviderFactory implements ProviderFactoryInterface {
 			// 4+5. Dispatch and map.
 			return $this->dispatchCliTurn(turn: $turn, token: $token);
 		} finally {
-			$this->cliRunTokens()->consumeColdRunToken(turn: $turn);
+			$this->cliRunTokens()->consumeTurnToken(turn: $turn);
 		}
 	}//end answerCliTurn()
 
 	/**
 	 * Derive the key a pooled CLI process is reused under, or '' for the cold path.
 	 *
-	 * The key is the CONVERSATION, plus the agent and model whose process it is.
-	 * That is narrower than the (agent, user) key design D1 originally proposed,
-	 * and the narrowing is not caution — it is required. A stream-json process
-	 * REMEMBERS its turns: measured 2026-08-17, a second turn recalled a canary
-	 * word with no history re-sent. Any key wider than one conversation therefore
-	 * carries one conversation's context into another's turn.
+	 * The key is (conversation, agent, user, model) (persistent-llm-process, decided
+	 * 29 Nov 2026: option (a)). The CONVERSATION is required, not caution: a
+	 * stream-json process REMEMBERS its turns (measured 2026-08-17, a second turn
+	 * recalled a canary word with no history re-sent), so any key wider than one
+	 * conversation carries one conversation's context into another's turn.
 	 *
 	 * The agent is in the key because a process's granted tool set is fixed at
 	 * startup (the CLI never re-reads `--mcp-config`), so two agents must never
-	 * share a process. The model is in the key because it is a startup argument.
+	 * share a process. The USER is in the key because a live process holds the
+	 * resolved subscription credential, and a personal credential serves its owner
+	 * only (design D1). The model is in the key because it is a startup argument.
 	 *
-	 * An empty conversation id yields '' — no pooling, cold path, previous
-	 * behaviour. That is the correct answer for title generation and any other
-	 * caller with no conversation to belong to.
+	 * An empty conversation, agent or user yields '': no pooling, cold path,
+	 * previous behaviour. That is the correct answer for title generation and any
+	 * other caller with no conversation to belong to.
 	 *
-	 * @param string      $conversationId The conversation UUID, or '' when unknown.
-	 * @param string|null $agentId        The acting agent UUID, or null.
-	 * @param string      $model          The model id (a startup argument).
+	 * @param CliTurn $turn The turn or warm-up: its conversation, agent, user and model.
 	 *
 	 * @return string The pool key, or '' when the turn must not be pooled.
+	 *
+	 * @spec openspec/changes/persistent-llm-process/specs/llm-runtime-latency/spec.md
 	 */
-	private function poolKeyFor(string $conversationId, ?string $agentId, string $model): string {
-		if ($conversationId === '' || $agentId === null || $agentId === '') {
+	private function poolKeyFor(CliTurn $turn): string {
+		$parts = [$turn->conversationId, (string)$turn->agentId, (string)$turn->uid];
+		if (in_array('', $parts, true) === true) {
 			return '';
 		}
 
 		// Hashed so the key carries no identifier into the runner's logs.
-		return hash('sha256', $conversationId . '|' . $agentId . '|' . $model);
+		return hash('sha256', implode('|', $parts) . '|' . $turn->model);
 	}//end poolKeyFor()
 
 	/**
@@ -1805,16 +1805,18 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @param CliTurn $turn The warm-up.
 	 *
 	 * @return bool True when a warm-up was dispatched.
+	 *
+	 * @spec openspec/changes/persistent-llm-process/tasks.md#0-sequencing-and-the-blocking-decision
 	 */
 	private function warmCliProcess(CliTurn $turn): bool {
-		$turn->poolKey = $this->poolKeyFor(conversationId: $turn->conversationId, agentId: $turn->agentId, model: $turn->model);
+		$turn->uid = $this->currentUid();
+		$turn->poolKey = $this->poolKeyFor(turn: $turn);
 		if ($turn->poolKey === '') {
 			return false;
 		}
 
 		try {
 			$this->cliRunner()->assertAvailable();
-			$turn->uid = $this->currentUid();
 
 			// The warmed process must be built EXACTLY as the first turn will
 			// build it — same governed argv, same token, same mcp config — or it
@@ -1836,6 +1838,14 @@ class ProviderFactory implements ProviderFactoryInterface {
 
 			return false;
 		}//end try
+
+		// The warm-up's token is NOT consumed here, and it is not widened either: it
+		// keeps the default per-run lifetime (D0.1 option (a)). The runner answers
+		// the warm-up as soon as the process is spawned, while the process may still
+		// be doing its startup MCP handshake through the relay with this token;
+		// consuming it now would leave that process silently tool-less. The relay
+		// drops the token at the process's init line or at the first turn, whichever
+		// comes first, and the token expires on its own default TTL.
 	}//end warmCliProcess()
 
 	/**

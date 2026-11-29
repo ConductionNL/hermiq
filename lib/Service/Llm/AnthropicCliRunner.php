@@ -434,6 +434,10 @@ final class AnthropicCliRunner {
 	 * @param string  $token The subscription token.
 	 *
 	 * @return array<string, mixed> The request parameters.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
+	 *   digest shared with the invalidator, so the tag a pooled process is filed under
+	 *   and the tag a grant change reaps can never be computed two ways.
 	 */
 	private function warmupParams(CliTurn $turn, string $token): array {
 		return [
@@ -444,6 +448,7 @@ final class AnthropicCliRunner {
 			'mcpConfig' => $turn->mcpConfig,
 			'runToken' => $turn->runToken,
 			'poolKey' => $turn->poolKey,
+			'poolAgent' => CliPoolInvalidator::agentTag(agentId: (string)$turn->agentId),
 			'poolLifetimeSeconds' => $this->poolLifetimeSeconds,
 			'warmOnly' => true,
 		];
@@ -457,6 +462,10 @@ final class AnthropicCliRunner {
 	 * @param string  $token The subscription token.
 	 *
 	 * @return array<string, mixed> The request parameters.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
+	 *   digest shared with the invalidator, so the tag a pooled process is filed under
+	 *   and the tag a grant change reaps can never be computed two ways.
 	 */
 	private function dispatchParams(CliTurn $turn, string $token): array {
 		// `credentialEnv`'s key is EXACTLY the one the runner's anthropic adapter allowlists.
@@ -484,17 +493,20 @@ final class AnthropicCliRunner {
 			$params['runToken'] = $turn->runToken;
 		}
 
-		// The pool key is the CONVERSATION, never the agent or the user. A
-		// stream-json process REMEMBERS its turns (measured: a second turn recalled
-		// a canary with no history re-sent), so any key wider than one conversation
-		// carries one conversation's context into another's turn. Absent key = the
-		// runner takes the cold path, which is always correct and never pooled.
+		// The pool key is (conversation, agent, user, model), hashed. A stream-json
+		// process REMEMBERS its turns (measured: a second turn recalled a canary with
+		// no history re-sent), so any key wider than one conversation carries one
+		// conversation's context into another's turn. Absent key = the runner takes
+		// the cold path, which is always correct and never pooled. The full history
+		// is still sent: the runner writes only what the process has not seen, and
+		// spawns fresh when the history is not a strict extension of it.
 		if ($turn->poolKey !== '') {
 			$params['poolKey'] = $turn->poolKey;
-			// Sent rather than configured separately in the runner: this bounds BOTH
-			// the process's reusable life and its token's validity, and the two
-			// drifting apart is precisely the failure that ends in a live process
-			// holding a dead token.
+			// The agent's hashed tag, so a grant change reaps its processes at once (D2).
+			$params['poolAgent'] = CliPoolInvalidator::agentTag(agentId: (string)$turn->agentId);
+			// Sent rather than configured separately in the runner, so both sides agree
+			// on the cap. No token follows it: every turn brings its own fresh token,
+			// which the runner's relay presents for that turn only (D0.1 option (a)).
 			$params['poolLifetimeSeconds'] = $this->poolLifetimeSeconds;
 		}
 

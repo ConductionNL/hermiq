@@ -26,6 +26,7 @@ use OCA\Hermiq\Listener\AgentBotLifecycleListener;
 use OCA\Hermiq\Listener\AgentEnsembleGuardListener;
 use OCA\Hermiq\Listener\AgentTemperatureGuardListener;
 use OCA\Hermiq\Listener\AgentRunRequestedListener;
+use OCA\Hermiq\Listener\AgentPoolInvalidationListener;
 use OCA\Hermiq\Listener\AgentWaiverChangeListener;
 use OCA\Hermiq\Listener\AiOversightRecordedListener;
 use OCA\Hermiq\Listener\FlowOversightRegistrationListener;
@@ -101,6 +102,8 @@ class ListenerRegistrarTest extends TestCase {
 				[ObjectUpdatedEvent::class, AgentWaiverChangeListener::class],
 				[DraftCreatedEvent::class, AgentWaiverChangeListener::class],
 				[DraftUpdatedEvent::class, AgentWaiverChangeListener::class],
+				[ObjectUpdatedEvent::class, AgentPoolInvalidationListener::class],
+				[ObjectDeletedEvent::class, AgentPoolInvalidationListener::class],
 				[ObjectCreatingEvent::class, AgentActingUserGuardListener::class],
 				[ObjectUpdatingEvent::class, AgentActingUserGuardListener::class],
 				[ObjectCreatingEvent::class, PublicChannelGuardListener::class],

@@ -10,5 +10,6 @@
 
 ## 2. Live
 
-- [ ] 2.1 Playwright on `#runs` (`tests/e2e/spec-coverage/admin-settings-tabs.spec.ts`, written) and axe on the six tabs.
+- [x] 2.1 Playwright on `#runs` (`tests/e2e/spec-coverage/admin-settings-tabs.spec.ts`, written) and axe on the six tabs.
+      - Live 29 Nov 2026 on a sandbox instance (Nextcloud 34, MariaDB, php -S; OpenRegister main, hermiq development with #2146): `admin-settings-tabs.spec.ts` 3 passed of 3 (opens on General with the version card first, `#runs` opens Runs, a tab goes into the address and survives a reload). axe-core 4.10.2 (WCAG 2.0/2.1 A and AA) over `#hermiq-settings` on each of the six tabs (general, assistants, runs, research, integrations, backups): 0 violations on every tab. The tab strip draws as the underline look (tab background transparent, the selected tab underlined), so the library stylesheet #2146 links is applied.
 - [ ] 2.2 The pixel pass against HmBeheer and the settings-floor speed check (sandbox reference stack).
