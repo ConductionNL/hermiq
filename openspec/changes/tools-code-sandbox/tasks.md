@@ -68,5 +68,6 @@ Kind: code. Size L. Rows `hermiq:tl-code-exec`, `hermiq:fl-code-step`, `hermiq:d
 ## Verification
 - [x] `openspec validate tools-code-sandbox --type change --strict` passes
   - 2026-11-21: valid under `@fission-ai/openspec@1.2.0`, the version hydra's apply loop pins.
-- [ ] PHPUnit, the ExApp tests, Newman and Playwright run once before push, exit codes read
+- [x] PHPUnit, the ExApp tests, Newman and Playwright run once before push, exit codes read
+  - 2026-11-29, sandbox rig (Nextcloud 34 on PostgreSQL 16, OpenRegister main 2.2.0-dev.66, hermiq development): PHPUnit on the change's 13 test classes (`CodeSandboxClientTest`, `HostedSandboxDispatchTest`, `CodeSandboxSettingsTest`, `CodeSandboxSettingsControllerTest`, `HermiqCodeStepNodeTest`, `RunCodeToolTest`, `CodeRunTraceTest`, `CodeRunRowsTest`, `CodeSandboxToolDescriptorsTest`, `FacadeToolInvokerTest`, `HermiqToolProviderTest`, `FlowStepValuesTest`, `AnalyticsServiceTest`) all OK, exit 0; the ExApp suite in the image built from `exapp/code-sandbox/Dockerfile`, run with the README posture (`--network none`, read-only root, the three tmpfs mounts, SETUID/SETGID only, as the server uid): 63 pass, 0 fail, 0 skipped, exit 0; Newman folder "Code sandbox settings" 14/14 assertions, exit 0; Playwright `tests/e2e/spec-coverage/code-sandbox.spec.ts` 4 passed, exit 0. The live chat turn below stays open.
 - [ ] One live chat turn in which an agent runs a calculation in the installed sandbox, with the network test from Task 1 repeated on that host
