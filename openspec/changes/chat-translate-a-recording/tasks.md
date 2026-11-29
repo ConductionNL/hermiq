@@ -63,5 +63,6 @@ Kind: code. Size M. Row `hermiq:dm-speech-translate`.
 ## Verification
 - [x] `openspec validate chat-translate-a-recording --type change --strict` passes
   - 2026-11-21: valid under `@fission-ai/openspec@1.2.0`, the version hydra's apply loop pins.
-- [ ] PHPUnit, Newman and the Playwright file run, exit codes read
+- [x] PHPUnit, Newman and the Playwright file run, exit codes read
+  - 2026-11-29, sandbox Nextcloud 34 on PostgreSQL 16, OpenRegister main (2.2.0-dev.66), hermiq development, no speech sidecar: PHPUnit on the change's six test classes (`TranslatedAudioFilesTest`, `TranslationChainTest`, `SpeechVoiceMapTest`, `SpeechVoiceSettingsControllerTest`, `SpeechTranslationControllerTest`, `AudioToAudioTranslateProviderTest`) 38/38, exit 0; Newman folder "Translate a recording" 8 requests, 11/11 assertions, exit 0 (both translate calls answer 409 with a code, the speech service being absent, which the collection accepts); Playwright `tests/e2e/spec-coverage/speech-translate.spec.ts` 3/3 passed, exit 0. The live check with the sidecar below stays open.
 - [ ] A live check on the dev instance with the speech sidecar: translate a short English clip into French and play it
