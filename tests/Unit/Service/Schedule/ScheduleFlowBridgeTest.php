@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Schedule;
 
 use OCA\Hermiq\Service\Schedule\ScheduleCadenceMapper;
+use OCA\Hermiq\Service\Schedule\ScheduleEngineNextRunSync;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowBridge;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowPublisher;
 use OCA\Hermiq\Service\Schedule\ScheduleMirrorDefinition;
@@ -139,6 +140,13 @@ class ScheduleFlowBridgeTest extends TestCase {
 	private ScheduleRetryTimerSync $retryTimers;
 
 	/**
+	 * The engine next-run sync the container hands out.
+	 *
+	 * @var ScheduleEngineNextRunSync&MockObject
+	 */
+	private ScheduleEngineNextRunSync $engineNextRuns;
+
+	/**
 	 * A logger a test steers; a fresh mock otherwise.
 	 *
 	 * @var LoggerInterface|null
@@ -161,6 +169,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 		$this->flowMapper = $this->createMock(FlowMapper::class);
 		$this->onceTimers = $this->createMock(originalClassName: ScheduleOnceTimerSync::class);
 		$this->retryTimers = $this->createMock(originalClassName: ScheduleRetryTimerSync::class);
+		$this->engineNextRuns = $this->createMock(originalClassName: ScheduleEngineNextRunSync::class);
 		$this->versionCalls = [];
 		$this->publishFailure = null;
 		$this->flowVersions = $this->createMock(FlowVersionService::class);
@@ -246,6 +255,10 @@ class ScheduleFlowBridgeTest extends TestCase {
 
 				if ($id === ScheduleRetryTimerSync::class) {
 					return $this->retryTimers;
+				}
+
+				if ($id === ScheduleEngineNextRunSync::class) {
+					return $this->engineNextRuns;
 				}
 
 				return $this->flowMapper;
@@ -1125,6 +1138,52 @@ class ScheduleFlowBridgeTest extends TestCase {
 		$this->assertSame(expected: ['[hermiq] Retry timer sync failed; retries stay local: timer store down'], actual: $warnings);
 
 	}//end testThePassHandsItsSchedulesToTheRetryTimerSync()
+
+	/**
+	 * The pass hands the schedules it read to the engine next-run sync, last,
+	 * and a failure there is logged, never thrown.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 */
+	public function testThePassHandsItsSchedulesToTheEngineNextRunSync(): void {
+		$once = $this->schedule(
+			payload: ['kind' => 'once', 'runAt' => '2999-01-01T09:00:00+00:00', 'agentId' => '', 'enabled' => true],
+			uuid: 'sched-once'
+		);
+		$this->objectService->method('findAll')->willReturn([$once]);
+		$this->flowMapper->method('findAllFlows')->willReturn([]);
+		$order = [];
+		$this->retryTimers->method('syncSchedules')->willReturnCallback(
+			static function () use (&$order): array {
+				$order[] = 'retry';
+				return [];
+			}
+		);
+		$handed = null;
+		$this->engineNextRuns->expects($this->once())->method('syncSchedules')->willReturnCallback(
+			static function (array $schedules) use (&$handed, &$order): int {
+				$order[] = 'next-run';
+				$handed = $schedules;
+				throw new \RuntimeException('scheduler down');
+			}
+		);
+		$warnings = [];
+		$this->loggerOverride = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->loggerOverride->method('warning')->willReturnCallback(
+			static function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+
+		$this->bridge()->syncAll();
+
+		$this->assertSame(expected: ['retry', 'next-run'], actual: $order);
+		$this->assertSame(expected: [$once], actual: $handed);
+		$this->assertSame(expected: ['[hermiq] Engine next-run sync failed; schedules keep their own next run: scheduler down'], actual: $warnings);
+
+	}//end testThePassHandsItsSchedulesToTheEngineNextRunSync()
 
 	/**
 	 * The run-as identity is the agent's live acting user, else the schedule's live

@@ -177,9 +177,29 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 		$stats['retired'] += $this->sweepOrphans(schedules: $schedules);
 		$this->syncOnceTimers(schedules: $schedules);
 		$this->syncRetryTimers(schedules: $schedules);
+		$this->syncEngineNextRuns(schedules: $schedules);
 
 		return $stats;
 	}//end syncAll()
+
+	/**
+	 * Hand the schedules this pass read to the next-run sync (task 3.3), so a
+	 * flow-delegated schedule shows the engine's next run instead of one
+	 * hermiq computes. A failure is logged and leaves every `nextRun` as it is.
+	 *
+	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 */
+	private function syncEngineNextRuns(array $schedules): void {
+		try {
+			$this->container->get(ScheduleEngineNextRunSync::class)->syncSchedules(schedules: $schedules, now: new DateTimeImmutable('now'));
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] Engine next-run sync failed; schedules keep their own next run: ' . $e->getMessage(), ['exception' => $e]);
+		}
+	}//end syncEngineNextRuns()
 
 	/**
 	 * Hand the schedules this pass read to the once-schedule timer sync

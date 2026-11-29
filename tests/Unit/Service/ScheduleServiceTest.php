@@ -4166,6 +4166,43 @@ class ScheduleServiceTest extends TestCase {
 	}//end testMarkAndClearEngineRetryTimerPersistTheMarker()
 
 	/**
+	 * The engine's next run is written into nextRun in UTC through the
+	 * sanitised persist, and nothing else on the schedule changes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 */
+	public function testMarkEngineNextRunWritesTheEnginesClock(): void {
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return new ObjectEntity();
+			}
+		);
+
+		$schedule = $this->schedule(
+			payload: [
+				'kind' => 'cron',
+				'cronExpr' => '0 8 * * *',
+				'agentId' => 'agent-uuid',
+				'deliver' => 'none',
+				'enabled' => true,
+				'engineFlowId' => 'flow-1',
+				'nextRun' => '2026-11-29T06:00:00+00:00',
+			]
+		);
+
+		$this->service->markEngineNextRun(schedule: $schedule, nextRun: new \DateTimeImmutable('2026-11-29T08:00:00+01:00'));
+
+		$this->assertCount(expectedCount: 1, haystack: $saved);
+		$this->assertSame(expected: '2026-11-29T07:00:00+00:00', actual: $saved[0]['nextRun']);
+		$this->assertSame(expected: 'flow-1', actual: $saved[0]['engineFlowId'], message: 'The delegation marker must stay as it is.');
+
+	}//end testMarkEngineNextRunWritesTheEnginesClock()
+
+	/**
 	 * A due schedule of a switched-off agent is skipped: no model is called, the
 	 * occurrence is recorded as `skipped_agent_off` and its next run advances.
 	 *

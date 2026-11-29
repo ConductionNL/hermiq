@@ -128,5 +128,24 @@
         the existing `testDelegatedScheduleIsNotDueByNextRun`,
         `testAOnceScheduleOnItsTimerIsNotDueByNextRun`,
         `testADueRetryOnItsRetryTimerIsNotDueLocally`.
-- [ ] 3.3 Move `nextRun` display derivation to the engine's schedule state so
+- [x] 3.3 Move `nextRun` display derivation to the engine's schedule state so
       the UI reads one clock.
+      - 2026-11-29: OpenRegister gains a side-effect-free read,
+        `FlowScheduleService::nextRuns()` (openregister#11423, REQ-SCH-005).
+        `ScheduleEngineNextRunSync` runs last on the bridge pass: for every
+        enabled flow-delegated schedule whose stored `nextRun` differs from the
+        engine's, it writes the engine's instant through
+        `ScheduleService::markEngineNextRun()` (UTC, nothing else changes), so the
+        list, the MCP tools and the occurrence claim read the clock that fires.
+        Local-clock and timer schedules keep hermiq's own `nextRun`; an
+        OpenRegister without the read changes nothing (guarded on the method).
+        Requirement "A delegated schedule shows the engine's next run". Tests:
+        `ScheduleEngineNextRunSyncTest` (4),
+        `ScheduleFlowBridgeTest::testThePassHandsItsSchedulesToTheEngineNextRunSync`,
+        `ScheduleServiceTest::testMarkEngineNextRunWritesTheEnginesClock`.
+        Takes effect once OpenRegister ships #11423.
+        Live 2026-11-29 (sandbox NC 34, PostgreSQL 16, OpenRegister main + #11423,
+        hermiq this branch): a `0 7 * * *` schedule stored with `nextRun` 06:00Z
+        mirrored on the first tick (flow `engineFlowId` set); the second tick
+        wrote the engine's next run, 07:00Z, equal to `FlowScheduleService::nextRuns()`
+        for that flow, and the read recorded no `flow_sched_last_*` value.
