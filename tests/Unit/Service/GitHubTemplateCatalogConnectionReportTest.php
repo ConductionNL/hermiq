@@ -30,6 +30,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\Connection\ConnectionReporter;
 use OCA\Hermiq\Service\GitHubArchiveExtractor;
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedSearchEngine;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
@@ -97,7 +98,7 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 			cacheFactory: $cache,
 			logger: new NullLogger(),
 			archiveExtractor: $this->createMock(originalClassName: GitHubArchiveExtractor::class),
-			container: null,
+			container: (new GitHubBackedSearchEngine(clientService: $clientService))->container(),
 			connectionReporter: $reporter,
 		);
 	}//end service()

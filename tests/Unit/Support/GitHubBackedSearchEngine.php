@@ -69,9 +69,15 @@ class GitHubBackedSearchEngine extends FederatedConfigService {
 		$query = trim('topic:' . $topic . ' ' . $term);
 		try {
 			$response = $this->clientService->newClient()->get(
-				'https://api.github.com/search/repositories?q=' . rawurlencode($query) . '&per_page=20'
+				'https://api.github.com/search/repositories?q=' . rawurlencode($query) . '&per_page=30',
+				['headers' => ['Accept' => 'application/vnd.github+json']]
 			);
 		} catch (Throwable $e) {
+			// The engine reports a throttled transport as rate-limited and fails on anything else.
+			if (str_contains($e->getMessage(), '403') === true || str_contains($e->getMessage(), '429') === true) {
+				return ['outcome' => 'rate_limited', 'cards' => [], 'brokerUsed' => false, 'rateLimited' => true, 'status' => 0];
+			}
+
 			throw new RuntimeException('engine search failed: ' . $e->getMessage());
 		}
 
@@ -102,22 +108,24 @@ class GitHubBackedSearchEngine extends FederatedConfigService {
 	}//end discoverOutcome()
 
 	/**
-	 * A container that holds this engine (and, optionally, other entries).
+	 * A container that holds this engine and otherwise asks an inner container.
 	 *
-	 * @param array<string, object> $others Further entries by id.
+	 * @param ContainerInterface|null $inner The container every other id is asked of; none when null.
 	 *
 	 * @return ContainerInterface The container.
 	 */
-	public function container(array $others = []): ContainerInterface {
-		$entries = array_merge($others, [FederatedConfigService::class => $this]);
-
-		return new class($entries) implements ContainerInterface {
+	public function container(?ContainerInterface $inner = null): ContainerInterface {
+		return new class($this, $inner) implements ContainerInterface {
 			/**
 			 * Constructor.
 			 *
-			 * @param array<string, object> $entries The entries by id.
+			 * @param FederatedConfigService  $engine The engine.
+			 * @param ContainerInterface|null $inner  The inner container.
 			 */
-			public function __construct(private readonly array $entries) {
+			public function __construct(
+				private readonly FederatedConfigService $engine,
+				private readonly ?ContainerInterface $inner,
+			) {
 			}//end __construct()
 
 			/**
@@ -125,14 +133,18 @@ class GitHubBackedSearchEngine extends FederatedConfigService {
 			 *
 			 * @param string $id The id.
 			 *
-			 * @return object The entry.
+			 * @return mixed The entry.
 			 */
-			public function get(string $id): object {
-				if (isset($this->entries[$id]) === false) {
+			public function get(string $id): mixed {
+				if ($id === FederatedConfigService::class) {
+					return $this->engine;
+				}
+
+				if ($this->inner === null) {
 					throw new RuntimeException('not in this container: ' . $id);
 				}
 
-				return $this->entries[$id];
+				return $this->inner->get($id);
 			}//end get()
 
 			/**
@@ -143,7 +155,7 @@ class GitHubBackedSearchEngine extends FederatedConfigService {
 			 * @return bool Whether it has one.
 			 */
 			public function has(string $id): bool {
-				return isset($this->entries[$id]);
+				return ($id === FederatedConfigService::class || ($this->inner !== null && $this->inner->has($id) === true));
 			}//end has()
 		};
 	}//end container()
