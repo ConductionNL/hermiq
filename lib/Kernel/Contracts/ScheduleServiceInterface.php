@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Kernel\Contracts;
 
+use DateTimeInterface;
 use OCA\Hermiq\Service\EngineRequiredException;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -112,6 +113,19 @@ interface ScheduleServiceInterface {
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	public function clearEngineRetryTimer(ObjectEntity $schedule): void;
+
+	/**
+	 * Show the engine's next run on a flow-delegated schedule: writes it
+	 * into `nextRun`, so every reader sees the clock that fires the schedule.
+	 *
+	 * @param ObjectEntity $schedule The flow-delegated schedule.
+	 * @param DateTimeInterface $nextRun The engine's next run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 */
+	public function markEngineNextRun(ObjectEntity $schedule, DateTimeInterface $nextRun): void;
 
 	/**
 	 * Preview a schedule's agent run as a dry-run (run-replay-and-dry-run):

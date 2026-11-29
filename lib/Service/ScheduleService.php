@@ -33,6 +33,7 @@ namespace OCA\Hermiq\Service;
 use Cron\CronExpression;
 use DateInterval;
 use DateTimeImmutable;
+use DateTimeInterface;
 use DateTimeZone;
 use OCA\Hermiq\BackgroundJob\ScheduleRunJob;
 use OCA\Hermiq\BackgroundJob\SkillLearningsCaptureJob;
@@ -1007,6 +1008,27 @@ class ScheduleService implements ScheduleServiceInterface {
 		$this->persist(schedule: $schedule, data: $data);
 
 	}//end clearEngineRetryTimer()
+
+	/**
+	 * Show the engine's next run on a flow-delegated schedule.
+	 *
+	 * Writes `nextRun` through the same sanitised persist as the delegation
+	 * markers, so the schedule list reads the clock that fires the schedule
+	 * (task 3.3). Nothing else on the schedule changes.
+	 *
+	 * @param ObjectEntity $schedule The flow-delegated schedule.
+	 * @param DateTimeInterface $nextRun The engine's next run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 */
+	public function markEngineNextRun(ObjectEntity $schedule, DateTimeInterface $nextRun): void {
+		$data = $schedule->getObject();
+		$data['nextRun'] = (new DateTimeImmutable('@' . $nextRun->getTimestamp()))->format('c');
+		$this->persist(schedule: $schedule, data: $data);
+
+	}//end markEngineNextRun()
 
 	/**
 	 * Find enabled schedules that are due at or before the given moment.
