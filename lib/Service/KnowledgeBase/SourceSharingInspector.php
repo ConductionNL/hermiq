@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-knowledge-bases/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use Throwable;
 /**
  * Which knowledge base sources only the owner can read.
  *
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
  */
 class SourceSharingInspector implements SourceSharingInspectorInterface {
 
@@ -61,7 +61,7 @@ class SourceSharingInspector implements SourceSharingInspectorInterface {
 	 * @param IShareManager   $shareManager The shares on a node.
 	 * @param LoggerInterface $logger       Where an unreadable share type is noted.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
 	 */
 	public function __construct(
 		private readonly IRootFolder $rootFolder,
@@ -83,7 +83,7 @@ class SourceSharingInspector implements SourceSharingInspectorInterface {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
 	 */
 	public function inspect(array $knowledgeBase, string $ownerUid): array {
 		$sources = ($knowledgeBase['sources'] ?? []);

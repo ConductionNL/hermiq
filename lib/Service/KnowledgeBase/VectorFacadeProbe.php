@@ -23,7 +23,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-knowledge-bases/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
 /**
  * The guarded seam to OpenRegister's vector search, for knowledge bases.
  *
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
  */
 class VectorFacadeProbe {
 
@@ -84,7 +84,7 @@ class VectorFacadeProbe {
 	 * @param LoggerInterface    $logger      Where a missing facade or scope is noted.
 	 * @param string             $facadeClass The facade class name.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
 	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
 	 */
 	public function __construct(
@@ -105,7 +105,7 @@ class VectorFacadeProbe {
 	 *
 	 * @return bool True when the facade is there, available and file-scoped.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
 	 */
 	public function canSearchFiles(): bool {
 		$facade = $this->facade();
@@ -134,7 +134,7 @@ class VectorFacadeProbe {
 	 *
 	 * @return array<int, array<string, mixed>> The facade's rows, empty when nothing can be searched.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
 	 */
 	public function searchFiles(string $query, array $fileIds, int $limit): array {
 		if ($fileIds === [] || $limit < 1 || trim($query) === '' || $this->canSearchFiles() === false) {
@@ -163,7 +163,7 @@ class VectorFacadeProbe {
 	 *
 	 * @return array<int, string> File id to `indexed`, `pending`, `failed` or `unsupported`.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
 	 */
 	public function indexStatus(array $fileIds): array {
 		$facade = $this->facade();

@@ -4,7 +4,7 @@
  *
  * Spec-coverage e2e — knowledge bases (memory-knowledge-bases, Task 6).
  *
- * Browser scenarios of openspec/changes/memory-knowledge-bases:
+ * Browser scenarios of openspec/changes/archive/2026-11-29-memory-knowledge-bases:
  *  - REQ-KB-001: the owner follows "Knowledge bases" from the Memory page, the
  *    list opens, and documents uploaded on the detail page land in the
  *    knowledge base's folder and show with an indexing state.
@@ -26,7 +26,7 @@
  *     PLAYWRIGHT_BASE_URL=<your rig> NC_USER=admin NC_PASS=admin \
  *       npx playwright test -c tests/e2e/spec-coverage/playwright.config.ts knowledge-bases
  *
- * Covers openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md
+ * Covers openspec/specs/knowledge-bases/spec.md
  */
 
 import type { APIRequestContext } from '@playwright/test'

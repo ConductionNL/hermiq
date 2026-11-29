@@ -137,7 +137,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
 	 */
 	public function testKnowledgeBaseRowsComeFirstAmongTheSources(): void {
 		$objectService = $this->createMock(ObjectService::class);

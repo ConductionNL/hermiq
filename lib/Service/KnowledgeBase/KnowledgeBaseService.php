@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-knowledge-bases/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Throwable;
 /**
  * Uploads into a knowledge base's folder, as its owner.
  *
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
  */
 class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 	use SanitizesForSaveTrait;
@@ -74,7 +74,7 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 	 * @param IRootFolder     $rootFolder The owner's Files.
 	 * @param LoggerInterface $logger     Where a failed write is noted.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public function __construct(
 		private readonly ObjectService $objects,
@@ -94,7 +94,7 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 	 *
 	 * @throws KnowledgeBaseException 404 when the caller does not own it, 400 for an unusable upload.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public function upload(string $id, string $callerUid, array $uploads): array {
 		$entity  = $this->owned(id: $id, callerUid: $callerUid);
@@ -140,7 +140,7 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 	 *
 	 * @throws KnowledgeBaseException 404 when it is missing or someone else's.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public function owned(string $id, string $callerUid): ObjectEntity {
 		$entity = null;
@@ -171,7 +171,7 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 	 *
 	 * @return array<int, string> At least one segment.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public static function folderPathOf(array $knowledgeBase): array {
 		$path = self::segments(path: (string)($knowledgeBase['folderPath'] ?? ''));

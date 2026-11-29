@@ -572,7 +572,7 @@ class Engine implements EngineInterface {
 	 * @return string The speaker's uid, or '' when the turn has none.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-chat-about-a-document-cites-its-sources/specs/document-chat/spec.md#requirement-a-turn-can-be-about-one-document-req-dchat-001
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
 	 */
 	private function scopeSpeaker(array $turn): string {
 		return (string)($turn['authorId'] ?? $turn['userId'] ?? '');

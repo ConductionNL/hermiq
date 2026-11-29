@@ -11,8 +11,8 @@
   removing are ordinary object writes; uploads and the state are Hermiq routes
   because they touch Files. Removing a source never deletes the file.
 
-  @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
-  @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+  @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+  @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
 -->
 <template>
 	<div class="kb-sources">
@@ -179,7 +179,7 @@ export default {
 		/**
 		 * Load the knowledge base and its sources' state.
 		 *
-		 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
+		 * @spec openspec/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -203,7 +203,7 @@ export default {
 		/**
 		 * Upload the chosen documents.
 		 *
-		 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+		 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 		 * @param {Event} event The input's change event.
 		 * @return {Promise<void>}
 		 */
@@ -224,7 +224,7 @@ export default {
 		/**
 		 * Add files or a folder from Files as sources; nothing is copied.
 		 *
-		 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+		 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 		 * @param {boolean} folders Whether to pick a folder.
 		 * @return {Promise<void>}
 		 */
@@ -258,7 +258,7 @@ export default {
 		/**
 		 * Take a source out of the knowledge base; the file stays in Files.
 		 *
-		 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+		 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 		 * @param {number} index The source's position.
 		 * @return {Promise<void>}
 		 */
@@ -269,7 +269,7 @@ export default {
 		/**
 		 * Save the sources through the generic object path.
 		 *
-		 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+		 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 		 * @param {Array<object>} sources The stored sources.
 		 * @return {Promise<void>}
 		 */
@@ -314,7 +314,7 @@ export default {
 		/**
 		 * The indexing state of a source, in words.
 		 *
-		 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
+		 * @spec openspec/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005
 		 * @param {object} source The source.
 		 * @return {string} The state.
 		 */

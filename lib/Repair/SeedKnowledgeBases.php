@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-knowledge-bases/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use Throwable;
 /**
  * Seeds the demo knowledge base in dev mode.
  *
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
  */
 class SeedKnowledgeBases implements IRepairStep {
 
@@ -65,7 +65,7 @@ class SeedKnowledgeBases implements IRepairStep {
 	 * @param IConfig            $config    The dev-mode (debug) flag.
 	 * @param LoggerInterface    $logger    Where a skipped or failed seed is noted.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -79,7 +79,7 @@ class SeedKnowledgeBases implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public function getName(): string {
 		return 'Seed demo knowledge base (memory-knowledge-bases)';
@@ -92,7 +92,7 @@ class SeedKnowledgeBases implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public function run(IOutput $output): void {
 		if ($this->config->getSystemValueBool('debug', false) === false) {
@@ -194,7 +194,7 @@ class SeedKnowledgeBases implements IRepairStep {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-outside-sources-come-in-through-integriq-req-kb-004
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-outside-sources-come-in-through-integriq-req-kb-004
 	 */
 	public static function knowledgeBase(): array {
 		return [

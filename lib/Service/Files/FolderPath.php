@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-knowledge-bases/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ use Throwable;
 /**
  * The folder at a path under a parent, created where missing.
  *
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
  */
 final class FolderPath {
 
@@ -46,7 +46,7 @@ final class FolderPath {
 	 *
 	 * @throws Throwable The one $inTheWay gives, when a segment exists as a file.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/tasks.md
+	 * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md
 	 */
 	public static function ensure(Folder $parent, array $path, callable $inTheWay): Folder {
 		$folder = $parent;
