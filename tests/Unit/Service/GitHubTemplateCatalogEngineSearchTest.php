@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubArchiveExtractor;
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
 use OCA\OpenRegister\Service\Config\BrokerIdentity;
 use OCA\OpenRegister\Service\Config\FederatedConfigService;
@@ -270,7 +269,6 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 			clientService: $clientService,
 			cacheFactory: $cacheFactory,
 			logger: new NullLogger(),
-			archiveExtractor: $this->createMock(originalClassName: GitHubArchiveExtractor::class),
 			container: $container,
 		);
 	}//end service()

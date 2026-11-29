@@ -153,21 +153,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	public const BUNDLE_AGENTS_PREFIX = 'agents/';
 
 	/**
-	 * Maximum total bytes fetched for one bundle install (design.md §Security 3).
-	 *
-	 * @var int
-	 */
-	private const MAX_BUNDLE_BYTES = 16777216;
-
-	/**
-	 * Maximum blobs fetched under `skills/` for one bundle install — 64 skills
-	 * (SkillBundleSerializer::MAX_SKILLS) times a generous per-skill file count.
-	 *
-	 * @var int
-	 */
-	private const MAX_SKILLS_BLOBS = 4096;
-
-	/**
 	 * The credential-broker service FQCN (resolved lazily; may be absent).
 	 *
 	 * @var string
@@ -271,7 +256,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	 * @param IClientService $clientService NC HTTP client factory (anonymous calls).
 	 * @param ICacheFactory $cacheFactory NC cache factory (short-TTL server cache).
 	 * @param LoggerInterface $logger PSR logger (secret-free diagnostics only).
-	 * @param GitHubArchiveExtractor $archiveExtractor Unpacks an already-fetched repository tarball.
 	 * @param ContainerInterface|null $container The app container the optional cross-app
 	 *                                           classes are resolved from; null when the
 	 *                                           class is built by hand in a test.
@@ -283,7 +267,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 		private readonly IClientService $clientService,
 		ICacheFactory $cacheFactory,
 		private readonly LoggerInterface $logger,
-		private readonly GitHubArchiveExtractor $archiveExtractor,
 		private readonly ?ContainerInterface $container = null,
 		private readonly ?ConnectionReporter $connectionReporter = null,
 	) {
@@ -596,7 +579,7 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	 * @return array<int, array{name: string, content: string}> The auxiliary files.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function fetchAuxFiles(
 		string $kind,
@@ -620,10 +603,8 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 		$accept = static function (string $path) use ($packageFile, $kind): bool {
 			return ($path !== $packageFile && self::isEngineFile(kind: $kind, path: $path) === false);
 		};
-		// Through OpenRegister's shared engine when this instance has it; GitHub directly otherwise.
-		if ($this->engineRead->collect(fetch: $fetch, accept: $accept) === false) {
-			$this->collectTreeBlobs(fetch: $fetch, accept: $accept);
-		}
+		// Only through OpenRegister's shared engine: an engine that is absent or read nothing leaves no files.
+		$this->engineRead->collect(fetch: $fetch, accept: $accept);
 
 		return $this->auxFilesOf(fetch: $fetch);
 	}//end fetchAuxFiles()
@@ -654,146 +635,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	}//end auxFilesOf()
 
 	/**
-	 * Walk a repository tree ONCE and fetch the blobs an `accept` predicate keeps.
-	 *
-	 * Extracted because fetchAuxFiles() and fetchBundle() were the same tree-walk
-	 * with different filters. Two copies of the bounds, the blob loop and the
-	 * truncation accounting is two places for those to drift apart — and the
-	 * bounds are a resource-amplification guard, so drift there matters.
-	 *
-	 * The bounds are the read's `maxFiles`/`maxBytes`; the blobs read, their bytes
-	 * and the truncation are recorded on the read itself.
-	 *
-	 * @param CatalogFetch $fetch The read, with its bounds set.
-	 * @param callable $accept Predicate deciding whether a blob path is wanted.
-	 *
-	 * @return void
-	 */
-	private function collectTreeBlobs(CatalogFetch $fetch, callable $accept): void {
-		$tree = $this->fetchTree(fetch: $fetch);
-		if ($tree === null) {
-			return;
-		}
-
-		foreach ($this->payload->wantedBlobPaths(tree: $tree, accept: $accept) as $path) {
-			$this->collectBlob(fetch: $fetch, path: $path);
-		}
-	}//end collectTreeBlobs()
-
-	/**
-	 * Read one wanted blob into the read, or mark the read truncated once a bound is reached.
-	 *
-	 * A blob that cannot be read is skipped and counts against neither bound.
-	 *
-	 * @param CatalogFetch $fetch The read in progress.
-	 * @param string $path The blob path.
-	 *
-	 * @return void
-	 */
-	private function collectBlob(CatalogFetch $fetch, string $path): void {
-		if ($fetch->isFull() === true) {
-			$fetch->truncated = true;
-			return;
-		}
-
-		$contents = $this->fetchFileContents(fetch: $fetch, path: $path);
-		if ($contents === null) {
-			return;
-		}
-
-		$fetch->bytes += strlen($contents);
-		$fetch->files[$path] = $contents;
-	}//end collectBlob()
-
-	/**
-	 * Collect blobs under a prefix via ONE archive download instead of one HTTP
-	 * call per file.
-	 *
-	 * `collectTreeBlobs()` fetches the tree in one call but then GitHub's
-	 * Contents API one file at a time — for a 94-skill bundle that is ~750
-	 * individual broker-mediated round trips. Live-verified: this burns through
-	 * a PAT's rate limit fast enough that a single large bundle install can
-	 * fail partway with a 403, and the caller (which treats a failed fetch as
-	 * "file absent" rather than "fetch failed") reports a clean but wrong
-	 * `0 installed` rather than surfacing the real cause. GitHub's tarball
-	 * endpoint (`GET /repos/{owner}/{repo}/tarball/{ref}`) returns the ENTIRE
-	 * repository content in one request regardless of file count — this is the
-	 * `/repos/*` GET rule already granted to the `github` provider (no new
-	 * broker allow-rule needed), and the 303 it returns carries a
-	 * pre-authorised `codeload.github.com` URL in its own query string, which
-	 * Guzzle follows by default.
-	 *
-	 * Best-effort: returns null on ANY failure (fetch, non-2xx, empty body,
-	 * extraction) so the caller can fall back to {@see collectTreeBlobs()}
-	 * rather than fail the whole install over an optimisation.
-	 *
-	 * This method owns only the FETCH — the one part that is an outbound call and
-	 * therefore subject to this class's fixed-host invariant. Unpacking the bytes
-	 * makes no outbound call, so it lives in {@see GitHubArchiveExtractor}.
-	 *
-	 * @param CatalogFetch $fetch The read.
-	 * @param callable $accept Predicate deciding whether an archive entry's path (with the
-	 *                         archive's own `{owner}-{repo}-{sha}/` root stripped) is wanted.
-	 *
-	 * @return array<string,string>|null The `path => contents` map, or null when unavailable —
-	 *                                    never partial: an extraction that fails partway is
-	 *                                    discarded whole, so the caller's fallback is a clean
-	 *                                    do-over, not a merge of two partial sets.
-	 */
-	private function fetchArchiveBlobs(CatalogFetch $fetch, callable $accept): ?array {
-		$treeRef = ($fetch->ref ?? 'HEAD');
-		$result = $this->fetchGet(fetch: $fetch, path: '/tarball/' . rawurlencode($treeRef));
-		if ($result['ok'] === false) {
-			return null;
-		}
-
-		return $this->archiveExtractor->extract(
-			body: $result['body'],
-			accept: $accept,
-			maxBytes: self::MAX_BUNDLE_BYTES
-		);
-	}//end fetchArchiveBlobs()
-
-	/**
-	 * Fetch a repository's recursive git tree.
-	 *
-	 * Every caller has validated the read's coordinates before it got here.
-	 *
-	 * @param CatalogFetch $fetch The read.
-	 *
-	 * @return array<int,mixed>|null The tree entries, or null when unreachable.
-	 */
-	private function fetchTree(CatalogFetch $fetch): ?array {
-		$treeRef = ($fetch->ref ?? '');
-		if ($treeRef === '') {
-			$treeRef = 'HEAD';
-		}
-
-		$result = $this->fetchGet(fetch: $fetch, path: '/git/trees/' . rawurlencode($treeRef) . '?recursive=1');
-		if ($result['ok'] === false) {
-			return null;
-		}
-
-		return $this->treeEntries(body: $result['body']);
-	}//end fetchTree()
-
-	/**
-	 * The entries of a git-tree answer, or null when it holds no tree list.
-	 *
-	 * @param string $body The answer body.
-	 *
-	 * @return array<int,mixed>|null The tree entries.
-	 */
-	private function treeEntries(string $body): ?array {
-		$decoded = json_decode($body, true);
-		if (is_array($decoded) === false || is_array($decoded['tree'] ?? null) === false) {
-			return null;
-		}
-
-		return $decoded['tree'];
-	}//end treeEntries()
-
-	/**
 	 * Fetch a BUNDLE repository as a `path => contents` map (skill-bundle-publish).
 	 *
 	 * A bundle is identified by `hermiq-skills.json` at the repo root. Its ABSENCE
@@ -803,7 +644,7 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	 *
 	 * Only the manifest and blobs under `skills/` are fetched; anything else in
 	 * the repository is ignored, so a bundle can live alongside other content.
-	 * Bounded by MAX_BUNDLE_BYTES with truncation reported rather than silent.
+	 * Bounded by the engine's package bounds, with truncation reported rather than silent.
 	 *
 	 * @param string $owner Repo owner.
 	 * @param string $repo Repo name.
@@ -815,7 +656,7 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	 *                                                               or null when the repo is not a bundle / unreachable.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function fetchBundle(
 		string $owner,
@@ -833,98 +674,14 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 		$fetch->actingUserId = $actingUserId;
 		$fetch->credentialId = $credentialId;
 
-		// Through OpenRegister's shared engine when this instance has it: the same
-		// one-archive read, falling back per file, with hermiq's broker identity.
+		// Only through OpenRegister's shared engine (one archive read, falling back per
+		// file, with hermiq's broker identity); an engine without the manifest is no bundle.
 		return $this->engineRead->bundle(
 			fetch: $fetch,
 			manifest: self::BUNDLE_MANIFEST_FILE,
 			prefixes: [self::BUNDLE_SKILLS_PREFIX, self::BUNDLE_AGENTS_PREFIX]
-		) ?? $this->fetchBundleDirect(fetch: $fetch);
-	}//end fetchBundle()
-
-	/**
-	 * Read a bundle from GitHub directly: one archive download, else one read per file.
-	 *
-	 * @param CatalogFetch $fetch The repository, ref and caller.
-	 *
-	 * @return array{files: array<string, string>, truncated: bool}|null The bundle, or null when it has no manifest.
-	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
-	 */
-	private function fetchBundleDirect(CatalogFetch $fetch): ?array {
-		// Only the manifest, plus blobs under `skills/` or `agents/`, are
-		// wanted; anything else in the repository is ignored, so a bundle can
-		// live alongside unrelated content.
-		$accept = static function (string $path): bool {
-			return $path === self::BUNDLE_MANIFEST_FILE
-				|| str_starts_with($path, self::BUNDLE_SKILLS_PREFIX)
-				|| str_starts_with($path, self::BUNDLE_AGENTS_PREFIX);
-		};
-
-		// ONE archive download beats one HTTP call per file — for a 94-skill
-		// bundle that is ~750 fewer broker round trips (previously ~1 for the
-		// manifest, ~750 more for skills, now 1 total). Live-verified to
-		// matter: per-file fetching burns through a PAT's request budget fast
-		// enough that a single large bundle install can 403 partway through
-		// (GitHub's secondary rate limit / abuse detection on the Contents API
-		// specifically — triggered independently of the primary 5000/hour
-		// quota by request PATTERN, not just count). Tried first, covering the
-		// manifest fetch too, so a bundle install never has to touch the
-		// per-file endpoint at all in the common case.
-		$archiveFiles = $this->fetchArchiveBlobs(fetch: $fetch, accept: $accept);
-
-		if ($archiveFiles !== null && isset($archiveFiles[self::BUNDLE_MANIFEST_FILE]) === true) {
-			return ['files' => $archiveFiles, 'truncated' => false];
-		}
-
-		// Fall back to the proven per-file path — best-effort: any archive
-		// failure (network, extraction, unexpected shape, or a bundle whose
-		// manifest the archive filter somehow missed) degrades gracefully
-		// rather than failing the install outright.
-		return $this->fetchBundlePerFile(fetch: $fetch);
-	}//end fetchBundleDirect()
-
-	/**
-	 * Fetch a bundle file by file: the manifest first, then every blob under
-	 * `skills/` or `agents/`, bounded by MAX_BUNDLE_BYTES with truncation reported.
-	 *
-	 * @param CatalogFetch $fetch The read: the validated repository and the caller's broker identity.
-	 *
-	 * @return array{files:array<string,string>,truncated:bool}|null The bundle tree,
-	 *                                                               or null when the repo has no readable manifest.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
-	 */
-	private function fetchBundlePerFile(CatalogFetch $fetch): ?array {
-		$manifest = $this->fetchFileContents(fetch: $fetch, path: self::BUNDLE_MANIFEST_FILE);
-		if ($manifest === null) {
-			return null;
-		}
-
-		// The manifest's own bytes count against the bound because it is part
-		// of what was fetched.
-		$fetch->maxFiles = self::MAX_SKILLS_BLOBS;
-		$fetch->maxBytes = (self::MAX_BUNDLE_BYTES - strlen($manifest));
-		$this->collectTreeBlobs(
-			fetch: $fetch,
-			accept: static function (string $path): bool {
-				return str_starts_with($path, self::BUNDLE_SKILLS_PREFIX)
-					|| str_starts_with($path, self::BUNDLE_AGENTS_PREFIX);
-			}
 		);
-
-		if ($fetch->truncated === true) {
-			$this->logger->warning(
-				'Hermiq bundle fetch: truncated at the bound — the installed set is INCOMPLETE.',
-				['owner' => $fetch->owner, 'repo' => $fetch->repo, 'limitBytes' => self::MAX_BUNDLE_BYTES]
-			);
-		}
-
-		return [
-			'files' => array_merge([self::BUNDLE_MANIFEST_FILE => $manifest], $fetch->files),
-			'truncated' => $fetch->truncated,
-		];
-	}//end fetchBundlePerFile()
+	}//end fetchBundle()
 
 	/**
 	 * Build a card from a search hit's package file (non-installable when the

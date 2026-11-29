@@ -28,7 +28,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubArchiveExtractor;
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
 use OCA\OpenRegister\Service\Config\BrokerIdentity;
 use OCA\OpenRegister\Service\Config\FederatedConfigService;
@@ -92,17 +91,20 @@ final class GitHubTemplateCatalogEngineReadTest extends TestCase {
 	}//end testABundleIsReadThroughTheEngine()
 
 	/**
-	 * An engine read without the manifest leaves the bundle to the store's own read.
+	 * An engine read without the manifest is no bundle, and the store reads nothing itself.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testABundleWithoutAManifestFallsBackToGitHub(): void {
+	public function testABundleWithoutAManifestIsNoBundle(): void {
 		$engine = $this->engine(files: ['skills/a/SKILL.md' => '# a']);
 
-		$this->service(engine: $engine)->fetchBundle(owner: 'acme', repo: 'bundle', ref: null, actingUserId: null);
+		$bundle = $this->service(engine: $engine)->fetchBundle(owner: 'acme', repo: 'bundle', ref: null, actingUserId: null);
 
-		self::assertNotSame(expected: [], actual: $this->urls, message: 'The store read GitHub itself.');
-	}//end testABundleWithoutAManifestFallsBackToGitHub()
+		self::assertNull(actual: $bundle);
+		self::assertSame(expected: [], actual: $this->urls, message: 'No GitHub read of its own.');
+	}//end testABundleWithoutAManifestIsNoBundle()
 
 	/**
 	 * Auxiliary files are every engine-read file except the package and the engine envelope.
@@ -156,12 +158,17 @@ final class GitHubTemplateCatalogEngineReadTest extends TestCase {
 	}//end testTheAuxiliaryFileBoundHolds()
 
 	/**
-	 * Without the engine the store reads the tree itself.
+	 * Without the engine (an OpenRegister below hermiq's minimum) the store reads
+	 * no auxiliary files and no bundle, and makes no GitHub read of its own.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testWithoutTheEngineTheStoreReadsGitHub(): void {
-		$this->service(engine: null)->fetchAuxFiles(
+	public function testWithoutTheEngineTheStoreReadsNothing(): void {
+		$service = $this->service(engine: null);
+
+		$aux = $service->fetchAuxFiles(
 			kind: GitHubTemplateCatalogService::KIND_SKILL,
 			owner: 'acme',
 			repo: 'skill',
@@ -169,8 +176,10 @@ final class GitHubTemplateCatalogEngineReadTest extends TestCase {
 			actingUserId: null
 		);
 
-		self::assertNotSame(expected: [], actual: $this->urls);
-	}//end testWithoutTheEngineTheStoreReadsGitHub()
+		self::assertSame(expected: [], actual: $aux);
+		self::assertNull(actual: $service->fetchBundle(owner: 'acme', repo: 'bundle', ref: null, actingUserId: null));
+		self::assertSame(expected: [], actual: $this->urls);
+	}//end testWithoutTheEngineTheStoreReadsNothing()
 
 	/**
 	 * An engine that records its package reads and answers with fixed files.
@@ -271,7 +280,6 @@ final class GitHubTemplateCatalogEngineReadTest extends TestCase {
 			clientService: $clientService,
 			cacheFactory: $cacheFactory,
 			logger: new NullLogger(),
-			archiveExtractor: $this->createMock(originalClassName: GitHubArchiveExtractor::class),
 			container: $container,
 		);
 	}//end service()

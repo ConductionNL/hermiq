@@ -1,17 +1,18 @@
 <?php
 
 /**
- * Golden test for GitHubTemplateCatalogService::fetchBundle().
+ * Golden test for GitHubTemplateCatalogService's search, package-file and
+ * auxiliary-file reads.
  *
- * Runs the bundle fetch over generated repositories (valid and invalid
- * coordinates and refs), callers with and without a credential, a broker that
- * answers, refuses or is absent, archive downloads that succeed, fail or miss
- * the manifest, and per-file reads that succeed, fail, are rate-limited or
- * carry broken content, plus one tree past the file bound and one manifest
- * that leaves only a few bytes of the byte bound. It compares the
+ * Runs them over generated repositories (valid and invalid coordinates and
+ * refs), callers with and without a credential, a broker that answers, refuses
+ * or is absent, and reads that succeed, fail, are rate-limited or carry broken
+ * content. Searches and auxiliary-file reads go through the federated config
+ * engine, here a double reading the same generated GitHub. It compares the
  * result, every outbound call and the log lines with a recorded fixture. Set
  * GOLDEN_RECORD=1 to (re)write the fixture; a run in record mode compares
- * nothing.
+ * nothing. The bundle read's archive and per-file fallbacks moved into
+ * OpenRegister's engine with store-through-federated-config 3.4.
  *
  * @category Test
  * @package  OCA\Hermiq\Tests\Unit\Service
@@ -29,9 +30,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubArchiveExtractor;
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
-use OCA\Hermiq\Tests\Unit\Support\GitHubBackedSearchEngine;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -58,8 +58,6 @@ use Stringable;
  * @spec openspec/changes/skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
  */
 class GitHubBundleFetchGoldenTest extends TestCase {
-
-	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/github-bundle-fetch.json';
 
 	private const CASES = 200;
 
@@ -108,7 +106,7 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 				'/contents/hermiq-skill.md' => $this->pick(pool: $this->skillAnswers()),
 			];
 			$logger = $this->logger();
-			$service = $this->service(logger: $logger, huge: false, bigManifest: false);
+			$service = $this->service(logger: $logger);
 			$kind = $this->pick(pool: [GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE, GitHubTemplateCatalogService::KIND_SKILL, 'other']);
 			$actingUserId = $this->pick(pool: ['alice', null]);
 			$credentialId = $this->pick(pool: [null, '', 'cred-1']);
@@ -253,74 +251,14 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 	}//end skillAnswers()
 
 	/**
-	 * Every generated case gives the recorded result, calls and log.
-	 *
-	 * @return void
-	 */
-	public function testFetchBundleMatchesTheRecordedFixture(): void {
-		$actual = [];
-		for ($case = 0; $case <= self::CASES + 1; $case++) {
-			$this->random = new Randomizer(new Mt19937($case + 1));
-			$this->calls = [];
-			$logger = $this->logger();
-			$huge = ($case >= self::CASES);
-			$service = $this->service(logger: $logger, huge: $huge, bigManifest: ($case > self::CASES));
-			$args = [
-				'owner' => $this->pick(pool: self::OWNERS),
-				'repo' => $this->pick(pool: ['demo', 'demo', 'demo', 'demo', 'demo', 'x/y']),
-				'ref' => $this->pick(pool: self::REFS),
-				'actingUserId' => $this->pick(pool: ['alice', null]),
-				'credentialId' => $this->pick(pool: [null, '', 'cred-1', 'cred-1']),
-			];
-			if ($huge === true) {
-				$args = ['owner' => 'acme', 'repo' => 'demo', 'ref' => null, 'actingUserId' => 'alice', 'credentialId' => null];
-			}
-
-			$result = $service->fetchBundle(...$args);
-			$calls = $this->calls;
-			if ($huge === true) {
-				$calls = [count($calls), array_slice($calls, 0, 3), array_slice($calls, -2)];
-				$result = ['fileCount' => count($result['files'] ?? []), 'truncated' => $result['truncated'] ?? null];
-			}
-
-			$actual[] = ['args' => $args, 'result' => $result, 'calls' => $calls, 'log' => $logger->lines];
-		}//end for
-
-		if (getenv('GOLDEN_RECORD') === '1') {
-			if (is_dir(dirname(self::FIXTURE)) === false) {
-				mkdir(dirname(self::FIXTURE), 0777, true);
-			}
-
-			file_put_contents(self::FIXTURE, json_encode($actual, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n");
-			$this->markTestSkipped(message: 'Fixture recorded.');
-		}
-
-		$expected = json_decode((string)file_get_contents(self::FIXTURE), true, 512, JSON_THROW_ON_ERROR);
-		$this->assertCount(expectedCount: count($expected), haystack: $actual);
-		foreach ($expected as $index => $one) {
-			$this->assertSame(
-				expected: json_encode($one, JSON_THROW_ON_ERROR),
-				actual: json_encode($actual[$index], JSON_THROW_ON_ERROR),
-				message: 'case ' . $index
-			);
-		}
-
-	}//end testFetchBundleMatchesTheRecordedFixture()
-
-	/**
-	 * The service over a generated GitHub, broker and archive.
+	 * The service over a generated GitHub and broker.
 	 *
 	 * @param AbstractLogger $logger The recording logger.
-	 * @param bool $huge Whether the tree holds more blobs than the file bound.
-	 * @param bool $bigManifest Whether the manifest leaves only a few bytes of the byte bound.
 	 *
 	 * @return GitHubTemplateCatalogService
 	 */
-	private function service(AbstractLogger $logger, bool $huge, bool $bigManifest): GitHubTemplateCatalogService {
-		$routes = $this->extraRoutes + $this->routes(huge: $huge);
-		if ($bigManifest === true) {
-			$routes['/contents/hermiq-skills.json'] = ['status' => 200, 'body' => (string)json_encode(['content' => str_repeat('m', 16777216 - 10), 'encoding' => 'utf-8'])];
-		}
+	private function service(AbstractLogger $logger): GitHubTemplateCatalogService {
+		$routes = $this->extraRoutes + $this->routes();
 
 		$client = $this->createMock(originalClassName: IClient::class);
 		$client->method('get')->willReturnCallback(
@@ -347,32 +285,16 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 			);
 		}
 
-		$archive = $this->pick(pool: ['with-manifest', 'with-manifest', 'without-manifest', 'unreadable']);
-		$extractor = $this->createMock(originalClassName: GitHubArchiveExtractor::class);
-		$extractor->method('extract')->willReturnCallback(
-			function (string $body, callable $accept, int $maxBytes) use ($archive): ?array {
-				$listing = array_fill_keys(self::PATHS, 'archived');
-				if ($archive === 'without-manifest') {
-					unset($listing['hermiq-skills.json']);
-				}
-
-				$kept = array_filter($listing, static fn (string $path): bool => $accept($path), ARRAY_FILTER_USE_KEY);
-				$this->calls[] = ['extract', $body, $maxBytes, array_keys($kept)];
-				if ($archive === 'unreadable') {
-					return null;
-				}
-
-				return $kept;
-			}
-		);
+		// The archive answer the deleted direct bundle read drew; still drawn so every
+		// generated case stays the one recorded.
+		$this->pick(pool: ['with-manifest', 'with-manifest', 'without-manifest', 'unreadable']);
 
 		return new GitHubTemplateCatalogService(
 			clientService: $clientService,
 			cacheFactory: $cacheFactory,
 			logger: $logger,
-			archiveExtractor: $extractor,
-			// A search runs only through the engine, which reads this fake GitHub's search.
-			container: (new GitHubBackedSearchEngine(clientService: $clientService))->container(inner: $container),
+			// Searches and auxiliary-file reads run only through the engine, which reads this fake GitHub.
+			container: (new GitHubBackedEngine(clientService: $clientService))->container(inner: $container),
 		);
 
 	}//end service()
@@ -453,11 +375,9 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 	/**
 	 * Generated answers per path fragment.
 	 *
-	 * @param bool $huge Whether the tree holds more blobs than the file bound.
-	 *
 	 * @return array<string, mixed>
 	 */
-	private function routes(bool $huge): array {
+	private function routes(): array {
 		$tree = [];
 		foreach (self::PATHS as $path) {
 			if ($this->random->getInt(0, 4) !== 0) {
@@ -468,13 +388,6 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 		$tree[] = ['type' => 'tree', 'path' => 'skills/a'];
 		$tree[] = ['type' => 'blob', 'path' => ''];
 		$tree[] = 'loose';
-		if ($huge === true) {
-			$tree = [];
-			for ($i = 0; $i < 4100; $i++) {
-				$tree[] = ['type' => 'blob', 'path' => 'skills/s' . $i . '/SKILL.md'];
-			}
-		}
-
 		$routes = [
 			'/tarball/' => $this->pick(pool: [['status' => 200, 'body' => 'tar-bytes'], ['status' => 404, 'body' => ''], 'throws', ['status' => 200, 'body' => '']]),
 			'/git/trees/' => $this->pick(
@@ -488,13 +401,6 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 		];
 		foreach (self::PATHS as $path) {
 			$routes['/contents/' . $path] = $this->contents(path: $path);
-		}
-
-		if ($huge === true) {
-			$routes['/tarball/'] = ['status' => 404, 'body' => ''];
-			$routes['/git/trees/'] = ['status' => 200, 'body' => (string)json_encode(['tree' => $tree])];
-			$routes['/contents/hermiq-skills.json'] = ['status' => 200, 'body' => '{"content":"manifest","encoding":"utf-8"}'];
-			$routes['/contents/skills/'] = ['status' => 200, 'body' => '{"content":"x","encoding":"utf-8"}'];
 		}
 
 		return $routes;

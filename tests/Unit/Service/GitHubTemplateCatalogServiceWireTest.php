@@ -28,9 +28,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubArchiveExtractor;
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
-use OCA\Hermiq\Tests\Unit\Support\GitHubBackedSearchEngine;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -48,9 +47,9 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 	/**
 	 * The engine the last built service searches through.
 	 *
-	 * @var GitHubBackedSearchEngine
+	 * @var GitHubBackedEngine
 	 */
-	private GitHubBackedSearchEngine $engine;
+	private GitHubBackedEngine $engine;
 
 	/**
 	 * Every anonymous URL requested in the current test, in order.
@@ -313,50 +312,46 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 	}//end testAuxiliaryFilesAreEveryBlobExceptThePackage()
 
 	/**
-	 * A bundle fetched as one archive keeps its manifest, skills and agent definitions (#341).
+	 * A bundle read through the engine keeps its manifest, skills and agent
+	 * definitions (#341), asks only for those paths, and names hermiq's caller.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testABundleArchiveKeepsItsAgentDefinitions(): void {
-		$archive = [
-			'hermiq-skills.json' => '{"format":"1.1"}',
-			'skills/a/SKILL.md' => 'a',
-			'agents/triage.json' => '{"name":"Triage"}',
-			'README.md' => 'readme',
-		];
-
-		$extractor = $this->createMock(originalClassName: GitHubArchiveExtractor::class);
-		$extractor->method('extract')->willReturnCallback(
-			static function (string $body, callable $accept, int $maxBytes) use ($archive): array {
-				return array_filter($archive, static fn (string $path): bool => $accept($path), ARRAY_FILTER_USE_KEY);
-			}
-		);
-
+	public function testABundleKeepsItsAgentDefinitions(): void {
+		$tree = ['tree' => array_map(
+			static fn (string $path): array => ['type' => 'blob', 'path' => $path],
+			['hermiq-skills.json', 'skills/a/SKILL.md', 'agents/triage.json', 'README.md']
+		)];
 		$service = $this->service(
-			routes: ['/tarball/HEAD' => ['status' => 200, 'body' => 'tarball-bytes']],
-			extractor: $extractor
+			routes: [
+				'/git/trees/' => ['status' => 200, 'body' => (string)json_encode($tree)],
+				'/contents/hermiq-skills.json' => $this->contents(text: '{"format":"1.1"}'),
+				'/contents/skills/a/SKILL.md' => $this->contents(text: 'a'),
+				'/contents/agents/triage.json' => $this->contents(text: '{"name":"Triage"}'),
+			]
 		);
 
 		$bundle = $service->fetchBundle(owner: 'acme', repo: 'demo', ref: null, actingUserId: 'alice');
 
 		self::assertNotNull(actual: $bundle);
 		self::assertSame(expected: ['hermiq-skills.json', 'skills/a/SKILL.md', 'agents/triage.json'], actual: array_keys($bundle['files']));
-		self::assertCount(expectedCount: 1, haystack: $this->urls, message: 'One archive download, not one call per file.');
-	}//end testABundleArchiveKeepsItsAgentDefinitions()
+		self::assertCount(expectedCount: 1, haystack: $this->engine->reads);
+		self::assertSame(expected: ['acme/demo', null, ['hermiq-skills.json', 'skills/', 'agents/'], null], actual: $this->engine->reads[0]);
+	}//end testABundleKeepsItsAgentDefinitions()
 
 	/**
 	 * Build the service over a fake anonymous GitHub.
 	 *
 	 * @param array<string, array{status: int, body: string}> $routes URL substring to response.
 	 * @param ContainerInterface|null $container The container the broker comes from.
-	 * @param GitHubArchiveExtractor|null $extractor The archive extractor.
 	 *
 	 * @return GitHubTemplateCatalogService The service under test.
 	 */
 	private function service(
 		array $routes,
 		?ContainerInterface $container = null,
-		?GitHubArchiveExtractor $extractor = null,
 	): GitHubTemplateCatalogService {
 		$client = $this->createMock(originalClassName: IClient::class);
 		$client->method('get')->willReturnCallback(
@@ -384,13 +379,12 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 		$cacheFactory->method('isAvailable')->willReturn(false);
 
 		// A search runs only through the engine, which reads this fake GitHub's search.
-		$this->engine = new GitHubBackedSearchEngine(clientService: $clientService);
+		$this->engine = new GitHubBackedEngine(clientService: $clientService);
 
 		return new GitHubTemplateCatalogService(
 			clientService: $clientService,
 			cacheFactory: $cacheFactory,
 			logger: new NullLogger(),
-			archiveExtractor: $extractor ?? $this->createMock(originalClassName: GitHubArchiveExtractor::class),
 			container: $this->engine->container(inner: $container),
 		);
 	}//end service()

@@ -23,8 +23,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubArchiveExtractor;
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
@@ -79,11 +79,12 @@ final class GitHubTemplateCatalogAuxBoundGoldenTest extends TestCase {
 			}
 		);
 
+		// The engine reads the repository (here: the fake GitHub's tree and contents); the bound is the store's.
 		$service = new GitHubTemplateCatalogService(
 			clientService: $clients,
 			cacheFactory: $cache,
 			logger: $logger,
-			archiveExtractor: $this->createMock(GitHubArchiveExtractor::class),
+			container: (new GitHubBackedEngine(clientService: $clients))->container(),
 		);
 		$files = $service->fetchAuxFiles(kind: GitHubTemplateCatalogService::KIND_SKILL, owner: 'acme', repo: 'demo', ref: 'v1', actingUserId: 'alice');
 
@@ -91,23 +92,26 @@ final class GitHubTemplateCatalogAuxBoundGoldenTest extends TestCase {
 	}//end fetch()
 
 	/**
-	 * At the bound nothing is cut; one past it the last file is dropped, unfetched, with one warning.
+	 * At the bound nothing is cut; one past it the files past the bound are dropped from
+	 * the engine's read, with one warning.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testTheAuxiliaryFileBound(): void {
 		[$files, $urls, $warnings] = $this->fetch(count: 128);
 		$this->assertCount(128, $files);
-		$this->assertCount(129, $urls);
+		$this->assertCount(130, $urls, 'The engine reads the tree, the package and every auxiliary file.');
 		$this->assertSame([], $warnings);
 		$this->assertSame(['name' => 'refs/f0.md', 'content' => 'f0.md'], $files[0]);
 		$this->assertSame('https://api.github.com/repos/acme/demo/git/trees/v1?recursive=1', $urls[0]);
-		$this->assertSame('https://api.github.com/repos/acme/demo/contents/refs/f0.md?ref=v1', $urls[1]);
+		$this->assertSame('https://api.github.com/repos/acme/demo/contents/refs/f0.md?ref=v1', $urls[2]);
 
 		[$files, $urls, $warnings] = $this->fetch(count: 130);
 		$this->assertCount(128, $files);
 		$this->assertSame('refs/f127.md', $files[127]['name']);
-		$this->assertCount(129, $urls);
+		$this->assertCount(132, $urls);
 		$this->assertSame(
 			['Hermiq skill install: auxiliary file set truncated — the installed skill is INCOMPLETE. {"owner":"acme","repo":"demo","limit":128}'],
 			$warnings
