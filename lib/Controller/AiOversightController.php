@@ -147,11 +147,18 @@ class AiOversightController extends Controller {
 	 * oversight role reads every advisory record. Rows are newest first, at most
 	 * EXPORT_MAX_ROWS.
 	 *
+	 * No CSRF token: the Download button navigates the browser to this URL, as
+	 * every file download does, and a navigation sends no requesttoken header,
+	 * so with the check Nextcloud answered 412 and nothing was downloaded. The
+	 * route only reads, and the role and subject checks below still decide.
+	 *
 	 * @param string $originApp   The origin app id.
 	 * @param string $subjectId   The subject's id in that app.
 	 * @param string $subjectType The subject type, optional.
 	 *
 	 * @return JSONResponse|DataDownloadResponse The CSV, or an error.
+	 *
+	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/ai-oversight/spec.md
 	 */
