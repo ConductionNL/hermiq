@@ -34,6 +34,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -66,11 +67,18 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 	private array $existingTopics = [];
 
 	/**
-	 * Blob contents for which the fake GitHub answers without a sha.
+	 * Whether the engine fails every publish.
 	 *
-	 * @var array<int, string>
+	 * @var bool
 	 */
-	private array $shalessContents = [];
+	private bool $failEngine = false;
+
+	/**
+	 * The engine the last built service commits through.
+	 *
+	 * @var GitHubBackedEngine
+	 */
+	private GitHubBackedEngine $engine;
 
 	/**
 	 * Reset the fake GitHub between tests.
@@ -81,7 +89,7 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 		$this->calls = [];
 		$this->repoExists = false;
 		$this->existingTopics = [];
-		$this->shalessContents = [];
+		$this->failEngine = false;
 	}//end setUp()
 
 	/**
@@ -154,11 +162,14 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 	}//end testPushCreatesTheRepositoryWithTheChosenVisibility()
 
 	/**
-	 * A publish returns the sha of the commit the branch was moved to.
+	 * A publish returns the sha of the commit the engine made, on the branch the
+	 * created repository reports, as hermiq for the acting user with the credential.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testPushReturnsTheCommitShaTheBranchWasMovedTo(): void {
+	public function testPushReturnsTheEnginesCommitSha(): void {
 		$result = $this->service()->push(
 			package: '{}',
 			owner: 'acme',
@@ -168,11 +179,16 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 			actingUserId: 'alice'
 		);
 
-		self::assertSame(expected: 'new-commit-sha', actual: $result['commitSha']);
-		$patches = $this->callsTo(method: 'PATCH', path: '/repos/acme/demo/git/refs/heads/main');
-		self::assertCount(expectedCount: 1, haystack: $patches);
-		self::assertSame(expected: ['sha' => 'new-commit-sha'], actual: $patches[0]['body'], message: 'The ref moves forward, never force-pushed.');
-	}//end testPushReturnsTheCommitShaTheBranchWasMovedTo()
+		self::assertSame(expected: 'engine-commit-sha', actual: $result['commitSha']);
+		self::assertCount(expectedCount: 1, haystack: $this->engine->publishes);
+		$request = $this->engine->publishes[0];
+		self::assertSame(expected: 'acme/demo', actual: $request->target->repo);
+		self::assertSame(expected: 'main', actual: $request->target->branch);
+		self::assertSame(expected: 'cred-uuid', actual: $request->credentialId);
+		self::assertSame(expected: 'hermiq', actual: $request->identity?->appId);
+		self::assertSame(expected: 'alice', actual: $request->identity?->actingUserId);
+		self::assertSame(expected: [], actual: $this->callsTo(method: 'PATCH'), message: 'No ref of hermiq\'s own is moved.');
+	}//end testPushReturnsTheEnginesCommitSha()
 
 	/**
 	 * A bundle published into an existing repository keeps that repository's topics (#108).
@@ -202,11 +218,14 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 	}//end testBundlePublishKeepsTheRepositorysOtherTopics()
 
 	/**
-	 * A bundle commit rides the base tree, so paths outside the bundle survive.
+	 * A bundle commit hands the engine every bundle path, agents included (#341), in
+	 * one publish; riding the base tree is the engine's (G4).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testBundlePublishRidesTheBaseTree(): void {
+	public function testBundlePublishHandsTheEngineEveryPathInOneCommit(): void {
 		$this->repoExists = true;
 
 		$this->service()->publishBundle(
@@ -218,29 +237,30 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 			actingUserId: 'alice'
 		);
 
-		$trees = $this->callsTo(method: 'POST', path: '/repos/acme/demo/git/trees');
-		self::assertCount(expectedCount: 1, haystack: $trees);
-		self::assertSame(expected: 'base-tree-sha', actual: $trees[0]['body']['base_tree'] ?? null);
+		self::assertCount(expectedCount: 1, haystack: $this->engine->publishes);
 		self::assertSame(
 			expected: ['hermiq-skills.json', 'skills/a/SKILL.md', 'agents/triage.json'],
-			actual: array_column($trees[0]['body']['tree'], 'path'),
-			message: 'Every bundle path lands in one tree, agents included (#341).'
+			actual: array_keys($this->engine->publishes[0]->files)
 		);
-	}//end testBundlePublishRidesTheBaseTree()
+		self::assertSame(expected: [], actual: $this->callsTo(method: 'POST', path: '/repos/acme/demo/git/trees'));
+	}//end testBundlePublishHandsTheEngineEveryPathInOneCommit()
 
 	/**
-	 * A blob that comes back without a sha fails on its own path before any tree is built (#108).
+	 * When the engine does not commit, the publish fails and hermiq makes no commit
+	 * of its own (the empty-blob guard of #108 is the engine's).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testABlobWithoutAShaFailsNamingThePathBeforeAnyTreeIsBuilt(): void {
+	public function testAFailingEngineFailsThePublish(): void {
 		$this->repoExists = true;
-		$this->shalessContents = ['poisoned'];
+		$this->failEngine = true;
 
 		$refusal = null;
 		try {
 			$this->service()->publishBundle(
-				files: ['hermiq-skills.json' => '{}', 'skills/b/SKILL.md' => 'poisoned', 'skills/c/SKILL.md' => 'c'],
+				files: ['hermiq-skills.json' => '{}', 'skills/b/SKILL.md' => 'b'],
 				owner: 'acme',
 				repo: 'demo',
 				visibility: 'private',
@@ -251,15 +271,10 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 			$refusal = $e;
 		}
 
-		self::assertNotNull(actual: $refusal, message: 'A sha-less blob must stop the publish.');
-		self::assertStringContainsString(needle: 'skills/b/SKILL.md', haystack: $refusal->getMessage());
-
-		self::assertSame(
-			expected: [],
-			actual: $this->callsTo(method: 'POST', path: '/repos/acme/demo/git/trees'),
-			message: 'No tree may be built from a broken blob set.'
-		);
-	}//end testABlobWithoutAShaFailsNamingThePathBeforeAnyTreeIsBuilt()
+		self::assertNotNull(actual: $refusal, message: 'A publish the engine did not commit must fail.');
+		self::assertStringContainsString(needle: 'did not commit', haystack: $refusal->getMessage());
+		self::assertSame(expected: [], actual: $this->callsTo(method: 'POST', path: '/repos/acme/demo/git/blobs'), message: 'No blob of hermiq\'s own.');
+	}//end testAFailingEngineFailsThePublish()
 
 	/**
 	 * A bundle into an absent repository creates it with the chosen visibility.
@@ -308,9 +323,12 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 	}//end testRepublishRefusesARepositoryThatVanished()
 
 	/**
-	 * A republish commits the package and every auxiliary file in one tree, at their own paths.
+	 * A republish commits the package and every auxiliary file in one engine
+	 * publish, at their own paths; an unsafe path is dropped.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testRepublishCommitsAuxiliaryFilesAtTheirOwnPaths(): void {
 		$this->repoExists = true;
@@ -328,11 +346,10 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 			]
 		);
 
-		$trees = $this->callsTo(method: 'POST', path: '/repos/acme/demo/git/trees');
-		self::assertCount(expectedCount: 1, haystack: $trees);
+		self::assertCount(expectedCount: 1, haystack: $this->engine->publishes);
 		self::assertSame(
 			expected: ['hermiq-skill.md', 'references/steps.md'],
-			actual: array_column($trees[0]['body']['tree'], 'path'),
+			actual: array_keys($this->engine->publishes[0]->files),
 			message: 'Auxiliary files ride the same commit; an unsafe path is dropped.'
 		);
 	}//end testRepublishCommitsAuxiliaryFilesAtTheirOwnPaths()
@@ -384,7 +401,13 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturn($broker);
 
-		return new GitHubTemplatePushService(logger: new NullLogger(), container: $container);
+		// The commit is the engine's; the broker serves hermiq's own repository calls.
+		$this->engine = new GitHubBackedEngine();
+		if ($this->failEngine === true) {
+			$this->engine->commitSha = null;
+		}
+
+		return new GitHubTemplatePushService(logger: new NullLogger(), container: $this->engine->container(inner: $container));
 	}//end service()
 
 	/**
@@ -417,19 +440,6 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 				return $this->json(payload: ['default_branch' => 'main', 'html_url' => 'https://github.com/acme/demo'], status: 201);
 			case 'GET /repos/acme/demo/topics':
 				return $this->json(payload: ['names' => $this->existingTopics]);
-			case 'GET /repos/acme/demo/git/refs/heads/main':
-				return $this->json(payload: ['object' => ['sha' => 'base-commit-sha']]);
-			case 'GET /repos/acme/demo/git/commits/base-commit-sha':
-				return $this->json(payload: ['tree' => ['sha' => 'base-tree-sha']]);
-			case 'POST /repos/acme/demo/git/blobs':
-				if (in_array(base64_decode((string)($decoded['content'] ?? '')), $this->shalessContents, true) === true) {
-					return $this->json(payload: [], status: 201);
-				}
-				return $this->json(payload: ['sha' => 'blob-' . md5((string)($decoded['content'] ?? ''))], status: 201);
-			case 'POST /repos/acme/demo/git/trees':
-				return $this->json(payload: ['sha' => 'new-tree-sha'], status: 201);
-			case 'POST /repos/acme/demo/git/commits':
-				return $this->json(payload: ['sha' => 'new-commit-sha'], status: 201);
 			default:
 				return $this->json(payload: []);
 		}//end switch

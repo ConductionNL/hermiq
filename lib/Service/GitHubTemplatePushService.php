@@ -4,8 +4,10 @@
  * Hermiq GitHubTemplatePushService.
  *
  * Publishes a portable `AgentTemplate` package (`AgentTemplateSerializer::toPackage()`
- * output) to a NEW GitHub repository tagged `topic:hermiq-agent-template`, over the
- * GitHub REST + Git Data API (create-repo → set-topics → blob/tree/commit → update-ref).
+ * output) to a NEW GitHub repository tagged `topic:hermiq-agent-template`: hermiq
+ * creates the repository and merges its topics through the credential broker, and
+ * the commit itself is OpenRegister's federated config engine's (`publishFiles()`);
+ * there is no commit of hermiq's own.
  *
  * Hermiq holds NO GitHub token. Mirrors OpenBuild's `GitHubPushService` (verified at
  * HEAD in `openbuild/lib/Service/GitHubPushService.php`) exactly: every call sends
@@ -115,15 +117,14 @@ class GitHubTemplatePushService implements GitHubTemplatePushServiceInterface {
 	}//end brokerClient()
 
 	/**
-	 * The Git-Data commit writer over this service's broker client.
+	 * The commit writer over OpenRegister's federated config engine.
 	 *
 	 * @return GitHubCommitWriter The writer.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
 	private function commitWriter(): GitHubCommitWriter {
 		return new GitHubCommitWriter(
-			broker: $this->brokerClient(),
 			logger: $this->logger,
 			engine: new FederatedPackagePublish(
 				locator: new FederatedEngineLocator(container: $this->container, appId: 'hermiq'),

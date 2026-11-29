@@ -24,6 +24,7 @@ namespace OCA\Hermiq\Tests\Unit\Support;
 
 use OCA\OpenRegister\Service\Config\BrokerIdentity;
 use OCA\OpenRegister\Service\Config\FederatedConfigService;
+use OCA\OpenRegister\Service\Config\RepoFilesPublish;
 use OCP\Http\Client\IClientService;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -50,9 +51,9 @@ class GitHubBackedEngine extends FederatedConfigService {
 	/**
 	 * Constructor.
 	 *
-	 * @param IClientService $clientService The fake GitHub the search is read from.
+	 * @param IClientService|null $clientService The fake GitHub searches and reads go to; none for a publish-only engine.
 	 */
-	public function __construct(private readonly IClientService $clientService) {
+	public function __construct(private readonly ?IClientService $clientService = null) {
 	}//end __construct()
 
 	/**
@@ -67,6 +68,10 @@ class GitHubBackedEngine extends FederatedConfigService {
 	 */
 	public function discoverOutcome(string $topic, string $term = '', ?string $credentialId = null, ?BrokerIdentity $identity = null): array {
 		$this->calls[] = [$topic, $term, $credentialId, $identity];
+		if ($this->clientService === null) {
+			throw new RuntimeException('engine search failed: no fake GitHub');
+		}
+
 		$query = trim('topic:' . $topic . ' ' . $term);
 		try {
 			$response = $this->clientService->newClient()->get(
@@ -126,6 +131,36 @@ class GitHubBackedEngine extends FederatedConfigService {
 	 * @var array<int, BrokerIdentity|null>
 	 */
 	public array $identities = [];
+
+	/**
+	 * Every publish request, in order.
+	 *
+	 * @var array<int, RepoFilesPublish>
+	 */
+	public array $publishes = [];
+
+	/**
+	 * The commit sha a publish answers, or null to fail it.
+	 *
+	 * @var string|null
+	 */
+	public ?string $commitSha = 'engine-commit-sha';
+
+	/**
+	 * Record a publish and answer with the configured commit, or fail.
+	 *
+	 * @param RepoFilesPublish $request The files, message, target, credential and identity.
+	 *
+	 * @return array<string, mixed> `{commit, repo, branch}`.
+	 */
+	public function publishFiles(RepoFilesPublish $request): array {
+		$this->publishes[] = $request;
+		if ($this->commitSha === null) {
+			throw new RuntimeException('engine publish failed');
+		}
+
+		return ['commit' => $this->commitSha, 'repo' => $request->target->repo, 'branch' => $request->target->branch];
+	}//end publishFiles()
 
 	/**
 	 * Read a repository's files from the fake GitHub: its recursive tree, then each
@@ -209,6 +244,10 @@ class GitHubBackedEngine extends FederatedConfigService {
 	 * @return string|null The body.
 	 */
 	private function get(string $url): ?string {
+		if ($this->clientService === null) {
+			return null;
+		}
+
 		$response = $this->clientService->newClient()->get($url, ['headers' => ['Accept' => 'application/vnd.github+json']]);
 		$status = $response->getStatusCode();
 		if ($status < 200 || $status >= 300) {
