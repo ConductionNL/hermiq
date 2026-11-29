@@ -88,6 +88,7 @@ Kind: code. Size M. Rows `hermiq:dm-prompt-cache`, `integriq:gw-ai-cache`.
 ## Verification
 - [x] `openspec validate models-prompt-and-answer-cache --type change --strict` passes
   - 2026-11-21: valid under `@fission-ai/openspec@1.2.0`, the version hydra's apply loop pins.
-- [ ] PHPUnit, Newman and Playwright run once before push, exit codes read
+- [x] PHPUnit, Newman and Playwright run once before push, exit codes read
   - 2026-11-25: Playwright `answer-cache.spec.ts` 5/5 live (twice; the shared `dismissTour` now waits for a setup wizard that opens late); PHPUnit `tests/Unit/Service/AnswerCache/` 32/32 and the full suite's failing set equals development's. Newman: see Task 5. Left unticked until the Newman part and the live Anthropic check (needs a key) are done.
+  - 2026-11-29, sandbox rig (Nextcloud 34 on PostgreSQL 16, OpenRegister main 2.2.0-dev.66, hermiq development): PHPUnit `tests/Unit/Service/AnswerCache/` 27 tests OK, exit 0; Newman folder "Answer cache organisation boundary" 16/16, exit 0; Playwright `answer-cache.spec.ts` 5 passed, exit 0. The live Anthropic check is its own line below and stays open.
 - [ ] One live Anthropic session shows cache read tokens on its second turn
