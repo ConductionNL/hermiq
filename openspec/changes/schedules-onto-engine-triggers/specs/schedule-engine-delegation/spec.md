@@ -152,6 +152,39 @@ dispatcher.
 @e2e exclude {upgrade-time repair step and occ command; no browser surface.
 Verified by unit tests.}
 
+### Requirement: The local tick is the fallback clock for schedules the engine cannot take
+
+Every schedule shape has an engine home: a timezone-safe cron or expressible
+interval rides a mirror flow (`engineFlowId`), a once schedule or an
+inexpressible interval rides a one-shot timer (`engineTimerId`), and an open
+retry on a mirrored schedule rides a retry timer (`engineRetryTimerId`). The
+app-local dispatcher SHALL keep selecting a schedule as due by `nextRun` (and
+an open retry by `nextAttemptAt`) ONLY while no engine marker owns that clock.
+That is the fallback for a schedule the bridge could not hand over: no
+organisation, no resolvable acting identity, a failed mirror publish, an open
+retry without a retry timer, or a schedule the rollback command returned. The
+local tick SHALL NOT be removed while such a fallback exists, so no enabled
+schedule silently stops running; `ScheduleTask` keeps both the sync pass and
+the fallback dispatch.
+
+#### Scenario: An ineligible schedule keeps running on the local clock
+
+- **GIVEN** an enabled schedule whose `nextRun` has passed and which carries
+  no `engineFlowId`, `engineTimerId` or `engineRetryTimerId` (for example
+  because its organisation is missing)
+- **WHEN** the local tick selects due schedules
+- **THEN** the schedule is selected and dispatched
+
+#### Scenario: An engine-owned clock is never selected locally
+
+- **GIVEN** an enabled schedule whose `nextRun` has passed and which carries
+  an engine marker for that clock
+- **WHEN** the local tick selects due schedules
+- **THEN** the schedule is not selected, so one occurrence has one clock
+
+@e2e exclude {backend due-selection inside the background tick; no browser
+surface. Verified by unit tests.}
+
 ### Requirement: A once schedule waits on the engine's one-shot timer
 
 An enabled `kind=once` schedule whose `runAt` lies in the future, that has an

@@ -1069,6 +1069,12 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * sequence is never silently dropped by handing the clock over, UNLESS a
 	 * retry timer owns that attempt (`engineRetryTimerId`, task 2.4).
 	 *
+	 * What stays due here is the fallback clock (task 3.2): every shape has an
+	 * engine home, so only a schedule the bridge could not hand over (no
+	 * organisation, no acting identity, a failed publish, a rolled-back mirror)
+	 * still reaches this branch, and keeping it is what stops such a schedule
+	 * from silently never running.
+	 *
 	 * @param array<string,mixed> $data The schedule payload.
 	 * @param DateTimeImmutable $now The current UTC moment.
 	 *
@@ -1079,6 +1085,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-the-local-tick-is-the-fallback-clock-for-schedules-the-engine-cannot-take
 	 */
 	private function isDueAt(array $data, DateTimeImmutable $now): bool {
 		$delegated = (trim((string)($data['engineFlowId'] ?? '')) !== '' || trim((string)($data['engineTimerId'] ?? '')) !== '');

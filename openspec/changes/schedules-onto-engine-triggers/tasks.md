@@ -114,7 +114,19 @@
 
 - [x] 3.1 Sweep orphaned mirror flows from the flow side (schedule deleted in
       the UI) instead of waiting for the node's loud refusal.
-- [ ] 3.2 When every shape has an engine home, drop `nextRun` due-selection
-      from `findDueSchedules()` and shrink `ScheduleTask` to the sync pass.
+- [x] 3.2 Every shape has an engine home; keep `nextRun` due-selection in
+      `findDueSchedules()` only as the fallback for schedules the engine cannot
+      take, and keep `ScheduleTask` as the sync pass plus that fallback.
+      - 2026-11-29: amended per the coordinator's decision of 29 Nov (option a,
+        COORDINATOR-QUEUE 00:54Z): dropping the local clock would make an
+        ineligible schedule (no organisation, no live acting identity, a failed
+        mirror publish, an open retry without a retry timer, a rolled-back
+        mirror) silently never run. Requirement "The local tick is the fallback
+        clock for schedules the engine cannot take". `isDueAt()` already
+        selects only clocks no engine marker owns. Tests:
+        `ScheduleServiceTest::testAnUndelegatedScheduleKeepsTheLocalClock`, plus
+        the existing `testDelegatedScheduleIsNotDueByNextRun`,
+        `testAOnceScheduleOnItsTimerIsNotDueByNextRun`,
+        `testADueRetryOnItsRetryTimerIsNotDueLocally`.
 - [ ] 3.3 Move `nextRun` display derivation to the engine's schedule state so
       the UI reads one clock.
