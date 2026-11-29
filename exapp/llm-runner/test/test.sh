@@ -374,6 +374,18 @@ else
 fi
 
 # =============================================================================
+# (n) Pooled CLI processes (persistent-llm-process): the (conversation, agent,
+#     user, model) key, new-messages-only hits, a fresh process on any edit, cold
+#     fallback, 401 and grant-change reaping, and the loopback relay that hands a
+#     pooled process the CURRENT turn's token only (D0.1 option (a))
+# =============================================================================
+if node --test "${ROOT}/test/pool.test.js" "${ROOT}/test/relay.test.js" "${ROOT}/test/runner.pool.test.js" > "${WORK}/pool.log" 2>&1; then
+    pass "(n) pool and relay tests (conversation key, strict extension, fresh token per turn)"
+else
+    fail "(n) pool and relay tests failed"; cat "${WORK}/pool.log" || true
+fi
+
+# =============================================================================
 echo
 echo "==== ${PASS} passed, ${FAIL} failed ===="
 [ "${FAIL}" -eq 0 ]

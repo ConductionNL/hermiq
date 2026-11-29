@@ -227,6 +227,15 @@ const PROVIDERS = {
 			}
 			return withModel
 		},
+		// streamArgs(model, options): the POOLED process (persistent-llm-process D0):
+		// the same argv, with stream-json input and output so the process survives
+		// its turn and takes the next one as a newline-delimited user frame on stdin.
+		// `--verbose` is required by the CLI for stream-json output in print mode.
+		streamArgs: (model, options) => {
+			const oneShot = PROVIDERS.anthropic.args(model, options)
+			const rest = oneShot.slice(3)
+			return ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'].concat(rest)
+		},
 		credentialKeys: ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY'],
 		apiHost: 'api.anthropic.com',
 		parse: parseClaudeJson,

@@ -38,13 +38,16 @@ function loadServerWithStubbedRunner() {
 	Module._load = function patched(request, parent, isMain) {
 		if (parent && parent.filename === serverPath && request === './runner') {
 			return {
-				run: async (args) => {
+				// The pool decides warm, pooled or cold (persistent-llm-process);
+				// the stub answers as the cold path does.
+				dispatch: async (args) => {
 					state.calls.push(args)
 					if (state.outcome.throws !== undefined) {
 						throw new Error(state.outcome.throws)
 					}
-					return state.outcome.result
+					return { ...state.outcome.result, pool: 'cold' }
 				},
+				pool: { invalidateAgent: () => 0, snapshot: () => ({}) },
 			}
 		}
 		return original.apply(this, [request, parent, isMain])
@@ -165,7 +168,7 @@ test('a runnable turn hands exactly its fields to run() and answers its result',
 		result: { text: 't', toolCalls: [1], usage: { u: 1 }, other: 'dropped' },
 	})
 	assert.strictEqual(out.status, 200)
-	assert.deepStrictEqual(out.body, { text: 't', toolCalls: [1], usage: { u: 1 } })
+	assert.deepStrictEqual(out.body, { text: 't', toolCalls: [1], usage: { u: 1 }, pool: 'cold' })
 	assert.strictEqual(out.calls.length, 1)
 	const { provider, ...rest } = out.calls[0]
 	assert.strictEqual(provider.bin !== undefined, true)
@@ -175,9 +178,14 @@ test('a runnable turn hands exactly its fields to run() and answers its result',
 		credentialEnv: { A: '1' },
 		mcpConfig: { mcpServers: {} },
 		runToken: 'rt',
+		poolKey: undefined,
+		poolAgent: undefined,
+		poolLifetimeSeconds: undefined,
+		warmOnly: undefined,
 	})
 	assert.deepStrictEqual(out.logs, [
-		LOG('info', '/run provider=anthropic model=m1 messages=1 governed=yes'),
+		LOG('info', '/run provider=anthropic model=m1 messages=1 governed=yes pooled=no'),
+		LOG('info', '/run served pool=cold'),
 	])
 })
 
@@ -185,7 +193,8 @@ test('a turn without model or MCP config logs the defaults', async () => {
 	const out = await post(JSON.stringify({ provider: 'anthropic', messages: [1, 2] }))
 	assert.strictEqual(out.status, 200)
 	assert.deepStrictEqual(out.logs, [
-		LOG('info', '/run provider=anthropic model=(default) messages=2 governed=no'),
+		LOG('info', '/run provider=anthropic model=(default) messages=2 governed=no pooled=no'),
+		LOG('info', '/run served pool=cold'),
 	])
 	const { provider, ...rest } = out.calls[0]
 	assert.strictEqual(provider.bin !== undefined, true)
@@ -195,6 +204,10 @@ test('a turn without model or MCP config logs the defaults', async () => {
 		credentialEnv: undefined,
 		mcpConfig: undefined,
 		runToken: undefined,
+		poolKey: undefined,
+		poolAgent: undefined,
+		poolLifetimeSeconds: undefined,
+		warmOnly: undefined,
 	})
 })
 
@@ -203,7 +216,7 @@ test('a turn that fails is answered 502 with the redacted message', async () => 
 	assert.strictEqual(out.status, 502)
 	assert.deepStrictEqual(out.body, { error: 'runner execution failed', detail: 'cli exited 1' })
 	assert.deepStrictEqual(out.logs, [
-		LOG('info', '/run provider=anthropic model=m1 messages=1 governed=no'),
+		LOG('info', '/run provider=anthropic model=m1 messages=1 governed=no pooled=no'),
 		LOG('error', '/run failed: cli exited 1'),
 	])
 })
