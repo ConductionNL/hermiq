@@ -328,3 +328,40 @@ is cancelled, and the local dispatcher SHALL own the retry again.
 
 @e2e exclude {background timer and dispatch tick; no browser surface.
 Verified by unit tests.}
+
+### Requirement: A delegated schedule shows the engine's next run
+
+While a mirror flow owns a schedule's occurrences (`engineFlowId`), the
+schedule's `nextRun` SHALL be the next run OpenRegister's scheduler reports for
+that flow, so every reader (the schedule list, the MCP schedule tools, the
+occurrence claim) reads the clock that fires the schedule instead of one hermiq
+computes from its own cadence. Each sync pass SHALL write the engine's next run
+into `nextRun` for every enabled, flow-delegated schedule whose stored instant
+differs, and SHALL change nothing else on the schedule. A schedule on the local
+fallback clock or on a one-shot timer SHALL keep the `nextRun` hermiq computes.
+An OpenRegister that cannot report next runs SHALL leave every `nextRun` as it
+is, and a failure writing one schedule SHALL NOT stop the rest.
+
+#### Scenario: A drifted delegated schedule takes the engine's next run
+
+- **GIVEN** an enabled schedule mirrored as a flow whose next run the scheduler
+  reports as 07:00 UTC, while the schedule stores 06:00 UTC
+- **WHEN** the bridge syncs
+- **THEN** the schedule's `nextRun` is 07:00 UTC and its other fields are unchanged
+
+#### Scenario: Schedules the engine does not time keep their own next run
+
+- **GIVEN** a disabled mirrored schedule, a schedule on the local clock, and a
+  schedule whose flow the scheduler does not report
+- **WHEN** the bridge syncs
+- **THEN** none of their `nextRun` values changes
+
+#### Scenario: An OpenRegister without the read changes nothing
+
+- **GIVEN** an OpenRegister whose scheduler has no next-run read
+- **WHEN** the bridge syncs
+- **THEN** no schedule is written
+
+@e2e exclude {background sync pass with no browser surface; the schedule list
+only renders the stored `nextRun`. Verified by ScheduleEngineNextRunSyncTest,
+ScheduleFlowBridgeTest and ScheduleServiceTest.}
