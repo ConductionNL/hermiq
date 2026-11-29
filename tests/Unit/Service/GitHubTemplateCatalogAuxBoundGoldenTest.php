@@ -102,16 +102,16 @@ final class GitHubTemplateCatalogAuxBoundGoldenTest extends TestCase {
 	public function testTheAuxiliaryFileBound(): void {
 		[$files, $urls, $warnings] = $this->fetch(count: 128);
 		$this->assertCount(128, $files);
-		$this->assertCount(130, $urls, 'The engine reads the tree, the package and every auxiliary file.');
+		$this->assertCount(expectedCount: 130, haystack: $urls, message: 'The engine reads the tree, the package and every auxiliary file.');
 		$this->assertSame([], $warnings);
 		$this->assertSame(['name' => 'refs/f0.md', 'content' => 'f0.md'], $files[0]);
 		$this->assertSame('https://api.github.com/repos/acme/demo/git/trees/v1?recursive=1', $urls[0]);
-		$this->assertSame('https://api.github.com/repos/acme/demo/contents/refs/f0.md?ref=v1', $urls[2]);
+		$this->assertSame(expected: 'https://api.github.com/repos/acme/demo/contents/refs/f0.md?ref=v1', actual: $urls[2]);
 
 		[$files, $urls, $warnings] = $this->fetch(count: 130);
 		$this->assertCount(128, $files);
 		$this->assertSame('refs/f127.md', $files[127]['name']);
-		$this->assertCount(132, $urls);
+		$this->assertCount(expectedCount: 132, haystack: $urls);
 		$this->assertSame(
 			['Hermiq skill install: auxiliary file set truncated — the installed skill is INCOMPLETE. {"owner":"acme","repo":"demo","limit":128}'],
 			$warnings

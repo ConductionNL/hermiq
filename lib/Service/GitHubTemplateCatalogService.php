@@ -841,18 +841,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	}//end get()
 
 	/**
-	 * A GET of a path under the read's repository, for the read's caller.
-	 *
-	 * @param CatalogFetch $fetch The read.
-	 * @param string       $path  The path below `/repos/<owner>/<repo>`.
-	 *
-	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool}
-	 */
-	private function fetchGet(CatalogFetch $fetch, string $path): array {
-		return $this->get(path: $fetch->apiPath() . $path, caller: $this->callerOf(fetch: $fetch));
-	}//end fetchGet()
-
-	/**
 	 * The caller a read was assigned.
 	 *
 	 * @param CatalogFetch $fetch The read.

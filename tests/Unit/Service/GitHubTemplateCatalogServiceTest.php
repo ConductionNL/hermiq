@@ -204,7 +204,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$service = new GitHubTemplateCatalogService($clientService, $this->noCacheFactory(), new NullLogger());
+		$service = new GitHubTemplateCatalogService(clientService: $clientService, cacheFactory: $this->noCacheFactory(), logger: new NullLogger());
 
 		$this->assertNull($service->fetchTemplateFile(owner: '../evil', repo: 'demo', ref: null, actingUserId: 'alice'));
 		$this->assertNull($service->fetchTemplateFile(owner: 'acme', repo: 'demo', ref: 'bad ref!', actingUserId: 'alice'));
@@ -239,7 +239,11 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testValidRepoEnforcesSafePatterns(): void {
-		$service = new GitHubTemplateCatalogService($this->clientService([]), $this->noCacheFactory(), new NullLogger());
+		$service = new GitHubTemplateCatalogService(
+			clientService: $this->clientService(responses: []),
+			cacheFactory: $this->noCacheFactory(),
+			logger: new NullLogger()
+		);
 
 		$this->assertTrue($service->validRepo(owner: 'acme-council', repo: 'demo_template.v2', ref: 'main'));
 		$this->assertFalse($service->validRepo(owner: '../etc/passwd', repo: 'demo', ref: null));
@@ -285,7 +289,11 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testBrokerAvailabilityIsCheckedAgainstOpenRegister(): void {
-		$service = new GitHubTemplateCatalogService($this->clientService([]), $this->noCacheFactory(), new NullLogger());
+		$service = new GitHubTemplateCatalogService(
+			clientService: $this->clientService(responses: []),
+			cacheFactory: $this->noCacheFactory(),
+			logger: new NullLogger()
+		);
 
 		$this->assertTrue($service->isBrokerAvailable());
 
@@ -379,7 +387,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$service = new GitHubTemplateCatalogService($clientService, $this->noCacheFactory(), new NullLogger());
+		$service = new GitHubTemplateCatalogService(clientService: $clientService, cacheFactory: $this->noCacheFactory(), logger: new NullLogger());
 
 		$this->assertNull(
 			$service->fetchPackageFile(
