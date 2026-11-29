@@ -25,7 +25,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubCatalogPayload;
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -44,8 +44,8 @@ class GitHubCatalogCardGoldenTest extends TestCase {
 	 * @return array<string, array{0: string, 1: string|null, 2: array<string, mixed>}>
 	 */
 	public static function cases(): array {
-		$agent = GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE;
-		$skill = GitHubTemplateCatalogService::KIND_SKILL;
+		$agent = FederatedStoreCatalog::KIND_AGENT_TEMPLATE;
+		$skill = FederatedStoreCatalog::KIND_SKILL;
 		$closed = ['installable' => false, 'unparseable' => true];
 		$open = ['installable' => true, 'unparseable' => false];
 		return [

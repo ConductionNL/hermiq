@@ -34,7 +34,7 @@
  * `exportTemplate()` path `show()`/`export()` already use). `githubInstall()` is a thin
  * adapter in front of the UNCHANGED `importPackage(source: 'hub')` — no new quarantine/scan
  * logic. The GitHub token never enters Hermiq: both new endpoints only ever pass a broker
- * `credentialId` to `GitHubTemplateCatalogService`/`GitHubTemplatePushService`.
+ * `credentialId` to `FederatedStoreCatalog`/`FederatedStorePublisher`.
  *
  * @category Controller
  * @package  OCA\Hermiq\Controller

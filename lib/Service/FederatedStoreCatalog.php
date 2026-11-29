@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Hermiq GitHubTemplateCatalogService.
+ * Hermiq FederatedStoreCatalog.
  *
  * Server-side GitHub source for the unified "Store" page's discovery surface
  * (agent-template-github-store, generalised by hermiq-github-store). Searches
@@ -56,7 +56,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
  * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
  */
-class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterface {
+class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	/**
 	 * Per-kind discovery topic (hermiq-github-store: generalised from the single
 	 * agent-template-only `DISCOVERY_TOPIC`). Every conforming repo of a kind

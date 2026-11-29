@@ -31,7 +31,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use Error;
 use OCA\Hermiq\Controller\SkillMarketplaceController;
 use OCA\Hermiq\Service\ActionAuthService;
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\Hermiq\Service\SkillMarketplaceService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -72,9 +72,9 @@ class SkillMarketplaceControllerGoldenTest extends TestCase {
 	private SkillService&MockObject $skills;
 
 	/**
-	 * @var GitHubTemplatePushService&MockObject
+	 * @var FederatedStorePublisher&MockObject
 	 */
-	private GitHubTemplatePushService&MockObject $push;
+	private FederatedStorePublisher&MockObject $push;
 
 	/**
 	 * @var LoggerInterface&MockObject
@@ -100,7 +100,7 @@ class SkillMarketplaceControllerGoldenTest extends TestCase {
 		$this->marketplace = $this->createMock(SkillMarketplaceService::class);
 		$this->actionAuth = $this->createMock(ActionAuthService::class);
 		$this->skills = $this->createMock(SkillService::class);
-		$this->push = $this->createMock(GitHubTemplatePushService::class);
+		$this->push = $this->createMock(FederatedStorePublisher::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->reads = [];
 
@@ -387,7 +387,7 @@ class SkillMarketplaceControllerGoldenTest extends TestCase {
 			$this->skills->expects($this->once())->method('publishFileSelection')->with('skill-1')->willReturn([['name' => 'learnings.md']]);
 			$this->push->method('isBrokerAvailable')->willReturn(true);
 			$this->push->expects($this->once())->method('push')
-				->with('PKG', 'acme.co', 'demo_skill-1', $expected, 'cred-1', 'alice', GitHubTemplatePushService::KIND_SKILL, [['name' => 'learnings.md']])
+				->with('PKG', 'acme.co', 'demo_skill-1', $expected, 'cred-1', 'alice', FederatedStorePublisher::KIND_SKILL, [['name' => 'learnings.md']])
 				->willReturn(['repoUrl' => 'u', 'commitSha' => 's']);
 			$this->skills->expects($this->once())->method('stampGithubPublish')
 				->with('skill-1', 'acme.co', 'demo_skill-1', $this->matchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/'));

@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Contract of GitHubTemplateCatalogService
+ * Contract of FederatedStoreCatalog
  *
- * The public surface of GitHubTemplateCatalogService that other components call, so they depend
+ * The public surface of FederatedStoreCatalog that other components call, so they depend
  * on this contract instead of the implementation.
  *
  * @category  Kernel
@@ -25,7 +25,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Kernel\Contracts;
 
 /**
- * Contract of GitHubTemplateCatalogService.
+ * Contract of FederatedStoreCatalog.
  *
  * @category Kernel
  * @package  OCA\Hermiq\Kernel\Contracts

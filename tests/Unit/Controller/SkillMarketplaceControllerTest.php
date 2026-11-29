@@ -30,7 +30,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\SkillMarketplaceController;
 use OCA\Hermiq\Service\ActionAuthService;
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\Hermiq\Service\SkillMarketplaceService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -108,7 +108,7 @@ class SkillMarketplaceControllerTest extends TestCase {
 	 * @param IUserSession $session The user session.
 	 * @param IRequest|null $request An optional request mock (defaults to no params).
 	 * @param SkillService|null $skillService An optional SkillService mock (hermiq-github-store).
-	 * @param GitHubTemplatePushService|null $pushService An optional push-service mock (hermiq-github-store).
+	 * @param FederatedStorePublisher|null $pushService An optional push-service mock (hermiq-github-store).
 	 *
 	 * @return SkillMarketplaceController
 	 */
@@ -118,7 +118,7 @@ class SkillMarketplaceControllerTest extends TestCase {
 		IUserSession $session,
 		?IRequest $request = null,
 		?SkillService $skillService = null,
-		?GitHubTemplatePushService $pushService = null,
+		?FederatedStorePublisher $pushService = null,
 	): SkillMarketplaceController {
 		return new SkillMarketplaceController(
 			($request ?? $this->request()),
@@ -127,7 +127,7 @@ class SkillMarketplaceControllerTest extends TestCase {
 			$session,
 			$this->createMock(LoggerInterface::class),
 			($skillService ?? $this->createMock(SkillService::class)),
-			($pushService ?? $this->createMock(GitHubTemplatePushService::class))
+			($pushService ?? $this->createMock(FederatedStorePublisher::class))
 		);
 
 	}//end controller()
@@ -496,7 +496,7 @@ class SkillMarketplaceControllerTest extends TestCase {
 		$skillService = $this->createMock(SkillService::class);
 		$skillService->method('exportSkill')->willReturn(null);
 
-		$pushService = $this->createMock(GitHubTemplatePushService::class);
+		$pushService = $this->createMock(FederatedStorePublisher::class);
 		$pushService->expects($this->never())->method('push');
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'demo-skill', 'credentialId' => 'cred-uuid']);
@@ -526,7 +526,7 @@ name: Demo skill
 ---
 Body.');
 
-		$pushService = $this->createMock(GitHubTemplatePushService::class);
+		$pushService = $this->createMock(FederatedStorePublisher::class);
 		$pushService->method('isBrokerAvailable')->willReturn(false);
 		$pushService->expects($this->never())->method('push');
 
@@ -560,7 +560,7 @@ Body.');
 			->method('stampGithubPublish')
 			->with('skill-1', 'acme', 'demo-skill', $this->isType('string'));
 
-		$pushService = $this->createMock(GitHubTemplatePushService::class);
+		$pushService = $this->createMock(FederatedStorePublisher::class);
 		$pushService->method('isBrokerAvailable')->willReturn(true);
 		$pushService->expects($this->once())
 			->method('push')
@@ -571,7 +571,7 @@ Body.');
 				'private',
 				'cred-uuid',
 				'admin',
-				GitHubTemplatePushService::KIND_SKILL
+				FederatedStorePublisher::KIND_SKILL
 			)
 			->willReturn(['repoUrl' => 'https://github.com/acme/demo-skill', 'commitSha' => 'abc123']);
 
@@ -603,7 +603,7 @@ name: Demo skill
 Body.');
 		$skillService->expects($this->never())->method('stampGithubPublish');
 
-		$pushService = $this->createMock(GitHubTemplatePushService::class);
+		$pushService = $this->createMock(FederatedStorePublisher::class);
 		$pushService->method('isBrokerAvailable')->willReturn(true);
 		$pushService->method('push')->willThrowException(new RuntimeException('Repository acme/demo-skill already exists'));
 

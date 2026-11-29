@@ -30,7 +30,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use Error;
 use OCA\Hermiq\Controller\SkillVersionController;
 use OCA\Hermiq\Service\ActionAuthService;
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\Hermiq\Service\SeedCustodyService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\Hermiq\Service\SkillVersionService;
@@ -67,9 +67,9 @@ class SkillVersionControllerRollbackGoldenTest extends TestCase {
 	private SkillVersionService&MockObject $versions;
 
 	/**
-	 * @var GitHubTemplatePushService&MockObject
+	 * @var FederatedStorePublisher&MockObject
 	 */
-	private GitHubTemplatePushService&MockObject $pushService;
+	private FederatedStorePublisher&MockObject $pushService;
 
 	/**
 	 * @var ActionAuthService&MockObject
@@ -101,7 +101,7 @@ class SkillVersionControllerRollbackGoldenTest extends TestCase {
 	private function controller(bool $signedIn = true): SkillVersionController {
 		$this->skillService = $this->createMock(SkillService::class);
 		$this->versions = $this->createMock(SkillVersionService::class);
-		$this->pushService = $this->createMock(GitHubTemplatePushService::class);
+		$this->pushService = $this->createMock(FederatedStorePublisher::class);
 		$this->actionAuth = $this->createMock(ActionAuthService::class);
 		$this->audit = $this->createMock(AuditTrailMapper::class);
 		$this->logger = $this->createMock(LoggerInterface::class);

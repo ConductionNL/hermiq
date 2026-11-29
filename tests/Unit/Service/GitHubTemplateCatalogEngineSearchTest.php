@@ -29,7 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Config\BrokerIdentity;
 use OCA\OpenRegister\Service\Config\FederatedConfigService;
@@ -43,7 +43,7 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
- * Tests for the engine route of {@see GitHubTemplateCatalogService::search()}.
+ * Tests for the engine route of {@see FederatedStoreCatalog::search()}.
  */
 final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 	/**
@@ -74,7 +74,7 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 			query: ' meeting notes ',
 			actingUserId: 'alice',
 			credentialId: 'cred-1',
-			kind: GitHubTemplateCatalogService::KIND_SKILL
+			kind: FederatedStoreCatalog::KIND_SKILL
 		);
 
 		self::assertCount(expectedCount: 1, haystack: $engine->calls);
@@ -121,7 +121,7 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 		self::assertSame(expected: 'acme', actual: $card['owner']);
 		self::assertSame(expected: 'triage', actual: $card['repo']);
 		self::assertSame(expected: 4, actual: $card['stars']);
-		self::assertSame(expected: GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE, actual: $card['kind']);
+		self::assertSame(expected: FederatedStoreCatalog::KIND_AGENT_TEMPLATE, actual: $card['kind']);
 		self::assertFalse(condition: $card['installable'], message: 'The engine read no package file, so the hit is surfaced as not installable.');
 	}//end testAnEngineHitBecomesACard()
 
@@ -135,7 +135,7 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 
 		$answer = $this->service(engine: $engine)->search(query: '', actingUserId: null);
 
-		self::assertSame(expected: GitHubTemplateCatalogService::OUTCOME_RATE_LIMITED, actual: $answer['outcome']);
+		self::assertSame(expected: FederatedStoreCatalog::OUTCOME_RATE_LIMITED, actual: $answer['outcome']);
 		self::assertTrue(condition: $answer['rateLimited']);
 		self::assertSame(expected: [], actual: $answer['cards']);
 	}//end testARateLimitedEngineSearchSaysSo()
@@ -150,11 +150,11 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 	public function testAFailingEngineIsAnUnreachableStore(): void {
 		$engine = $this->engine(answer: null);
 
-		$answer = $this->service(engine: $engine)->search(query: 'notes', actingUserId: null, kind: GitHubTemplateCatalogService::KIND_SKILL);
+		$answer = $this->service(engine: $engine)->search(query: 'notes', actingUserId: null, kind: FederatedStoreCatalog::KIND_SKILL);
 
 		self::assertCount(expectedCount: 1, haystack: $engine->calls);
 		self::assertSame(expected: [], actual: $this->urls, message: 'No search request of its own to GitHub.');
-		self::assertSame(expected: GitHubTemplateCatalogService::OUTCOME_UNREACHABLE, actual: $answer['outcome']);
+		self::assertSame(expected: FederatedStoreCatalog::OUTCOME_UNREACHABLE, actual: $answer['outcome']);
 		self::assertSame(expected: [], actual: $answer['cards']);
 		self::assertFalse(condition: $answer['rateLimited']);
 	}//end testAFailingEngineIsAnUnreachableStore()
@@ -171,7 +171,7 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 		$answer = $this->service(engine: null)->search(query: '', actingUserId: null);
 
 		self::assertSame(expected: [], actual: $this->urls);
-		self::assertSame(expected: GitHubTemplateCatalogService::OUTCOME_UNREACHABLE, actual: $answer['outcome']);
+		self::assertSame(expected: FederatedStoreCatalog::OUTCOME_UNREACHABLE, actual: $answer['outcome']);
 	}//end testWithoutTheEngineTheStoreIsUnreachable()
 
 	/**
@@ -224,9 +224,9 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 	 *
 	 * @param FederatedConfigService|null $engine The engine, or null for none.
 	 *
-	 * @return GitHubTemplateCatalogService The service under test.
+	 * @return FederatedStoreCatalog The service under test.
 	 */
-	private function service(?FederatedConfigService $engine): GitHubTemplateCatalogService {
+	private function service(?FederatedConfigService $engine): FederatedStoreCatalog {
 		$client = $this->createMock(originalClassName: IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $url): IResponse {
@@ -265,7 +265,7 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 			}
 		);
 
-		return new GitHubTemplateCatalogService(
+		return new FederatedStoreCatalog(
 			cacheFactory: $cacheFactory,
 			logger: new NullLogger(),
 			container: $container,

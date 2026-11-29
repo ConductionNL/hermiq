@@ -418,12 +418,12 @@
         [
             "registerServiceAlias",
             "OCA\\Hermiq\\Kernel\\Contracts\\GitHubTemplateCatalogServiceInterface",
-            "OCA\\Hermiq\\Service\\GitHubTemplateCatalogService"
+            "OCA\\Hermiq\\Service\\FederatedStoreCatalog"
         ],
         [
             "registerServiceAlias",
             "OCA\\Hermiq\\Kernel\\Contracts\\GitHubTemplatePushServiceInterface",
-            "OCA\\Hermiq\\Service\\GitHubTemplatePushService"
+            "OCA\\Hermiq\\Service\\FederatedStorePublisher"
         ],
         [
             "registerServiceAlias",

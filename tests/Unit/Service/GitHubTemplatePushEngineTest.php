@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\OpenRegister\Service\Config\FederatedConfigService;
 use OCA\OpenRegister\Service\Config\RepoFilesPublish;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
@@ -38,7 +38,7 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
- * Tests for the engine route of {@see GitHubTemplatePushService}'s commits.
+ * Tests for the engine route of {@see FederatedStorePublisher}'s commits.
  */
 final class GitHubTemplatePushEngineTest extends TestCase {
 	/**
@@ -132,7 +132,7 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 			repo: 'demo',
 			credentialId: 'cred-uuid',
 			actingUserId: 'alice',
-			kind: GitHubTemplatePushService::KIND_SKILL,
+			kind: FederatedStorePublisher::KIND_SKILL,
 			auxFiles: [
 				['name' => 'references/steps.md', 'content' => 'steps'],
 				['name' => '../escape.md', 'content' => 'nope'],
@@ -261,9 +261,9 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 	 *
 	 * @param FederatedConfigService $engine The engine.
 	 *
-	 * @return GitHubTemplatePushService The service under test.
+	 * @return FederatedStorePublisher The service under test.
 	 */
-	private function service(FederatedConfigService $engine): GitHubTemplatePushService {
+	private function service(FederatedConfigService $engine): FederatedStorePublisher {
 		$test = $this;
 		$broker = new class($test) extends CredentialBrokerService {
 			/**
@@ -312,7 +312,7 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 			}
 		);
 
-		return new GitHubTemplatePushService(logger: new NullLogger(), container: $container);
+		return new FederatedStorePublisher(logger: new NullLogger(), container: $container);
 	}//end service()
 
 	/**

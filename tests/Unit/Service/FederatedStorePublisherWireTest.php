@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Wire-level tests for GitHubTemplatePushService.
+ * Wire-level tests for FederatedStorePublisher.
  *
- * The sibling GitHubTemplatePushServiceTest locks the no-token surface and says
+ * The sibling FederatedStorePublisherTest locks the no-token surface and says
  * the wire surface is only exercisable live. Since #826 the broker is resolved
  * through an injected container, so a recording broker can stand in for GitHub.
  *
@@ -33,7 +33,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use PHPUnit\Framework\TestCase;
@@ -42,9 +42,9 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
- * Tests for {@see GitHubTemplatePushService} against a recording broker.
+ * Tests for {@see FederatedStorePublisher} against a recording broker.
  */
-final class GitHubTemplatePushServiceWireTest extends TestCase {
+final class FederatedStorePublisherWireTest extends TestCase {
 	/**
 	 * Every broker call made in the current test, in order.
 	 *
@@ -339,7 +339,7 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 			repo: 'demo',
 			credentialId: 'cred-uuid',
 			actingUserId: 'alice',
-			kind: GitHubTemplatePushService::KIND_SKILL,
+			kind: FederatedStorePublisher::KIND_SKILL,
 			auxFiles: [
 				['name' => 'references/steps.md', 'content' => 'steps'],
 				['name' => '../escape.md', 'content' => 'nope'],
@@ -357,18 +357,18 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 	/**
 	 * Build the service over a container that hands out the recording broker.
 	 *
-	 * @return GitHubTemplatePushService The service under test.
+	 * @return FederatedStorePublisher The service under test.
 	 */
-	private function service(): GitHubTemplatePushService {
+	private function service(): FederatedStorePublisher {
 		$test = $this;
 		$broker = new class($test) extends CredentialBrokerService {
 			/**
 			 * Constructor.
 			 *
-			 * @param GitHubTemplatePushServiceWireTest $test The test that owns the fake GitHub.
+			 * @param FederatedStorePublisherWireTest $test The test that owns the fake GitHub.
 			 */
 			public function __construct(
-				private readonly GitHubTemplatePushServiceWireTest $test,
+				private readonly FederatedStorePublisherWireTest $test,
 			) {
 			}//end __construct()
 
@@ -407,7 +407,7 @@ final class GitHubTemplatePushServiceWireTest extends TestCase {
 			$this->engine->commitSha = null;
 		}
 
-		return new GitHubTemplatePushService(logger: new NullLogger(), container: $this->engine->container(inner: $container));
+		return new FederatedStorePublisher(logger: new NullLogger(), container: $this->engine->container(inner: $container));
 	}//end service()
 
 	/**

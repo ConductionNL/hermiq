@@ -8,7 +8,7 @@
  * The engine sends the free-text term to GitHub, names hermiq and the acting
  * user on a brokered call, falls back to an anonymous read when the broker
  * refuses, and says how the search went. Its answer is handed back in the shape
- * GitHubTemplateCatalogService reads a GitHub answer in, so cards, cache and the
+ * FederatedStoreCatalog reads a GitHub answer in, so cards, cache and the
  * connection report stay one code path. Without the engine (an older
  * OpenRegister), or when it throws, there is no answer and the store searches
  * GitHub itself as before.

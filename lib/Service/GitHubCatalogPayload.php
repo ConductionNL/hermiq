@@ -5,7 +5,7 @@
  *
  * Reads the bodies GitHub returned to the template catalogue: search hits,
  * store cards, contents-API files and git-tree entries. It makes no outbound
- * call, so the fixed-host read path stays whole in GitHubTemplateCatalogService.
+ * call, so the fixed-host read path stays whole in FederatedStoreCatalog.
  *
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
@@ -42,9 +42,9 @@ final class GitHubCatalogPayload {
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-degrade-gracefully-when-github-is-rate-limited-or-unreachable
 	 */
 	public function searchFailure(array $result): array {
-		$failure = GitHubTemplateCatalogService::OUTCOME_UNREACHABLE;
+		$failure = FederatedStoreCatalog::OUTCOME_UNREACHABLE;
 		if ($result['rateLimited'] === true) {
-			$failure = GitHubTemplateCatalogService::OUTCOME_RATE_LIMITED;
+			$failure = FederatedStoreCatalog::OUTCOME_RATE_LIMITED;
 		}
 
 		return [
@@ -121,7 +121,7 @@ final class GitHubCatalogPayload {
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
 	 */
 	private function packageFields(array $base, string $contents): ?array {
-		if ($base['kind'] === GitHubTemplateCatalogService::KIND_SKILL) {
+		if ($base['kind'] === FederatedStoreCatalog::KIND_SKILL) {
 			return $this->skillFields(repo: $base['repo'], contents: $contents);
 		}
 

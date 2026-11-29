@@ -73,7 +73,7 @@ class SkillBundleInstaller implements SkillBundleInstallerInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param GitHubTemplateCatalogService $catalogService Bundle fetch.
+	 * @param FederatedStoreCatalog $catalogService Bundle fetch.
 	 * @param SkillBundleSerializer $bundleSerializer Bundle parse.
 	 * @param SkillMarketplaceService $marketplaceService Per-skill install.
 	 * @param SkillIdentityResolver $identityResolver Canonical skill identity.
@@ -85,7 +85,7 @@ class SkillBundleInstaller implements SkillBundleInstallerInterface {
 	 * @return void
 	 */
 	public function __construct(
-		private readonly GitHubTemplateCatalogService $catalogService,
+		private readonly FederatedStoreCatalog $catalogService,
 		private readonly SkillBundleSerializer $bundleSerializer,
 		private readonly SkillMarketplaceService $marketplaceService,
 		private readonly SkillIdentityResolver $identityResolver,

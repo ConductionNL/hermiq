@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Golden tests for GitHubTemplatePushService's three publish flows.
+ * Golden tests for FederatedStorePublisher's three publish flows.
  *
  * Pins, for push(), pushUpdate() and publishBundle(), the complete sequence of
  * broker calls (credential, app, method, path, headers, raw body, acting user),
@@ -23,7 +23,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use PHPUnit\Framework\TestCase;
@@ -32,9 +32,9 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * Golden publish flows of GitHubTemplatePushService.
+ * Golden publish flows of FederatedStorePublisher.
  */
-final class GitHubTemplatePushServiceGoldenTest extends TestCase {
+final class FederatedStorePublisherGoldenTest extends TestCase {
 
 	/**
 	 * Every broker call, in order.
@@ -112,15 +112,15 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 	/**
 	 * The service over the fake broker.
 	 *
-	 * @return GitHubTemplatePushService
+	 * @return FederatedStorePublisher
 	 */
-	private function service(): GitHubTemplatePushService {
+	private function service(): FederatedStorePublisher {
 		$test = $this;
 		$broker = new class($test) extends CredentialBrokerService {
 			/**
-			 * @param GitHubTemplatePushServiceGoldenTest $test The fake GitHub.
+			 * @param FederatedStorePublisherGoldenTest $test The fake GitHub.
 			 */
-			public function __construct(private readonly GitHubTemplatePushServiceGoldenTest $test) {
+			public function __construct(private readonly FederatedStorePublisherGoldenTest $test) {
 			}
 
 			/**
@@ -167,7 +167,7 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 			$this->engine->commitSha = null;
 		}
 
-		return new GitHubTemplatePushService(logger: $logger, container: $this->engine->container(inner: $container));
+		return new FederatedStorePublisher(logger: $logger, container: $this->engine->container(inner: $container));
 	}//end service()
 
 	/**
@@ -251,7 +251,7 @@ final class GitHubTemplatePushServiceGoldenTest extends TestCase {
 			visibility: 'public',
 			credentialId: 'cred-1',
 			actingUserId: 'alice',
-			kind: GitHubTemplatePushService::KIND_SKILL,
+			kind: FederatedStorePublisher::KIND_SKILL,
 			auxFiles: [
 				'x',
 				['name' => ''],

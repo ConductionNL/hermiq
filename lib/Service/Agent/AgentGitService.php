@@ -39,8 +39,8 @@ use OCA\Hermiq\Kernel\Contracts\AgentGitServiceInterface;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\Hermiq\Service\AgentTemplateSerializer;
 use OCA\Hermiq\Service\AgentTemplateService;
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -80,8 +80,8 @@ class AgentGitService implements AgentGitServiceInterface {
 	 * @param AgentAccessService $agentAccess Who may read and who owns the agent.
 	 * @param AgentTemplateService $templates Builds the agent's secret-free package.
 	 * @param AgentTemplateSerializer $serializer Parses a pulled package.
-	 * @param GitHubTemplatePushService $push Creates and updates the repository.
-	 * @param GitHubTemplateCatalogService $catalog Reads the package from the repository.
+	 * @param FederatedStorePublisher $push Creates and updates the repository.
+	 * @param FederatedStoreCatalog $catalog Reads the package from the repository.
 	 * @param ContentScanService $contentScan Scans a pulled prompt.
 	 *
 	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Constructor DI, one collaborator per stage.
@@ -91,8 +91,8 @@ class AgentGitService implements AgentGitServiceInterface {
 		private readonly AgentAccessService $agentAccess,
 		private readonly AgentTemplateService $templates,
 		private readonly AgentTemplateSerializer $serializer,
-		private readonly GitHubTemplatePushService $push,
-		private readonly GitHubTemplateCatalogService $catalog,
+		private readonly FederatedStorePublisher $push,
+		private readonly FederatedStoreCatalog $catalog,
 		private readonly ContentScanService $contentScan,
 	) {
 	}//end __construct()
@@ -130,7 +130,7 @@ class AgentGitService implements AgentGitServiceInterface {
 				visibility: $visibility,
 				credentialId: $credentialId,
 				actingUserId: $uid,
-				kind: GitHubTemplatePushService::KIND_AGENT_TEMPLATE
+				kind: FederatedStorePublisher::KIND_AGENT_TEMPLATE
 			)
 		);
 
@@ -164,7 +164,7 @@ class AgentGitService implements AgentGitServiceInterface {
 				repo: (string)$data['gitRepo'],
 				credentialId: $credentialId,
 				actingUserId: $uid,
-				kind: GitHubTemplatePushService::KIND_AGENT_TEMPLATE
+				kind: FederatedStorePublisher::KIND_AGENT_TEMPLATE
 			)
 		);
 	}//end push()
@@ -244,7 +244,7 @@ class AgentGitService implements AgentGitServiceInterface {
 		}
 
 		$package = $this->catalog->fetchPackageFile(
-			kind: GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE,
+			kind: FederatedStoreCatalog::KIND_AGENT_TEMPLATE,
 			owner: (string)$data['gitOwner'],
 			repo: (string)$data['gitRepo'],
 			ref: $gitRef,

@@ -33,7 +33,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\SkillVersionController;
 use OCA\Hermiq\Service\ActionAuthService;
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\Hermiq\Service\SeedCustodyService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\Hermiq\Service\SkillVersionService;
@@ -74,9 +74,9 @@ class SkillVersionControllerTest extends TestCase {
 	/**
 	 * The prepared push-service mock.
 	 *
-	 * @var GitHubTemplatePushService&MockObject
+	 * @var FederatedStorePublisher&MockObject
 	 */
-	private GitHubTemplatePushService&MockObject $pushService;
+	private FederatedStorePublisher&MockObject $pushService;
 
 	/**
 	 * The prepared request mock.
@@ -110,7 +110,7 @@ class SkillVersionControllerTest extends TestCase {
 	private function controller(IUserSession $session, bool $callerIsAdmin = false): SkillVersionController {
 		$this->skillService = $this->createMock(SkillService::class);
 		$this->versionService = $this->createMock(SkillVersionService::class);
-		$this->pushService = $this->createMock(GitHubTemplatePushService::class);
+		$this->pushService = $this->createMock(FederatedStorePublisher::class);
 		$this->request = $this->createMock(IRequest::class);
 
 		$groupManager = $this->createMock(IGroupManager::class);

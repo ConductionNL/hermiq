@@ -3,7 +3,7 @@
 /**
  * Hermiq GitHubBrokerClient.
  *
- * Routes GitHubTemplatePushService's GitHub API calls through OpenRegister's
+ * Routes FederatedStorePublisher's GitHub API calls through OpenRegister's
  * credential broker: this app sends only method, path and body, the broker
  * injects the token from its vault, and nothing here ever sees, holds or logs
  * it. Built by that service from its own logger and container.

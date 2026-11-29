@@ -3,7 +3,7 @@
 /**
  * Hermiq CatalogSearch.
  *
- * One store search as GitHubTemplateCatalogService runs it: the discovery kind it
+ * One store search as FederatedStoreCatalog runs it: the discovery kind it
  * searches and the caller it reads for. Built by that service and never handed
  * out of it.
  *
