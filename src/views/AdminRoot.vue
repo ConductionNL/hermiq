@@ -64,7 +64,8 @@
 		:tabs="tabs"
 		tabsVariant="underline"
 		tabInFragment
-		lazyTabs>
+		lazyTabs
+		@tabChange="onTabChange">
 		<template #tab-general>
 			<NcSettingsSection
 				id="section-ai-provider"
@@ -515,6 +516,8 @@ export default {
 			showBackupModal: false,
 			showRestoreDialog: false,
 			backupQueued: false,
+			// admin-settings-tabs 2.2: the tabs whose own settings have been read.
+			tabsRead: [],
 			// Which tier semantic and hybrid RAG run on (vector-rag), read-only.
 			retrievalTier: null,
 			// The app's own manifest.json — read-only, for CnCredentials'
@@ -649,12 +652,29 @@ export default {
 	 */
 	mounted() {
 		this.refresh()
-		this.refreshWebResearch()
-		this.refreshBackup()
 		this.refreshRetrievalTier()
 	},
 
 	methods: {
+		/**
+		 * Read a tab's own settings the first time that tab opens, so General
+		 * reads only what General shows (admin-settings-tabs 2.2, the settings
+		 * floor). The shell emits `tab-change` on mount too when the address
+		 * opens another tab (`#research`, `#backups`).
+		 *
+		 * @param {string} id The tab that opened.
+		 * @return {void}
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2.2
+		 */
+		onTabChange(id) {
+			const readers = { research: this.refreshWebResearch, backups: this.refreshBackup }
+			if (!readers[id] || this.tabsRead.includes(id)) {
+				return
+			}
+			this.tabsRead.push(id)
+			readers[id]()
+		},
+
 		/**
 		 * Read the backup settings; a failure leaves the section saying backups are off.
 		 *

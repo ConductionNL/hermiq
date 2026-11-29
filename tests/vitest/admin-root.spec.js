@@ -20,6 +20,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 		CnAdminSettingsShell: {
 			name: 'CnAdminSettingsShell',
 			props: { appId: String, appName: String, look: String, tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean },
+			emits: ['tab-change'],
 			render() {
 				return h('div', this.tabs.map((tab) => h('section', { 'data-tab': tab.id }, this.$slots[`tab-${tab.id}`] ? this.$slots[`tab-${tab.id}`]() : [])))
 			},
@@ -88,8 +89,22 @@ const CHILDREN = [
  */
 async function mountPanel() {
 	const w = mount(AdminRoot, { global: { mocks: { t } } })
-	await flushPromises()
+	await openTabs(w, 'research', 'backups')
 	return w
+}
+
+/**
+ * Open tabs the way the shell reports it: one `tab-change` per tab.
+ *
+ * @param {object} w The wrapper.
+ * @param {...string} ids The tabs to open, in order.
+ * @return {Promise<void>}
+ */
+async function openTabs(w, ...ids) {
+	for (const id of ids) {
+		w.findComponent({ name: 'CnAdminSettingsShell' }).vm.$emit('tab-change', id)
+	}
+	await flushPromises()
 }
 
 /**
@@ -108,6 +123,29 @@ beforeEach(() => {
 })
 
 describe('AdminRoot', () => {
+	// admin-settings-tabs 2.2: General reads only what General shows; a tab's
+	// own settings are read the first time that tab opens, and only then.
+	it('reads web research and backup settings only when their tab opens, once', async () => {
+		llm.getLlmSettings.mockResolvedValue({ chatProvider: 'openai' })
+		webResearch.getWebResearchSettings.mockResolvedValue({ searchProvider: 'searxng' })
+
+		const w = mount(AdminRoot, { global: { mocks: { t } } })
+		await flushPromises()
+
+		expect(llm.getLlmSettings).toHaveBeenCalledTimes(1)
+		expect(webResearch.getWebResearchSettings).not.toHaveBeenCalled()
+		expect(backup.getBackupSettings).not.toHaveBeenCalled()
+
+		await openTabs(w, 'runs', 'research', 'general', 'research')
+		expect(webResearch.getWebResearchSettings).toHaveBeenCalledTimes(1)
+		expect(backup.getBackupSettings).not.toHaveBeenCalled()
+		expect(current(w)).toEqual(['OpenAI', 'SearXNG (self-hosted)'])
+
+		await openTabs(w, 'backups', 'backups')
+		expect(backup.getBackupSettings).toHaveBeenCalledTimes(1)
+		expect(llm.getLlmSettings).toHaveBeenCalledTimes(1)
+	})
+
 	it.each([
 		['openai', 'searxng', ['OpenAI', 'SearXNG (self-hosted)']],
 		['nextcloud', 'generic-json', ['Nextcloud AI', 'Generic JSON search API']],
