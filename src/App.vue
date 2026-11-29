@@ -148,12 +148,11 @@
 import {
 	CnAppRoot,
 	CnCredentials,
-	CnObjectSidebar,
 	CnSetupWizard,
 } from '@conduction/nextcloud-vue'
 import { translatePlural as ncN, translate as ncT } from '@nextcloud/l10n'
 import { NcAppSettingsSection, NcButton } from '@nextcloud/vue'
-import { reactive } from 'vue'
+import { defineAsyncComponent, reactive } from 'vue'
 import PersonalPreferences from './components/PersonalPreferences.vue'
 import SubscriptionSignIn from './components/settings/SubscriptionSignIn.vue'
 import TalkDeliverySettings from './components/TalkDeliverySettings.vue'
@@ -168,6 +167,23 @@ import { ensembleSummary } from './utils/agentEnsemble.js'
 import { agentCatalogFormatters } from './utils/agentSharing.js'
 import { answerCacheSummary } from './utils/answerCache.js'
 import { scheduleListFormatters } from './utils/scheduleList.js'
+
+/**
+ * The object sidebar, loaded the first time a detail page opens it.
+ *
+ * A static import from the library's index put the sidebar and everything
+ * its tabs need (files browser with webdav, notes with the rich text box and
+ * the emoji data, audit trail, ...) in the first bundle of every page, though
+ * it only renders while `objectSidebarState.active`. CnAppRoot already loads
+ * this same module on demand for its own fallback sidebar, so both share one
+ * chunk.
+ *
+ * @spec openspec/specs/app-manifest/spec.md
+ */
+const CnObjectSidebar = defineAsyncComponent(
+	() => import('@conduction/nextcloud-vue/dist/esm/components/CnObjectSidebar/CnObjectSidebar.vue.js')
+		.then((m) => m.default),
+)
 
 export default {
 	name: 'App',
