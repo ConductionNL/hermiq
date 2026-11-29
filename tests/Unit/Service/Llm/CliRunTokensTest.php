@@ -106,7 +106,7 @@ class CliRunTokensTest extends TestCase {
 			$urls = $this->urls;
 		}
 
-		return new CliRunTokens($tokens, $urls, $this->config, $this->logger);
+		return new CliRunTokens(runTokenService: $tokens, urlGenerator: $urls, appConfig: $this->config, logger: $this->logger);
 	}//end subject()
 
 	/**
@@ -361,7 +361,7 @@ class CliRunTokensTest extends TestCase {
 	 */
 	public function testEveryTurnsTokenIsConsumed(): void {
 		$consumed = [];
-		$this->tokens->expects($this->exactly(2))->method('consume')
+		$this->tokens->expects($this->exactly(count: 2))->method('consume')
 			->willReturnCallback(function (string $token) use (&$consumed): void {
 				$consumed[] = $token;
 			});
@@ -375,13 +375,13 @@ class CliRunTokensTest extends TestCase {
 		$empty->runToken = '';
 
 		$subject = $this->subject();
-		$this->call($subject, 'consumeRunToken', [$cold]);
-		$this->call($subject, 'consumeRunToken', [$pooled]);
-		$this->call($subject, 'consumeRunToken', [$none]);
-		$this->call($subject, 'consumeRunToken', [$empty]);
-		$this->call($this->subject(withTokens: false), 'consumeRunToken', [$cold]);
+		$this->call(subject: $subject, method: 'consumeRunToken', args: [$cold]);
+		$this->call(subject: $subject, method: 'consumeRunToken', args: [$pooled]);
+		$this->call(subject: $subject, method: 'consumeRunToken', args: [$none]);
+		$this->call(subject: $subject, method: 'consumeRunToken', args: [$empty]);
+		$this->call(subject: $this->subject(withTokens: false), method: 'consumeRunToken', args: [$cold]);
 
-		$this->assertSame(['COLD', 'POOLED'], $consumed);
+		$this->assertSame(expected: ['COLD', 'POOLED'], actual: $consumed);
 	}//end testEveryTurnsTokenIsConsumed()
 
 	/**
@@ -522,7 +522,7 @@ class CliRunTokensTest extends TestCase {
 		?\OCA\Hermiq\Service\Llm\RunTokenService $runTokenService = null,
 		?\OCP\IURLGenerator $urlGenerator = null,
 	): CliRunTokens {
-		return new CliRunTokens($runTokenService, $urlGenerator, null, new NullLogger());
+		return new CliRunTokens(runTokenService: $runTokenService, urlGenerator: $urlGenerator, appConfig: null, logger: new NullLogger());
 
 	}//end runTokens()
 

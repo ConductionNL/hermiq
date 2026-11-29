@@ -232,9 +232,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 				$params['mcpConfig']['mcpServers']['hermiq']
 			);
 			self::assertArrayHasKey('timeout', $options);
-			self::assertSame(150, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt'], 'The default TTL: no lifetime is widened.');
-			self::assertNull($this->tokens->verify(token: $params['runToken']), 'A pooled turn consumes its token too.');
-			self::assertTrue($this->tokens->isKnown(token: $params['runToken']));
+			$row = $this->store->rows[hash(algo: 'sha256', data: $params['runToken'])];
+			self::assertSame(expected: 150, actual: $row['expiresAt'], message: 'The default TTL: no lifetime is widened.');
+			self::assertNull(actual: $this->tokens->verify(token: $params['runToken']), message: 'A pooled turn consumes its token too.');
+			self::assertTrue(condition: $this->tokens->isKnown(token: $params['runToken']));
 		}//end testAGovernedPooledTurnsTokenDiesWithTheTurn()
 
 		/**
@@ -292,8 +293,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 			self::assertSame(['provider', 'model', 'messages', 'credentialEnv', 'mcpConfig', 'runToken', 'poolKey', 'poolLifetimeSeconds', 'warmOnly'], array_keys($params));
 			self::assertSame([[], hash('sha256', 'conv-1|agent-1|claude-sonnet'), 600, true], [$params['messages'], $params['poolKey'], $params['poolLifetimeSeconds'], $params['warmOnly']]);
 			self::assertSame('Bearer ' . $params['runToken'], $params['mcpConfig']['mcpServers']['hermiq']['headers']['Authorization']);
-			self::assertSame(150, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
-			self::assertNull($this->tokens->verify(token: $params['runToken']), 'The warm-up consumes its token.');
+			self::assertSame(expected: 150, actual: $this->store->rows[hash(algo: 'sha256', data: $params['runToken'])]['expiresAt']);
+			self::assertNull(actual: $this->tokens->verify(token: $params['runToken']), message: 'The warm-up consumes its token.');
 			self::assertSame(['timeout' => 10], $options);
 		}//end testAGovernedWarmUpStartsTheTurnsProcess()
 
@@ -310,8 +311,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 			$params = $this->requests[0][4];
 			self::assertNull($params['mcpConfig']);
 			self::assertNotSame('', $params['runToken']);
-			self::assertSame(150, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
-			self::assertNull($this->tokens->verify(token: $params['runToken']), 'The warm-up consumes its token.');
+			self::assertSame(expected: 150, actual: $this->store->rows[hash(algo: 'sha256', data: $params['runToken'])]['expiresAt']);
+			self::assertNull(actual: $this->tokens->verify(token: $params['runToken']), message: 'The warm-up consumes its token.');
 			self::assertCount(1, $this->store->rows, 'Exactly one token per warm-up.');
 		}//end testAnUngovernedWarmUpCarriesOnlyAnEgressToken()
 	}//end class
