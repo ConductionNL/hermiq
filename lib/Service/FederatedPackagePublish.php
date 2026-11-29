@@ -70,7 +70,7 @@ final class FederatedPackagePublish {
 	 * @param array<string, string> $files   The `path => contents` to commit.
 	 * @param string                $message The commit message.
 	 *
-	 * @return string|null The commit sha, or null when hermiq must commit itself.
+	 * @return string|null The commit sha, or null when the engine is absent, failed or named no commit.
 	 *
 	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
 	 */
@@ -83,7 +83,7 @@ final class FederatedPackagePublish {
 		try {
 			$answer = (array)$engine->publishFiles($this->request(run: $run, files: $files, message: $message));
 		} catch (Throwable $e) {
-			$this->logger->warning(message: '[FederatedPackagePublish] engine commit failed, committing directly: ' . $e->getMessage());
+			$this->logger->warning(message: '[FederatedPackagePublish] engine commit failed, nothing was published: ' . $e->getMessage());
 			return null;
 		}
 
