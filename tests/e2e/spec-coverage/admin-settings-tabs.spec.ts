@@ -13,6 +13,7 @@
  */
 
 import { expect, test } from '@playwright/test'
+import { dismissTour } from './_fixtures.ts'
 
 const PAGE = '/index.php/settings/admin/hermiq'
 
@@ -20,6 +21,7 @@ test.describe('Admin page in tabs', () => {
 	// @e2e admin-settings-page::the-page-opens-on-general
 	test('the page opens on General with the version card first', async ({ page }) => {
 		await page.goto(PAGE, { waitUntil: 'domcontentloaded' })
+		await dismissTour(page)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
 		await expect(strip).toBeVisible({ timeout: 30_000 })
 		const tabs = strip.getByRole('tab')
@@ -35,6 +37,7 @@ test.describe('Admin page in tabs', () => {
 	// @e2e admin-settings-page::a-link-opens-the-runs-tab
 	test('a link opens the Runs tab', async ({ page }) => {
 		await page.goto(`${PAGE}#runs`, { waitUntil: 'domcontentloaded' })
+		await dismissTour(page)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
 		await expect(strip).toBeVisible({ timeout: 30_000 })
 		await expect(strip.getByRole('tab').nth(2)).toHaveAttribute('aria-selected', 'true')
@@ -46,6 +49,7 @@ test.describe('Admin page in tabs', () => {
 	// @e2e admin-settings-page::each-section-has-one-tab
 	test('opening a tab puts it in the address and a reload keeps it', async ({ page }) => {
 		await page.goto(PAGE, { waitUntil: 'domcontentloaded' })
+		await dismissTour(page)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
 		await expect(strip).toBeVisible({ timeout: 30_000 })
 		await strip.getByRole('tab').nth(5).click()

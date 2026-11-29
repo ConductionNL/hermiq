@@ -10,5 +10,5 @@
 
 ## 2. Live
 
-- [ ] 2.1 Playwright on `#runs` (`tests/e2e/admin-settings-tabs.spec.ts`, written) and axe on the six tabs.
+- [ ] 2.1 Playwright on `#runs` (`tests/e2e/spec-coverage/admin-settings-tabs.spec.ts`, written) and axe on the six tabs.
 - [ ] 2.2 The pixel pass against HmBeheer and the settings-floor speed check (sandbox reference stack).
