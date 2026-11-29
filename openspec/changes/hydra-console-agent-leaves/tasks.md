@@ -136,10 +136,15 @@ Hermiq tool descriptor** — that path is dropped by the architectural pivot.
   enabling it is the human act that supplies the owner an attributable run needs.
 - [x] Test — `tests/Unit/Repair/SeedHydraTriageFlowTest.php` (7 tests), including the
   node-type inventory and the empty-result branch.
-- [ ] SCHEMA CHANGE, needs a forced register import: `AgentFlow` gained `triggerRegister`
+- [x] SCHEMA CHANGE, needs a forced register import: `AgentFlow` gained `triggerRegister`
   (already READ by `HermiqFlowResolver::flowsForTrigger()` but never declared, so OR's
   mapper silently dropped it on save — a pre-existing defect) and `owner`. Register bumped
   0.15.1 → 0.15.2, `AgentFlow` 0.1.1 → 0.1.2.
+  - 2026-11-29: superseded, no register import needed. Flows are no longer an `AgentFlow`
+    schema in hermiq's register: they are stored once by OpenRegister as `Flow` rows
+    (`openspec/specs/flow-authoring/spec.md`, REQ-FA-002), where `triggerRegister` and
+    `owner` are real columns. `SeededFlowRow::from()` writes `triggerRegister` and leaves
+    `owner` null; `SeedHydraTriageFlowTest` asserts `triggerRegister` is `hydra`.
 
 ### Task 8: Live end-to-end verification on the console
 - **spec_ref**: `openspec/changes/hydra-console-agent-leaves/specs/nc-native-tools/spec.md#requirement-remote-systems-route-through-openconnector`
