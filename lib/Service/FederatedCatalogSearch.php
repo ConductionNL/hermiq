@@ -88,7 +88,7 @@ final class FederatedCatalogSearch {
 			);
 		} catch (Throwable $e) {
 			$this->logger->debug(
-				message: '[FederatedCatalogSearch] engine search failed, searching GitHub directly: ' . $e->getMessage(),
+				message: '[FederatedCatalogSearch] engine search failed, the store reports it unreachable: ' . $e->getMessage(),
 				context: ['file' => __FILE__, 'line' => __LINE__]
 			);
 			return null;
@@ -96,6 +96,18 @@ final class FederatedCatalogSearch {
 
 		return self::readShape(answer: (array)$answer, max: $max);
 	}//end search()
+
+	/**
+	 * The answer of a search the engine did not give (absent or failed): not ok, no
+	 * status, not rate-limited, no hits, so the store surfaces it as unreachable.
+	 *
+	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool,items:array<int,array<string,mixed>>}
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 */
+	public function unanswered(): array {
+		return ['ok' => false, 'status' => 0, 'body' => '', 'rateLimited' => false, 'brokerUsed' => false, 'items' => []];
+	}//end unanswered()
 
 	/**
 	 * A topic without its `topic:` qualifier: the engine adds it itself.

@@ -375,7 +375,7 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-degrade-gracefully-when-github-is-rate-limited-or-unreachable
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
 	private function searchCatalog(string $term, CatalogSearch $search): array {
 		$cacheKey = $this->searchCacheKey(term: $term, search: $search);
@@ -384,16 +384,14 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 			return $cached;
 		}
 
-		// Through OpenRegister's shared engine when this instance has it; GitHub directly otherwise.
+		// Only through OpenRegister's shared engine: hermiq's minimum OpenRegister carries it,
+		// so an engine that is absent or failed is an unreachable store, not a GitHub call of its own.
 		$result = $this->engineSearch->search(
 			topic: $this->topicFor(kind: $search->kind),
 			term: $term,
 			caller: $search->caller,
 			max: self::MAX_HITS
-		);
-		if ($result === null) {
-			$result = $this->get(path: $this->searchPath(kind: $search->kind, term: $term), caller: $search->caller);
-		}
+		) ?? $this->engineSearch->unanswered();
 
 		// A live answer is the one moment hermiq meets GitHub; a cached one met nothing.
 		$this->reportSearchOutcome(result: $result);
@@ -424,16 +422,16 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	/**
 	 * The cards built from a search answer's hits (a hit that is not a list entry is skipped).
 	 *
-	 * @param array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool,items?:array<int,mixed>} $result The GET or engine result.
+	 * @param array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool,items:array<int,mixed>} $result The engine result.
 	 * @param CatalogSearch $search The search.
 	 *
 	 * @return array<int,array<string,mixed>> The cards.
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
 	private function searchCards(array $result, CatalogSearch $search): array {
 		$cards = [];
-		// An engine answer brings its hits along; a GitHub answer brings the body they are in.
-		$items = $result['items'] ?? $this->payload->searchItems(body: $result['body'], max: self::MAX_HITS);
-		foreach ($items as $item) {
+		foreach ($result['items'] as $item) {
 			if (is_array($item) === false) {
 				continue;
 			}
@@ -446,25 +444,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 
 		return $cards;
 	}//end searchCards()
-
-	/**
-	 * The repository-search API path for a kind's topic, with the term appended when given.
-	 *
-	 * @param string $kind The discovery kind.
-	 * @param string $term The trimmed free-text term, '' for none.
-	 *
-	 * @return string The path.
-	 *
-	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
-	 */
-	private function searchPath(string $kind, string $term): string {
-		$queryString = $this->topicFor(kind: $kind);
-		if ($term !== '') {
-			$queryString .= ' ' . $term;
-		}
-
-		return '/search/repositories?q=' . rawurlencode($queryString) . '&per_page=' . self::MAX_HITS;
-	}//end searchPath()
 
 	/**
 	 * The answer of a search GitHub served: its cards and whether the broker carried it.

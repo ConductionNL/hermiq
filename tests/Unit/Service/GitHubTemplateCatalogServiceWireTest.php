@@ -30,6 +30,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubArchiveExtractor;
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedSearchEngine;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -44,6 +45,13 @@ use RuntimeException;
  * Tests for {@see GitHubTemplateCatalogService} against a fake GitHub.
  */
 final class GitHubTemplateCatalogServiceWireTest extends TestCase {
+	/**
+	 * The engine the last built service searches through.
+	 *
+	 * @var GitHubBackedSearchEngine
+	 */
+	private GitHubBackedSearchEngine $engine;
+
 	/**
 	 * Every anonymous URL requested in the current test, in order.
 	 *
@@ -61,21 +69,25 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * The free-text term goes to GitHub's search next to the kind's topic.
-	 *
-	 * FederatedConfigService::discover() takes a topic only, so a term could only
-	 * filter the first page of topic hits after the fact.
+	 * The free-text term goes to the federated config engine's search next to the
+	 * kind's bare topic, as hermiq: the store makes no search request of its own.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testSearchSendsTheFreeTextTermToGitHub(): void {
+	public function testSearchSendsTheFreeTextTermToTheEngine(): void {
 		$service = $this->service(routes: ['/search/repositories' => ['status' => 200, 'body' => '{"items":[]}']]);
 
 		$service->search(query: 'meeting notes', actingUserId: 'alice', kind: GitHubTemplateCatalogService::KIND_SKILL);
 
-		self::assertCount(expectedCount: 1, haystack: $this->urls);
-		self::assertStringContainsString(needle: rawurlencode('topic:hermiq-skill meeting notes'), haystack: $this->urls[0]);
-	}//end testSearchSendsTheFreeTextTermToGitHub()
+		self::assertCount(expectedCount: 1, haystack: $this->engine->calls);
+		[$topic, $term, , $identity] = $this->engine->calls[0];
+		self::assertSame(expected: 'hermiq-skill', actual: $topic);
+		self::assertSame(expected: 'meeting notes', actual: $term);
+		self::assertSame(expected: 'hermiq', actual: $identity?->appId);
+		self::assertSame(expected: 'alice', actual: $identity?->actingUserId);
+	}//end testSearchSendsTheFreeTextTermToTheEngine()
 
 	/**
 	 * A brokered read names hermiq and the acting user, and falls back to an
@@ -371,12 +383,15 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
 		$cacheFactory->method('isAvailable')->willReturn(false);
 
+		// A search runs only through the engine, which reads this fake GitHub's search.
+		$this->engine = new GitHubBackedSearchEngine(clientService: $clientService);
+
 		return new GitHubTemplateCatalogService(
 			clientService: $clientService,
 			cacheFactory: $cacheFactory,
 			logger: new NullLogger(),
 			archiveExtractor: $extractor ?? $this->createMock(originalClassName: GitHubArchiveExtractor::class),
-			container: $container,
+			container: $this->engine->container(inner: $container),
 		);
 	}//end service()
 

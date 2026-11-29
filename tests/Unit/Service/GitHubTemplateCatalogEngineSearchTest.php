@@ -142,30 +142,38 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 	}//end testARateLimitedEngineSearchSaysSo()
 
 	/**
-	 * When the engine throws, the store searches GitHub itself.
+	 * When the engine throws, the store says GitHub is unreachable and searches nothing itself.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testAFailingEngineFallsBackToGitHub(): void {
+	public function testAFailingEngineIsAnUnreachableStore(): void {
 		$engine = $this->engine(answer: null);
 
-		$this->service(engine: $engine)->search(query: 'notes', actingUserId: null, kind: GitHubTemplateCatalogService::KIND_SKILL);
+		$answer = $this->service(engine: $engine)->search(query: 'notes', actingUserId: null, kind: GitHubTemplateCatalogService::KIND_SKILL);
 
-		self::assertCount(expectedCount: 1, haystack: $this->urls);
-		self::assertStringContainsString(needle: rawurlencode('topic:hermiq-skill notes'), haystack: $this->urls[0]);
-	}//end testAFailingEngineFallsBackToGitHub()
+		self::assertCount(expectedCount: 1, haystack: $engine->calls);
+		self::assertSame(expected: [], actual: $this->urls, message: 'No search request of its own to GitHub.');
+		self::assertSame(expected: GitHubTemplateCatalogService::OUTCOME_UNREACHABLE, actual: $answer['outcome']);
+		self::assertSame(expected: [], actual: $answer['cards']);
+		self::assertFalse(condition: $answer['rateLimited']);
+	}//end testAFailingEngineIsAnUnreachableStore()
 
 	/**
-	 * A container without the engine keeps the direct GitHub search.
+	 * A container without the engine (an OpenRegister below hermiq's minimum) is an
+	 * unreachable store, never a direct GitHub search.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function testWithoutTheEngineTheStoreSearchesGitHub(): void {
-		$this->service(engine: null)->search(query: '', actingUserId: null);
+	public function testWithoutTheEngineTheStoreIsUnreachable(): void {
+		$answer = $this->service(engine: null)->search(query: '', actingUserId: null);
 
-		self::assertCount(expectedCount: 1, haystack: $this->urls);
-		self::assertStringContainsString(needle: '/search/repositories', haystack: $this->urls[0]);
-	}//end testWithoutTheEngineTheStoreSearchesGitHub()
+		self::assertSame(expected: [], actual: $this->urls);
+		self::assertSame(expected: GitHubTemplateCatalogService::OUTCOME_UNREACHABLE, actual: $answer['outcome']);
+	}//end testWithoutTheEngineTheStoreIsUnreachable()
 
 	/**
 	 * An engine that records its calls and gives one answer, or throws on null.

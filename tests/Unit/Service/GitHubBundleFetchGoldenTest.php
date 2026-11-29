@@ -31,6 +31,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubArchiveExtractor;
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedSearchEngine;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -370,7 +371,8 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 			cacheFactory: $cacheFactory,
 			logger: $logger,
 			archiveExtractor: $extractor,
-			container: $container,
+			// A search runs only through the engine, which reads this fake GitHub's search.
+			container: (new GitHubBackedSearchEngine(clientService: $clientService))->container(inner: $container),
 		);
 
 	}//end service()

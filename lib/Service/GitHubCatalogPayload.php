@@ -56,25 +56,6 @@ final class GitHubCatalogPayload {
 	}//end searchFailure()
 
 	/**
-	 * The hit items of a search body, at most `$max` of them; none when the body is unusable.
-	 *
-	 * @param string $body The raw search response body.
-	 * @param int $max The most hits to keep.
-	 *
-	 * @return array<int, mixed> The raw hit items.
-	 *
-	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
-	 */
-	public function searchItems(string $body, int $max): array {
-		$decoded = json_decode($body, true);
-		if (is_array($decoded) === false || is_array($decoded['items'] ?? null) === false) {
-			return [];
-		}
-
-		return array_slice($decoded['items'], 0, $max);
-	}//end searchItems()
-
-	/**
 	 * The owner and repo a search hit names, or null when either is missing.
 	 *
 	 * @param array<string,mixed> $item A GitHub search-result item.

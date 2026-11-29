@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubArchiveExtractor;
 use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Tests\Unit\Support\GitHubBackedSearchEngine;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
@@ -212,11 +213,18 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 		$cache = $this->createMock(ICacheFactory::class);
 		$cache->method('isAvailable')->willReturn(false);
 
+		// A search runs only through the engine, which reads this fake GitHub's search.
+		$container = null;
+		if ($search !== null) {
+			$container = (new GitHubBackedSearchEngine(clientService: $clients))->container();
+		}
+
 		return new GitHubTemplateCatalogService(
 			clientService: $clients,
 			cacheFactory: $cache,
 			logger: new NullLogger(),
 			archiveExtractor: $this->createMock(GitHubArchiveExtractor::class),
+			container: $container,
 		);
 	}//end service()
 }//end class
