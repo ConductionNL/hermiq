@@ -226,7 +226,9 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$service = new GitHubTemplateCatalogService(
 			cacheFactory: $this->noCacheFactory(),
 			logger: new NullLogger(),
-			container: (new GitHubBackedEngine(clientService: $this->clientService(responses: [$this->response(status: 200, body: (string)$contentsBody)])))->container()
+			container: (new GitHubBackedEngine(
+				clientService: $this->clientService(responses: [$this->response(status: 200, body: (string)$contentsBody)])
+			))->container()
 		);
 
 		$result = $service->fetchTemplateFile(owner: 'acme', repo: 'demo', ref: null, actingUserId: 'alice');
@@ -349,7 +351,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 
 		$client = $this->createMock(IClient::class);
 		// The search, then one engine read asking for the package and the engine envelope.
-		$client->expects($this->exactly(3))
+		$client->expects($this->exactly(count: 3))
 			->method('get')
 			->willReturnCallback(function (string $url) use ($searchBody, $contentsBody) {
 				if (str_contains($url, '/search/repositories') === true) {
@@ -426,7 +428,9 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$service = new GitHubTemplateCatalogService(
 			cacheFactory: $this->noCacheFactory(),
 			logger: new NullLogger(),
-			container: (new GitHubBackedEngine(clientService: $this->clientService(responses: [$this->response(status: 200, body: (string)$contentsBody)])))->container()
+			container: (new GitHubBackedEngine(
+				clientService: $this->clientService(responses: [$this->response(status: 200, body: (string)$contentsBody)])
+			))->container()
 		);
 
 		$viaTemplate = $service->fetchTemplateFile(owner: 'acme', repo: 'demo', ref: null, actingUserId: 'alice');

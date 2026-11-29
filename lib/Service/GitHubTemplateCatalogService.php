@@ -472,12 +472,13 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 		}
 
 		$files = $this->engineRead->files(fetch: $fetch, paths: $paths);
+		$envelope = new EnginePackageEnvelope();
 		if (isset($files[$packageFile]) === true) {
-			return (EnginePackageEnvelope::packageOf(kind: $kind, contents: $files[$packageFile]) ?? $files[$packageFile]);
+			return ($envelope->packageOf(kind: $kind, contents: $files[$packageFile]) ?? $files[$packageFile]);
 		}
 
 		if ($kind === self::KIND_SKILL && isset($files[EnginePackageEnvelope::SKILL_FILE]) === true) {
-			return EnginePackageEnvelope::packageOf(kind: $kind, contents: $files[EnginePackageEnvelope::SKILL_FILE]);
+			return $envelope->packageOf(kind: $kind, contents: $files[EnginePackageEnvelope::SKILL_FILE]);
 		}
 
 		return null;
