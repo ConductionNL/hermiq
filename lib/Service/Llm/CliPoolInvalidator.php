@@ -120,36 +120,47 @@ final class CliPoolInvalidator {
 		}
 
 		try {
-			$appApi = $this->container->get(self::APP_API_PUBLIC_FUNCTIONS);
-			if ($appApi->getExApp(self::RUNNER_EXAPP_ID) === null) {
-				return false;
-			}
-
-			$result = $appApi->exAppRequest(
-				self::RUNNER_EXAPP_ID,
-				self::INVALIDATE_ROUTE,
-				null,
-				'POST',
-				['poolAgent' => $tag],
-				['timeout' => self::TIMEOUT_SECONDS]
-			);
-			if (is_array($result) === true) {
-				$this->logger->warning(
-					'[CliPoolInvalidator] the runner could not be asked to reap an agent\'s pooled processes',
-					['reason' => (string)($result['error'] ?? 'unknown')]
-				);
-				return false;
-			}
-
-			return true;
+			return $this->askRunner(tag: $tag);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'[CliPoolInvalidator] the runner could not be asked to reap an agent\'s pooled processes',
 				['reason' => $e->getMessage()]
 			);
 			return false;
-		}//end try
+		}
 	}//end invalidateAgent()
+
+	/**
+	 * Post the reap request to the runner ExApp, when it is installed.
+	 *
+	 * @param string $tag The agent's pool tag.
+	 *
+	 * @return bool True when the runner was asked.
+	 */
+	private function askRunner(string $tag): bool {
+		$appApi = $this->container->get(self::APP_API_PUBLIC_FUNCTIONS);
+		if ($appApi->getExApp(self::RUNNER_EXAPP_ID) === null) {
+			return false;
+		}
+
+		$result = $appApi->exAppRequest(
+			self::RUNNER_EXAPP_ID,
+			self::INVALIDATE_ROUTE,
+			null,
+			'POST',
+			['poolAgent' => $tag],
+			['timeout' => self::TIMEOUT_SECONDS]
+		);
+		if (is_array($result) === true) {
+			$this->logger->warning(
+				'[CliPoolInvalidator] the runner could not be asked to reap an agent\'s pooled processes',
+				['reason' => (string)($result['error'] ?? 'unknown')]
+			);
+			return false;
+		}
+
+		return true;
+	}//end askRunner()
 
 	/**
 	 * Whether AppAPI is installed and its public functions can be resolved.

@@ -33,7 +33,6 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * On an agent update that changes its `tools`, or an agent delete, reap its pooled processes.
@@ -78,7 +77,7 @@ class AgentPoolInvalidationListener implements IEventListener {
 			if ($agent !== null) {
 				$this->invalidator->invalidateAgent(agentId: (string)$agent->getUuid());
 			}
-		} catch (Throwable $e) {
+		} catch (\Throwable $e) {
 			$this->logger->warning('[AgentPoolInvalidationListener] pooled processes not reaped: ' . $e->getMessage());
 		}
 	}//end handle()
@@ -91,22 +90,47 @@ class AgentPoolInvalidationListener implements IEventListener {
 	 * @return ObjectEntity|null The agent, or null when nothing a process holds changed.
 	 */
 	private function changedAgent(Event $event): ?ObjectEntity {
-		$agent = null;
-		$toolsChanged = true;
-		if ($event instanceof ObjectDeletedEvent) {
-			$agent = $event->getObject();
+		$agent = $this->writtenAgent(event: $event);
+		if ($agent === null || $this->agents->isAgent(object: $agent) === false) {
+			return null;
 		}
 
-		if ($event instanceof ObjectUpdatedEvent) {
-			$agent = $event->getNewObject();
-			$before = ($event->getOldObject()?->getObject()['tools'] ?? []);
-			$toolsChanged = (json_encode($before) !== json_encode(($agent->getObject()['tools'] ?? [])));
-		}
-
-		if ($agent === null || $toolsChanged === false || $this->agents->isAgent(object: $agent) === false) {
+		if ($event instanceof ObjectUpdatedEvent && $this->toolsUnchanged(event: $event) === true) {
 			return null;
 		}
 
 		return $agent;
 	}//end changedAgent()
+
+	/**
+	 * The object an update or delete carries, or null for other events.
+	 *
+	 * @param Event $event The dispatched event.
+	 *
+	 * @return ObjectEntity|null The object.
+	 */
+	private function writtenAgent(Event $event): ?ObjectEntity {
+		if ($event instanceof ObjectDeletedEvent) {
+			return $event->getObject();
+		}
+
+		if ($event instanceof ObjectUpdatedEvent) {
+			return $event->getNewObject();
+		}
+
+		return null;
+	}//end writtenAgent()
+
+	/**
+	 * Whether an update left the agent's granted tools exactly as they were.
+	 *
+	 * @param ObjectUpdatedEvent $event The update.
+	 *
+	 * @return bool True when the tools did not change.
+	 */
+	private function toolsUnchanged(ObjectUpdatedEvent $event): bool {
+		$before = ($event->getOldObject()?->getObject()['tools'] ?? []);
+		$after = ($event->getNewObject()->getObject()['tools'] ?? []);
+		return json_encode($before) === json_encode($after);
+	}//end toolsUnchanged()
 }//end class

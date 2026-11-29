@@ -87,10 +87,7 @@ function newMessagesAfter(seen, messages, flatten) {
  * @returns {object} The pool.
  */
 function createPool(deps, options = {}) {
-	const maxProcesses = options.maxProcesses || DEFAULT_MAX_PROCESSES
-	const idleMs = options.idleMs || DEFAULT_IDLE_MS
-	const turnTimeoutMs = options.turnTimeoutMs || 120000
-	const now = options.now || (() => Date.now())
+	const { maxProcesses, idleMs, turnTimeoutMs, now } = poolSettings(options)
 	const log = deps.log || (() => {})
 	const entries = new Map()
 	const stats = {
@@ -115,17 +112,26 @@ function createPool(deps, options = {}) {
 		}
 
 		const entry = entries.get(turn.poolKey)
-		if (entry && entry.busy) {
+		return entry ? routeTo(entry, turn) : spawnPooled(turn)
+	}
+
+	/**
+	 * Route a turn whose conversation already has a process: reuse it, go cold
+	 * while it is busy, or replace it when it no longer fits.
+	 *
+	 * @param {object} entry The conversation's pool entry.
+	 * @param {object} turn The turn.
+	 * @returns {Promise<object>} The result.
+	 */
+	function routeTo(entry, turn) {
+		if (entry.busy) {
 			// Never queue behind a busy process: the cold path is always correct.
-			return turn.warmOnly ? { warmed: false, pool: 'busy' } : cold(turn, 'cold')
+			return cold(turn, 'cold')
 		}
-		if (entry && usable(entry) && sameStartup(entry, turn)) {
+		if (usable(entry) && sameStartup(entry, turn)) {
 			return reuse(entry, turn)
 		}
-		if (entry) {
-			reap(entry, usable(entry) ? 'diverged' : 'expired')
-		}
-
+		reap(entry, usable(entry) ? 'diverged' : 'expired')
 		return spawnPooled(turn)
 	}
 
@@ -284,25 +290,16 @@ function createPool(deps, options = {}) {
 			}
 			const timer = setTimeout(() => fail('pooled CLI turn timed out', { answered: true }), turnTimeoutMs)
 			const onLine = (line) => {
-				if (line.type === 'system' && line.subtype === 'api_retry' && Number(line.error_status) === 401) {
+				if (isAuthRetry(line)) {
 					entry.authRetries += 1
 					if (entry.authRetries >= AUTH_RETRY_LIMIT) {
 						fail('pooled CLI keeps failing authentication (401)', { reapReason: 'auth', answered: true })
 					}
 					return
 				}
-				if (line.type !== 'result') {
-					return
-				}
-				cleanupTurn()
-				if (line.is_error === true) {
-					reject(Object.assign(new Error(`CLI result is an error: ${String(line.result || line.subtype || '').slice(0, 300)}`), { answered: true }))
-					return
-				}
-				try {
-					resolve(deps.parseResult(line))
-				} catch (err) {
-					reject(Object.assign(err, { answered: true }))
+				if (line.type === 'result') {
+					cleanupTurn()
+					settleResult(line, resolve, reject)
 				}
 			}
 			const onExit = () => fail('pooled CLI exited before answering')
@@ -323,6 +320,27 @@ function createPool(deps, options = {}) {
 				fail(`could not write to the pooled CLI: ${err.message}`)
 			}
 		})
+	}
+
+	/**
+	 * Settle a turn from its `result` line: the parsed answer, or the error result.
+	 *
+	 * @param {object} line The result line.
+	 * @param {Function} resolve Resolves the turn.
+	 * @param {Function} reject Rejects the turn.
+	 * @returns {void}
+	 */
+	function settleResult(line, resolve, reject) {
+		if (line.is_error === true) {
+			const detail = String(line.result || line.subtype || '').slice(0, 300)
+			reject(Object.assign(new Error(`CLI result is an error: ${detail}`), { answered: true }))
+			return
+		}
+		try {
+			resolve(deps.parseResult(line))
+		} catch (err) {
+			reject(Object.assign(err, { answered: true }))
+		}
 	}
 
 	/**
@@ -366,36 +384,33 @@ function createPool(deps, options = {}) {
 	 * @returns {void}
 	 */
 	function watchChild(entry) {
-		let buffered = ''
+		const reader = { buffered: '' }
 		entry.child.stdout.on('data', (chunk) => {
-			buffered += chunk.toString('utf8')
-			let index = buffered.indexOf('\n')
-			while (index !== -1) {
-				const raw = buffered.slice(0, index).trim()
-				buffered = buffered.slice(index + 1)
-				index = buffered.indexOf('\n')
-				if (raw === '') {
-					continue
-				}
-				let line
-				try {
-					line = JSON.parse(raw)
-				} catch (e) {
-					continue
-				}
-				if (entry.warmToken && line.type === 'system' && line.subtype === 'init') {
-					// The warm-up's handshake is done: it holds no authority any more.
-					deps.relay.endTurn(entry.relayId)
-					entry.warmToken = false
-				}
-				if (entry.onLine) {
-					entry.onLine(line)
-				}
+			for (const line of readLines(reader, chunk)) {
+				onChildLine(entry, line)
 			}
 		})
 		entry.child.stdin.on('error', () => {})
 		entry.child.on('error', () => markDead(entry))
 		entry.child.on('close', () => markDead(entry))
+	}
+
+	/**
+	 * Hand one stdout line of a process to its turn, ending a warm-up's authority at init.
+	 *
+	 * @param {object} entry The pool entry.
+	 * @param {object} line The parsed line.
+	 * @returns {void}
+	 */
+	function onChildLine(entry, line) {
+		if (entry.warmToken && line.type === 'system' && line.subtype === 'init') {
+			// The warm-up's handshake is done: it holds no authority any more.
+			deps.relay.endTurn(entry.relayId)
+			entry.warmToken = false
+		}
+		if (entry.onLine) {
+			entry.onLine(line)
+		}
 	}
 
 	/**
@@ -459,16 +474,12 @@ function createPool(deps, options = {}) {
 	 * @returns {boolean} True when a slot was freed.
 	 */
 	function evictIdle() {
-		let oldest = null
-		for (const entry of entries.values()) {
-			if (!entry.busy && (oldest === null || entry.lastUsedAt < oldest.lastUsedAt)) {
-				oldest = entry
-			}
-		}
-		if (oldest === null) {
+		const idle = [...entries.values()].filter((entry) => !entry.busy)
+			.sort((a, b) => a.lastUsedAt - b.lastUsedAt)
+		if (idle.length === 0) {
 			return false
 		}
-		reap(oldest, 'idle')
+		reap(idle[0], 'idle')
 		return true
 	}
 
@@ -555,6 +566,52 @@ function createPool(deps, options = {}) {
 	}
 
 	return { dispatch, invalidateAgent, snapshot, reapIdle, shutdown, size: () => entries.size }
+}
+
+/**
+ * The pool's settings, from its options or the runner's environment defaults.
+ *
+ * @param {object} options `{maxProcesses, idleMs, turnTimeoutMs, now}`.
+ * @returns {object} The settings.
+ */
+function poolSettings(options) {
+	return {
+		maxProcesses: options.maxProcesses || DEFAULT_MAX_PROCESSES,
+		idleMs: options.idleMs || DEFAULT_IDLE_MS,
+		turnTimeoutMs: options.turnTimeoutMs || 120000,
+		now: options.now || (() => Date.now()),
+	}
+}
+
+/**
+ * Whether a stdout line is the CLI retrying after a 401 (design D0.2).
+ *
+ * @param {object} line The parsed line.
+ * @returns {boolean} True for an `api_retry` with `error_status: 401`.
+ */
+function isAuthRetry(line) {
+	return line.type === 'system' && line.subtype === 'api_retry' && Number(line.error_status) === 401
+}
+
+/**
+ * The complete JSON lines a chunk of NDJSON stdout finishes; the rest stays buffered.
+ *
+ * @param {object} reader `{buffered}`: the partial line carried between chunks.
+ * @param {Buffer} chunk The chunk.
+ * @returns {Array<object>} The parsed lines (unparsable and empty lines are skipped).
+ */
+function readLines(reader, chunk) {
+	const parts = (reader.buffered + chunk.toString('utf8')).split('\n')
+	reader.buffered = parts.pop()
+	const lines = []
+	for (const raw of parts) {
+		try {
+			lines.push(JSON.parse(raw))
+		} catch (e) {
+			// Not a JSON line (blank or noise): skipped.
+		}
+	}
+	return lines
 }
 
 /**

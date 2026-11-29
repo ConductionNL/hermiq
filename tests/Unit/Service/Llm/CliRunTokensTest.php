@@ -362,7 +362,7 @@ class CliRunTokensTest extends TestCase {
 	 */
 	public function testEveryTurnsTokenIsConsumed(): void {
 		$consumed = [];
-		$this->tokens->expects($this->exactly(2))->method('consume')
+		$this->tokens->expects($this->exactly(count: 2))->method('consume')
 			->willReturnCallback(function (string $token) use (&$consumed): void {
 				$consumed[] = $token;
 			});

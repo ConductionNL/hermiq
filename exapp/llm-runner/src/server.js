@@ -187,16 +187,25 @@ function turnProblem(turn) {
 	if (!turn.args.provider) {
 		return `unknown provider '${turn.providerId}'`
 	}
-	const { messages, warmOnly, poolKey } = turn.args
-	if (warmOnly === true) {
-		// A warm-up starts the conversation's pooled process and sends nothing, so
-		// it needs a pool key and no messages.
-		return typeof poolKey === 'string' && poolKey !== '' ? null : 'a warm-up needs a poolKey'
+	if (turn.args.warmOnly === true) {
+		return warmUpProblem(turn.args)
 	}
+	const { messages } = turn.args
 	if (!Array.isArray(messages) || messages.length === 0) {
 		return 'messages must be a non-empty array'
 	}
 	return null
+}
+
+/**
+ * Why a warm-up cannot be run, if it cannot. A warm-up starts the conversation's
+ * pooled process and sends nothing, so it needs a pool key and no messages.
+ *
+ * @param {object} args The warm-up's fields.
+ * @returns {string|null} The 400 message, or null.
+ */
+function warmUpProblem(args) {
+	return typeof args.poolKey === 'string' && args.poolKey !== '' ? null : 'a warm-up needs a poolKey'
 }
 
 /**

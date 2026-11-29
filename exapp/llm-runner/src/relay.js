@@ -205,12 +205,8 @@ function createRelay(options = {}) {
 	 * @returns {void}
 	 */
 	function handleConnect(req, socket, head) {
-		const [id, secret] = basicCredentials(req.headers['proxy-authorization'])
-		const entry = authenticate(id, secret)
-		// With an egress proxy every tunnel needs the turn's run token; without one
-		// (the legacy iptables jail) the turn alone authorises a direct connection.
-		const tokenMissing = egressAuthority !== '' && (!entry || !entry.turn || entry.turn.runToken === '')
-		if (!entry || !entry.turn || tokenMissing) {
+		const entry = tunnelEntry(req)
+		if (entry === null) {
 			socket.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic\r\nContent-Length: 0\r\n\r\n')
 			return
 		}
@@ -227,6 +223,27 @@ function createRelay(options = {}) {
 	}
 
 	/**
+	 * The process a CONNECT may tunnel for: its credentials match and it is inside a turn.
+	 *
+	 * With an egress proxy every tunnel also needs the turn's run token; without one
+	 * (the legacy iptables jail) the turn alone authorises a direct connection.
+	 *
+	 * @param {http.IncomingMessage} req The CONNECT request.
+	 * @returns {object|null} The process entry, or null to refuse 407.
+	 */
+	function tunnelEntry(req) {
+		const credentials = basicCredentials(req.headers['proxy-authorization'])
+		const entry = authenticate(credentials[0], credentials[1])
+		if (entry === null || entry.turn === null) {
+			return null
+		}
+		if (egressAuthority !== '' && entry.turn.runToken === '') {
+			return null
+		}
+		return entry
+	}
+
+	/**
 	 * Handle an HTTP request from a pooled CLI: its MCP traffic.
 	 *
 	 * The CLI reaches `http://127.0.0.1:<port>/mcp/<id>` either directly or, because
@@ -237,18 +254,14 @@ function createRelay(options = {}) {
 	 * @returns {void}
 	 */
 	function handleRequest(req, res) {
-		const match = /^(?:http:\/\/[^/]+)?\/mcp\/([0-9a-f]+)(?:[/?].*)?$/.exec(req.url || '')
-		if (match === null) {
+		const id = mcpProcessId(req.url)
+		if (id === null) {
 			sendStatus(res, 404)
 			return
 		}
-		const entry = authenticate(match[1], bearer(req.headers.authorization))
-		if (!entry) {
-			sendStatus(res, 401)
-			return
-		}
-		if (!entry.turn || !entry.turn.mcpServer || typeof entry.turn.mcpServer.url !== 'string') {
-			// Between turns the process has no authority: refuse, never replay an old token.
+		const entry = authenticate(id, bearer(req.headers.authorization))
+		// Between turns the process has no authority: refuse, never replay an old token.
+		if (entry === null || !hasMcpTurn(entry)) {
 			sendStatus(res, 401)
 			return
 		}
@@ -304,15 +317,14 @@ function createRelay(options = {}) {
 	 */
 	function upstreamRequest(target, requestOptions, runToken) {
 		const secure = target.protocol === 'https:'
-		const targetPort = Number(target.port || (secure ? 443 : 80))
+		const targetPort = Number(target.port || defaultPort(secure))
 		const base = {
 			method: requestOptions.method,
 			headers: { ...requestOptions.headers, host: target.host },
 		}
 
 		if (egressAuthority === '') {
-			const client = secure ? https : http
-			return Promise.resolve(client.request({ ...base, hostname: target.hostname, port: targetPort, path: target.pathname + target.search }))
+			return Promise.resolve(directRequest(target, targetPort, base))
 		}
 
 		if (!secure) {
@@ -398,6 +410,51 @@ function splice(client, upstream, head) {
 	}
 	upstream.pipe(client).on('error', () => upstream.destroy())
 	client.pipe(upstream)
+}
+
+/**
+ * The process id of a relay MCP URL (origin-form or absolute-form), or null.
+ *
+ * @param {string|undefined} url The request URL.
+ * @returns {string|null} The id.
+ */
+function mcpProcessId(url) {
+	const match = /^(?:http:\/\/[^/]+)?\/mcp\/([0-9a-f]+)(?:[/?].*)?$/.exec(url || '')
+	return match === null ? null : match[1]
+}
+
+/**
+ * Whether a process is inside a turn that carries an MCP server.
+ *
+ * @param {object} entry The process entry.
+ * @returns {boolean} True when its MCP requests may be forwarded.
+ */
+function hasMcpTurn(entry) {
+	const server = entry.turn && entry.turn.mcpServer
+	return Boolean(server) && typeof server.url === 'string'
+}
+
+/**
+ * The default port of a scheme.
+ *
+ * @param {boolean} secure Whether the scheme is https.
+ * @returns {number} 443 or 80.
+ */
+function defaultPort(secure) {
+	return secure ? 443 : 80
+}
+
+/**
+ * A request straight to the target (no egress proxy: the legacy iptables jail).
+ *
+ * @param {URL} target The upstream URL.
+ * @param {number} port The target port.
+ * @param {object} base `{method, headers}`.
+ * @returns {http.ClientRequest} The request, not yet ended.
+ */
+function directRequest(target, port, base) {
+	const client = target.protocol === 'https:' ? https : http
+	return client.request({ ...base, hostname: target.hostname, port, path: target.pathname + target.search })
 }
 
 /**
