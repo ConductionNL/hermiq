@@ -1118,7 +1118,7 @@ class ApprovalServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
 	 */
 	public function testPendingApprovalCreationMirrorsAsTask(): void {
 		$this->objectService->method('findAll')->willReturn([]);
@@ -1155,7 +1155,7 @@ class ApprovalServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
 	 */
 	public function testUnmirroredCreationStaysSingleSave(): void {
 		$this->objectService->method('findAll')->willReturn([]);
@@ -1186,7 +1186,7 @@ class ApprovalServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-releases-the-mirror
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-releases-the-mirror
 	 */
 	public function testApproveReleasesTheMirror(): void {
 		$approval = $this->approval(['status' => 'pending', 'scheduleId' => 'sched-1', 'taskUuid' => 'task-9']);
@@ -1212,7 +1212,7 @@ class ApprovalServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-releases-the-mirror
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-releases-the-mirror
 	 */
 	public function testDenyReleasesTheMirror(): void {
 		$approval = $this->approval(['status' => 'pending', 'scheduleId' => 'sched-1', 'taskUuid' => 'task-9']);

@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * is left alone rather than decided twice. Without a mirror, or when OpenRegister
  * refuses the completion, hermiq's own path decides directly, as before.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
  */
 class TalkReactionDecider {
 
@@ -66,8 +66,8 @@ class TalkReactionDecider {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	public function approve(ObjectEntity $approval, string $reactor): void {
 		$pending = $this->throughTask(approval: $approval, outcome: 'approved', reactor: $reactor, comment: null);
@@ -87,8 +87,8 @@ class TalkReactionDecider {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	public function deny(ObjectEntity $approval, string $reactor, string $reason): void {
 		$pending = $this->throughTask(approval: $approval, outcome: 'rejected', reactor: $reactor, comment: $reason);

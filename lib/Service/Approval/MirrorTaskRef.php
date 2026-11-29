@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ namespace OCA\Hermiq\Service\Approval;
 /**
  * One mirror task and its actor.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
  */
 final class MirrorTaskRef {
 

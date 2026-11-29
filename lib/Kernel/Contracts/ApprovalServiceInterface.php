@@ -90,7 +90,7 @@ interface ApprovalServiceInterface {
 	 *
 	 * @return array{status:string, ran:bool} The resulting status and whether a run fired.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	public function applyApproval(ObjectEntity $approval, string $deciderUid): array;
 
@@ -105,7 +105,7 @@ interface ApprovalServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	public function applyDenial(ObjectEntity $approval, string $deciderUid, ?string $reason): void;
 

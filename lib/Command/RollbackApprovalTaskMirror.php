@@ -27,7 +27,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Throwable;
 /**
  * Terminates the mirror tasks of pending approvals and clears the backlinks.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
  */
 class RollbackApprovalTaskMirror extends Command {
 
@@ -87,7 +87,7 @@ class RollbackApprovalTaskMirror extends Command {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'hermiq:approvals:rollback-task-mirror')
@@ -110,7 +110,7 @@ class RollbackApprovalTaskMirror extends Command {
 	 *
 	 * @return int Zero on success, one when any approval could not be rolled back.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$dryRun = ((bool)$input->getOption('dry-run') === true);

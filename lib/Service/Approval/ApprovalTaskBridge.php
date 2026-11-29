@@ -32,7 +32,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Throwable;
 /**
  * Mirrors pending Approvals as OpenRegister tasks and releases the mirrors.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
  */
 class ApprovalTaskBridge implements ApprovalTaskBridgeInterface {
 
@@ -103,7 +103,7 @@ class ApprovalTaskBridge implements ApprovalTaskBridgeInterface {
 	 *
 	 * @return string|null The mirror task's uuid, or null when unmirrored.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
 	 */
 	public function ensureTaskFor(ObjectEntity $approval): ?string {
 		$data = $approval->getObject();
@@ -194,7 +194,7 @@ class ApprovalTaskBridge implements ApprovalTaskBridgeInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-releases-the-mirror
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-releases-the-mirror
 	 */
 	public function releaseFor(ObjectEntity $approval, string $decision, string $deciderUid): void {
 		$data = $approval->getObject();
@@ -234,7 +234,7 @@ class ApprovalTaskBridge implements ApprovalTaskBridgeInterface {
 	 *
 	 * @return array<string,mixed> The `TaskService::import()` data.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
 	 */
 	private function taskData(string $approvalUuid, array $data): array {
 		$sourceType = (string)($data['sourceType'] ?? 'schedule');
@@ -338,7 +338,7 @@ class ApprovalTaskBridge implements ApprovalTaskBridgeInterface {
 	 *
 	 * @return TaskService|null The task service, or null when unavailable.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
 	 */
 	private function taskService(): ?TaskService {
 		if (class_exists(self::TASK_SERVICE_CLASS) === false) {

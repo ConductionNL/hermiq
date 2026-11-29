@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/tasks.md#phase-2-one-inbox-staged-next-change
+ * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-2-one-inbox-staged-next-change
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use RecursiveIteratorIterator;
  * and fails when a write appears outside the known appliers, so no new path
  * can decide an Approval behind the task's back.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-mirror-task-is-the-record-of-the-decision
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-mirror-task-is-the-record-of-the-decision
  */
 final class ApprovalDecisionFieldWritersTest extends TestCase
 {
