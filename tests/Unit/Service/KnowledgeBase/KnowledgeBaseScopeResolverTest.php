@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-knowledge-bases/tasks.md#task-5-the-person-scoped-read-and-the-unshared-source-notice
+ * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md#task-5-the-person-scoped-read-and-the-unshared-source-notice
  */
 
 declare(strict_types=1);

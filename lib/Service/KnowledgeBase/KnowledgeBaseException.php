@@ -17,7 +17,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-knowledge-bases/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ use RuntimeException;
 /**
  * A knowledge base request that is refused; the code is the HTTP status.
  *
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
  */
 class KnowledgeBaseException extends RuntimeException {
 }//end class

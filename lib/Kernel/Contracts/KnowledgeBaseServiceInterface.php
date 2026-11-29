@@ -50,7 +50,7 @@ interface KnowledgeBaseServiceInterface {
 	 *
 	 * @throws \OCA\Hermiq\Service\KnowledgeBase\KnowledgeBaseException 404 when the caller does not own it, 400 for an unusable upload.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public function upload(string $id, string $callerUid, array $uploads): array;
 
@@ -64,7 +64,7 @@ interface KnowledgeBaseServiceInterface {
 	 *
 	 * @throws \OCA\Hermiq\Service\KnowledgeBase\KnowledgeBaseException 404 when it is missing or someone else's.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public function owned(string $id, string $callerUid): ObjectEntity;
 }//end interface

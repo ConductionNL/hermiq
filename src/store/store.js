@@ -128,7 +128,7 @@ export const usePublicChannelStore = createObjectStore('agentpublicchannel', {
  * object path. Uploads and the sources' state are Hermiq routes
  * (src/api/knowledgeBases.js), because they touch Files.
  *
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
  */
 export const useKnowledgeBaseStore = createObjectStore('agentknowledgebase', {
 	register: 'hermiq',

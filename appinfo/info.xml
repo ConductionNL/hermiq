@@ -122,7 +122,7 @@
             <step>OCA\Hermiq\Repair\SeedPairedEvalDataset</step>
             <!-- @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-ready-made-bias-test-set-can-be-used-for-an-agent-req-biaseval-002 -->
             <step>OCA\Hermiq\Repair\SeedBiasEvalTemplate</step>
-            <!-- @spec openspec/changes/memory-knowledge-bases/tasks.md#task-1-the-schema-and-the-agent-reference (dev mode only) -->
+            <!-- @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md#task-1-the-schema-and-the-agent-reference (dev mode only) -->
             <step>OCA\Hermiq\Repair\SeedKnowledgeBases</step>
             <step>OCA\Hermiq\Repair\SeedSkillDraftExample</step>
             <!-- @spec openspec/changes/hydra-console-agent-leaves/tasks.md#task-7-seed-the-triage-agentflow -->
@@ -229,7 +229,7 @@
             <step>OCA\Hermiq\Repair\SeedPairedEvalDataset</step>
             <!-- @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-ready-made-bias-test-set-can-be-used-for-an-agent-req-biaseval-002 -->
             <step>OCA\Hermiq\Repair\SeedBiasEvalTemplate</step>
-            <!-- @spec openspec/changes/memory-knowledge-bases/tasks.md#task-1-the-schema-and-the-agent-reference (dev mode only) -->
+            <!-- @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md#task-1-the-schema-and-the-agent-reference (dev mode only) -->
             <step>OCA\Hermiq\Repair\SeedKnowledgeBases</step>
             <step>OCA\Hermiq\Repair\SeedSkillDraftExample</step>
             <!-- @spec openspec/changes/hydra-console-agent-leaves/tasks.md#task-7-seed-the-triage-agentflow -->

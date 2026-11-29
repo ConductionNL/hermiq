@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-knowledge-bases/tasks.md#task-4-the-file-scope-and-indexing-state-on-the-facade
+ * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md#task-4-the-file-scope-and-indexing-state-on-the-facade
  */
 
 declare(strict_types=1);

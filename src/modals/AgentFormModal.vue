@@ -1538,7 +1538,7 @@ export default {
 		 * The visible knowledge bases as picker options.
 		 *
 		 * @return {Array<object>} The { label, value } options.
-		 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
+		 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
 		 */
 		knowledgeBaseOptions() {
 			return this.mapKnowledgeBaseRefsToOptions(
@@ -1997,7 +1997,7 @@ export default {
 		 * selected ones' names.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
+		 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
 		 */
 		async loadKnowledgeBases() {
 			this.knowledgeBasesLoading = true
@@ -2024,7 +2024,7 @@ export default {
 		 *
 		 * @param {Array<string>} ids The knowledge base uuids.
 		 * @return {Array<object>} The { label, value } options.
-		 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
+		 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
 		 */
 		mapKnowledgeBaseRefsToOptions(ids) {
 			return (ids || []).map((id) => {

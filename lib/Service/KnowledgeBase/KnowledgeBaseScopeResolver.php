@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-knowledge-bases/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
 /**
  * The scope of a knowledge base for one person.
  *
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
  */
 class KnowledgeBaseScopeResolver {
 
@@ -54,7 +54,7 @@ class KnowledgeBaseScopeResolver {
 	 * @param IRootFolder     $rootFolder The Files of the person in the session.
 	 * @param LoggerInterface $logger     Where an unopenable source is noted.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
 	 */
 	public function __construct(
 		private readonly IRootFolder $rootFolder,
@@ -70,8 +70,8 @@ class KnowledgeBaseScopeResolver {
 	 *
 	 * @return array<int, int> Distinct file ids, in source order, at most MAX_FILES per knowledge base.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
 	 */
 	public function fileIds(array $knowledgeBases, string $speaker): array {
 		if ($speaker === '') {
@@ -98,7 +98,7 @@ class KnowledgeBaseScopeResolver {
 	 *
 	 * @return array<int, array{register: string, schema: string}>
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
 	 */
 	public function objectScopes(array $knowledgeBases): array {
 		$scopes = [];

@@ -26,7 +26,7 @@ function base(id) {
  * @param {string} id The knowledge base uuid.
  * @param {Array<File>|FileList} files The documents.
  * @return {Promise<Array<object>>} The knowledge base's sources after the upload.
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
  */
 export async function uploadDocuments(id, files) {
 	const body = new FormData()
@@ -42,7 +42,7 @@ export async function uploadDocuments(id, files) {
  *
  * @param {string} id The knowledge base uuid.
  * @return {Promise<{sources: Array<object>, searchAvailable: boolean}>} The sources and the flag.
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
  */
 export async function fetchSources(id) {
 	const { data } = await axios.get(base(id) + '/sources')

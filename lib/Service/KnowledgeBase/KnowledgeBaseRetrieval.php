@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/memory-knowledge-bases/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-memory-knowledge-bases/tasks.md
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
 /**
  * Searches an agent's knowledge bases for one turn.
  *
- * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
+ * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
  */
 class KnowledgeBaseRetrieval {
 
@@ -59,7 +59,7 @@ class KnowledgeBaseRetrieval {
 	 * @param VectorFacadeProbe          $probe   The file-scoped vector search.
 	 * @param LoggerInterface            $logger  Where an unreadable knowledge base is noted.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
 	 */
 	public function __construct(
 		private readonly ObjectService $objects,
@@ -79,7 +79,7 @@ class KnowledgeBaseRetrieval {
 	 *
 	 * @return array<int, array<string, mixed>> File rows of files in scope only.
 	 *
-	 * @spec openspec/changes/memory-knowledge-bases/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
 	 */
 	public function rows(array $agentData, string $query, string $speaker, int $limit): array {
 		$refs = self::refs(agentData: $agentData);
