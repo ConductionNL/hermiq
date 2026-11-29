@@ -22,7 +22,6 @@ use OCA\Hermiq\Kernel\Contracts\AiOversightServiceInterface;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
-use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -159,10 +158,11 @@ class AiOversightController extends Controller {
 	 *
 	 * @return JSONResponse|DataDownloadResponse The CSV, or an error.
 	 *
+	 * @NoCSRFRequired
+	 *
 	 * @spec openspec/specs/ai-oversight/spec.md
 	 */
 	#[NoAdminRequired]
-	#[NoCSRFRequired]
 	public function subjectExport(
 		string $originApp='',
 		string $subjectId='',

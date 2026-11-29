@@ -21,7 +21,6 @@ use OCA\Hermiq\Service\AiOversightAccess;
 use OCA\Hermiq\Service\AiOversightService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
-use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\IRequest;
 use OCP\IUser;
@@ -286,7 +285,7 @@ class AiOversightControllerTest extends TestCase {
      */
     public function testTheDownloadIsReachableByANavigation(): void {
         $method = new ReflectionMethod(AiOversightController::class, 'subjectExport');
-        $this->assertCount(expectedCount: 1, haystack: $method->getAttributes(name: NoCSRFRequired::class));
+        $this->assertStringContainsString(needle: '@NoCSRFRequired', haystack: (string)$method->getDocComment());
         $this->assertCount(expectedCount: 1, haystack: $method->getAttributes(name: NoAdminRequired::class));
 
     }//end testTheDownloadIsReachableByANavigation()
