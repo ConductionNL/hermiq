@@ -134,6 +134,9 @@ final class ListenerRegistrar {
 		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: AgentWaiverChangeListener::class);
 		$context->registerEventListener(event: DraftCreatedEvent::class, listener: AgentWaiverChangeListener::class);
 		$context->registerEventListener(event: DraftUpdatedEvent::class, listener: AgentWaiverChangeListener::class);
+		// A grant change or delete reaps the agent's pooled CLI processes at once (persistent-llm-process D2).
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: AgentPoolInvalidationListener::class);
+		$context->registerEventListener(event: ObjectDeletedEvent::class, listener: AgentPoolInvalidationListener::class);
 
 		// Naming the account an agent works with is checked before the write,
 		// on every write path (agent-acting-identity-picker, REQ-AGID-002).
