@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/specs/agent-template-github-store/spec.md#requirement-the-store-must-keep-its-github-wire-behaviour-until-the-shared-engine-carries-it
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md#requirement-the-store-must-keep-its-github-wire-behaviour-until-the-shared-engine-carries-it
  */
 
 declare(strict_types=1);
@@ -72,7 +72,7 @@ final class FederatedStoreCatalogWireTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testSearchSendsTheFreeTextTermToTheEngine(): void {
 		$service = $this->service(routes: ['/search/repositories' => ['status' => 200, 'body' => '{"items":[]}']]);
@@ -94,7 +94,7 @@ final class FederatedStoreCatalogWireTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testAPackageReadNamesHermiqTheActingUserAndTheCredentialToTheEngine(): void {
 		$service = $this->service(routes: ['/contents/hermiq-agent-template.json' => $this->contents(text: '{"name":"Demo"}')]);
@@ -150,7 +150,7 @@ final class FederatedStoreCatalogWireTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testABundleKeepsItsAgentDefinitions(): void {
 		$tree = ['tree' => array_map(

@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\CatalogSearch
  * @uses   \OCA\Hermiq\Service\SkillSerializer
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
  */
 final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 	/**

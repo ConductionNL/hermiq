@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use OCA\Hermiq\Kernel\Contracts\GitHubTemplateCatalogServiceInterface;
 /**
  * The package inside an engine-format file, or nothing when the file is not one.
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
  */
 final class EnginePackageEnvelope {
 
@@ -66,7 +66,7 @@ final class EnginePackageEnvelope {
 	 *
 	 * @return string|null The package text, or null when this is no engine envelope of the kind.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
 	 */
 	public static function packageOf(string $kind, string $contents): ?string {
 		$envelope = self::ENVELOPES[$kind] ?? null;

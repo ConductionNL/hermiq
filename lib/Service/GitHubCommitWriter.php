@@ -82,7 +82,7 @@ final class GitHubCommitWriter {
 	 * @throws RuntimeException On API failure.
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-let-a-template-owner-publish-it-to-a-new-tagged-github-repository
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function commitPackage(GitHubPublishRun $run, PackagePayload $payload): string {
 		$files = $this->packageFiles(run: $run, payload: $payload);
@@ -99,7 +99,7 @@ final class GitHubCommitWriter {
 	 *
 	 * @throws RuntimeException When the engine did not commit.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	private function committed(?string $sha): string {
 		if ($sha === null) {
@@ -117,7 +117,7 @@ final class GitHubCommitWriter {
 	 *
 	 * @return array<string, string> The files to commit.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	private function packageFiles(GitHubPublishRun $run, PackagePayload $payload): array {
 		$files = [$this->packageFileFor(kind: $run->kind) => $payload->package];
@@ -150,7 +150,7 @@ final class GitHubCommitWriter {
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-let-a-template-owner-publish-it-to-a-new-tagged-github-repository
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function commitTree(GitHubPublishRun $run, array $files): string {
 		$files = $this->safeFiles(files: $files);
@@ -168,7 +168,7 @@ final class GitHubCommitWriter {
 	 *
 	 * @return array<string,string> The safe files.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	private function safeFiles(array $files): array {
 		$safe = [];

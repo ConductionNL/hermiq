@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Throwable;
 /**
  * Locate OpenRegister's federated config engine.
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
  */
 final class FederatedEngineLocator {
 
@@ -67,7 +67,7 @@ final class FederatedEngineLocator {
 	 *
 	 * @return object|null The engine, or null.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	public function engineWith(string $method): ?object {
 		if ($this->container === null
@@ -99,7 +99,7 @@ final class FederatedEngineLocator {
 	 *
 	 * @return object The engine's BrokerIdentity.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	public function identityFor(?string $actingUserId): object {
 		return call_user_func([self::IDENTITY_CLASS, 'of'], $this->appId, $actingUserId);

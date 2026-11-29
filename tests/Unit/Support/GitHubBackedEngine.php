@@ -38,7 +38,7 @@ use Throwable;
  *
  * A thrown client error throws here too: the engine failed.
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
  */
 class GitHubBackedEngine extends FederatedConfigService {
 	/**

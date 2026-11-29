@@ -241,7 +241,7 @@ final class FederatedStorePublisherGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testPushOfASkill(): void {
 		$result = $this->service()->push(
@@ -304,7 +304,7 @@ final class FederatedStorePublisherGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testPushOfATemplateWithDefaults(): void {
 		$this->answers['POST /orgs/acme/repos'] = ['status' => 201, 'body' => '{}'];
@@ -417,7 +417,7 @@ final class FederatedStorePublisherGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testRepublish(): void {
 		$this->answers['GET /repos/acme/demo'] = ['status' => 200, 'body' => '{"default_branch":"trunk"}'];
@@ -494,7 +494,7 @@ final class FederatedStorePublisherGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function testBundlePublish(): void {
 		$files = ['hermiq-skills.json' => '{}', '' => 'empty', '../x' => 'up', 'skills/a/SKILL.md' => 7];

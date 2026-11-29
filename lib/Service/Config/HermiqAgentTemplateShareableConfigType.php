@@ -44,7 +44,7 @@ use Throwable;
 /**
  * Shares and installs hermiq agent templates through the federated-config engine.
  *
- * @spec openspec/changes/store-through-federated-config/specs/agent-template-github-store/spec.md
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md
  */
 class HermiqAgentTemplateShareableConfigType implements IShareableConfigType {
 
@@ -78,7 +78,7 @@ class HermiqAgentTemplateShareableConfigType implements IShareableConfigType {
 	 *
 	 * @return string The id.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/specs/agent-template-github-store/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md
 	 */
 	public function getId(): string {
 		return self::TYPE_ID;
@@ -89,7 +89,7 @@ class HermiqAgentTemplateShareableConfigType implements IShareableConfigType {
 	 *
 	 * @return string The name.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/specs/agent-template-github-store/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md
 	 */
 	public function getDisplayName(): string {
 		return 'Agent template';
@@ -100,7 +100,7 @@ class HermiqAgentTemplateShareableConfigType implements IShareableConfigType {
 	 *
 	 * @return string The topic.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/specs/agent-template-github-store/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md
 	 */
 	public function getTopic(): string {
 		return self::TOPIC;
@@ -116,7 +116,7 @@ class HermiqAgentTemplateShareableConfigType implements IShareableConfigType {
 	 *
 	 * @return array `{type, version, templates: [{name, package}]}`.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/specs/agent-template-github-store/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md
 	 */
 	public function serialise(array $selection): array {
 		$templates = $this->container->get(AgentTemplateService::class);
@@ -146,7 +146,7 @@ class HermiqAgentTemplateShareableConfigType implements IShareableConfigType {
 	 *
 	 * @return array `{installed: [uuid, ...]}`.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/specs/agent-template-github-store/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md
 	 */
 	public function deserialise(array $bundle): array {
 		$templates = $this->container->get(AgentTemplateService::class);

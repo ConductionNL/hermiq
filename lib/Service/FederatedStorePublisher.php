@@ -121,7 +121,7 @@ class FederatedStorePublisher implements GitHubTemplatePushServiceInterface {
 	 *
 	 * @return GitHubCommitWriter The writer.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	private function commitWriter(): GitHubCommitWriter {
 		return new GitHubCommitWriter(

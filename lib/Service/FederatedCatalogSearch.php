@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use Throwable;
 /**
  * Search the store through OpenRegister's federated config engine.
  *
- * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
  */
 final class FederatedCatalogSearch {
 
@@ -70,7 +70,7 @@ final class FederatedCatalogSearch {
 	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool,items:array<int,array<string,mixed>>}|null
 	 *         The answer in the catalogue's read shape, or null when the engine is absent or failed.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	public function search(string $topic, string $term, CatalogCaller $caller, int $max): ?array {
 		$engine = $this->locator->engineWith(method: 'discoverOutcome');
@@ -103,7 +103,7 @@ final class FederatedCatalogSearch {
 	 *
 	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool,items:array<int,array<string,mixed>>}
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
 	public function unanswered(): array {
 		return ['ok' => false, 'status' => 0, 'body' => '', 'rateLimited' => false, 'brokerUsed' => false, 'items' => []];
@@ -116,7 +116,7 @@ final class FederatedCatalogSearch {
 	 *
 	 * @return string The bare topic.
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	public static function bareTopic(string $topic): string {
 		$topic = trim($topic);
@@ -136,7 +136,7 @@ final class FederatedCatalogSearch {
 	 *
 	 * @return array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool,items:array<int,array<string,mixed>>}
 	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-3
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	public static function readShape(array $answer, int $max): array {
 		$rateLimited = (($answer['rateLimited'] ?? false) === true) || (($answer['outcome'] ?? '') === self::RATE_LIMITED);
