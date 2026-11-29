@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for GitHubTemplatePushService (agent-template-github-store).
+ * Unit tests for FederatedStorePublisher (agent-template-github-store).
  *
  * Mirrors OpenBuild's `GitHubPushServiceTest` (verified at HEAD in
  * `openbuild/tests/Unit/Service/GitHubPushServiceTest.php`): this service takes
@@ -33,7 +33,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -41,16 +41,16 @@ use ReflectionMethod;
 use RuntimeException;
 
 /**
- * Tests for {@see GitHubTemplatePushService} — the no-token contract + fail-closed guards.
+ * Tests for {@see FederatedStorePublisher} — the no-token contract + fail-closed guards.
  */
-final class GitHubTemplatePushServiceTest extends TestCase {
+final class FederatedStorePublisherTest extends TestCase {
 	/**
 	 * The core regression: NO method on this service may take a raw token.
 	 *
 	 * @return void
 	 */
 	public function testNoMethodAcceptsAToken(): void {
-		$reflection = new ReflectionClass(GitHubTemplatePushService::class);
+		$reflection = new ReflectionClass(FederatedStorePublisher::class);
 
 		foreach ($reflection->getMethods() as $method) {
 			foreach ($method->getParameters() as $parameter) {
@@ -76,7 +76,7 @@ final class GitHubTemplatePushServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushTakesACredentialIdAndAnActingUser(): void {
-		$reflection = new ReflectionMethod(GitHubTemplatePushService::class, 'push');
+		$reflection = new ReflectionMethod(FederatedStorePublisher::class, 'push');
 		$names = array_map(static fn ($p) => $p->getName(), $reflection->getParameters());
 
 		self::assertContains('credentialId', $names, 'push() must take a broker credential UUID');
@@ -93,14 +93,14 @@ final class GitHubTemplatePushServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testServiceHoldsNoHttpClient(): void {
-		$reflection = new ReflectionClass(GitHubTemplatePushService::class);
+		$reflection = new ReflectionClass(FederatedStorePublisher::class);
 
 		foreach ($reflection->getConstructor()->getParameters() as $parameter) {
 			$type = (string)$parameter->getType();
 			self::assertStringNotContainsString(
 				'IClientService',
 				$type,
-				'GitHubTemplatePushService must not hold an HTTP client — every call goes through the broker'
+				'FederatedStorePublisher must not hold an HTTP client — every call goes through the broker'
 			);
 		}
 	}//end testServiceHoldsNoHttpClient()
@@ -116,7 +116,7 @@ final class GitHubTemplatePushServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushFailsClosedWhenTheBrokerCannotServeTheCall(): void {
-		$service = new GitHubTemplatePushService(new NullLogger());
+		$service = new FederatedStorePublisher(logger: new NullLogger());
 
 		$this->expectException(RuntimeException::class);
 
@@ -136,7 +136,7 @@ final class GitHubTemplatePushServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testBrokerAvailabilityIsCheckedAgainstOpenRegister(): void {
-		$service = new GitHubTemplatePushService(new NullLogger());
+		$service = new FederatedStorePublisher(logger: new NullLogger());
 
 		self::assertTrue(
 			$service->isBrokerAvailable(),
@@ -150,7 +150,7 @@ final class GitHubTemplatePushServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushRefusesAnEmptyCredential(): void {
-		$service = new GitHubTemplatePushService(new NullLogger());
+		$service = new FederatedStorePublisher(logger: new NullLogger());
 
 		$this->expectException(RuntimeException::class);
 
@@ -169,7 +169,7 @@ final class GitHubTemplatePushServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushRefusesInvalidRepo(): void {
-		$service = new GitHubTemplatePushService(new NullLogger());
+		$service = new FederatedStorePublisher(logger: new NullLogger());
 
 		$this->expectException(RuntimeException::class);
 
@@ -190,7 +190,7 @@ final class GitHubTemplatePushServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushKindParameterDefaultsToAgentTemplate(): void {
-		$reflection = new ReflectionMethod(GitHubTemplatePushService::class, 'push');
+		$reflection = new ReflectionMethod(FederatedStorePublisher::class, 'push');
 		$kind = null;
 		foreach ($reflection->getParameters() as $parameter) {
 			if ($parameter->getName() === 'kind') {
@@ -200,21 +200,21 @@ final class GitHubTemplatePushServiceTest extends TestCase {
 
 		self::assertNotNull($kind, 'push() must carry a kind parameter (hermiq-github-store)');
 		self::assertTrue($kind->isDefaultValueAvailable(), 'kind must default (regression-safe for every existing caller)');
-		self::assertSame(GitHubTemplatePushService::KIND_AGENT_TEMPLATE, $kind->getDefaultValue());
+		self::assertSame(expected: FederatedStorePublisher::KIND_AGENT_TEMPLATE, actual: $kind->getDefaultValue());
 	}//end testPushKindParameterDefaultsToAgentTemplate()
 
 	/**
 	 * The two publish kinds are distinct, stable string constants
-	 * (hermiq-github-store) — `GitHubTemplateCatalogService`'s matching
+	 * (hermiq-github-store) — `FederatedStoreCatalog`'s matching
 	 * constants must agree with these on the wire (kind-tagged cards / install
 	 * dispatch).
 	 *
 	 * @return void
 	 */
 	public function testKindConstantsAreDistinctStrings(): void {
-		self::assertSame('agent-template', GitHubTemplatePushService::KIND_AGENT_TEMPLATE);
-		self::assertSame('skill', GitHubTemplatePushService::KIND_SKILL);
-		self::assertNotSame(GitHubTemplatePushService::KIND_AGENT_TEMPLATE, GitHubTemplatePushService::KIND_SKILL);
+		self::assertSame(expected: 'agent-template', actual: FederatedStorePublisher::KIND_AGENT_TEMPLATE);
+		self::assertSame(expected: 'skill', actual: FederatedStorePublisher::KIND_SKILL);
+		self::assertNotSame(expected: FederatedStorePublisher::KIND_AGENT_TEMPLATE, actual: FederatedStorePublisher::KIND_SKILL);
 	}//end testKindConstantsAreDistinctStrings()
 
 	/**
@@ -226,7 +226,7 @@ final class GitHubTemplatePushServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushRefusesInvalidRepoForSkillKindToo(): void {
-		$service = new GitHubTemplatePushService(new NullLogger());
+		$service = new FederatedStorePublisher(logger: new NullLogger());
 
 		$this->expectException(RuntimeException::class);
 
@@ -237,7 +237,7 @@ final class GitHubTemplatePushServiceTest extends TestCase {
 			visibility: 'private',
 			credentialId: 'cred-uuid',
 			actingUserId: null,
-			kind: GitHubTemplatePushService::KIND_SKILL
+			kind: FederatedStorePublisher::KIND_SKILL
 		);
 	}//end testPushRefusesInvalidRepoForSkillKindToo()
 }//end class

@@ -8452,7 +8452,7 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "lib/Service/Credential/CredentialScopeResolver.php reads OpenRegister's credential-broker register directly; lib/Service/Llm/BrokerHttpClient.php and lib/Service/GitHubTemplatePushService.php proxy every outbound call through the broker so a secret 'is sent once to OpenRegister and never returned or displayed again' (openspec/specs/agent-credentials/spec.md); frontend forms (src/modals/LlmProviderModal.vue:470, AgentTemplatePublishModal.vue:175, SkillGithubPublishModal.vue:177, WebResearchSettingsModal.vue:366) all resolve credentials via '/apps/openregister/api/credentials', never storing a raw key on the Agent object.",
+				"evidence": "lib/Service/Credential/CredentialScopeResolver.php reads OpenRegister's credential-broker register directly; lib/Service/Llm/BrokerHttpClient.php and lib/Service/FederatedStorePublisher.php proxy every outbound call through the broker so a secret 'is sent once to OpenRegister and never returned or displayed again' (openspec/specs/agent-credentials/spec.md); frontend forms (src/modals/LlmProviderModal.vue:470, AgentTemplatePublishModal.vue:175, SkillGithubPublishModal.vue:177, WebResearchSettingsModal.vue:366) all resolve credentials via '/apps/openregister/api/credentials', never storing a raw key on the Agent object.",
 				"spec": "openspec/specs/agent-credentials",
 				"requirement": [
 					"openspec/specs/agent-credentials :: Personal and organisation credential management surfaces",
@@ -10835,7 +10835,7 @@
 			"built": {
 				"state": "decided-no",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "decided-no on 2026-09-28 (build-all pass, reversible): changelog demand only and no competitor rates yes. Code reading before the decision: searched 'theme|cluster|topic|categori|intent' in lib/Service, lib/Controller and src/: no grouping of user questions into themes; hits are GitHub repo topics (lib/Service/GitHubTemplatePushService.php) and a conversation-summary prompt (lib/Service/Engine/ConversationManagementHandler.php:415); lib/Controller/ReportSimilarityController.php groups incoming citizen reports for an owning app, not questions asked of an agent"
+				"evidence": "decided-no on 2026-09-28 (build-all pass, reversible): changelog demand only and no competitor rates yes. Code reading before the decision: searched 'theme|cluster|topic|categori|intent' in lib/Service, lib/Controller and src/: no grouping of user questions into themes; hits are GitHub repo topics (lib/Service/FederatedStorePublisher.php) and a conversation-summary prompt (lib/Service/Engine/ConversationManagementHandler.php:415); lib/Controller/ReportSimilarityController.php groups incoming citizen reports for an owning app, not questions asked of an agent"
 			},
 			"feature": "usage-analytics",
 			"reachedOn": "nowhere"

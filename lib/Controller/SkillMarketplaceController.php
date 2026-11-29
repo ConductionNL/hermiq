@@ -22,7 +22,7 @@
  *
  * hermiq-github-store adds `githubPublish()` on this SAME controller — the new PRIMARY
  * publish path (a `topic:hermiq-skill` GitHub repo in agentskills.io format via the
- * generalised `GitHubTemplatePushService`), gated by the SAME `skill.publish-hub` action as
+ * generalised `FederatedStorePublisher`), gated by the SAME `skill.publish-hub` action as
  * the existing OpenConnector `publish()` (both are "publish this skill externally"
  * mutations — design.md does not introduce a distinct action for the GitHub path).
  * Tenant-scoped via `SkillService::exportSkill()` (404, never 403, for an out-of-visibility

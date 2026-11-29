@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Golden test for GitHubTemplateCatalogService's search, package-file and
+ * Golden test for FederatedStoreCatalog's search, package-file and
  * auxiliary-file reads.
  *
  * Runs them over generated repositories (valid and invalid coordinates and
@@ -30,7 +30,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\Http\Client\IClient;
@@ -48,7 +48,7 @@ use Stringable;
 /**
  * Golden comparison of the bundle fetch.
  *
- * @covers \OCA\Hermiq\Service\GitHubTemplateCatalogService
+ * @covers \OCA\Hermiq\Service\FederatedStoreCatalog
  * @uses   \OCA\Hermiq\Service\GitHubCatalogPayload
  * @uses   \OCA\Hermiq\Service\SkillSerializer
  * @uses \OCA\Hermiq\Service\CatalogFetch
@@ -107,7 +107,7 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 			];
 			$logger = $this->logger();
 			$service = $this->service(logger: $logger);
-			$kind = $this->pick(pool: [GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE, GitHubTemplateCatalogService::KIND_SKILL, 'other']);
+			$kind = $this->pick(pool: [FederatedStoreCatalog::KIND_AGENT_TEMPLATE, FederatedStoreCatalog::KIND_SKILL, 'other']);
 			$actingUserId = $this->pick(pool: ['alice', null]);
 			$credentialId = $this->pick(pool: [null, '', 'cred-1']);
 			$operation = $this->pick(pool: ['search', 'search', 'search', 'package', 'aux']);
@@ -255,9 +255,9 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 	 *
 	 * @param AbstractLogger $logger The recording logger.
 	 *
-	 * @return GitHubTemplateCatalogService
+	 * @return FederatedStoreCatalog
 	 */
-	private function service(AbstractLogger $logger): GitHubTemplateCatalogService {
+	private function service(AbstractLogger $logger): FederatedStoreCatalog {
 		$routes = $this->extraRoutes + $this->routes();
 
 		$client = $this->createMock(originalClassName: IClient::class);
@@ -289,7 +289,7 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 		// generated case stays the one recorded.
 		$this->pick(pool: ['with-manifest', 'with-manifest', 'without-manifest', 'unreadable']);
 
-		return new GitHubTemplateCatalogService(
+		return new FederatedStoreCatalog(
 			cacheFactory: $cacheFactory,
 			logger: $logger,
 			// Searches and auxiliary-file reads run only through the engine, which reads this fake GitHub.
@@ -489,6 +489,8 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 			 * @return void
 			 */
 			public function log($level, string|Stringable $message, array $context = []): void {
+				// Where a line was logged from is not behaviour, and differs per checkout.
+				unset($context['file'], $context['line']);
 				$this->lines[] = [$level, (string)$message, $context];
 			}//end log()
 		};

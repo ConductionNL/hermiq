@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Contract of GitHubTemplatePushService
+ * Contract of FederatedStorePublisher
  *
- * The public surface of GitHubTemplatePushService that other components call, so they depend
+ * The public surface of FederatedStorePublisher that other components call, so they depend
  * on this contract instead of the implementation.
  *
  * @category  Kernel
@@ -27,7 +27,7 @@ namespace OCA\Hermiq\Kernel\Contracts;
 use RuntimeException;
 
 /**
- * Contract of GitHubTemplatePushService.
+ * Contract of FederatedStorePublisher.
  *
  * @category Kernel
  * @package  OCA\Hermiq\Kernel\Contracts

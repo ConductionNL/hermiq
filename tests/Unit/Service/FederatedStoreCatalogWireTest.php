@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Wire-level tests for GitHubTemplateCatalogService.
+ * Wire-level tests for FederatedStoreCatalog.
  *
  * These pin what the store's read path does on the wire today, and in particular
  * the behaviours OpenRegister's FederatedConfigService does not carry yet: the
@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -40,9 +40,9 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
- * Tests for {@see GitHubTemplateCatalogService} against a fake GitHub.
+ * Tests for {@see FederatedStoreCatalog} against a fake GitHub.
  */
-final class GitHubTemplateCatalogServiceWireTest extends TestCase {
+final class FederatedStoreCatalogWireTest extends TestCase {
 	/**
 	 * The engine the last built service searches through.
 	 *
@@ -77,7 +77,7 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 	public function testSearchSendsTheFreeTextTermToTheEngine(): void {
 		$service = $this->service(routes: ['/search/repositories' => ['status' => 200, 'body' => '{"items":[]}']]);
 
-		$service->search(query: 'meeting notes', actingUserId: 'alice', kind: GitHubTemplateCatalogService::KIND_SKILL);
+		$service->search(query: 'meeting notes', actingUserId: 'alice', kind: FederatedStoreCatalog::KIND_SKILL);
 
 		self::assertCount(expectedCount: 1, haystack: $this->engine->calls);
 		[$topic, $term, , $identity] = $this->engine->calls[0];
@@ -134,7 +134,7 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 		);
 
 		$files = $service->fetchAuxFiles(
-			kind: GitHubTemplateCatalogService::KIND_SKILL,
+			kind: FederatedStoreCatalog::KIND_SKILL,
 			owner: 'acme',
 			repo: 'demo',
 			ref: null,
@@ -180,12 +180,12 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 	 * @param array<string, array{status: int, body: string}> $routes URL substring to response.
 	 * @param ContainerInterface|null $container The container the broker comes from.
 	 *
-	 * @return GitHubTemplateCatalogService The service under test.
+	 * @return FederatedStoreCatalog The service under test.
 	 */
 	private function service(
 		array $routes,
 		?ContainerInterface $container = null,
-	): GitHubTemplateCatalogService {
+	): FederatedStoreCatalog {
 		$client = $this->createMock(originalClassName: IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $url) use ($routes): IResponse {
@@ -214,7 +214,7 @@ final class GitHubTemplateCatalogServiceWireTest extends TestCase {
 		// A search runs only through the engine, which reads this fake GitHub's search.
 		$this->engine = new GitHubBackedEngine(clientService: $clientService);
 
-		return new GitHubTemplateCatalogService(
+		return new FederatedStoreCatalog(
 			cacheFactory: $cacheFactory,
 			logger: new NullLogger(),
 			container: $this->engine->container(inner: $container),

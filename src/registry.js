@@ -558,7 +558,7 @@ export default {
 		maxSize: { w: 12, h: 8 },
 		allowedSlots: ['body'],
 		propsSchema: { type: 'object', properties: {} },
-		_note: 'GitHub topic-search + broker-mediated install/publish flow (GitHubTemplateCatalogService/GitHubTemplatePushService) has no OpenRegister object-collection equivalent — object-table/object-list cannot express a third-party REST search or a credential-broker push (ADR-049).',
+		_note: 'GitHub topic-search + broker-mediated install/publish flow (FederatedStoreCatalog/FederatedStorePublisher) has no OpenRegister object-collection equivalent — object-table/object-list cannot express a third-party REST search or a credential-broker push (ADR-049).',
 	},
 
 	/**

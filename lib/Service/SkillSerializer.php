@@ -53,7 +53,7 @@ class SkillSerializer {
 
 	/**
 	 * Maximum length of an auxiliary file path, mirroring
-	 * GitHubTemplatePushService::isSafeRepoPath()'s bound so a package that
+	 * FederatedStorePublisher::isSafeRepoPath()'s bound so a package that
 	 * published cleanly also installs cleanly.
 	 *
 	 * @var int
@@ -144,7 +144,7 @@ class SkillSerializer {
 	 * entries with an unsafe path are dropped (never rewritten to a safe form) so a
 	 * crafted name fails visibly instead of silently relocating.
 	 *
-	 * The map shape deliberately matches GitHubTemplatePushService's tree entries
+	 * The map shape deliberately matches FederatedStorePublisher's tree entries
 	 * and OpenBuild's AppRepoSerializer::serialize() return shape, so a skill can be
 	 * embedded in a larger repo tree without a further translation layer.
 	 *
@@ -275,7 +275,7 @@ class SkillSerializer {
 	/**
 	 * Whether an auxiliary path is safe to accept.
 	 *
-	 * Mirrors GitHubTemplatePushService::isSafeRepoPath(): no absolute path, no
+	 * Mirrors FederatedStorePublisher::isSafeRepoPath(): no absolute path, no
 	 * backslash, no empty/`.`/`..` segment, bounded length. These paths are stored
 	 * as `files[].name` strings and never resolved against the filesystem here, but
 	 * a downstream consumer (the app-repo install path) does materialise them —

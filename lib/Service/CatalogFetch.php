@@ -3,7 +3,7 @@
 /**
  * Hermiq CatalogFetch.
  *
- * One read from a GitHub catalogue repository, as GitHubTemplateCatalogService
+ * One read from a GitHub catalogue repository, as FederatedStoreCatalog
  * carries it through its steps: the repository, the ref and caller the entry
  * point assigns, the bounds of a blob collection, and the files, bytes and
  * truncation recorded so far. Built by that service and never handed out of it.

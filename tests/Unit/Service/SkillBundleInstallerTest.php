@@ -31,7 +31,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Service\SkillBundleInstaller;
 use OCA\Hermiq\Service\SkillBundleSerializer;
 use OCA\Hermiq\Service\SkillIdentityResolver;
@@ -110,7 +110,7 @@ class SkillBundleInstallerTest extends TestCase {
 	 */
 	private function installer(ObjectService $objectService): SkillBundleInstaller {
 		return new SkillBundleInstaller(
-			$this->createMock(GitHubTemplateCatalogService::class),
+			$this->createMock(originalClassName: FederatedStoreCatalog::class),
 			$this->createMock(SkillBundleSerializer::class),
 			$this->createMock(SkillMarketplaceService::class),
 			$this->createMock(SkillIdentityResolver::class),
@@ -302,7 +302,7 @@ class SkillBundleInstallerTest extends TestCase {
 	 * @return void
 	 */
 	public function testInstallFromRepoThrowsWhenTheRepoCarriesNoBundle(): void {
-		$catalog = $this->createMock(GitHubTemplateCatalogService::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->method('fetchBundle')->willReturn(null);
 
 		$installer = new SkillBundleInstaller(

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for reading the engine wire format in GitHubTemplateCatalogService
+ * Unit tests for reading the engine wire format in FederatedStoreCatalog
  * (store-through-federated-config, G7).
  *
  * @category Test
@@ -23,7 +23,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -37,7 +37,7 @@ use Psr\Log\NullLogger;
  * reads its own: the skill's `hermiq-skill.json` envelope when `hermiq-skill.md`
  * is absent, and an envelope inside `hermiq-agent-template.json`.
  *
- * @covers \OCA\Hermiq\Service\GitHubTemplateCatalogService
+ * @covers \OCA\Hermiq\Service\FederatedStoreCatalog
  * @uses   \OCA\Hermiq\Service\EnginePackageEnvelope
  * @uses   \OCA\Hermiq\Service\GitHubCatalogPayload
  * @uses   \OCA\Hermiq\Service\CatalogFetch
@@ -73,7 +73,7 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 	public function testASkillPublishedByTheEngineReadsItsEnvelope(): void {
 		$service = $this->service(files: ['hermiq-skill.json' => $this->skillEnvelope()]);
 
-		$package = $service->fetchPackageFile(kind: GitHubTemplateCatalogService::KIND_SKILL, owner: 'acme', repo: 'notes', ref: 'v2', actingUserId: null);
+		$package = $service->fetchPackageFile(kind: FederatedStoreCatalog::KIND_SKILL, owner: 'acme', repo: 'notes', ref: 'v2', actingUserId: null);
 
 		$this->assertSame(self::SKILL_MD, $package);
 		$this->assertSame(
@@ -93,7 +93,8 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 	public function testANativeSkillIsReadWithoutTheEngineFile(): void {
 		$service = $this->service(files: ['hermiq-skill.md' => self::SKILL_MD, 'hermiq-skill.json' => $this->skillEnvelope(package: 'other')]);
 
-		$this->assertSame(self::SKILL_MD, $service->fetchPackageFile(kind: GitHubTemplateCatalogService::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null));
+		$package = $service->fetchPackageFile(kind: FederatedStoreCatalog::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null);
+		$this->assertSame(expected: self::SKILL_MD, actual: $package);
 		$this->assertSame(
 			expected: [['acme/notes', null, ['hermiq-skill.md', 'hermiq-skill.json'], null]],
 			actual: $this->engine->reads,
@@ -109,7 +110,8 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 	public function testAnEngineFileOfAnotherShapeGivesNothing(): void {
 		$service = $this->service(files: ['hermiq-skill.json' => '{"type":"hermiq.agent-template","templates":[{"package":"x"}]}']);
 
-		$this->assertNull($service->fetchPackageFile(kind: GitHubTemplateCatalogService::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null));
+		$package = $service->fetchPackageFile(kind: FederatedStoreCatalog::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null);
+		$this->assertNull(actual: $package);
 	}//end testAnEngineFileOfAnotherShapeGivesNothing()
 
 	/**
@@ -120,7 +122,14 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 	public function testAMissingTemplateIsNotLookedForElsewhere(): void {
 		$service = $this->service(files: ['hermiq-skill.json' => $this->skillEnvelope()]);
 
-		$this->assertNull($service->fetchPackageFile(kind: GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE, owner: 'acme', repo: 'notes', ref: null, actingUserId: null));
+		$package = $service->fetchPackageFile(
+			kind: FederatedStoreCatalog::KIND_AGENT_TEMPLATE,
+			owner: 'acme',
+			repo: 'notes',
+			ref: null,
+			actingUserId: null
+		);
+		$this->assertNull(actual: $package);
 		$this->assertSame(['https://api.github.com/repos/acme/notes/contents/hermiq-agent-template.json'], $this->urls);
 	}//end testAMissingTemplateIsNotLookedForElsewhere()
 
@@ -150,7 +159,7 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 			search: ['items' => [['full_name' => 'acme/notes', 'name' => 'notes', 'owner' => ['login' => 'acme'], 'stargazers_count' => 2]]]
 		);
 
-		$result = $service->search(query: null, actingUserId: null, kind: GitHubTemplateCatalogService::KIND_SKILL);
+		$result = $service->search(query: null, actingUserId: null, kind: FederatedStoreCatalog::KIND_SKILL);
 
 		$this->assertCount(1, $result['cards']);
 		$this->assertTrue($result['cards'][0]['installable']);
@@ -169,7 +178,7 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 			tree: ['hermiq-skill.json', 'references/steps.md']
 		);
 
-		$files = $service->fetchAuxFiles(kind: GitHubTemplateCatalogService::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null);
+		$files = $service->fetchAuxFiles(kind: FederatedStoreCatalog::KIND_SKILL, owner: 'acme', repo: 'notes', ref: null, actingUserId: null);
 
 		$this->assertSame([['name' => 'references/steps.md', 'content' => 'Step one.']], $files);
 	}//end testTheEngineFileIsNoAuxiliaryFile()
@@ -192,9 +201,9 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 	 * @param array<string, mixed>|null $search The search answer, if any.
 	 * @param array<int, string>        $tree   The repository tree's blob paths.
 	 *
-	 * @return GitHubTemplateCatalogService
+	 * @return FederatedStoreCatalog
 	 */
-	private function service(array $files, ?array $search=null, array $tree=[]): GitHubTemplateCatalogService {
+	private function service(array $files, ?array $search=null, array $tree=[]): FederatedStoreCatalog {
 		$this->urls = [];
 		$client = $this->createMock(IClient::class);
 		$client->method('get')->willReturnCallback(
@@ -226,7 +235,7 @@ final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 		// Searches and repository reads run only through the engine, which reads this fake GitHub.
 		$this->engine = new GitHubBackedEngine(clientService: $clients);
 
-		return new GitHubTemplateCatalogService(
+		return new FederatedStoreCatalog(
 			cacheFactory: $cache,
 			logger: new NullLogger(),
 			container: $this->engine->container(),

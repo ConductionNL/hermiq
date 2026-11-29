@@ -3,7 +3,7 @@
 /**
  * Hermiq GitHubBrokerClient.
  *
- * Routes GitHubTemplatePushService's GitHub API calls through OpenRegister's
+ * Routes FederatedStorePublisher's GitHub API calls through OpenRegister's
  * credential broker: this app sends only method, path and body, the broker
  * injects the token from its vault, and nothing here ever sees, holds or logs
  * it. Built by that service from its own logger and container.
@@ -91,50 +91,6 @@ final class GitHubBrokerClient {
 
 		return $this->container;
 	}//end container()
-
-	/**
-	 * GET a JSON body through the broker and decode the response.
-	 *
-	 * @param GitHubPublishRun $run The publish whose credential the call uses.
-	 * @param string $path GitHub-relative path.
-	 *
-	 * @return array<string,mixed> Decoded response payload.
-	 *
-	 * @throws RuntimeException On API failure.
-	 *
-	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-let-a-template-owner-publish-it-to-a-new-tagged-github-repository
-	 */
-	public function getJson(GitHubPublishRun $run, string $path): array {
-		$decoded = $this->call(run: $run, call: new GitHubCall(method: 'GET', path: $path));
-
-		if ($decoded === null) {
-			throw new RuntimeException('GitHub API call failed: GET ' . $path);
-		}
-
-		return $decoded;
-	}//end getJson()
-
-	/**
-	 * POST a JSON body through the broker and decode the response.
-	 *
-	 * @param GitHubPublishRun $run The publish whose credential the call uses.
-	 * @param GitHubCall $call The POST call, with its body.
-	 *
-	 * @return array<string,mixed> Decoded response payload.
-	 *
-	 * @throws RuntimeException On API failure.
-	 *
-	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-let-a-template-owner-publish-it-to-a-new-tagged-github-repository
-	 */
-	public function postJson(GitHubPublishRun $run, GitHubCall $call): array {
-		$decoded = $this->call(run: $run, call: $call);
-
-		if ($decoded === null) {
-			throw new RuntimeException('GitHub API call failed: POST ' . $call->path);
-		}
-
-		return $decoded;
-	}//end postJson()
 
 	/**
 	 * Route one GitHub call through OpenRegister's credential broker.

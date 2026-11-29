@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Config\BrokerIdentity;
 use OCA\OpenRegister\Service\Config\FederatedConfigService;
@@ -121,7 +121,7 @@ final class GitHubTemplateCatalogEngineReadTest extends TestCase {
 		]);
 
 		$aux = $this->service(engine: $engine)->fetchAuxFiles(
-			kind: GitHubTemplateCatalogService::KIND_SKILL,
+			kind: FederatedStoreCatalog::KIND_SKILL,
 			owner: 'acme',
 			repo: 'skill',
 			ref: null,
@@ -148,7 +148,7 @@ final class GitHubTemplateCatalogEngineReadTest extends TestCase {
 		}
 
 		$aux = $this->service(engine: $this->engine(files: $files))->fetchAuxFiles(
-			kind: GitHubTemplateCatalogService::KIND_SKILL,
+			kind: FederatedStoreCatalog::KIND_SKILL,
 			owner: 'acme',
 			repo: 'skill',
 			ref: null,
@@ -170,7 +170,7 @@ final class GitHubTemplateCatalogEngineReadTest extends TestCase {
 		$service = $this->service(engine: null);
 
 		$aux = $service->fetchAuxFiles(
-			kind: GitHubTemplateCatalogService::KIND_SKILL,
+			kind: FederatedStoreCatalog::KIND_SKILL,
 			owner: 'acme',
 			repo: 'skill',
 			ref: null,
@@ -236,9 +236,9 @@ final class GitHubTemplateCatalogEngineReadTest extends TestCase {
 	 *
 	 * @param FederatedConfigService|null $engine The engine, or null for none.
 	 *
-	 * @return GitHubTemplateCatalogService The service under test.
+	 * @return FederatedStoreCatalog The service under test.
 	 */
-	private function service(?FederatedConfigService $engine): GitHubTemplateCatalogService {
+	private function service(?FederatedConfigService $engine): FederatedStoreCatalog {
 		$client = $this->createMock(originalClassName: IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $url): IResponse {
@@ -277,7 +277,7 @@ final class GitHubTemplateCatalogEngineReadTest extends TestCase {
 			}
 		);
 
-		return new GitHubTemplateCatalogService(
+		return new FederatedStoreCatalog(
 			cacheFactory: $cacheFactory,
 			logger: new NullLogger(),
 			container: $container,

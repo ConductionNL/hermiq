@@ -26,8 +26,8 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\SkillController;
 use OCA\Hermiq\Service\AgentAccessService;
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\Hermiq\Service\SeedCustodyService;
 use OCA\Hermiq\Service\SkillBundleInstaller;
 use OCA\Hermiq\Service\SkillBundleSerializer;
@@ -64,14 +64,14 @@ class SkillControllerBundleGoldenTest extends TestCase {
 	private SkillBundleSerializer&MockObject $serializer;
 
 	/**
-	 * @var GitHubTemplatePushService&MockObject
+	 * @var FederatedStorePublisher&MockObject
 	 */
-	private GitHubTemplatePushService&MockObject $push;
+	private FederatedStorePublisher&MockObject $push;
 
 	/**
-	 * @var GitHubTemplateCatalogService&MockObject
+	 * @var FederatedStoreCatalog&MockObject
 	 */
-	private GitHubTemplateCatalogService&MockObject $catalog;
+	private FederatedStoreCatalog&MockObject $catalog;
 
 	/**
 	 * @var SkillBundleInstaller&MockObject
@@ -122,8 +122,8 @@ class SkillControllerBundleGoldenTest extends TestCase {
 
 		$this->skills = $this->createMock(SkillService::class);
 		$this->serializer = $this->createMock(SkillBundleSerializer::class);
-		$this->push = $this->createMock(GitHubTemplatePushService::class);
-		$this->catalog = $this->createMock(GitHubTemplateCatalogService::class);
+		$this->push = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$this->catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$this->installer = $this->createMock(SkillBundleInstaller::class);
 		$this->agents = $this->createMock(AgentAccessService::class);
 

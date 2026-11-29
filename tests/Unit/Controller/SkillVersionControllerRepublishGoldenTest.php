@@ -32,7 +32,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use Error;
 use OCA\Hermiq\Controller\SkillVersionController;
 use OCA\Hermiq\Service\ActionAuthService;
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\Hermiq\Service\SeedCustodyService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\Hermiq\Service\SkillVersionService;
@@ -64,9 +64,9 @@ class SkillVersionControllerRepublishGoldenTest extends TestCase {
 	private SkillService&MockObject $skillService;
 
 	/**
-	 * @var GitHubTemplatePushService&MockObject
+	 * @var FederatedStorePublisher&MockObject
 	 */
-	private GitHubTemplatePushService&MockObject $pushService;
+	private FederatedStorePublisher&MockObject $pushService;
 
 	/**
 	 * @var ActionAuthService&MockObject
@@ -97,7 +97,7 @@ class SkillVersionControllerRepublishGoldenTest extends TestCase {
 	 */
 	private function controller(bool $signedIn = true): SkillVersionController {
 		$this->skillService = $this->createMock(SkillService::class);
-		$this->pushService = $this->createMock(GitHubTemplatePushService::class);
+		$this->pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$this->actionAuth = $this->createMock(ActionAuthService::class);
 		$this->audit = $this->createMock(AuditTrailMapper::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
@@ -324,7 +324,7 @@ class SkillVersionControllerRepublishGoldenTest extends TestCase {
 		$this->skillService->expects($this->once())->method('exportSkill')->with('skill-1');
 		$this->skillService->expects($this->once())->method('publishFileSelection')->with('skill-1')->willReturn(null);
 		$this->pushService->expects($this->once())->method('pushUpdate')
-			->with('PACKAGE', 'acme', 'hermiq-skill-x', 'cred-1', 'alice', GitHubTemplatePushService::KIND_SKILL, [])
+			->with('PACKAGE', 'acme', 'hermiq-skill-x', 'cred-1', 'alice', FederatedStorePublisher::KIND_SKILL, [])
 			->willReturn(['repoUrl' => 'u', 'commitSha' => 'sha-1']);
 		$this->skillService->expects($this->once())->method('stampGithubPublish')
 			->with('skill-1', 'acme', 'hermiq-skill-x', $this->matchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/'));

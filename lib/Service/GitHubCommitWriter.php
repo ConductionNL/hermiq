@@ -3,7 +3,7 @@
 /**
  * Hermiq GitHubCommitWriter.
  *
- * Lands one commit on a repository for GitHubTemplatePushService, through
+ * Lands one commit on a repository for FederatedStorePublisher, through
  * OpenRegister's federated config engine (`publishFiles()`, which resolves the
  * branch tip, uploads the blobs, builds the tree on the tip's tree and moves the
  * branch). This class only names the files: the package at its kind's file name,
@@ -47,14 +47,14 @@ final class GitHubCommitWriter {
 
 	/**
 	 * Per-kind repo-root file name the committed package is written to (mirrors
-	 * `GitHubTemplateCatalogService::PACKAGE_FILES` — the same convention on both
+	 * `FederatedStoreCatalog::PACKAGE_FILES` — the same convention on both
 	 * sides of the publish/install round-trip).
 	 *
 	 * @var array<string,string>
 	 */
 	private const PACKAGE_FILES = [
-		GitHubTemplatePushService::KIND_AGENT_TEMPLATE => 'hermiq-agent-template.json',
-		GitHubTemplatePushService::KIND_SKILL => 'hermiq-skill.md',
+		FederatedStorePublisher::KIND_AGENT_TEMPLATE => 'hermiq-agent-template.json',
+		FederatedStorePublisher::KIND_SKILL => 'hermiq-skill.md',
 	];
 
 	/**
@@ -194,7 +194,7 @@ final class GitHubCommitWriter {
 	 * @return string The repo-relative package file name.
 	 */
 	private function packageFileFor(string $kind): string {
-		return self::PACKAGE_FILES[$kind] ?? self::PACKAGE_FILES[GitHubTemplatePushService::KIND_AGENT_TEMPLATE];
+		return self::PACKAGE_FILES[$kind] ?? self::PACKAGE_FILES[FederatedStorePublisher::KIND_AGENT_TEMPLATE];
 	}//end packageFileFor()
 
 	/**
@@ -205,7 +205,7 @@ final class GitHubCommitWriter {
 	 * @return string The commit message.
 	 */
 	private function commitMessageFor(string $kind): string {
-		if ($kind === GitHubTemplatePushService::KIND_SKILL) {
+		if ($kind === FederatedStorePublisher::KIND_SKILL) {
 			return 'chore: publish agent skill from Hermiq';
 		}
 

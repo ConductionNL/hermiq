@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Hermiq GitHubTemplateCatalogService.
+ * Hermiq FederatedStoreCatalog.
  *
  * Server-side GitHub source for the unified "Store" page's discovery surface
  * (agent-template-github-store, generalised by hermiq-github-store). Searches
@@ -56,7 +56,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
  * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
  */
-class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterface {
+class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	/**
 	 * Per-kind discovery topic (hermiq-github-store: generalised from the single
 	 * agent-template-only `DISCOVERY_TOPIC`). Every conforming repo of a kind
@@ -465,23 +465,7 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 
 		// Only through OpenRegister's shared engine: the store's package file, and for a
 		// skill also the `hermiq-skill.json` envelope an engine-published repository carries.
-		$packageFile = $this->packageFileFor(kind: $kind);
-		$paths = [$packageFile];
-		if ($kind === self::KIND_SKILL) {
-			$paths[] = EnginePackageEnvelope::SKILL_FILE;
-		}
-
-		$files = $this->engineRead->files(fetch: $fetch, paths: $paths);
-		$envelope = new EnginePackageEnvelope();
-		if (isset($files[$packageFile]) === true) {
-			return ($envelope->packageOf(kind: $kind, contents: $files[$packageFile]) ?? $files[$packageFile]);
-		}
-
-		if ($kind === self::KIND_SKILL && isset($files[EnginePackageEnvelope::SKILL_FILE]) === true) {
-			return $envelope->packageOf(kind: $kind, contents: $files[EnginePackageEnvelope::SKILL_FILE]);
-		}
-
-		return null;
+		return $this->engineRead->packageFile(fetch: $fetch, kind: $kind, packageFile: $this->packageFileFor(kind: $kind));
 	}//end fetchPackageFile()
 
 	/**
@@ -529,8 +513,9 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 		$fetch->credentialId = $credentialId;
 		$fetch->maxFiles = self::MAX_AUX_FILES;
 		$fetch->maxBytes = self::MAX_AUX_BYTES;
-		$accept = static function (string $path) use ($packageFile, $kind): bool {
-			return ($path !== $packageFile && self::isEngineFile(kind: $kind, path: $path) === false);
+		$read = $this->engineRead;
+		$accept = static function (string $path) use ($packageFile, $kind, $read): bool {
+			return ($path !== $packageFile && $read->isEnvelopeOf(kind: $kind, path: $path) === false);
 		};
 		// Only through OpenRegister's shared engine: an engine that is absent or read nothing leaves no files.
 		$this->engineRead->collect(fetch: $fetch, accept: $accept);
@@ -727,21 +712,6 @@ class GitHubTemplateCatalogService implements GitHubTemplateCatalogServiceInterf
 	private function topicFor(string $kind): string {
 		return self::DISCOVERY_TOPICS[$kind] ?? self::DISCOVERY_TOPICS[self::KIND_AGENT_TEMPLATE];
 	}//end topicFor()
-
-	/**
-	 * Whether a repository path is the engine-format package file of a skill,
-	 * which is the package and never one of its auxiliary files.
-	 *
-	 * @param string $kind The discovery kind.
-	 * @param string $path The repo-relative path.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-1
-	 */
-	private static function isEngineFile(string $kind, string $path): bool {
-		return ($kind === self::KIND_SKILL && $path === EnginePackageEnvelope::SKILL_FILE);
-	}//end isEngineFile()
 
 	/**
 	 * Resolve a kind's repo-root package file name (hermiq-github-store),

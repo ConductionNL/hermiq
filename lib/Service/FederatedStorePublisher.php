@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Hermiq GitHubTemplatePushService.
+ * Hermiq FederatedStorePublisher.
  *
  * Publishes a portable `AgentTemplate` package (`AgentTemplateSerializer::toPackage()`
  * output) to a NEW GitHub repository tagged `topic:hermiq-agent-template`: hermiq
@@ -62,12 +62,12 @@ use RuntimeException;
  *
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-never-hold-or-log-the-github-token
  */
-class GitHubTemplatePushService implements GitHubTemplatePushServiceInterface {
+class FederatedStorePublisher implements GitHubTemplatePushServiceInterface {
 
 	/**
 	 * Per-kind discovery topic (hermiq-github-store: generalised from the single
 	 * agent-template-only `DISCOVERY_TOPIC`) every published repo of a kind
-	 * carries. NOTE: unlike `GitHubTemplateCatalogService::DISCOVERY_TOPICS`,
+	 * carries. NOTE: unlike `FederatedStoreCatalog::DISCOVERY_TOPICS`,
 	 * these are bare topic names (no `topic:` search-qualifier prefix) — this is
 	 * the `repos/.../topics` write API, not the search API.
 	 *

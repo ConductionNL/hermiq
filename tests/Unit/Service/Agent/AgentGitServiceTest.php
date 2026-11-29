@@ -32,8 +32,8 @@ use OCA\Hermiq\Service\Agent\AgentGitService;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\Hermiq\Service\AgentTemplateSerializer;
 use OCA\Hermiq\Service\AgentTemplateService;
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\Hermiq\Service\SkillService;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -179,7 +179,7 @@ final class AgentGitServiceTest extends TestCase {
 
 		$call = $this->pushCalls['pushUpdate'][0];
 		self::assertSame(['gemeente-x', 'complaint-router-agent'], [$call['owner'], $call['repo']]);
-		self::assertSame(GitHubTemplatePushService::KIND_AGENT_TEMPLATE, $call['kind']);
+		self::assertSame(expected: FederatedStorePublisher::KIND_AGENT_TEMPLATE, actual: $call['kind']);
 	}//end testAPushGoesToTheStampedRepositoryOnly()
 
 	public function testAPushWithoutAStampedRepositoryIs409(): void {
@@ -249,7 +249,7 @@ final class AgentGitServiceTest extends TestCase {
 
 		self::assertSame(
 			[
-				'kind' => GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE,
+				'kind' => FederatedStoreCatalog::KIND_AGENT_TEMPLATE,
 				'owner' => 'gemeente-x',
 				'repo' => 'complaint-router-agent',
 				'ref' => 'v2',
@@ -394,7 +394,7 @@ final class AgentGitServiceTest extends TestCase {
 			}
 		};
 
-		$push = $this->createMock(GitHubTemplatePushService::class);
+		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$push->method('push')->willReturnCallback(
 			function (string $package, string $owner, string $repo, string $visibility, string $credentialId, ?string $actingUserId = null, string $kind = '', array $auxFiles = []): array {
 				$this->pushCalls['push'][] = compact('package', 'owner', 'repo', 'visibility', 'credentialId', 'actingUserId', 'kind');
@@ -412,7 +412,7 @@ final class AgentGitServiceTest extends TestCase {
 			}
 		);
 
-		$catalog = $this->createMock(GitHubTemplateCatalogService::class);
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$catalog->method('fetchPackageFile')->willReturnCallback(
 			function (string $kind, string $owner, string $repo, ?string $ref = null, ?string $actingUserId = null, ?string $credentialId = null): ?string {
 				$this->fetchCalls[] = compact('kind', 'owner', 'repo', 'ref', 'actingUserId', 'credentialId');

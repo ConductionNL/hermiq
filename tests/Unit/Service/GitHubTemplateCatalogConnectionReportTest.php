@@ -28,7 +28,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\Connection\ConnectionReporter;
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -42,7 +42,7 @@ use RuntimeException;
 /**
  * Unit tests for the store search connection report.
  *
- * @covers \OCA\Hermiq\Service\GitHubTemplateCatalogService
+ * @covers \OCA\Hermiq\Service\FederatedStoreCatalog
  * @uses   \OCA\Hermiq\Service\GitHubCatalogPayload
  * @uses   \OCA\Hermiq\Service\SkillSerializer
  * @uses   \OCA\Hermiq\Service\CatalogCaller
@@ -63,9 +63,9 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 	 * @param IResponse|RuntimeException $answer The response, or an exception the GET throws.
 	 * @param ICacheFactory|null         $cache  A cache factory, or null for none.
 	 *
-	 * @return GitHubTemplateCatalogService
+	 * @return FederatedStoreCatalog
 	 */
-	private function service(IResponse|RuntimeException $answer, ?ICacheFactory $cache = null): GitHubTemplateCatalogService {
+	private function service(IResponse|RuntimeException $answer, ?ICacheFactory $cache = null): FederatedStoreCatalog {
 		$client = $this->createMock(originalClassName: IClient::class);
 		if ($answer instanceof RuntimeException) {
 			$client->method('get')->willThrowException($answer);
@@ -92,7 +92,7 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 			}
 		);
 
-		return new GitHubTemplateCatalogService(
+		return new FederatedStoreCatalog(
 			cacheFactory: $cache,
 			logger: new NullLogger(),
 			container: (new GitHubBackedEngine(clientService: $clientService))->container(),
@@ -123,7 +123,7 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 	public function testAnAnsweredSearchReportsConfigured(): void {
 		$result = $this->service(answer: $this->response(status: 200))->search(query: 'briefing', actingUserId: 'alice');
 
-		$this->assertSame(expected: GitHubTemplateCatalogService::OUTCOME_OK, actual: $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_OK, actual: $result['outcome']);
 		$this->assertCount(expectedCount: 1, haystack: $this->reports);
 		$this->assertSame(expected: ['github-templates', 'configured'], actual: array_slice($this->reports[0], 0, 2));
 		$this->assertStringContainsString(needle: 'without a credential', haystack: $this->reports[0][2]);
@@ -137,7 +137,7 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 	public function testARateLimitReportsLimited(): void {
 		$result = $this->service(answer: $this->response(status: 403))->search(query: null, actingUserId: 'alice');
 
-		$this->assertSame(expected: GitHubTemplateCatalogService::OUTCOME_RATE_LIMITED, actual: $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_RATE_LIMITED, actual: $result['outcome']);
 		$this->assertSame(expected: ['github-templates', 'limited'], actual: array_slice($this->reports[0], 0, 2));
 		$this->assertStringContainsString(needle: 'Organisation credentials', haystack: $this->reports[0][2]);
 	}//end testARateLimitReportsLimited()
@@ -150,7 +150,7 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 	public function testAServerErrorReportsAnError(): void {
 		$result = $this->service(answer: $this->response(status: 502, body: ''))->search(query: null, actingUserId: 'alice');
 
-		$this->assertSame(expected: GitHubTemplateCatalogService::OUTCOME_UNREACHABLE, actual: $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_UNREACHABLE, actual: $result['outcome']);
 		$this->assertSame(expected: ['github-templates', 'error'], actual: array_slice($this->reports[0], 0, 2));
 		$this->assertStringContainsString(needle: 'HTTP 502', haystack: $this->reports[0][2]);
 	}//end testAServerErrorReportsAnError()
@@ -174,7 +174,7 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 	 */
 	public function testACachedSearchReportsNothing(): void {
 		$cached = [
-			'outcome' => GitHubTemplateCatalogService::OUTCOME_OK,
+			'outcome' => FederatedStoreCatalog::OUTCOME_OK,
 			'cards' => [],
 			'brokerUsed' => false,
 			'rateLimited' => false,

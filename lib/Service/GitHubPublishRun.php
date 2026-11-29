@@ -3,7 +3,7 @@
 /**
  * Hermiq GitHubPublishRun.
  *
- * One publish to GitHub as GitHubTemplatePushService carries it through its
+ * One publish to GitHub as FederatedStorePublisher carries it through its
  * steps: the target repository and broker credential, the per-publish settings
  * the entry point assigns, and the progress (branch, base commit, URL) the
  * steps record. Built by that service and never handed out of it.

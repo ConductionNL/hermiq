@@ -26,8 +26,8 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\SkillController;
 use OCA\Hermiq\Service\AgentAccessService;
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
-use OCA\Hermiq\Service\GitHubTemplatePushService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
+use OCA\Hermiq\Service\FederatedStorePublisher;
 use OCA\Hermiq\Service\SeedCustodyService;
 use OCA\Hermiq\Service\SkillBundleInstaller;
 use OCA\Hermiq\Service\SkillBundleSerializer;
@@ -112,10 +112,10 @@ final class SkillControllerRoutesTest extends TestCase {
 			$this->skills,
 			$session,
 			$this->logger,
-			$this->createMock(GitHubTemplateCatalogService::class),
+			$this->createMock(originalClassName: FederatedStoreCatalog::class),
 			$this->createMock(SkillMarketplaceService::class),
 			$this->createMock(SkillBundleSerializer::class),
-			$this->createMock(GitHubTemplatePushService::class),
+			$this->createMock(originalClassName: FederatedStorePublisher::class),
 			$this->createMock(SkillBundleInstaller::class),
 			new SeedCustodyService($this->createMock(IGroupManager::class)),
 			new AgentAccessService($objects, $this->createMock(LoggerInterface::class), $this->createMock(IGroupManager::class))

@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Service\NamedObjectRows;
 use OCA\Hermiq\Service\SkillBundleInstaller;
 use OCA\Hermiq\Service\SkillBundleSerializer;
@@ -53,9 +53,9 @@ class SkillBundleInstallerFromRepoTest extends TestCase {
 	/**
 	 * Mock catalog (the GitHub fetch boundary).
 	 *
-	 * @var GitHubTemplateCatalogService&MockObject
+	 * @var FederatedStoreCatalog&MockObject
 	 */
-	private GitHubTemplateCatalogService&MockObject $catalog;
+	private FederatedStoreCatalog&MockObject $catalog;
 
 	/**
 	 * Mock bundle serializer.
@@ -99,7 +99,7 @@ class SkillBundleInstallerFromRepoTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->catalog     = $this->createMock(GitHubTemplateCatalogService::class);
+		$this->catalog     = $this->createMock(originalClassName: FederatedStoreCatalog::class);
 		$this->serializer  = $this->createMock(SkillBundleSerializer::class);
 		$this->marketplace = $this->createMock(SkillMarketplaceService::class);
 		$this->logger      = $this->createMock(LoggerInterface::class);

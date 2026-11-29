@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\EnginePackageEnvelope;
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -51,7 +51,10 @@ final class EnginePackageEnvelopeTest extends TestCase {
 			]
 		);
 
-		$this->assertSame("---\nname: a\n---\nBody", EnginePackageEnvelope::packageOf(kind: GitHubTemplateCatalogService::KIND_SKILL, contents: $envelope));
+		$this->assertSame(
+			expected: "---\nname: a\n---\nBody",
+			actual: EnginePackageEnvelope::packageOf(kind: FederatedStoreCatalog::KIND_SKILL, contents: $envelope)
+		);
 	}//end testASkillEnvelopeGivesItsFirstPackage()
 
 	/**
@@ -62,7 +65,10 @@ final class EnginePackageEnvelopeTest extends TestCase {
 	public function testATemplateEnvelopeReadsItsTemplates(): void {
 		$envelope = (string)json_encode(['type' => 'hermiq.agent-template', 'version' => '1.0', 'templates' => [['name' => 'Demo', 'package' => '{"name":"Demo"}']]]);
 
-		$this->assertSame('{"name":"Demo"}', EnginePackageEnvelope::packageOf(kind: GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE, contents: $envelope));
+		$this->assertSame(
+			expected: '{"name":"Demo"}',
+			actual: EnginePackageEnvelope::packageOf(kind: FederatedStoreCatalog::KIND_AGENT_TEMPLATE, contents: $envelope)
+		);
 	}//end testATemplateEnvelopeReadsItsTemplates()
 
 	/**
@@ -71,8 +77,8 @@ final class EnginePackageEnvelopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnythingElseIsNoEnvelope(): void {
-		$skill = GitHubTemplateCatalogService::KIND_SKILL;
-		$template = GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE;
+		$skill = FederatedStoreCatalog::KIND_SKILL;
+		$template = FederatedStoreCatalog::KIND_AGENT_TEMPLATE;
 
 		$this->assertNull(EnginePackageEnvelope::packageOf(kind: $skill, contents: "---\nname: a\n---\n"));
 		$this->assertNull(EnginePackageEnvelope::packageOf(kind: $template, contents: '{"name":"Demo","description":"A native template"}'));

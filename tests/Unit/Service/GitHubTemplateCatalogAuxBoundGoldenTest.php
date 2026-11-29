@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Golden test for the auxiliary-file bound of GitHubTemplateCatalogService::fetchAuxFiles().
+ * Golden test for the auxiliary-file bound of FederatedStoreCatalog::fetchAuxFiles().
  *
  * The recorded-fixture golden (GitHubBundleFetchGoldenTest) covers the bundle
  * bound; this pins the skill-install one: past 128 auxiliary files the set is
@@ -23,7 +23,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -80,12 +80,12 @@ final class GitHubTemplateCatalogAuxBoundGoldenTest extends TestCase {
 		);
 
 		// The engine reads the repository (here: the fake GitHub's tree and contents); the bound is the store's.
-		$service = new GitHubTemplateCatalogService(
+		$service = new FederatedStoreCatalog(
 			cacheFactory: $cache,
 			logger: $logger,
 			container: (new GitHubBackedEngine(clientService: $clients))->container(),
 		);
-		$files = $service->fetchAuxFiles(kind: GitHubTemplateCatalogService::KIND_SKILL, owner: 'acme', repo: 'demo', ref: 'v1', actingUserId: 'alice');
+		$files = $service->fetchAuxFiles(kind: FederatedStoreCatalog::KIND_SKILL, owner: 'acme', repo: 'demo', ref: 'v1', actingUserId: 'alice');
 
 		return [$files, $urls, $warnings];
 	}//end fetch()

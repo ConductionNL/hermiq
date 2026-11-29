@@ -309,8 +309,8 @@ final class ContractBindings {
 		$context->registerServiceAlias(EvalRunServiceInterface::class, EvalRunService::class);
 		$context->registerServiceAlias(FlowAgentRunServiceInterface::class, FlowAgentRunService::class);
 		$context->registerServiceAlias(ForgeEgressPolicyInterface::class, ForgeEgressPolicy::class);
-		$context->registerServiceAlias(GitHubTemplateCatalogServiceInterface::class, GitHubTemplateCatalogService::class);
-		$context->registerServiceAlias(GitHubTemplatePushServiceInterface::class, GitHubTemplatePushService::class);
+		$context->registerServiceAlias(GitHubTemplateCatalogServiceInterface::class, FederatedStoreCatalog::class);
+		$context->registerServiceAlias(GitHubTemplatePushServiceInterface::class, FederatedStorePublisher::class);
 		$context->registerServiceAlias(GoalServiceInterface::class, GoalService::class);
 		$context->registerServiceAlias(GovernedMcpEndpointInterface::class, GovernedMcpEndpoint::class);
 		$context->registerServiceAlias(GrantWaiverAuditInterface::class, GrantWaiverAudit::class);

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for GitHubTemplateCatalogService (agent-template-github-store).
+ * Unit tests for FederatedStoreCatalog (agent-template-github-store).
  *
  * Covers: anonymous search building normalised cards, rate-limit/unreachable
  * degradation (never throws, never a raw GitHub body), owner/repo/ref pattern
@@ -26,7 +26,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\GitHubTemplateCatalogService;
+use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -37,11 +37,11 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
- * Tests for {@see GitHubTemplateCatalogService}.
+ * Tests for {@see FederatedStoreCatalog}.
  *
  * @spec openspec/changes/agent-template-github-store/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
  */
-class GitHubTemplateCatalogServiceTest extends TestCase {
+class FederatedStoreCatalogTest extends TestCase {
 	/**
 	 * A cache factory reporting no cache backend available (simplest default —
 	 * every call is a live "miss", no caching behaviour to account for).
@@ -92,10 +92,10 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	 * @param IClientService $clientService The fake GitHub.
 	 * @param ICacheFactory|null $cacheFactory The cache, none when null.
 	 *
-	 * @return GitHubTemplateCatalogService
+	 * @return FederatedStoreCatalog
 	 */
-	private function searchingService(IClientService $clientService, ?ICacheFactory $cacheFactory = null): GitHubTemplateCatalogService {
-		return new GitHubTemplateCatalogService(
+	private function searchingService(IClientService $clientService, ?ICacheFactory $cacheFactory = null): FederatedStoreCatalog {
+		return new FederatedStoreCatalog(
 			cacheFactory: ($cacheFactory ?? $this->noCacheFactory()),
 			logger: new NullLogger(),
 			container: (new GitHubBackedEngine(clientService: $clientService))->container()
@@ -138,7 +138,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
-		$this->assertSame(GitHubTemplateCatalogService::OUTCOME_OK, $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_OK, actual: $result['outcome']);
 		$this->assertCount(1, $result['cards']);
 		$this->assertSame('acme', $result['cards'][0]['owner']);
 		$this->assertSame('demo', $result['cards'][0]['repo']);
@@ -185,7 +185,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
-		$this->assertSame(GitHubTemplateCatalogService::OUTCOME_RATE_LIMITED, $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_RATE_LIMITED, actual: $result['outcome']);
 		$this->assertSame([], $result['cards']);
 		$this->assertTrue($result['rateLimited']);
 
@@ -203,7 +203,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$service = new GitHubTemplateCatalogService(
+		$service = new FederatedStoreCatalog(
 			cacheFactory: $this->noCacheFactory(),
 			logger: new NullLogger(),
 			container: (new GitHubBackedEngine(clientService: $clientService))->container()
@@ -223,7 +223,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$packageJson = '{"name":"Demo"}';
 		$contentsBody = json_encode(['content' => base64_encode($packageJson), 'encoding' => 'base64']);
 
-		$service = new GitHubTemplateCatalogService(
+		$service = new FederatedStoreCatalog(
 			cacheFactory: $this->noCacheFactory(),
 			logger: new NullLogger(),
 			container: (new GitHubBackedEngine(
@@ -244,7 +244,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testValidRepoEnforcesSafePatterns(): void {
-		$service = new GitHubTemplateCatalogService(
+		$service = new FederatedStoreCatalog(
 			cacheFactory: $this->noCacheFactory(),
 			logger: new NullLogger(),
 			container: (new GitHubBackedEngine(clientService: $this->clientService(responses: [])))->container()
@@ -283,7 +283,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$service = $this->searchingService(clientService: $clientService, cacheFactory: $cacheFactory);
 		$result = $service->search(query: null, actingUserId: 'alice');
 
-		$this->assertSame(GitHubTemplateCatalogService::OUTCOME_OK, $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_OK, actual: $result['outcome']);
 
 	}//end testSearchCachesResultsForRepeatCalls()
 
@@ -294,7 +294,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testBrokerAvailabilityIsCheckedAgainstOpenRegister(): void {
-		$service = new GitHubTemplateCatalogService(
+		$service = new FederatedStoreCatalog(
 			cacheFactory: $this->noCacheFactory(),
 			logger: new NullLogger(),
 			container: (new GitHubBackedEngine(clientService: $this->clientService(responses: [])))->container()
@@ -328,8 +328,8 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 
 		$result = $service->search(query: null, actingUserId: 'alice');
 
-		$this->assertSame(GitHubTemplateCatalogService::OUTCOME_OK, $result['outcome']);
-		$this->assertSame(GitHubTemplateCatalogService::KIND_AGENT_TEMPLATE, $result['cards'][0]['kind']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_OK, actual: $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::KIND_AGENT_TEMPLATE, actual: $result['cards'][0]['kind']);
 
 	}//end testSearchDefaultsToAgentTemplateKindAndTagsCards()
 
@@ -372,11 +372,11 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 
 		$service = $this->searchingService(clientService: $clientService);
 
-		$result = $service->search(query: null, actingUserId: 'alice', credentialId: null, kind: GitHubTemplateCatalogService::KIND_SKILL);
+		$result = $service->search(query: null, actingUserId: 'alice', credentialId: null, kind: FederatedStoreCatalog::KIND_SKILL);
 
-		$this->assertSame(GitHubTemplateCatalogService::OUTCOME_OK, $result['outcome']);
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_OK, actual: $result['outcome']);
 		$this->assertCount(1, $result['cards']);
-		$this->assertSame(GitHubTemplateCatalogService::KIND_SKILL, $result['cards'][0]['kind']);
+		$this->assertSame(expected: FederatedStoreCatalog::KIND_SKILL, actual: $result['cards'][0]['kind']);
 		$this->assertTrue($result['cards'][0]['installable']);
 		$this->assertSame('Demo skill', $result['cards'][0]['name']);
 		$this->assertSame('A demo skill.', $result['cards'][0]['description']);
@@ -397,7 +397,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$service = new GitHubTemplateCatalogService(
+		$service = new FederatedStoreCatalog(
 			cacheFactory: $this->noCacheFactory(),
 			logger: new NullLogger(),
 			container: (new GitHubBackedEngine(clientService: $clientService))->container()
@@ -405,7 +405,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 
 		$this->assertNull(
 			$service->fetchPackageFile(
-				kind: GitHubTemplateCatalogService::KIND_SKILL,
+				kind: FederatedStoreCatalog::KIND_SKILL,
 				owner: '../evil',
 				repo: 'demo',
 				ref: null,
@@ -425,7 +425,7 @@ class GitHubTemplateCatalogServiceTest extends TestCase {
 		$packageJson = '{"name":"Demo"}';
 		$contentsBody = json_encode(['content' => base64_encode($packageJson), 'encoding' => 'base64']);
 
-		$service = new GitHubTemplateCatalogService(
+		$service = new FederatedStoreCatalog(
 			cacheFactory: $this->noCacheFactory(),
 			logger: new NullLogger(),
 			container: (new GitHubBackedEngine(

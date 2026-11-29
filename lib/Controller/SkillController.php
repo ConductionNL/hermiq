@@ -28,7 +28,7 @@
  * front of the UNCHANGED `SkillMarketplaceService::installFromSource(source: 'hub')`
  * — no new quarantine/scan logic (design.md Decision 2). The GitHub token never
  * enters Hermiq: both endpoints only ever pass a broker `credentialId` to
- * `GitHubTemplateCatalogService`.
+ * `FederatedStoreCatalog`.
  *
  * @category Controller
  * @package  OCA\Hermiq\Controller
