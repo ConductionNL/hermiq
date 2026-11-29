@@ -14174,6 +14174,12 @@
                                                     "url": {
                                                         "type": "string",
                                                         "format": "uri"
+                                                    },
+                                                    "register": {
+                                                        "type": "string"
+                                                    },
+                                                    "schema": {
+                                                        "type": "string"
                                                     }
                                                 }
                                             }
