@@ -159,7 +159,16 @@ class PublicChatService {
 
 		$output = $this->guardrails?->filterOutput(policy: $policy, text: $reply) ?? ['text' => $reply];
 		$reply  = (string)($output['text'] ?? '');
-		$links  = self::linksOf(sources: $sources);
+		// Each source names where it was read from, so a sibling app can admit and label it by its kind (REQ-PUBCHAT-005).
+		$links = array_map(
+			static fn (array $source): array => [
+				'title'    => $source['title'],
+				'url'      => $source['url'],
+				'register' => $source['register'],
+				'schema'   => $source['schema'],
+			],
+			$sources
+		);
 
 		$at = $this->time->getDateTime()->format(DATE_ATOM);
 		$conversation['turns'][] = ['role' => 'user', 'content' => $question, 'at' => $at];
@@ -246,29 +255,6 @@ class PublicChatService {
 
 		return ['text' => $text, 'sources' => $list, 'scoped' => true, 'noMatch' => self::NO_MATCH_REPLY];
 	}//end contextOf()
-
-	/**
-	 * The sources as the visitor and a sibling app see them: title and address,
-	 * and the register and schema each was read from, so an app can admit and
-	 * label a source by its kind.
-	 *
-	 * @param list<array{id: string, register: string, schema: string, title: string, url: string, excerpt: string}> $sources The sources.
-	 *
-	 * @return list<array{title: string, url: string, register: string, schema: string}>
-	 *
-	 * @spec openspec/changes/public-answer-sources-name-their-schema/specs/public-chat-channel/spec.md#requirement-an-answer-names-where-each-source-came-from-req-pubchat-005
-	 */
-	private static function linksOf(array $sources): array {
-		return array_map(
-			static fn (array $source): array => [
-				'title'    => $source['title'],
-				'url'      => $source['url'],
-				'register' => $source['register'],
-				'schema'   => $source['schema'],
-			],
-			array_values($sources)
-		);
-	}//end linksOf()
 
 	/**
 	 * The earlier turns as model messages, at most HISTORY_TURNS of them.
