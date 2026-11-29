@@ -23,14 +23,39 @@
  * @spec openspec/changes/models-provider-connections/specs/agent-credentials/spec.md
  */
 
-import type { Page, Route } from '@playwright/test'
+import type { Locator, Page, Route } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { dismissTour } from './_fixtures.ts'
 
 const LLM_SETTINGS = /\/apps\/hermiq\/api\/settings\/llm(\?.*)?$/
 const SIGN_IN_OFFER = /\/apps\/hermiq\/api\/subscription-login(\?.*)?$/
 const KEY_NEEDS_TYPE =
 	"A key needs OpenRegister's OpenAI-compatible credential type."
+
+/**
+ * A text field by its testid. NcTextField puts the testid on the input itself,
+ * so match the input that carries it, or an input inside an element that does.
+ *
+ * @param scope The element to look in.
+ * @param testId The field's data-testid.
+ * @return The input.
+ */
+function textField(scope: Locator, testId: string): Locator {
+	return scope
+		.locator(`input[data-testid="${testId}"], [data-testid="${testId}"] input`)
+		.first()
+}
+
+/**
+ * Escape a literal for use inside a regular expression.
+ *
+ * @param text The literal.
+ * @return The escaped text.
+ */
+function escapeRegExp(text: string): string {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
 
 /**
  * Open Admin settings and the provider modal on one provider.
@@ -47,7 +72,12 @@ async function openProviderModal(page: Page, provider: string) {
 	const modal = page.getByRole('dialog')
 	await expect(modal).toBeVisible({ timeout: 20_000 })
 	await modal.getByLabel('Provider').click()
-	await page.getByRole('option', { name: provider, exact: true }).click()
+	// The modal's dropdown is outside its accessibility tree, so pick the option
+	// by its vue-select class, like the other pickers in this suite.
+	await page
+		.locator('.vs__dropdown-option')
+		.filter({ hasText: new RegExp(`^\\s*${escapeRegExp(provider)}\\s*$`) })
+		.click()
 	return modal
 }
 
@@ -64,11 +94,13 @@ async function recordSaves(page: Page): Promise<Array<Record<string, unknown>>> 
 			await route.fallback()
 			return
 		}
-		const body = route.request().postDataJSON() as Record<string, unknown>
-		saves.push(body)
+		// patchLlmSettings() sends `{ llm: patch }` and reads back `{ success, config }`.
+		const body = route.request().postDataJSON() as { llm?: Record<string, unknown> }
+		const patch = body.llm ?? (body as Record<string, unknown>)
+		saves.push(patch)
 		const response = await route.fetch({ method: 'GET' })
 		const current = (await response.json()) as Record<string, unknown>
-		await route.fulfill({ json: { ...current, ...body } })
+		await route.fulfill({ json: { success: true, config: { ...current, ...patch } } })
 	})
 	return saves
 }
@@ -81,14 +113,10 @@ test.describe('models-provider-connections: the provider modal', () => {
 		const saves = await recordSaves(page)
 		const modal = await openProviderModal(page, 'OpenAI-compatible endpoint')
 
-		await modal
-			.getByTestId('llm-compatible-label')
-			.locator('input')
-			.fill('vLLM Rekencentrum')
-		await modal
-			.getByTestId('llm-compatible-base-url')
-			.locator('input')
-			.fill('https://llm.rekencentrum.example.nl/v1')
+		await textField(modal, 'llm-compatible-label').fill('vLLM Rekencentrum')
+		await textField(modal, 'llm-compatible-base-url').fill(
+			'https://llm.rekencentrum.example.nl/v1',
+		)
 		await modal.getByLabel('Model', { exact: true }).fill('mistral-small-3.2')
 		await modal.getByRole('button', { name: 'Save' }).click()
 
@@ -123,10 +151,7 @@ test.describe('models-provider-connections: the provider modal', () => {
 		await expect(
 			modal.getByTestId('llm-compatible-credential').locator('input'),
 		).toBeDisabled()
-		await modal
-			.getByTestId('llm-compatible-base-url')
-			.locator('input')
-			.fill('https://llm.example.nl/v1')
+		await textField(modal, 'llm-compatible-base-url').fill('https://llm.example.nl/v1')
 		await expect(
 			modal.getByText('This is a server on our own network'),
 		).toBeVisible()
@@ -138,14 +163,12 @@ test.describe('models-provider-connections: the provider modal', () => {
 	}) => {
 		const modal = await openProviderModal(page, 'Fireworks AI')
 
-		const host = modal.getByTestId('llm-fireworks-host').locator('input')
+		const host = textField(modal, 'llm-fireworks-host')
 		await expect(host).toHaveAttribute('readonly', /.*/)
 		await expect(
 			modal.getByText('Calls go to the host locked to the credential.'),
 		).toBeVisible()
-		await expect(
-			modal.getByTestId('llm-fireworks-path').getByLabel('API path'),
-		).toBeEditable()
+		await expect(textField(modal, 'llm-fireworks-path')).toBeEditable()
 	})
 
 	// @e2e llm-provider-connections::a-regional-endpoint
@@ -158,7 +181,7 @@ test.describe('models-provider-connections: the provider modal', () => {
 
 		const credential = modal.getByLabel('API credential')
 		await credential.click()
-		const options = page.getByRole('option')
+		const options = page.locator('.vs__dropdown-option')
 		test.skip(
 			(await options.count()) === 0,
 			'no OpenAI credential on this instance, and the save needs one',
@@ -185,7 +208,7 @@ test.describe('models-provider-connections: the provider modal', () => {
 		).toHaveCount(0)
 		await modal.getByLabel('Authentication').click()
 		await page
-			.getByRole('option', { name: 'Claude Max subscription (OAuth)' })
+			.locator('.vs__dropdown-option', { hasText: 'Claude Max subscription (OAuth)' })
 			.click()
 		await expect(
 			modal.getByText(/personal-only per the Anthropic Terms of Service/),
@@ -209,10 +232,9 @@ test.describe('models-provider-connections: the subscription sign-in', () => {
 		await page.goto('/index.php/apps/hermiq/', { waitUntil: 'domcontentloaded' })
 		const nav = page.locator('[data-testid="cn-nav"]')
 		await expect(nav).toBeVisible({ timeout: 30_000 })
-		const wizard = page.locator('[data-testid="cn-modal"]')
-		if ((await wizard.count()) > 0) {
-			await wizard.first().getByRole('button', { name: 'Close' }).click()
-		}
+		// The first-run wizard mounts after the app's first settings read, so a
+		// single look on domcontentloaded misses it; the shared helper waits.
+		await dismissTour(page)
 		await nav.locator('[data-testid="cn-nav-settings"]').click()
 		await nav.locator('[data-testid="cn-nav-personal-settings"]').click()
 

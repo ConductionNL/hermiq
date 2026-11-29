@@ -79,5 +79,6 @@ Kind: code. Size L. Rows `hermiq:mo-openai-compat`, `hermiq:dm-responses-api`, `
 ## Verification
 - [x] `openspec validate models-provider-connections --type change --strict` passes
   - 2026-11-21: valid under `@fission-ai/openspec@1.2.0`, the version hydra's apply loop pins.
-- [ ] PHPUnit, runner tests and Playwright run once before push, exit codes read
+- [x] PHPUnit, runner tests and Playwright run once before push, exit codes read
+  - 2026-11-29, sandbox rig (Nextcloud 34 on PostgreSQL 16, OpenRegister main 2.2.0-dev.66, hermiq development): PHPUnit on the change's 9 test classes all OK, exit 0; runner tests `exapp/llm-runner` `bash test/test.sh` 28 passed, 0 failed, exit 0, and `node --test test/*.test.js` 159/159, exit 0; Playwright `tests/e2e/spec-coverage/provider-connections.spec.ts` 5 passed, 1 skipped (the empty-base-URL save needs an OpenAI credential, and the instance has none), exit 0, after spec fixes in this PR (the provider options are picked by `.vs__dropdown-option`, the text fields by the input that carries their testid, the first-run wizard closed by the shared `dismissTour`, and the save recorder unwraps `{ llm: patch }` and answers `{ success, config }` as `patchLlmSettings()` expects). The live checks (OpenAI, the Claude sign-in) stay open.
 - [ ] One live walk-through of the Claude sign-in on a test subscription, recorded in the PR
