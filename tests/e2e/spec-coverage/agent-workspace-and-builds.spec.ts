@@ -197,7 +197,18 @@ test.describe('tools-agent-workspace-and-installed-tools', () => {
 		await dismissTour(page)
 
 		const panel = page.getByTestId('agent-builds')
-		await expect(panel).toBeVisible({ timeout: 20_000 })
+		// The detail grid mounts a card only once it is near the screen
+		// (nextcloud-vue CnDetailGridCell), and Builds is the last card, so
+		// scroll the pending cells into view as a reader would.
+		await expect(async () => {
+			const pending = page.locator('[data-cn-pending]')
+			if (await pending.count() > 0) {
+				await pending.last().scrollIntoViewIfNeeded()
+			}
+			await expect(panel).toBeAttached({ timeout: 1_000 })
+		}).toPass({ timeout: 20_000 })
+		await panel.scrollIntoViewIfNeeded()
+		await expect(panel).toBeVisible()
 		const row = panel.getByTestId('agent-builds-row')
 		await expect(row).toHaveCount(1)
 		await expect(row).toContainText('Build 3')
@@ -212,8 +223,10 @@ test.describe('tools-agent-workspace-and-installed-tools', () => {
 		await panel.getByTestId('agent-builds-publish').click()
 		const dialog = page.getByRole('dialog')
 		await dialog.getByTestId('publish-build-session').click()
-		await page.getByRole('option', { name: sessionTitle }).click()
-		await dialog.getByTestId('publish-build-note').locator('textarea').fill(NOTE)
+		// The dropdown renders outside the modal's accessibility tree, so pick it
+		// by its option class, like the other vue-select pickers in this suite.
+		await page.locator('.vs__dropdown-option', { hasText: sessionTitle }).click()
+		await dialog.getByRole('textbox', { name: 'Note' }).fill(NOTE)
 		await dialog.getByTestId('publish-build-submit').click()
 
 		await expect.poll(() => published.length).toBe(1)

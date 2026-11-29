@@ -58,7 +58,8 @@ test.describe('hermiq computer use', () => {
 		const ctx = await request.newContext({
 			baseURL: BASE_URL,
 			storageState: { cookies: [], origins: [] },
-			httpCredentials: { username: other.uid, password: other.password },
+			// OCS answers 401 without a Basic challenge, so send the credentials up front.
+			httpCredentials: { username: other.uid, password: other.password, send: 'always' },
 			extraHTTPHeaders: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
 		})
 		try {
