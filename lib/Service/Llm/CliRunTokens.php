@@ -5,8 +5,8 @@
  *
  * The run tokens of `cli` (hermiq-llm-runner ExApp) turns and warm-ups: which token a
  * turn is given (governed, with the MCP server config the runner hands to the CLI, or
- * egress-only), the refusal when a tool-requiring turn cannot be governed, and when a
- * turn's token is consumed.
+ * egress-only), the refusal when a tool-requiring turn cannot be governed, and the
+ * consumption of every turn's token when it ends (D0.1 option a: no token outlives its turn).
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2

@@ -372,6 +372,8 @@ class CliRunTokensTest extends TestCase {
 		$pooled->runToken = 'POOLED';
 		$pooled->poolKey = 'pool';
 		$none = $this->turn(agentId: 'agent-1', uid: 'alice');
+		$empty = $this->turn(agentId: 'agent-1', uid: 'alice');
+		$empty->runToken = '';
 
 		$subject = $this->subject();
 		$this->call(subject: $subject, method: 'consumeTurnToken', args: [$cold]);

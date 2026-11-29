@@ -283,6 +283,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 		 * the same MCP config, a token with the default lifetime and the warm-only flag.
 		 *
 		 * @return void
+		 *
+		 * @spec openspec/changes/persistent-llm-process/tasks.md#0-sequencing-and-the-blocking-decision
 		 */
 		public function testAGovernedWarmUpStartsTheTurnsProcess(): void {
 			$factory = $this->factory();
@@ -317,7 +319,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 			$params = $this->requests[0][4];
 			self::assertNull($params['mcpConfig']);
 			self::assertNotSame('', $params['runToken']);
-			self::assertNotSame(630, $this->store->rows[hash('sha256', $params['runToken'])]['expiresAt']);
+			self::assertSame(expected: 150, actual: $this->store->rows[hash(algo: 'sha256', data: $params['runToken'])]['expiresAt']);
+			self::assertNull(actual: $this->tokens->verify(token: $params['runToken']), message: 'The warm-up consumes its token.');
 			self::assertCount(1, $this->store->rows, 'Exactly one token per warm-up.');
 		}//end testAnUngovernedWarmUpCarriesOnlyAnEgressToken()
 	}//end class

@@ -135,6 +135,8 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * keeping its own, so the PHP side and the runner agree on the cap.
 	 *
 	 * @var int
+	 *
+	 * @spec openspec/changes/persistent-llm-process/tasks.md#0-sequencing-and-the-blocking-decision
 	 */
 	private const POOL_PROCESS_LIFETIME_SECONDS = 600;
 
@@ -1803,6 +1805,8 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @param CliTurn $turn The warm-up.
 	 *
 	 * @return bool True when a warm-up was dispatched.
+	 *
+	 * @spec openspec/changes/persistent-llm-process/tasks.md#0-sequencing-and-the-blocking-decision
 	 */
 	private function warmCliProcess(CliTurn $turn): bool {
 		$turn->uid = $this->currentUid();
@@ -1833,6 +1837,10 @@ class ProviderFactory implements ProviderFactoryInterface {
 			);
 
 			return false;
+		} finally {
+			// D0.1 option (a): the warm-up's token dies with the warm-up, like a
+			// turn's. A pooled process receives each turn's fresh token instead.
+			$this->cliRunTokens()->consumeRunToken(turn: $turn);
 		}//end try
 	}//end warmCliProcess()
 
