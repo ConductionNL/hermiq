@@ -113,7 +113,7 @@ class PublicChatService {
 	 *
 	 * @spec openspec/specs/public-chat-channel/spec.md#requirement-a-visitor-chats-without-signing-in-and-gets-answers-only-from-public-content-req-pubchat-002
 	 * @spec openspec/specs/public-chat-channel/spec.md#requirement-the-public-endpoint-is-limited-and-origin-bound-req-pubchat-003
-	 * @spec openspec/changes/public-answer-sources-name-their-schema/specs/public-chat-channel/spec.md#requirement-an-answer-names-where-each-source-came-from-req-pubchat-005
+	 * @spec openspec/specs/public-chat-channel/spec.md#requirement-an-answer-names-where-each-source-came-from-req-pubchat-005
 	 */
 	public function answer(
 		array $channel,
