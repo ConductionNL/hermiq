@@ -59,10 +59,11 @@ Kind: code. Size L. Rows `hermiq:tl-code-exec`, `hermiq:fl-code-step`, `hermiq:d
   - GIVEN a runCode call WHEN it is traced THEN code, limits and exit code are kept and each output is cut to 4 KB and redacted
 - [x] Implement
   - `CodeSandboxSettings.vue` in Admin settings (own or hosted with its integriq source, the live backend, "Run a test" through `POST /api/settings/code-sandbox/test`, which runs `print(1 + 1)`), `CodeRunTrace` (the `codeRun` trace extra from `FacadeToolInvoker`: code, language, limits, exit code, duration, `timedOut`, stdout and stderr cut to 4 KB and redacted, e-mail addresses masked, outputs withheld without a redaction service), en/nl strings.
-- [ ] Test (PHPUnit on the trace extra; Playwright under tests/e2e/spec-coverage/ on the admin section)
+- [x] Test (PHPUnit on the trace extra; Playwright under tests/e2e/spec-coverage/ on the admin section)
   - PHPUnit (`CodeRunTraceTest`, the invoker's trace step, the test route) and vitest (`code-sandbox-settings.spec.js`) done; the Playwright run needs a live instance.
   - 2026-11-21: `tests/e2e/spec-coverage/code-sandbox.spec.ts` written for the admin section (the hosted choice saved for real and put back, "Run a test" answered by page.route); not run here, it needs a running Nextcloud. Open: the auditor scenario has no screen yet, nothing renders the `codeRun` trace extra on the Runs page.
   - 2026-11-27: the auditor scenario has its screen: `CodeRunRows` puts each step's `codeRun` on the run row as `codeRuns` (scalars only, limits narrowed to wall clock and memory), and the Runs page shows the language, how it ended, the code, and each recorded output with its 4 KB cut, or that the output was withheld. Tests: `CodeRunRowsTest`, `AnalyticsServiceTest::testARunRowListsItsCodeRuns`, vitest `code-runs.spec.js` and `runs-table-rows.spec.js`; the Playwright case `an-auditor-reads-what-ran` is in `code-sandbox.spec.ts`, not run here (needs a running Nextcloud), so this line stays open.
+  - 2026-11-29: run live on a sandbox rig (Nextcloud 34, PostgreSQL 16, OpenRegister main, hermiq development): `npx playwright test tests/e2e/spec-coverage/code-sandbox.spec.ts` 4 passed, exit 0 (the hosted choice saved and put back, a hosted choice without a source refused, a failed test reported with the own sandbox reading as this server, and `an-auditor-reads-what-ran` on the Runs page).
 
 ## Verification
 - [x] `openspec validate tools-code-sandbox --type change --strict` passes
