@@ -193,30 +193,4 @@ final class GitHubCatalogPayload {
 
 		return $content;
 	}//end fileContents()
-
-	/**
-	 * The blob paths of a git tree that the predicate accepts, in tree order.
-	 *
-	 * @param array<int, mixed> $tree The raw git-tree entries.
-	 * @param callable $accept Predicate deciding whether a blob path is wanted.
-	 *
-	 * @return array<int, string> The wanted blob paths.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
-	 */
-	public function wantedBlobPaths(array $tree, callable $accept): array {
-		$paths = [];
-		foreach ($tree as $entry) {
-			if (is_array($entry) === false || (string)($entry['type'] ?? '') !== 'blob') {
-				continue;
-			}
-
-			$path = (string)($entry['path'] ?? '');
-			if ($path !== '' && $accept($path) === true) {
-				$paths[] = $path;
-			}
-		}
-
-		return $paths;
-	}//end wantedBlobPaths()
 }//end class

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * A federated config engine double that searches a fake GitHub.
+ * A federated config engine double that searches and reads a fake GitHub.
  *
  * @category Test
  * @package  OCA\Hermiq\Tests\Unit\Support
@@ -30,15 +30,16 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Answers `discoverOutcome()` the way OpenRegister's engine does, from the
- * repository search a test's fake GitHub serves, so a store test keeps its
- * GitHub fixtures while the store searches only through the engine.
+ * Answers `discoverOutcome()` and `fetchPackage()` the way OpenRegister's engine
+ * does, from the repository search, git tree and contents a test's fake GitHub
+ * serves, so a store test keeps its GitHub fixtures while the store searches and
+ * reads only through the engine.
  *
  * A thrown client error throws here too: the engine failed.
  *
  * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
  */
-class GitHubBackedSearchEngine extends FederatedConfigService {
+class GitHubBackedEngine extends FederatedConfigService {
 	/**
 	 * Every search's topic, term, credential and identity, in order.
 	 *
@@ -111,6 +112,130 @@ class GitHubBackedSearchEngine extends FederatedConfigService {
 			'status' => $status,
 		];
 	}//end discoverOutcome()
+
+	/**
+	 * Every package read's repository, ref, paths and credential, in order.
+	 *
+	 * @var array<int, array{0: string, 1: string|null, 2: array<int, string>, 3: string|null}>
+	 */
+	public array $reads = [];
+
+	/**
+	 * Read a repository's files from the fake GitHub: its recursive tree, then each
+	 * wanted blob through the contents API, as the engine's per-file read does.
+	 *
+	 * @param string              $repo         The `owner/repo`.
+	 * @param string|null         $ref          The ref, or null for the default branch.
+	 * @param array<int, string>  $paths        Exact paths, and prefixes ending in `/`; [] reads every file.
+	 * @param string|null         $credentialId The credential.
+	 * @param BrokerIdentity|null $identity     The identity.
+	 *
+	 * @return array{files: array<string, string>, truncated: bool}
+	 */
+	public function fetchPackage(
+		string $repo,
+		?string $ref = null,
+		array $paths = [],
+		?string $credentialId = null,
+		?BrokerIdentity $identity = null
+	): array {
+		$this->reads[] = [$repo, $ref, $paths, $credentialId];
+		$base = 'https://api.github.com/repos/' . $repo;
+		$treeRef = 'HEAD';
+		if ($ref !== null && $ref !== '') {
+			$treeRef = $ref;
+		}
+
+		$tree = json_decode((string)$this->get(url: $base . '/git/trees/' . rawurlencode($treeRef) . '?recursive=1'), true);
+		$entries = [];
+		if (is_array($tree) === true && is_array($tree['tree'] ?? null) === true) {
+			$entries = $tree['tree'];
+		}
+
+		$files = [];
+		foreach ($entries as $entry) {
+			$path = (string)($entry['path'] ?? '');
+			if ((string)($entry['type'] ?? '') !== 'blob' || $path === '' || self::wanted(path: $path, paths: $paths) === false) {
+				continue;
+			}
+
+			$query = '';
+			if ($ref !== null && $ref !== '') {
+				$query = '?ref=' . rawurlencode($ref);
+			}
+
+			$contents = self::decoded(body: $this->get(url: $base . '/contents/' . implode('/', array_map('rawurlencode', explode('/', $path))) . $query));
+			if ($contents !== null) {
+				$files[$path] = $contents;
+			}
+		}
+
+		return ['files' => $files, 'truncated' => false];
+	}//end fetchPackage()
+
+	/**
+	 * The body of a 2xx GET on the fake GitHub, or null.
+	 *
+	 * @param string $url The URL.
+	 *
+	 * @return string|null The body.
+	 */
+	private function get(string $url): ?string {
+		$response = $this->clientService->newClient()->get($url, ['headers' => ['Accept' => 'application/vnd.github+json']]);
+		$status = $response->getStatusCode();
+		if ($status < 200 || $status >= 300) {
+			return null;
+		}
+
+		return (string)$response->getBody();
+	}//end get()
+
+	/**
+	 * Whether a path is one of the wanted paths or under a wanted prefix ([] wants all).
+	 *
+	 * @param string             $path  The path.
+	 * @param array<int, string> $paths The wanted paths and prefixes.
+	 *
+	 * @return bool Whether it is wanted.
+	 */
+	private static function wanted(string $path, array $paths): bool {
+		if ($paths === []) {
+			return true;
+		}
+
+		foreach ($paths as $wanted) {
+			if ($path === $wanted || (str_ends_with($wanted, '/') === true && str_starts_with($path, $wanted) === true)) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end wanted()
+
+	/**
+	 * A contents-API answer's text, or null.
+	 *
+	 * @param string|null $body The answer.
+	 *
+	 * @return string|null The text.
+	 */
+	private static function decoded(?string $body): ?string {
+		$decoded = json_decode((string)$body, true);
+		if (is_array($decoded) === false || is_string($decoded['content'] ?? null) === false) {
+			return null;
+		}
+
+		if (($decoded['encoding'] ?? '') === 'base64') {
+			$text = base64_decode($decoded['content'], true);
+			if ($text === false) {
+				return null;
+			}
+
+			return $text;
+		}
+
+		return $decoded['content'];
+	}//end decoded()
 
 	/**
 	 * A container that holds this engine and otherwise asks an inner container.

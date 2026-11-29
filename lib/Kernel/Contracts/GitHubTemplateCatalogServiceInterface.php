@@ -102,7 +102,7 @@ interface GitHubTemplateCatalogServiceInterface {
 	 *
 	 * Only the manifest and blobs under `skills/` are fetched; anything else in
 	 * the repository is ignored, so a bundle can live alongside other content.
-	 * Bounded by MAX_BUNDLE_BYTES with truncation reported rather than silent.
+	 * Bounded by the engine's package bounds, with truncation reported rather than silent.
 	 *
 	 * @param string $owner Repo owner.
 	 * @param string $repo Repo name.
