@@ -1837,11 +1837,15 @@ class ProviderFactory implements ProviderFactoryInterface {
 			);
 
 			return false;
-		} finally {
-			// D0.1 option (a): the warm-up's token dies with the warm-up, like a
-			// turn's. A pooled process receives each turn's fresh token instead.
-			$this->cliRunTokens()->consumeRunToken(turn: $turn);
 		}//end try
+
+		// The warm-up's token is NOT consumed here, and it is not widened either: it
+		// keeps the default per-run lifetime (D0.1 option (a)). The runner answers
+		// the warm-up as soon as the process is spawned, while the process may still
+		// be doing its startup MCP handshake through the relay with this token;
+		// consuming it now would leave that process silently tool-less. The relay
+		// drops the token at the process's init line or at the first turn, whichever
+		// comes first, and the token expires on its own default TTL.
 	}//end warmCliProcess()
 
 	/**

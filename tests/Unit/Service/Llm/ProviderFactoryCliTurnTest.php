@@ -320,7 +320,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 			self::assertNull($params['mcpConfig']);
 			self::assertNotSame('', $params['runToken']);
 			self::assertSame(expected: 150, actual: $this->store->rows[hash(algo: 'sha256', data: $params['runToken'])]['expiresAt']);
-			self::assertNull(actual: $this->tokens->verify(token: $params['runToken']), message: 'The warm-up consumes its token.');
+			self::assertNotNull(actual: $this->tokens->verify(token: $params['runToken']), message: 'The warm-up token lives its default lifetime for the startup handshake.');
 			self::assertCount(1, $this->store->rows, 'Exactly one token per warm-up.');
 		}//end testAnUngovernedWarmUpCarriesOnlyAnEgressToken()
 	}//end class

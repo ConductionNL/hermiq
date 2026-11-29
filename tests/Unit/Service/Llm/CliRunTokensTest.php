@@ -379,6 +379,7 @@ class CliRunTokensTest extends TestCase {
 		$this->call(subject: $subject, method: 'consumeTurnToken', args: [$cold]);
 		$this->call(subject: $subject, method: 'consumeTurnToken', args: [$pooled]);
 		$this->call(subject: $subject, method: 'consumeTurnToken', args: [$none]);
+		$this->call(subject: $subject, method: 'consumeTurnToken', args: [$empty]);
 		$this->call(subject: $this->subject(withTokens: false), method: 'consumeTurnToken', args: [$cold]);
 
 		$this->assertSame(expected: ['COLD', 'POOLED'], actual: $consumed);
