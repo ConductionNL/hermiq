@@ -3,6 +3,7 @@
 
 import {
 	CnPageRenderer,
+	createLeanWebHistory,
 	defaultPageTypes,
 	registerBuiltinDashboardWidgets,
 	registerIcons,
@@ -158,7 +159,9 @@ function routerBase() {
 }
 
 const router = createRouter({
-	history: createWebHistory(routerBase()),
+	// createLeanWebHistory keeps vue-router's saved scroll state but tracks it from
+	// scroll events, so leaving a page forces no restyle and layout.
+	history: createLeanWebHistory(createWebHistory, routerBase()),
 	routes: routesFromManifest(bundledManifest),
 })
 
