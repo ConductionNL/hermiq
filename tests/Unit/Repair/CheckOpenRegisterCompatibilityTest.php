@@ -113,4 +113,24 @@ class CheckOpenRegisterCompatibilityTest extends TestCase {
 		$this->assertArrayHasKey('OCA\\OpenRegister\\Service\\Object\\BulkWriteEvents', $required);
 		$this->assertTrue(version_compare(CheckOpenRegisterCompatibility::MIN_OPENREGISTER_VERSION, '2.1.43-unstable.20261102171844', '>='));
 	}//end testAnOpenRegisterWithoutBulkWriteEventsIsReported()
+
+	/**
+	 * An OpenRegister without the federated config engine's multi-file publish or the
+	 * flow timer service is named at upgrade time, against the first tag that has both.
+	 *
+	 * @return void
+	 */
+	public function testAnOpenRegisterWithoutTheStoreAndTimerEnginesIsReported(): void {
+		$required = (new \ReflectionClass(CheckOpenRegisterCompatibility::class))->getConstant('REQUIRED_CLASSES');
+
+		$this->assertArrayHasKey(key: 'OCA\\OpenRegister\\Service\\Config\\RepoFilesPublish', array: $required);
+		$this->assertArrayHasKey(key: 'OCA\\OpenRegister\\Service\\Flow\\Timer\\FlowTimerService', array: $required);
+		$this->assertTrue(
+			condition: version_compare(
+				version1: CheckOpenRegisterCompatibility::MIN_OPENREGISTER_VERSION,
+				version2: '2.2.0-dev.20261125024057',
+				operator: '>='
+			)
+		);
+	}//end testAnOpenRegisterWithoutTheStoreAndTimerEnginesIsReported()
 }//end class

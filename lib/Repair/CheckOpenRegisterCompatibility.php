@@ -47,6 +47,8 @@ namespace OCA\Hermiq\Repair;
 use OCA\OpenRegister\Event\AgentRunRequestedEvent;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use OCA\OpenRegister\Service\Config\RepoFilesPublish;
+use OCA\OpenRegister\Service\Flow\Timer\FlowTimerService;
 use OCA\OpenRegister\Service\Object\BulkWriteEvents;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -69,10 +71,18 @@ class CheckOpenRegisterCompatibility implements IRepairStep {
 	 * depend on. Bumped for the approval-waiver audit: the first tag holding
 	 * OpenRegister 959be02f8, which reads `fireEventsOnBulkWrites`. An older
 	 * version drops that setting, so a bulk save of agents leaves no waiver record.
+	 * Bumped for the store and schedule cutovers: 2.2.0-dev.20261125024057 is the
+	 * first published tag holding both the federated config engine's multi-file
+	 * publish (`RepoFilesPublish`, with `discoverOutcome()` and `fetchPackage()`)
+	 * and the flow timer service (`FlowTimerService::arm()`), so the store and the
+	 * schedule clock no longer need hermiq's own GitHub and nextRun fallbacks.
+	 *
+	 * @spec openspec/changes/store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-3-2
 	 *
 	 * @var string
 	 */
-	public const MIN_OPENREGISTER_VERSION = '2.1.43-unstable.20261102171844';
+	public const MIN_OPENREGISTER_VERSION = '2.2.0-dev.20261125024057';
 
 	/**
 	 * FQCN => human-readable label (with the OpenRegister PR that introduced it),
@@ -95,6 +105,8 @@ class CheckOpenRegisterCompatibility implements IRepairStep {
 		// can be present independently.
 		ToolGrantResolver::class => 'OCA\OpenRegister\Service\Capability\ToolGrantResolver (ADR-099 §5 relocation)',
 		BulkWriteEvents::class => 'OCA\OpenRegister\Service\Object\BulkWriteEvents (without it a bulk save of agents leaves no waiver record)',
+		RepoFilesPublish::class => 'OCA\OpenRegister\Service\Config\RepoFilesPublish (the store\'s federated config engine)',
+		FlowTimerService::class => 'OCA\OpenRegister\Service\Flow\Timer\FlowTimerService (the schedules\' engine clock)',
 	];
 
 	/**
