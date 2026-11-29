@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // Copyright (C) 2026 Conduction B.V.
 //
-// backend-l10n-keys.js — the catalogue keys the server can translate.
+// backend-l10n-keys.js: the catalogue keys the server can translate.
 //
 // WHY THIS EXISTS
 //
@@ -42,8 +42,8 @@
 //   node scripts/backend-l10n-keys.js --list    print the backend keys
 //
 // Exit codes:
-//   0 — summary printed, or --check found every dynamic site declared
-//   1 — --check found an undeclared, stale or keyless external site
+//   0: summary printed, or --check found every dynamic site declared
+//   1: --check found an undeclared, stale or keyless external site
 
 'use strict'
 
