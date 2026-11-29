@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use RuntimeException;
 /**
  * The engine's next run lands on flow-delegated schedules only.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
  */
 class ScheduleEngineNextRunSyncTest extends TestCase {
 
@@ -139,7 +139,7 @@ class ScheduleEngineNextRunSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
 	 */
 	public function testOnlyADriftedDelegatedScheduleTakesTheEnginesNextRun(): void {
 		$engine = new DateTimeImmutable('2026-11-29T07:00:00+00:00');
@@ -170,7 +170,7 @@ class ScheduleEngineNextRunSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
 	 */
 	public function testAnEmptyNextRunTakesTheEnginesNextRun(): void {
 		$this->scheduler = $this->scheduler(runs: ['flow-a' => new DateTimeImmutable('2026-11-29T07:00:00+00:00')]);
@@ -190,7 +190,7 @@ class ScheduleEngineNextRunSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
 	 */
 	public function testAnOpenRegisterWithoutTheReadChangesNothing(): void {
 		$this->scheduleService->expects($this->never())->method('markEngineNextRun');
@@ -208,7 +208,7 @@ class ScheduleEngineNextRunSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
 	 */
 	public function testAFailedWriteDoesNotStopTheRest(): void {
 		$engine = new DateTimeImmutable('2026-11-29T07:00:00+00:00');

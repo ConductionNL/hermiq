@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
  */
 
 declare(strict_types=1);
@@ -53,7 +53,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Bridge behaviour: mapping, identity, sync outcomes.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
  */
 class ScheduleFlowBridgeTest extends TestCase {
 
@@ -308,7 +308,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testMappedCronPerShape(): void {
 		$bridge = $this->bridge();
@@ -350,7 +350,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testTimezoneSensitiveCronStaysLocal(): void {
 		// Pick an owner timezone that cannot equal the server default.
@@ -383,7 +383,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-2-2
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	public function testASensitiveCronMirrorsWithTheOwnersZone(): void {
 		$other = 'Pacific/Chatham';
@@ -421,7 +421,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-2-2
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	public function testAZoneDriftRedefinesTheMirror(): void {
 		$this->config = $this->createMock(originalClassName: IConfig::class);
@@ -465,7 +465,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function testResolveRunAsPrefersLiveActingUser(): void {
 		$agent = new ObjectEntity();
@@ -488,7 +488,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function testNoLiveIdentityIsIneligible(): void {
 		$this->userManager = $this->createMock(IUserManager::class);
@@ -508,7 +508,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testOrganisationLessScheduleIsIneligible(): void {
 		$bridge = $this->bridge();
@@ -533,7 +533,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testSyncMirrorsAnEligibleSchedule(): void {
 		$schedule = $this->schedule(
@@ -592,7 +592,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testMirrorPublishesBeforeTheMarkerIsWritten(): void {
 		$schedule = $this->schedule(
@@ -650,7 +650,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testMirrorPublishFailureLeavesTheScheduleLocal(): void {
 		$schedule = $this->schedule(
@@ -676,7 +676,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testRefreshRepublishesAChangedCadence(): void {
 		$schedule = $this->schedule(
@@ -738,7 +738,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testUnpublishedUndriftedMirrorIsPublished(): void {
 		$schedule = $this->schedule(
@@ -786,7 +786,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function testSyncRetiresAnIneligibleMirroredSchedule(): void {
 		$schedule = $this->schedule(
@@ -831,7 +831,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function testSyncSkipsAnUndriftedMirror(): void {
 		$schedule = $this->schedule(
@@ -876,7 +876,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testSyncRefreshesADriftedMirror(): void {
 		$schedule = $this->schedule(
@@ -934,7 +934,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testMissingMirrorFlowHandsTheClockBack(): void {
 		$schedule = $this->schedule(
@@ -964,7 +964,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function testDeleteFlowTreatsAlreadyGoneAsDone(): void {
 		$this->flowMapper->method('findByUuid')->willThrowException(
@@ -983,7 +983,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testScheduleReadFailureIsCountedNotThrown(): void {
 		$this->objectService->method('findAll')->willThrowException(new \RuntimeException('db gone'));
@@ -1056,7 +1056,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testThePassHandsItsSchedulesToTheOnceTimerSync(): void {
 		$once = $this->schedule(
@@ -1096,7 +1096,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	public function testThePassHandsItsSchedulesToTheRetryTimerSync(): void {
 		$once = $this->schedule(
@@ -1145,7 +1145,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
 	 */
 	public function testThePassHandsItsSchedulesToTheEngineNextRunSync(): void {
 		$once = $this->schedule(
@@ -1282,7 +1282,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-3-1
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-3-1
 	 */
 	public function testAnOrphanedMirrorIsSweptFromTheFlowSide(): void {
 		$this->objectService->method('findAll')->willReturn(
@@ -1322,7 +1322,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-3-1
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-3-1
 	 */
 	public function testNoSweepWithoutTheWholePictureOrTheListing(): void {
 		$this->objectService->method('findAll')->willReturn(array_fill(0, 1000, 'not-a-schedule'));

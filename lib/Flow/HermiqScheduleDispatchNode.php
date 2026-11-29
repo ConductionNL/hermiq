@@ -27,7 +27,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
  */
 
 declare(strict_types=1);
@@ -59,7 +59,7 @@ use UnexpectedValueException;
  * it would give the schedule two clocks — the exact double-fire the marker
  * exists to prevent — so the step disables the stale flow and fails loudly.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
  */
 class HermiqScheduleDispatchNode implements ICallFlowNode {
 
@@ -106,7 +106,7 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 *
 	 * @return string The id.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function getId(): string {
 		return 'hermiq.schedule-dispatch';
@@ -117,7 +117,7 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Run a schedule');
@@ -128,7 +128,7 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t('Fire one occurrence of a hermiq schedule. Every gate the schedule has still applies.');
@@ -139,7 +139,7 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 *
 	 * @return string The icon URL.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function getIcon(): string {
 		return $this->urls->imagePath('hermiq', 'app-dark.svg');
@@ -152,7 +152,7 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 *
 	 * @return boolean Whether it is available.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function isAvailableForScope(int $scope): bool {
 		return in_array($scope, [IManager::SCOPE_ADMIN, IManager::SCOPE_USER], true);
@@ -167,7 +167,7 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 *
 	 * @throws UnexpectedValueException When no schedule is named.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function validateConfig(array $config): void {
 		if (trim((string)($config['scheduleId'] ?? '')) === '') {
@@ -201,7 +201,7 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 *                                  or no longer delegated to this flow.
 	 * @throws Throwable When the dispatch itself fails catastrophically.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -272,7 +272,7 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 *
 	 * @return ObjectEntity|null The schedule, or null.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	private function loadSchedule(string $scheduleId): ?ObjectEntity {
 		try {
@@ -305,7 +305,7 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 *
 	 * @return string The refreshed lastStatus, or 'unknown'.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	private function refreshedStatus(string $scheduleId): string {
 		$fresh = $this->loadSchedule(scheduleId: $scheduleId);
@@ -328,7 +328,7 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	private function disableStaleFlow(string $flowId, string $reason): void {
 		if ($flowId === '') {

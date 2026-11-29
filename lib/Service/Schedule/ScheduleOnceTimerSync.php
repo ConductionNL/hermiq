@@ -39,8 +39,8 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
  */
 
 declare(strict_types=1);
@@ -55,8 +55,8 @@ use Psr\Log\LoggerInterface;
 /**
  * The occurrence clock of once schedules and of intervals no cron expresses.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
  */
 class ScheduleOnceTimerSync extends TimerClockSync {
 
@@ -68,7 +68,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 * @param ScheduleCadenceMapper $cadence Tells an interval a mirror flow carries from one it cannot.
 	 * @param LoggerInterface $logger Sync diagnostics.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function __construct(
 		ScheduleServiceInterface $scheduleService,
@@ -84,7 +84,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	protected function markerField(): string {
 		return 'engineTimerId';
@@ -95,7 +95,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	protected function clock(): string {
 		return ScheduleOnceTimer::CLOCK_OCCURRENCE;
@@ -109,7 +109,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	protected function concerns(ObjectEntity $schedule): bool {
 		if ((string)($schedule->getObject()['kind'] ?? '') === 'once') {
@@ -128,8 +128,8 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	protected function holdReason(ObjectEntity $schedule, ?string $runAs): ?string {
 		$data = $schedule->getObject();
@@ -153,8 +153,8 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	protected function pendingReason(ObjectEntity $schedule, DateTimeImmutable $now): ?string {
 		$fireAt = $this->fireAt(schedule: $schedule);
@@ -175,7 +175,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	protected function unarmedReason(ObjectEntity $schedule): string {
 		if ($this->isInterval(schedule: $schedule) === true) {
@@ -192,7 +192,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return DateTimeImmutable|null
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	protected function fireAt(ObjectEntity $schedule): ?DateTimeImmutable {
 		return $this->moment(value: (string)($schedule->getObject()[$this->momentLabel(schedule: $schedule)] ?? ''));
@@ -205,7 +205,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	protected function momentLabel(ObjectEntity $schedule): string {
 		if ($this->isInterval(schedule: $schedule) === true) {
@@ -223,7 +223,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	protected function mark(ObjectEntity $schedule, string $timerId): void {
 		$this->scheduleService->markEngineTimer(schedule: $schedule, timerId: $timerId);
@@ -236,7 +236,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	protected function clear(ObjectEntity $schedule): void {
 		$this->scheduleService->clearEngineTimer(schedule: $schedule);
@@ -249,7 +249,7 @@ class ScheduleOnceTimerSync extends TimerClockSync {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	private function isInterval(ObjectEntity $schedule): bool {
 		return (string)($schedule->getObject()['kind'] ?? '') === 'interval';

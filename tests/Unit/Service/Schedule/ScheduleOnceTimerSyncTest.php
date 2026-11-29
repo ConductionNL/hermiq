@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use RuntimeException;
 /**
  * Arm, keep, re-arm and retire: the once schedule's clock has one owner.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
  */
 class ScheduleOnceTimerSyncTest extends TestCase {
 
@@ -181,7 +181,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testAFutureOnceScheduleIsArmedAtItsRunAt(): void {
 		$this->armReturns(timerId: 'timer-1');
@@ -198,7 +198,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testSchedulesTheEngineMustNotTimeStayLocal(): void {
 		$this->timers->expects($this->never())->method('arm');
@@ -232,7 +232,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testAnInStepTimerIsKept(): void {
 		$this->timers->method('armedFireAt')->willReturn(new DateTimeImmutable(self::RUN_AT));
@@ -249,7 +249,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testAMovedRunAtReArms(): void {
 		$this->timers->method('armedFireAt')->willReturn(new DateTimeImmutable('2030-03-04T09:00:00+00:00'));
@@ -267,7 +267,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testADisabledOrEditedScheduleIsTakenBackMarkerFirst(): void {
 		$this->timers->method('armedFireAt')->willReturn(new DateTimeImmutable(self::RUN_AT));
@@ -287,7 +287,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testATimerNoLongerArmedHandsTheClockBack(): void {
 		$this->timers->method('armedFireAt')->willReturn(null);
@@ -304,7 +304,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testAnUnfiredTimerIsTrustedForAnHourAfterRunAt(): void {
 		$this->timers->method('armedFireAt')->willReturn(new DateTimeImmutable('2030-03-01T10:30:00+00:00'));
@@ -326,7 +326,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testThePassCountsAndIsolatesEachSchedule(): void {
 		$failing = $this->schedule();
@@ -354,7 +354,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function testThePassArmsAsTheIdentityTheBridgeResolves(): void {
 		$this->armReturns(timerId: 'timer-1');
@@ -387,7 +387,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	public function testAnInexpressibleIntervalIsArmedAtItsNextRun(): void {
 		$this->armReturns(timerId: 'timer-1');
@@ -418,7 +418,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	public function testThePassSkipsAnExpressibleInterval(): void {
 		$this->timers->expects($this->never())->method('arm');
@@ -439,7 +439,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	public function testAFiredLinkIsFollowedByTheNextOne(): void {
 		$this->timers->method('armedFireAt')->willReturn(null);
@@ -459,7 +459,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	public function testAFiredLinkThatDidNotMoveHandsTheClockBack(): void {
 		$this->timers->method('armedFireAt')->willReturn(null);
@@ -480,7 +480,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	public function testAnArmedLinkIsKeptMovedOrRetired(): void {
 		$this->timers->method('armedFireAt')->willReturn(new DateTimeImmutable(self::RUN_AT));

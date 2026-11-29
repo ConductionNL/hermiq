@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCP\IConfig;
 /**
  * The shape map, as one small decision surface.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
  */
 class ScheduleCadenceMapper {
 
@@ -65,7 +65,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return string|null The 5-field cron, or null when no safe form exists.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function mappedCron(ObjectEntity $schedule): ?string {
 		$data = $schedule->getObject();
@@ -95,8 +95,8 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return string The reason the shape stays local.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	public function gapReason(array $data): string {
 		$kind = (string)($data['kind'] ?? '');
@@ -120,7 +120,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return string|null The expression, or null when it must stay local.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	private function passthroughCron(string $cron, string $owner): ?string {
 		$fields = preg_split('/\s+/', $cron);
@@ -154,7 +154,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return string The timezone identifier, or ''.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-2-2
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	public function mirrorTimezone(ObjectEntity $schedule): string {
 		$data = $schedule->getObject();
@@ -187,7 +187,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return string The timezone identifier, or ''.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-2-2
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	private function engineTimezoneFor(string $owner): string {
 		if ($this->engineReadsTimezone() === false) {
@@ -210,7 +210,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return boolean True when the engine reads the cron in a named timezone.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-2-2
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	protected function engineReadsTimezone(): bool {
 		return defined(TriggerScheduleNode::class . '::CONFIG_TIMEZONE');
@@ -232,7 +232,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return boolean Whether the expression is timezone-safe to mirror.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	private function timezoneSafe(array $fields, string $owner): bool {
 		if ($this->ownerTimezoneName(owner: $owner) === date_default_timezone_get()) {
@@ -280,7 +280,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return string The timezone name.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	private function ownerTimezoneName(string $owner): string {
 		$tz = '';
@@ -307,7 +307,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return string|null The cron, or null.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	private function cronForInterval(int $minutes): ?string {
 		if ($this->isUnderAnHour(minutes: $minutes) === true) {
@@ -350,7 +350,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return string|null The cron, or null.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	private function minuteCadence(int $minutes): ?string {
 		if ((60 % $minutes) !== 0) {
@@ -371,7 +371,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @return string|null The cron, or null.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	private function hourCadence(int $hours): ?string {
 		if ($hours === 1) {

@@ -23,7 +23,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
  */
 
 declare(strict_types=1);
@@ -54,7 +54,7 @@ use Throwable;
  * Scoped to `hermiq.*` node types only: other apps' hops are not hermiq's
  * to veto, and the registry consults every check on every hop of every run.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
  */
 class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 
@@ -95,7 +95,7 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 	 *
 	 * @return string The id.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
 	 */
 	public function getId(): string {
 		return 'hermiq.tenant-killswitch';
@@ -108,7 +108,7 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 	 *
 	 * @return string|null The refusal reason, or null to consent.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
 	 */
 	public function veto(array $context): ?string {
 		$nodeType = (string)($context['nodeType'] ?? '');
@@ -145,7 +145,7 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 	 *
 	 * @return array<int,string> The engaged organisation identifiers.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
 	 */
 	private function engagedOrganisations(): array {
 		try {
@@ -206,7 +206,7 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 	 *
 	 * @return string|null The organisation, or null when it cannot be established.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
 	 */
 	private function runOrganisation(string $runUuid): ?string {
 		if ($runUuid === '') {

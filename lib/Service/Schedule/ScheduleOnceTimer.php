@@ -41,7 +41,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
  */
 
 declare(strict_types=1);
@@ -63,7 +63,7 @@ use Throwable;
 /**
  * Arms, cancels and reads the one-shot timer of a once schedule.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
  */
 class ScheduleOnceTimer {
 
@@ -124,7 +124,7 @@ class ScheduleOnceTimer {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function isAvailable(): bool {
 		return $this->service() !== null && $this->mapper() !== null;
@@ -143,8 +143,8 @@ class ScheduleOnceTimer {
 	 * @throws RuntimeException When the surface is absent, or the timer would not fire at `runAt`
 	 *                          (it is cancelled again before this throws).
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	public function arm(OnceTimerSubject $schedule, DateTimeImmutable $runAt, string $actor, string $clock = self::CLOCK_OCCURRENCE): string {
 		$service = $this->service();
@@ -179,7 +179,7 @@ class ScheduleOnceTimer {
 	 *
 	 * @return int How many timers were cancelled; 0 without the surface.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function cancel(string $scheduleUuid, string $reason): int {
 		$service = $this->service();
@@ -200,7 +200,7 @@ class ScheduleOnceTimer {
 	 *
 	 * @return DateTimeImmutable|null The fire moment of a still-armed timer.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
 	 */
 	public function armedFireAt(string $timerUuid): ?DateTimeImmutable {
 		$timer = $this->findTimer(timerUuid: $timerUuid);
@@ -237,7 +237,7 @@ class ScheduleOnceTimer {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
 	private function config(OnceTimerSubject $schedule, DateTimeImmutable $runAt, string $clock): array {
 		return [

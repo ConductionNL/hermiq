@@ -155,7 +155,7 @@ class ScheduleCadenceMapperTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-2-2
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	#[DataProvider('shapes')]
 	public function testAZoneReadingEngineTakesSensitiveCronsWithTheOwnersZone(array $payload, ?string $sameZone, ?string $otherZone): void {
@@ -192,7 +192,7 @@ class ScheduleCadenceMapperTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/tasks.md#task-2-2
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	public function testAnUnknownOwnerZoneKeepsASensitiveCronLocal(): void {
 		$mapper = $this->mapper(sameZone: false, engineReadsZones: true, zone: 'Mars/Olympus_Mons');
@@ -214,7 +214,7 @@ class ScheduleCadenceMapperTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-an-inexpressible-interval-rides-a-re-armed-one-shot-timer
 	 */
 	public function testTheGapReasonNamesTheTimerForAnInexpressibleInterval(): void {
 		$mapper = $this->mapper(sameZone: true);
