@@ -14,6 +14,15 @@
       with the llm merge-PATCH, only those two fields. The board's answer-cache switch is an agent setting in Hermiq
       (models-prompt-and-answer-cache), so the card says where it lives. vitest `prompt-cache-settings.spec.js`,
       `admin-root.spec.js`.
+- [x] 1.5 General draws HmBeheer's AI providers card: one row per provider Hermiq has a connection for (the stored
+      `openaiConfig`, `anthropicConfig`, `openaiCompatibleConfig`, `fireworksConfig`, `ollamaConfig` blocks, plus Nextcloud AI,
+      which needs nothing in Hermiq), the default first, each with its models, its key or address and its API mode on one
+      line, Edit per row and the status Default or Connected; Add provider opens the dialog empty. Read from the settings
+      AdminRoot already loads (no extra General request); a save reads them again. Editing a connected provider that is not
+      the default saves only its block, and "Use as the default provider" makes it the default; Add provider keeps the
+      earlier "Use another provider" behaviour (the saved one becomes the default). The board's residency per row stays in
+      the provider dialog (one more request per row is outside the settings floor). vitest `admin-provider-rows.spec.js`,
+      `admin-root.spec.js`, `llm-provider-modal.spec.js`; e2e `provider-connections.spec.ts` opens the dialog with Add provider.
 
 ## 2. Live
 

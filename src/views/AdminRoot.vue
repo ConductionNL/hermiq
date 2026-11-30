@@ -70,23 +70,38 @@
 		lazyTabs
 		@tabChange="onTabChange">
 		<template #default>
+			<!-- Board HmBeheer's "AI providers" card: one row per connected
+			     provider, the default marked, Edit per row and Add provider. -->
 			<NcSettingsSection
 				id="section-ai-provider"
-				:name="t('hermiq', 'AI provider')"
+				:name="t('hermiq', 'AI providers')"
 				:description="
 					t(
 						'hermiq',
-						'Hermiq uses the AI provider set up for the whole Nextcloud instance. You enter the API key once, under Administration settings > Artificial intelligence.',
+						'Commercial providers, a local model, any OpenAI-compatible address, Nextcloud\'s own AI or a subscription. Hermiq sends chats, agent tool calls and summaries to the default, as the person it works for; Nextcloud AI is the default until you choose another.',
 					)
 				">
-				<p class="hermiq-admin-settings__lead">
-					{{
-						t(
-							'hermiq',
-							'Hermiq sends chats, agent tool calls and summaries there, as the person it works for.',
-						)
-					}}
-				</p>
+				<ul class="hermiq-admin-settings__providers" data-testid="hermiq-provider-rows">
+					<li
+						v-for="row in providerRows"
+						:key="row.id"
+						class="hermiq-admin-settings__provider-row"
+						:data-provider="row.id">
+						<div class="hermiq-admin-settings__provider-text">
+							<strong class="hermiq-admin-settings__provider-name">{{ row.name }}</strong>
+							<span class="hermiq-admin-settings__provider-detail">{{ row.detail }}</span>
+						</div>
+						<NcButton
+							variant="tertiary"
+							:aria-label="t('hermiq', 'Edit {provider}', { provider: row.name })"
+							@click="openProvider(row.id)">
+							{{ t('hermiq', 'Edit') }}
+						</NcButton>
+						<span
+							class="hermiq-admin-settings__provider-status"
+							:class="{ 'hermiq-admin-settings__provider-status--default': row.isDefault }">{{ row.status }}</span>
+					</li>
+				</ul>
 
 				<ul
 					v-if="usesNextcloudAi"
@@ -112,29 +127,6 @@
 					{{ nextcloudAi.adminMessage }}
 				</NcNoteCard>
 
-				<div class="hermiq-admin-settings__actions">
-					<NcButton
-						v-if="nextcloudAi.settingsUrl"
-						variant="primary"
-						:href="nextcloudAi.settingsUrl">
-						<template #icon>
-							<OpenInNew :size="20" />
-						</template>
-						{{ t('hermiq', 'Open Artificial intelligence settings') }}
-					</NcButton>
-				</div>
-
-				<div class="hermiq-admin-settings__provider">
-					<span class="hermiq-admin-settings__provider-label"
-						>{{ t('hermiq', 'Current provider') }}:</span
-					>
-					<strong>{{ currentProviderLabel }}</strong>
-				</div>
-				<p v-if="!usesNextcloudAi" class="hermiq-admin-settings__lead">
-					{{
-						t('hermiq', 'Hermiq uses this provider instead of Nextcloud AI.')
-					}}
-				</p>
 				<div
 					v-if="retrievalTier"
 					class="hermiq-admin-settings__provider"
@@ -144,15 +136,28 @@
 					>
 					<strong>{{ retrievalTierLabel }}</strong>
 				</div>
-				<NcButton variant="secondary" @click="showModal = true">
-					<template #icon>
-						<Cog :size="20" />
-					</template>
-					{{ t('hermiq', 'Use another provider') }}
-				</NcButton>
+
+				<div class="hermiq-admin-settings__actions">
+					<NcButton variant="secondary" @click="openProvider('')">
+						<template #icon>
+							<Plus :size="20" />
+						</template>
+						{{ t('hermiq', 'Add provider') }}
+					</NcButton>
+					<NcButton
+						v-if="nextcloudAi.settingsUrl"
+						variant="tertiary"
+						:href="nextcloudAi.settingsUrl">
+						<template #icon>
+							<OpenInNew :size="20" />
+						</template>
+						{{ t('hermiq', 'Open Artificial intelligence settings') }}
+					</NcButton>
+				</div>
 
 				<LlmProviderModal
 					:show="showModal"
+					:provider="modalProvider"
 					@close="showModal = false"
 					@saved="onSaved" />
 			</NcSettingsSection>
@@ -411,6 +416,7 @@ import { CnAdminSettingsShell, CnCredentials } from '@conduction/nextcloud-vue'
 import { NcButton, NcNoteCard, NcSettingsSection } from '@nextcloud/vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
+import Plus from 'vue-material-design-icons/Plus.vue'
 import AssistantPromptLibrary from '../components/settings/AssistantPromptLibrary.vue'
 import CodeSandboxSettings from '../components/settings/CodeSandboxSettings.vue'
 import ComputerTargets from '../components/settings/ComputerTargets.vue'
@@ -434,14 +440,7 @@ import { getLlmSettings } from '../api/llm.js'
 import { getRetrievalTier } from '../api/retrievalTier.js'
 import { getWebResearchSettings } from '../api/webResearch.js'
 import manifest from '../manifest.json'
-
-const PROVIDER_LABELS = {
-	openai: 'OpenAI',
-	ollama: 'Ollama (local)',
-	fireworks: 'Fireworks AI',
-	nextcloud: 'Nextcloud AI',
-	'openai-compatible': 'OpenAI-compatible endpoint',
-}
+import { providerRows } from './adminProviderRows.js'
 
 const SEARCH_PROVIDER_LABELS = {
 	searxng: 'SearXNG (self-hosted)',
@@ -503,6 +502,7 @@ export default {
 		NcButton,
 		NcNoteCard,
 		OpenInNew,
+		Plus,
 		PromptCacheSettings,
 		CodeSandboxSettings,
 		IntakeSettings,
@@ -523,8 +523,10 @@ export default {
 		return {
 			showModal: false,
 			chatProvider: null,
-			// The admin's name for an OpenAI-compatible endpoint (models-provider-connections).
-			compatibleLabel: '',
+			// The stored (masked) LLM configuration, for the AI providers card (admin-settings-tabs 1.5).
+			llmConfig: null,
+			// The provider the modal opens on: a row's id, or '' for Add provider.
+			modalProvider: '',
 			// The stored Anthropic block, for the Cache card (admin-settings-tabs 1.4).
 			anthropicConfig: null,
 			// Nextcloud AI readiness per task type hermiq consumes, the admin
@@ -577,23 +579,14 @@ export default {
 		},
 
 		/**
-		 * Human-readable name of the current provider, or a "not configured" hint.
+		 * The AI providers card's rows, as board HmBeheer draws them: the
+		 * default first, then every other connected provider.
 		 *
-		 * @return {string} The label.
-		 *
-		 * An OpenAI-compatible endpoint is named by the label the admin gave it,
-		 * as "vLLM Rekencentrum (OpenAI-compatible)".
-		 *
-		 * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md#requirement-an-admin-can-connect-an-openai-compatible-endpoint-by-name-req-pconn-001
+		 * @return {Array<object>} Rows of { id, name, detail, isDefault, status }.
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
 		 */
-		currentProviderLabel() {
-			if (this.usesNextcloudAi) {
-				return this.t('hermiq', 'Nextcloud AI')
-			}
-			if (this.chatProvider === 'openai-compatible' && this.compatibleLabel !== '') {
-				return this.t('hermiq', '{label} (OpenAI-compatible)', { label: this.compatibleLabel })
-			}
-			return PROVIDER_LABELS[this.chatProvider] || this.chatProvider
+		providerRows() {
+			return providerRows(this.llmConfig || { chatProvider: this.chatProvider }, this.t)
 		},
 
 		/**
@@ -739,7 +732,7 @@ export default {
 			try {
 				const config = await getLlmSettings()
 				this.chatProvider = config.chatProvider || null
-				this.compatibleLabel = String(config.openaiCompatibleConfig?.label || '').trim()
+				this.llmConfig = config
 				this.anthropicConfig = config.anthropicConfig || null
 				if (config.nextcloudAi) {
 					this.nextcloudAi = config.nextcloudAi
@@ -750,20 +743,28 @@ export default {
 		},
 
 		/**
-		 * Handle a save from the modal: reflect the new provider immediately.
+		 * Open the provider dialog on one provider's row, or empty for Add provider.
 		 *
-		 * @param {string} provider The newly-selected provider.
-		 * @param {string} [label] The name of an OpenAI-compatible endpoint, when that was saved.
+		 * @param {string} provider The row's provider id, or '' to add one.
 		 * @return {void}
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+		 */
+		openProvider(provider) {
+			this.modalProvider = provider
+			this.showModal = true
+		},
+
+		/**
+		 * Handle a save from the modal: read the stored configuration again, so
+		 * the card shows the saved provider's row and which one is the default.
+		 *
+		 * @return {Promise<void>}
 		 *
 		 * @spec openspec/changes/taskprocessing-consume-ui/tasks.md#task-2-3
-		 * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md#requirement-an-admin-can-connect-an-openai-compatible-endpoint-by-name-req-pconn-001
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
 		 */
-		onSaved(provider, label = '') {
-			this.chatProvider = provider
-			if (provider === 'openai-compatible') {
-				this.compatibleLabel = String(label || '').trim()
-			}
+		async onSaved() {
+			await this.refresh()
 		},
 
 		/**
@@ -818,10 +819,6 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-.hermiq-admin-settings__lead {
-	margin-bottom: 12px;
-}
-
 .hermiq-admin-settings__task-types {
 	margin-bottom: 12px;
 }
@@ -832,7 +829,47 @@ export default {
 }
 
 .hermiq-admin-settings__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
 	margin: 12px 0;
+}
+
+/* Board HmBeheer's provider rows: name over its line, Edit, then the status. */
+.hermiq-admin-settings__providers {
+	margin-bottom: 12px;
+}
+
+.hermiq-admin-settings__provider-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 0;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.hermiq-admin-settings__provider-text {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.hermiq-admin-settings__provider-detail {
+	color: var(--color-text-maxcontrast);
+	overflow-wrap: anywhere;
+}
+
+.hermiq-admin-settings__provider-status {
+	padding: 2px 10px;
+	border-radius: var(--border-radius-pill);
+	background-color: var(--color-background-dark);
+	white-space: nowrap;
+}
+
+.hermiq-admin-settings__provider-status--default {
+	background-color: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
 }
 
 .hermiq-admin-settings__credentials {

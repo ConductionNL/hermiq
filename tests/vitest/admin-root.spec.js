@@ -40,7 +40,7 @@ vi.mock('../../src/components/settings/SpeechVoiceSettings.vue', () => ({ defaul
 vi.mock('../../src/components/settings/ComputerTargets.vue', () => ({ default: { name: 'ComputerTargets', render: () => null } }))
 vi.mock('../../src/components/settings/TalkBridgeSettings.vue', () => ({ default: { name: 'TalkBridgeSettings', render: () => null } }))
 vi.mock('../../src/components/settings/ValidatedTagSettings.vue', () => ({ default: { name: 'ValidatedTagSettings', render: () => null } }))
-vi.mock('../../src/modals/LlmProviderModal.vue', () => ({ default: { name: 'LlmProviderModal', props: ['show'], emits: ['close', 'saved'], render: () => null } }))
+vi.mock('../../src/modals/LlmProviderModal.vue', () => ({ default: { name: 'LlmProviderModal', props: ['show', 'provider'], emits: ['close', 'saved'], render: () => null } }))
 vi.mock('../../src/modals/BackupSettingsModal.vue', () => ({ default: { name: 'BackupSettingsModal', props: ['show', 'settings'], emits: ['close', 'saved'], render: () => null } }))
 vi.mock('../../src/modals/RestoreDialog.vue', () => ({ default: { name: 'RestoreDialog', props: ['show'], emits: ['close'], render: () => null } }))
 vi.mock('../../src/modals/WebResearchSettingsModal.vue', () => ({ default: { name: 'WebResearchSettingsModal', props: ['show'], emits: ['close', 'saved'], render: () => null } }))
@@ -111,13 +111,19 @@ async function openTabs(w, ...ids) {
 }
 
 /**
- * The two "current" labels: AI provider and search backend.
+ * The two "current" labels: the default row of the AI providers card and the
+ * search backend.
  *
  * @param {object} w The wrapper.
  * @return {Array<string>} The labels.
  */
 function current(w) {
-	return w.findAll('.hermiq-admin-settings__provider strong').map((s) => s.text())
+	const rows = w.findAll('.hermiq-admin-settings__provider-row')
+	const chosen = rows.find((row) => row.find('.hermiq-admin-settings__provider-status--default').exists())
+	return [
+		chosen ? chosen.find('.hermiq-admin-settings__provider-name').text() : null,
+		...w.findAll('.hermiq-admin-settings__provider strong').map((s) => s.text()),
+	]
 }
 
 beforeEach(() => {
@@ -175,17 +181,19 @@ describe('AdminRoot', () => {
 		expect(current(await mountPanel())[0]).toBe('OpenAI-compatible endpoint')
 	})
 
-	it('names a just-saved OpenAI-compatible endpoint by the label the modal saved', async () => {
-		llm.getLlmSettings.mockResolvedValue({ chatProvider: 'ollama' })
+	it('reads the configuration again after a save, so the card shows the saved default', async () => {
+		llm.getLlmSettings.mockResolvedValue({ chatProvider: 'ollama', ollamaConfig: { chatModel: 'qwen2.5' } })
 		webResearch.getWebResearchSettings.mockResolvedValue({})
 		const w = await mountPanel()
 		const modal = w.findComponent({ name: 'LlmProviderModal' })
 
+		llm.getLlmSettings.mockResolvedValue({ chatProvider: 'openai-compatible', openaiCompatibleConfig: { label: 'vLLM Rekencentrum', baseUrl: 'https://llm.example.nl/v1' }, ollamaConfig: { chatModel: 'qwen2.5' } })
 		await modal.vm.$emit('saved', 'openai-compatible', 'vLLM Rekencentrum')
+		await flushPromises()
 		expect(current(w)[0]).toBe('vLLM Rekencentrum (OpenAI-compatible)')
-
-		await modal.vm.$emit('saved', 'ollama')
-		expect(current(w)[0]).toBe('Ollama (local)')
+		// The earlier default stays on the card as a connected provider.
+		expect(w.findAll('.hermiq-admin-settings__provider-row').map((r) => r.attributes('data-provider'))).toEqual(['openai-compatible', 'ollama', 'nextcloud'])
+		expect(llm.getLlmSettings).toHaveBeenCalledTimes(2)
 	})
 
 	it('falls back to Nextcloud AI and no search backend when the settings cannot be read', async () => {
@@ -197,18 +205,32 @@ describe('AdminRoot', () => {
 		expect(current(w)).toEqual(['Nextcloud AI', 'Not configured'])
 	})
 
-	it('opens the provider modal and shows what it saved', async () => {
-		llm.getLlmSettings.mockResolvedValue({ chatProvider: 'openai' })
+	it('opens the provider modal on a row with Edit, and empty with Add provider (admin-settings-tabs 1.5)', async () => {
+		llm.getLlmSettings.mockResolvedValue({ chatProvider: 'openai', openaiConfig: { credentialId: 'c1', chatModel: 'gpt-4.1' } })
 		webResearch.getWebResearchSettings.mockResolvedValue({})
 		const w = await mountPanel()
 		const modal = () => w.findComponent({ name: 'LlmProviderModal' })
+		const button = (label) => w.findAllComponents({ name: 'NcButton' }).find((b) => b.text() === label)
 
 		expect(modal().props('show')).toBe(false)
-		await w.findAllComponents({ name: 'NcButton' })[0].vm.$emit('click')
-		expect(modal().props('show')).toBe(true)
+		const rows = w.findAll('.hermiq-admin-settings__provider-row')
+		expect(rows.map((r) => r.attributes('data-provider'))).toEqual(['openai', 'nextcloud'])
+		expect(rows[0].text()).toContain('gpt-4.1 · key from the key vault · Chat completions')
+		expect(rows[0].text()).toContain('Default')
+		expect(rows[1].text()).toContain('Connected')
 
+		await rows[1].findComponent({ name: 'NcButton' }).vm.$emit('click')
+		expect(modal().props()).toMatchObject({ show: true, provider: 'nextcloud' })
+		await modal().vm.$emit('close')
+		expect(modal().props('show')).toBe(false)
+
+		await button('Add provider').vm.$emit('click')
+		expect(modal().props()).toMatchObject({ show: true, provider: '' })
+
+		llm.getLlmSettings.mockResolvedValue({ chatProvider: 'ollama', ollamaConfig: { chatModel: 'llama3.3' } })
 		await modal().vm.$emit('saved', 'ollama')
 		await modal().vm.$emit('close')
+		await flushPromises()
 		expect(modal().props('show')).toBe(false)
 		expect(current(w)[0]).toBe('Ollama (local)')
 	})
@@ -236,7 +258,7 @@ describe('AdminRoot', () => {
 		const w = await mountPanel()
 
 		expect(w.findAll('nc-settingssection').map((s) => s.attributes('data-name'))).toEqual([
-			'AI provider',
+			'AI providers',
 			'AI features',
 			'Cache',
 			'Assistant prompts',
@@ -314,7 +336,7 @@ describe('AdminRoot', () => {
 			const w = await mountPanel()
 			const onTab = (id) => w.findAll(`section[data-tab="${id}"] nc-settingssection`).map((s) => s.attributes('data-name'))
 
-			expect(onTab('general')).toEqual(['AI provider', 'AI features', 'Cache'])
+			expect(onTab('general')).toEqual(['AI providers', 'AI features', 'Cache'])
 			expect(w.find('section[data-tab="general"] #section-organisation-credentials').exists()).toBe(true)
 			expect(onTab('assistants')).toEqual(['Assistant prompts', 'Conversational intake', 'Validated documents', 'Report grouping', 'Voices for translated recordings'])
 			expect(onTab('runs')).toEqual(['Scheduled runs in parallel', 'AI run retention', 'Trace export', 'Code sandbox', 'Computer targets'])

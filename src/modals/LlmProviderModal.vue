@@ -322,6 +322,14 @@
 					ref="declarations"
 					:provider="providerValue" />
 
+				<!-- admin-settings-tabs 1.5: editing a connected provider keeps the default. -->
+				<NcCheckboxRadioSwitch
+					v-if="providerValue && providerValue !== storedProvider"
+					v-model="makeDefault"
+					data-testid="llm-make-default">
+					{{ t('hermiq', 'Use as the default provider') }}
+				</NcCheckboxRadioSwitch>
+
 				<div class="llm-provider__actions">
 					<NcButton @click="$emit('close')">
 						{{ t('hermiq', 'Cancel') }}
@@ -375,6 +383,19 @@ export default {
 
 	mixins: [reloadOnOpen, brokerCredentials],
 
+	props: {
+		/**
+		 * The provider the dialog opens on (a row of the AI providers card), or
+		 * '' to add one; empty opens on the stored default.
+		 *
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+		 */
+		provider: {
+			type: String,
+			default: '',
+		},
+	},
+
 	emits: ['close', 'saved'],
 
 	data() {
@@ -385,6 +406,9 @@ export default {
 			openaiKeySet: false,
 			fireworksKeySet: false,
 			selectedProvider: null,
+			// The provider Hermiq runs on now, and whether saving makes the edited one the default.
+			storedProvider: 'nextcloud',
+			makeDefault: true,
 			// The user's broker credentials. Hermiq only ever learns their UUIDs — never
 			// the keys behind them.
 			credentials: [],
@@ -730,6 +754,7 @@ export default {
 		 * @return {void}
 		 *
 		 * @spec openspec/changes/archive/2026-07-12-llm-keys-via-broker/tasks.md#task-5-admin-ui
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
 		 */
 		reflectPickers(chatProvider) {
 			this.openaiCredential = optionWithValue(this.credentialsFor('openai'), this.form.openaiConfig.credentialId)
@@ -739,7 +764,11 @@ export default {
 			this.anthropicCredential = optionWithValue(this.credentialsFor('anthropic'), this.form.anthropicConfig.credentialId)
 			this.anthropicAuthMode = optionWithValue(this.authModeOptions, this.form.anthropicConfig.authMode)
 				|| this.authModeOptions[0]
-			this.selectedProvider = optionWithValue(this.providerOptions, chatProvider || 'nextcloud')
+			this.storedProvider = chatProvider || 'nextcloud'
+			this.selectedProvider = optionWithValue(this.providerOptions, this.provider || this.storedProvider)
+			// Add provider makes the new one the default, as "Use another provider" did;
+			// editing another connected provider's row leaves the default alone.
+			this.makeDefault = this.provider === ''
 		},
 
 		/**
@@ -790,9 +819,13 @@ export default {
 		 * @return {object|null} The patch.
 		 *
 		 * @spec openspec/changes/taskprocessing-consume-ui/tasks.md#task-2-2
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
 		 */
 		providerPayload() {
-			const payload = { chatProvider: this.providerValue }
+			const payload = {}
+			if (this.makeDefault || this.providerValue === this.storedProvider) {
+				payload.chatProvider = this.providerValue
+			}
 			const section = {
 				openai: this.openaiSection,
 				ollama: this.ollamaSection,

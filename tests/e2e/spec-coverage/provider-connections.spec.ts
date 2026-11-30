@@ -68,7 +68,8 @@ async function openProviderModal(page: Page, provider: string) {
 	await page.goto('/index.php/settings/admin/hermiq', {
 		waitUntil: 'domcontentloaded',
 	})
-	await page.getByRole('button', { name: 'Use another provider' }).click()
+	// Board HmBeheer's AI providers card: Add provider opens the dialog (admin-settings-tabs 1.5).
+	await page.getByRole('button', { name: 'Add provider' }).click()
 	const modal = page.getByRole('dialog')
 	await expect(modal).toBeVisible({ timeout: 20_000 })
 	await modal.getByLabel('Provider').click()
@@ -130,7 +131,7 @@ test.describe('models-provider-connections: the provider modal', () => {
 			apiMode: 'chat_completions',
 		})
 
-		// Current provider names the endpoint by its label (AdminRoot).
+		// The card's default row names the endpoint by its label (AdminRoot).
 		await expect(
 			page.getByText('vLLM Rekencentrum (OpenAI-compatible)').first(),
 		).toBeVisible()
