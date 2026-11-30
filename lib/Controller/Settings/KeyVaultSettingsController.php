@@ -30,7 +30,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Controller\Settings;
 
 use OCA\Hermiq\Kernel\AppIdentity;
-use OCA\Hermiq\Kernel\Contracts\KeyVaultUsageInterface;
+use OCA\Hermiq\Service\Credential\KeyVaultUsage;
 use OCA\Hermiq\Settings\AdminSettings;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -52,12 +52,12 @@ class KeyVaultSettingsController extends Controller {
 	 * Constructor.
 	 *
 	 * @param IRequest               $request The request.
-	 * @param KeyVaultUsageInterface $usage   Counts where each credential is used.
+	 * @param KeyVaultUsage   $usage   Counts where each credential is used.
 	 * @param LoggerInterface        $logger  PSR-3 logger.
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly KeyVaultUsageInterface $usage,
+		private readonly KeyVaultUsage $usage,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);

@@ -57,12 +57,12 @@ final class KeyVaultUsageTest extends TestCase {
 		];
 
 		self::assertSame(
-			[
+			expected: [
 				'key-a' => ['instance' => ['openai', 'openaiCompatible'], 'agents' => 2],
 				'key-b' => ['instance' => ['anthropic'], 'agents' => 0],
 				'key-c' => ['instance' => [], 'agents' => 1],
 			],
-			KeyVaultUsage::tally(llm: $llm, agents: $agents)
+			actual: KeyVaultUsage::tally(llm: $llm, agents: $agents)
 		);
 	}//end testTallyCountsInstanceProvidersAndAgents()
 
@@ -72,7 +72,7 @@ final class KeyVaultUsageTest extends TestCase {
 	 * @return void
 	 */
 	public function testTallyOfNothingIsEmpty(): void {
-		self::assertSame([], KeyVaultUsage::tally(llm: [], agents: []));
+		self::assertSame(expected: [], actual: KeyVaultUsage::tally(llm: [], agents: []));
 	}//end testTallyOfNothingIsEmpty()
 
 	/**
@@ -81,27 +81,27 @@ final class KeyVaultUsageTest extends TestCase {
 	 * @return void
 	 */
 	public function testDescribeReadsSettingsAndAgents(): void {
-		$settings = $this->createMock(LlmSettingsHandlerInterface::class);
+		$settings = $this->createMock(originalClassName: LlmSettingsHandlerInterface::class);
 		$settings->method('getLLMSettingsOnly')->willReturn(['openaiConfig' => ['credentialId' => 'key-a']]);
 
-		$entity = $this->createMock(ObjectEntity::class);
+		$entity = $this->createMock(originalClassName: ObjectEntity::class);
 		$entity->method('getObject')->willReturn(['credentialIds' => ['openai' => 'key-a']]);
 
-		$objects = $this->createMock(ObjectService::class);
+		$objects = $this->createMock(originalClassName: ObjectService::class);
 		$objects->method('setRegister')->with('hermiq')->willReturnSelf();
 		$objects->method('setSchema')->with('agent')->willReturnSelf();
 		$objects->expects(self::once())->method('findAll')
 			->with(['limit' => 1000], false, false)
 			->willReturn([$entity, ['credentialIds' => ['anthropic' => 'key-b']], 'junk']);
 
-		$usage = new KeyVaultUsage(settings: $settings, objectService: $objects, logger: $this->createMock(LoggerInterface::class));
+		$usage = new KeyVaultUsage(settings: $settings, objectService: $objects, logger: $this->createMock(originalClassName: LoggerInterface::class));
 
 		self::assertSame(
-			['usage' => [
+			expected: ['usage' => [
 				'key-a' => ['instance' => ['openai'], 'agents' => 1],
 				'key-b' => ['instance' => [], 'agents' => 1],
 			]],
-			$usage->describe()
+			actual: $usage->describe()
 		);
 	}//end testDescribeReadsSettingsAndAgents()
 
@@ -111,19 +111,19 @@ final class KeyVaultUsageTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedAgentReadKeepsTheInstanceHalf(): void {
-		$settings = $this->createMock(LlmSettingsHandlerInterface::class);
+		$settings = $this->createMock(originalClassName: LlmSettingsHandlerInterface::class);
 		$settings->method('getLLMSettingsOnly')->willReturn(['anthropicConfig' => ['credentialId' => 'key-b']]);
 
-		$objects = $this->createMock(ObjectService::class);
+		$objects = $this->createMock(originalClassName: ObjectService::class);
 		$objects->method('setRegister')->willReturnSelf();
 		$objects->method('setSchema')->willReturnSelf();
 		$objects->method('findAll')->willThrowException(new RuntimeException('register missing'));
 
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects(self::once())->method('warning');
 
 		$usage = new KeyVaultUsage(settings: $settings, objectService: $objects, logger: $logger);
 
-		self::assertSame(['usage' => ['key-b' => ['instance' => ['anthropic'], 'agents' => 0]]], $usage->describe());
+		self::assertSame(expected: ['usage' => ['key-b' => ['instance' => ['anthropic'], 'agents' => 0]]], actual: $usage->describe());
 	}//end testAFailedAgentReadKeepsTheInstanceHalf()
 }//end class

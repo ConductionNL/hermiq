@@ -70,30 +70,61 @@ export function vaultRows(credentials, usage) {
 			continue
 		}
 		seen.add(id)
-		const used = (usage && usage[id]) || {}
-		const instance = Array.isArray(used.instance) ? used.instance : []
-		let appliesTo = 'personal'
-		if (instance.length > 0) {
-			appliesTo = 'instance'
-		} else if (credential.scope === 'organisation') {
-			appliesTo = 'organisation'
-		}
-		rows.push({
-			id,
-			name: String(credential.name || id),
-			provider: String(credential.provider || ''),
-			appliesTo,
-			instance,
-			agents: Number(used.agents) || 0,
-			changed: lastChanged(credential),
-		})
+		rows.push(vaultRow(credential, id, (usage && usage[id]) || {}))
 	}
-	return rows.sort((a, b) => {
-		if ((a.appliesTo === 'instance') !== (b.appliesTo === 'instance')) {
-			return a.appliesTo === 'instance' ? -1 : 1
-		}
-		return a.name.localeCompare(b.name)
-	})
+	return rows.sort(instanceFirst)
+}
+
+/**
+ * One row of the card.
+ *
+ * @param {object} credential The credential as OpenRegister lists it.
+ * @param {string} id Its uuid.
+ * @param {{instance?: string[], agents?: number}} used Where Hermiq uses it.
+ * @return {{id: string, name: string, provider: string, appliesTo: string, instance: string[], agents: number, changed: string}} The row.
+ * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
+ */
+function vaultRow(credential, id, used) {
+	const instance = Array.isArray(used.instance) ? used.instance : []
+	return {
+		id,
+		name: String(credential.name || id),
+		provider: String(credential.provider || ''),
+		appliesTo: appliesTo(credential, instance),
+		instance,
+		agents: Number(used.agents) || 0,
+		changed: lastChanged(credential),
+	}
+}
+
+/**
+ * What a key applies to: the instance when an instance provider names it, else its scope.
+ *
+ * @param {object} credential The credential.
+ * @param {string[]} instance The instance providers naming it.
+ * @return {string} instance | organisation | personal.
+ * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
+ */
+function appliesTo(credential, instance) {
+	if (instance.length > 0) {
+		return 'instance'
+	}
+	return credential.scope === 'organisation' ? 'organisation' : 'personal'
+}
+
+/**
+ * Sort order: the keys the instance uses first, then by name.
+ *
+ * @param {{appliesTo: string, name: string}} a One row.
+ * @param {{appliesTo: string, name: string}} b The other.
+ * @return {number} The order.
+ * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+ */
+function instanceFirst(a, b) {
+	if ((a.appliesTo === 'instance') !== (b.appliesTo === 'instance')) {
+		return a.appliesTo === 'instance' ? -1 : 1
+	}
+	return a.name.localeCompare(b.name)
 }
 
 /**

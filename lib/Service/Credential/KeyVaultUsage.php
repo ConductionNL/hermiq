@@ -27,7 +27,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Credential;
 
-use OCA\Hermiq\Kernel\Contracts\KeyVaultUsageInterface;
 use OCA\Hermiq\Kernel\Contracts\LlmSettingsHandlerInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -39,7 +38,7 @@ use Throwable;
  *
  * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
  */
-class KeyVaultUsage implements KeyVaultUsageInterface {
+class KeyVaultUsage {
 
 	/**
 	 * The instance provider blocks that can name a broker credential, by provider.

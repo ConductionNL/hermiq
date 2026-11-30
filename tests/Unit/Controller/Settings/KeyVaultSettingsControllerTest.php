@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller\Settings;
 
 use OCA\Hermiq\Controller\Settings\KeyVaultSettingsController;
-use OCA\Hermiq\Kernel\Contracts\KeyVaultUsageInterface;
+use OCA\Hermiq\Service\Credential\KeyVaultUsage;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -42,18 +42,18 @@ final class KeyVaultSettingsControllerTest extends TestCase {
 	 */
 	public function testUsageAnswersTheServiceReport(): void {
 		$report = ['usage' => ['key-a' => ['instance' => ['openai'], 'agents' => 3]]];
-		$usage = $this->createMock(KeyVaultUsageInterface::class);
+		$usage = $this->createMock(originalClassName: KeyVaultUsage::class);
 		$usage->method('describe')->willReturn($report);
 
 		$controller = new KeyVaultSettingsController(
-			request: $this->createMock(IRequest::class),
+			request: $this->createMock(originalClassName: IRequest::class),
 			usage: $usage,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 
 		$response = $controller->usage();
-		self::assertSame(Http::STATUS_OK, $response->getStatus());
-		self::assertSame($report, $response->getData());
+		self::assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		self::assertSame(expected: $report, actual: $response->getData());
 	}//end testUsageAnswersTheServiceReport()
 
 	/**
@@ -62,19 +62,19 @@ final class KeyVaultSettingsControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailureIsALogged500(): void {
-		$usage = $this->createMock(KeyVaultUsageInterface::class);
+		$usage = $this->createMock(originalClassName: KeyVaultUsage::class);
 		$usage->method('describe')->willThrowException(new RuntimeException('secret detail'));
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects(self::once())->method('error');
 
 		$controller = new KeyVaultSettingsController(
-			request: $this->createMock(IRequest::class),
+			request: $this->createMock(originalClassName: IRequest::class),
 			usage: $usage,
 			logger: $logger
 		);
 
 		$response = $controller->usage();
-		self::assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
-		self::assertSame(['error' => 'Failed to read where the keys are used'], $response->getData());
+		self::assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $response->getStatus());
+		self::assertSame(expected: ['error' => 'Failed to read where the keys are used'], actual: $response->getData());
 	}//end testAFailureIsALogged500()
 }//end class
