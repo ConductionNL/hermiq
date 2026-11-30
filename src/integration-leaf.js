@@ -47,9 +47,32 @@
 // a module of our own is the same registry.
 import { registerIntegration } from '@conduction/nextcloud-vue/dist/esm/integrations/registry.js'
 import { translate as t } from '@nextcloud/l10n'
-import { createApp } from 'vue'
-import CnAgentChatTab from './components/CnAgentChatTab/CnAgentChatTab.vue'
-import CnAgentRunsWidget from './components/CnAgentRunsWidget/CnAgentRunsWidget.vue'
+
+// Vue and the two leaf components load when a host first mounts the leaf
+// (integration-leaf-app.js): this bundle runs on EVERY page, and most pages
+// never render an object with the agent leaf.
+let leafApp = null
+
+/**
+ * Load the leaf's Vue app module once.
+ *
+ * @return {Promise<object>} The module.
+ * @spec openspec/changes/agent-leaf-on-demand/specs/agent-leaf-on-demand/spec.md
+ */
+function loadLeafApp() {
+	if (leafApp === null) {
+		leafApp = import(/* webpackChunkName: "agent-leaf-app" */ './integration-leaf-app.js')
+	}
+	return leafApp
+}
+
+/**
+ * Elements whose mount is waiting for the app module; an unmount in that window
+ * removes the element here, and the mount then does nothing.
+ *
+ * @type {Set<Element>}
+ */
+const pending = new Set()
 
 /**
  * Per-element registry of the Vue 3 app instances this leaf has mounted, so
@@ -61,16 +84,6 @@ import CnAgentRunsWidget from './components/CnAgentRunsWidget/CnAgentRunsWidget.
  * @type {Map<Element, import('vue').App>}
  */
 const mountedApps = new Map()
-
-/**
- * Surfaces that render the per-object run-history widget rather than the chat.
- * The host forwards `surface` on the mount props (CnLeafMountHost): the object
- * sidebar tab carries `single-entity` (hermiq#44's blank surface → the chat),
- * while the detail-page and dashboard widget grids carry these.
- *
- * @type {string[]}
- */
-const WIDGET_SURFACES = ['detail-page', 'app-dashboard', 'user-dashboard']
 
 /**
  * The render surfaces this leaf targets — the SAME set, in the same order, as the
@@ -87,16 +100,6 @@ const WIDGET_SURFACES = ['detail-page', 'app-dashboard', 'user-dashboard']
 const SURFACES = ['user-dashboard', 'app-dashboard', 'detail-page', 'single-entity']
 
 /**
- * Pick the root component for a mount, off the host-forwarded `surface`.
- *
- * @param {string} [surface] The render surface the host is mounting into.
- * @return {object} The Vue component to root at the element.
- */
-function componentForSurface(surface) {
-	return WIDGET_SURFACES.includes(surface) ? CnAgentRunsWidget : CnAgentChatTab
-}
-
-/**
  * Mount hand-off (renderMode 'mount'). The host hands us a bare, host-owned
  * element already in the DOM; we root Hermiq's OWN Vue 3 app at it with the
  * forwarded object context as root props, so the leaf renders under its own
@@ -104,17 +107,23 @@ function componentForSurface(surface) {
  *
  * @param {Element} el    Host-owned container element to root the app at.
  * @param {object}  props Forwarded context: { register, schema, objectId, surface, integrationContext, … }.
- * @return {void}
+ * @return {Promise<void>} Settles once the leaf is mounted (its app module loads on the first mount).
  */
-function mount(el, props) {
-	if (el === undefined || el === null || mountedApps.has(el) === true) {
+async function mount(el, props) {
+	if (el === undefined || el === null || mountedApps.has(el) === true || pending.has(el) === true) {
 		return
 	}
-	const app = createApp(componentForSurface(props && props.surface), {
-		...(props || {}),
-	})
-	app.mount(el)
-	mountedApps.set(el, app)
+	pending.add(el)
+	try {
+		const { mountLeaf } = await loadLeafApp()
+		if (pending.has(el) === false) {
+			// Unmounted while the app module loaded.
+			return
+		}
+		mountedApps.set(el, mountLeaf(el, props))
+	} finally {
+		pending.delete(el)
+	}
 }
 
 /**
@@ -126,6 +135,7 @@ function mount(el, props) {
  * @return {void}
  */
 function unmount(el) {
+	pending.delete(el)
 	const app = mountedApps.get(el)
 	if (app === undefined) {
 		return
