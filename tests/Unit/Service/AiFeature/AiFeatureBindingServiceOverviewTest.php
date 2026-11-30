@@ -20,6 +20,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\AiFeature;
 
 use InvalidArgumentException;
 use OCA\Hermiq\Service\AiFeature\AiFeatureBindingService;
+use OCA\Hermiq\Service\AiFeature\AiFeatureLookup;
 use OCA\Hermiq\Service\AiFeature\FeatureProviderResolver;
 use OCA\Hermiq\Service\AiFeature\ProviderDeclarationStore;
 use OCA\Hermiq\Service\AiFeature\ProviderResidencyRegistry;
@@ -96,7 +97,7 @@ final class AiFeatureBindingServiceOverviewTest extends TestCase {
 		]);
 		$resolver = $this->createMock(FeatureProviderResolver::class);
 		$resolver->expects($this->never())->method('bindingFor');
-		$resolver->expects($this->exactly(2))->method('bindingForFeature')->willReturnCallback(
+		$resolver->expects($this->exactly(count: 2))->method('bindingForFeature')->willReturnCallback(
 			static function (array $data): array {
 				if (($data['slug'] ?? '') === 'samenvatten') {
 					return ['provider' => 'ollama', 'model' => 'llama3', 'requiredResidency' => 'on-premise', 'requiresRedaction' => false, 'source' => 'feature'];
@@ -160,35 +161,43 @@ final class AiFeatureBindingServiceOverviewTest extends TestCase {
 	 */
 	public function testOverviewReadsEachOrganisationsPolicyOnceAndNoFeatureAgain(): void {
 		$this->features->expects($this->once())->method('listFeatures')->willReturn([
-			$this->feature('f-1', ['slug' => 'samenvatten', 'name' => 'Samenvatten'], 'gemeente'),
-			$this->feature('f-2', ['slug' => 'vertalen', 'name' => 'Vertalen'], 'gemeente'),
-			$this->feature('f-3', ['slug' => 'notuleren', 'name' => 'Notuleren', 'provider' => 'ollama', 'model' => 'llama3'], 'gemeente'),
-			$this->feature('f-4', ['slug' => 'zoeken', 'name' => 'Zoeken'], 'provincie'),
+			$this->feature(uuid: 'f-1', data: ['slug' => 'samenvatten', 'name' => 'Samenvatten'], organisation: 'gemeente'),
+			$this->feature(uuid: 'f-2', data: ['slug' => 'vertalen', 'name' => 'Vertalen'], organisation: 'gemeente'),
+			$this->feature(
+				uuid: 'f-3',
+				data: ['slug' => 'notuleren', 'name' => 'Notuleren', 'provider' => 'ollama', 'model' => 'llama3'],
+				organisation: 'gemeente'
+			),
+			$this->feature(uuid: 'f-4', data: ['slug' => 'zoeken', 'name' => 'Zoeken'], organisation: 'provincie'),
 		]);
 		$asked = [];
-		$this->policy->expects($this->exactly(2))->method('effectivePolicyFor')->willReturnCallback(
+		$this->policy->expects($this->exactly(count: 2))->method('effectivePolicyFor')->willReturnCallback(
 			static function (string $organisation) use (&$asked): array {
 				$asked[] = $organisation;
 				return ['source' => 'organisation', 'allowed' => [], 'defaultModel' => ['provider' => 'ollama', 'model' => 'mistral']];
 			}
 		);
-		$lookup = $this->createMock(\OCA\Hermiq\Service\AiFeature\AiFeatureLookup::class);
+		$lookup = $this->createMock(originalClassName: AiFeatureLookup::class);
 		$lookup->expects($this->never())->method('findBySlug');
-		$resolver = new FeatureProviderResolver($lookup, $this->createMock(EffectiveModelPolicy::class), new ProviderResidencyRegistry($this->config));
+		$resolver = new FeatureProviderResolver(
+			features: $lookup,
+			modelPolicy: $this->createMock(originalClassName: EffectiveModelPolicy::class),
+			residency: new ProviderResidencyRegistry(appConfig: $this->config)
+		);
 
-		$rows = $this->service()->overview($resolver);
+		$rows = $this->service()->overview(resolver: $resolver);
 
-		$this->assertSame(['gemeente', 'provincie'], $asked);
+		$this->assertSame(expected: ['gemeente', 'provincie'], actual: $asked);
 		$this->assertSame(
-			[
+			expected: [
 				['samenvatten', 'ollama', 'mistral', 'policy'],
 				['vertalen', 'ollama', 'mistral', 'policy'],
 				['notuleren', 'ollama', 'llama3', 'feature'],
 				['zoeken', 'ollama', 'mistral', 'policy'],
 			],
-			array_map(static fn (array $row): array => [$row['slug'], $row['provider'], $row['model'], $row['source']], $rows)
+			actual: array_map(static fn (array $row): array => [$row['slug'], $row['provider'], $row['model'], $row['source']], $rows)
 		);
-		$this->assertSame('on-premise', $rows[3]['residency']);
+		$this->assertSame(expected: 'on-premise', actual: $rows[3]['residency']);
 	}//end testOverviewReadsEachOrganisationsPolicyOnceAndNoFeatureAgain()
 
 	public function testOverviewOfNoFeaturesIsEmpty(): void {
