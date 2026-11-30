@@ -45,9 +45,10 @@ const FULL = {
  * Mount the modal open, with the given stored config, and wait for load().
  *
  * @param {object|Error} config The stored config, or an Error getLlmSettings throws.
+ * @param {object} [props] More props, such as the provider a card row opens on.
  * @return {Promise<object>} The wrapper.
  */
-async function open(config) {
+async function open(config, props = {}) {
 	axios.get = vi.fn(async () => ({ data: { results: CREDENTIALS } }))
 	if (config instanceof Error) {
 		api.getLlmSettings.mockRejectedValue(config)
@@ -55,7 +56,7 @@ async function open(config) {
 		api.getLlmSettings.mockResolvedValue(config)
 	}
 	const wrapper = mount(LlmProviderModal, {
-		props: { show: true },
+		props: { show: true, ...props },
 		global: { mocks: { t: (app, text) => text } },
 	})
 	await flushPromises()
@@ -296,3 +297,53 @@ describe('LlmProviderModal OpenAI-compatible endpoint and OpenAI base URL', () =
 	})
 })
 
+
+// admin-settings-tabs 1.5: the AI providers card opens the dialog on a row, or empty for Add provider.
+describe('LlmProviderModal opened from the AI providers card', () => {
+	const makeDefaultSwitch = (wrapper) => wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+		.find((c) => c.text().includes('Use as the default provider'))
+
+	it('edits a connected provider without making it the default', async () => {
+		const wrapper = await open(FULL, { provider: 'openai' })
+		const vm = wrapper.vm
+
+		expect(vm.providerValue).toBe('openai')
+		expect(vm.storedProvider).toBe('anthropic')
+		expect(vm.makeDefault).toBe(false)
+		expect(makeDefaultSwitch(wrapper)).toBeTruthy()
+
+		await vm.save()
+		expect(api.patchLlmSettings).toHaveBeenCalledTimes(1)
+		const patch = api.patchLlmSettings.mock.calls[0][0]
+		expect(patch).not.toHaveProperty('chatProvider')
+		expect(patch.openaiConfig).toMatchObject({ chatModel: 'gpt-x', credentialId: 'c-openai' })
+	})
+
+	it('makes the edited provider the default when the admin ticks it', async () => {
+		const vm = (await open(FULL, { provider: 'ollama' })).vm
+		vm.makeDefault = true
+
+		await vm.save()
+		expect(api.patchLlmSettings.mock.calls[0][0]).toMatchObject({ chatProvider: 'ollama', ollamaConfig: { chatModel: 'llama3' } })
+	})
+
+	it('keeps the default row the default, with no switch to show', async () => {
+		const wrapper = await open({ ...FULL, anthropicConfig: { ...FULL.anthropicConfig, authMode: 'api_key' } }, { provider: 'anthropic' })
+
+		expect(wrapper.vm.providerValue).toBe('anthropic')
+		expect(makeDefaultSwitch(wrapper)).toBeUndefined()
+		await wrapper.vm.save()
+		expect(api.patchLlmSettings.mock.calls[0][0].chatProvider).toBe('anthropic')
+	})
+
+	it('Add provider opens on the default and saves the chosen one as the default, as before', async () => {
+		const vm = (await open({ chatProvider: '' }, { provider: '' })).vm
+
+		expect(vm.providerValue).toBe('nextcloud')
+		expect(vm.makeDefault).toBe(true)
+		vm.selectedProvider = vm.providerOptions.find((o) => o.value === 'ollama')
+		vm.form.ollamaConfig.chatModel = 'llama3.3'
+		await vm.save()
+		expect(api.patchLlmSettings.mock.calls[0][0]).toMatchObject({ chatProvider: 'ollama', ollamaConfig: { chatModel: 'llama3.3' } })
+	})
+})
