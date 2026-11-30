@@ -383,4 +383,45 @@ class LlmSettingsControllerTest extends TestCase {
 			$this->assertSame(Http::STATUS_OK, $response->getStatus(), "provider {$provider} should be accepted");
 		}
 	}//end testAllAllowedProvidersAccepted()
+	/**
+	 * update() validates `modelDefaults` against the configuration it is saved into:
+	 * a provider without a connection answers 422 and saves nothing; a connected one
+	 * is saved normalised.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#scenario-a-hop-for-a-provider-that-is-not-connected-is-refused-on-save
+	 */
+	public function testUpdateValidatesTheModelDefaults(): void {
+		$refused = $this->createMock(IRequest::class);
+		$refused->method('getParam')->with('llm')->willReturn(['modelDefaults' => ['fallbackChain' => [['provider' => 'fireworks', 'model' => 'llama']]]]);
+		$handler = $this->createMock(LlmSettingsHandler::class);
+		$handler->method('getLLMSettingsOnly')->willReturn($this->storedConfig());
+		$handler->expects($this->never())->method('updateLLMSettingsOnly');
+
+		$response = $this->controller($refused, $handler)->update();
+		$this->assertSame(Http::STATUS_UNPROCESSABLE_ENTITY, $response->getStatus());
+		$this->assertSame('A fallback names a provider that is not connected.', $response->getData()['error']);
+
+		$accepted = $this->createMock(IRequest::class);
+		$accepted->method('getParam')->with('llm')->willReturn(['modelDefaults' => ['fallbackChain' => [['provider' => ' openai ', 'model' => 'gpt-4o-mini']], 'attemptsBeforeSwitch' => 2]]);
+		$saving = $this->createMock(LlmSettingsHandler::class);
+		$saving->method('getLLMSettingsOnly')->willReturn($this->storedConfig());
+		$saving->expects($this->once())
+			->method('updateLLMSettingsOnly')
+			->with(
+				$this->callback(
+					static fn ($patch): bool => $patch['modelDefaults']['fallbackChain'] === [['provider' => 'openai', 'model' => 'gpt-4o-mini']]
+						&& $patch['modelDefaults']['attemptsBeforeSwitch'] === 2
+						&& $patch['modelDefaults']['ensembleAllowed'] === true
+				)
+			)
+			->willReturn($this->storedConfig());
+
+		$this->assertSame(Http::STATUS_OK, $this->controller($accepted, $saving)->update()->getStatus());
+
+		$broken = $this->createMock(LlmSettingsHandler::class);
+		$broken->method('getLLMSettingsOnly')->willThrowException(new \RuntimeException('unreadable'));
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $this->controller($accepted, $broken)->update()->getStatus());
+	}//end testUpdateValidatesTheModelDefaults()
 }//end class

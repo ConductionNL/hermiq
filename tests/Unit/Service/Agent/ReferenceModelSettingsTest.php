@@ -205,4 +205,35 @@ final class ReferenceModelSettingsTest extends TestCase {
 		self::assertSame(expected: 'org-1', actual: $this->settings->organisationOf(uid: 'alice'));
 		self::assertSame(expected: '', actual: $this->settings->organisationOf(uid: ''));
 	}//end testTheActiveOrganisationOfThePersonApplies()
+	/**
+	 * An enabled ensemble without picks of its own is saved while the instance names
+	 * two reference models the policy allows, and refused otherwise.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 */
+	public function testAnEnsembleWithoutPicksUsesTheInstanceReferenceModels(): void {
+		$two = [['provider' => 'anthropic', 'model' => 'claude-opus-4-8'], ['provider' => 'ollama', 'model' => 'qwen2.5']];
+		$this->policies->method('instanceModelDefaults')->willReturnOnConsecutiveCalls(
+			['referenceModels' => $two],
+			['referenceModels' => []],
+			['referenceModels' => [['provider' => 'openai', 'model' => 'gpt-4o'], ['provider' => 'ollama', 'model' => 'qwen2.5']]]
+		);
+
+		$this->assertSame(
+			['enabled' => true, 'referenceModels' => []],
+			$this->settings->normalise(raw: ['enabled' => true, 'referenceModels' => []], organisation: 'org-1')
+		);
+
+		try {
+			$this->settings->normalise(raw: ['enabled' => true, 'referenceModels' => []], organisation: 'org-1');
+			$this->fail('No instance reference models: refused.');
+		} catch (InvalidArgumentException $e) {
+			$this->assertSame('An ensemble names at least 2 reference models.', $e->getMessage());
+		}
+
+		$this->expectExceptionMessage(ReferenceModelSettings::NOT_ALLOWED);
+		$this->settings->normalise(raw: ['enabled' => true, 'referenceModels' => []], organisation: 'org-1');
+	}//end testAnEnsembleWithoutPicksUsesTheInstanceReferenceModels()
 }//end class

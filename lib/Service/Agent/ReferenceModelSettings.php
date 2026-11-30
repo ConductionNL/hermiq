@@ -136,7 +136,7 @@ class ReferenceModelSettings {
 	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
 	private function instanceReferencesServe(string $organisation): bool {
-		$instance = $this->policies->instanceModelDefaults()['referenceModels'];
+		$instance = ($this->policies->instanceModelDefaults()['referenceModels'] ?? []);
 		if (count($instance) < self::MIN_REFERENCES) {
 			return false;
 		}

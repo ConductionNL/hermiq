@@ -635,7 +635,7 @@ class ResponseGenerationHandler {
 		return new ProviderFallbackLoop(
 			hops: $this->providerFactory->fallbackChainFor(organisation: $run->progress->organisation),
 			cooldown: $this->cooldown,
-			attempts: $this->providerFactory->instanceModelDefaults()['attemptsBeforeSwitch']
+			attempts: (int)($this->providerFactory->instanceModelDefaults()['attemptsBeforeSwitch'] ?? 1)
 		);
 	}//end fallbackLoop()
 
