@@ -31,6 +31,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 vi.mock('../../src/components/settings/CodeSandboxSettings.vue', () => ({ default: { name: 'CodeSandboxSettings', render: () => null } }))
 vi.mock('../../src/components/settings/AssistantPromptLibrary.vue', () => ({ default: { name: 'AssistantPromptLibrary', render: () => null } }))
 vi.mock('../../src/components/settings/IntakeSettings.vue', () => ({ default: { name: 'IntakeSettings', render: () => null } }))
+vi.mock('../../src/components/settings/PromptCacheSettings.vue', () => ({ default: { name: 'PromptCacheSettings', props: ['anthropicConfig'], render: () => null } }))
 vi.mock('../../src/components/settings/RemoteAgents.vue', () => ({ default: { name: 'RemoteAgents', render: () => null } }))
 vi.mock('../../src/components/settings/ReportGroupingSettings.vue', () => ({ default: { name: 'ReportGroupingSettings', render: () => null } }))
 vi.mock('../../src/components/settings/RunConcurrencySettings.vue', () => ({ default: { name: 'RunConcurrencySettings', render: () => null } }))
@@ -71,6 +72,7 @@ const CHILDREN = [
 	'CodeSandboxSettings',
 	'IntakeSettings',
 	'LlmProviderModal',
+	'PromptCacheSettings',
 	'RemoteAgents',
 	'ReportGroupingSettings',
 	'RunConcurrencySettings',
@@ -236,6 +238,7 @@ describe('AdminRoot', () => {
 		expect(w.findAll('nc-settingssection').map((s) => s.attributes('data-name'))).toEqual([
 			'AI provider',
 			'AI features',
+			'Cache',
 			'Assistant prompts',
 			'Conversational intake',
 			'Validated documents',
@@ -295,13 +298,23 @@ describe('AdminRoot', () => {
 			})
 		})
 
+		it('hands the Cache card the stored Anthropic block from the one settings read (admin-settings-tabs 1.4)', async () => {
+			llm.getLlmSettings.mockResolvedValue({ anthropicConfig: { promptCaching: false, promptCacheTtl: '1h' } })
+			webResearch.getWebResearchSettings.mockResolvedValue({})
+			const w = await mountPanel()
+
+			expect(w.find('section[data-tab="general"]').findComponent({ name: 'PromptCacheSettings' }).exists()).toBe(true)
+			expect(w.findComponent({ name: 'PromptCacheSettings' }).props('anthropicConfig')).toEqual({ promptCaching: false, promptCacheTtl: '1h' })
+			expect(llm.getLlmSettings).toHaveBeenCalledTimes(1)
+		})
+
 		it('puts every section on its tab', async () => {
 			llm.getLlmSettings.mockResolvedValue({})
 			webResearch.getWebResearchSettings.mockResolvedValue({})
 			const w = await mountPanel()
 			const onTab = (id) => w.findAll(`section[data-tab="${id}"] nc-settingssection`).map((s) => s.attributes('data-name'))
 
-			expect(onTab('general')).toEqual(['AI provider', 'AI features'])
+			expect(onTab('general')).toEqual(['AI provider', 'AI features', 'Cache'])
 			expect(w.find('section[data-tab="general"] #section-organisation-credentials').exists()).toBe(true)
 			expect(onTab('assistants')).toEqual(['Assistant prompts', 'Conversational intake', 'Validated documents', 'Report grouping', 'Voices for translated recordings'])
 			expect(onTab('runs')).toEqual(['Scheduled runs in parallel', 'AI run retention', 'Trace export', 'Code sandbox', 'Computer targets'])

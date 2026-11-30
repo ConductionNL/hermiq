@@ -3728,7 +3728,18 @@
         "Ran {language}: failed ({error})": "Ran {language}: failed ({error})",
         "Ran {language}": "Ran {language}",
         "General": "General",
-        "Assistants": "Assistants"
+        "Assistants": "Assistants",
+        "1 hour": "1 hour",
+        "5 minutes": "5 minutes",
+        "At providers that support it: Anthropic.": "At providers that support it: Anthropic.",
+        "Cache": "Cache",
+        "Cache error": "Cache error",
+        "Cache prompt parts at the provider automatically": "Cache prompt parts at the provider automatically",
+        "Keep at the provider": "Keep at the provider",
+        "Repeated parts of a prompt, such as long instructions and contexts, are kept by the provider for a short while. That saves cost and waiting time.": "Repeated parts of a prompt, such as long instructions and contexts, are kept by the provider for a short while. That saves cost and waiting time.",
+        "Save cache": "Save cache",
+        "The answer cache for identical questions is switched on per agent, in the agent's settings, and only for agents without personal data in their context.": "The answer cache for identical questions is switched on per agent, in the agent's settings, and only for agents without personal data in their context.",
+        "The cache settings could not be saved.": "The cache settings could not be saved."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

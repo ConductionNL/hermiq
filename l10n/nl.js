@@ -3689,7 +3689,18 @@ OC.L10N.register(
         "Ran {language}: exit code {code}": "{language} uitgevoerd: afsluitcode {code}",
         "Ran {language}: failed ({error})": "{language} uitgevoerd: mislukt ({error})",
         "Ran {language}": "{language} uitgevoerd",
-        "Assistants": "Assistenten"
+        "Assistants": "Assistenten",
+        "1 hour": "1 uur",
+        "5 minutes": "5 minuten",
+        "At providers that support it: Anthropic.": "Bij aanbieders die het ondersteunen: Anthropic.",
+        "Cache": "Cache",
+        "Cache error": "Fout in cache",
+        "Cache prompt parts at the provider automatically": "Promptdelen automatisch cachen bij de aanbieder",
+        "Keep at the provider": "Bewaren bij de aanbieder",
+        "Repeated parts of a prompt, such as long instructions and contexts, are kept by the provider for a short while. That saves cost and waiting time.": "Herhaalde delen van een prompt, zoals lange instructies en contexten, bewaart de aanbieder even. Dat scheelt kosten en wachttijd.",
+        "Save cache": "Cache opslaan",
+        "The answer cache for identical questions is switched on per agent, in the agent's settings, and only for agents without personal data in their context.": "De antwoordcache voor identieke vragen zet je per agent aan, in de instellingen van de agent, en alleen voor agents zonder persoonsgegevens in de context.",
+        "The cache settings could not be saved.": "De cache-instellingen konden niet worden opgeslagen."
     },
     "nplurals=2; plural=(n != 1);"
 )
