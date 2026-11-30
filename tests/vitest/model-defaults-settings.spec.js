@@ -143,6 +143,16 @@ describe('ModelDefaultsSettings', () => {
 	})
 
 	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	it('puts Save fallback in the card\'s actions row, last in the card, as board HmAdmin draws it bottom right', () => {
+		const w = card(CONFIG)
+		const actions = w.find('[data-testid="model-defaults-actions"]')
+
+		expect(actions.exists()).toBe(true)
+		expect(actions.find('[data-testid="model-defaults-save"]').exists()).toBe(true)
+		expect(w.element.lastElementChild).toBe(actions.element)
+	})
+
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
 	it('draws a visible label above each select, tied to its input, as board HmAdmin does', () => {
 		const w = card(CONFIG)
 		const labels = w.findAll('label.model-defaults__label')

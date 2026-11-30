@@ -92,6 +92,16 @@ describe('PromptCacheSettings', () => {
 		expect(save(w).attributes('disabled')).toBeUndefined()
 	})
 
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	it('puts Save cache in the card\'s actions row, last in the card, as board HmAdmin draws it bottom right', () => {
+		const w = card(null)
+		const actions = w.find('[data-testid="prompt-cache-actions"]')
+
+		expect(actions.exists()).toBe(true)
+		expect(actions.find('[data-testid="prompt-cache-save"]').exists()).toBe(true)
+		expect(w.element.lastElementChild).toBe(actions.element)
+	})
+
 	it('takes the values when the page\'s settings read arrives after mount', async () => {
 		const w = card(null)
 		await w.setProps({ anthropicConfig: { promptCaching: false, promptCacheTtl: '5m' } })
