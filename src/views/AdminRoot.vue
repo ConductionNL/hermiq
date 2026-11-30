@@ -54,8 +54,10 @@
 <template>
 	<!-- The shared admin settings shell in the board look, with the tab strip
 	     board HmBeheer draws (admin-settings-tabs): the version card heads the
-	     first tab, each tab's sections render in its own slot, only the open
-	     tab is mounted, and the open tab is the URL fragment (`#runs`). -->
+	     first tab, so General's sections sit in the shell's default slot (drawn
+	     below the card; a `tab-general` slot would draw above it), every other
+	     tab's sections render in its own slot, only the open tab is mounted,
+	     and the open tab is the URL fragment (`#runs`). -->
 	<CnAdminSettingsShell
 		class="hermiq-admin-settings"
 		appId="hermiq"
@@ -67,7 +69,7 @@
 		tabInFragment
 		lazyTabs
 		@tabChange="onTabChange">
-		<template #tab-general>
+		<template #default>
 			<NcSettingsSection
 				id="section-ai-provider"
 				:name="t('hermiq', 'AI provider')"
