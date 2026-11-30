@@ -52,6 +52,13 @@ class Application extends App implements IBootstrap {
 	public const APP_ID = AppIdentity::APP_ID;
 
 	/**
+	 * Bundle suffixes register() asked for, added to the page in boot().
+	 *
+	 * @var list<string>
+	 */
+	private array $initScripts = [];
+
+	/**
 	 * Constructor for the Application class.
 	 *
 	 * @return void
@@ -105,19 +112,16 @@ class Application extends App implements IBootstrap {
 
 
 	/**
-	 * Load one of Hermiq's bundles on every Nextcloud page.
+	 * Queue one of Hermiq's bundles for every Nextcloud page; boot() adds it.
 	 *
 	 * @param string $suffix The bundle name after the app id.
 	 *
 	 * @return void
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) \OCP\Util::addInitScript is the Nextcloud
-	 * asset API: there is no injectable equivalent in a bootstrap register() hook.
-	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-schedule-dispatcher/tasks.md#task-1-2
 	 */
 	protected function addInitScript(string $suffix): void {
-		\OCP\Util::addInitScript(self::APP_ID, self::APP_ID . $suffix);
+		$this->initScripts[] = $suffix;
 	}//end addInitScript()
 
 	/**
@@ -127,10 +131,38 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @return void
 	 *
+	 * Adds the bundles register() queued. Nextcloud adds an app's translations
+	 * together with its first script, in the language it resolves at that moment.
+	 * In register() no user is known yet, so that was the browser's language: a
+	 * user who chose English on a Dutch browser read Hermiq in Dutch on every page,
+	 * its admin settings tabs included. At boot the user is known.
+	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 *
-	 * @spec exclude Empty framework boot hook — all wiring happens in register(); no behavioural contract.
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
 	 */
 	public function boot(IBootContext $context): void {
+		foreach ($this->initScripts as $suffix) {
+			$this->attachInitScript(suffix: $suffix);
+		}
+
+		$this->initScripts = [];
 	}//end boot()
+
+
+	/**
+	 * Put one of Hermiq's bundles on the page.
+	 *
+	 * @param string $suffix The bundle name after the app id.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) \OCP\Util::addInitScript is the Nextcloud
+	 * asset API: there is no injectable equivalent in a bootstrap hook.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	 */
+	protected function attachInitScript(string $suffix): void {
+		\OCP\Util::addInitScript(self::APP_ID, self::APP_ID . $suffix);
+	}//end attachInitScript()
 }//end class
