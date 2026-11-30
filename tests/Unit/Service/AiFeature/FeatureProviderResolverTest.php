@@ -116,6 +116,40 @@ class FeatureProviderResolverTest extends TestCase {
 	}//end residency()
 
 	/**
+	 * A held feature that binds its own pair resolves without reading the policy, and one
+	 * that binds nothing falls back to the policy the caller supplies; neither reads the
+	 * register again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	 */
+	public function testAHeldFeatureResolvesWithoutAnotherRead(): void {
+		$lookup = $this->createMock(AiFeatureLookup::class);
+		$lookup->expects($this->never())->method('findBySlug');
+		$policy = $this->createMock(EffectiveModelPolicy::class);
+		$policy->expects($this->never())->method('effectivePolicyFor');
+		$resolver = new FeatureProviderResolver($lookup, $policy, $this->residency([]));
+
+		$calls = 0;
+		$supplied = static function () use (&$calls): array {
+			$calls++;
+			return ['source' => 'organisation', 'allowed' => [], 'defaultModel' => ['provider' => 'openai', 'model' => 'gpt-4o']];
+		};
+
+		$own = $resolver->bindingForFeature(data: ['provider' => 'ollama', 'model' => 'llama3', 'requiredResidency' => 'on-premise'], policy: $supplied);
+		$this->assertSame(['ollama', 'llama3', 'feature', 'on-premise'], [$own['provider'], $own['model'], $own['source'], $own['requiredResidency']]);
+		$this->assertSame(0, $calls);
+
+		$fallback = $resolver->bindingForFeature(data: [], policy: $supplied);
+		$this->assertSame(['openai', 'gpt-4o', 'policy', null], [$fallback['provider'], $fallback['model'], $fallback['source'], $fallback['requiredResidency']]);
+		$this->assertSame(1, $calls);
+
+		$none = $resolver->bindingForFeature(data: [], policy: static fn (): array => ['defaultModel' => null]);
+		$this->assertSame([null, null, 'instance'], [$none['provider'], $none['model'], $none['source']]);
+	}//end testAHeldFeatureResolvesWithoutAnotherRead()
+
+	/**
 	 * Two features, two providers: each feature's runs use its own binding.
 	 *
 	 * @return void
