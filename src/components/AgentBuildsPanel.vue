@@ -218,27 +218,32 @@ export default {
 	gap: 12px;
 	height: 100%;
 }
+
 .agent-builds__head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
 }
+
 .agent-builds__title {
 	font-size: 16px;
 	font-weight: 600;
 	margin: 0;
 }
+
 .agent-builds__loading {
 	display: flex;
 	justify-content: center;
 	padding: 24px 0;
 }
+
 .agent-builds__none,
 .agent-builds__meta,
 .agent-builds__counts {
 	color: var(--color-text-maxcontrast);
 }
+
 .agent-builds__list {
 	flex: 1 1 auto;
 	min-height: 0;
@@ -247,22 +252,26 @@ export default {
 	margin: 0;
 	padding: 0;
 }
+
 .agent-builds__item {
 	padding: 8px 0;
 	border-bottom: 1px solid var(--color-border);
 }
+
 .agent-builds__line {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
 	gap: 8px;
 }
+
 .agent-builds__pinned {
 	padding: 0 8px;
 	border-radius: var(--border-radius-pill);
 	background-color: var(--color-primary-element-light);
 	color: var(--color-primary-element-light-text);
 }
+
 .agent-builds__note,
 .agent-builds__counts {
 	margin: 4px 0 0;

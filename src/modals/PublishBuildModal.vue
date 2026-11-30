@@ -196,9 +196,11 @@ export default {
 	gap: 12px;
 	padding: 20px;
 }
+
 .publish-build__title {
 	margin: 0;
 }
+
 .publish-build__actions {
 	display: flex;
 	justify-content: flex-end;
