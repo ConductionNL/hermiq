@@ -157,7 +157,9 @@
 					@saved="onSaved" />
 			</NcSettingsSection>
 
+			<!-- The register's table spans the full row, like the board's wide tables. -->
 			<NcSettingsSection
+				class="hermiq-admin-settings__wide"
 				:name="t('hermiq', 'AI features')"
 				:description="
 					t(
@@ -816,5 +818,11 @@ export default {
 
 .hermiq-admin-settings__credentials {
 	padding: calc(var(--default-grid-baseline) * 7);
+}
+
+/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live */
+.hermiq-admin-settings__wide {
+	grid-column: 1 / -1;
+	min-width: 0;
 }
 </style>
