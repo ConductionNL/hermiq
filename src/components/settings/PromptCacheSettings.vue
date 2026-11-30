@@ -57,13 +57,16 @@
 			}}
 		</p>
 
-		<NcButton
-			variant="primary"
-			:disabled="busy || !changed"
-			data-testid="prompt-cache-save"
-			@click="save">
-			{{ t('hermiq', 'Save cache') }}
-		</NcButton>
+		<!-- Board HmAdmin puts the card's save button at its bottom right. -->
+		<div class="prompt-cache__actions" data-testid="prompt-cache-actions">
+			<NcButton
+				variant="primary"
+				:disabled="busy || !changed"
+				data-testid="prompt-cache-save"
+				@click="save">
+				{{ t('hermiq', 'Save cache') }}
+			</NcButton>
+		</div>
 	</div>
 </template>
 
@@ -209,5 +212,13 @@ export default {
 	margin: 4px 0 12px;
 	font-size: 13px;
 	color: var(--color-text-maxcontrast);
+}
+
+/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+   Board HmAdmin draws the save button at the card's bottom right. */
+.prompt-cache__actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 12px;
 }
 </style>

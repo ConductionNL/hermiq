@@ -106,13 +106,16 @@
 			</div>
 		</div>
 
-		<NcButton
-			variant="primary"
-			:disabled="busy || !changed"
-			data-testid="model-defaults-save"
-			@click="save">
-			{{ t('hermiq', 'Save fallback') }}
-		</NcButton>
+		<!-- Board HmAdmin puts the card's save button at its bottom right. -->
+		<div class="model-defaults__actions" data-testid="model-defaults-actions">
+			<NcButton
+				variant="primary"
+				:disabled="busy || !changed"
+				data-testid="model-defaults-save"
+				@click="save">
+				{{ t('hermiq', 'Save fallback') }}
+			</NcButton>
+		</div>
 	</div>
 </template>
 
@@ -304,5 +307,13 @@ export default {
 	margin: 4px 0 12px;
 	font-size: 13px;
 	color: var(--color-text-maxcontrast);
+}
+
+/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+   Board HmAdmin draws the save button at the card's bottom right. */
+.model-defaults__actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 12px;
 }
 </style>
