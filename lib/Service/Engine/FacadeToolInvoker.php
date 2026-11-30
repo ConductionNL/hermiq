@@ -979,7 +979,9 @@ class FacadeToolInvoker {
 
 	/**
 	 * Classify `$name` per the effective GuardrailPolicy's resolved
-	 * `toolId => classification` map — `auto` when absent (agent-guardrails).
+	 * `toolId => classification` map. When absent, `confirm` for a granted
+	 * external write and `auto` for everything else (agent-guardrails,
+	 * external-write-approval-default).
 	 *
 	 * @param string $name The LLPhant-side function name.
 	 *
@@ -990,7 +992,7 @@ class FacadeToolInvoker {
 	 */
 	private function classifyTool(string $name): string {
 		$toolId = $this->resolveToolId(name: $name);
-		$classification = ($this->toolPolicy[$toolId] ?? 'auto');
+		$classification = ($this->toolPolicy[$toolId] ?? $this->defaultClassification(name: $name, toolId: $toolId));
 
 		// Tools-browser-and-computer-use D5: a computer action is `confirm` whatever
 		// the policy says. A policy may still refuse it outright, never lower it.
@@ -1000,6 +1002,54 @@ class FacadeToolInvoker {
 
 		return $classification;
 	}//end classifyTool()
+
+	/**
+	 * The classification of a tool the organisation's policy says nothing about.
+	 *
+	 * A GRANTED tool that writes AND reaches outside this Nextcloud defaults to
+	 * `confirm`: what it does cannot be called back, and a third party sees it.
+	 * The owner may still waive that confirmation for one grant entry with
+	 * `#noapproval` (routeGranted() reads the waiver after this), and an
+	 * organisation's explicit classification, read before this, always wins.
+	 *
+	 * Only a granted tool is classified here. An un-granted one keeps meeting the
+	 * approval gate exactly as before, and a turn without an approval service,
+	 * agent or resolved tool set (dry-run previews, tests, outside callers) has
+	 * nobody to confirm with, so it keeps `auto` rather than refusing every write.
+	 *
+	 * Write and reach are OpenRegister's own classifiers, the ones default-deny and
+	 * the approval gate read, so the three can never disagree about one tool.
+	 *
+	 * @param string $name   The LLPhant-side function name.
+	 * @param string $toolId The dotted registry id.
+	 *
+	 * @return string `confirm` for a granted external write, else `auto`.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ToolGrantResolver and ToolReachResolver are
+	 *   OpenRegister's stateless classifiers, called the same way by requiresApprovalGate().
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-a-granted-external-write-asks-for-confirmation-by-default-req-apext-001
+	 */
+	private function defaultClassification(string $name, string $toolId): string {
+		if ($this->approvalService === null || $this->agentId === null || $this->toolSearchService === null) {
+			return 'auto';
+		}
+
+		if ($this->toolSearchService->isGranted(id: $toolId) === false) {
+			return 'auto';
+		}
+
+		$descriptor = ($this->descriptorFor(name: $name) ?? $this->toolSearchService->descriptor(id: $toolId));
+		if (ToolGrantResolver::isWriteOrDestructive(id: $toolId, descriptor: $descriptor) === false) {
+			return 'auto';
+		}
+
+		if (ToolReachResolver::resolve(toolId: $toolId, descriptor: $descriptor) !== ToolReachResolver::REACH_EXTERNAL) {
+			return 'auto';
+		}
+
+		return 'confirm';
+	}//end defaultClassification()
 
 	/**
 	 * A `deny`-classified tool: never invoked, a refusal tool-result is
