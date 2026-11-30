@@ -181,6 +181,19 @@
 					:appName="t('hermiq', 'Hermiq')"
 					:appCredentials="(manifest && manifest.credentials) || []" />
 			</div>
+
+			<!-- Board HmBeheer's Cache card: the prompt cache at the provider. -->
+			<NcSettingsSection
+				id="section-cache"
+				:name="t('hermiq', 'Cache')"
+				:description="
+					t(
+						'hermiq',
+						'Repeated parts of a prompt, such as long instructions and contexts, are kept by the provider for a short while. That saves cost and waiting time.',
+					)
+				">
+				<PromptCacheSettings :anthropicConfig="anthropicConfig" />
+			</NcSettingsSection>
 		</template>
 
 		<template #tab-assistants>
@@ -402,6 +415,7 @@ import AssistantPromptLibrary from '../components/settings/AssistantPromptLibrar
 import CodeSandboxSettings from '../components/settings/CodeSandboxSettings.vue'
 import ComputerTargets from '../components/settings/ComputerTargets.vue'
 import IntakeSettings from '../components/settings/IntakeSettings.vue'
+import PromptCacheSettings from '../components/settings/PromptCacheSettings.vue'
 import RemoteAgents from '../components/settings/RemoteAgents.vue'
 import ReportGroupingSettings from '../components/settings/ReportGroupingSettings.vue'
 import RunConcurrencySettings from '../components/settings/RunConcurrencySettings.vue'
@@ -462,7 +476,7 @@ export function retrievalTierLabel(tier, t) {
  */
 export function adminTabs(t) {
 	return [
-		// Version card (the shell), AI provider, AI features, credentials.
+		// Version card (the shell), AI provider, AI features, credentials, cache.
 		{ id: 'general', label: t('hermiq', 'General') },
 		// Assistant prompts, conversational intake, validated documents, report grouping, voices.
 		{ id: 'assistants', label: t('hermiq', 'Assistants') },
@@ -489,6 +503,7 @@ export default {
 		NcButton,
 		NcNoteCard,
 		OpenInNew,
+		PromptCacheSettings,
 		CodeSandboxSettings,
 		IntakeSettings,
 		NcSettingsSection,
@@ -510,6 +525,8 @@ export default {
 			chatProvider: null,
 			// The admin's name for an OpenAI-compatible endpoint (models-provider-connections).
 			compatibleLabel: '',
+			// The stored Anthropic block, for the Cache card (admin-settings-tabs 1.4).
+			anthropicConfig: null,
 			// Nextcloud AI readiness per task type hermiq consumes, the admin
 			// message and the link to Nextcloud's AI settings
 			// (use-nextcloud-ai-settings).
@@ -716,12 +733,14 @@ export default {
 		 *
 		 * @spec openspec/changes/taskprocessing-consume-ui/tasks.md#task-2-3
 		 * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md#requirement-an-admin-can-connect-an-openai-compatible-endpoint-by-name-req-pconn-001
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.4
 		 */
 		async refresh() {
 			try {
 				const config = await getLlmSettings()
 				this.chatProvider = config.chatProvider || null
 				this.compatibleLabel = String(config.openaiCompatibleConfig?.label || '').trim()
+				this.anthropicConfig = config.anthropicConfig || null
 				if (config.nextcloudAi) {
 					this.nextcloudAi = config.nextcloudAi
 				}

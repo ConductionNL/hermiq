@@ -7,6 +7,13 @@
       `tabsVariant="underline"`, `tabInFragment` and `lazyTabs`; every section in its tab's slot.
 - [x] 1.2 `AdminSettings::getForm()` provides the `version` initial state the shell's version card reads.
 - [x] 1.3 vitest on the tab list and the section split; PHPUnit on the initial state.
+- [x] 1.4 General draws HmBeheer's Cache card (design-system main `screens-src/zuiddrecht/HmBeheer.dc.html`, the six-tab
+      board of design-system#1243): `PromptCacheSettings.vue` shows the instance's prompt-cache switch and the retention
+      at the provider (5 minutes or 1 hour, `anthropicConfig.promptCaching` / `promptCacheTtl`, already honoured by
+      `AnthropicCacheBreakpoints`), read from the settings AdminRoot already loads (no extra General request) and saved
+      with the llm merge-PATCH, only those two fields. The board's answer-cache switch is an agent setting in Hermiq
+      (models-prompt-and-answer-cache), so the card says where it lives. vitest `prompt-cache-settings.spec.js`,
+      `admin-root.spec.js`.
 
 ## 2. Live
 
