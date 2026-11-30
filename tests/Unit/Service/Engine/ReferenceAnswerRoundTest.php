@@ -286,7 +286,12 @@ final class ReferenceAnswerRoundTest extends TestCase {
 		self::assertNull(actual: $this->round()->mergeDriver(run: $run, instance: []));
 		self::assertNull(actual: $this->round()->mergeDriver(run: $run, instance: ['mergeModel' => ['provider' => 'ollama', 'model' => 'qwen2.5']]));
 
-		$refusal = new ResidencyViolationException(featureSlug: 'advice', requiredResidency: 'on-premise', actualResidency: 'outside-eu', provider: 'anthropic');
+		$refusal = new ResidencyViolationException(
+			featureSlug: 'advice',
+			requiredResidency: 'on-premise',
+			actualResidency: 'outside-eu',
+			provider: 'anthropic'
+		);
 		$refused = $this->round(refusals: ['anthropic' => $refusal]);
 		self::assertNull(actual: $refused->mergeDriver(run: $run, instance: $merge));
 		self::assertContains(

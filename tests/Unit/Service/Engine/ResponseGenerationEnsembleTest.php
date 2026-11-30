@@ -74,7 +74,7 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 			static function (array $llmConfig, ...$rest): ChatDriver {
 				$args = func_get_args();
 				if (($args[10] ?? '') === 'blocked') {
-					throw new ModelPolicyViolationException('Refused', 422);
+					throw new ModelPolicyViolationException(message: 'Refused', code: 422);
 				}
 
 				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($args[10] ?? 'llama-agent'), credentialId: 'c', baseUrl: 'https://x');
