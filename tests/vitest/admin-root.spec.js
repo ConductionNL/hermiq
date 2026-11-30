@@ -16,13 +16,14 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 	return {
 		CnCredentials: { name: 'CnCredentials', props: ['scope', 'appId', 'appName', 'appCredentials'], render: () => null },
 		// The shell draws every tab's slot in a <section data-tab>, so a test can
-		// see which tab holds which section.
+		// see which tab holds which section. Like the real shell, the first tab
+		// shows the default slot (below the version card), not a `tab-<first>` slot.
 		CnAdminSettingsShell: {
 			name: 'CnAdminSettingsShell',
 			props: { appId: String, appName: String, docUrl: String, look: String, tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean },
 			emits: ['tab-change'],
 			render() {
-				return h('div', this.tabs.map((tab) => h('section', { 'data-tab': tab.id }, this.$slots[`tab-${tab.id}`] ? this.$slots[`tab-${tab.id}`]() : [])))
+				return h('div', this.tabs.map((tab, index) => h('section', { 'data-tab': tab.id }, (index === 0 ? this.$slots.default : this.$slots[`tab-${tab.id}`])?.() ?? [])))
 			},
 		},
 	}
@@ -307,6 +308,16 @@ describe('AdminRoot', () => {
 			expect(onTab('research')).toEqual(['Web research'])
 			expect(onTab('integrations')).toEqual(['Talk chat bridge', 'Remote agents'])
 			expect(onTab('backups')).toEqual(['Backups'])
+		})
+
+		it('puts General in the default slot, so the version card heads it (board HmBeheer)', async () => {
+			llm.getLlmSettings.mockResolvedValue({})
+			webResearch.getWebResearchSettings.mockResolvedValue({})
+			const w = await mountPanel()
+			const slots = w.findComponent({ name: 'CnAdminSettingsShell' }).vm.$slots
+
+			expect(typeof slots.default).toBe('function')
+			expect(slots['tab-general']).toBeUndefined()
 		})
 	})
 
