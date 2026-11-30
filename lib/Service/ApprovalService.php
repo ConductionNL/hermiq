@@ -1400,8 +1400,8 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#4-approve-deny-endpoints-reviewer-admin-guarded
 	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#3-approvalservice-generalisation-sourcetype-flow
 	 * @spec openspec/changes/archive/2026-07-12-agent-webhook-trigger/tasks.md#task-5-approvalservice-sourcetype-webhook-generalisation
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-completes-the-mirror-task
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-completes-the-mirror-task
 	 */
 	public function approve(ObjectEntity $approval, string $deciderUid): array {
 		$settled = $this->approvalShortCircuit(approval: $approval, deciderUid: $deciderUid);
@@ -1429,7 +1429,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return array{status:string, ran:bool}
 	 *
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	private function afterMirroredApproval(ObjectEntity $approval, string $deciderUid): array {
 		$uuid = (string)$approval->getUuid();
@@ -1460,8 +1460,8 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return array{status:string, ran:bool} The resulting status and whether a run fired.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-completes-the-mirror-task
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-completes-the-mirror-task
 	 */
 	public function applyApproval(ObjectEntity $approval, string $deciderUid): array {
 		$settled = $this->approvalShortCircuit(approval: $approval, deciderUid: $deciderUid);
@@ -1494,7 +1494,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return array<string, mixed> The approved payload.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	private function recordApproval(ObjectEntity $approval, string $deciderUid): array {
 		$data = $approval->getObject();
@@ -1521,7 +1521,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return array{status:string, ran:bool}|null Null when the approval is decided as an approval.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	private function approvalShortCircuit(ObjectEntity $approval, string $deciderUid): ?array {
 		$data = $approval->getObject();
@@ -1559,7 +1559,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return bool True when it is a skill draft that may not be approved yet.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	private function skillDraftAwaitsRequalification(ObjectEntity $approval): bool {
 		$data = $approval->getObject();
@@ -1651,8 +1651,8 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#4-approve-deny-endpoints-reviewer-admin-guarded
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-completes-the-mirror-task
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-completes-the-mirror-task
 	 */
 	public function deny(ObjectEntity $approval, string $deciderUid, ?string $reason): void {
 		if ((string)($approval->getObject()['status'] ?? '') !== 'pending') {
@@ -1685,8 +1685,8 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-completes-the-mirror-task
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-completes-the-mirror-task
 	 */
 	public function applyDenial(ObjectEntity $approval, string $deciderUid, ?string $reason): void {
 		$data = $approval->getObject();
@@ -1745,7 +1745,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return bool True when the mirror task was completed.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	private function completeMirror(ObjectEntity $approval, ApprovalDecision $decision, string $deciderUid): bool {
 		if (trim((string)($approval->getObject()['taskUuid'] ?? '')) === '') {
@@ -1770,7 +1770,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return MirrorTaskCompletion|null
 	 *
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	private function mirrorTaskCompletion(): ?MirrorTaskCompletion {
 		try {
@@ -2639,7 +2639,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return ObjectEntity The Approval, re-saved with `taskUuid` when mirrored.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
 	 */
 	private function mirrorPendingApproval(ObjectEntity $approval, array $data): ObjectEntity {
 		$taskUuid = $this->taskBridge->ensureTaskFor(approval: $approval);

@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use Throwable;
  * hermiq loads and decides without it, and every refusal or absence answers
  * false so the caller applies the decision on hermiq's own path instead.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
  */
 class MirrorTaskCompletion {
 
@@ -79,7 +79,7 @@ class MirrorTaskCompletion {
 	 *
 	 * @return bool True when the mirror task was completed.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
 	 */
 	public function complete(ObjectEntity $approval, string $outcome, string $deciderUid, ?string $comment): bool {
 		$taskUuid = trim((string)($approval->getObject()['taskUuid'] ?? ''));

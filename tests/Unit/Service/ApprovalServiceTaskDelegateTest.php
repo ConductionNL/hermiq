@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+ * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Psr\Log\LoggerInterface;
 /**
  * approve()/deny() complete the mirror task; applyApproval()/applyDenial() decide.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-completes-the-mirror-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-completes-the-mirror-task
  */
 class ApprovalServiceTaskDelegateTest extends TestCase {
 

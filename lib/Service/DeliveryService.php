@@ -625,7 +625,7 @@ class DeliveryService {
 	 *
 	 * @return DeliveryResult Delivered when any notification was raised; the joined warnings otherwise.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
 	 */
 	private function notifyRecipients(array $uids, RecipientNotice $notice, ?string $taskNotified = null): DeliveryResult {
 		$talkOk = $this->isTalkAvailable();
@@ -657,7 +657,7 @@ class DeliveryService {
 	 *
 	 * @return string|null Null when the recipient was reached; the warning when not.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
 	 */
 	private function notifyUnlessTaskDid(string $uid, Closure $configure, ?string $taskNotified): ?string {
 		if ($taskNotified !== null && $uid === $taskNotified) {
@@ -678,7 +678,7 @@ class DeliveryService {
 	 *
 	 * @return string|null That reviewer's uid, or null when hermiq notifies everyone itself.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
 	 */
 	private function taskNotified(ObjectEntity $approval): ?string {
 		$taskUuid = $approval->getObject()['taskUuid'] ?? null;

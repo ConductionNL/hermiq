@@ -122,7 +122,7 @@ class ApprovalInboxTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
 	 */
 	public function testTheTaskInboxRoutesMirroredApprovals(): void {
 		$first = $this->approval(payload: ['status' => 'pending', 'reviewer' => 'bob', 'reviewerType' => 'user', 'taskUuid' => 'task-first']);
@@ -163,7 +163,7 @@ class ApprovalInboxTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
 	 */
 	public function testATaskRowNeverWidensTheReviewerCheck(): void {
 		$decided = $this->approval(payload: ['status' => 'approved', 'reviewer' => 'bob', 'reviewerType' => 'user', 'taskUuid' => 't1']);
@@ -191,7 +191,7 @@ class ApprovalInboxTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
 	 */
 	public function testAnUnreadableTaskInboxFallsBackToHermiqRouting(): void {
 		$mirrored = $this->approval(payload: ['status' => 'pending', 'reviewer' => 'bob', 'reviewerType' => 'user', 'taskUuid' => 't1']);

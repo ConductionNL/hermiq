@@ -93,7 +93,7 @@ class ApprovalInbox {
 	 * @return array<int, array<string, mixed>> Compact pending-approval records.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#4-approve-deny-endpoints-reviewer-admin-guarded
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
 	 */
 	public function listPendingForReviewer(string $uid): array {
 		if ($uid === '') {
@@ -135,7 +135,7 @@ class ApprovalInbox {
 	 *
 	 * @return array<int, array<string, mixed>> The records.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
 	 */
 	private function taskRouted(array $objects, array $routed, ApprovalInboxReader $reader): array {
 		$byUuid = [];
@@ -188,7 +188,7 @@ class ApprovalInbox {
 	 *
 	 * @return array<int, array<string, mixed>> Compact pending-approval records.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
 	 */
 	private function locallyRouted(array $objects, string $uid, ?ApprovalPreviewBuilder $previews): array {
 		$records = [];

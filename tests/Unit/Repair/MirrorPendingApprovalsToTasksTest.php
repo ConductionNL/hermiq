@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 /**
  * Tests the in-flight approval mirror pass.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
  */
 class MirrorPendingApprovalsToTasksTest extends TestCase {
 
