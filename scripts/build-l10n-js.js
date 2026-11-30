@@ -107,6 +107,39 @@ function browserEntries(locale, translations) {
 }
 
 /**
+ * A regional English catalogue (en_GB, en_US). Nextcloud serves an app's
+ * strings in the user's language only when the app ships that locale; for an
+ * en_GB user without l10n/en_GB.* it falls back to the browser's language, so
+ * an English admin on a Dutch browser read Hermiq in Dutch. A regional English
+ * catalogue therefore carries what the source locale's browser catalogue
+ * carries, with its own entries on top.
+ *
+ * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+ * @param {string} locale - the catalogue's locale code
+ * @return {boolean} true for en_XX
+ */
+function isEnglishVariant(locale) {
+	return /^en_[A-Z]{2}$/.test(locale)
+}
+
+/**
+ * The browser entries of a catalogue, with a regional English catalogue
+ * inheriting the source locale's entries (its own entries win).
+ *
+ * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+ * @param {string} locale - the catalogue's locale code
+ * @param {object} translations - the catalogue's own key -> translation
+ * @param {object|null} sourceTranslations - l10n/en.json's translations
+ * @return {object} key -> translation, as served to the browser
+ */
+function catalogueEntries(locale, translations, sourceTranslations) {
+	if (isEnglishVariant(locale) && sourceTranslations) {
+		return { ...browserEntries(SOURCE_LOCALE, sourceTranslations), ...translations }
+	}
+	return browserEntries(locale, translations)
+}
+
+/**
  * Render one catalogue as the `OC.L10N.register` call the browser expects.
  *
  * @param {string} id - the app id to register under
@@ -155,6 +188,11 @@ function main() {
 		process.exit(1)
 	}
 
+	const sourceFile = path.join(L10N_DIR, `${SOURCE_LOCALE}.json`)
+	const sourceTranslations = fs.existsSync(sourceFile)
+		? (JSON.parse(fs.readFileSync(sourceFile, 'utf8')).translations || null)
+		: null
+
 	for (const locale of locales) {
 		const jsonFile = path.join(L10N_DIR, `${locale}.json`)
 		const jsFile = path.join(L10N_DIR, `${locale}.js`)
@@ -171,7 +209,7 @@ function main() {
 			process.exit(1)
 		}
 
-		const entries = browserEntries(locale, doc.translations)
+		const entries = catalogueEntries(locale, doc.translations, sourceTranslations)
 		const rendered = renderJs(id, entries, doc.pluralForm || DEFAULT_PLURAL_FORM)
 		const current = fs.existsSync(jsFile)
 			? fs.readFileSync(jsFile, 'utf8')
@@ -205,4 +243,4 @@ if (require.main === module) {
 	main()
 }
 
-module.exports = { browserEntries, renderJs, SOURCE_LOCALE }
+module.exports = { browserEntries, catalogueEntries, isEnglishVariant, renderJs, SOURCE_LOCALE }
