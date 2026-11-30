@@ -100,8 +100,8 @@ export function vaultRows(credentials, usage) {
  * The "Used by" text of a row.
  *
  * @param {{instance: string[], agents: number}} row The row.
- * @param {Function} t The translate function.
- * @param {Function} n The plural translate function.
+ * @param {(app: string, text: string) => string} t The translate function.
+ * @param {(app: string, one: string, many: string, count: number) => string} n The plural translate function.
  * @return {string} The text.
  * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
  */
