@@ -3769,7 +3769,28 @@
         "Merge the answers with": "Merge the answers with",
         "The agent's own model": "The agent's own model",
         "Save fallback": "Save fallback",
-        "The fallback settings could not be saved.": "The fallback settings could not be saved."
+        "The fallback settings could not be saved.": "The fallback settings could not be saved.",
+        "Key vault": "Key vault",
+        "Model keys are kept here centrally and encrypted, not in an agent. An agent gets a key only during a run.": "Model keys are kept here centrally and encrypted, not in an agent. An agent gets a key only during a run.",
+        "No keys in the vault yet.": "No keys in the vault yet.",
+        "Used by": "Used by",
+        "Last rotated": "Last rotated",
+        "Rotate {name}": "Rotate {name}",
+        "Rotate": "Rotate",
+        "Add key": "Add key",
+        "The keys are kept by OpenRegister and could not be read here.": "The keys are kept by OpenRegister and could not be read here.",
+        "Instance": "Instance",
+        "Personal": "Personal",
+        "the instance's provider": "the instance's provider",
+        "not used": "not used",
+        "Rotate key": "Rotate key",
+        "Paste the new secret from the provider. It is stored encrypted in the key vault and replaces the old one for every agent and provider that uses this key.": "Paste the new secret from the provider. It is stored encrypted in the key vault and replaces the old one for every agent and provider that uses this key.",
+        "New secret": "New secret",
+        "The key could not be rotated.": "The key could not be rotated.",
+        "_%n agent_::_%n agents_": [
+            "%n agent",
+            "%n agents"
+        ]
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

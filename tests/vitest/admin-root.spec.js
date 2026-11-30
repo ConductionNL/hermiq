@@ -4,8 +4,8 @@
  *
  * The admin settings panel: the six tabs of board HmAdmin and the sections
  * each holds, the current AI provider and search backend it reads on mount,
- * the two configuration modals it opens, and the organisation credentials
- * section.
+ * the two configuration modals it opens, and the Key vault card for the
+ * organisation's credentials.
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -14,7 +14,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@conduction/nextcloud-vue', async () => {
 	const { h } = await import('vue')
 	return {
-		CnCredentials: { name: 'CnCredentials', props: ['scope', 'appId', 'appName', 'appCredentials'], render: () => null },
 		// The shell draws every tab's slot in a <section data-tab>, so a test can
 		// see which tab holds which section. Like the real shell, the first tab
 		// shows the default slot (below the version card), not a `tab-<first>` slot.
@@ -31,6 +30,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 vi.mock('../../src/components/settings/CodeSandboxSettings.vue', () => ({ default: { name: 'CodeSandboxSettings', render: () => null } }))
 vi.mock('../../src/components/settings/AssistantPromptLibrary.vue', () => ({ default: { name: 'AssistantPromptLibrary', render: () => null } }))
 vi.mock('../../src/components/settings/IntakeSettings.vue', () => ({ default: { name: 'IntakeSettings', render: () => null } }))
+vi.mock('../../src/components/settings/KeyVaultSettings.vue', () => ({ default: { name: 'KeyVaultSettings', props: ['appCredentials'], render: () => null } }))
 vi.mock('../../src/components/settings/ModelDefaultsSettings.vue', () => ({ default: { name: 'ModelDefaultsSettings', props: ['llmConfig'], render: () => null } }))
 vi.mock('../../src/components/settings/PromptCacheSettings.vue', () => ({ default: { name: 'PromptCacheSettings', props: ['anthropicConfig'], render: () => null } }))
 vi.mock('../../src/components/settings/RemoteAgents.vue', () => ({ default: { name: 'RemoteAgents', render: () => null } }))
@@ -72,6 +72,7 @@ const CHILDREN = [
 	'BackupSettingsModal',
 	'CodeSandboxSettings',
 	'IntakeSettings',
+	'KeyVaultSettings',
 	'LlmProviderModal',
 	'ModelDefaultsSettings',
 	'PromptCacheSettings',
@@ -262,6 +263,7 @@ describe('AdminRoot', () => {
 		expect(w.findAll('nc-settingssection').map((s) => s.attributes('data-name'))).toEqual([
 			'AI providers',
 			'AI features',
+			'Key vault',
 			'Fallback and several models',
 			'Cache',
 			'Assistant prompts',
@@ -279,19 +281,14 @@ describe('AdminRoot', () => {
 			'Remote agents',
 			'Backups',
 		])
-		// CnCredentials brings its own heading, so it sits outside a settings
-		// section, under the anchor the connection registry links to.
-		expect(w.find('#section-organisation-credentials').exists()).toBe(true)
+		// The Key vault card keeps the anchor the connection registry links to.
+		expect(w.find('[data-id="section-organisation-credentials"]').attributes('data-name')).toBe('Key vault')
 		for (const name of CHILDREN) {
 			expect(w.findComponent({ name }).exists(), name).toBe(true)
 		}
-		const credentials = w.findComponent({ name: 'CnCredentials' })
-		expect(credentials.props()).toEqual({
-			scope: 'organisation',
-			appId: 'hermiq',
-			appName: 'Hermiq',
-			appCredentials: manifest.credentials || [],
-		})
+		expect(w.findComponent({ name: 'KeyVaultSettings' }).props('appCredentials')).toEqual(manifest.credentials || [])
+		// The credential manager opens from the card's Add key, not on the page.
+		expect(w.findComponent({ name: 'CnCredentials' }).exists()).toBe(false)
 	})
 
 	describe('tabs (admin-settings-tabs)', () => {
@@ -349,8 +346,8 @@ describe('AdminRoot', () => {
 			const w = await mountPanel()
 			const onTab = (id) => w.findAll(`section[data-tab="${id}"] nc-settingssection`).map((s) => s.attributes('data-name'))
 
-			expect(onTab('general')).toEqual(['AI providers', 'AI features', 'Fallback and several models', 'Cache'])
-			expect(w.find('section[data-tab="general"] #section-organisation-credentials').exists()).toBe(true)
+			expect(onTab('general')).toEqual(['AI providers', 'AI features', 'Key vault', 'Fallback and several models', 'Cache'])
+			expect(w.find('section[data-tab="general"] [data-id="section-organisation-credentials"]').exists()).toBe(true)
 			expect(onTab('assistants')).toEqual(['Assistant prompts', 'Conversational intake', 'Validated documents', 'Report grouping', 'Voices for translated recordings'])
 			expect(onTab('runs')).toEqual(['Scheduled runs in parallel', 'AI run retention', 'Trace export', 'Code sandbox', 'Computer targets'])
 			expect(onTab('research')).toEqual(['Web research'])

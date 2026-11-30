@@ -37,7 +37,7 @@ use Throwable;
 /**
  * Counts where Hermiq uses each broker credential.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-reqast002
+ * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
  */
 class KeyVaultUsage implements KeyVaultUsageInterface {
 
@@ -82,7 +82,7 @@ class KeyVaultUsage implements KeyVaultUsageInterface {
 	 *
 	 * @return array{usage: array<string, array{instance: list<string>, agents: int}>} The usage per credential uuid.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-reqast002
+	 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
 	 */
 	public function describe(): array {
 		return ['usage' => self::tally(llm: $this->settings->getLLMSettingsOnly(), agents: $this->agentData())];
@@ -96,7 +96,7 @@ class KeyVaultUsage implements KeyVaultUsageInterface {
 	 *
 	 * @return array<string, array{instance: list<string>, agents: int}> The usage per credential uuid.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-reqast002
+	 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
 	 */
 	public static function tally(array $llm, iterable $agents): array {
 		$usage = [];
