@@ -1028,7 +1028,7 @@ class FacadeToolInvoker {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ToolGrantResolver and ToolReachResolver are
 	 *   OpenRegister's stateless classifiers, called the same way by requiresApprovalGate().
 	 *
-	 * @spec openspec/changes/external-write-approval-default/specs/human-approval-gate/spec.md#requirement-a-granted-external-write-asks-for-confirmation-by-default-req-apext-001
+	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-a-granted-external-write-asks-for-confirmation-by-default-req-apext-001
 	 */
 	private function defaultClassification(string $name, string $toolId): string {
 		if ($this->approvalService === null || $this->agentId === null || $this->toolSearchService === null) {

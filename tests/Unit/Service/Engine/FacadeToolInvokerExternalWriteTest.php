@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/external-write-approval-default/specs/human-approval-gate/spec.md#requirement-a-granted-external-write-asks-for-confirmation-by-default-req-apext-001
+ * @spec openspec/specs/human-approval-gate/spec.md#requirement-a-granted-external-write-asks-for-confirmation-by-default-req-apext-001
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * A granted external write asks a person first, unless waived or classified.
  *
- * @spec openspec/changes/external-write-approval-default/specs/human-approval-gate/spec.md#requirement-a-granted-external-write-asks-for-confirmation-by-default-req-apext-001
+ * @spec openspec/specs/human-approval-gate/spec.md#requirement-a-granted-external-write-asks-for-confirmation-by-default-req-apext-001
  */
 class FacadeToolInvokerExternalWriteTest extends TestCase {
 
@@ -84,7 +84,7 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 * @return ToolRegistryFacade
 	 */
 	private function facadeRecording(bool &$invoked): ToolRegistryFacade {
-		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade = $this->createMock(originalClassName: ToolRegistryFacade::class);
 		$facade->method('invokeTool')->willReturnCallback(
 			static function () use (&$invoked) {
 				$invoked = true;
@@ -104,12 +104,17 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 * @return ApprovalService
 	 */
 	private function approvals(bool $raised): ApprovalService {
-		$approvals = $this->createMock(ApprovalService::class);
+		$approvals = $this->createMock(originalClassName: ApprovalService::class);
 		$approvals->method('findApprovedUnconsumedToolCallApproval')->willReturn(null);
 		$approvals->method('findPendingApprovalForToolCall')->willReturn(null);
 		$approval = new ObjectEntity();
 		$approval->setUuid('00000000-0000-0000-0000-0000000000ff');
-		$approvals->expects($raised === true ? $this->once() : $this->never())
+		$times = $this->never();
+		if ($raised === true) {
+			$times = $this->once();
+		}
+
+		$approvals->expects($times)
 			->method('ensurePendingApprovalForToolCall')
 			->willReturn($approval);
 
@@ -137,7 +142,12 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 		bool $granted=true
 	): FacadeToolInvoker {
 		$search = new ToolSearchService();
-		$search->registerResolved(descriptors: ($granted === true ? [$descriptor] : []));
+		$resolved = [];
+		if ($granted === true) {
+			$resolved = [$descriptor];
+		}
+
+		$search->registerResolved(descriptors: $resolved);
 		$resolver = new ToolGrantResolver();
 
 		return new FacadeToolInvoker(
@@ -159,16 +169,20 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/external-write-approval-default/specs/human-approval-gate/spec.md#scenario-a-granted-external-write-meets-a-person
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-a-granted-external-write-meets-a-person
 	 */
 	public function testAGrantedExternalWriteMeetsAPerson(): void {
 		$invoked = false;
-		$invoker = $this->invoker($this->facadeRecording($invoked), $this->approvals(true), $this->descriptor());
+		$invoker = $this->invoker(
+			facade: $this->facadeRecording(invoked: $invoked),
+			approvals: $this->approvals(raised: true),
+			descriptor: $this->descriptor()
+		);
 
 		$decoded = json_decode($invoker->acme_postMessage(text: 'hi'), true);
 
-		$this->assertFalse($invoked, 'A granted external write must not run before a person confirms it.');
-		$this->assertTrue($decoded['isError']);
+		$this->assertFalse(condition: $invoked, message: 'A granted external write must not run before a person confirms it.');
+		$this->assertTrue(condition: $decoded['isError']);
 	}//end testAGrantedExternalWriteMeetsAPerson()
 
 	/**
@@ -176,20 +190,20 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/external-write-approval-default/specs/human-approval-gate/spec.md#scenario-a-waived-grant-runs-the-external-write
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-a-waived-grant-runs-the-external-write
 	 */
 	public function testAWaivedGrantRunsTheExternalWrite(): void {
 		$invoked = false;
 		$invoker = $this->invoker(
-			$this->facadeRecording($invoked),
-			$this->approvals(false),
-			$this->descriptor(),
-			[self::TOOL_ID . ToolGrantResolver::WAIVER_FRAGMENT]
+			facade: $this->facadeRecording(invoked: $invoked),
+			approvals: $this->approvals(raised: false),
+			descriptor: $this->descriptor(),
+			grants: [self::TOOL_ID . ToolGrantResolver::WAIVER_FRAGMENT]
 		);
 
 		$invoker->acme_postMessage(text: 'hi');
 
-		$this->assertTrue($invoked, 'A #noapproval grant must run the external write.');
+		$this->assertTrue(condition: $invoked, message: 'A #noapproval grant must run the external write.');
 	}//end testAWaivedGrantRunsTheExternalWrite()
 
 	/**
@@ -197,21 +211,21 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/external-write-approval-default/specs/human-approval-gate/spec.md#scenario-the-organisations-own-classification-wins
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-the-organisations-own-classification-wins
 	 */
 	public function testTheOrganisationsOwnClassificationWins(): void {
 		$invoked = false;
 		$invoker = $this->invoker(
-			$this->facadeRecording($invoked),
-			$this->approvals(false),
-			$this->descriptor(),
-			[self::TOOL_ID],
-			[self::TOOL_ID => 'auto']
+			facade: $this->facadeRecording(invoked: $invoked),
+			approvals: $this->approvals(raised: false),
+			descriptor: $this->descriptor(),
+			grants: [self::TOOL_ID],
+			policy: [self::TOOL_ID => 'auto']
 		);
 
 		$invoker->acme_postMessage(text: 'hi');
 
-		$this->assertTrue($invoked, 'An explicit policy classification must win over the default.');
+		$this->assertTrue(condition: $invoked, message: 'An explicit policy classification must win over the default.');
 	}//end testTheOrganisationsOwnClassificationWins()
 
 	/**
@@ -219,19 +233,19 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/external-write-approval-default/specs/human-approval-gate/spec.md#scenario-a-read-or-an-in-instance-write-is-not-asked
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-a-read-or-an-in-instance-write-is-not-asked
 	 */
 	public function testAGrantedExternalReadIsNotAsked(): void {
 		$invoked = false;
 		$invoker = $this->invoker(
-			$this->facadeRecording($invoked),
-			$this->approvals(false),
-			$this->descriptor(['scope' => 'read', 'readOnlyHint' => true])
+			facade: $this->facadeRecording(invoked: $invoked),
+			approvals: $this->approvals(raised: false),
+			descriptor: $this->descriptor(overrides: ['scope' => 'read', 'readOnlyHint' => true])
 		);
 
 		$invoker->acme_postMessage(text: 'hi');
 
-		$this->assertTrue($invoked);
+		$this->assertTrue(condition: $invoked);
 	}//end testAGrantedExternalReadIsNotAsked()
 
 	/**
@@ -239,19 +253,19 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/external-write-approval-default/specs/human-approval-gate/spec.md#scenario-a-read-or-an-in-instance-write-is-not-asked
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-a-read-or-an-in-instance-write-is-not-asked
 	 */
 	public function testAGrantedInstanceWriteIsNotAsked(): void {
 		$invoked = false;
 		$invoker = $this->invoker(
-			$this->facadeRecording($invoked),
-			$this->approvals(false),
-			$this->descriptor(['reach' => 'instance'])
+			facade: $this->facadeRecording(invoked: $invoked),
+			approvals: $this->approvals(raised: false),
+			descriptor: $this->descriptor(overrides: ['reach' => 'instance'])
 		);
 
 		$invoker->acme_postMessage(text: 'hi');
 
-		$this->assertTrue($invoked);
+		$this->assertTrue(condition: $invoked);
 	}//end testAGrantedInstanceWriteIsNotAsked()
 
 	/**
@@ -263,18 +277,25 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 */
 	public function testAnUngrantedExternalWriteStillMeetsTheApprovalGate(): void {
 		$invoked = false;
-		$approvals = $this->createMock(ApprovalService::class);
+		$approvals = $this->createMock(originalClassName: ApprovalService::class);
 		$approvals->expects($this->never())->method('ensurePendingApprovalForToolCall');
 		$pending = new ObjectEntity();
 		$pending->setUuid('appr-pending');
-		$approvals->expects($this->once())->method('ensurePendingApprovalForToolInvocation')->willReturn($pending);
+		$approvals->expects($this->once())->method(constraint: 'ensurePendingApprovalForToolInvocation')->willReturn(value: $pending);
 
-		$invoker = $this->invoker($this->facadeRecording($invoked), $approvals, $this->descriptor(), [self::TOOL_ID], [], false);
+		$invoker = $this->invoker(
+			facade: $this->facadeRecording(invoked: $invoked),
+			approvals: $approvals,
+			descriptor: $this->descriptor(),
+			grants: [self::TOOL_ID],
+			policy: [],
+			granted: false
+		);
 
 		$decoded = json_decode($invoker->acme_postMessage(text: 'hi'), true);
 
-		$this->assertFalse($invoked);
-		$this->assertSame('appr-pending', $decoded['approvalId']);
+		$this->assertFalse(condition: $invoked);
+		$this->assertSame(expected: 'appr-pending', actual: $decoded['approvalId']);
 	}//end testAnUngrantedExternalWriteStillMeetsTheApprovalGate()
 
 	/**
@@ -284,10 +305,10 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 */
 	public function testATurnWithoutAnApprovalServiceIsUnchanged(): void {
 		$invoked = false;
-		$invoker = $this->invoker($this->facadeRecording($invoked), null, $this->descriptor());
+		$invoker = $this->invoker(facade: $this->facadeRecording(invoked: $invoked), approvals: null, descriptor: $this->descriptor());
 
 		$invoker->acme_postMessage(text: 'hi');
 
-		$this->assertTrue($invoked);
+		$this->assertTrue(condition: $invoked);
 	}//end testATurnWithoutAnApprovalServiceIsUnchanged()
 }//end class
