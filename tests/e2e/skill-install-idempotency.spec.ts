@@ -102,6 +102,31 @@ async function installBundle(page: Page) {
 }
 
 /**
+ * Dismiss the setup wizard, which mounts after first paint on a fresh instance and
+ * covers the table (same approach as agent-detail-and-chrome.spec.ts).
+ *
+ * @param page The Playwright page.
+ */
+async function dismissOnboarding(page: Page): Promise<void> {
+	const modal = page.locator('[data-testid="cn-modal"]')
+	for (let attempt = 0; attempt < 6; attempt++) {
+		if ((await modal.isVisible().catch(() => false)) === false) {
+			await page.waitForTimeout(600)
+			if ((await modal.isVisible().catch(() => false)) === false) {
+				break
+			}
+		}
+		await modal
+			.first()
+			.getByRole('button', { name: 'Close' })
+			.click({ timeout: 2_000 })
+			.catch(() => {})
+		await page.keyboard.press('Escape').catch(() => {})
+		await page.waitForTimeout(700)
+	}
+}
+
+/**
  * The names that occur more than once.
  *
  * @param names The skill names.
@@ -147,17 +172,24 @@ test.describe('skill install idempotency', () => {
 		expect(after.length).toBe(before.length)
 		expect(duplicates(after)).toEqual([])
 
-		// The skills page itself shows no sampled name in two cells, and shows at
-		// least one of them, so the check cannot pass on an empty page.
+		// The skills page itself: its total is the API's count, and the names on the
+		// page it shows (read from the table's own rows, since the page sorts and pages
+		// differently from the API) are each listed once and are all known skills, so
+		// the check cannot pass on an empty page.
 		await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
-		await expect(page.locator('tr').nth(1)).toBeVisible({ timeout: 30_000 })
-		let visible = 0
-		for (const name of after.filter((n) => n.trim() !== '').slice(0, 10)) {
-			const cells = page.getByRole('cell', { name, exact: true })
-			const count = await cells.count()
-			expect(count, `"${name}" is listed ${count} times`).toBeLessThanOrEqual(1)
-			visible += count
+		await dismissOnboarding(page)
+		await expect(page.getByText(`of ${after.length}`).first()).toBeVisible({ timeout: 30_000 })
+		const rows = page.locator('table tbody tr')
+		await expect(rows.first()).toBeVisible({ timeout: 30_000 })
+		const known = new Set(after.map((n) => n.trim().toLowerCase()))
+		const shown: string[] = []
+		for (const row of await rows.all()) {
+			const text = (await row.locator('td').nth(1).innerText()).trim().toLowerCase()
+			const name = [...known].find((n) => text.startsWith(n) || text.split('\n').includes(n))
+			expect(name, `row "${text}" names no known skill`).toBeTruthy()
+			shown.push(name as string)
 		}
-		expect(visible).toBeGreaterThan(0)
+		expect(shown.length).toBeGreaterThan(0)
+		expect(duplicates(shown)).toEqual([])
 	})
 })
