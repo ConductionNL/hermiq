@@ -308,6 +308,10 @@
             "description": "The restore endpoints: the backups, the preview and the restore."
         },
         {
+            "name": "settings-key-vault-settings",
+            "description": "Settings key vault settings."
+        },
+        {
             "name": "settings-talk-bridge-settings",
             "description": "The settings talk bridge settings endpoints."
         },
@@ -10245,6 +10249,34 @@
                 "description": "Update (settings llm settings). Needs a signed-in Nextcloud user.",
                 "tags": [
                     "settings-llm-settings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    }
+                }
+            }
+        },
+        "/settings/key-vault/usage": {
+            "get": {
+                "operationId": "settings-key-vault-settings-usage",
+                "summary": "Usage (settings key vault settings)",
+                "description": "Usage (settings key vault settings). Needs a signed-in Nextcloud user.",
+                "tags": [
+                    "settings-key-vault-settings"
                 ],
                 "responses": {
                     "200": {

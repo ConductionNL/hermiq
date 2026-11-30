@@ -38,6 +38,15 @@
       (provider and model from the connected providers, at most 4), attempts before switching, the several-models switch,
       the reference models and the merging model; read from the settings AdminRoot already loads, saved with the llm
       merge-PATCH, only `modelDefaults`. vitest `model-defaults-settings.spec.js`, `admin-root.spec.js`.
+- [x] 1.9 General draws HmAdmin's Key vault card (`KeyVaultSettings.vue`, REQ-AST-002): the active organisation's
+      broker credentials from OpenRegister's credential API (metadata only) as the board's table, Key, Provider, Applies
+      to, Used by, Last rotated and Rotate; Rotate sends the new secret to OpenRegister (`PUT /api/credentials/{id}`)
+      in `KeyRotateModal`; Add key opens `CnCredentials` for the organisation in `KeyVaultManageModal`, which replaces
+      the CnCredentials list that sat on the page. Used by comes from Hermiq's admin read
+      `GET /api/settings/key-vault/usage` (`KeyVaultUsage`: per credential uuid, the instance providers naming it and
+      the agents pinning it). The board's Langfuse row is the trace export's key, which lives in its own settings, not
+      the broker. PHPUnit `KeyVaultUsageTest`, `KeyVaultSettingsControllerTest`; vitest `key-vault-settings.spec.js`,
+      `admin-root.spec.js`.
 
 ## 2. Live
 

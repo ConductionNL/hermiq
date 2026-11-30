@@ -25,7 +25,8 @@ OC.L10N.register(
         "%n file": ["%n file","%n files"],
         "_%n file_::_%n files_": ["%n file","%n files"],
         "%n cached answer removed.": ["%n cached answer removed.","%n cached answers removed."],
-        "_Answer cache: on, {count} day_::_Answer cache: on, {count} days_": ["Answer cache: on, {count} day","Answer cache: on, {count} days"]
+        "_Answer cache: on, {count} day_::_Answer cache: on, {count} days_": ["Answer cache: on, {count} day","Answer cache: on, {count} days"],
+        "_%n agent_::_%n agents_": ["%n agent","%n agents"]
     },
     "nplurals=2; plural=(n != 1);"
 )

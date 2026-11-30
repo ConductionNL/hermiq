@@ -39,6 +39,8 @@ $routes = [
         // drivers, selectable from the admin panel instead of only via `occ`).
         ['name' => 'Settings\LlmSettings#get',    'url' => '/api/settings/llm', 'verb' => 'GET'],
         ['name' => 'Settings\LlmSettings#update', 'url' => '/api/settings/llm', 'verb' => 'PATCH'],
+        // The Key vault card's "Used by" column (admin-settings-tabs 1.9): uuids and counts only.
+        ['name' => 'Settings\KeyVaultSettings#usage', 'url' => '/api/settings/key-vault/usage', 'verb' => 'GET'],
 
         // Admin web-research backend configuration (web-research-tool): the pluggable
         // search endpoint/provider shape, the web.fetch allowlist/denylist, and the

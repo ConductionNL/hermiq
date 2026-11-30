@@ -45,8 +45,10 @@
  src/components/settings/ValidatedTagSettings.vue.
 
  Also hosts organisation-scope credential management (agent-credentials): the
- shared, already-tested `CnCredentials` component mounted `scope="organisation"`.
- An admin manages the FULL allowed-app list for each org-wide broker
+ Key vault card (src/components/settings/KeyVaultSettings.vue, board HmAdmin)
+ lists the org-wide broker credentials with Rotate, and its Add key opens the
+ shared, already-tested `CnCredentials` component mounted `scope="organisation"`,
+ where an admin manages the FULL allowed-app list for each org-wide broker
  credential. Personal-scope credentials stay exactly where they already are
  (the app's own in-app "Credentials" settings section, src/App.vue) — this
  admin panel never reintroduces a personal-scope surface.
@@ -175,17 +177,20 @@
 				<AiFeatureRegister />
 			</NcSettingsSection>
 
-			<!-- CnCredentials renders its own heading and description, so no
-			     settings-section title wraps it (that duplicated both). -->
-			<div
+			<!-- Board HmAdmin's Key vault card: the broker credentials as a table with
+			     Rotate (admin-settings-tabs 1.9); Add key opens CnCredentials. -->
+			<NcSettingsSection
 				id="section-organisation-credentials"
-				class="hermiq-admin-settings__credentials">
-				<CnCredentials
-					scope="organisation"
-					appId="hermiq"
-					:appName="t('hermiq', 'Hermiq')"
-					:appCredentials="(manifest && manifest.credentials) || []" />
-			</div>
+				class="hermiq-admin-settings__wide"
+				:name="t('hermiq', 'Key vault')"
+				:description="
+					t(
+						'hermiq',
+						'Model keys are kept here centrally and encrypted, not in an agent. An agent gets a key only during a run.',
+					)
+				">
+				<KeyVaultSettings :appCredentials="(manifest && manifest.credentials) || []" />
+			</NcSettingsSection>
 
 			<!-- Board HmAdmin's "Fallback and several models" card: the
 			     instance's model defaults (admin-settings-tabs 1.8). -->
@@ -426,7 +431,7 @@
 </template>
 
 <script>
-import { CnAdminSettingsShell, CnCredentials } from '@conduction/nextcloud-vue'
+import { CnAdminSettingsShell } from '@conduction/nextcloud-vue'
 import { NcButton, NcNoteCard, NcSettingsSection } from '@nextcloud/vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
@@ -435,6 +440,7 @@ import AssistantPromptLibrary from '../components/settings/AssistantPromptLibrar
 import CodeSandboxSettings from '../components/settings/CodeSandboxSettings.vue'
 import ComputerTargets from '../components/settings/ComputerTargets.vue'
 import IntakeSettings from '../components/settings/IntakeSettings.vue'
+import KeyVaultSettings from '../components/settings/KeyVaultSettings.vue'
 import ModelDefaultsSettings from '../components/settings/ModelDefaultsSettings.vue'
 import PromptCacheSettings from '../components/settings/PromptCacheSettings.vue'
 import RemoteAgents from '../components/settings/RemoteAgents.vue'
@@ -490,7 +496,7 @@ export function retrievalTierLabel(tier, t) {
  */
 export function adminTabs(t) {
 	return [
-		// Version card (the shell), AI provider, AI features, credentials, cache.
+		// Version card (the shell), AI providers, AI features, key vault, fallback, cache.
 		{ id: 'general', label: t('hermiq', 'General') },
 		// Assistant prompts, conversational intake, validated documents, report grouping, voices.
 		{ id: 'assistants', label: t('hermiq', 'Assistants') },
@@ -510,7 +516,6 @@ export default {
 		AssistantPromptLibrary,
 		BackupSettingsModal,
 		CnAdminSettingsShell,
-		CnCredentials,
 		Cog,
 		LlmProviderModal,
 		RestoreDialog,
@@ -522,6 +527,7 @@ export default {
 		PromptCacheSettings,
 		CodeSandboxSettings,
 		IntakeSettings,
+		KeyVaultSettings,
 		NcSettingsSection,
 		RemoteAgents,
 		ReportGroupingSettings,
@@ -886,10 +892,6 @@ export default {
 .hermiq-admin-settings__provider-status--default {
 	background-color: var(--color-primary-element-light);
 	color: var(--color-primary-element-light-text);
-}
-
-.hermiq-admin-settings__credentials {
-	padding: calc(var(--default-grid-baseline) * 7);
 }
 
 /* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live */
