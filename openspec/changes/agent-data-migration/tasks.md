@@ -60,12 +60,12 @@
 - [x] 7.1 Idempotency proven by unit test (`testAlreadyMigratedRecordIsSkipped`): a row whose uuid
   already exists as a hermiq object (via `ObjectService::find`) is not written again — the same
   per-record existence guard that makes a second full run a no-op.
-- [ ] 7.2 DEFERRED — needs a live OR instance with legacy data. Verifying that a real
-  `Schedule.agentId` (pointing at a pre-migration `Agent` uuid) still resolves post-migration with no
-  `Schedule` changes requires a running OpenRegister holding actual agent/conversation rows; no such
-  instance is available in this environment. The uuid-preserving design (source uuid reused verbatim
-  as the object identity) makes this hold by construction, but the end-to-end proof is deferred to
-  the live-migration verification below.
+- [x] 7.2 `Schedule.agentId` resolution holds across the migration (live, 30 Nov 2026, see D.1):
+  a Schedule saved BEFORE the migration with `agentId` = a legacy `openregister_agents` uuid did not
+  resolve (`find` → DoesNotExistException); after `occ maintenance:repair` the same Schedule, its
+  `agentId` unchanged, resolves to the migrated Agent (`ObjectService::find` on hermiq/agent → "Legacy
+  helper", owner alice) and `ScheduleService::rawAgentActingUser()` returns `alice`. No Schedule
+  property was rewritten (its `updated` moved only through the later MirrorSchedulesToEngineFlows step).
 - [x] 7.3 `Message.context` round-trip covered by unit test (`testMessageContextPreservedExactly`):
   the migrated object's `context` deep-equals the source snapshot (`appId`/`pageKind`/`capturedAt`).
 
@@ -82,16 +82,42 @@
 
 ## Deferred verification (needs a live OR instance)
 
-- [ ] D.1 LIVE MIGRATION RUN — on a running OpenRegister that holds legacy
+- [x] D.1 LIVE MIGRATION RUN — on a running OpenRegister that holds legacy
   `openregister_{agents,conversations,messages,feedback}` rows: flip `hermiq`.`engine.enabled` on,
   run `occ maintenance:repair` (or an app upgrade), and assert every source row now has a matching
   hermiq object with uuid/owner/organisation preserved, every int FK resolved to a uuid, a second run
-  writes nothing, and task 7.2 (Schedule.agentId resolution) holds. No OR instance with legacy data
-  exists in this environment, so this end-to-end verification is deferred (not faked). Also validate
-  on a real instance that OR honours `@self.organisation` for the impersonated owner and that
-  `@self.created` provenance is acceptable (the public `saveObject` create-path hard-sets `created`
-  to now — the source timestamp rides in `@self` for forward-compat but is not persisted as `created`
-  by OR today).
+  writes nothing, and task 7.2 (Schedule.agentId resolution) holds. Also validate that OR honours
+  `@self.organisation` and that `@self.created` provenance is acceptable.
+  - Live 30 Nov 2026 (help-hermiq-1): sandbox Nextcloud 34.0.6 + MariaDB, OpenRegister main 672d8852
+    (its migrations still create the four legacy tables, with FKs from messages to conversations),
+    hermiq development dfffb91. Legacy rows inserted into OR's tables: 5 agents (one private with
+    invited users, tools, groups and `user` = its owner; one with `user` = its owner in a second
+    organisation; one whose owner account no longer exists; one in an organisation that no longer
+    exists), 3 conversations (one whose `agent_id` 999 has no agent), 3 messages (one with sources and
+    a structured `context`), 1 feedback. `occ app:enable hermiq` turns `engine.enabled` on.
+  - RED on development, FIXED here: the step impersonated each row's owner, so the two agents whose
+    `user` column names their owner were judged as that owner naming an acting user and refused by
+    AgentActingUserGuardListener ("Object creation rejected by hook"), while the summary still said
+    "4 agents" new for the four agent rows then seeded; their conversations then pointed at agents that do not exist. And without a
+    session user OpenRegister ignores `@self.organisation` (only an admin or a member may name one),
+    so a row of another organisation would land in the default one. Now the write runs as a system
+    copy with the owner as the save's explicit owner (`SaveActor::$owner`), inside the row's
+    organisation (`ObjectService::runForOrganisation()`; a gone organisation falls back to the
+    default with a warning), and a refused write counts as failed, never as new (unit
+    `MigrateAgentDataTest`, 24 tests).
+  - After the fix: "5 agents, 2 conversations, 3 messages, 1 feedback new; 0 dangling FK(s) nulled;
+    0 write(s) failed", the agent-less conversation warned once and skipped (decision 3.2). Every
+    object kept its source uuid; owners alice/bob kept, the gone owner saved under `__system__`; the
+    second-organisation agent kept its organisation, the gone-organisation agent landed in the default
+    with a warning; `Conversation.agentId`, `Message.conversationId` and
+    `Feedback.{messageId,conversationId,agentId}` hold the referenced uuids; `Message.context` and
+    `sources`, the agent's configuration, tools, invited users, groups and `actingUser` came over
+    exactly. A second `occ maintenance:repair`: "0 agents, 0 conversations, 0 messages, 0 feedback
+    new; 0 write(s) failed".
+  - `@self.created`: OpenRegister stamps the migration time; the spec requires uuid, owner and
+    organisation only, so this is accepted (the source timestamp stays in OR's table).
+  - Messages and feedback have no owner column in OR, so they are owned by the system identity, as
+    before.
 
 ## Acceptance criteria
 
