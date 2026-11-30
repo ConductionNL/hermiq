@@ -31,6 +31,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 vi.mock('../../src/components/settings/CodeSandboxSettings.vue', () => ({ default: { name: 'CodeSandboxSettings', render: () => null } }))
 vi.mock('../../src/components/settings/AssistantPromptLibrary.vue', () => ({ default: { name: 'AssistantPromptLibrary', render: () => null } }))
 vi.mock('../../src/components/settings/IntakeSettings.vue', () => ({ default: { name: 'IntakeSettings', render: () => null } }))
+vi.mock('../../src/components/settings/ModelDefaultsSettings.vue', () => ({ default: { name: 'ModelDefaultsSettings', props: ['llmConfig'], render: () => null } }))
 vi.mock('../../src/components/settings/PromptCacheSettings.vue', () => ({ default: { name: 'PromptCacheSettings', props: ['anthropicConfig'], render: () => null } }))
 vi.mock('../../src/components/settings/RemoteAgents.vue', () => ({ default: { name: 'RemoteAgents', render: () => null } }))
 vi.mock('../../src/components/settings/ReportGroupingSettings.vue', () => ({ default: { name: 'ReportGroupingSettings', render: () => null } }))
@@ -72,6 +73,7 @@ const CHILDREN = [
 	'CodeSandboxSettings',
 	'IntakeSettings',
 	'LlmProviderModal',
+	'ModelDefaultsSettings',
 	'PromptCacheSettings',
 	'RemoteAgents',
 	'ReportGroupingSettings',
@@ -260,6 +262,7 @@ describe('AdminRoot', () => {
 		expect(w.findAll('nc-settingssection').map((s) => s.attributes('data-name'))).toEqual([
 			'AI providers',
 			'AI features',
+			'Fallback and several models',
 			'Cache',
 			'Assistant prompts',
 			'Conversational intake',
@@ -330,13 +333,23 @@ describe('AdminRoot', () => {
 			expect(llm.getLlmSettings).toHaveBeenCalledTimes(1)
 		})
 
+		it('hands the Fallback card the stored configuration from the one settings read (admin-settings-tabs 1.8)', async () => {
+			const config = { chatProvider: 'ollama', modelDefaults: { attemptsBeforeSwitch: 2 } }
+			llm.getLlmSettings.mockResolvedValue(config)
+			webResearch.getWebResearchSettings.mockResolvedValue({})
+			const w = await mountPanel()
+
+			expect(w.find('section[data-tab="general"]').findComponent({ name: 'ModelDefaultsSettings' }).props('llmConfig')).toEqual(config)
+			expect(llm.getLlmSettings).toHaveBeenCalledTimes(1)
+		})
+
 		it('puts every section on its tab', async () => {
 			llm.getLlmSettings.mockResolvedValue({})
 			webResearch.getWebResearchSettings.mockResolvedValue({})
 			const w = await mountPanel()
 			const onTab = (id) => w.findAll(`section[data-tab="${id}"] nc-settingssection`).map((s) => s.attributes('data-name'))
 
-			expect(onTab('general')).toEqual(['AI providers', 'AI features', 'Cache'])
+			expect(onTab('general')).toEqual(['AI providers', 'AI features', 'Fallback and several models', 'Cache'])
 			expect(w.find('section[data-tab="general"] #section-organisation-credentials').exists()).toBe(true)
 			expect(onTab('assistants')).toEqual(['Assistant prompts', 'Conversational intake', 'Validated documents', 'Report grouping', 'Voices for translated recordings'])
 			expect(onTab('runs')).toEqual(['Scheduled runs in parallel', 'AI run retention', 'Trace export', 'Code sandbox', 'Computer targets'])
