@@ -3748,7 +3748,9 @@ OC.L10N.register(
         "Paste the new secret from the provider. It is stored encrypted in the key vault and replaces the old one for every agent and provider that uses this key.": "Plak het nieuwe geheim van de aanbieder. Het wordt versleuteld in de sleutelkluis bewaard en vervangt het oude voor elke agent en aanbieder die deze sleutel gebruikt.",
         "New secret": "Nieuw geheim",
         "The key could not be rotated.": "De sleutel kon niet worden geroteerd.",
-        "_%n agent_::_%n agents_": ["%n agent","%n agents"]
+        "_%n agent_::_%n agents_": ["%n agent","%n agents"],
+        "Administration settings": "Beheerinstellingen",
+        "applies to the whole instance; agents, skills and runs live in the app itself": "geldt voor de hele instantie; agents, skills en runs staan in de app zelf"
     },
     "nplurals=2; plural=(n != 1);"
 )

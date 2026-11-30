@@ -64,8 +64,13 @@
 		class="hermiq-admin-settings"
 		appId="hermiq"
 		:appName="t('hermiq', 'Hermiq')"
+		:title="t('hermiq', 'Hermiq')"
+		:breadcrumbs="breadcrumbs"
+		:breadcrumbNote="t('hermiq', 'applies to the whole instance; agents, skills and runs live in the app itself')"
 		docUrl="https://hermiq.conduction.nl/docs/intro"
 		look="board"
+		:showUpdateButton="false"
+		:showReimport="false"
 		:tabs="tabs"
 		tabsVariant="underline"
 		tabInFragment
@@ -435,6 +440,7 @@
 
 <script>
 import { CnAdminSettingsShell } from '@conduction/nextcloud-vue'
+import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcNoteCard, NcSettingsSection } from '@nextcloud/vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
@@ -512,6 +518,26 @@ export function adminTabs(t) {
 	]
 }
 
+/**
+ * The path board HmAdmin draws under the page title: Administration
+ * settings (a link to Nextcloud's admin settings), the app, the open tab.
+ *
+ * @param {(app: string, text: string) => string} t The translate function.
+ * @param {Array<{id: string, label: string}>} tabs The page's tabs.
+ * @param {string} openTab The id of the open tab; an unknown id names the first tab.
+ * @param {string} adminUrl The address of Nextcloud's admin settings.
+ * @return {Array<{label: string, href?: string}>} The crumbs for CnAdminSettingsShell.
+ * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2.2
+ */
+export function adminBreadcrumbs(t, tabs, openTab, adminUrl) {
+	const tab = tabs.find((candidate) => candidate.id === openTab) || tabs[0]
+	return [
+		{ label: t('hermiq', 'Administration settings'), href: adminUrl },
+		{ label: t('hermiq', 'Hermiq') },
+		...(tab ? [{ label: tab.label }] : []),
+	]
+}
+
 export default {
 	name: 'AdminRoot',
 	components: {
@@ -567,6 +593,8 @@ export default {
 			backupQueued: false,
 			// admin-settings-tabs 2.2: the tabs whose own settings have been read.
 			tabsRead: [],
+			// admin-settings-tabs 2.2: the open tab, named last in the header's path.
+			openTab: 'general',
 			// Which tier semantic and hybrid RAG run on (vector-rag), read-only.
 			retrievalTier: null,
 			// The app's own manifest.json — read-only, for CnCredentials'
@@ -584,6 +612,16 @@ export default {
 		 */
 		tabs() {
 			return adminTabs(this.t)
+		},
+
+		/**
+		 * The header's path, as board HmAdmin draws it.
+		 *
+		 * @return {Array<{label: string, href?: string}>} The crumbs.
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2.2
+		 */
+		breadcrumbs() {
+			return adminBreadcrumbs(this.t, this.tabs, this.openTab, generateUrl('/settings/admin'))
 		},
 
 		/**
@@ -699,7 +737,8 @@ export default {
 		/**
 		 * Read a tab's own settings the first time that tab opens, so General
 		 * reads only what General shows (admin-settings-tabs 2.2, the settings
-		 * floor). The shell emits `tab-change` on mount too when the address
+		 * floor), and remember the open tab for the header's path. The shell
+		 * emits `tab-change` on mount too when the address
 		 * opens another tab (`#research`, `#backups`).
 		 *
 		 * @param {string} id The tab that opened.
@@ -707,6 +746,7 @@ export default {
 		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2.2
 		 */
 		onTabChange(id) {
+			this.openTab = id
 			const readers = { research: this.refreshWebResearch, backups: this.refreshBackup }
 			if (!readers[id] || this.tabsRead.includes(id)) {
 				return

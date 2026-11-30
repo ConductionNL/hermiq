@@ -19,7 +19,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 		// shows the default slot (below the version card), not a `tab-<first>` slot.
 		CnAdminSettingsShell: {
 			name: 'CnAdminSettingsShell',
-			props: { appId: String, appName: String, docUrl: String, look: String, tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean },
+			props: { appId: String, appName: String, title: String, breadcrumbs: Array, breadcrumbNote: String, docUrl: String, look: String, showUpdateButton: Boolean, showReimport: Boolean, tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean },
 			emits: ['tab-change'],
 			render() {
 				return h('div', this.tabs.map((tab, index) => h('section', { 'data-tab': tab.id }, (index === 0 ? this.$slots.default : this.$slots[`tab-${tab.id}`])?.() ?? [])))
@@ -54,7 +54,7 @@ const llm = await import('../../src/api/llm.js')
 const webResearch = await import('../../src/api/webResearch.js')
 const backup = await import('../../src/api/backup.js')
 const { default: manifest } = await import('../../src/manifest.json')
-const { default: AdminRoot, adminTabs } = await import('../../src/views/AdminRoot.vue')
+const { default: AdminRoot, adminBreadcrumbs, adminTabs } = await import('../../src/views/AdminRoot.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -311,13 +311,46 @@ describe('AdminRoot', () => {
 			expect(shell.props()).toEqual({
 				appId: 'hermiq',
 				appName: 'Hermiq',
+				title: 'Hermiq',
+				breadcrumbs: [
+					{ label: 'Administration settings', href: '/index.php/settings/admin' },
+					{ label: 'Hermiq' },
+					// mountPanel opens Web research, then Backups.
+					{ label: 'Backups' },
+				],
+				breadcrumbNote: 'applies to the whole instance; agents, skills and runs live in the app itself',
 				docUrl: 'https://hermiq.conduction.nl/docs/intro',
 				look: 'board',
+				showUpdateButton: false,
+				showReimport: false,
 				tabs: adminTabs(t),
 				tabsVariant: 'underline',
 				tabInFragment: true,
 				lazyTabs: true,
 			})
+		})
+
+		it('names the open tab last in the header path, as board HmAdmin draws it (admin-settings-tabs 2.2)', async () => {
+			llm.getLlmSettings.mockResolvedValue({})
+			webResearch.getWebResearchSettings.mockResolvedValue({})
+			backup.getBackupSettings.mockResolvedValue({ enabled: false })
+			const shell = (await mountPanel()).findComponent({ name: 'CnAdminSettingsShell' })
+
+			shell.vm.$emit('tab-change', 'runs')
+			await flushPromises()
+
+			expect(shell.props('breadcrumbs').map((crumb) => crumb.label)).toEqual(['Administration settings', 'Hermiq', 'Runs'])
+		})
+
+		it('builds the path from the tabs, falling back to the first tab for an unknown id', () => {
+			const tabs = adminTabs(t)
+			expect(adminBreadcrumbs(t, tabs, 'backups', '/admin')).toEqual([
+				{ label: 'Administration settings', href: '/admin' },
+				{ label: 'Hermiq' },
+				{ label: 'Backups' },
+			])
+			expect(adminBreadcrumbs(t, tabs, 'nope', '/admin')[2]).toEqual({ label: 'General' })
+			expect(adminBreadcrumbs(t, [], 'general', '/admin')).toHaveLength(2)
 		})
 
 		it('hands the Cache card the stored Anthropic block from the one settings read (admin-settings-tabs 1.4)', async () => {
