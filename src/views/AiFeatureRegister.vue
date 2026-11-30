@@ -14,6 +14,10 @@
       has acknowledged the feature, and the server-side guard refuses it (409) otherwise.
     - "Disable" is the unguarded reverse transition.
 
+  Mounted in the admin page's General tab inside a settings section that carries the
+  title and description, so it draws no heading of its own and stays inside that card.
+  @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+
   A standard nav page — NOT a dashboard (dashboard-antipattern gate). All strings via
   t(); server data is fetched through the tenant-scoped API (no DOM reads).
 
@@ -22,20 +26,8 @@
 -->
 <template>
 	<div class="ai-feature-register">
-		<div class="ai-feature-register__header">
-			<h2 class="ai-feature-register__heading">
-				{{ t('hermiq', 'AI features') }}
-			</h2>
-			<p class="ai-feature-register__intro">
-				{{
-					t(
-						'hermiq',
-						'The design-time inventory of high-risk AI features this platform provides. A feature can only be enabled after the Data Protection Officer has acknowledged it.',
-					)
-				}}
-			</p>
-		</div>
-
+		<!-- No own heading or intro: the admin page's settings section around this
+		     register already shows both (admin-settings-tabs 2.2 pixel pass). -->
 		<NcNoteCard
 			v-if="error"
 			type="error"
@@ -622,22 +614,11 @@ export default {
 </script>
 
 <style scoped>
+/* Fills the settings card it sits in; a table wider than the card scrolls inside it. */
 .ai-feature-register {
-	padding: 20px;
-	max-width: 960px;
-	margin: 0 auto;
-}
-
-.ai-feature-register__heading {
-	margin: 0 0 8px;
-	font-size: 22px;
-	font-weight: 600;
-}
-
-.ai-feature-register__intro {
-	color: var(--color-text-maxcontrast);
-	font-size: 13px;
-	margin: 0 0 16px;
+	min-width: 0;
+	max-width: 100%;
+	overflow-x: auto;
 }
 
 .ai-feature-register__subhead {

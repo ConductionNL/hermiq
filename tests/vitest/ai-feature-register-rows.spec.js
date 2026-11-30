@@ -252,4 +252,12 @@ describe('AiFeatureRegister rows', () => {
 		expect(card.exists()).toBe(true)
 		expect(card.text()).toBe('Register down')
 	})
+
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	it('draws no heading or intro of its own, since the settings section around it shows both', async () => {
+		const w = await mountRegister()
+		expect(w.find('h2').exists()).toBe(false)
+		expect(w.text()).not.toContain('The design-time inventory of high-risk AI features')
+		expect(w.find('table').exists()).toBe(true)
+	})
 })
