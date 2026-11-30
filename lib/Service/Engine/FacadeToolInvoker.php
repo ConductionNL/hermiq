@@ -979,7 +979,7 @@ class FacadeToolInvoker {
 
 	/**
 	 * Classify `$name` per the effective GuardrailPolicy's resolved
-	 * `toolId => classification` map — when absent, `confirm` for a granted
+	 * `toolId => classification` map. When absent, `confirm` for a granted
 	 * external write and `auto` for everything else (agent-guardrails,
 	 * external-write-approval-default).
 	 *
