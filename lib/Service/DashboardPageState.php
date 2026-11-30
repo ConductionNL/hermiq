@@ -30,6 +30,8 @@ use OCA\Hermiq\Service\AnswerCache\SimilarQuestionSearch;
 use OCA\Hermiq\Tenant\ManageableOrganisations;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IInitialState;
+use OCA\Hermiq\Kernel\AppIdentity;
+use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUserSession;
 
@@ -52,6 +54,13 @@ class DashboardPageState {
 	private const SET_ACTING_USER = 'agent.set-acting-user';
 
 	/**
+	 * The walkthrough's `completionConfigKey` in `src/manifest.json`; its progress is this key plus `-progress`.
+	 *
+	 * @var string
+	 */
+	public const WALKTHROUGH_KEY = 'walkthrough_completed_version';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IInitialState $initialState Provides the kill-switch capability to the SPA (human-approval-gate-ui).
@@ -67,6 +76,7 @@ class DashboardPageState {
 	 * @param SimilarQuestionSearch|null $similarQuestions Whether OpenRegister's vector search
 	 *   can match similar questions (answer cache). Resolves the facade lazily and
 	 *   guarded, so this route stays loadable without OpenRegister.
+	 * @param IConfig|null $config User values, read for the walkthrough preferences the page carries.
 	 *
 	 * @return void
 	 */
@@ -78,6 +88,7 @@ class DashboardPageState {
 		private readonly IAppManager $appManager,
 		private readonly ActionAuthServiceInterface $actions,
 		private readonly ?SimilarQuestionSearch $similarQuestions=null,
+		private readonly ?IConfig $config=null,
 	) {
 	}//end __construct()
 
@@ -92,6 +103,7 @@ class DashboardPageState {
 		$this->provideKillSwitchCapability();
 		$this->provideActingUserCapability();
 		$this->provideVectorSearchCapability();
+		$this->initialState->provideLazyInitialState('walkthrough_preferences', fn (): array => $this->walkthroughPreferences());
 	}//end provide()
 
 	/**
@@ -178,4 +190,41 @@ class DashboardPageState {
 		$canSet = ($user !== null && $this->actions->can(user: $user, action: self::SET_ACTING_USER) === true);
 		$this->initialState->provideInitialState('can_set_acting_user', $canSet);
 	}//end provideActingUserCapability()
+
+	/**
+	 * The two walkthrough preferences the shell reads on every page, or an empty list when they cannot be read.
+	 *
+	 * The CnAppRoot of nextcloud-vue reads `walkthrough_preferences` (`{seen,
+	 * progress}`, each the stored value or null) before it asks `GET
+	 * /api/preferences/{key}` for them; carried here, those two requests leave
+	 * the page's boot burst (filinq#2644). Each is the user value
+	 * PreferencesController keeps: `pref_` plus the key in lower case with only
+	 * a-z, 0-9 and `-` kept. An empty list (signed out, no config) is not an
+	 * object, so the shell asks the endpoint as before.
+	 *
+	 * @return array{seen?: string|null, progress?: string|null} The preferences, or an empty list.
+	 *
+	 * @spec openspec/specs/personal-preferences/spec.md
+	 */
+	private function walkthroughPreferences(): array {
+		$user = $this->userSession->getUser();
+		if ($this->config === null || $user === null) {
+			return [];
+		}
+
+		$read = function (string $key) use ($user): ?string {
+			$safeKey = substr((string)preg_replace(pattern: '/[^a-z0-9-]/', replacement: '', subject: strtolower($key)), offset: 0, length: 64);
+			$value   = (string)$this->config?->getUserValue(userId: $user->getUID(), appName: AppIdentity::APP_ID, key: 'pref_'.$safeKey, default: '');
+			if ($value === '') {
+				return null;
+			}
+
+			return $value;
+		};
+
+		return [
+			'seen'     => $read(self::WALKTHROUGH_KEY),
+			'progress' => $read(self::WALKTHROUGH_KEY.'-progress'),
+		];
+	}//end walkthroughPreferences()
 }//end class
