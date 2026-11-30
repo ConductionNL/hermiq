@@ -37,6 +37,7 @@ use OCA\Hermiq\Service\DashboardPageState;
 use OCA\Hermiq\Tenant\ManageableOrganisations;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IInitialState;
+use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
@@ -87,6 +88,7 @@ class DashboardControllerTest extends TestCase {
 		bool $opencatalogi = false,
 		bool $canSetActingUser = false,
 		?SimilarQuestionSearch $similarQuestions = null,
+		?IConfig $config = null,
 	): DashboardController {
 		$this->state = [];
 
@@ -94,6 +96,11 @@ class DashboardControllerTest extends TestCase {
 		$initialState->method('provideInitialState')->willReturnCallback(
 			function (string $key, $value): void {
 				$this->state[$key] = $value;
+			}
+		);
+		$initialState->method('provideLazyInitialState')->willReturnCallback(
+			function (string $key, \Closure $value): void {
+				$this->state[$key] = $value();
 			}
 		);
 
@@ -127,7 +134,8 @@ class DashboardControllerTest extends TestCase {
 				$tenants,
 				$appManager,
 				$this->actions,
-				$similarQuestions
+				$similarQuestions,
+				$config
 			)
 		);
 
@@ -322,4 +330,28 @@ class DashboardControllerTest extends TestCase {
 		$this->assertFalse($this->state['vector_search_available']);
 
 	}//end testVectorSearchAvailabilityTracksTheFacade()
+
+	/**
+	 * The page carries the two walkthrough preferences, as the preferences endpoint keeps them.
+	 *
+	 * @return void
+	 */
+	public function testThePageCarriesTheWalkthroughPreferences(): void {
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserValue')->willReturnMap(
+			[
+				['alice', 'hermiq', 'pref_walkthroughcompletedversion', '', '0.9.0'],
+				['alice', 'hermiq', 'pref_walkthroughcompletedversion-progress', '', ''],
+			]
+		);
+		$this->controller('alice', config: $config)->page();
+		$this->assertSame(['seen' => '0.9.0', 'progress' => null], $this->state['walkthrough_preferences']);
+
+		// Signed out, or without the config: an empty list, so the shell asks the endpoint as before.
+		$this->controller(null, config: $config)->page();
+		$this->assertSame([], $this->state['walkthrough_preferences']);
+		$this->controller('alice')->page();
+		$this->assertSame([], $this->state['walkthrough_preferences']);
+
+	}//end testThePageCarriesTheWalkthroughPreferences()
 }//end class
