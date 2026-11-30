@@ -268,4 +268,31 @@ final class ReferenceAnswerRoundTest extends TestCase {
 		self::assertFalse(condition: ReferenceAnswerRound::isSwitchedOff(agentData: [], instance: $off));
 		self::assertSame(expected: [], actual: ReferenceAnswerRound::referencesOf(agentData: $own, instance: $off));
 	}//end testTheInstanceDefaultsAndSwitch()
+	/**
+	 * The merging model resolves through the gates; none named, the agent's own model,
+	 * or a refused one keep the agent's own model, a refusal saying which step refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
+	 */
+	public function testTheMergingModel(): void {
+		$run = self::turn();
+		$run->progress->driver = new ChatDriver(provider: 'ollama', chat: null, model: 'qwen2.5');
+		$merge = ['mergeModel' => ['provider' => 'anthropic', 'model' => 'claude-opus-4-8']];
+
+		$driver = $this->round()->mergeDriver(run: $run, instance: $merge);
+		self::assertSame(expected: ['anthropic', 'claude-opus-4-8'], actual: [$driver?->provider, $driver?->model]);
+		self::assertNull(actual: $this->round()->mergeDriver(run: $run, instance: []));
+		self::assertNull(actual: $this->round()->mergeDriver(run: $run, instance: ['mergeModel' => ['provider' => 'ollama', 'model' => 'qwen2.5']]));
+
+		$refusal = new ResidencyViolationException(featureSlug: 'advice', requiredResidency: 'on-premise', actualResidency: 'outside-eu', provider: 'anthropic');
+		$refused = $this->round(refusals: ['anthropic' => $refusal]);
+		self::assertNull(actual: $refused->mergeDriver(run: $run, instance: $merge));
+		self::assertContains(
+			needle: "The merging model did not pass the residency check; the agent's own model merged.",
+			haystack: self::steps(run: $run)
+		);
+		self::assertSame(expected: [], actual: $this->called);
+	}//end testTheMergingModel()
 }//end class

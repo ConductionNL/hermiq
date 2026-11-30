@@ -31,9 +31,9 @@
       turns ensembles off (REQ-MENS-005); an enabled ensemble without its own picks uses the instance's reference models
       (REQ-MENS-006). PHPUnit `InstanceModelDefaultsTest`, `ProviderFallbackLoopTest`, `EffectiveModelPolicyTest`,
       `ReferenceAnswerRoundTest`, `ReferenceModelSettingsTest`, `ResponseGenerationEnsembleTest`, `LlmSettingsControllerTest`.
-- [ ] 1.7 The instance merging model (REQ-MENS-007): an ensemble turn merges on `modelDefaults.mergeModel` when it passes
+- [x] 1.7 The instance merging model (REQ-MENS-007): an ensemble turn merges on `modelDefaults.mergeModel` when it passes
       the agent's policy, residency and redaction checks, else on the agent's own model with the reason on the steps.
-      PHPUnit on the ensemble turn.
+      PHPUnit `ResponseGenerationEnsembleTest`, `ReferenceAnswerRoundTest`.
 - [ ] 1.8 General draws HmBeheer's "Fallback and several models" card (`ModelDefaultsSettings.vue`): the fallback rows
       (provider and model from the connected providers, at most 4), attempts before switching, the several-models switch,
       the reference models and the merging model; read from the settings AdminRoot already loads, saved with the llm

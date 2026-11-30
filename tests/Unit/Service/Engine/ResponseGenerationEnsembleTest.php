@@ -25,9 +25,11 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\BudgetService;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ReferenceAnswerRound;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\TestCase;
@@ -71,6 +73,10 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 		$factory->method('createChatDriver')->willReturnCallback(
 			static function (array $llmConfig, ...$rest): ChatDriver {
 				$args = func_get_args();
+				if (($args[10] ?? '') === 'blocked') {
+					throw new ModelPolicyViolationException('Refused', 422);
+				}
+
 				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($args[10] ?? 'llama-agent'), credentialId: 'c', baseUrl: 'https://x');
 			}
 		);
@@ -237,4 +243,51 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 
 		self::assertSame(expected: ['ref-a', 'ref-b', 'llama-agent'], actual: array_column($this->calls, 'model'));
 	}//end testTheInstanceSwitchAndDefaultReferences()
+	/**
+	 * The instance's merging model merges an ensemble turn; when the policy refuses
+	 * it, the agent's own model merges and the steps say why.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#scenario-the-merging-model-is-outside-the-organisations-policy
+	 */
+	public function testTheInstanceMergingModelMerges(): void {
+		$references = [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']];
+		$handler = new ResponseGenerationHandler(
+			providerFactory: $this->factory(instance: ['mergeModel' => ['provider' => 'fireworks', 'model' => 'merge-x']]),
+			toolLoop: $this->loopWithATool(),
+			logger: new NullLogger()
+		);
+
+		$response = $handler->generateResponse(
+			userMessage: 'Hi',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => $references])
+		);
+
+		self::assertSame(expected: 'Answer from merge-x', actual: $response);
+		self::assertSame(expected: ['ref-a', 'ref-b', 'merge-x'], actual: array_column($this->calls, 'model'));
+		self::assertSame(expected: [0, 0, 1], actual: array_column($this->calls, 'functions'));
+
+		$this->calls = [];
+		$trace = new RunTraceCollector();
+		$handler = new ResponseGenerationHandler(
+			providerFactory: $this->factory(instance: ['mergeModel' => ['provider' => 'fireworks', 'model' => 'blocked']]),
+			toolLoop: $this->loopWithATool(),
+			logger: new NullLogger()
+		);
+		$response = $handler->generateResponse(
+			userMessage: 'Hi',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => $references]),
+			trace: $trace
+		);
+
+		self::assertSame(expected: 'Answer from llama-agent', actual: $response);
+		self::assertSame(expected: ['ref-a', 'ref-b', 'llama-agent'], actual: array_column($this->calls, 'model'));
+		self::assertContains(needle: ReferenceAnswerRound::MERGE_NOT_ALLOWED, haystack: array_column($trace->toArray(), 'name'));
+	}//end testTheInstanceMergingModelMerges()
 }//end class
