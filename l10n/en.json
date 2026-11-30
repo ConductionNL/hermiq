@@ -3755,7 +3755,21 @@
         "signed in with a subscription, no key": "signed in with a subscription, no key",
         "The models set up under Artificial intelligence": "The models set up under Artificial intelligence",
         "through the claude command line in its own container": "through the claude command line in its own container",
-        "Use as the default provider": "Use as the default provider"
+        "Use as the default provider": "Use as the default provider",
+        "Fallback and several models": "Fallback and several models",
+        "What happens when a provider fails, and whether several models give one answer together.": "What happens when a provider fails, and whether several models give one answer together.",
+        "Fallback error": "Fallback error",
+        "On failure, switch to": "On failure, switch to",
+        "No fallback": "No fallback",
+        "After this many failed attempts": "After this many failed attempts",
+        "Used for organisations whose model policy names no fallback of its own.": "Used for organisations whose model policy names no fallback of its own.",
+        "Let several models answer at once": "Let several models answer at once",
+        "For agents that switch it on themselves. Costs more tokens.": "For agents that switch it on themselves. Costs more tokens.",
+        "The agent picks its own": "The agent picks its own",
+        "Merge the answers with": "Merge the answers with",
+        "The agent's own model": "The agent's own model",
+        "Save fallback": "Save fallback",
+        "The fallback settings could not be saved.": "The fallback settings could not be saved."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

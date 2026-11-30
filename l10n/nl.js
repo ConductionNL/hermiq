@@ -3716,7 +3716,21 @@ OC.L10N.register(
         "signed in with a subscription, no key": "aangemeld met een abonnement, geen sleutel",
         "The models set up under Artificial intelligence": "De modellen uit Kunstmatige intelligentie",
         "through the claude command line in its own container": "via de claude-opdrachtregel in een eigen container",
-        "Use as the default provider": "Als standaardaanbieder gebruiken"
+        "Use as the default provider": "Als standaardaanbieder gebruiken",
+        "Fallback and several models": "Terugval en meerdere modellen",
+        "What happens when a provider fails, and whether several models give one answer together.": "Wat er gebeurt als een aanbieder faalt, en of meerdere modellen samen één antwoord geven.",
+        "Fallback error": "Fout bij terugval",
+        "On failure, switch to": "Bij storing overschakelen naar",
+        "No fallback": "Geen terugval",
+        "After this many failed attempts": "Na dit aantal mislukte pogingen",
+        "Used for organisations whose model policy names no fallback of its own.": "Geldt voor organisaties waarvan het modelbeleid zelf geen terugval noemt.",
+        "Let several models answer at once": "Meerdere modellen tegelijk laten antwoorden",
+        "For agents that switch it on themselves. Costs more tokens.": "Voor agents die het zelf aanzetten. Kost meer tokens.",
+        "The agent picks its own": "De agent kiest zelf",
+        "Merge the answers with": "Antwoorden samenvoegen door",
+        "The agent's own model": "Het eigen model van de agent",
+        "Save fallback": "Terugval opslaan",
+        "The fallback settings could not be saved.": "De terugvalinstellingen konden niet worden opgeslagen."
     },
     "nplurals=2; plural=(n != 1);"
 )

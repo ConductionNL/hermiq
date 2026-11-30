@@ -187,6 +187,20 @@
 					:appCredentials="(manifest && manifest.credentials) || []" />
 			</div>
 
+			<!-- Board HmAdmin's "Fallback and several models" card: the
+			     instance's model defaults (admin-settings-tabs 1.8). -->
+			<NcSettingsSection
+				id="section-model-defaults"
+				:name="t('hermiq', 'Fallback and several models')"
+				:description="
+					t(
+						'hermiq',
+						'What happens when a provider fails, and whether several models give one answer together.',
+					)
+				">
+				<ModelDefaultsSettings :llmConfig="llmConfig" />
+			</NcSettingsSection>
+
 			<!-- Board HmBeheer's Cache card: the prompt cache at the provider. -->
 			<NcSettingsSection
 				id="section-cache"
@@ -421,6 +435,7 @@ import AssistantPromptLibrary from '../components/settings/AssistantPromptLibrar
 import CodeSandboxSettings from '../components/settings/CodeSandboxSettings.vue'
 import ComputerTargets from '../components/settings/ComputerTargets.vue'
 import IntakeSettings from '../components/settings/IntakeSettings.vue'
+import ModelDefaultsSettings from '../components/settings/ModelDefaultsSettings.vue'
 import PromptCacheSettings from '../components/settings/PromptCacheSettings.vue'
 import RemoteAgents from '../components/settings/RemoteAgents.vue'
 import ReportGroupingSettings from '../components/settings/ReportGroupingSettings.vue'
@@ -503,6 +518,7 @@ export default {
 		NcNoteCard,
 		OpenInNew,
 		Plus,
+		ModelDefaultsSettings,
 		PromptCacheSettings,
 		CodeSandboxSettings,
 		IntakeSettings,
