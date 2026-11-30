@@ -1,6 +1,6 @@
 # Screens
 
-- HmPlanning https://identity.conduction.nl/screens/board?id=hermiq/HmPlanning
+- HmAddSchedule https://identity.conduction.nl/screens/board?id=hermiq/HmAddSchedule
 - HmAgent https://identity.conduction.nl/screens/board?id=hermiq/HmAgent
 - HmRuns https://identity.conduction.nl/screens/board?id=hermiq/HmRuns
-- HmPlanningen https://identity.conduction.nl/screens/board?id=hermiq/HmPlanningen
+- HmSchedules https://identity.conduction.nl/screens/board?id=hermiq/HmSchedules

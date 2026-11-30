@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * E2E coverage for the admin page in tabs (admin-settings-tabs, board
- * HmBeheer): General, Assistants, Runs, Web research, Integrations, Backups.
+ * HmAdmin): General, Assistants, Runs, Web research, Integrations, Backups.
  *
  *   @spec openspec/changes/admin-settings-tabs/tasks.md#task-2.1
  *   @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md

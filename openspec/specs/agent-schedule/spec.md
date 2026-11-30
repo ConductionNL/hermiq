@@ -233,7 +233,7 @@ minutes, or once at a set date and time. An interval schedule SHALL fire again t
 minutes after its last due time. A one-time schedule SHALL fire once and SHALL NOT fire
 again.
 
-Rows: `sc-interval`, `sc-once`. Board: `hermiq/HmPlanning`.
+Rows: `sc-interval`, `sc-once`. Board: `hermiq/HmAddSchedule`.
 
 #### Scenario: An agent runs every thirty minutes
 - **GIVEN** a schedule of kind "Interval" with 30 minutes, last due at 09:00
@@ -274,7 +274,7 @@ The dispatcher SHALL run due schedules one tick at a time and SHALL NOT start a 
 previous tick is still running. A schedule whose run is still going SHALL therefore not start a
 second run, and its next due run SHALL start on the first tick after the running one has ended.
 
-Row: `sc-overlap`. Board: `hermiq/HmPlanning`.
+Row: `sc-overlap`. Board: `hermiq/HmAddSchedule`.
 
 #### Scenario: A long run is not doubled
 - **GIVEN** a schedule that runs every five minutes, and a run that started at 08:00 and takes twelve minutes

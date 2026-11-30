@@ -1,7 +1,7 @@
 ## 1. Settings dialog
 
 - [x] 1.1 Add `src/components/PersonalPreferences.vue` with the four preferences as drawn on
-      HmMijnInstellingen (language select, default agent select with `inputLabel`, two switches),
+      HmMySettings (language select, default agent select with `inputLabel`, two switches),
       reading and writing through `GET`/`PUT /api/preferences/{key}` (REQ-PREF-001, REQ-PREF-002).
       Verify: Vitest test that each control reads and writes its key.
 - [x] 1.2 Add an `NcAppSettingsSection id="preferences"` for it in the `#user-settings` slot of

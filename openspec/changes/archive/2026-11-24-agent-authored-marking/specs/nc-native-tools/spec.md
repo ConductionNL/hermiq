@@ -12,7 +12,7 @@ untranslated identifier `Agent authored` in every UI language, so one filter fin
 file, and hermiq SHALL NOT rename or translate the stored tag. A write whose mark cannot be applied
 SHALL report failure, never success.
 
-Rows: `dm-ai-label`. Board: `hermiq/HmToezicht`.
+Rows: `dm-ai-label`. Board: `hermiq/HmOversight`.
 
 #### Scenario: An agent writes a note
 - **WHEN** an agent creates or updates a note
@@ -46,12 +46,12 @@ Rows: `dm-ai-label`. Board: `hermiq/HmToezicht`.
 
 A person who can read an agent-authored file SHALL be able to mark it as reviewed; the file SHALL
 then carry a reviewed system tag next to the agent-authored tag, which stays. The AI oversight page
-SHALL show a section, as drawn on `hermiq/HmToezicht`, with the number of agent-authored notes and
+SHALL show a section, as drawn on `hermiq/HmOversight`, with the number of agent-authored notes and
 files, contacts and calendar items, the share of agent-authored files marked as reviewed, and a link
 that opens Files filtered on the agent-authored tag. Counts SHALL include only what the viewer is
 allowed to see.
 
-Rows: `dm-ai-label`. Board: `hermiq/HmToezicht`.
+Rows: `dm-ai-label`. Board: `hermiq/HmOversight`.
 
 #### Scenario: A reviewed file counts as reviewed
 - **GIVEN** four agent-authored files the viewer can read, one marked as reviewed
@@ -75,7 +75,7 @@ translatable display text "Gemaakt met AI" (English source "Made with AI"), neve
 identifier `Agent authored`. The link that opens Files filtered on the label SHALL filter on the
 stored tag. Files itself shows a system tag by its stored name; hermiq does not change that.
 
-Rows: `dm-ai-label`. Board: `hermiq/HmToezicht`.
+Rows: `dm-ai-label`. Board: `hermiq/HmOversight`.
 
 #### Scenario: The oversight section shows the display text
 - **GIVEN** a person using Nextcloud in Dutch

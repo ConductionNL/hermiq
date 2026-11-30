@@ -8,7 +8,7 @@ The system SHALL offer agent tools to list and read files, and to create and mov
 in the acting user's own Files folder only. Creating and moving SHALL be write tools,
 ungranted by default. A path outside the acting user's folder SHALL be refused.
 
-Rows: `tl-files`. Board: `hermiq/HmAgentBewerken`.
+Rows: `tl-files`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: An agent reads a file
 - **GIVEN** an agent granted `hermiq.readFile`, acting for a user with `Beleid/nota.md`
@@ -33,7 +33,7 @@ The system SHALL offer an agent tool that lists the acting user's calendar event
 period, and a write tool, ungranted by default, that creates an event in a calendar that
 user owns and can write.
 
-Rows: `tl-calendar`. Board: `hermiq/HmAgentBewerken`.
+Rows: `tl-calendar`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: An agent lists tomorrow's events
 - **GIVEN** an agent granted `hermiq.listCalendarEvents`

@@ -3,7 +3,7 @@
 
 <!--
   AiLabelSection — the "AI label" section of the AI oversight page (board
-  hermiq/HmToezicht): how many files and notes an agent wrote that the viewer can
+  hermiq/HmOversight): how many files and notes an agent wrote that the viewer can
   read, the share a person has marked as reviewed, how many of the viewer's
   contacts and calendar items an agent wrote, and a link that opens Files
   filtered on the label.

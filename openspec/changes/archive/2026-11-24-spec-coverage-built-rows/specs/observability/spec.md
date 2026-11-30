@@ -8,7 +8,7 @@ The system SHALL answer `GET /api/chat/health` with whether a chat provider is c
 and can be reached, so the companion and the connections page can show if chat works. The
 answer SHALL hold no credential or endpoint secret.
 
-Rows: `op-health`. Board: `hermiq/HmKoppelingen`.
+Rows: `op-health`. Board: `hermiq/HmConnections`.
 
 #### Scenario: A provider is configured
 - **GIVEN** a configured chat provider that answers

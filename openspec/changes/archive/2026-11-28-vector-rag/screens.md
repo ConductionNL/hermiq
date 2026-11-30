@@ -1,4 +1,4 @@
 # Screens
 
-- HmContexten https://identity.conduction.nl/screens/board?id=hermiq/HmContexten
-- HmAgentBewerken https://identity.conduction.nl/screens/board?id=hermiq/HmAgentBewerken
+- HmContexts https://identity.conduction.nl/screens/board?id=hermiq/HmContexts
+- HmEditAgent https://identity.conduction.nl/screens/board?id=hermiq/HmEditAgent

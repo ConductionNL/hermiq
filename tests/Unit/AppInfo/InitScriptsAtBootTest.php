@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
  * Nextcloud adds an app's translations with its first script, in the language it
  * resolves at that moment. Added in register(), before any user is known, that
  * was the browser's language: an English user on a Dutch browser read Hermiq in
- * Dutch (pixel pass against HmBeheer, 30 Nov 2026).
+ * Dutch (pixel pass against HmAdmin, 30 Nov 2026).
  *
  * @covers \OCA\Hermiq\AppInfo\Application
  */

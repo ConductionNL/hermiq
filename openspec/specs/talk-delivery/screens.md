@@ -1,6 +1,6 @@
 # Screens
 
-- HmAgentBewerken https://identity.conduction.nl/screens/board?id=hermiq/HmAgentBewerken
-- HmPlanning https://identity.conduction.nl/screens/board?id=hermiq/HmPlanning
-- HmMijnInstellingen https://identity.conduction.nl/screens/board?id=hermiq/HmMijnInstellingen
-- HmWinkel https://identity.conduction.nl/screens/board?id=hermiq/HmWinkel
+- HmEditAgent https://identity.conduction.nl/screens/board?id=hermiq/HmEditAgent
+- HmAddSchedule https://identity.conduction.nl/screens/board?id=hermiq/HmAddSchedule
+- HmMySettings https://identity.conduction.nl/screens/board?id=hermiq/HmMySettings
+- HmMarketplace https://identity.conduction.nl/screens/board?id=hermiq/HmMarketplace

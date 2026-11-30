@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Example data for DqZaakAssistent's AI oversight card: four advisory
+ * Example data for DqCaseAssistant's AI oversight card: four advisory
  * records about the Lindelaan Woo case, one per thing a person can do with
  * a suggestion.
  *

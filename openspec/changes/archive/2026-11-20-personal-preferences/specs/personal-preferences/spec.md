@@ -11,7 +11,7 @@ another person's. The preferences SHALL be set in a section of hermiq's user set
 register a personal settings page under `/settings/user/hermiq` and SHALL NOT add an in-app route
 for these preferences.
 
-Rows: `op-preferences`. Board: `hermiq/HmMijnInstellingen`.
+Rows: `op-preferences`. Board: `hermiq/HmMySettings`.
 
 #### Scenario: A preference is stored for the person who sets it
 - **GIVEN** Pieter and Anouk both use hermiq
@@ -29,7 +29,7 @@ Rows: `op-preferences`. Board: `hermiq/HmMijnInstellingen`.
 
 ### Requirement: The Voorkeuren section offers the drawn preferences (REQ-PREF-002)
 
-The "Voorkeuren" section SHALL offer the four preferences drawn on `hermiq/HmMijnInstellingen`:
+The "Voorkeuren" section SHALL offer the four preferences drawn on `hermiq/HmMySettings`:
 the language agents answer in ("Taal van antwoorden"), the agent the chat starts with
 ("Standaardagent in de chat"), asking before an agent mails or sends something on the person's
 behalf ("Vragen voordat een agent namens mij mailt of iets verstuurt"), and a notification when a
@@ -38,7 +38,7 @@ when the dialog reopens. The ask-before-sending preference SHALL only add an app
 started by that person; it SHALL NOT remove an approval that an agent, a tool or an administrator
 requires.
 
-Rows: `op-preferences`. Board: `hermiq/HmMijnInstellingen`.
+Rows: `op-preferences`. Board: `hermiq/HmMySettings`.
 
 #### Scenario: A chosen default agent opens the chat
 - **GIVEN** a person who set "Standaardagent in de chat" to "Hulp bij Woo-besluit"

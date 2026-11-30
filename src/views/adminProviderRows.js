@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * The rows of General's "AI providers" card, as board HmBeheer draws them:
+ * The rows of General's "AI providers" card, as board HmAdmin draws them:
  * one row per provider Hermiq has a connection for, its models, its key and
  * its API mode on one line, and whether it is the default or only connected.
  * Read from the stored LLM configuration the page already loads, so the card

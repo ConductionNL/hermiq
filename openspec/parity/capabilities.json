@@ -1125,7 +1125,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -1243,7 +1243,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -1477,7 +1477,7 @@
 			"note": "Reached on /chat with the seeded builder agent. Open in agents-plain-language-builder: a live chat with the builder and the Newman run (both need the live instance).",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -2225,7 +2225,7 @@
 			"note": "Row added in the closing round of 12 November (decision 395): the change covered no row. Competitor columns are not rated yet.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlakkenOmInTeVullen"
+				"board": "HmPasteToFill"
 			}
 		},
 		{
@@ -2422,7 +2422,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -2459,7 +2459,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -2496,7 +2496,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -2533,7 +2533,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -2644,7 +2644,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -2760,7 +2760,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -2798,7 +2798,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -2838,7 +2838,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -2954,7 +2954,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanningen"
+				"board": "HmSchedules"
 			}
 		},
 		{
@@ -2992,7 +2992,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3029,7 +3029,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3066,7 +3066,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3135,7 +3135,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3147,7 +3147,7 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "Not built: lib/Mcp has no Talk message tool; an agent reaches Talk only through delivery (deliver=talk schedules, Talk-bound agent replies). HmMcpTools and HmAgentBewerken draw a granted tool \"Talk-bericht plaatsen\" (talk.message.send), decision 406. (13 Nov) Was: lib/Service/Talk/TalkBridge.php:248-297 postToRoom/postToRoomReturningId post a message to a spreed room; lib/Service/DeliveryService.php:951-1003 use it for deliver=talk schedules; lib/Service/Talk/TalkTurnService.php:129-167 post agent replies; openspec/specs/talk-agent-sessions/spec.md documents one Talk bot identity per Talk-enabled agent.",
+				"evidence": "Not built: lib/Mcp has no Talk message tool; an agent reaches Talk only through delivery (deliver=talk schedules, Talk-bound agent replies). HmMcpTools and HmEditAgent draw a granted tool \"Talk-bericht plaatsen\" (talk.message.send), decision 406. (13 Nov) Was: lib/Service/Talk/TalkBridge.php:248-297 postToRoom/postToRoomReturningId post a message to a spreed room; lib/Service/DeliveryService.php:951-1003 use it for deliver=talk schedules; lib/Service/Talk/TalkTurnService.php:129-167 post agent replies; openspec/specs/talk-agent-sessions/spec.md documents one Talk bot identity per Talk-enabled agent.",
 				"spec": "openspec/specs/talk-delivery",
 				"requirement": "openspec/changes/tools-post-a-talk-message/specs/nc-native-tools :: An agent can post a message in a Talk conversation it is a member of (REQ-NCTALK-001)",
 				"plan": "openspec/changes/tools-post-a-talk-message"
@@ -3173,7 +3173,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			},
 			"note": "Board canon (decision 406): the row is the agent's own granted tool, not run delivery. Delivery to Talk is built and covered by dl-talk."
 		},
@@ -3217,7 +3217,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3288,7 +3288,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3328,7 +3328,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3479,7 +3479,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3553,7 +3553,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3599,7 +3599,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3636,7 +3636,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -3714,7 +3714,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmKoppelingen"
+				"board": "HmConnections"
 			}
 		},
 		{
@@ -3754,7 +3754,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGeheugen"
+				"board": "HmMemory"
 			}
 		},
 		{
@@ -3791,7 +3791,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGeheugen"
+				"board": "HmMemory"
 			}
 		},
 		{
@@ -3834,7 +3834,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGeheugen"
+				"board": "HmMemory"
 			}
 		},
 		{
@@ -3871,7 +3871,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGeheugen"
+				"board": "HmMemory"
 			}
 		},
 		{
@@ -3912,7 +3912,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmContexten"
+				"board": "HmContexts"
 			}
 		},
 		{
@@ -4021,7 +4021,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -4090,7 +4090,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmContexten"
+				"board": "HmContexts"
 			}
 		},
 		{
@@ -4659,7 +4659,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -4696,7 +4696,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -4734,7 +4734,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -4772,7 +4772,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -4850,7 +4850,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -4930,7 +4930,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAlgoritmeregister"
+				"board": "HmAlgorithmRegister"
 			}
 		},
 		{
@@ -4971,7 +4971,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -5050,7 +5050,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -5087,7 +5087,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -5127,7 +5127,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmMijnInstellingen"
+				"board": "HmMySettings"
 			}
 		},
 		{
@@ -5206,7 +5206,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -5248,7 +5248,7 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"HmBeheer",
+					"HmAdmin",
 					"HmTalk"
 				]
 			}
@@ -5325,7 +5325,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -5363,7 +5363,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -5403,7 +5403,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -5440,7 +5440,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmMijnInstellingen"
+				"board": "HmMySettings"
 			}
 		},
 		{
@@ -5510,7 +5510,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmWinkel"
+				"board": "HmMarketplace"
 			}
 		},
 		{
@@ -5622,7 +5622,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -5662,7 +5662,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPubliekeChatBeheer"
+				"board": "HmManagePublicChat"
 			}
 		},
 		{
@@ -5699,7 +5699,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -5737,7 +5737,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGoedkeuringen"
+				"board": "HmApprovals"
 			}
 		},
 		{
@@ -5777,7 +5777,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGoedkeuringen"
+				"board": "HmApprovals"
 			}
 		},
 		{
@@ -5817,7 +5817,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmRichtlijnen"
+				"board": "HmGuidelines"
 			}
 		},
 		{
@@ -5892,7 +5892,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGoedkeuringen"
+				"board": "HmApprovals"
 			}
 		},
 		{
@@ -5929,7 +5929,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGoedkeuringen"
+				"board": "HmApprovals"
 			}
 		},
 		{
@@ -6009,7 +6009,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmRichtlijnen"
+				"board": "HmGuidelines"
 			}
 		},
 		{
@@ -6046,7 +6046,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmRichtlijnen"
+				"board": "HmGuidelines"
 			}
 		},
 		{
@@ -6083,7 +6083,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmRichtlijnen"
+				"board": "HmGuidelines"
 			}
 		},
 		{
@@ -6200,7 +6200,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmToezicht"
+				"board": "HmOversight"
 			}
 		},
 		{
@@ -6428,7 +6428,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAlgoritmeregister"
+				"board": "HmAlgorithmRegister"
 			}
 		},
 		{
@@ -6469,7 +6469,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAlgoritmeregister"
+				"board": "HmAlgorithmRegister"
 			}
 		},
 		{
@@ -6507,7 +6507,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAlgoritmeregister"
+				"board": "HmAlgorithmRegister"
 			}
 		},
 		{
@@ -6791,7 +6791,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAlgoritmeregister"
+				"board": "HmAlgorithmRegister"
 			}
 		},
 		{
@@ -6803,7 +6803,7 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "Not built: the kill-switch (OrganisationControlController show()/toggle()) switches a whole OpenRegister organisation; there is no department, no per-department switch and no evidence download, as HmGoedkeuringen draws (decision 406). (13 Nov) Was: appinfo/routes.php OrganisationControlController routes (approvals.js TENANT_CONTROL_BASE '/apps/hermiq/api/tenant-control'); lib/Controller/OrganisationControlController.php show()/toggle() halt every agent run for an OpenRegister organisation (Art. 14 stop mechanism), guarded to instance admin or the organisation's owner; src/components/KillSwitchToggle.vue reads/toggles via src/api/approvals.js, mounted in src/views/ApprovalInbox.vue:28.",
+				"evidence": "Not built: the kill-switch (OrganisationControlController show()/toggle()) switches a whole OpenRegister organisation; there is no department, no per-department switch and no evidence download, as HmApprovals draws (decision 406). (13 Nov) Was: appinfo/routes.php OrganisationControlController routes (approvals.js TENANT_CONTROL_BASE '/apps/hermiq/api/tenant-control'); lib/Controller/OrganisationControlController.php show()/toggle() halt every agent run for an OpenRegister organisation (Art. 14 stop mechanism), guarded to instance admin or the organisation's owner; src/components/KillSwitchToggle.vue reads/toggles via src/api/approvals.js, mounted in src/views/ApprovalInbox.vue:28.",
 				"spec": "openspec/specs/human-approval-gate",
 				"requirement": [
 					"openspec/changes/archive/2026-11-24-oversight-switch-ai-off-per-department/specs/human-approval-gate :: An admin SHALL be able to switch AI off for one department",
@@ -6813,7 +6813,7 @@
 				"plan": "openspec/changes/archive/2026-11-24-oversight-switch-ai-off-per-department"
 			},
 			"reachedOn": "/approvals page -> KillSwitchToggle in the header",
-			"note": "Board canon (decision 406): HmGoedkeuringen draws a switch per department next to the organisation-wide emergency stop, with who switched it off, when, the refused runs, and \"Bewijs downloaden\". Built today: only the organisation-wide kill-switch, whose show() reports the engaged state.",
+			"note": "Board canon (decision 406): HmApprovals draws a switch per department next to the organisation-wide emergency stop, with who switched it off, when, the refused runs, and \"Bewijs downloaden\". Built today: only the organisation-wide kill-switch, whose show() reports the engaged state.",
 			"provider": "hermiq",
 			"providerHow": "read-from-code",
 			"feature": "kill-switch",
@@ -6834,7 +6834,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGoedkeuringen"
+				"board": "HmApprovals"
 			}
 		},
 		{
@@ -7130,7 +7130,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -7281,7 +7281,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -7321,7 +7321,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmToezicht"
+				"board": "HmOversight"
 			}
 		},
 		{
@@ -7833,7 +7833,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmWinkel"
+				"board": "HmMarketplace"
 			}
 		},
 		{
@@ -7915,7 +7915,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmWinkel"
+				"board": "HmMarketplace"
 			}
 		},
 		{
@@ -7955,7 +7955,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmWinkel"
+				"board": "HmMarketplace"
 			}
 		},
 		{
@@ -8037,7 +8037,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmEvaluatie"
+				"board": "HmEvaluation"
 			}
 		},
 		{
@@ -8113,7 +8113,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmWinkel"
+				"board": "HmMarketplace"
 			}
 		},
 		{
@@ -8480,7 +8480,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmMijnInstellingen"
+				"board": "HmMySettings"
 			}
 		},
 		{
@@ -8520,7 +8520,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -8560,7 +8560,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -8640,7 +8640,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmKoppelingen"
+				"board": "HmConnections"
 			}
 		},
 		{
@@ -8797,7 +8797,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmMijnInstellingen"
+				"board": "HmMySettings"
 			}
 		},
 		{
@@ -8919,7 +8919,7 @@
 			"note": "Grounding and scope exist; the limit to validated documents is a prompt instruction, not enforced, and documents carry no validated status.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -8959,7 +8959,7 @@
 			"note": "Built 2026-09-30 by compliance-ai-literacy. History: before that only a product tour existed, which teaches the app, not AI literacy.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmWerkenMetAi"
+				"board": "HmWorkingWithAi"
 			}
 		},
 		{
@@ -9000,7 +9000,7 @@
 			"note": "Results are kept, but a bias dataset and rubric must be written by hand and runs are started by hand.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmEvaluatie"
+				"board": "HmEvaluation"
 			}
 		},
 		{
@@ -9069,7 +9069,7 @@
 			"note": "Open in agents-standing-goal: the Playwright run for set and stop, and a live check that an objectCount goal reaches its target. The example-goal seed was not built (design.md, Seed data).",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -9107,7 +9107,7 @@
 			"feature": "model-reliability",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -9279,7 +9279,7 @@
 			"reachedOn": "/agents -> New or Edit agent (AgentFormModal, form-dialog slot) -> Temperature field",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -9398,7 +9398,7 @@
 			"reachedOn": "none",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -9438,7 +9438,7 @@
 			"reachedOn": "none",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -9475,7 +9475,7 @@
 			"reachedOn": "none",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -9515,7 +9515,7 @@
 			"reachedOn": "/approvals (ApprovalInbox) and the same endpoints from another program; OpenRegister task inbox",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGoedkeuringen"
+				"board": "HmApprovals"
 			}
 		},
 		{
@@ -9555,7 +9555,7 @@
 			"reachedOn": "/agents/:id -> Run operations -> Schedule (ScheduleFormModal) -> Reviewer",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPlanning"
+				"board": "HmAddSchedule"
 			}
 		},
 		{
@@ -9663,7 +9663,7 @@
 			"reachedOn": "/runs -> tick two runs -> Compare",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmRunsVergelijken"
+				"board": "HmCompareRuns"
 			}
 		},
 		{
@@ -9867,7 +9867,7 @@
 			"reachedOn": "none",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -9904,7 +9904,7 @@
 			"reachedOn": "none",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -9941,7 +9941,7 @@
 			"reachedOn": "/approvals (ApprovalInbox)",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmGoedkeuringen"
+				"board": "HmApprovals"
 			}
 		},
 		{
@@ -10200,7 +10200,7 @@
 			"reachedOn": "none",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -10239,7 +10239,7 @@
 			"reachedOn": "/agents/:id Edit agent: Maximum tool calls per answer",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -10313,7 +10313,7 @@
 			"reachedOn": "Personal settings credential (anthropic-cli) plus Admin settings -> LLM provider -> Claude subscription",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmBeheer"
+				"board": "HmAdmin"
 			}
 		},
 		{
@@ -10383,7 +10383,7 @@
 			"reachedOn": "/agents/:id -> Tool governance (ToolGrantMatrix)",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -10457,7 +10457,7 @@
 			"reachedOn": "none",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -10494,7 +10494,7 @@
 			"reachedOn": "Files tag on notes the agent wrote; Contacts and Calendar objects",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmToezicht"
+				"board": "HmOversight"
 			}
 		},
 		{
@@ -10561,7 +10561,7 @@
 			"reachedOn": "/mcp-tools; /agents -> Edit agent tool picker; /agents/:id -> Tool governance",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -10776,7 +10776,7 @@
 			"reachedOn": "nowhere",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -11013,7 +11013,7 @@
 			"reachedOn": "Chat page (/chat) agent settings; Context bundles via the generic objects API only",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -11053,7 +11053,7 @@
 			"reachedOn": "Evaluations page (/evals/:id, eval-run-panel) and the documented REST endpoint",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmEvaluatie"
+				"board": "HmEvaluation"
 			}
 		},
 		{
@@ -11123,7 +11123,7 @@
 			"open-webui": "unknown",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -11169,7 +11169,7 @@
 				"change": "openspec/changes/archive/2026-11-24-agent-acting-identity-picker"
 			},
 			"reachedOn": "nothing",
-			"note": "The choose-owner-vs-actingUser-vs-refuse logic is fully implemented server-side and openspec/specs/agent-identity/spec.md is marked DONE, but no screen lets a user pick actingUser; it is only settable via a direct object write and only viewable, not editable, in the UI. Moved from pending 2026-10-30: Built server-side (actingUser resolved, a run refused when it no longer resolves); HmAgentBewerken draws the picker 'Namens wie werkt de agent', which no change plans yet.",
+			"note": "The choose-owner-vs-actingUser-vs-refuse logic is fully implemented server-side and openspec/specs/agent-identity/spec.md is marked DONE, but no screen lets a user pick actingUser; it is only settable via a direct object write and only viewable, not editable, in the UI. Moved from pending 2026-10-30: Built server-side (actingUser resolved, a run refused when it no longer resolves); HmEditAgent draws the picker 'Namens wie werkt de agent', which no change plans yet.",
 			"provider": "hermiq",
 			"providerHow": "read-from-code",
 			"feature": "agent-builder",
@@ -11190,7 +11190,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -11250,7 +11250,7 @@
 				"requirement": "openspec/specs/conversational-intake :: An intake conversation MUST be able to file, on its own surface"
 			},
 			"reachedOn": "nothing directly reachable by an account-less caller",
-			"note": "design.md says 'hermiq transports nothing: each channel arrives here through the app that owns it', so an actual public-facing widget may live in a different, out-of-repo app; from hermiq's own code alone a resident with no Nextcloud account cannot call intake#receive. Corrected 2026-09-26: intake#receive answering 401 to an anonymous caller is by design, because channel apps call it logged in; the earlier defect candidate is withdrawn. Moved from pending 2026-10-30: Change archived 2026-10-07; specs/conversational-intake/screens.md already names HmPubliekeChat. The public channel itself is the open change delivery-public-web-chat (row dl-embed-web).",
+			"note": "design.md says 'hermiq transports nothing: each channel arrives here through the app that owns it', so an actual public-facing widget may live in a different, out-of-repo app; from hermiq's own code alone a resident with no Nextcloud account cannot call intake#receive. Corrected 2026-09-26: intake#receive answering 401 to an anonymous caller is by design, because channel apps call it logged in; the earlier defect candidate is withdrawn. Moved from pending 2026-10-30: Change archived 2026-10-07; specs/conversational-intake/screens.md already names HmPublicChat. The public channel itself is the open change delivery-public-web-chat (row dl-embed-web).",
 			"provider": "hermiq",
 			"providerHow": "read-from-code",
 			"feature": "public-chat",
@@ -11271,7 +11271,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmPubliekeChat"
+				"board": "HmPublicChat"
 			}
 		},
 		{
@@ -11347,7 +11347,7 @@
 			"note": "Moved from pending 2026-10-30: Plan: open change vector-rag (0/14 tasks); keyword grounding is built today.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAgentBewerken"
+				"board": "HmEditAgent"
 			}
 		},
 		{
@@ -11426,7 +11426,7 @@
 			"note": "Moved from pending 2026-10-30: Change archived 2026-09-29, requirements synced into specs/context-documents.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmContexten"
+				"board": "HmContexts"
 			}
 		},
 		{
@@ -11544,7 +11544,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "HmAlgoritmeregister"
+				"board": "HmAlgorithmRegister"
 			}
 		},
 		{

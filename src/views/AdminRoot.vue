@@ -5,7 +5,7 @@
  Nextcloud admin app-settings panel.
 
  One CnAdminSettingsShell in the board look with six tabs (admin-settings-tabs,
- board HmBeheer): General, Assistants, Runs, Web research, Integrations and
+ board HmAdmin): General, Assistants, Runs, Web research, Integrations and
  Backups. The open tab is the URL fragment and only the open tab is mounted;
  the data the sections show is read once on mount, whichever tab is open.
 
@@ -53,7 +53,7 @@
 -->
 <template>
 	<!-- The shared admin settings shell in the board look, with the tab strip
-	     board HmBeheer draws (admin-settings-tabs): the version card heads the
+	     board HmAdmin draws (admin-settings-tabs): the version card heads the
 	     first tab, so General's sections sit in the shell's default slot (drawn
 	     below the card; a `tab-general` slot would draw above it), every other
 	     tab's sections render in its own slot, only the open tab is mounted,
@@ -70,7 +70,7 @@
 		lazyTabs
 		@tabChange="onTabChange">
 		<template #default>
-			<!-- Board HmBeheer's "AI providers" card: one row per connected
+			<!-- Board HmAdmin's "AI providers" card: one row per connected
 			     provider, the default marked, Edit per row and Add provider. -->
 			<NcSettingsSection
 				id="section-ai-provider"
@@ -201,7 +201,7 @@
 				<ModelDefaultsSettings :llmConfig="llmConfig" />
 			</NcSettingsSection>
 
-			<!-- Board HmBeheer's Cache card: the prompt cache at the provider. -->
+			<!-- Board HmAdmin's Cache card: the prompt cache at the provider. -->
 			<NcSettingsSection
 				id="section-cache"
 				:name="t('hermiq', 'Cache')"
@@ -481,7 +481,7 @@ export function retrievalTierLabel(tier, t) {
 }
 
 /**
- * The admin page's tabs, in the order board HmBeheer draws them, with the
+ * The admin page's tabs, in the order board HmAdmin draws them, with the
  * sections each holds. Ids are the address (`#runs`); keep them once shipped.
  *
  * @param {(app: string, text: string) => string} t The translate function.
@@ -568,7 +568,7 @@ export default {
 
 	computed: {
 		/**
-		 * The tab strip of board HmBeheer.
+		 * The tab strip of board HmAdmin.
 		 *
 		 * @return {Array<{id: string, label: string}>} The tabs.
 		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.1
@@ -595,7 +595,7 @@ export default {
 		},
 
 		/**
-		 * The AI providers card's rows, as board HmBeheer draws them: the
+		 * The AI providers card's rows, as board HmAdmin draws them: the
 		 * default first, then every other connected provider.
 		 *
 		 * @return {Array<object>} Rows of { id, name, detail, isDefault, status }.
@@ -851,7 +851,7 @@ export default {
 	margin: 12px 0;
 }
 
-/* Board HmBeheer's provider rows: name over its line, Edit, then the status. */
+/* Board HmAdmin's provider rows: name over its line, Edit, then the status. */
 .hermiq-admin-settings__providers {
 	margin-bottom: 12px;
 }

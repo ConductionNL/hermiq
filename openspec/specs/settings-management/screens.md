@@ -1,3 +1,3 @@
 # Screens
 
-- HmKoppelingen https://identity.conduction.nl/screens/board?id=hermiq/HmKoppelingen
+- HmConnections https://identity.conduction.nl/screens/board?id=hermiq/HmConnections

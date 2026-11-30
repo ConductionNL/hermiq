@@ -11,7 +11,7 @@ depends_on: []
 |---|---|---|
 | `ag-identity` | Choose whose rights an agent runs with: the person who asked, the owner, or a service account. | partial: `Agent.actingUser` (`lib/Settings/hermiq_register.json`) is resolved by `ScheduleService` and threaded through `Engine` and `ContextAssembler`; a declared identity that no longer resolves refuses the run (`specs/agent-identity`). No screen sets it: `src/modals/AgentFormModal.vue` has no field, `AgentFactsheetDialog.vue` only shows it, and `TenantOpsService::reassignAgent()` changes it only for a flagged agent. |
 
-The board `hermiq/HmAgentBewerken` draws the choice "Namens wie werkt de agent" with two options:
+The board `hermiq/HmEditAgent` draws the choice "Namens wie werkt de agent" with two options:
 "Namens de persoon die hem gebruikt" (sees only what that person may see) and "Als eigen
 serviceaccount" (for schedules with nobody behind the screen). Today anyone who can write the agent
 object through the OpenRegister objects API can set `actingUser` to any enabled user, which runs the

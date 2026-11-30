@@ -3,7 +3,7 @@
 ## Why
 
 Ruben decided on 13 Nov (decision 406) that the drawn board is canon. HmMcpTools and
-HmAgentBewerken draw a tool "Talk-bericht plaatsen" (`talk.message.send`, medium risk, also
+HmEditAgent draw a tool "Talk-bericht plaatsen" (`talk.message.send`, medium risk, also
 reachable over MCP) that an agent is granted like any other tool. Today an agent reaches Talk
 only through delivery (`TalkBridge::postToRoom` for `deliver=talk` schedules and Talk-bound agent
 replies). No tool in `lib/Mcp` lets an agent decide during a turn to post a message.
@@ -23,5 +23,5 @@ replies). No tool in `lib/Mcp` lets an agent decide during a turn to post a mess
 ## Impact
 
 - A new descriptor beside `lib/Mcp/NcTaskToolDescriptors.php`, reusing `TalkBridge::postToRoom`.
-  The tool catalogue (HmMcpTools) and the agent's tool grants (HmAgentBewerken). Not built yet:
+  The tool catalogue (HmMcpTools) and the agent's tool grants (HmEditAgent). Not built yet:
   the matrix row moves to `specified`.

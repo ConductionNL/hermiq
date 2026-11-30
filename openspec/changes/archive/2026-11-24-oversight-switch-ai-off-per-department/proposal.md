@@ -2,7 +2,7 @@
 
 ## Why
 
-Ruben decided on 13 Nov (decision 406) that the drawn board is canon. HmGoedkeuringen draws the
+Ruben decided on 13 Nov (decision 406) that the drawn board is canon. HmApprovals draws the
 emergency stop for the whole organisation and, next to it, a switch per department. A department
 that is off shows who switched it off, when, and how many runs were refused, with a "Bewijs
 downloaden" button. The shipped kill-switch (`OrganisationControlController`) only switches a
@@ -26,4 +26,4 @@ whole OpenRegister organisation, and nothing can be downloaded.
 ## Impact
 
 - `lib/Controller/OrganisationControlController.php`, the run dispatch check, the approvals page
-  (HmGoedkeuringen). Not built yet: the matrix row moves to `specified`.
+  (HmApprovals). Not built yet: the matrix row moves to `specified`.
