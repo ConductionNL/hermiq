@@ -269,7 +269,13 @@ class LlmSettingsHandlerTest extends TestCase {
 				'anthropicConfig' => ['credentialId' => '', 'chatModel' => null, 'authMode' => 'api_key', 'scope' => 'organisation', 'baseUrl' => 'https://api.anthropic.com/v1', 'executionMode' => 'http', 'promptCaching' => true, 'promptCacheTtl' => '5m'],
 				'openaiCompatibleConfig' => ['label' => '', 'baseUrl' => '', 'chatModel' => null, 'credentialId' => '', 'ownNetwork' => false, 'apiMode' => 'chat_completions'],
 				'vectorConfig' => ['backend' => 'php', 'solrField' => '_embedding_'],
-				'modelDefaults' => ['fallbackChain' => [], 'attemptsBeforeSwitch' => 1, 'ensembleAllowed' => true, 'referenceModels' => [], 'mergeModel' => ['provider' => '', 'model' => '']],
+				'modelDefaults' => [
+					'fallbackChain' => [],
+					'attemptsBeforeSwitch' => 1,
+					'ensembleAllowed' => true,
+					'referenceModels' => [],
+					'mergeModel' => ['provider' => '', 'model' => ''],
+				],
 			],
 			$handler->getLLMSettingsOnly()
 		);

@@ -24,6 +24,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 
 use InvalidArgumentException;
 use OCA\Hermiq\Service\Llm\InstanceModelDefaults;
+use OCA\Hermiq\Service\Llm\ProviderConnections;
 use PHPUnit\Framework\TestCase;
 
 class InstanceModelDefaultsTest extends TestCase {
@@ -143,7 +144,15 @@ class InstanceModelDefaultsTest extends TestCase {
 		$read = (new InstanceModelDefaults())->fromConfig(
 			config: [
 				'modelDefaults' => [
-					'fallbackChain' => [['provider' => 'ollama', 'model' => 'a'], 'x', ['model' => 'b'], ['provider' => 'p2', 'model' => 'c'], ['provider' => 'p3'], ['provider' => 'p4'], ['provider' => 'p5']],
+					'fallbackChain' => [
+						['provider' => 'ollama', 'model' => 'a'],
+						'x',
+						['model' => 'b'],
+						['provider' => 'p2', 'model' => 'c'],
+						['provider' => 'p3'],
+						['provider' => 'p4'],
+						['provider' => 'p5'],
+					],
 					'attemptsBeforeSwitch' => 9,
 					'ensembleAllowed' => false,
 					'referenceModels' => 'x',
@@ -168,16 +177,17 @@ class InstanceModelDefaultsTest extends TestCase {
 	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	public function testConnectedProviders(): void {
-		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: [], provider: 'nextcloud'));
-		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'anthropic'));
-		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'ollama'));
-		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'openai-compatible'));
-		$this->assertFalse(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'openai'));
-		$this->assertFalse(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'fireworks'));
-		$this->assertFalse(condition: (new InstanceModelDefaults())->isConnected(config: ['ollamaConfig' => ['url' => 'http://localhost:11434']], provider: 'ollama'));
-		$this->assertFalse(condition: (new InstanceModelDefaults())->isConnected(config: ['openaiConfig' => 'x'], provider: 'openai'));
-		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: ['fireworksConfig' => ['credentialId' => 'c-1']], provider: 'fireworks'));
-		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: ['openaiConfig' => ['baseUrl' => 'https://llm.example']], provider: 'openai'));
-		$this->assertFalse(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'unknown'));
+		$defaults = new ProviderConnections();
+		$this->assertTrue(condition: $defaults->isConnected(config: [], provider: 'nextcloud'));
+		$this->assertTrue(condition: $defaults->isConnected(config: self::CONFIG, provider: 'anthropic'));
+		$this->assertTrue(condition: $defaults->isConnected(config: self::CONFIG, provider: 'ollama'));
+		$this->assertTrue(condition: $defaults->isConnected(config: self::CONFIG, provider: 'openai-compatible'));
+		$this->assertFalse(condition: $defaults->isConnected(config: self::CONFIG, provider: 'openai'));
+		$this->assertFalse(condition: $defaults->isConnected(config: self::CONFIG, provider: 'fireworks'));
+		$this->assertFalse(condition: $defaults->isConnected(config: ['ollamaConfig' => ['url' => 'http://localhost:11434']], provider: 'ollama'));
+		$this->assertFalse(condition: $defaults->isConnected(config: ['openaiConfig' => 'x'], provider: 'openai'));
+		$this->assertTrue(condition: $defaults->isConnected(config: ['fireworksConfig' => ['credentialId' => 'c-1']], provider: 'fireworks'));
+		$this->assertTrue(condition: $defaults->isConnected(config: ['openaiConfig' => ['baseUrl' => 'https://llm.example']], provider: 'openai'));
+		$this->assertFalse(condition: $defaults->isConnected(config: self::CONFIG, provider: 'unknown'));
 	}//end testConnectedProviders()
 }//end class

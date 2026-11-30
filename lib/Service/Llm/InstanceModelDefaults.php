@@ -81,28 +81,6 @@ final class InstanceModelDefaults {
 	];
 
 	/**
-	 * The stored block of a provider, by provider id.
-	 */
-	private const BLOCKS = [
-		'openai' => 'openaiConfig',
-		'anthropic' => 'anthropicConfig',
-		'openai-compatible' => 'openaiCompatibleConfig',
-		'fireworks' => 'fireworksConfig',
-		'ollama' => 'ollamaConfig',
-	];
-
-	/**
-	 * The stored fields that show a connection, per provider. Ollama's address has
-	 * a default, so only a model counts there.
-	 */
-	private const CONNECTING_FIELDS = [
-		'ollama' => ['chatModel'],
-		'openai-compatible' => ['baseUrl', 'label'],
-		'fireworks' => ['credentialId', 'chatModel'],
-		'default' => ['credentialId', 'chatModel', 'baseUrl', 'model'],
-	];
-
-	/**
 	 * Validate and normalise a `modelDefaults` patch against the configuration it is saved into.
 	 *
 	 * @param mixed                $raw    The submitted block.
@@ -182,47 +160,6 @@ final class InstanceModelDefaults {
 	}//end fromConfig()
 
 	/**
-	 * Whether the instance has a connection for a provider: a key, a model or an
-	 * address of its own is stored, or it is the chosen chat provider. Ollama's
-	 * address has a default, so only a model counts there. Nextcloud AI needs
-	 * nothing in Hermiq and is always connected. Mirrors the General tab's
-	 * provider rows (`adminProviderRows.js`).
-	 *
-	 * @param array<string, mixed> $config   The llm configuration.
-	 * @param string               $provider The provider id.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
-	 */
-	public function isConnected(array $config, string $provider): bool {
-		if ($provider === LlmSettingsHandler::DEFAULT_CHAT_PROVIDER) {
-			return true;
-		}
-
-		if (isset(self::BLOCKS[$provider]) === false) {
-			return false;
-		}
-
-		if ($this->text(value: ($config['chatProvider'] ?? '')) === $provider) {
-			return true;
-		}
-
-		$block = ($config[self::BLOCKS[$provider]] ?? []);
-		if (is_array($block) === false) {
-			return false;
-		}
-
-		foreach ((self::CONNECTING_FIELDS[$provider] ?? self::CONNECTING_FIELDS['default']) as $field) {
-			if ($this->text(value: ($block[$field] ?? '')) !== '') {
-				return true;
-			}
-		}
-
-		return false;
-	}//end isConnected()
-
-	/**
 	 * A submitted list of provider and model pairs, each for a connected provider.
 	 *
 	 * @param mixed                $raw     The submitted list.
@@ -278,8 +215,13 @@ final class InstanceModelDefaults {
 			throw new InvalidArgumentException('Each entry of ' . $label . ' names a provider and a model');
 		}
 
-		if ($this->isConnected(config: $config, provider: $provider) === false) {
-			throw new InvalidArgumentException(($label === 'fallbackChain') ? self::FALLBACK_NOT_CONNECTED : self::MODEL_NOT_CONNECTED);
+		if ((new ProviderConnections())->isConnected(config: $config, provider: $provider) === false) {
+			$refusal = self::MODEL_NOT_CONNECTED;
+			if ($label === 'fallbackChain') {
+				$refusal = self::FALLBACK_NOT_CONNECTED;
+			}
+
+			throw new InvalidArgumentException($refusal);
 		}
 
 		return ['provider' => $provider, 'model' => $model];

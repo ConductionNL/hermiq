@@ -404,7 +404,9 @@ class LlmSettingsControllerTest extends TestCase {
 		$this->assertSame(expected: 'A fallback names a provider that is not connected.', actual: $response->getData()['error']);
 
 		$accepted = $this->createMock(originalClassName: IRequest::class);
-		$accepted->method('getParam')->with('llm')->willReturn(['modelDefaults' => ['fallbackChain' => [['provider' => ' openai ', 'model' => 'gpt-4o-mini']], 'attemptsBeforeSwitch' => 2]]);
+		$accepted->method('getParam')->with('llm')->willReturn(
+			['modelDefaults' => ['fallbackChain' => [['provider' => ' openai ', 'model' => 'gpt-4o-mini']], 'attemptsBeforeSwitch' => 2]]
+		);
 		$saving = $this->createMock(originalClassName: LlmSettingsHandler::class);
 		$saving->method('getLLMSettingsOnly')->willReturn($this->storedConfig());
 		$saving->expects($this->once())
@@ -422,6 +424,9 @@ class LlmSettingsControllerTest extends TestCase {
 
 		$broken = $this->createMock(originalClassName: LlmSettingsHandler::class);
 		$broken->method('getLLMSettingsOnly')->willThrowException(new \RuntimeException('unreadable'));
-		$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $this->controller(request: $accepted, handler: $broken)->update()->getStatus());
+		$this->assertSame(
+			expected: Http::STATUS_INTERNAL_SERVER_ERROR,
+			actual: $this->controller(request: $accepted, handler: $broken)->update()->getStatus()
+		);
 	}//end testUpdateValidatesTheModelDefaults()
 }//end class

@@ -251,7 +251,10 @@ final class ReferenceAnswerRoundTest extends TestCase {
 	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
 	public function testTheInstanceDefaultsAndSwitch(): void {
-		$instance = ['ensembleAllowed' => true, 'referenceModels' => [['provider' => 'fireworks', 'model' => 'llama'], ['provider' => 'openai', 'model' => 'gpt-4o']]];
+		$instance = [
+			'ensembleAllowed' => true,
+			'referenceModels' => [['provider' => 'fireworks', 'model' => 'llama'], ['provider' => 'openai', 'model' => 'gpt-4o']],
+		];
 		$own = ['ensemble' => ['enabled' => true, 'referenceModels' => self::TWO]];
 		$none = ['ensemble' => ['enabled' => true, 'referenceModels' => []]];
 

@@ -389,7 +389,10 @@ class ProviderFallbackLoopTest extends TestCase {
 			failure: new ProviderCallFailedException(message: 'Timed out', kind: ProviderCallFailedException::TIMEOUT),
 			startedAt: microtime(true),
 			driverFor: self::driverFor(),
-			answer: $this->answerAfter(run: $run, failures: [new ProviderCallFailedException(message: 'Timed out', kind: ProviderCallFailedException::TIMEOUT)])
+			answer: $this->answerAfter(
+				run: $run,
+				failures: [new ProviderCallFailedException(message: 'Timed out', kind: ProviderCallFailedException::TIMEOUT)]
+			)
 		);
 
 		$this->assertSame(expected: 'from ollama', actual: $text);
@@ -441,7 +444,10 @@ class ProviderFallbackLoopTest extends TestCase {
 				failure: new ProviderCallFailedException(message: 'Down', kind: ProviderCallFailedException::SERVER),
 				startedAt: microtime(true),
 				driverFor: self::driverFor(),
-				answer: $this->answerAfter(run: $run, failures: [new ProviderCallFailedException(message: 'Down', kind: ProviderCallFailedException::SERVER), $last])
+				answer: $this->answerAfter(
+					run: $run,
+					failures: [new ProviderCallFailedException(message: 'Down', kind: ProviderCallFailedException::SERVER), $last]
+				)
 			);
 			$this->fail(message: 'The last failure is thrown.');
 		} catch (ProviderCallFailedException $thrown) {

@@ -203,7 +203,11 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	 */
 	public function testTheInstanceSwitchAndDefaultReferences(): void {
 		$references = [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']];
-		$handler = new ResponseGenerationHandler($this->factory(instance: ['ensembleAllowed' => false, 'referenceModels' => []]), $this->loopWithATool(), new NullLogger());
+		$handler = new ResponseGenerationHandler(
+			providerFactory: $this->factory(instance: ['ensembleAllowed' => false, 'referenceModels' => []]),
+			toolLoop: $this->loopWithATool(),
+			logger: new NullLogger()
+		);
 		$trace = new RunTraceCollector();
 
 		$response = $handler->generateResponse(
@@ -219,7 +223,11 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 		self::assertSame(expected: 'Several models are switched off for this instance.', actual: $trace->toArray()[0]['name']);
 
 		$this->calls = [];
-		$handler = new ResponseGenerationHandler($this->factory(instance: ['ensembleAllowed' => true, 'referenceModels' => $references]), $this->loopWithATool(), new NullLogger());
+		$handler = new ResponseGenerationHandler(
+			providerFactory: $this->factory(instance: ['ensembleAllowed' => true, 'referenceModels' => $references]),
+			toolLoop: $this->loopWithATool(),
+			logger: new NullLogger()
+		);
 		$handler->generateResponse(
 			userMessage: 'Hi',
 			context: ['text' => '', 'sources' => []],
