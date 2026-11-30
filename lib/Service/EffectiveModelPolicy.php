@@ -32,9 +32,11 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service;
 
 use OCA\Hermiq\Kernel\Contracts\EffectiveModelPolicyInterface;
+use OCA\Hermiq\Service\Llm\InstanceModelDefaults;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use RuntimeException;
 
 /**
  * Resolves the effective model policy of an organisation and checks a pair against it.
@@ -161,6 +163,24 @@ class EffectiveModelPolicy implements EffectiveModelPolicyInterface {
 		];
 
 	}//end fallbackPolicy()
+
+	/**
+	 * The instance's model defaults (`hermiq.llm.modelDefaults`): the fallback
+	 * chain an organisation without its own uses, the attempts before a turn
+	 * moves, the ensemble switch, and the default reference and merging models.
+	 * An unreadable configuration reads as the defaults: no chain, one attempt.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 */
+	public function instanceModelDefaults(): array {
+		try {
+			return (new InstanceModelDefaults())->fromConfig(config: $this->settingsHandler->getLLMSettingsOnly());
+		} catch (RuntimeException) {
+			return InstanceModelDefaults::DEFAULTS;
+		}
+	}//end instanceModelDefaults()
 
 	/**
 	 * Whether a resolved (provider, model) pair is within an organisation's

@@ -635,6 +635,22 @@ class ProviderFactory implements ProviderFactoryInterface {
 	}//end fallbackChainFor()
 
 	/**
+	 * The instance's model defaults: fallback chain, attempts, ensemble switch and default models.
+	 *
+	 * @return array<string, mixed> The defaults when there is no policy service.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
+	 */
+	public function instanceModelDefaults(): array {
+		if ($this->modelPolicyService === null) {
+			return InstanceModelDefaults::DEFAULTS;
+		}
+
+		return $this->modelPolicyService->instanceModelDefaults();
+	}//end instanceModelDefaults()
+
+	/**
 	 * Resolve the configured `chatProvider` into a ready-to-use ChatDriver.
 	 *
 	 * @param array $llmConfig The `hermiq.llm` configuration

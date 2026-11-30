@@ -120,6 +120,9 @@ class LlmSettingsHandler implements LlmSettingsHandlerInterface {
 			'backend' => 'php',
 			'solrField' => '_embedding_',
 		],
+		// The instance's fallback chain, retries and ensemble defaults (admin-settings-tabs 1.6),
+		// validated by InstanceModelDefaults before it is saved.
+		InstanceModelDefaults::KEY => InstanceModelDefaults::DEFAULTS,
 	];
 
 	/**

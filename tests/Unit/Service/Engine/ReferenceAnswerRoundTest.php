@@ -241,4 +241,31 @@ final class ReferenceAnswerRoundTest extends TestCase {
 			self::steps(run: $run)
 		);
 	}//end testNoAnswerLeavesTheAgentsOwnModel()
+	/**
+	 * An enabled ensemble without picks uses the instance's reference models; the
+	 * instance switch turns every ensemble off, keeping the agent's picks stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 */
+	public function testTheInstanceDefaultsAndSwitch(): void {
+		$instance = [
+			'ensembleAllowed' => true,
+			'referenceModels' => [['provider' => 'fireworks', 'model' => 'llama'], ['provider' => 'openai', 'model' => 'gpt-4o']],
+		];
+		$own = ['ensemble' => ['enabled' => true, 'referenceModels' => self::TWO]];
+		$none = ['ensemble' => ['enabled' => true, 'referenceModels' => []]];
+
+		self::assertSame(expected: self::TWO, actual: ReferenceAnswerRound::referencesOf(agentData: $own, instance: $instance));
+		self::assertSame(expected: $instance['referenceModels'], actual: ReferenceAnswerRound::referencesOf(agentData: $none, instance: $instance));
+		self::assertSame(expected: [], actual: ReferenceAnswerRound::referencesOf(agentData: ['ensemble' => ['enabled' => false]], instance: $instance));
+		self::assertFalse(condition: ReferenceAnswerRound::isSwitchedOff(agentData: $own, instance: $instance));
+
+		$off = ['ensembleAllowed' => false] + $instance;
+		self::assertTrue(condition: ReferenceAnswerRound::isSwitchedOff(agentData: $own, instance: $off));
+		self::assertFalse(condition: ReferenceAnswerRound::isSwitchedOff(agentData: [], instance: $off));
+		self::assertSame(expected: [], actual: ReferenceAnswerRound::referencesOf(agentData: $own, instance: $off));
+	}//end testTheInstanceDefaultsAndSwitch()
 }//end class
