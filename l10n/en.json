@@ -3790,7 +3790,9 @@
         "_%n agent_::_%n agents_": [
             "%n agent",
             "%n agents"
-        ]
+        ],
+        "Administration settings": "Administration settings",
+        "applies to the whole instance; agents, skills and runs live in the app itself": "applies to the whole instance; agents, skills and runs live in the app itself"
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

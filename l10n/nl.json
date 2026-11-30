@@ -3831,7 +3831,9 @@
         "_%n agent_::_%n agents_": [
             "%n agent",
             "%n agents"
-        ]
+        ],
+        "Administration settings": "Beheerinstellingen",
+        "applies to the whole instance; agents, skills and runs live in the app itself": "geldt voor de hele instantie; agents, skills en runs staan in de app zelf"
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"
