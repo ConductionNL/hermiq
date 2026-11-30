@@ -142,6 +142,19 @@ describe('ModelDefaultsSettings', () => {
 		expect(save(w).attributes('disabled')).toBeDefined()
 	})
 
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	it('draws a visible label above each select, tied to its input, as board HmAdmin does', () => {
+		const w = card(CONFIG)
+		const labels = w.findAll('label.model-defaults__label')
+
+		expect(labels.map((l) => l.text())).toEqual(['On failure, switch to', 'After this many failed attempts', 'Models', 'Merge the answers with'])
+		for (const [i, id] of ['model-defaults-fallback', 'model-defaults-attempts', 'model-defaults-references', 'model-defaults-merge'].entries()) {
+			const s = select(w, id)
+			expect(s.attributes('inputid')).toBe(labels[i].attributes('for'))
+			expect(s.attributes('arialabelcombobox')).toBe(labels[i].text())
+		}
+	})
+
 	it('caps the fallbacks at four and the models at three', () => {
 		const w = card({ ...CONFIG, modelDefaults: { fallbackChain: [1, 2, 3, 4].map((n) => ({ provider: 'ollama', model: `m${n}` })) } })
 

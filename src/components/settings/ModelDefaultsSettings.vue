@@ -27,26 +27,36 @@
 		</NcNoteCard>
 
 		<div class="model-defaults__pair">
-			<NcSelect
-				v-model="fallback"
-				:options="options"
-				:reduce="(option) => option.id"
-				label="label"
-				multiple
-				:selectable="() => fallback.length < maxFallbacks"
-				:inputLabel="t('hermiq', 'On failure, switch to')"
-				:placeholder="t('hermiq', 'No fallback')"
-				:disabled="busy"
-				data-testid="model-defaults-fallback" />
-			<NcSelect
-				v-model="attempts"
-				:options="attemptOptions"
-				:reduce="(option) => option.id"
-				label="label"
-				:clearable="false"
-				:inputLabel="t('hermiq', 'After this many failed attempts')"
-				:disabled="busy"
-				data-testid="model-defaults-attempts" />
+			<div class="model-defaults__field">
+				<label class="model-defaults__label" for="hermiq-model-defaults-fallback">{{ t('hermiq', 'On failure, switch to') }}</label>
+				<NcSelect
+					v-model="fallback"
+					:options="options"
+					:reduce="(option) => option.id"
+					label="label"
+					multiple
+					:selectable="() => fallback.length < maxFallbacks"
+					inputId="hermiq-model-defaults-fallback"
+					labelOutside
+					:ariaLabelCombobox="t('hermiq', 'On failure, switch to')"
+					:placeholder="t('hermiq', 'No fallback')"
+					:disabled="busy"
+					data-testid="model-defaults-fallback" />
+			</div>
+			<div class="model-defaults__field">
+				<label class="model-defaults__label" for="hermiq-model-defaults-attempts">{{ t('hermiq', 'After this many failed attempts') }}</label>
+				<NcSelect
+					v-model="attempts"
+					:options="attemptOptions"
+					:reduce="(option) => option.id"
+					label="label"
+					:clearable="false"
+					inputId="hermiq-model-defaults-attempts"
+					labelOutside
+					:ariaLabelCombobox="t('hermiq', 'After this many failed attempts')"
+					:disabled="busy"
+					data-testid="model-defaults-attempts" />
+			</div>
 		</div>
 		<p class="model-defaults__hint">
 			{{ t('hermiq', 'Used for organisations whose model policy names no fallback of its own.') }}
@@ -64,26 +74,36 @@
 		</p>
 
 		<div class="model-defaults__pair">
-			<NcSelect
-				v-model="references"
-				:options="options"
-				:reduce="(option) => option.id"
-				label="label"
-				multiple
-				:selectable="() => references.length < maxReferences"
-				:inputLabel="t('hermiq', 'Models')"
-				:placeholder="t('hermiq', 'The agent picks its own')"
-				:disabled="busy || !ensembleAllowed"
-				data-testid="model-defaults-references" />
-			<NcSelect
-				v-model="merge"
-				:options="mergeOptions"
-				:reduce="(option) => option.id"
-				label="label"
-				:clearable="false"
-				:inputLabel="t('hermiq', 'Merge the answers with')"
-				:disabled="busy || !ensembleAllowed"
-				data-testid="model-defaults-merge" />
+			<div class="model-defaults__field">
+				<label class="model-defaults__label" for="hermiq-model-defaults-references">{{ t('hermiq', 'Models') }}</label>
+				<NcSelect
+					v-model="references"
+					:options="options"
+					:reduce="(option) => option.id"
+					label="label"
+					multiple
+					:selectable="() => references.length < maxReferences"
+					inputId="hermiq-model-defaults-references"
+					labelOutside
+					:ariaLabelCombobox="t('hermiq', 'Models')"
+					:placeholder="t('hermiq', 'The agent picks its own')"
+					:disabled="busy || !ensembleAllowed"
+					data-testid="model-defaults-references" />
+			</div>
+			<div class="model-defaults__field">
+				<label class="model-defaults__label" for="hermiq-model-defaults-merge">{{ t('hermiq', 'Merge the answers with') }}</label>
+				<NcSelect
+					v-model="merge"
+					:options="mergeOptions"
+					:reduce="(option) => option.id"
+					label="label"
+					:clearable="false"
+					inputId="hermiq-model-defaults-merge"
+					labelOutside
+					:ariaLabelCombobox="t('hermiq', 'Merge the answers with')"
+					:disabled="busy || !ensembleAllowed"
+					data-testid="model-defaults-merge" />
+			</div>
 		</div>
 
 		<NcButton
@@ -255,16 +275,29 @@ export default {
 </script>
 
 <style scoped>
+/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+   Board HmAdmin draws each pair as two equal columns across the card. */
 .model-defaults__pair {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	align-items: end;
 	gap: 12px;
 	margin: 8px 0;
 }
 
 .model-defaults__pair > * {
-	flex: 1 1 240px;
-	max-width: 360px;
+	min-width: 0;
+	width: 100%;
+}
+
+.model-defaults__field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.model-defaults__label {
+	font-weight: 600;
 }
 
 .model-defaults__hint {
