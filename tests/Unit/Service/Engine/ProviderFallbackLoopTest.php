@@ -365,11 +365,11 @@ class ProviderFallbackLoopTest extends TestCase {
 			answer: $this->answerAfter(run: $run, failures: [])
 		);
 
-		$this->assertSame('from anthropic', $text);
-		$this->assertSame(['anthropic'], $this->called);
+		$this->assertSame(expected: 'from anthropic', actual: $text);
+		$this->assertSame(expected: ['anthropic'], actual: $this->called);
 		$this->assertSame(
-			[['anthropic', 'failed', 'timeout'], ['anthropic', 'answered', '']],
-			array_map(static fn (array $a): array => [$a['provider'], $a['outcome'], $a['reason']], $run->trace->providerAttempts())
+			expected: [['anthropic', 'failed', 'timeout'], ['anthropic', 'answered', '']],
+			actual: array_map(static fn (array $a): array => [$a['provider'], $a['outcome'], $a['reason']], $run->trace->providerAttempts())
 		);
 	}//end testATimeoutIsRetriedAtTheFirstProvider()
 
@@ -392,11 +392,11 @@ class ProviderFallbackLoopTest extends TestCase {
 			answer: $this->answerAfter(run: $run, failures: [new ProviderCallFailedException(message: 'Timed out', kind: ProviderCallFailedException::TIMEOUT)])
 		);
 
-		$this->assertSame('from ollama', $text);
-		$this->assertSame(['anthropic', 'ollama'], $this->called);
+		$this->assertSame(expected: 'from ollama', actual: $text);
+		$this->assertSame(expected: ['anthropic', 'ollama'], actual: $this->called);
 		$this->assertSame(
-			[['anthropic', 'failed'], ['anthropic', 'failed'], ['ollama', 'answered']],
-			array_map(static fn (array $a): array => [$a['provider'], $a['outcome']], $run->trace->providerAttempts())
+			expected: [['anthropic', 'failed'], ['anthropic', 'failed'], ['ollama', 'answered']],
+			actual: array_map(static fn (array $a): array => [$a['provider'], $a['outcome']], $run->trace->providerAttempts())
 		);
 	}//end testTwoTimeoutsMoveTheTurnAfterTheAttempts()
 
@@ -419,8 +419,8 @@ class ProviderFallbackLoopTest extends TestCase {
 			answer: $this->answerAfter(run: $run, failures: [])
 		);
 
-		$this->assertSame('from ollama', $text);
-		$this->assertSame(['ollama'], $this->called);
+		$this->assertSame(expected: 'from ollama', actual: $text);
+		$this->assertSame(expected: ['ollama'], actual: $this->called);
 	}//end testARateLimitIsNotRetried()
 
 	/**
@@ -443,13 +443,13 @@ class ProviderFallbackLoopTest extends TestCase {
 				driverFor: self::driverFor(),
 				answer: $this->answerAfter(run: $run, failures: [new ProviderCallFailedException(message: 'Down', kind: ProviderCallFailedException::SERVER), $last])
 			);
-			$this->fail('The last failure is thrown.');
+			$this->fail(message: 'The last failure is thrown.');
 		} catch (ProviderCallFailedException $thrown) {
-			$this->assertSame($last, $thrown);
+			$this->assertSame(expected: $last, actual: $thrown);
 		}
 
-		$this->assertSame(['anthropic', 'anthropic'], $this->called);
-		$this->assertCount(3, $run->trace->providerAttempts());
+		$this->assertSame(expected: ['anthropic', 'anthropic'], actual: $this->called);
+		$this->assertCount(expectedCount: 3, haystack: $run->trace->providerAttempts());
 	}//end testRetriesWithoutAChainEndInTheLastFailure()
 
 	/**
@@ -473,11 +473,11 @@ class ProviderFallbackLoopTest extends TestCase {
 				driverFor: self::driverFor(),
 				answer: $this->answerAfter(run: $run, failures: [])
 			);
-			$this->fail('The failure is thrown.');
+			$this->fail(message: 'The failure is thrown.');
 		} catch (ProviderCallFailedException $thrown) {
-			$this->assertSame($failure, $thrown);
+			$this->assertSame(expected: $failure, actual: $thrown);
 		}
 
-		$this->assertSame([], $this->called);
+		$this->assertSame(expected: [], actual: $this->called);
 	}//end testNoRetryAfterAToolRan()
 }//end class

@@ -502,22 +502,22 @@ class ResponseGenerationHandler {
 	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
 	 */
 	private function askReferenceModels(ResponseTurnRun $run): array {
-		$instance = $this->providerFactory->instanceModelDefaults();
-		if (ReferenceAnswerRound::switchedOff(agentData: $run->agentData(), instance: $instance) === true) {
-			$run->trace?->recordEnsembleNote(note: ReferenceAnswerRound::SWITCHED_OFF, outcome: 'skipped');
-			return [];
-		}
-
-		$references = ReferenceAnswerRound::referencesOf(agentData: $run->agentData(), instance: $instance);
-		if ($references === []) {
-			return [];
-		}
-
 		$round = new ReferenceAnswerRound(
 			driverFor: fn (string $provider, string $model): ChatDriver => $this->hopDriver(run: $run, provider: $provider, model: $model),
 			answer: fn (ChatDriver $driver): array => $this->answerAsReference(run: $run, driver: $driver),
 			budget: $this->budget
 		);
+		$instance = $this->providerFactory->instanceModelDefaults();
+		if ($round->switchedOff(agentData: $run->agentData(), instance: $instance) === true) {
+			$run->trace?->recordEnsembleNote(note: ReferenceAnswerRound::SWITCHED_OFF, outcome: 'skipped');
+			return [];
+		}
+
+		$references = $round->references(agentData: $run->agentData(), instance: $instance);
+		if ($references === []) {
+			return [];
+		}
+
 		$collected = $round->collect(run: $run, references: $references);
 		$run->referenceAnswers = $collected['answers'];
 

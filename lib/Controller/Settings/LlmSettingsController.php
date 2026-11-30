@@ -108,14 +108,9 @@ class LlmSettingsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(AdminSettings::class)]
 	public function get(): JSONResponse {
-		try {
-			$config = $this->settingsHandler->getLLMSettingsOnly();
-		} catch (Throwable $e) {
-			$this->logger->error(
-				message: '[LlmSettingsController] Failed to read hermiq.llm config',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
-			);
-			return new JSONResponse(['error' => 'Failed to read LLM configuration'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		$config = $this->storedConfig();
+		if ($config instanceof JSONResponse) {
+			return $config;
 		}
 
 		$masked = $this->maskCredentials(config: $config);
@@ -202,6 +197,25 @@ class LlmSettingsController extends Controller {
 	}//end update()
 
 	/**
+	 * The stored llm configuration, or the 500 answer when it cannot be read.
+	 *
+	 * @return array<string, mixed>|JSONResponse
+	 *
+	 * @spec openspec/changes/taskprocessing-consume-ui/tasks.md#task-1-2
+	 */
+	private function storedConfig(): array|JSONResponse {
+		try {
+			return $this->settingsHandler->getLLMSettingsOnly();
+		} catch (Throwable $e) {
+			$this->logger->error(
+				message: '[LlmSettingsController] Failed to read hermiq.llm config',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
+			);
+			return new JSONResponse(['error' => 'Failed to read LLM configuration'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}//end storedConfig()
+
+	/**
 	 * The patch with its `modelDefaults` validated against the configuration it is
 	 * saved into (the stored one with the patch over it), or the 422 answer.
 	 *
@@ -217,17 +231,16 @@ class LlmSettingsController extends Controller {
 			return $data;
 		}
 
+		$stored = $this->storedConfig();
+		if ($stored instanceof JSONResponse) {
+			return $stored;
+		}
+
 		try {
-			$config = array_replace_recursive($this->settingsHandler->getLLMSettingsOnly(), $data);
-			$data[InstanceModelDefaults::KEY] = InstanceModelDefaults::normalise(raw: $data[InstanceModelDefaults::KEY], config: $config);
+			$config = array_replace_recursive($stored, $data);
+			$data[InstanceModelDefaults::KEY] = (new InstanceModelDefaults())->normalise(raw: $data[InstanceModelDefaults::KEY], config: $config);
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				message: '[LlmSettingsController] Failed to read hermiq.llm config',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
-			);
-			return new JSONResponse(['error' => 'Failed to read LLM configuration'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
 		return $data;

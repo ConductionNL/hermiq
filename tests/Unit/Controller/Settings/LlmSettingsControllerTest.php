@@ -393,35 +393,35 @@ class LlmSettingsControllerTest extends TestCase {
 	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#scenario-a-hop-for-a-provider-that-is-not-connected-is-refused-on-save
 	 */
 	public function testUpdateValidatesTheModelDefaults(): void {
-		$refused = $this->createMock(IRequest::class);
+		$refused = $this->createMock(originalClassName: IRequest::class);
 		$refused->method('getParam')->with('llm')->willReturn(['modelDefaults' => ['fallbackChain' => [['provider' => 'fireworks', 'model' => 'llama']]]]);
-		$handler = $this->createMock(LlmSettingsHandler::class);
+		$handler = $this->createMock(originalClassName: LlmSettingsHandler::class);
 		$handler->method('getLLMSettingsOnly')->willReturn($this->storedConfig());
 		$handler->expects($this->never())->method('updateLLMSettingsOnly');
 
-		$response = $this->controller($refused, $handler)->update();
-		$this->assertSame(Http::STATUS_UNPROCESSABLE_ENTITY, $response->getStatus());
-		$this->assertSame('A fallback names a provider that is not connected.', $response->getData()['error']);
+		$response = $this->controller(request: $refused, handler: $handler)->update();
+		$this->assertSame(expected: Http::STATUS_UNPROCESSABLE_ENTITY, actual: $response->getStatus());
+		$this->assertSame(expected: 'A fallback names a provider that is not connected.', actual: $response->getData()['error']);
 
-		$accepted = $this->createMock(IRequest::class);
+		$accepted = $this->createMock(originalClassName: IRequest::class);
 		$accepted->method('getParam')->with('llm')->willReturn(['modelDefaults' => ['fallbackChain' => [['provider' => ' openai ', 'model' => 'gpt-4o-mini']], 'attemptsBeforeSwitch' => 2]]);
-		$saving = $this->createMock(LlmSettingsHandler::class);
+		$saving = $this->createMock(originalClassName: LlmSettingsHandler::class);
 		$saving->method('getLLMSettingsOnly')->willReturn($this->storedConfig());
 		$saving->expects($this->once())
 			->method('updateLLMSettingsOnly')
 			->with(
 				$this->callback(
-					static fn ($patch): bool => $patch['modelDefaults']['fallbackChain'] === [['provider' => 'openai', 'model' => 'gpt-4o-mini']]
+					callback: static fn ($patch): bool => $patch['modelDefaults']['fallbackChain'] === [['provider' => 'openai', 'model' => 'gpt-4o-mini']]
 						&& $patch['modelDefaults']['attemptsBeforeSwitch'] === 2
 						&& $patch['modelDefaults']['ensembleAllowed'] === true
 				)
 			)
 			->willReturn($this->storedConfig());
 
-		$this->assertSame(Http::STATUS_OK, $this->controller($accepted, $saving)->update()->getStatus());
+		$this->assertSame(expected: Http::STATUS_OK, actual: $this->controller(request: $accepted, handler: $saving)->update()->getStatus());
 
-		$broken = $this->createMock(LlmSettingsHandler::class);
+		$broken = $this->createMock(originalClassName: LlmSettingsHandler::class);
 		$broken->method('getLLMSettingsOnly')->willThrowException(new \RuntimeException('unreadable'));
-		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $this->controller($accepted, $broken)->update()->getStatus());
+		$this->assertSame(expected: Http::STATUS_INTERNAL_SERVER_ERROR, actual: $this->controller(request: $accepted, handler: $broken)->update()->getStatus());
 	}//end testUpdateValidatesTheModelDefaults()
 }//end class

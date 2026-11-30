@@ -70,7 +70,7 @@ final class InstanceModelDefaults {
 	/**
 	 * The block when nothing is stored: no chain, one attempt, ensembles allowed.
 	 *
-	 * @var array{fallbackChain: list<array{provider: string, model: string}>, attemptsBeforeSwitch: int, ensembleAllowed: bool, referenceModels: list<array{provider: string, model: string}>, mergeModel: array{provider: string, model: string}}
+	 * @var array<string, mixed>
 	 */
 	public const DEFAULTS = [
 		'fallbackChain' => [],
@@ -92,36 +92,47 @@ final class InstanceModelDefaults {
 	];
 
 	/**
+	 * The stored fields that show a connection, per provider. Ollama's address has
+	 * a default, so only a model counts there.
+	 */
+	private const CONNECTING_FIELDS = [
+		'ollama' => ['chatModel'],
+		'openai-compatible' => ['baseUrl', 'label'],
+		'fireworks' => ['credentialId', 'chatModel'],
+		'default' => ['credentialId', 'chatModel', 'baseUrl', 'model'],
+	];
+
+	/**
 	 * Validate and normalise a `modelDefaults` patch against the configuration it is saved into.
 	 *
 	 * @param mixed                $raw    The submitted block.
 	 * @param array<string, mixed> $config The llm configuration the block is saved with (stored merged with the patch).
 	 *
-	 * @return array{fallbackChain: list<array{provider: string, model: string}>, attemptsBeforeSwitch: int, ensembleAllowed: bool, referenceModels: list<array{provider: string, model: string}>, mergeModel: array{provider: string, model: string}} The block.
+	 * @return array<string, mixed> The block.
 	 *
 	 * @throws InvalidArgumentException When it is malformed or names a provider without a connection.
 	 *
 	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
-	public static function normalise(mixed $raw, array $config): array {
+	public function normalise(mixed $raw, array $config): array {
 		if (is_array($raw) === false) {
 			throw new InvalidArgumentException('modelDefaults must be an object');
 		}
 
-		$stored = self::fromConfig(config: $config);
+		$stored = $this->fromConfig(config: $config);
 
 		$block = $stored;
 		if (array_key_exists('fallbackChain', $raw) === true) {
-			$block['fallbackChain'] = self::pairs(raw: $raw['fallbackChain'], max: self::MAX_FALLBACKS, config: $config, refusal: self::FALLBACK_NOT_CONNECTED, label: 'fallbackChain');
+			$block['fallbackChain'] = $this->pairs(raw: $raw['fallbackChain'], max: self::MAX_FALLBACKS, config: $config, label: 'fallbackChain');
 		}
 
 		if (array_key_exists('referenceModels', $raw) === true) {
-			$block['referenceModels'] = self::pairs(raw: $raw['referenceModels'], max: self::MAX_REFERENCES, config: $config, refusal: self::MODEL_NOT_CONNECTED, label: 'referenceModels');
+			$block['referenceModels'] = $this->pairs(raw: $raw['referenceModels'], max: self::MAX_REFERENCES, config: $config, label: 'referenceModels');
 		}
 
 		if (array_key_exists('attemptsBeforeSwitch', $raw) === true) {
-			$block['attemptsBeforeSwitch'] = self::attempts(raw: $raw['attemptsBeforeSwitch']);
+			$block['attemptsBeforeSwitch'] = $this->attempts(raw: $raw['attemptsBeforeSwitch']);
 		}
 
 		if (array_key_exists('ensembleAllowed', $raw) === true) {
@@ -133,7 +144,7 @@ final class InstanceModelDefaults {
 		}
 
 		if (array_key_exists('mergeModel', $raw) === true) {
-			$block['mergeModel'] = self::mergeModelOf(raw: $raw['mergeModel'], config: $config);
+			$block['mergeModel'] = $this->mergeModelOf(raw: $raw['mergeModel'], config: $config);
 		}
 
 		return $block;
@@ -144,11 +155,11 @@ final class InstanceModelDefaults {
 	 *
 	 * @param array<string, mixed> $config The llm configuration.
 	 *
-	 * @return array{fallbackChain: list<array{provider: string, model: string}>, attemptsBeforeSwitch: int, ensembleAllowed: bool, referenceModels: list<array{provider: string, model: string}>, mergeModel: array{provider: string, model: string}} The block.
+	 * @return array<string, mixed> The block.
 	 *
 	 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1-6
 	 */
-	public static function fromConfig(array $config): array {
+	public function fromConfig(array $config): array {
 		$raw = ($config[self::KEY] ?? []);
 		if (is_array($raw) === false) {
 			return self::DEFAULTS;
@@ -159,13 +170,13 @@ final class InstanceModelDefaults {
 			$attempts = 1;
 		}
 
-		$merge = self::storedPairs(raw: [($raw['mergeModel'] ?? null)]);
+		$merge = $this->storedPairs(raw: [($raw['mergeModel'] ?? null)]);
 
 		return [
-			'fallbackChain' => array_slice(self::storedPairs(raw: ($raw['fallbackChain'] ?? [])), 0, self::MAX_FALLBACKS),
+			'fallbackChain' => array_slice($this->storedPairs(raw: ($raw['fallbackChain'] ?? [])), 0, self::MAX_FALLBACKS),
 			'attemptsBeforeSwitch' => $attempts,
 			'ensembleAllowed' => (($raw['ensembleAllowed'] ?? true) !== false),
-			'referenceModels' => array_slice(self::storedPairs(raw: ($raw['referenceModels'] ?? [])), 0, self::MAX_REFERENCES),
+			'referenceModels' => array_slice($this->storedPairs(raw: ($raw['referenceModels'] ?? [])), 0, self::MAX_REFERENCES),
 			'mergeModel' => ($merge[0] ?? self::DEFAULTS['mergeModel']),
 		];
 	}//end fromConfig()
@@ -184,7 +195,7 @@ final class InstanceModelDefaults {
 	 *
 	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
-	public static function isConnected(array $config, string $provider): bool {
+	public function isConnected(array $config, string $provider): bool {
 		if ($provider === LlmSettingsHandler::DEFAULT_CHAT_PROVIDER) {
 			return true;
 		}
@@ -193,7 +204,7 @@ final class InstanceModelDefaults {
 			return false;
 		}
 
-		if (self::text(value: ($config['chatProvider'] ?? '')) === $provider) {
+		if ($this->text(value: ($config['chatProvider'] ?? '')) === $provider) {
 			return true;
 		}
 
@@ -202,21 +213,8 @@ final class InstanceModelDefaults {
 			return false;
 		}
 
-		$fields = ['credentialId', 'chatModel', 'baseUrl', 'model'];
-		if ($provider === 'ollama') {
-			$fields = ['chatModel'];
-		}
-
-		if ($provider === 'openai-compatible') {
-			$fields = ['baseUrl', 'label'];
-		}
-
-		if ($provider === 'fireworks') {
-			$fields = ['credentialId', 'chatModel'];
-		}
-
-		foreach ($fields as $field) {
-			if (self::text(value: ($block[$field] ?? '')) !== '') {
+		foreach ((self::CONNECTING_FIELDS[$provider] ?? self::CONNECTING_FIELDS['default']) as $field) {
+			if ($this->text(value: ($block[$field] ?? '')) !== '') {
 				return true;
 			}
 		}
@@ -230,14 +228,13 @@ final class InstanceModelDefaults {
 	 * @param mixed                $raw     The submitted list.
 	 * @param int                  $max     The most entries.
 	 * @param array<string, mixed> $config  The llm configuration.
-	 * @param string               $refusal The refusal for a provider without a connection.
-	 * @param string               $label   The field name, for the malformed message.
+	 * @param string               $label   The field name, for the messages.
 	 *
 	 * @return list<array{provider: string, model: string}>
 	 *
 	 * @throws InvalidArgumentException When malformed, too long or not connected.
 	 */
-	private static function pairs(mixed $raw, int $max, array $config, string $refusal, string $label): array {
+	private function pairs(mixed $raw, int $max, array $config, string $label): array {
 		if ($raw === null) {
 			return [];
 		}
@@ -252,7 +249,7 @@ final class InstanceModelDefaults {
 
 		$pairs = [];
 		foreach ($raw as $entry) {
-			$pairs[] = self::pairOf(entry: $entry, config: $config, refusal: $refusal, label: $label);
+			$pairs[] = $this->pairOf(entry: $entry, config: $config, label: $label);
 		}
 
 		return $pairs;
@@ -264,26 +261,25 @@ final class InstanceModelDefaults {
 	 *
 	 * @param mixed                $entry   The submitted entry.
 	 * @param array<string, mixed> $config  The llm configuration.
-	 * @param string               $refusal The refusal for a provider without a connection.
-	 * @param string               $label   The field name, for the malformed message.
+	 * @param string               $label   The field name, for the messages.
 	 *
 	 * @return array{provider: string, model: string}
 	 *
 	 * @throws InvalidArgumentException When malformed or not connected.
 	 */
-	private static function pairOf(mixed $entry, array $config, string $refusal, string $label): array {
+	private function pairOf(mixed $entry, array $config, string $label): array {
 		if (is_array($entry) === false) {
 			throw new InvalidArgumentException('Each entry of ' . $label . ' must be an object with provider and model');
 		}
 
-		$provider = self::text(value: ($entry['provider'] ?? ''));
-		$model = self::text(value: ($entry['model'] ?? ''));
+		$provider = $this->text(value: ($entry['provider'] ?? ''));
+		$model = $this->text(value: ($entry['model'] ?? ''));
 		if ($provider === '' || ($model === '' && $provider !== LlmSettingsHandler::DEFAULT_CHAT_PROVIDER)) {
 			throw new InvalidArgumentException('Each entry of ' . $label . ' names a provider and a model');
 		}
 
-		if (self::isConnected(config: $config, provider: $provider) === false) {
-			throw new InvalidArgumentException($refusal);
+		if ($this->isConnected(config: $config, provider: $provider) === false) {
+			throw new InvalidArgumentException(($label === 'fallbackChain') ? self::FALLBACK_NOT_CONNECTED : self::MODEL_NOT_CONNECTED);
 		}
 
 		return ['provider' => $provider, 'model' => $model];
@@ -299,12 +295,12 @@ final class InstanceModelDefaults {
 	 *
 	 * @throws InvalidArgumentException When malformed or not connected.
 	 */
-	private static function mergeModelOf(mixed $raw, array $config): array {
-		if ($raw === null || (is_array($raw) === true && self::text(value: ($raw['provider'] ?? '')) === '')) {
+	private function mergeModelOf(mixed $raw, array $config): array {
+		if ($raw === null || (is_array($raw) === true && $this->text(value: ($raw['provider'] ?? '')) === '')) {
 			return self::DEFAULTS['mergeModel'];
 		}
 
-		return self::pairOf(entry: $raw, config: $config, refusal: self::MODEL_NOT_CONNECTED, label: 'mergeModel');
+		return $this->pairOf(entry: $raw, config: $config, label: 'mergeModel');
 	}//end mergeModelOf()
 
 	/**
@@ -316,7 +312,7 @@ final class InstanceModelDefaults {
 	 *
 	 * @throws InvalidArgumentException When it is not a whole number from 1 to 3.
 	 */
-	private static function attempts(mixed $raw): int {
+	private function attempts(mixed $raw): int {
 		if (is_int($raw) === false || $raw < 1 || $raw > self::MAX_ATTEMPTS) {
 			throw new InvalidArgumentException('attemptsBeforeSwitch must be a whole number from 1 to ' . self::MAX_ATTEMPTS . '.');
 		}
@@ -331,7 +327,7 @@ final class InstanceModelDefaults {
 	 *
 	 * @return list<array{provider: string, model: string}>
 	 */
-	private static function storedPairs(mixed $raw): array {
+	private function storedPairs(mixed $raw): array {
 		if (is_array($raw) === false) {
 			return [];
 		}
@@ -342,9 +338,9 @@ final class InstanceModelDefaults {
 				continue;
 			}
 
-			$provider = self::text(value: ($entry['provider'] ?? ''));
+			$provider = $this->text(value: ($entry['provider'] ?? ''));
 			if ($provider !== '') {
-				$pairs[] = ['provider' => $provider, 'model' => self::text(value: ($entry['model'] ?? ''))];
+				$pairs[] = ['provider' => $provider, 'model' => $this->text(value: ($entry['model'] ?? ''))];
 			}
 		}
 
@@ -358,7 +354,7 @@ final class InstanceModelDefaults {
 	 *
 	 * @return string
 	 */
-	private static function text(mixed $value): string {
+	private function text(mixed $value): string {
 		if (is_string($value) === false) {
 			return '';
 		}

@@ -47,7 +47,7 @@ class InstanceModelDefaultsTest extends TestCase {
 	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	public function testAWholeBlockIsNormalised(): void {
-		$block = InstanceModelDefaults::normalise(
+		$block = (new InstanceModelDefaults())->normalise(
 			raw: [
 				'fallbackChain' => [['provider' => ' ollama ', 'model' => 'qwen2.5'], ['provider' => 'nextcloud', 'model' => '']],
 				'attemptsBeforeSwitch' => 3,
@@ -59,14 +59,14 @@ class InstanceModelDefaultsTest extends TestCase {
 		);
 
 		$this->assertSame(
-			[
+			expected: [
 				'fallbackChain' => [['provider' => 'ollama', 'model' => 'qwen2.5'], ['provider' => 'nextcloud', 'model' => '']],
 				'attemptsBeforeSwitch' => 3,
 				'ensembleAllowed' => false,
 				'referenceModels' => [['provider' => 'anthropic', 'model' => 'claude-opus-4-8'], ['provider' => 'openai-compatible', 'model' => 'mistral']],
 				'mergeModel' => ['provider' => 'anthropic', 'model' => 'claude-opus-4-8'],
 			],
-			$block
+			actual: $block
 		);
 	}//end testAWholeBlockIsNormalised()
 
@@ -88,12 +88,12 @@ class InstanceModelDefaultsTest extends TestCase {
 			],
 		];
 
-		$block = InstanceModelDefaults::normalise(raw: ['referenceModels' => null, 'mergeModel' => ['provider' => '']], config: $config);
+		$block = (new InstanceModelDefaults())->normalise(raw: ['referenceModels' => null, 'mergeModel' => ['provider' => '']], config: $config);
 
-		$this->assertSame([['provider' => 'ollama', 'model' => 'qwen2.5']], $block['fallbackChain']);
-		$this->assertSame(2, $block['attemptsBeforeSwitch']);
-		$this->assertSame([], $block['referenceModels']);
-		$this->assertSame(['provider' => '', 'model' => ''], $block['mergeModel']);
+		$this->assertSame(expected: [['provider' => 'ollama', 'model' => 'qwen2.5']], actual: $block['fallbackChain']);
+		$this->assertSame(expected: 2, actual: $block['attemptsBeforeSwitch']);
+		$this->assertSame(expected: [], actual: $block['referenceModels']);
+		$this->assertSame(expected: ['provider' => '', 'model' => ''], actual: $block['mergeModel']);
 	}//end testAPatchKeepsTheStoredFields()
 
 	/**
@@ -121,10 +121,10 @@ class InstanceModelDefaultsTest extends TestCase {
 		];
 		foreach ($cases as [$raw, $message]) {
 			try {
-				InstanceModelDefaults::normalise(raw: $raw, config: self::CONFIG);
-				$this->fail('Refused: '.$message);
+				(new InstanceModelDefaults())->normalise(raw: $raw, config: self::CONFIG);
+				$this->fail(message: 'Refused: '.$message);
 			} catch (InvalidArgumentException $e) {
-				$this->assertSame($message, $e->getMessage());
+				$this->assertSame(expected: $message, actual: $e->getMessage());
 			}
 		}
 	}//end testRefusals()
@@ -137,10 +137,10 @@ class InstanceModelDefaultsTest extends TestCase {
 	 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1-6
 	 */
 	public function testAStoredBlockIsReadTolerantly(): void {
-		$this->assertSame(InstanceModelDefaults::DEFAULTS, InstanceModelDefaults::fromConfig(config: []));
-		$this->assertSame(InstanceModelDefaults::DEFAULTS, InstanceModelDefaults::fromConfig(config: ['modelDefaults' => 'x']));
+		$this->assertSame(expected: InstanceModelDefaults::DEFAULTS, actual: (new InstanceModelDefaults())->fromConfig(config: []));
+		$this->assertSame(expected: InstanceModelDefaults::DEFAULTS, actual: (new InstanceModelDefaults())->fromConfig(config: ['modelDefaults' => 'x']));
 
-		$read = InstanceModelDefaults::fromConfig(
+		$read = (new InstanceModelDefaults())->fromConfig(
 			config: [
 				'modelDefaults' => [
 					'fallbackChain' => [['provider' => 'ollama', 'model' => 'a'], 'x', ['model' => 'b'], ['provider' => 'p2', 'model' => 'c'], ['provider' => 'p3'], ['provider' => 'p4'], ['provider' => 'p5']],
@@ -152,12 +152,12 @@ class InstanceModelDefaultsTest extends TestCase {
 			]
 		);
 
-		$this->assertCount(4, $read['fallbackChain']);
-		$this->assertSame(['provider' => 'p3', 'model' => ''], $read['fallbackChain'][2]);
-		$this->assertSame(1, $read['attemptsBeforeSwitch']);
-		$this->assertFalse($read['ensembleAllowed']);
-		$this->assertSame([], $read['referenceModels']);
-		$this->assertSame(['provider' => '', 'model' => ''], $read['mergeModel']);
+		$this->assertCount(expectedCount: 4, haystack: $read['fallbackChain']);
+		$this->assertSame(expected: ['provider' => 'p3', 'model' => ''], actual: $read['fallbackChain'][2]);
+		$this->assertSame(expected: 1, actual: $read['attemptsBeforeSwitch']);
+		$this->assertFalse(condition: $read['ensembleAllowed']);
+		$this->assertSame(expected: [], actual: $read['referenceModels']);
+		$this->assertSame(expected: ['provider' => '', 'model' => ''], actual: $read['mergeModel']);
 	}//end testAStoredBlockIsReadTolerantly()
 
 	/**
@@ -168,16 +168,16 @@ class InstanceModelDefaultsTest extends TestCase {
 	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	public function testConnectedProviders(): void {
-		$this->assertTrue(InstanceModelDefaults::isConnected(config: [], provider: 'nextcloud'));
-		$this->assertTrue(InstanceModelDefaults::isConnected(config: self::CONFIG, provider: 'anthropic'));
-		$this->assertTrue(InstanceModelDefaults::isConnected(config: self::CONFIG, provider: 'ollama'));
-		$this->assertTrue(InstanceModelDefaults::isConnected(config: self::CONFIG, provider: 'openai-compatible'));
-		$this->assertFalse(InstanceModelDefaults::isConnected(config: self::CONFIG, provider: 'openai'));
-		$this->assertFalse(InstanceModelDefaults::isConnected(config: self::CONFIG, provider: 'fireworks'));
-		$this->assertFalse(InstanceModelDefaults::isConnected(config: ['ollamaConfig' => ['url' => 'http://localhost:11434']], provider: 'ollama'));
-		$this->assertFalse(InstanceModelDefaults::isConnected(config: ['openaiConfig' => 'x'], provider: 'openai'));
-		$this->assertTrue(InstanceModelDefaults::isConnected(config: ['fireworksConfig' => ['credentialId' => 'c-1']], provider: 'fireworks'));
-		$this->assertTrue(InstanceModelDefaults::isConnected(config: ['openaiConfig' => ['baseUrl' => 'https://llm.example']], provider: 'openai'));
-		$this->assertFalse(InstanceModelDefaults::isConnected(config: self::CONFIG, provider: 'unknown'));
+		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: [], provider: 'nextcloud'));
+		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'anthropic'));
+		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'ollama'));
+		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'openai-compatible'));
+		$this->assertFalse(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'openai'));
+		$this->assertFalse(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'fireworks'));
+		$this->assertFalse(condition: (new InstanceModelDefaults())->isConnected(config: ['ollamaConfig' => ['url' => 'http://localhost:11434']], provider: 'ollama'));
+		$this->assertFalse(condition: (new InstanceModelDefaults())->isConnected(config: ['openaiConfig' => 'x'], provider: 'openai'));
+		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: ['fireworksConfig' => ['credentialId' => 'c-1']], provider: 'fireworks'));
+		$this->assertTrue(condition: (new InstanceModelDefaults())->isConnected(config: ['openaiConfig' => ['baseUrl' => 'https://llm.example']], provider: 'openai'));
+		$this->assertFalse(condition: (new InstanceModelDefaults())->isConnected(config: self::CONFIG, provider: 'unknown'));
 	}//end testConnectedProviders()
 }//end class

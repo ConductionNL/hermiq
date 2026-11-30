@@ -170,13 +170,13 @@ class EffectiveModelPolicy implements EffectiveModelPolicyInterface {
 	 * moves, the ensemble switch, and the default reference and merging models.
 	 * An unreadable configuration reads as the defaults: no chain, one attempt.
 	 *
-	 * @return array{fallbackChain: list<array{provider: string, model: string}>, attemptsBeforeSwitch: int, ensembleAllowed: bool, referenceModels: list<array{provider: string, model: string}>, mergeModel: array{provider: string, model: string}}
+	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	public function instanceModelDefaults(): array {
 		try {
-			return InstanceModelDefaults::fromConfig(config: $this->settingsHandler->getLLMSettingsOnly());
+			return (new InstanceModelDefaults())->fromConfig(config: $this->settingsHandler->getLLMSettingsOnly());
 		} catch (RuntimeException) {
 			return InstanceModelDefaults::DEFAULTS;
 		}

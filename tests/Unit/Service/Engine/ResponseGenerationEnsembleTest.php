@@ -214,9 +214,9 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 			trace: $trace
 		);
 
-		self::assertSame('Answer from llama-agent', $response);
-		self::assertSame(['llama-agent'], array_column($this->calls, 'model'));
-		self::assertSame('Several models are switched off for this instance.', $trace->toArray()[0]['name']);
+		self::assertSame(expected: 'Answer from llama-agent', actual: $response);
+		self::assertSame(expected: ['llama-agent'], actual: array_column($this->calls, 'model'));
+		self::assertSame(expected: 'Several models are switched off for this instance.', actual: $trace->toArray()[0]['name']);
 
 		$this->calls = [];
 		$handler = new ResponseGenerationHandler($this->factory(instance: ['ensembleAllowed' => true, 'referenceModels' => $references]), $this->loopWithATool(), new NullLogger());
@@ -227,6 +227,6 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => []])
 		);
 
-		self::assertSame(['ref-a', 'ref-b', 'llama-agent'], array_column($this->calls, 'model'));
+		self::assertSame(expected: ['ref-a', 'ref-b', 'llama-agent'], actual: array_column($this->calls, 'model'));
 	}//end testTheInstanceSwitchAndDefaultReferences()
 }//end class

@@ -351,23 +351,23 @@ class EffectiveModelPolicyTest extends TestCase {
 	 */
 	public function testAnOrganisationWithoutAChainUsesTheInstanceChain(): void {
 		$objects = $this->objectService(
-			[
-				$this->policy('p-org', 'org-a', ['allowed' => [['provider' => 'openai', 'models' => []]], 'fallbackChain' => [['provider' => 'openai', 'model' => 'gpt-4o-mini']]]),
-				$this->policy('p-org-b', 'org-b', ['allowed' => [['provider' => 'anthropic', 'models' => []], ['provider' => 'ollama', 'models' => []]]]),
+			policies: [
+				$this->policy(uuid: 'p-org', organisation: 'org-a', data: ['allowed' => [['provider' => 'openai', 'models' => []]], 'fallbackChain' => [['provider' => 'openai', 'model' => 'gpt-4o-mini']]]),
+				$this->policy(uuid: 'p-org-b', organisation: 'org-b', data: ['allowed' => [['provider' => 'anthropic', 'models' => []], ['provider' => 'ollama', 'models' => []]]]),
 			]
 		);
-		$settings = $this->createMock(LlmSettingsHandler::class);
+		$settings = $this->createMock(originalClassName: LlmSettingsHandler::class);
 		$settings->method('getLLMSettingsOnly')->willReturn(
 			['modelDefaults' => ['fallbackChain' => [['provider' => 'ollama', 'model' => 'qwen2.5']], 'attemptsBeforeSwitch' => 2]]
 		);
 		$service = new OrganisationModelPolicyService(objectService: $objects, effectivePolicy: new EffectiveModelPolicy(objectService: $objects, settingsHandler: $settings));
 
-		$this->assertSame([['provider' => 'openai', 'model' => 'gpt-4o-mini']], $service->fallbackChainFor(organisation: 'org-a'));
-		$this->assertSame([['provider' => 'ollama', 'model' => 'qwen2.5']], $service->fallbackChainFor(organisation: 'org-b'));
-		$this->assertSame(2, $service->instanceModelDefaults()['attemptsBeforeSwitch']);
+		$this->assertSame(expected: [['provider' => 'openai', 'model' => 'gpt-4o-mini']], actual: $service->fallbackChainFor(organisation: 'org-a'));
+		$this->assertSame(expected: [['provider' => 'ollama', 'model' => 'qwen2.5']], actual: $service->fallbackChainFor(organisation: 'org-b'));
+		$this->assertSame(expected: 2, actual: $service->instanceModelDefaults()['attemptsBeforeSwitch']);
 
-		$broken = $this->createMock(LlmSettingsHandler::class);
+		$broken = $this->createMock(originalClassName: LlmSettingsHandler::class);
 		$broken->method('getLLMSettingsOnly')->willThrowException(new \RuntimeException('unreadable'));
-		$this->assertSame(\OCA\Hermiq\Service\Llm\InstanceModelDefaults::DEFAULTS, (new EffectiveModelPolicy(objectService: $objects, settingsHandler: $broken))->instanceModelDefaults());
+		$this->assertSame(expected: \OCA\Hermiq\Service\Llm\InstanceModelDefaults::DEFAULTS, actual: (new EffectiveModelPolicy(objectService: $objects, settingsHandler: $broken))->instanceModelDefaults());
 	}//end testAnOrganisationWithoutAChainUsesTheInstanceChain()
 }//end class

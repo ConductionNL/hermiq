@@ -131,7 +131,7 @@ final class ProviderFallbackLoop {
 	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
 	 */
 	private function retryFirst(ResponseTurnRun $run, ChatDriver $first, Exception $failure, Closure $answer): string|Exception {
-		for ($attempt = 1; $attempt < $this->attempts && self::isRetryable(failure: $failure) === true && self::whyNotMoved(run: $run) === null; $attempt++) {
+		for ($attempt = 1; $attempt < $this->attempts && $this->mayRetry(run: $run, failure: $failure) === true; $attempt++) {
 			$startedAt = $this->now();
 			try {
 				$text = $answer($first);
@@ -141,14 +141,7 @@ final class ProviderFallbackLoop {
 				continue;
 			}
 
-			$run->trace?->recordProviderAttempt(
-				provider: $first->provider,
-				model: $first->model,
-				outcome: 'answered',
-				reason: '',
-				durationMs: $this->elapsedMs(startedAt: $startedAt),
-				received: true
-			);
+			$this->recordAnswered(run: $run, driver: $first, startedAt: $startedAt);
 			return $text;
 		}
 
@@ -156,16 +149,18 @@ final class ProviderFallbackLoop {
 	}//end retryFirst()
 
 	/**
-	 * Whether a failure may be retried at the same provider: a server error, a timeout or a connection error.
+	 * Whether a failure may be retried at the same provider: a server error, a
+	 * timeout or a connection error, while the turn showed no text and ran no tool.
 	 *
-	 * @param Exception $failure The failure.
+	 * @param ResponseTurnRun $run     The turn.
+	 * @param Exception       $failure The failure.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
 	 */
-	private static function isRetryable(Exception $failure): bool {
-		if (isset(self::REFUSALS[$failure::class]) === true) {
+	private function mayRetry(ResponseTurnRun $run, Exception $failure): bool {
+		if (isset(self::REFUSALS[$failure::class]) === true || self::whyNotMoved(run: $run) !== null) {
 			return false;
 		}
 
@@ -317,6 +312,23 @@ final class ProviderFallbackLoop {
 			return $failure;
 		}
 
+		$this->recordAnswered(run: $run, driver: $driver, startedAt: $startedAt);
+
+		return $text;
+	}//end tryHop()
+
+	/**
+	 * Record the attempt that answered.
+	 *
+	 * @param ResponseTurnRun $run       The turn.
+	 * @param ChatDriver      $driver    The driver that answered.
+	 * @param float           $startedAt When the call started.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-every-attempt-is-on-the-run-record-req-mfail-005
+	 */
+	private function recordAnswered(ResponseTurnRun $run, ChatDriver $driver, float $startedAt): void {
 		$run->trace?->recordProviderAttempt(
 			provider: $driver->provider,
 			model: $driver->model,
@@ -325,9 +337,7 @@ final class ProviderFallbackLoop {
 			durationMs: $this->elapsedMs(startedAt: $startedAt),
 			received: true
 		);
-
-		return $text;
-	}//end tryHop()
+	}//end recordAnswered()
 
 	/**
 	 * The hop's driver, or null when a gate refuses it (recorded as skipped).

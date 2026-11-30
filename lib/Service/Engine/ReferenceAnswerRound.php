@@ -101,7 +101,7 @@ final class ReferenceAnswerRound {
 	 *
 	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
 	 */
-	public static function switchedOff(array $agentData, array $instance): bool {
+	public static function isSwitchedOff(array $agentData, array $instance): bool {
 		return self::enabled(agentData: $agentData) === true && ($instance['ensembleAllowed'] ?? true) === false;
 	}//end switchedOff()
 
@@ -118,7 +118,7 @@ final class ReferenceAnswerRound {
 	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
 	public static function referencesOf(array $agentData, array $instance = InstanceModelDefaults::DEFAULTS): array {
-		if (self::enabled(agentData: $agentData) === false || self::switchedOff(agentData: $agentData, instance: $instance) === true) {
+		if (self::enabled(agentData: $agentData) === false || self::isSwitchedOff(agentData: $agentData, instance: $instance) === true) {
 			return [];
 		}
 
@@ -142,6 +142,34 @@ final class ReferenceAnswerRound {
 
 		return array_slice($references, 0, self::MAX_REFERENCES);
 	}//end referencesOf()
+
+	/**
+	 * The reference models this turn asks, or none while the instance switched ensembles off.
+	 *
+	 * @param array<string, mixed> $agentData The agent's data.
+	 * @param array<string, mixed> $instance  The instance's model defaults.
+	 *
+	 * @return array<int, array{provider: string, model: string}>
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 */
+	public function references(array $agentData, array $instance): array {
+		return self::referencesOf(agentData: $agentData, instance: $instance);
+	}//end references()
+
+	/**
+	 * Whether this turn's ensemble is switched off by the instance.
+	 *
+	 * @param array<string, mixed> $agentData The agent's data.
+	 * @param array<string, mixed> $instance  The instance's model defaults.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
+	 */
+	public function switchedOff(array $agentData, array $instance): bool {
+		return self::isSwitchedOff(agentData: $agentData, instance: $instance);
+	}//end switchedOff()
 
 	/**
 	 * Whether the agent switched its ensemble on.

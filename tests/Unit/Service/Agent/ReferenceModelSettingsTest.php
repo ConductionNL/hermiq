@@ -222,18 +222,18 @@ final class ReferenceModelSettingsTest extends TestCase {
 		);
 
 		$this->assertSame(
-			['enabled' => true, 'referenceModels' => []],
-			$this->settings->normalise(raw: ['enabled' => true, 'referenceModels' => []], organisation: 'org-1')
+			expected: ['enabled' => true, 'referenceModels' => []],
+			actual: $this->settings->normalise(raw: ['enabled' => true, 'referenceModels' => []], organisation: 'org-1')
 		);
 
 		try {
 			$this->settings->normalise(raw: ['enabled' => true, 'referenceModels' => []], organisation: 'org-1');
-			$this->fail('No instance reference models: refused.');
+			$this->fail(message: 'No instance reference models: refused.');
 		} catch (InvalidArgumentException $e) {
-			$this->assertSame('An ensemble names at least 2 reference models.', $e->getMessage());
+			$this->assertSame(expected: 'An ensemble names at least 2 reference models.', actual: $e->getMessage());
 		}
 
-		$this->expectExceptionMessage(ReferenceModelSettings::NOT_ALLOWED);
+		$this->expectExceptionMessage(message: ReferenceModelSettings::NOT_ALLOWED);
 		$this->settings->normalise(raw: ['enabled' => true, 'referenceModels' => []], organisation: 'org-1');
 	}//end testAnEnsembleWithoutPicksUsesTheInstanceReferenceModels()
 }//end class

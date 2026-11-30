@@ -255,14 +255,14 @@ final class ReferenceAnswerRoundTest extends TestCase {
 		$own = ['ensemble' => ['enabled' => true, 'referenceModels' => self::TWO]];
 		$none = ['ensemble' => ['enabled' => true, 'referenceModels' => []]];
 
-		self::assertSame(self::TWO, ReferenceAnswerRound::referencesOf(agentData: $own, instance: $instance));
-		self::assertSame($instance['referenceModels'], ReferenceAnswerRound::referencesOf(agentData: $none, instance: $instance));
-		self::assertSame([], ReferenceAnswerRound::referencesOf(agentData: ['ensemble' => ['enabled' => false]], instance: $instance));
-		self::assertFalse(ReferenceAnswerRound::switchedOff(agentData: $own, instance: $instance));
+		self::assertSame(expected: self::TWO, actual: ReferenceAnswerRound::referencesOf(agentData: $own, instance: $instance));
+		self::assertSame(expected: $instance['referenceModels'], actual: ReferenceAnswerRound::referencesOf(agentData: $none, instance: $instance));
+		self::assertSame(expected: [], actual: ReferenceAnswerRound::referencesOf(agentData: ['ensemble' => ['enabled' => false]], instance: $instance));
+		self::assertFalse(condition: ReferenceAnswerRound::isSwitchedOff(agentData: $own, instance: $instance));
 
 		$off = ['ensembleAllowed' => false] + $instance;
-		self::assertTrue(ReferenceAnswerRound::switchedOff(agentData: $own, instance: $off));
-		self::assertFalse(ReferenceAnswerRound::switchedOff(agentData: [], instance: $off));
-		self::assertSame([], ReferenceAnswerRound::referencesOf(agentData: $own, instance: $off));
+		self::assertTrue(condition: ReferenceAnswerRound::isSwitchedOff(agentData: $own, instance: $off));
+		self::assertFalse(condition: ReferenceAnswerRound::isSwitchedOff(agentData: [], instance: $off));
+		self::assertSame(expected: [], actual: ReferenceAnswerRound::referencesOf(agentData: $own, instance: $off));
 	}//end testTheInstanceDefaultsAndSwitch()
 }//end class
