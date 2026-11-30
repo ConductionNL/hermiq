@@ -12,7 +12,7 @@ organisation's policy does not allow is skipped and recorded, never called.
 - AND an organisation whose model policy allows `anthropic` and `ollama` and names no fallback chain
 - WHEN Anthropic answers HTTP 503 for a case handler in that organisation
 - THEN the turn is answered by `ollama` `qwen2.5` and the run records both attempts
-- @e2e exclude needs a hosted provider that fails on demand; covered by OrganisationModelPolicyServiceTest and ProviderFallbackLoopTest
+- @e2e exclude needs a hosted provider that fails on demand; covered by EffectiveModelPolicyTest and ProviderFallbackLoopTest
 
 #### Scenario: An organisation's own chain wins
 - GIVEN the same instance chain
