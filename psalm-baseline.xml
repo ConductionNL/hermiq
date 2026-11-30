@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <files psalm-version="7.11.0@9e0d0f88bc0a4233357a9aeb4b32da060644e196">
-  <file src="lib/Controller/ApprovalController.php">
-    <UndefinedMethod>
-      <code><![CDATA[$data]]></code>
-      <code><![CDATA[$data]]></code>
-      <code><![CDATA[$data]]></code>
-      <code><![CDATA[$data]]></code>
-      <code><![CDATA[$data]]></code>
-    </UndefinedMethod>
-  </file>
   <file src="lib/Controller/ChatStreamController.php">
     <TaintedHtml>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
@@ -22,11 +13,6 @@
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedTextWithQuotes>
-  </file>
-  <file src="lib/Controller/KnowledgeBaseController.php">
-    <UndefinedMethod>
-      <code><![CDATA[$response->getData()]]></code>
-    </UndefinedMethod>
   </file>
   <file src="lib/Controller/McpRunController.php">
     <InvalidOperand>

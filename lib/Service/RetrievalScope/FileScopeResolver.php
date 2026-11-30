@@ -289,7 +289,7 @@ class FileScopeResolver {
 
 		$members = ($this->groups->get($id)?->getUsers() ?? []);
 
-		return array_map(static fn ($member): string => (string)$member->getUID(), $members);
+		return array_values(array_map(static fn ($member): string => (string)$member->getUID(), $members));
 	}//end ownerUids()
 
 	/**

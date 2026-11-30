@@ -316,7 +316,7 @@ class TraceExporter {
 		// The step timeline records its times to the second; its durationMs is exact.
 		// Without it a 141 ms tool call exported as 0 µs and a 363 ms model call as 1 s.
 		if (is_numeric($step['durationMs'] ?? null) === true) {
-			$end = $start + (int)round((float)$step['durationMs'] * 1000000);
+			$end = $start + (int)round((float)$step['durationMs'] * 1000000.0);
 		}
 
 		return [

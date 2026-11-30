@@ -151,26 +151,9 @@ final class GitHubCommitWriter {
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-let-a-template-owner-publish-it-to-a-new-tagged-github-repository
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
-	 */
-	public function commitTree(GitHubPublishRun $run, array $files): string {
-		$files = $this->safeFiles(files: $files);
-		if ($files === []) {
-			throw new RuntimeException('GitHub bundle publish: no publishable entries after path validation.');
-		}
-
-		return $this->committed(sha: $this->engine->commit(run: $run, files: $files, message: self::BUNDLE_MESSAGE));
-	}//end commitTree()
-
-	/**
-	 * The files whose paths are safe to commit; the others are skipped with a warning.
-	 *
-	 * @param array<string,string> $files The `path => contents` tree.
-	 *
-	 * @return array<string,string> The safe files.
-	 *
 	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
-	private function safeFiles(array $files): array {
+	public function commitTree(GitHubPublishRun $run, array $files): string {
 		$safe = [];
 		foreach ($files as $path => $contents) {
 			$path = (string)$path;
@@ -182,8 +165,12 @@ final class GitHubCommitWriter {
 			$safe[$path] = (string)$contents;
 		}
 
-		return $safe;
-	}//end safeFiles()
+		if ($safe === []) {
+			throw new RuntimeException('GitHub bundle publish: no publishable entries after path validation.');
+		}
+
+		return $this->committed(sha: $this->engine->commit(run: $run, files: $safe, message: self::BUNDLE_MESSAGE));
+	}//end commitTree()
 
 	/**
 	 * Resolve a kind's repo-root package file name (hermiq-github-store),

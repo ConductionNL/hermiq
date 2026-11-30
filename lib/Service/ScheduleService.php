@@ -2449,7 +2449,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 */
 	private function scheduleRetry(array $data, int $attemptNumber, DateTimeImmutable $now, Throwable $error): array {
 		$backoffBase = max(1, (int)($data['retryBackoffBaseSeconds'] ?? 60));
-		$delaySeconds = $backoffBase * (2 ** ($attemptNumber - 1));
+		$delaySeconds = $backoffBase * (1 << max(0, ($attemptNumber - 1)));
 
 		$data['lastStatus'] = 'retry_pending';
 		$data['lastError'] = $error->getMessage();

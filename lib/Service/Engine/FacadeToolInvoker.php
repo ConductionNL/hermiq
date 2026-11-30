@@ -1319,6 +1319,7 @@ class FacadeToolInvoker {
 		$toolId = $this->resolveToolId(name: $name);
 		// OpenRegister releases up to v2.1.0 ship waives(); main renamed it to
 		// waivedBy(), which takes the invoked tool's alternatives directly.
+		// @phpstan-ignore function.alreadyNarrowedType (runtime probe of the installed OpenRegister; the stub carries main's API)
 		if (method_exists(ToolGrantResolver::class, 'waivedBy') === true) {
 			return ToolGrantResolver::waivedBy(
 				($this->waivedConstraintSets[$toolId] ?? []),
