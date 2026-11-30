@@ -170,18 +170,21 @@ class OrganisationModelPolicyService implements OrganisationModelPolicyServiceIn
 	}//end isAllowed()
 
 	/**
-	 * The hops a turn may move to when its provider fails, from the effective policy.
+	 * The hops a turn may move to when its provider fails, from the effective
+	 * policy; when that names none, the instance's default chain. Every hop
+	 * still passes the policy, residency and redaction gates when it is tried.
 	 *
 	 * @param string $organisation The organisation identifier (may be '').
 	 *
 	 * @return array<int, array{provider: string, model: string}> The hops in order.
 	 *
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	public function fallbackChainFor(string $organisation): array {
 		$chain = ($this->effectivePolicy->effectivePolicyFor(organisation: $organisation)['fallbackChain'] ?? []);
-		if (is_array($chain) === false) {
-			return [];
+		if (is_array($chain) === false || $chain === []) {
+			$chain = $this->effectivePolicy->instanceModelDefaults()['fallbackChain'];
 		}
 
 		$hops = [];
@@ -193,6 +196,18 @@ class OrganisationModelPolicyService implements OrganisationModelPolicyServiceIn
 
 		return $hops;
 	}//end fallbackChainFor()
+
+	/**
+	 * The instance's model defaults: fallback chain, attempts, ensemble switch and default models.
+	 *
+	 * @return array{fallbackChain: list<array{provider: string, model: string}>, attemptsBeforeSwitch: int, ensembleAllowed: bool, referenceModels: list<array{provider: string, model: string}>, mergeModel: array{provider: string, model: string}}
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
+	 */
+	public function instanceModelDefaults(): array {
+		return $this->effectivePolicy->instanceModelDefaults();
+	}//end instanceModelDefaults()
 
 	/**
 	 * Create-or-update the ModelPolicy for an organisation (at most one per

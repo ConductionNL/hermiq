@@ -73,13 +73,16 @@ final class ProviderFallbackLoop {
 	 * @param array<int, array{provider: string, model: string}> $hops     The fallback chain, in order.
 	 * @param ProviderCooldown|null                              $cooldown Skips a provider cooling down for the organisation; null keeps none.
 	 * @param Closure|null                                       $clock    Returns the time in seconds; null uses microtime.
+	 * @param int                                                $attempts How often the first provider is tried before the turn moves (1-3).
 	 *
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
 	 */
 	public function __construct(
 		private readonly array $hops,
 		private readonly ?ProviderCooldown $cooldown = null,
 		private readonly ?Closure $clock = null,
+		private readonly int $attempts = 1,
 	) {
 	}//end __construct()
 
@@ -101,11 +104,74 @@ final class ProviderFallbackLoop {
 	public function recover(ResponseTurnRun $run, Exception $failure, float $startedAt, Closure $driverFor, Closure $answer): string {
 		$first = $run->progress->driver;
 		$this->recordFailure(run: $run, driver: $first, failure: $failure, startedAt: $startedAt);
+		$retried = $this->retryFirst(run: $run, first: $first, failure: $failure, answer: $answer);
+		if (is_string($retried) === true) {
+			return $retried;
+		}
+
+		$failure = $retried;
 		$this->assertMayMove(run: $run, failure: $failure);
 
 		$why = self::failedAs(kind: ProviderCallFailedException::fromThrowable(failure: $failure)->kind);
 		return $this->walkHops(run: $run, first: $first, why: $why, cause: $failure, driverFor: $driverFor, answer: $answer);
 	}//end recover()
+
+	/**
+	 * Try the first provider again, up to the instance's attempts, while it fails
+	 * with a server error, a timeout or a connection error and the turn has shown
+	 * no answer text and run no tool. A rate limit is never retried: it moves at once.
+	 *
+	 * @param ResponseTurnRun $run     The turn.
+	 * @param ChatDriver      $first   The first provider.
+	 * @param Exception       $failure Its first failure, already recorded.
+	 * @param Closure         $answer  Calls the provider.
+	 *
+	 * @return string|Exception The answer, or the last failure.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 */
+	private function retryFirst(ResponseTurnRun $run, ChatDriver $first, Exception $failure, Closure $answer): string|Exception {
+		for ($attempt = 1; $attempt < $this->attempts && self::isRetryable(failure: $failure) === true && self::whyNotMoved(run: $run) === null; $attempt++) {
+			$startedAt = $this->now();
+			try {
+				$text = $answer($first);
+			} catch (Exception $again) {
+				$this->recordFailure(run: $run, driver: $first, failure: $again, startedAt: $startedAt);
+				$failure = $again;
+				continue;
+			}
+
+			$run->trace?->recordProviderAttempt(
+				provider: $first->provider,
+				model: $first->model,
+				outcome: 'answered',
+				reason: '',
+				durationMs: $this->elapsedMs(startedAt: $startedAt),
+				received: true
+			);
+			return $text;
+		}
+
+		return $failure;
+	}//end retryFirst()
+
+	/**
+	 * Whether a failure may be retried at the same provider: a server error, a timeout or a connection error.
+	 *
+	 * @param Exception $failure The failure.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 */
+	private static function isRetryable(Exception $failure): bool {
+		if (isset(self::REFUSALS[$failure::class]) === true) {
+			return false;
+		}
+
+		$retryable = [ProviderCallFailedException::SERVER, ProviderCallFailedException::TIMEOUT, ProviderCallFailedException::CONNECTION];
+		return in_array(ProviderCallFailedException::fromThrowable(failure: $failure)->kind, $retryable, true);
+	}//end isRetryable()
 
 	/**
 	 * Whether the first provider is cooling down and a hop can answer instead.

@@ -38,6 +38,7 @@ use OCA\Hermiq\Service\AiFeature\DataUseViolationException;
 use OCA\Hermiq\Service\AiFeature\RedactionRequiredException;
 use OCA\Hermiq\Service\AiFeature\ResidencyViolationException;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use OCA\Hermiq\Service\Llm\InstanceModelDefaults;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderCallFailedException;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
@@ -53,6 +54,11 @@ final class ReferenceAnswerRound {
 	 * The most reference models a turn asks, as the agent setting allows.
 	 */
 	public const MAX_REFERENCES = 3;
+
+	/**
+	 * The step line of an ensemble turn while the instance switched ensembles off.
+	 */
+	public const SWITCHED_OFF = 'Several models are switched off for this instance.';
 
 	/**
 	 * The reason a reference that answered is recorded with.
@@ -86,22 +92,47 @@ final class ReferenceAnswerRound {
 	}//end __construct()
 
 	/**
-	 * The reference models an agent names for an ensemble turn, or none.
+	 * Whether the agent switched its ensemble on while the instance switched ensembles off.
 	 *
 	 * @param array<string, mixed> $agentData The agent's data.
+	 * @param array<string, mixed> $instance  The instance's model defaults.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
+	 */
+	public static function switchedOff(array $agentData, array $instance): bool {
+		return self::enabled(agentData: $agentData) === true && ($instance['ensembleAllowed'] ?? true) === false;
+	}//end switchedOff()
+
+	/**
+	 * The reference models an agent names for an ensemble turn, or none. An
+	 * enabled ensemble without picks of its own uses the instance's reference models.
+	 *
+	 * @param array<string, mixed> $agentData The agent's data.
+	 * @param array<string, mixed> $instance  The instance's model defaults.
 	 *
 	 * @return array<int, array{provider: string, model: string}> The references, at most three.
 	 *
 	 * @spec openspec/specs/model-ensemble/spec.md#requirement-an-agent-owner-can-switch-on-ensemble-answers-req-mens-001
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
-	public static function referencesOf(array $agentData): array {
-		$ensemble = ($agentData['ensemble'] ?? null);
-		if (is_array($ensemble) === false || ($ensemble['enabled'] ?? false) !== true || is_array($ensemble['referenceModels'] ?? null) === false) {
+	public static function referencesOf(array $agentData, array $instance = InstanceModelDefaults::DEFAULTS): array {
+		if (self::enabled(agentData: $agentData) === false || self::switchedOff(agentData: $agentData, instance: $instance) === true) {
+			return [];
+		}
+
+		$own = ($agentData['ensemble']['referenceModels'] ?? []);
+		if (is_array($own) === false || $own === []) {
+			$own = ($instance['referenceModels'] ?? []);
+		}
+
+		if (is_array($own) === false) {
 			return [];
 		}
 
 		$references = [];
-		foreach ($ensemble['referenceModels'] as $entry) {
+		foreach ($own as $entry) {
 			$provider = self::textOf(entry: $entry, key: 'provider');
 			$model = self::textOf(entry: $entry, key: 'model');
 			if ($provider !== '' && $model !== '') {
@@ -111,6 +142,20 @@ final class ReferenceAnswerRound {
 
 		return array_slice($references, 0, self::MAX_REFERENCES);
 	}//end referencesOf()
+
+	/**
+	 * Whether the agent switched its ensemble on.
+	 *
+	 * @param array<string, mixed> $agentData The agent's data.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-an-agent-owner-can-switch-on-ensemble-answers-req-mens-001
+	 */
+	private static function enabled(array $agentData): bool {
+		$ensemble = ($agentData['ensemble'] ?? null);
+		return is_array($ensemble) === true && ($ensemble['enabled'] ?? false) === true;
+	}//end enabled()
 
 	/**
 	 * One text field of a reference entry, trimmed; '' when absent or not text.

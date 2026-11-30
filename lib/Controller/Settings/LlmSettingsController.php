@@ -38,6 +38,7 @@ use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\LlmSettingsHandlerInterface;
 use OCA\Hermiq\Kernel\Contracts\ModelCapabilityRegistryInterface;
 use OCA\Hermiq\Service\Connection\LlmConnectionReport;
+use OCA\Hermiq\Service\Llm\InstanceModelDefaults;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\NextcloudTaskClient;
 use OCA\Hermiq\Service\Llm\ModelContextWindows;
@@ -171,6 +172,11 @@ class LlmSettingsController extends Controller {
 			return $refusal;
 		}
 
+		$data = $this->withModelDefaults(data: $data);
+		if ($data instanceof JSONResponse) {
+			return $data;
+		}
+
 		// Declared native inputs per model live in their own key
 		// (`hermiq.modelCapabilities`), never in the llm blob. Validated before
 		// anything is saved, written only after the llm save succeeded.
@@ -194,6 +200,38 @@ class LlmSettingsController extends Controller {
 		return $this->withContextWindows(response: $response, windows: $windows);
 
 	}//end update()
+
+	/**
+	 * The patch with its `modelDefaults` validated against the configuration it is
+	 * saved into (the stored one with the patch over it), or the 422 answer.
+	 *
+	 * @param array<string, mixed> $data The llm patch.
+	 *
+	 * @return array<string, mixed>|JSONResponse
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 */
+	private function withModelDefaults(array $data): array|JSONResponse {
+		if (array_key_exists(InstanceModelDefaults::KEY, $data) === false) {
+			return $data;
+		}
+
+		try {
+			$config = array_replace_recursive($this->settingsHandler->getLLMSettingsOnly(), $data);
+			$data[InstanceModelDefaults::KEY] = InstanceModelDefaults::normalise(raw: $data[InstanceModelDefaults::KEY], config: $config);
+		} catch (InvalidArgumentException $e) {
+			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		} catch (Throwable $e) {
+			$this->logger->error(
+				message: '[LlmSettingsController] Failed to read hermiq.llm config',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
+			);
+			return new JSONResponse(['error' => 'Failed to read LLM configuration'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+		return $data;
+	}//end withModelDefaults()
 
 	/**
 	 * The llm patch: the `llm` parameter, or the whole request without its route name.

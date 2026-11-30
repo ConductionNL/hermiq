@@ -492,16 +492,23 @@ class ResponseGenerationHandler {
 	 * The first half of an ensemble turn: ask each reference model the prompt
 	 * without tools, and hand their answers to the agent's own model as labelled
 	 * context (models-several-models-per-turn D7). Nothing happens for an agent
-	 * without an enabled ensemble.
+	 * without an enabled ensemble, or while the instance switched ensembles off.
 	 *
 	 * @param ResponseTurnRun $run The turn, with its own driver resolved.
 	 *
 	 * @return array<int, array{provider: string, model: string, usage: array<string, mixed>}> What each reference call cost.
 	 *
 	 * @spec openspec/specs/model-ensemble/spec.md#requirement-reference-models-answer-without-tools-and-the-agents-own-model-merges-req-mens-002
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
 	 */
 	private function askReferenceModels(ResponseTurnRun $run): array {
-		$references = ReferenceAnswerRound::referencesOf(agentData: $run->agentData());
+		$instance = $this->providerFactory->instanceModelDefaults();
+		if (ReferenceAnswerRound::switchedOff(agentData: $run->agentData(), instance: $instance) === true) {
+			$run->trace?->recordEnsembleNote(note: ReferenceAnswerRound::SWITCHED_OFF, outcome: 'skipped');
+			return [];
+		}
+
+		$references = ReferenceAnswerRound::referencesOf(agentData: $run->agentData(), instance: $instance);
 		if ($references === []) {
 			return [];
 		}
@@ -627,7 +634,8 @@ class ResponseGenerationHandler {
 	private function fallbackLoop(ResponseTurnRun $run): ProviderFallbackLoop {
 		return new ProviderFallbackLoop(
 			hops: $this->providerFactory->fallbackChainFor(organisation: $run->progress->organisation),
-			cooldown: $this->cooldown
+			cooldown: $this->cooldown,
+			attempts: $this->providerFactory->instanceModelDefaults()['attemptsBeforeSwitch']
 		);
 	}//end fallbackLoop()
 
