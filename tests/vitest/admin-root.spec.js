@@ -19,7 +19,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 		// see which tab holds which section.
 		CnAdminSettingsShell: {
 			name: 'CnAdminSettingsShell',
-			props: { appId: String, appName: String, look: String, tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean },
+			props: { appId: String, appName: String, docUrl: String, look: String, tabs: Array, tabsVariant: String, tabInFragment: Boolean, lazyTabs: Boolean },
 			emits: ['tab-change'],
 			render() {
 				return h('div', this.tabs.map((tab) => h('section', { 'data-tab': tab.id }, this.$slots[`tab-${tab.id}`] ? this.$slots[`tab-${tab.id}`]() : [])))
@@ -277,7 +277,7 @@ describe('AdminRoot', () => {
 			])
 		})
 
-		it('draws the page in the board look, underline tabs, the tab in the fragment and only the open tab', async () => {
+		it('draws the page in the board look with its Documentation button, underline tabs, the tab in the fragment and only the open tab', async () => {
 			llm.getLlmSettings.mockResolvedValue({})
 			webResearch.getWebResearchSettings.mockResolvedValue({})
 			const shell = (await mountPanel()).findComponent({ name: 'CnAdminSettingsShell' })
@@ -285,6 +285,7 @@ describe('AdminRoot', () => {
 			expect(shell.props()).toEqual({
 				appId: 'hermiq',
 				appName: 'Hermiq',
+				docUrl: 'https://hermiq.conduction.nl/docs/intro',
 				look: 'board',
 				tabs: adminTabs(t),
 				tabsVariant: 'underline',
