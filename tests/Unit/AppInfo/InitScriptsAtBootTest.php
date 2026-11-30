@@ -43,35 +43,64 @@ class InitScriptsAtBootTest extends TestCase {
 			/** @var list<string> */
 			public array $attached = [];
 
+			/**
+			 * Skip the app container: only the queue is under test.
+			 *
+			 * @return void
+			 */
 			public function __construct() {
 			}
 
+			/**
+			 * Ask for a bundle the way register() does.
+			 *
+			 * @param string $suffix The bundle name after the app id.
+			 *
+			 * @return void
+			 */
 			public function queue(string $suffix): void {
 				$this->addInitScript(suffix: $suffix);
 			}
 
+			/**
+			 * Record the bundle instead of adding it to a page.
+			 *
+			 * @param string $suffix The bundle name after the app id.
+			 *
+			 * @return void
+			 */
 			protected function attachInitScript(string $suffix): void {
 				$this->attached[] = $suffix;
 			}
 		};
 	}//end recordingApplication()
 
+	/**
+	 * A bundle asked for in register() waits for boot().
+	 *
+	 * @return void
+	 */
 	public function testABundleAskedForInRegisterIsNotAddedBeforeBoot(): void {
 		$app = $this->recordingApplication();
 		$app->queue('-agent-leaf');
 		$app->queue('-companion');
 
-		$this->assertSame([], $app->attached);
+		$this->assertSame(expected: [], actual: $app->attached);
 	}//end testABundleAskedForInRegisterIsNotAddedBeforeBoot()
 
+	/**
+	 * boot() adds every queued bundle, in order, and only once.
+	 *
+	 * @return void
+	 */
 	public function testBootAddsEveryQueuedBundleInOrderOnce(): void {
 		$app = $this->recordingApplication();
 		$app->queue('-agent-leaf');
 		$app->queue('-companion');
 
-		$app->boot($this->createMock(IBootContext::class));
-		$app->boot($this->createMock(IBootContext::class));
+		$app->boot(context: $this->createMock(originalClassName: IBootContext::class));
+		$app->boot(context: $this->createMock(originalClassName: IBootContext::class));
 
-		$this->assertSame(['-agent-leaf', '-companion'], $app->attached);
+		$this->assertSame(expected: ['-agent-leaf', '-companion'], actual: $app->attached);
 	}//end testBootAddsEveryQueuedBundleInOrderOnce()
 }//end class
