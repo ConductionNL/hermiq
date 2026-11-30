@@ -61,6 +61,11 @@ final class ReferenceAnswerRound {
 	public const SWITCHED_OFF = 'Several models are switched off for this instance.';
 
 	/**
+	 * The step line when the instance's merging model is refused by the model policy.
+	 */
+	public const MERGE_NOT_ALLOWED = "The merging model is not allowed by the model policy; the agent's own model merged.";
+
+	/**
 	 * The reason a reference that answered is recorded with.
 	 */
 	public const REFERENCE = 'reference';
@@ -90,6 +95,60 @@ final class ReferenceAnswerRound {
 		private readonly ?BudgetHardCapInterface $budget = null,
 	) {
 	}//end __construct()
+
+	/**
+	 * The step the last refused reference or merging model failed, '' when none was refused.
+	 *
+	 * @var string
+	 */
+	private string $lastRefusal = '';
+
+	/**
+	 * The instance's merging model for this turn, through the same gates as the
+	 * agent's own model, or null when the instance names none, it is the agent's
+	 * own model already, or a gate refuses it (then the steps say why and the
+	 * agent's own model merges).
+	 *
+	 * @param ResponseTurnRun      $run      The turn, with the agent's own driver resolved.
+	 * @param array<string, mixed> $instance The instance's model defaults.
+	 *
+	 * @return ChatDriver|null
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
+	 */
+	public function mergeDriver(ResponseTurnRun $run, array $instance): ?ChatDriver {
+		$named = ($instance['mergeModel'] ?? null);
+		$merge = ['provider' => self::textOf(entry: $named, key: 'provider'), 'model' => self::textOf(entry: $named, key: 'model')];
+		$own = $run->progress->driver;
+		if ($merge['provider'] === '' || ($own->provider === $merge['provider'] && $own->model === $merge['model'])) {
+			return null;
+		}
+
+		$driver = $this->resolve(run: $run, reference: $merge);
+		if ($driver === null) {
+			$run->trace?->recordEnsembleNote(note: self::mergeRefusedNote(step: $this->lastRefusal), outcome: 'skipped');
+			return null;
+		}
+
+		return $driver;
+	}//end mergeDriver()
+
+	/**
+	 * Why the merging model did not merge, by the step that refused it.
+	 *
+	 * @param string $step The refusing step.
+	 *
+	 * @return string The step line.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#scenario-the-merging-model-is-outside-the-organisations-policy
+	 */
+	private static function mergeRefusedNote(string $step): string {
+		if ($step === ModelPolicyViolationException::STEP) {
+			return self::MERGE_NOT_ALLOWED;
+		}
+
+		return sprintf("The merging model did not pass the %s check; the agent's own model merged.", $step);
+	}//end mergeRefusedNote()
 
 	/**
 	 * Whether the agent switched its ensemble on while the instance switched ensembles off.
@@ -283,6 +342,7 @@ final class ReferenceAnswerRound {
 		} catch (ModelPolicyViolationException | ResidencyViolationException | RedactionRequiredException
 			| DataUseViolationException | ProviderUnavailableException $refusal
 		) {
+			$this->lastRefusal = (self::REFUSALS[$refusal::class] ?? ProviderCallFailedException::UNAVAILABLE);
 			$run->trace?->recordProviderAttempt(
 				provider: $reference['provider'],
 				model: $reference['model'],

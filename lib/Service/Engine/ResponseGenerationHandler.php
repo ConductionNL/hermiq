@@ -520,9 +520,31 @@ class ResponseGenerationHandler {
 
 		$collected = $round->collect(run: $run, references: $references);
 		$run->referenceAnswers = $collected['answers'];
+		if ($collected['answers'] !== []) {
+			$this->useMergeModel(run: $run, merge: $round->mergeDriver(run: $run, instance: $instance));
+		}
 
 		return $collected['usages'];
 	}//end askReferenceModels()
+
+	/**
+	 * Merge an ensemble turn on the instance's merging model, when one passed the gates.
+	 *
+	 * @param ResponseTurnRun $run   The turn.
+	 * @param ChatDriver|null $merge The merging model's driver, or null to keep the agent's own.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
+	 */
+	private function useMergeModel(ResponseTurnRun $run, ?ChatDriver $merge): void {
+		if ($merge === null) {
+			return;
+		}
+
+		$run->progress->driver = $merge;
+		$this->recordProviderDisclosure(run: $run);
+	}//end useMergeModel()
 
 	/**
 	 * One reference call: the turn's prompt and history, no tools, no stream,
