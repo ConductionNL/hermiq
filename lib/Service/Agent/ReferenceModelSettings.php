@@ -88,7 +88,8 @@ class ReferenceModelSettings {
 	 *
 	 * Null clears it. A disabled ensemble keeps its list (so switching it back
 	 * on restores the picks) but every kept entry must still be allowed. An
-	 * enabled one names two or three entries.
+	 * enabled one names two or three entries, or none while the instance names
+	 * at least two reference models the policy allows.
 	 *
 	 * @param mixed  $raw          The raw `ensemble` value from the request.
 	 * @param string $organisation The organisation whose policy applies.
@@ -98,6 +99,7 @@ class ReferenceModelSettings {
 	 * @throws InvalidArgumentException When it is malformed, has the wrong number of entries, or names a model the policy does not allow.
 	 *
 	 * @spec openspec/specs/model-ensemble/spec.md#requirement-an-agent-owner-can-switch-on-ensemble-answers-req-mens-001
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
 	public function normalise(mixed $raw, string $organisation): array {
 		if ($raw === null) {
@@ -111,12 +113,37 @@ class ReferenceModelSettings {
 		$enabled = (($raw['enabled'] ?? false) === true);
 		$references = $this->referencesOf(raw: ($raw['referenceModels'] ?? []), organisation: $organisation);
 
-		if ($enabled === true && count($references) < self::MIN_REFERENCES) {
+		if ($enabled === true && count($references) < self::MIN_REFERENCES
+			&& ($references !== [] || $this->instanceReferencesServe(organisation: $organisation) === false)
+		) {
 			throw new InvalidArgumentException('An ensemble names at least ' . self::MIN_REFERENCES . ' reference models.');
 		}
 
 		return ['enabled' => $enabled, 'referenceModels' => $references];
 	}//end normalise()
+
+	/**
+	 * Whether an ensemble without picks of its own can use the instance's
+	 * reference models: the instance names at least two, and the organisation's
+	 * policy allows each of them.
+	 *
+	 * @param string $organisation The organisation whose policy applies.
+	 *
+	 * @return bool
+	 *
+	 * @throws InvalidArgumentException When an instance reference model is outside the policy.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 */
+	private function instanceReferencesServe(string $organisation): bool {
+		$instance = ($this->policies->instanceModelDefaults()['referenceModels'] ?? []);
+		if (count($instance) < self::MIN_REFERENCES) {
+			return false;
+		}
+
+		$this->referencesOf(raw: $instance, organisation: $organisation);
+		return true;
+	}//end instanceReferencesServe()
 
 	/**
 	 * The reference models, each checked against the policy.

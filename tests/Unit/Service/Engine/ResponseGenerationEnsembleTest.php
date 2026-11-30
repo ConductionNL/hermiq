@@ -59,11 +59,14 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	/**
 	 * A provider factory whose every driver is Fireworks, named by the override model.
 	 *
+	 * @param array<string, mixed> $instance The instance's model defaults.
+	 *
 	 * @return ProviderFactory
 	 */
-	private function factory(): ProviderFactory {
+	private function factory(array $instance = []): ProviderFactory {
 		$factory = $this->createMock(originalClassName: ProviderFactory::class);
 		$factory->method('getLlmConfig')->willReturn(['chatProvider' => 'fireworks']);
+		$factory->method('instanceModelDefaults')->willReturn($instance);
 		$factory->method('fallbackChainFor')->willReturn([]);
 		$factory->method('createChatDriver')->willReturnCallback(
 			static function (array $llmConfig, ...$rest): ChatDriver {
@@ -188,4 +191,50 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 		self::assertSame(['llama-agent'], array_column($this->calls, 'model'));
 		self::assertArrayNotHasKey('usageByModel', $handler->lastUsage);
 	}//end testAnAgentWithoutAnEnsembleRunsOneCall()
+	/**
+	 * While the instance switched ensembles off, the agent's own model answers alone
+	 * and the steps say so; with the switch on, an ensemble without picks asks the
+	 * instance's reference models.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#scenario-the-instance-switch-is-off
+	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#scenario-an-agent-uses-the-instances-reference-models
+	 */
+	public function testTheInstanceSwitchAndDefaultReferences(): void {
+		$references = [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']];
+		$handler = new ResponseGenerationHandler(
+			providerFactory: $this->factory(instance: ['ensembleAllowed' => false, 'referenceModels' => []]),
+			toolLoop: $this->loopWithATool(),
+			logger: new NullLogger()
+		);
+		$trace = new RunTraceCollector();
+
+		$response = $handler->generateResponse(
+			userMessage: 'Hi',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => $references]),
+			trace: $trace
+		);
+
+		self::assertSame(expected: 'Answer from llama-agent', actual: $response);
+		self::assertSame(expected: ['llama-agent'], actual: array_column($this->calls, 'model'));
+		self::assertSame(expected: 'Several models are switched off for this instance.', actual: $trace->toArray()[0]['name']);
+
+		$this->calls = [];
+		$handler = new ResponseGenerationHandler(
+			providerFactory: $this->factory(instance: ['ensembleAllowed' => true, 'referenceModels' => $references]),
+			toolLoop: $this->loopWithATool(),
+			logger: new NullLogger()
+		);
+		$handler->generateResponse(
+			userMessage: 'Hi',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => []])
+		);
+
+		self::assertSame(expected: ['ref-a', 'ref-b', 'llama-agent'], actual: array_column($this->calls, 'model'));
+	}//end testTheInstanceSwitchAndDefaultReferences()
 }//end class

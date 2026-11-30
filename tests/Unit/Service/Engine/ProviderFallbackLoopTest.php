@@ -326,4 +326,164 @@ class ProviderFallbackLoopTest extends TestCase {
 
 		$this->assertSame(['ollama'], $this->called);
 	}//end testAFailureStartsTheCooldown()
+	/**
+	 * Calls a driver: the first provider fails `$failures` times in turn, then answers.
+	 *
+	 * @param ResponseTurnRun       $run      The turn.
+	 * @param array<int, Exception> $failures The first provider's failures, in order.
+	 *
+	 * @return Closure
+	 */
+	private function answerAfter(ResponseTurnRun $run, array $failures): Closure {
+		return function (ChatDriver $driver) use ($run, &$failures): string {
+			$this->called[] = $driver->provider;
+			$run->progress->driver = $driver;
+			if ($driver->provider === 'anthropic' && $failures !== []) {
+				throw array_shift($failures);
+			}
+
+			return 'from '.$driver->provider;
+		};
+	}//end answerAfter()
+
+	/**
+	 * With two attempts a timeout is tried once more at the first provider, which then answers.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 */
+	public function testATimeoutIsRetriedAtTheFirstProvider(): void {
+		$run  = $this->turn();
+		$loop = new ProviderFallbackLoop(hops: [['provider' => 'ollama', 'model' => 'qwen2.5']], attempts: 2);
+
+		$text = $loop->recover(
+			run: $run,
+			failure: new ProviderCallFailedException(message: 'Timed out', kind: ProviderCallFailedException::TIMEOUT),
+			startedAt: microtime(true),
+			driverFor: self::driverFor(),
+			answer: $this->answerAfter(run: $run, failures: [])
+		);
+
+		$this->assertSame(expected: 'from anthropic', actual: $text);
+		$this->assertSame(expected: ['anthropic'], actual: $this->called);
+		$this->assertSame(
+			expected: [['anthropic', 'failed', 'timeout'], ['anthropic', 'answered', '']],
+			actual: array_map(static fn (array $a): array => [$a['provider'], $a['outcome'], $a['reason']], $run->trace->providerAttempts())
+		);
+	}//end testATimeoutIsRetriedAtTheFirstProvider()
+
+	/**
+	 * Two timeouts with two attempts move the turn to the fallback, every attempt on the record.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#scenario-a-timeout-is-retried-once-before-the-fallback
+	 */
+	public function testTwoTimeoutsMoveTheTurnAfterTheAttempts(): void {
+		$run  = $this->turn();
+		$loop = new ProviderFallbackLoop(hops: [['provider' => 'ollama', 'model' => 'qwen2.5']], attempts: 2);
+
+		$text = $loop->recover(
+			run: $run,
+			failure: new ProviderCallFailedException(message: 'Timed out', kind: ProviderCallFailedException::TIMEOUT),
+			startedAt: microtime(true),
+			driverFor: self::driverFor(),
+			answer: $this->answerAfter(
+				run: $run,
+				failures: [new ProviderCallFailedException(message: 'Timed out', kind: ProviderCallFailedException::TIMEOUT)]
+			)
+		);
+
+		$this->assertSame(expected: 'from ollama', actual: $text);
+		$this->assertSame(expected: ['anthropic', 'ollama'], actual: $this->called);
+		$this->assertSame(
+			expected: [['anthropic', 'failed'], ['anthropic', 'failed'], ['ollama', 'answered']],
+			actual: array_map(static fn (array $a): array => [$a['provider'], $a['outcome']], $run->trace->providerAttempts())
+		);
+	}//end testTwoTimeoutsMoveTheTurnAfterTheAttempts()
+
+	/**
+	 * A rate limit moves the turn at once, whatever the attempts.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#scenario-a-rate-limit-is-not-retried
+	 */
+	public function testARateLimitIsNotRetried(): void {
+		$run  = $this->turn();
+		$loop = new ProviderFallbackLoop(hops: [['provider' => 'ollama', 'model' => 'qwen2.5']], attempts: 3);
+
+		$text = $loop->recover(
+			run: $run,
+			failure: ProviderCallFailedException::fromHttpStatus(status: 429, message: 'Too many requests'),
+			startedAt: microtime(true),
+			driverFor: self::driverFor(),
+			answer: $this->answerAfter(run: $run, failures: [])
+		);
+
+		$this->assertSame(expected: 'from ollama', actual: $text);
+		$this->assertSame(expected: ['ollama'], actual: $this->called);
+	}//end testARateLimitIsNotRetried()
+
+	/**
+	 * Without a chain, the retries still run, and the last failure is thrown when they run out.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 */
+	public function testRetriesWithoutAChainEndInTheLastFailure(): void {
+		$run  = $this->turn();
+		$last = new ProviderCallFailedException(message: 'Still down', kind: ProviderCallFailedException::CONNECTION);
+		$loop = new ProviderFallbackLoop(hops: [], attempts: 3);
+
+		try {
+			$loop->recover(
+				run: $run,
+				failure: new ProviderCallFailedException(message: 'Down', kind: ProviderCallFailedException::SERVER),
+				startedAt: microtime(true),
+				driverFor: self::driverFor(),
+				answer: $this->answerAfter(
+					run: $run,
+					failures: [new ProviderCallFailedException(message: 'Down', kind: ProviderCallFailedException::SERVER), $last]
+				)
+			);
+			$this->fail(message: 'The last failure is thrown.');
+		} catch (ProviderCallFailedException $thrown) {
+			$this->assertSame(expected: $last, actual: $thrown);
+		}
+
+		$this->assertSame(expected: ['anthropic', 'anthropic'], actual: $this->called);
+		$this->assertCount(expectedCount: 3, haystack: $run->trace->providerAttempts());
+	}//end testRetriesWithoutAChainEndInTheLastFailure()
+
+	/**
+	 * A failure after a tool call is not retried at the first provider either.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 */
+	public function testNoRetryAfterAToolRan(): void {
+		$channel = new StreamYieldChannel();
+		$channel->emitToolCall(payload: ['toolId' => 'hermiq.createCalendarEvent', 'arguments' => []]);
+		$run = $this->turn(channel: $channel);
+		$failure = new ProviderCallFailedException(message: 'Timed out', kind: ProviderCallFailedException::TIMEOUT);
+
+		try {
+			(new ProviderFallbackLoop(hops: [['provider' => 'ollama', 'model' => 'qwen2.5']], attempts: 3))->recover(
+				run: $run,
+				failure: $failure,
+				startedAt: microtime(true),
+				driverFor: self::driverFor(),
+				answer: $this->answerAfter(run: $run, failures: [])
+			);
+			$this->fail(message: 'The failure is thrown.');
+		} catch (ProviderCallFailedException $thrown) {
+			$this->assertSame(expected: $failure, actual: $thrown);
+		}
+
+		$this->assertSame(expected: [], actual: $this->called);
+	}//end testNoRetryAfterAToolRan()
 }//end class
