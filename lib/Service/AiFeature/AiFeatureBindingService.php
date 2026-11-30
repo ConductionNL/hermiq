@@ -152,15 +152,28 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 	 * @return array<int, array<string, mixed>> One row per feature.
 	 *
 	 * @spec openspec/specs/ai-feature-governance/spec.md#requirement-a-split-deployment-must-be-expressible-as-configuration
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
 	 */
 	public function overview(FeatureProviderResolver $resolver): array {
-		$rows = [];
+		$rows     = [];
+		$policies = [];
 		foreach ($this->features->listFeatures() as $feature) {
 			$data = $feature->getObject();
 			$slug = (string)($data['slug'] ?? '');
 			$organisation = (string)($feature->getOrganisation() ?? '');
 
-			$binding = $resolver->bindingFor(featureSlug: $slug, organisation: $organisation);
+			// The listed object is the feature: resolving it by slug again read the register once per row,
+			// and the organisation's policy is read once per organisation, not once per feature.
+			$binding = $resolver->bindingForFeature(
+				data: $data,
+				policy: function () use (&$policies, $organisation): array {
+					if (array_key_exists($organisation, $policies) === false) {
+						$policies[$organisation] = $this->modelPolicy->effectivePolicyFor(organisation: $organisation);
+					}
+
+					return $policies[$organisation];
+				}
+			);
 			$declaration = ['residency' => ProviderResidencyRegistry::RESIDENCY_UNDECLARED, 'location' => ''];
 			if ($binding['provider'] !== null) {
 				$declaration = $this->residency->forProvider(provider: $binding['provider']);

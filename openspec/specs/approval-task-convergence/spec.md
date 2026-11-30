@@ -1,6 +1,9 @@
-# Approval-task convergence
+# approval-task-convergence Specification
 
-## ADDED Requirements
+## Purpose
+Every pending hermiq Approval is mirrored as one OpenRegister task, so a reviewer decides it once, from either inbox, through one decision path; the task is the record of the decision. Created by archiving change approval-task-convergence.
+
+## Requirements
 
 ### Requirement: every pending approval is mirrored as one OpenRegister task
 
@@ -81,6 +84,24 @@ When an Approval is decided on hermiq's own path (it has no mirror task, or Open
 - **THEN** hermiq applies no second decision and the gated run is not released again
 
 @e2e exclude {defensive branch, unit-covered in ApprovalServiceTaskDelegateTest}
+
+### Requirement: the mirror task is the record of the decision
+
+For a mirrored Approval the OpenRegister mirror task SHALL be the record of the decision. The Approval's `status`, `decidedBy` and `decidedAt` SHALL be a projection that only hermiq's decision appliers write: `applyApproval()` and `applyDenial()` (called by the task terminal listener, and by `approve()`/`deny()` only on hermiq's own path), the question answer and the held-draft release (which never reach the task), and the run pre-authorisation that an applied computer-action approval records. No other code path SHALL write those fields. The Approval SHALL keep its hermiq-specific resume context (source type, run, tool arguments, draft payload). No stored decision field SHALL be pruned or deleted by this change.
+
+#### Scenario: a new code path that decides an Approval is refused
+
+- **WHEN** code outside the decision appliers writes a decided `status`, a `decidedBy` or a `decidedAt`
+- **THEN** the guard test `ApprovalDecisionFieldWritersTest` fails and names the method and lines
+
+@e2e exclude {static guard over lib/, unit-covered in ApprovalDecisionFieldWritersTest}
+
+#### Scenario: the gates keep reading the projection
+
+- **WHEN** a security gate (tool invocation, workspace write, computer run) checks whether an Approval was approved
+- **THEN** it reads the Approval's projected `status` and `decidedBy`, with no task read per check
+
+@e2e exclude {request-time property; the gates' reads are unit-covered in their own tests}
 
 ### Requirement: in-flight approvals migrate and roll back
 

@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use stdClass;
 /**
  * Completing an approval's mirror task as its reviewer.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
  */
 class MirrorTaskCompletionTest extends TestCase {
 

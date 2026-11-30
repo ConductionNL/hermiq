@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests the terminal-task-to-approval translation.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
  */
 class TaskTerminalListenerTest extends TestCase {
 

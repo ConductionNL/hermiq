@@ -324,7 +324,7 @@ class TalkApprovalReactionListener implements IEventListener {
 	 * @return string The confirmation to post.
 	 *
 	 * @spec openspec/specs/talk-approval-reactions/spec.md#requirement-a-decision-is-confirmed-in-the-room-and-is-not-reversible-by-un-reacting
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-talk-reaction-completes-the-mirror-task
 	 */
 	private function recordDecision(ObjectEntity $approval, array $decision): string {
 		$uuid = (string)$approval->getUuid();

@@ -33,7 +33,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
  */
 
 declare(strict_types=1);
@@ -51,7 +51,7 @@ use Throwable;
  *
  * @implements IEventListener<Event>
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
  */
 class TaskTerminalListener implements IEventListener {
 
@@ -102,7 +102,7 @@ class TaskTerminalListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
 	 */
 	public function handle(Event $event): void {
 		if (get_class($event) !== self::EVENT_TASK_TERMINAL) {
@@ -151,8 +151,8 @@ class TaskTerminalListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
-	 * @spec openspec/changes/approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
+	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
 	private function apply(object $task, string $approvalUuid): void {
 		$approval = $this->approvalService->loadApproval(uuid: $approvalUuid);
@@ -227,7 +227,7 @@ class TaskTerminalListener implements IEventListener {
 	 *
 	 * @return string The linked Approval uuid, or '' for a foreign task.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
 	 */
 	private function approvalUuidOf(object $task): string {
 		$metadata = $this->read(subject: $task, getter: 'getMetadata');
@@ -253,7 +253,7 @@ class TaskTerminalListener implements IEventListener {
 	 *
 	 * @return mixed The value, or null when unreadable.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
 	 */
 	private function read(object $subject, string $getter): mixed {
 		$callable = [$subject, $getter];

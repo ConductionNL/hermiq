@@ -52,7 +52,7 @@ interface ApprovalTaskBridgeInterface {
 	 *
 	 * @return string|null The mirror task's uuid, or null when unmirrored.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-every-pending-approval-is-mirrored-as-one-openregister-task
 	 */
 	public function ensureTaskFor(ObjectEntity $approval): ?string;
 
@@ -71,7 +71,7 @@ interface ApprovalTaskBridgeInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-releases-the-mirror
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-hermiq-decision-releases-the-mirror
 	 */
 	public function releaseFor(ObjectEntity $approval, string $decision, string $deciderUid): void;
 }//end interface

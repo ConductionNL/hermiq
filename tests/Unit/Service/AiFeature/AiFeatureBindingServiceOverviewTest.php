@@ -20,6 +20,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\AiFeature;
 
 use InvalidArgumentException;
 use OCA\Hermiq\Service\AiFeature\AiFeatureBindingService;
+use OCA\Hermiq\Service\AiFeature\AiFeatureLookup;
 use OCA\Hermiq\Service\AiFeature\FeatureProviderResolver;
 use OCA\Hermiq\Service\AiFeature\ProviderDeclarationStore;
 use OCA\Hermiq\Service\AiFeature\ProviderResidencyRegistry;
@@ -40,6 +41,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 #[CoversClass(AiFeatureBindingService::class)]
 #[UsesClass(ProviderResidencyRegistry::class)]
 #[UsesClass(ProviderDeclarationStore::class)]
+#[UsesClass(FeatureProviderResolver::class)]
 final class AiFeatureBindingServiceOverviewTest extends TestCase {
 
 	private AiFeatureService&MockObject $features;
@@ -94,14 +96,13 @@ final class AiFeatureBindingServiceOverviewTest extends TestCase {
 			$this->feature('f-2', ['slug' => 'vertalen', 'name' => 'Vertalen'], null),
 		]);
 		$resolver = $this->createMock(FeatureProviderResolver::class);
-		$resolver->expects($this->exactly(2))->method('bindingFor')->willReturnCallback(
-			static function (string $featureSlug, string $organisation): array {
-				if ($featureSlug === 'samenvatten') {
-					TestCase::assertSame('gemeente', $organisation);
+		$resolver->expects($this->never())->method('bindingFor');
+		$resolver->expects($this->exactly(count: 2))->method('bindingForFeature')->willReturnCallback(
+			static function (array $data): array {
+				if (($data['slug'] ?? '') === 'samenvatten') {
 					return ['provider' => 'ollama', 'model' => 'llama3', 'requiredResidency' => 'on-premise', 'requiresRedaction' => false, 'source' => 'feature'];
 				}
 
-				TestCase::assertSame('', $organisation);
 				return ['provider' => null, 'model' => null, 'requiredResidency' => null, 'requiresRedaction' => false, 'source' => 'instance'];
 			}
 		);
@@ -138,7 +139,7 @@ final class AiFeatureBindingServiceOverviewTest extends TestCase {
 	public function testOverviewOfAnUndeclaredProviderSaysUndeclared(): void {
 		$this->features->method('listFeatures')->willReturn([$this->feature('f-3', [], 'gemeente')]);
 		$resolver = $this->createMock(FeatureProviderResolver::class);
-		$resolver->method('bindingFor')->with('', 'gemeente')->willReturn(
+		$resolver->method('bindingForFeature')->willReturn(
 			['provider' => 'openai', 'model' => 'gpt-4o', 'requiredResidency' => null, 'requiresRedaction' => false, 'source' => 'organisation']
 		);
 
@@ -148,6 +149,56 @@ final class AiFeatureBindingServiceOverviewTest extends TestCase {
 		$this->assertSame('undeclared', $rows[0]['residency']);
 		$this->assertSame('', $rows[0]['location']);
 	}//end testOverviewOfAnUndeclaredProviderSaysUndeclared()
+
+	/**
+	 * The overview resolves each listed feature from the object it already holds and
+	 * reads each organisation's policy once, however many features it has: no register
+	 * read per row (admin-settings-tabs 2.2, the settings-floor speed check).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	 */
+	public function testOverviewReadsEachOrganisationsPolicyOnceAndNoFeatureAgain(): void {
+		$this->features->expects($this->once())->method('listFeatures')->willReturn([
+			$this->feature(uuid: 'f-1', data: ['slug' => 'samenvatten', 'name' => 'Samenvatten'], organisation: 'gemeente'),
+			$this->feature(uuid: 'f-2', data: ['slug' => 'vertalen', 'name' => 'Vertalen'], organisation: 'gemeente'),
+			$this->feature(
+				uuid: 'f-3',
+				data: ['slug' => 'notuleren', 'name' => 'Notuleren', 'provider' => 'ollama', 'model' => 'llama3'],
+				organisation: 'gemeente'
+			),
+			$this->feature(uuid: 'f-4', data: ['slug' => 'zoeken', 'name' => 'Zoeken'], organisation: 'provincie'),
+		]);
+		$asked = [];
+		$this->policy->expects($this->exactly(count: 2))->method('effectivePolicyFor')->willReturnCallback(
+			static function (string $organisation) use (&$asked): array {
+				$asked[] = $organisation;
+				return ['source' => 'organisation', 'allowed' => [], 'defaultModel' => ['provider' => 'ollama', 'model' => 'mistral']];
+			}
+		);
+		$lookup = $this->createMock(originalClassName: AiFeatureLookup::class);
+		$lookup->expects($this->never())->method('findBySlug');
+		$resolver = new FeatureProviderResolver(
+			features: $lookup,
+			modelPolicy: $this->createMock(originalClassName: EffectiveModelPolicy::class),
+			residency: new ProviderResidencyRegistry(appConfig: $this->config)
+		);
+
+		$rows = $this->service()->overview(resolver: $resolver);
+
+		$this->assertSame(expected: ['gemeente', 'provincie'], actual: $asked);
+		$this->assertSame(
+			expected: [
+				['samenvatten', 'ollama', 'mistral', 'policy'],
+				['vertalen', 'ollama', 'mistral', 'policy'],
+				['notuleren', 'ollama', 'llama3', 'feature'],
+				['zoeken', 'ollama', 'mistral', 'policy'],
+			],
+			actual: array_map(static fn (array $row): array => [$row['slug'], $row['provider'], $row['model'], $row['source']], $rows)
+		);
+		$this->assertSame(expected: 'on-premise', actual: $rows[3]['residency']);
+	}//end testOverviewReadsEachOrganisationsPolicyOnceAndNoFeatureAgain()
 
 	public function testOverviewOfNoFeaturesIsEmpty(): void {
 		$this->features->method('listFeatures')->willReturn([]);

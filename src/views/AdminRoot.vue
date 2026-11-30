@@ -60,6 +60,7 @@
 		class="hermiq-admin-settings"
 		appId="hermiq"
 		:appName="t('hermiq', 'Hermiq')"
+		docUrl="https://hermiq.conduction.nl/docs/intro"
 		look="board"
 		:tabs="tabs"
 		tabsVariant="underline"

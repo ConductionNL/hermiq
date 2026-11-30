@@ -41,7 +41,7 @@ final class ApprovalRound {
 	 * @param string|null $taskNotified The reviewer OpenRegister already notifies through the
 	 *                                  approval's mirror task, or null.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
 	 */
 	public function __construct(
 		public readonly string $approvalUuid,
