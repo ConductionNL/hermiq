@@ -35,6 +35,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\AiFeature;
 
+use Closure;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
 
@@ -111,9 +112,33 @@ class FeatureProviderResolver {
 	 * @spec openspec/specs/ai-feature-governance/spec.md#requirement-an-ai-feature-may-bind-its-own-provider-and-model
 	 */
 	public function bindingFor(string $featureSlug, string $organisation): array {
-		$data = $this->featureData(featureSlug: $featureSlug);
+		return $this->bindingForFeature(
+			data: $this->featureData(featureSlug: $featureSlug),
+			policy: fn (): array => $this->modelPolicy->effectivePolicyFor(organisation: $organisation)
+		);
 
-		$pair = $this->featurePair(data: $data) ?? $this->policyPair(organisation: $organisation);
+	}//end bindingFor()
+
+	/**
+	 * Resolve the binding of a feature whose object the caller already holds, with the
+	 * organisation's effective policy supplied by the caller and read only when the
+	 * feature binds no pair of its own.
+	 *
+	 * `bindingFor()` reads the feature by its slug and the policy on every call. A caller
+	 * that walks the whole register (the residency overview) already has every feature
+	 * and needs each organisation's policy once, not once per feature: same answer, no
+	 * read per row.
+	 *
+	 * @param array<string, mixed> $data The feature's object data ([] for no feature).
+	 * @param Closure(): array<string, mixed> $policy Returns the organisation's effective policy.
+	 *
+	 * @return array{provider: string|null, model: string|null, requiredResidency: string|null, requiresRedaction: bool, source: string}
+	 *         The resolved binding.
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	 */
+	public function bindingForFeature(array $data, Closure $policy): array {
+		$pair = $this->featurePair(data: $data) ?? $this->policyPair(policy: $policy());
 
 		return [
 			'provider' => ($pair['provider'] ?? null),
@@ -122,7 +147,7 @@ class FeatureProviderResolver {
 			'source' => ($pair['source'] ?? self::SOURCE_INSTANCE),
 		];
 
-	}//end bindingFor()
+	}//end bindingForFeature()
 
 	/**
 	 * The feature's own provider and model, when it binds both.
@@ -145,12 +170,12 @@ class FeatureProviderResolver {
 	 * The organisation's effective policy default, when it names both a provider and
 	 * a model.
 	 *
-	 * @param string $organisation The organisation the run belongs to.
+	 * @param array<string, mixed> $policy The organisation's effective policy.
 	 *
 	 * @return array{provider: string, model: string, source: string}|null
 	 */
-	private function policyPair(string $organisation): ?array {
-		$default = ($this->modelPolicy->effectivePolicyFor(organisation: $organisation)['defaultModel'] ?? null);
+	private function policyPair(array $policy): ?array {
+		$default = ($policy['defaultModel'] ?? null);
 		if (is_array($default) === false
 			|| (string)($default['provider'] ?? '') === ''
 			|| (string)($default['model'] ?? '') === ''

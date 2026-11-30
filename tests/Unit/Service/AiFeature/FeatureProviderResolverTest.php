@@ -116,6 +116,53 @@ class FeatureProviderResolverTest extends TestCase {
 	}//end residency()
 
 	/**
+	 * A held feature that binds its own pair resolves without reading the policy, and one
+	 * that binds nothing falls back to the policy the caller supplies; neither reads the
+	 * register again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	 */
+	public function testAHeldFeatureResolvesWithoutAnotherRead(): void {
+		$lookup = $this->createMock(originalClassName: AiFeatureLookup::class);
+		$lookup->expects($this->never())->method('findBySlug');
+		$policy = $this->createMock(originalClassName: EffectiveModelPolicy::class);
+		$policy->expects($this->never())->method('effectivePolicyFor');
+		$resolver = new FeatureProviderResolver(
+			features: $lookup,
+			modelPolicy: $policy,
+			residency: $this->residency(declarations: [])
+		);
+
+		$calls = 0;
+		$supplied = static function () use (&$calls): array {
+			$calls++;
+			return ['source' => 'organisation', 'allowed' => [], 'defaultModel' => ['provider' => 'openai', 'model' => 'gpt-4o']];
+		};
+
+		$own = $resolver->bindingForFeature(
+			data: ['provider' => 'ollama', 'model' => 'llama3', 'requiredResidency' => 'on-premise'],
+			policy: $supplied
+		);
+		$this->assertSame(
+			expected: ['ollama', 'llama3', 'feature', 'on-premise'],
+			actual: [$own['provider'], $own['model'], $own['source'], $own['requiredResidency']]
+		);
+		$this->assertSame(expected: 0, actual: $calls);
+
+		$fallback = $resolver->bindingForFeature(data: [], policy: $supplied);
+		$this->assertSame(
+			expected: ['openai', 'gpt-4o', 'policy', null],
+			actual: [$fallback['provider'], $fallback['model'], $fallback['source'], $fallback['requiredResidency']]
+		);
+		$this->assertSame(expected: 1, actual: $calls);
+
+		$none = $resolver->bindingForFeature(data: [], policy: static fn (): array => ['defaultModel' => null]);
+		$this->assertSame(expected: [null, null, 'instance'], actual: [$none['provider'], $none['model'], $none['source']]);
+	}//end testAHeldFeatureResolvesWithoutAnotherRead()
+
+	/**
 	 * Two features, two providers: each feature's runs use its own binding.
 	 *
 	 * @return void
