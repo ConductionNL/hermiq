@@ -23,6 +23,21 @@
       earlier "Use another provider" behaviour (the saved one becomes the default). The board's residency per row stays in
       the provider dialog (one more request per row is outside the settings floor). vitest `admin-provider-rows.spec.js`,
       `admin-root.spec.js`, `llm-provider-modal.spec.js`; e2e `provider-connections.spec.ts` opens the dialog with Add provider.
+- [ ] 1.6 The instance model defaults (FINISH-ORDER DECISIONS 2026-11-30T10:50Z, option (a)): `hermiq.llm.modelDefaults`
+      (`fallbackChain` at most 4 pairs, `attemptsBeforeSwitch` 1-3, `ensembleAllowed`, `referenceModels` at most 3,
+      `mergeModel`), each pair naming a connected provider, validated on save (`InstanceModelDefaults`). The instance chain
+      is used only where the effective policy names none (REQ-MFAIL-006); the first provider is retried up to
+      `attemptsBeforeSwitch` times for a server error, timeout or connection error (REQ-MFAIL-007); the instance switch
+      turns ensembles off (REQ-MENS-005); an enabled ensemble without its own picks uses the instance's reference models
+      (REQ-MENS-006). PHPUnit `InstanceModelDefaultsTest`, `ProviderFallbackLoopTest`, `OrganisationModelPolicyServiceTest`,
+      `ReferenceAnswerRoundTest`, `ReferenceModelSettingsTest`.
+- [ ] 1.7 The instance merging model (REQ-MENS-007): an ensemble turn merges on `modelDefaults.mergeModel` when it passes
+      the agent's policy, residency and redaction checks, else on the agent's own model with the reason on the steps.
+      PHPUnit on the ensemble turn.
+- [ ] 1.8 General draws HmBeheer's "Fallback and several models" card (`ModelDefaultsSettings.vue`): the fallback rows
+      (provider and model from the connected providers, at most 4), attempts before switching, the several-models switch,
+      the reference models and the merging model; read from the settings AdminRoot already loads, saved with the llm
+      merge-PATCH, only `modelDefaults`. vitest `model-defaults-settings.spec.js`, `admin-root.spec.js`.
 
 ## 2. Live
 
