@@ -17,7 +17,9 @@
                     "organisation": "org-x",
                     "created": "2026-07-06 09:00:00"
                 }
-            }
+            },
+            "owner": "alice",
+            "organisation": "org-x"
         },
         {
             "schema": "conversation",
@@ -33,7 +35,9 @@
                     "organisation": "org-x",
                     "created": "2026-07-06 09:30:00"
                 }
-            }
+            },
+            "owner": "alice",
+            "organisation": "org-x"
         },
         {
             "schema": "conversation",
@@ -49,7 +53,9 @@
                     "organisation": "org-x",
                     "created": "2026-07-06 09:30:00"
                 }
-            }
+            },
+            "owner": "bob",
+            "organisation": "org-x"
         },
         {
             "schema": "message",
@@ -58,7 +64,9 @@
                 "role": "user",
                 "content": "hi",
                 "conversationId": "conv-uuid-42"
-            }
+            },
+            "owner": "alice",
+            "organisation": null
         },
         {
             "schema": "message",
@@ -70,7 +78,9 @@
                 "@self": {
                     "organisation": "org-x"
                 }
-            }
+            },
+            "owner": null,
+            "organisation": "org-x"
         },
         {
             "schema": "message",
@@ -79,7 +89,9 @@
                 "role": "user",
                 "content": "?",
                 "conversationId": null
-            }
+            },
+            "owner": null,
+            "organisation": null
         },
         {
             "schema": "feedback",
@@ -89,7 +101,9 @@
                 "messageId": "msg-uuid-100",
                 "conversationId": "conv-uuid-42",
                 "agentId": "agent-uuid-7"
-            }
+            },
+            "owner": null,
+            "organisation": null
         },
         {
             "schema": "feedback",
@@ -100,7 +114,9 @@
                 "messageId": null,
                 "conversationId": null,
                 "agentId": null
-            }
+            },
+            "owner": null,
+            "organisation": null
         },
         {
             "schema": "feedback",
@@ -110,11 +126,13 @@
                 "messageId": null,
                 "conversationId": null,
                 "agentId": null
-            }
+            },
+            "owner": null,
+            "organisation": null
         }
     ],
     "infos": [
-        "agent-data migration complete: 1 agents, 2 conversations, 3 messages, 3 feedback new; 4 dangling FK(s) nulled."
+        "agent-data migration complete: 1 agents, 2 conversations, 3 messages, 3 feedback new; 4 dangling FK(s) nulled; 0 write(s) failed."
     ],
     "warnings": [
         "hermiq: Conversation conv-uuid-44 references a missing agent; not migrated (a Conversation requires an agent).",
@@ -122,12 +140,6 @@
         "Dangling Feedback.messageId=555 on feedback-uuid-2 \u2014 nulled (row still migrated).",
         "Dangling Feedback.conversationId=777 on feedback-uuid-2 \u2014 nulled (row still migrated).",
         "Dangling Feedback.agentId=888 on feedback-uuid-2 \u2014 nulled (row still migrated)."
-    ],
-    "impersonated": [
-        "alice",
-        "alice",
-        "bob",
-        "alice"
     ],
     "persistedUnmigratable": [
         "[\"conv-uuid-45\",\"conv-uuid-44\"]"

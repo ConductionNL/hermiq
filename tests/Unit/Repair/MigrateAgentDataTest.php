@@ -34,7 +34,6 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUser;
 use OCP\IUserManager;
-use OCP\IUserSession;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -82,11 +81,18 @@ class MigrateAgentDataTest extends TestCase {
 	private array $existing = [];
 
 	/**
-	 * setUser() calls that carried a non-null user, by UID (impersonation trace).
+	 * Organisations runForOrganisation() refuses (gone or inactive).
 	 *
 	 * @var array<int, string>
 	 */
-	private array $impersonated = [];
+	private array $unknownOrganisations = [];
+
+	/**
+	 * The organisation runForOrganisation() is acting for, while its callable runs.
+	 *
+	 * @var string|null
+	 */
+	private ?string $actingOrganisation = null;
 
 	/**
 	 * Raw JSON the `agent-data-migration.unmigratable` app-config key returns (warn-once memory).
@@ -138,13 +144,6 @@ class MigrateAgentDataTest extends TestCase {
 	private array $logged = [];
 
 	/**
-	 * Every setUser() call, by UID or null (impersonation and restore trace).
-	 *
-	 * @var array<int, string|null>
-	 */
-	private array $sessionTrace = [];
-
-	/**
 	 * Reset captured state before each test.
 	 *
 	 * @return void
@@ -154,7 +153,8 @@ class MigrateAgentDataTest extends TestCase {
 		$this->infos = [];
 		$this->warnings = [];
 		$this->existing = [];
-		$this->impersonated = [];
+		$this->unknownOrganisations = [];
+		$this->actingOrganisation = null;
 		$this->storedUnmigratable = '[]';
 		$this->persistedUnmigratable = [];
 
@@ -180,7 +180,7 @@ class MigrateAgentDataTest extends TestCase {
 	}//end testEngineFlagOffSkipsEntirely()
 
 	/**
-	 * A source Agent row is migrated with its uuid preserved and its owner impersonated.
+	 * A source Agent row is migrated with its uuid, owner and organisation preserved.
 	 *
 	 * @return void
 	 *
@@ -197,7 +197,8 @@ class MigrateAgentDataTest extends TestCase {
 		$this->assertSame('agent-uuid-1', $agent[0]['uuid'], 'The source uuid must be preserved as the object identity.');
 		$this->assertSame('Permit assistant', $agent[0]['data']['name']);
 		$this->assertSame('org-x', $agent[0]['data']['@self']['organisation'], 'organisation rides in @self metadata.');
-		$this->assertContains('alice', $this->impersonated, 'The source owner must be impersonated during the write.');
+		$this->assertSame('alice', $agent[0]['owner'], 'The source owner is the save\'s explicit owner.');
+		$this->assertSame('org-x', $agent[0]['organisation'], 'The save runs inside the source row\'s organisation.');
 
 	}//end testAgentMigratedWithUuidAndOwnerPreserved()
 
@@ -547,7 +548,6 @@ class MigrateAgentDataTest extends TestCase {
 					'saved' => $this->saved,
 					'infos' => $this->infos,
 					'warnings' => $this->warnings,
-					'impersonated' => $this->impersonated,
 					'persistedUnmigratable' => $this->persistedUnmigratable,
 				],
 				JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR
@@ -609,7 +609,7 @@ class MigrateAgentDataTest extends TestCase {
 			'warning: [hermiq] agent-data-migration: owner "bob" for agent agent-uuid-1 no longer exists — saved under the system identity.',
 			$this->logged
 		);
-		$this->assertSame(['alice', null], $this->sessionTrace, 'Only the existing owner is impersonated, and the prior user is restored.');
+		$this->assertSame([null, 'alice'], array_column($this->savedFor(schema: 'agent'), 'owner'), 'Only an existing owner is named as owner.');
 	}//end testADeletedOwnerIsSavedUnderTheSystemIdentity()
 
 	/**
@@ -633,8 +633,75 @@ class MigrateAgentDataTest extends TestCase {
 
 		$this->assertSame(['agent-uuid-2'], array_column($this->savedFor(schema: 'agent'), 'uuid'));
 		$this->assertContains('error: [hermiq] agent-data-migration: failed to write agent agent-uuid-1: disk full', $this->logged);
-		$this->assertSame(['alice', null, 'carol', null], $this->sessionTrace);
+		$this->assertContains(
+			'agent-data migration complete: 1 agents, 0 conversations, 0 messages, 0 feedback new; 0 dangling FK(s) nulled; 1 write(s) failed.',
+			$this->infos,
+			'A refused write is counted as failed, never as new.'
+		);
 	}//end testAFailedWriteIsLoggedAndThePassContinues()
+
+	/**
+	 * A legacy agent whose `user` column names its own owner is written as a
+	 * system copy with that owner, not as the owner's own edit: on a live run
+	 * (30 Nov 2026) impersonating the owner made AgentActingUserGuardListener
+	 * refuse the row, and the summary still counted it as new.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
+	 */
+	public function testAnAgentNamingItsOwnerAsActingUserIsSavedWithThatOwner(): void {
+		$row = $this->agentRow(1, 'agent-uuid-1', 'alice');
+		$row['user'] = 'alice';
+		$db = $this->makeDb(tables: ['openregister_agents' => [$row]]);
+
+		$this->makeSubject(db: $db, flag: 'true')->run($this->makeOutput());
+
+		$agent = $this->savedFor(schema: 'agent');
+		$this->assertCount(1, $agent);
+		$this->assertSame('alice', $agent[0]['data']['actingUser']);
+		$this->assertSame('alice', $agent[0]['owner']);
+	}//end testAnAgentNamingItsOwnerAsActingUserIsSavedWithThatOwner()
+
+	/**
+	 * A row whose organisation can no longer be acted for is still migrated,
+	 * in the default organisation, with a warning naming the organisation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
+	 */
+	public function testAnOrganisationThatCannotBeActedForFallsBackWithAWarning(): void {
+		$this->unknownOrganisations = ['org-x'];
+		$db = $this->makeDb(tables: ['openregister_agents' => [$this->agentRow(1, 'agent-uuid-1', 'alice')]]);
+
+		$this->makeSubject(db: $db, flag: 'true')->run($this->makeOutput());
+
+		$agent = $this->savedFor(schema: 'agent');
+		$this->assertCount(1, $agent, 'The row is never dropped for its organisation.');
+		$this->assertNull($agent[0]['organisation']);
+		$this->assertContains(
+			'warning: [hermiq] agent-data-migration: organisation "org-x" of agent agent-uuid-1 cannot be acted for'
+			. ' (Cannot act for organisation "org-x": it does not exist or is not active.) — saved in the default organisation.',
+			$this->logged
+		);
+	}//end testAnOrganisationThatCannotBeActedForFallsBackWithAWarning()
+
+	/**
+	 * A failure INSIDE the organisation context is the write failing, not the
+	 * organisation: it is counted as failed and not retried outside it.
+	 *
+	 * @return void
+	 */
+	public function testAFailedWriteInsideTheOrganisationIsNotRetried(): void {
+		$this->failingSaves = ['agent-uuid-1'];
+		$db = $this->makeDb(tables: ['openregister_agents' => [$this->agentRow(1, 'agent-uuid-1', 'alice')]]);
+
+		$this->makeSubject(db: $db, flag: 'true')->run($this->makeOutput());
+
+		$this->assertSame([], $this->savedFor(schema: 'agent'));
+		$this->assertStringContainsString('1 write(s) failed', (string)end($this->infos));
+	}//end testAFailedWriteInsideTheOrganisationIsNotRetried()
 
 	/**
 	 * An existence probe that throws counts as "not migrated yet", so the
@@ -826,6 +893,20 @@ class MigrateAgentDataTest extends TestCase {
 				return null;
 			}
 		);
+		$objectService->method('runForOrganisation')->willReturnCallback(
+			function (string $organisationUuid, callable $operation) {
+				if (in_array($organisationUuid, $this->unknownOrganisations, true) === true) {
+					throw new \InvalidArgumentException('Cannot act for organisation "' . $organisationUuid . '": it does not exist or is not active.');
+				}
+
+				$this->actingOrganisation = $organisationUuid;
+				try {
+					return $operation();
+				} finally {
+					$this->actingOrganisation = null;
+				}
+			}
+		);
 		$objectService->method('saveObject')->willReturnCallback(
 			function (mixed $object, ObjectSaveOptions $options = new ObjectSaveOptions()) {
 				$extend = $options->extend ?? [];
@@ -836,7 +917,13 @@ class MigrateAgentDataTest extends TestCase {
 					throw new \RuntimeException('disk full');
 				}
 
-				$this->saved[] = ['schema' => (string)$schema, 'uuid' => (string)$uuid, 'data' => (array)$object];
+				$this->saved[] = [
+					'schema' => (string)$schema,
+					'uuid' => (string)$uuid,
+					'data' => (array)$object,
+					'owner' => $options->actor->owner,
+					'organisation' => $this->actingOrganisation,
+				];
 				return new ObjectEntity();
 			}
 		);
@@ -849,17 +936,6 @@ class MigrateAgentDataTest extends TestCase {
 				}
 
 				return $objectService;
-			}
-		);
-
-		$userSession = $this->createMock(IUserSession::class);
-		$userSession->method('getUser')->willReturn(null);
-		$userSession->method('setUser')->willReturnCallback(
-			function (?IUser $user): void {
-				$this->sessionTrace[] = $user?->getUID();
-				if ($user !== null) {
-					$this->impersonated[] = $user->getUID();
-				}
 			}
 		);
 
@@ -879,7 +955,6 @@ class MigrateAgentDataTest extends TestCase {
 		return new MigrateAgentData(
 			$db,
 			$appConfig,
-			$userSession,
 			$userManager,
 			$container,
 			$this->makeLogger()

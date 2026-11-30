@@ -38,10 +38,17 @@
  *    read needs no hard DI on OR mapper classes, so the repair step still constructs when
  *    OpenRegister is not installed, and the table-exists guard handles fresh installs.
  *  - Writes go through OpenRegister's single ObjectService write-path (ADR-001), resolved
- *    lazily so the step no-ops when OpenRegister is absent. Owner is preserved by
- *    impersonating the source row's owner during the save (the same pattern
- *    ScheduleService uses); `owner`/`organisation`/`created` are carried as `@self`
- *    metadata, never as schema properties (agent-engine-schemas).
+ *    lazily so the step no-ops when OpenRegister is absent. Owner is preserved as the
+ *    save's explicit owner (`SaveActor::$owner`) while the write runs under the system
+ *    identity, inside the row's organisation (`ObjectService::runForOrganisation()`:
+ *    without a signed-in user OpenRegister ignores `@self.organisation` and would stamp
+ *    the default one); `created` is carried as `@self` metadata. Neither is a schema
+ *    property (agent-engine-schemas). The owner is NOT impersonated: a write made as
+ *    the owner is judged as that owner's own edit, so the agent write guards refused a
+ *    legacy agent whose `user` column names its owner (AgentActingUserGuardListener:
+ *    the owner may not name an acting user), found on a live run 30 Nov 2026.
+ *  - A write OpenRegister refuses is logged, counted as failed in the summary, and never
+ *    counted as new.
  *  - `openregister_chat_history` is NOT migrated — confirmed dead code (zero live callers).
  *  - OR's source tables are never dropped or modified by this step.
  *
@@ -73,16 +80,16 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
-use OCP\IUser;
 use OCP\IUserManager;
-use OCP\IUserSession;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -243,8 +250,7 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @param IDBConnection $db Core DB connection — reads OR's source tables directly.
 	 * @param IAppConfig $appConfig Reads the `hermiq`.`engine.enabled` feature flag.
-	 * @param IUserSession $userSession Impersonates the source owner during each write (owner preservation).
-	 * @param IUserManager $userManager Resolves an owner UID to an IUser for impersonation.
+	 * @param IUserManager $userManager Checks the source owner still exists before it is named as owner.
 	 * @param ContainerInterface $container Server container for lazy ObjectService resolution.
 	 * @param LoggerInterface $logger PSR-3 logger.
 	 *
@@ -253,7 +259,6 @@ class MigrateAgentData implements IRepairStep {
 	public function __construct(
 		private readonly IDBConnection $db,
 		private readonly IAppConfig $appConfig,
-		private readonly IUserSession $userSession,
 		private readonly IUserManager $userManager,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
@@ -343,8 +348,8 @@ class MigrateAgentData implements IRepairStep {
 	private function reportSummary(AgentDataMigrationRun $run, array $written): void {
 		$run->output->info(
 			vsprintf(
-				'agent-data migration complete: %d agents, %d conversations, %d messages, %d feedback new; %d dangling FK(s) nulled.',
-				[...$written, $run->danglingCount]
+				'agent-data migration complete: %d agents, %d conversations, %d messages, %d feedback new; %d dangling FK(s) nulled; %d write(s) failed.',
+				[...$written, $run->danglingCount, $run->failedCount]
 			)
 		);
 
@@ -438,7 +443,7 @@ class MigrateAgentData implements IRepairStep {
 			return 0;
 		}
 
-		$this->persist(
+		$written = $this->persist(
 			objectService: $run->objectService,
 			migrated: new MigratedAgentRow(
 				schema: $run->schema,
@@ -447,6 +452,11 @@ class MigrateAgentData implements IRepairStep {
 				row: $run->row
 			)
 		);
+		if ($written === false) {
+			$run->failedCount++;
+			return 0;
+		}
+
 		return 1;
 
 	}//end writeRow()
@@ -635,19 +645,21 @@ class MigrateAgentData implements IRepairStep {
 	/**
 	 * Persist one migrated object through ObjectService, preserving uuid, owner, organisation.
 	 *
-	 * The source `owner` is preserved by impersonating that user during the save (the same
-	 * IUserSession pattern ScheduleService uses); `organisation`/`created` ride along as
-	 * `@self` metadata. Normalises before the single write and never re-reads afterwards
-	 * (roundtrip-save gotcha). RBAC/tenancy are bypassed — this is a system data copy.
+	 * The source `owner` is passed as the save's explicit owner (`SaveActor::$owner`, which
+	 * wins over the session and the system identity) while the write runs under the system
+	 * identity, so no write guard mistakes the copy for the owner's own edit;
+	 * `organisation`/`created` ride along as `@self` metadata. Normalises before the single
+	 * write and never re-reads afterwards (roundtrip-save gotcha). RBAC/tenancy are
+	 * bypassed — this is a system data copy.
 	 *
 	 * @param ObjectService $objectService The OpenRegister object write-path.
 	 * @param MigratedAgentRow $migrated One migrated agent row and where it is stored.
 	 *
-	 * @return void
+	 * @return bool True when OpenRegister stored the object; false when it refused the write.
 	 *
 	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
 	 */
-	private function persist(ObjectService $objectService, MigratedAgentRow $migrated): void {
+	private function persist(ObjectService $objectService, MigratedAgentRow $migrated): bool {
 		$schema = $migrated->schema;
 		$uuid = $migrated->uuid;
 		$data = $migrated->data;
@@ -667,44 +679,114 @@ class MigrateAgentData implements IRepairStep {
 			$data['@self'] = $self;
 		}
 
-		$owner = $this->stringOrNull(value: ($row['owner'] ?? null));
-		$user = null;
-		if ($owner !== null) {
-			$user = $this->userManager->get($owner);
-			if ($user === null) {
-				$this->logger->warning(
-					'[hermiq] agent-data-migration: owner "' . $owner . '" for ' . $schema . ' ' . $uuid
-					. ' no longer exists — saved under the system identity.'
-				);
-			}
-		}
-
-		$priorUser = $this->userSession->getUser();
-		if ($user instanceof IUser) {
-			$this->userSession->setUser($user);
-		}
-
-		try {
+		$owner = $this->existingOwner(row: $row, schema: $schema, uuid: $uuid);
+		$save = static function () use ($objectService, $data, $schema, $uuid, $owner): void {
 			$objectService->saveObject(
 				object: $data,
 				options: new ObjectSaveOptions(
 					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $schema),
-					uuid: $uuid
+					uuid: $uuid,
+					actor: new SaveActor(owner: $owner)
 				),
 				_rbac: false,
 				_multitenancy: false
+			);
+		};
+
+		try {
+			$this->saveInOrganisation(
+				objectService: $objectService,
+				organisation: $organisation,
+				save: $save,
+				label: $schema . ' ' . $uuid
 			);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'[hermiq] agent-data-migration: failed to write ' . $schema . ' ' . $uuid . ': ' . $e->getMessage()
 			);
-		} finally {
-			if ($user instanceof IUser) {
-				$this->userSession->setUser($priorUser);
-			}
-		}//end try
+			return false;
+		}
+
+		return true;
 
 	}//end persist()
+
+	/**
+	 * Run the save inside the source row's organisation, so it is stamped on the new object.
+	 *
+	 * Without a signed-in user OpenRegister ignores `@self.organisation` (only an admin or a
+	 * member may name one) and stamps the default organisation, so a legacy row of another
+	 * organisation would move tenant. `ObjectService::runForOrganisation()` makes the row's
+	 * organisation the one stamped on new objects. An organisation that no longer exists or
+	 * is inactive cannot be acted for: the row is then saved as before (default
+	 * organisation) with a warning, never dropped.
+	 *
+	 * @param ObjectService $objectService The OpenRegister object write-path.
+	 * @param string|null   $organisation  The source row's organisation uuid, if any.
+	 * @param callable      $save          The save itself.
+	 * @param string        $label         Schema and uuid, for the log line.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
+	 */
+	private function saveInOrganisation(ObjectService $objectService, ?string $organisation, callable $save, string $label): void {
+		if ($organisation === null || method_exists($objectService, 'runForOrganisation') === false) {
+			$save();
+			return;
+		}
+
+		$ran = false;
+		try {
+			$objectService->runForOrganisation(
+				$organisation,
+				static function () use ($save, &$ran): void {
+					$ran = true;
+					$save();
+				}
+			);
+		} catch (InvalidArgumentException $e) {
+			if ($ran === true) {
+				throw $e;
+			}
+
+			$this->logger->warning(
+				'[hermiq] agent-data-migration: organisation "' . $organisation . '" of ' . $label
+				. ' cannot be acted for (' . $e->getMessage() . ') — saved in the default organisation.'
+			);
+			$save();
+		}
+
+	}//end saveInOrganisation()
+
+	/**
+	 * The source row's owner when that account still exists; null saves under the system identity.
+	 *
+	 * @param array<string, mixed> $row    The source row.
+	 * @param string               $schema The target schema slug (for the log line).
+	 * @param string               $uuid   The migrated uuid (for the log line).
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
+	 */
+	private function existingOwner(array $row, string $schema, string $uuid): ?string {
+		$owner = $this->stringOrNull(value: ($row['owner'] ?? null));
+		if ($owner === null) {
+			return null;
+		}
+
+		if ($this->userManager->get($owner) === null) {
+			$this->logger->warning(
+				'[hermiq] agent-data-migration: owner "' . $owner . '" for ' . $schema . ' ' . $uuid
+				. ' no longer exists — saved under the system identity.'
+			);
+			return null;
+		}
+
+		return $owner;
+
+	}//end existingOwner()
 
 	/**
 	 * Whether a hermiq object with this uuid already exists (idempotency check).

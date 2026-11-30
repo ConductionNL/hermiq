@@ -71,6 +71,13 @@ final class AgentDataMigrationRun {
 	public int $danglingCount = 0;
 
 	/**
+	 * Writes OpenRegister refused so far (reported at the end, never counted as new).
+	 *
+	 * @var int
+	 */
+	public int $failedCount = 0;
+
+	/**
 	 * Conversation uuids reported as unmigratable, in this or an earlier run (warn-once).
 	 *
 	 * @var array<int, string>
