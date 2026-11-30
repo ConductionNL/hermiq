@@ -76,6 +76,7 @@
 			     provider, the default marked, Edit per row and Add provider. -->
 			<NcSettingsSection
 				id="section-ai-provider"
+				class="hermiq-admin-settings__wide"
 				:name="t('hermiq', 'AI providers')"
 				:description="
 					t(
@@ -93,15 +94,15 @@
 							<strong class="hermiq-admin-settings__provider-name">{{ row.name }}</strong>
 							<span class="hermiq-admin-settings__provider-detail">{{ row.detail }}</span>
 						</div>
+						<span
+							class="hermiq-admin-settings__provider-status"
+							:class="{ 'hermiq-admin-settings__provider-status--default': row.isDefault }">{{ row.status }}</span>
 						<NcButton
-							variant="tertiary"
+							variant="secondary"
 							:aria-label="t('hermiq', 'Edit {provider}', { provider: row.name })"
 							@click="openProvider(row.id)">
 							{{ t('hermiq', 'Edit') }}
 						</NcButton>
-						<span
-							class="hermiq-admin-settings__provider-status"
-							:class="{ 'hermiq-admin-settings__provider-status--default': row.isDefault }">{{ row.status }}</span>
 					</li>
 				</ul>
 
@@ -164,19 +165,6 @@
 					@saved="onSaved" />
 			</NcSettingsSection>
 
-			<!-- The register's table spans the full row, like the board's wide tables. -->
-			<NcSettingsSection
-				class="hermiq-admin-settings__wide"
-				:name="t('hermiq', 'AI features')"
-				:description="
-					t(
-						'hermiq',
-						'Review the EU AI Act risk classification of each AI feature and acknowledge it as DPO before it may be enabled instance-wide.',
-					)
-				">
-				<AiFeatureRegister />
-			</NcSettingsSection>
-
 			<!-- Board HmAdmin's Key vault card: the broker credentials as a table with
 			     Rotate (admin-settings-tabs 1.9); Add key opens CnCredentials. -->
 			<NcSettingsSection
@@ -196,6 +184,7 @@
 			     instance's model defaults (admin-settings-tabs 1.8). -->
 			<NcSettingsSection
 				id="section-model-defaults"
+				class="hermiq-admin-settings__wide"
 				:name="t('hermiq', 'Fallback and several models')"
 				:description="
 					t(
@@ -209,6 +198,7 @@
 			<!-- Board HmAdmin's Cache card: the prompt cache at the provider. -->
 			<NcSettingsSection
 				id="section-cache"
+				class="hermiq-admin-settings__wide"
 				:name="t('hermiq', 'Cache')"
 				:description="
 					t(
@@ -217,6 +207,19 @@
 					)
 				">
 				<PromptCacheSettings :anthropicConfig="anthropicConfig" />
+			</NcSettingsSection>
+
+			<!-- The register's table spans the full row, like the board's wide tables. -->
+			<NcSettingsSection
+				class="hermiq-admin-settings__wide"
+				:name="t('hermiq', 'AI features')"
+				:description="
+					t(
+						'hermiq',
+						'Review the EU AI Act risk classification of each AI feature and acknowledge it as DPO before it may be enabled instance-wide.',
+					)
+				">
+				<AiFeatureRegister />
 			</NcSettingsSection>
 		</template>
 
@@ -858,16 +861,31 @@ export default {
 }
 
 /* Board HmAdmin's provider rows: name over its line, Edit, then the status. */
+/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+   Board HmAdmin draws the providers as one bordered list, each row inset 12px. */
 .hermiq-admin-settings__providers {
-	margin-bottom: 12px;
+	margin: 0 0 12px;
+	padding: 0;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, 8px);
+	list-style: none;
 }
 
 .hermiq-admin-settings__provider-row {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	padding: 10px 0;
+	padding: 10px 12px;
 	border-bottom: 1px solid var(--color-border);
+}
+
+.hermiq-admin-settings__provider-row:last-child {
+	border-bottom: none;
+}
+
+.hermiq-admin-settings__provider-name {
+	font-size: 15px;
+	font-weight: 600;
 }
 
 .hermiq-admin-settings__provider-text {
@@ -878,12 +896,17 @@ export default {
 }
 
 .hermiq-admin-settings__provider-detail {
+	font-size: 13px;
+	line-height: 1.45;
 	color: var(--color-text-maxcontrast);
 	overflow-wrap: anywhere;
 }
 
 .hermiq-admin-settings__provider-status {
-	padding: 2px 10px;
+	flex: none;
+	padding: 2px 8px;
+	font-size: 13px;
+	font-weight: 600;
 	border-radius: var(--border-radius-pill);
 	background-color: var(--color-background-dark);
 	white-space: nowrap;
