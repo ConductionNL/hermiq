@@ -68,7 +68,7 @@ async function openProviderModal(page: Page, provider: string) {
 	await page.goto('/index.php/settings/admin/hermiq', {
 		waitUntil: 'domcontentloaded',
 	})
-	// Board HmBeheer's AI providers card: Add provider opens the dialog (admin-settings-tabs 1.5).
+	// Board HmAdmin's AI providers card: Add provider opens the dialog (admin-settings-tabs 1.5).
 	await page.getByRole('button', { name: 'Add provider' }).click()
 	const modal = page.getByRole('dialog')
 	await expect(modal).toBeVisible({ timeout: 20_000 })

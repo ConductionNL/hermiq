@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
  * The rows of General's AI providers card (admin-settings-tabs 1.5, board
- * HmBeheer): which providers are listed, in which order, and the one line
+ * HmAdmin): which providers are listed, in which order, and the one line
  * under each name.
  */
 

@@ -3,7 +3,7 @@
 
 <!--
   PersonalPreferences — the "Preferences" (Voorkeuren) section of hermiq's user
-  settings dialog, as drawn on HmMijnInstellingen: the language agents answer
+  settings dialog, as drawn on HmMySettings: the language agents answer
   in, the agent a new chat starts with, asking before an agent mails or sends
   something on the person's behalf, and a notification when a run is done.
 

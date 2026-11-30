@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 Conduction B.V. -->
 
 <!--
-  PromptCacheSettings: the Cache card on the General tab (board HmBeheer,
+  PromptCacheSettings: the Cache card on the General tab (board HmAdmin,
   admin-settings-tabs). Whether hermiq marks the stable start of a request for
   the provider's prompt cache, and how long the provider keeps it.
 

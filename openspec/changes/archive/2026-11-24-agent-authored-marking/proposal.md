@@ -16,7 +16,7 @@ that covered every object, "Every object an agent writes is marked as agent-auth
 the archived change `2026-08-15-nc-native-write-tools` and never reached the main spec, while
 the code still cites that archived path.
 
-The board `hermiq/HmToezicht` is the UI canon. Its section "AI-label op gemaakte bestanden en
+The board `hermiq/HmOversight` is the UI canon. Its section "AI-label op gemaakte bestanden en
 tekst" says everything an agent writes gets the label, shows counts per kind (notes in Files,
 contacts, calendar items), the share a person has reviewed afterwards, and a link to see the
 labelled files in Files. The counts, the reviewed mark and the link are not built.

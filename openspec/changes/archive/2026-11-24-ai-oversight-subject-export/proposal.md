@@ -2,7 +2,7 @@
 
 ## Why
 
-Board DqZaakAssistent draws "Downloaden" on the card "Wat de assistent op deze zaak deed", with the line "Downloaden mag alleen wie de rol AI-toezicht heeft." The subject route lists the records for anyone who may open the subject, but there was no way to take them out for an audit (EU AI Act art. 14 oversight).
+Board DqCaseAssistant draws "Downloaden" on the card "Wat de assistent op deze zaak deed", with the line "Downloaden mag alleen wie de rol AI-toezicht heeft." The subject route lists the records for anyone who may open the subject, but there was no way to take them out for an audit (EU AI Act art. 14 oversight).
 
 ## What changes
 

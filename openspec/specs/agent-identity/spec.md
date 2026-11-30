@@ -65,12 +65,12 @@ acceptable.
 ### Requirement: The agent edit page sets whose rights the agent works with (REQ-AGID-001)
 
 The agent edit page SHALL show the choice "Namens wie werkt de agent" as drawn on
-`hermiq/HmAgentBewerken`, with two options: on behalf of the person who uses the agent, and as its
+`hermiq/HmEditAgent`, with two options: on behalf of the person who uses the agent, and as its
 own service account with a picker of enabled Nextcloud users. Saving the first option SHALL store an
 empty `actingUser`; saving the second SHALL store the chosen user id in `actingUser`. Reopening the
 agent SHALL show the stored choice.
 
-Rows: `ag-identity`. Board: `hermiq/HmAgentBewerken`.
+Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: An administrator gives an agent its own service account
 - **GIVEN** an administrator editing the agent "Woo-triage" and an enabled user `woo-triage`
@@ -95,7 +95,7 @@ SHALL be seeded as admin-only. Clearing `actingUser` SHALL stay allowed for anyo
 the agent. The edit page SHALL disable the service account option, with a sentence saying an
 administrator sets it, for a viewer without the action.
 
-Rows: `ag-identity`. Board: `hermiq/HmAgentBewerken`.
+Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: An owner without the action names an account through the API
 - **GIVEN** Pieter owns an agent and is not in a group the matrix names for `agent.set-acting-user`
@@ -126,7 +126,7 @@ show that user id under "Als eigen serviceaccount" with a warning that runs are 
 account is changed or the agent goes back to the person who uses it, so the refusal of
 `agent-identity` is visible where it can be fixed.
 
-Rows: `ag-identity`. Board: `hermiq/HmAgentBewerken`.
+Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: A departed service account shows a warning
 - **GIVEN** an agent whose `actingUser` names the disabled user `oud-account`

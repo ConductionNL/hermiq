@@ -19,7 +19,7 @@
 - [x] 3.1 Add `lib/Service/AiLabelStatsService.php` returning counts of agent-authored notes and
       files, contacts and calendar items, and the reviewed share (design D3), and
       `GET /api/ai-label/stats` on `AiLabelController`. Verify: unit tests for each count.
-- [x] 3.2 Add the "AI label" section to the AI oversight page as drawn on HmToezicht, as a widget in
+- [x] 3.2 Add the "AI label" section to the AI oversight page as drawn on HmOversight, as a widget in
       `src/widgets/AiLabelSection.vue` placed through `src/manifest.json` on the `AiOversight` page,
       with the link that opens Files filtered on the agent-authored tag. The section names the label
       `t('hermiq', 'Made with AI')` with the Dutch translation "Gemaakt met AI" in `l10n/nl.json`

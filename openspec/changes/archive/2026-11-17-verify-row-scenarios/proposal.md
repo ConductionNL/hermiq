@@ -25,4 +25,4 @@ The 12 November verification read every capability row against the scenarios of 
 
 ## Out of scope
 
-The board `hermiq/HmGoedkeuringen` draws the switch per department ("Per afdeling"); the spec and the code switch a whole organisation. That is a decision for Ruben and is not changed here.
+The board `hermiq/HmApprovals` draws the switch per department ("Per afdeling"); the spec and the code switch a whole organisation. That is a decision for Ruben and is not changed here.

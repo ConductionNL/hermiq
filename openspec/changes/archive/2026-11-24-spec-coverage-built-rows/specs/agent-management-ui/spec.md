@@ -23,7 +23,7 @@ Rows: `ag-capability-profile`. Board: `hermiq/HmAgent`.
 The agent form SHALL offer a temperature from 0 to 2. The system SHALL send the saved value
 to the model provider on every turn of that agent, and SHALL refuse a value outside 0 to 2.
 
-Rows: `dm-temperature`. Board: `hermiq/HmAgentBewerken`.
+Rows: `dm-temperature`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: A low temperature reaches the provider
 - **GIVEN** an agent whose owner set the temperature to 0.2 and saved

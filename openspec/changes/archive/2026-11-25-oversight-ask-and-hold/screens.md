@@ -1,3 +1,3 @@
 # Screens
 
-- HmGoedkeuringen https://identity.conduction.nl/screens/board?id=hermiq/HmGoedkeuringen
+- HmApprovals https://identity.conduction.nl/screens/board?id=hermiq/HmApprovals

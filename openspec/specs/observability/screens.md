@@ -1,5 +1,5 @@
 # Screens
 
-- HmToezicht https://identity.conduction.nl/screens/board?id=hermiq/HmToezicht
+- HmOversight https://identity.conduction.nl/screens/board?id=hermiq/HmOversight
 - HmAgent https://identity.conduction.nl/screens/board?id=hermiq/HmAgent
-- HmKoppelingen https://identity.conduction.nl/screens/board?id=hermiq/HmKoppelingen
+- HmConnections https://identity.conduction.nl/screens/board?id=hermiq/HmConnections

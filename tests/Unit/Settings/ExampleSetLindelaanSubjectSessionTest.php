@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Example data for DqZaakAssistent's Assistent card: Pieter's session about
+ * Example data for DqCaseAssistant's Assistent card: Pieter's session about
  * the Lindelaan Woo case, its question and answer, and the proposal the
  * assistant waits on ("Voorstel: taak aanmaken").
  *

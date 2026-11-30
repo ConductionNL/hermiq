@@ -1,3 +1,3 @@
 # Screens
 
-- HmToezicht https://identity.conduction.nl/screens/board?id=hermiq/HmToezicht
+- HmOversight https://identity.conduction.nl/screens/board?id=hermiq/HmOversight

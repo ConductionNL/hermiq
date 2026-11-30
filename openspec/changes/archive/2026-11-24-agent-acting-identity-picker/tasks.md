@@ -16,7 +16,7 @@
 ## 2. Edit page
 
 - [x] 2.1 Add the "Namens wie werkt de agent" choice to `src/modals/AgentFormModal.vue` as drawn on
-      HmAgentBewerken: two radio options, a user picker (`NcSelectUsers` or `NcSelect` with
+      HmEditAgent: two radio options, a user picker (`NcSelectUsers` or `NcSelect` with
       `inputLabel`) under the service account option, `actingUser` in the save payload (empty for the
       first option) (REQ-AGID-001). Verify: Vitest test that each option produces the right payload.
       Done: the fieldset sits under "Who can use this agent"; the choice is read and written by

@@ -3,7 +3,7 @@
  * Copyright (C) 2026 Conduction B.V.
  *
  * The Cache card on the General tab (src/components/settings/PromptCacheSettings.vue,
- * board HmBeheer, admin-settings-tabs 1.4): it shows the stored prompt-cache
+ * board HmAdmin, admin-settings-tabs 1.4): it shows the stored prompt-cache
  * switch and retention from the settings the page already read, and saves only
  * those two fields through the merge-PATCH.
  */

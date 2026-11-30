@@ -9,7 +9,7 @@ a Consolidate action. Consolidating SHALL let the agent's model merge overlappin
 drop facts that no longer hold, and SHALL leave the memory within its budget. Only the
 agent's owner SHALL be able to start it.
 
-Rows: `me-consolidate`. Board: `hermiq/HmGeheugen`.
+Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 
 #### Scenario: An owner consolidates an over-budget memory
 - **GIVEN** an agent whose memory holds 40 facts and is over its character budget

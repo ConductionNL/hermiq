@@ -344,7 +344,7 @@ A person SHALL be able to pick a Talk room as the default target for their agent
 A schedule with Talk delivery and no room of its own SHALL post to that room. Without a
 default, delivery SHALL fall back to Note-to-self.
 
-Rows: `dl-target-pref`. Board: `hermiq/HmMijnInstellingen`.
+Rows: `dl-target-pref`. Board: `hermiq/HmMySettings`.
 
 #### Scenario: A schedule without a room posts to the default
 - **GIVEN** a person who set "Team vergunningen" as their default delivery room

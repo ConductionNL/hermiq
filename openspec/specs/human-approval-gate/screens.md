@@ -1,4 +1,4 @@
 # Screens
 
-- HmPlanning https://identity.conduction.nl/screens/board?id=hermiq/HmPlanning
-- HmGoedkeuringen https://identity.conduction.nl/screens/board?id=hermiq/HmGoedkeuringen
+- HmAddSchedule https://identity.conduction.nl/screens/board?id=hermiq/HmAddSchedule
+- HmApprovals https://identity.conduction.nl/screens/board?id=hermiq/HmApprovals

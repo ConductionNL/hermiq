@@ -191,7 +191,7 @@ untranslated identifier `Agent authored` in every UI language, so one filter fin
 file, and hermiq SHALL NOT rename or translate the stored tag. A write whose mark cannot be applied
 SHALL report failure, never success.
 
-Rows: `dm-ai-label`. Board: `hermiq/HmToezicht`.
+Rows: `dm-ai-label`. Board: `hermiq/HmOversight`.
 
 #### Scenario: An agent writes a note
 - **WHEN** an agent creates or updates a note
@@ -225,12 +225,12 @@ Rows: `dm-ai-label`. Board: `hermiq/HmToezicht`.
 
 A person who can read an agent-authored file SHALL be able to mark it as reviewed; the file SHALL
 then carry a reviewed system tag next to the agent-authored tag, which stays. The AI oversight page
-SHALL show a section, as drawn on `hermiq/HmToezicht`, with the number of agent-authored notes and
+SHALL show a section, as drawn on `hermiq/HmOversight`, with the number of agent-authored notes and
 files, contacts and calendar items, the share of agent-authored files marked as reviewed, and a link
 that opens Files filtered on the agent-authored tag. Counts SHALL include only what the viewer is
 allowed to see.
 
-Rows: `dm-ai-label`. Board: `hermiq/HmToezicht`.
+Rows: `dm-ai-label`. Board: `hermiq/HmOversight`.
 
 #### Scenario: A reviewed file counts as reviewed
 - **GIVEN** four agent-authored files the viewer can read, one marked as reviewed
@@ -254,7 +254,7 @@ translatable display text "Gemaakt met AI" (English source "Made with AI"), neve
 identifier `Agent authored`. The link that opens Files filtered on the label SHALL filter on the
 stored tag. Files itself shows a system tag by its stored name; hermiq does not change that.
 
-Rows: `dm-ai-label`. Board: `hermiq/HmToezicht`.
+Rows: `dm-ai-label`. Board: `hermiq/HmOversight`.
 
 #### Scenario: The oversight section shows the display text
 - **GIVEN** a person using Nextcloud in Dutch
@@ -281,7 +281,7 @@ The system SHALL offer agent tools to list and read files, and to create and mov
 in the acting user's own Files folder only. Creating and moving SHALL be write tools,
 ungranted by default. A path outside the acting user's folder SHALL be refused.
 
-Rows: `tl-files`. Board: `hermiq/HmAgentBewerken`.
+Rows: `tl-files`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: An agent reads a file
 - **GIVEN** an agent granted `hermiq.readFile`, acting for a user with `Beleid/nota.md`
@@ -306,7 +306,7 @@ The system SHALL offer an agent tool that lists the acting user's calendar event
 period, and a write tool, ungranted by default, that creates an event in a calendar that
 user owns and can write.
 
-Rows: `tl-calendar`. Board: `hermiq/HmAgentBewerken`.
+Rows: `tl-calendar`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: An agent lists tomorrow's events
 - **GIVEN** an agent granted `hermiq.listCalendarEvents`

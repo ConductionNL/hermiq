@@ -11,7 +11,7 @@ depends_on: []
 |---|---|---|
 | `op-preferences` | Set my own preferences for how agents work for me. | partial: `lib/Controller/PreferencesController.php` stores per-user key/value pairs through `IConfig` (`GET`/`PUT /api/preferences/{key}`, `appinfo/routes.php`). The only preference wired to a screen is the default Talk room in `src/components/TalkDeliverySettings.vue`, shown in the "Talk delivery" section of the user settings dialog (`src/App.vue`, `#user-settings` slot). |
 
-The board `hermiq/HmMijnInstellingen` draws hermiq's own settings dialog with a "Voorkeuren" section
+The board `hermiq/HmMySettings` draws hermiq's own settings dialog with a "Voorkeuren" section
 ("Hoe agents voor jou werken."): answer language, the default agent in the chat, asking before an
 agent mails or sends something on my behalf, and a notification when a run is done.
 

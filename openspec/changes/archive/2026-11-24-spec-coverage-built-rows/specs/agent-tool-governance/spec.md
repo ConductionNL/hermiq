@@ -10,7 +10,7 @@ change, and SHALL let an owner grant them to an agent like any other tool. The M
 SHALL list every available tool with its name and what it does, grouped by the app that
 offers it, and SHALL show an empty state when no app offers a tool.
 
-Rows: `tl-catalog`, `dm-app-tools`. Boards: `hermiq/HmMcpTools`, `hermiq/HmAgentBewerken`.
+Rows: `tl-catalog`, `dm-app-tools`. Boards: `hermiq/HmMcpTools`, `hermiq/HmEditAgent`.
 
 #### Scenario: A newly installed app's tools appear
 - **GIVEN** an app "decidiq" that registers the tool `decidiq.listMeetings`
@@ -31,7 +31,7 @@ records and read one record, as the acting user and only within what that user m
 agent granted the write tools of that schema SHALL also be able to create and update its
 records. Without a write grant, an update SHALL be refused and the record SHALL stay as it was.
 
-Rows: `tl-register`, `dm-builtin-table`. Board: `hermiq/HmAgentBewerken`.
+Rows: `tl-register`, `dm-builtin-table`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: An agent answers from the records it may read
 - **GIVEN** an agent granted the read tools of the schema "permit application", acting for a case handler who may see twelve open applications

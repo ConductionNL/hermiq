@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * The admin settings panel: the six tabs of board HmBeheer and the sections
+ * The admin settings panel: the six tabs of board HmAdmin and the sections
  * each holds, the current AI provider and search backend it reads on mount,
  * the two configuration modals it opens, and the organisation credentials
  * section.
@@ -295,7 +295,7 @@ describe('AdminRoot', () => {
 	})
 
 	describe('tabs (admin-settings-tabs)', () => {
-		it('lists the six tabs of board HmBeheer in its order', () => {
+		it('lists the six tabs of board HmAdmin in its order', () => {
 			expect(adminTabs(t)).toEqual([
 				{ id: 'general', label: 'General' },
 				{ id: 'assistants', label: 'Assistants' },
@@ -358,7 +358,7 @@ describe('AdminRoot', () => {
 			expect(onTab('backups')).toEqual(['Backups'])
 		})
 
-		it('puts General in the default slot, so the version card heads it (board HmBeheer)', async () => {
+		it('puts General in the default slot, so the version card heads it (board HmAdmin)', async () => {
 			llm.getLlmSettings.mockResolvedValue({})
 			webResearch.getWebResearchSettings.mockResolvedValue({})
 			const w = await mountPanel()

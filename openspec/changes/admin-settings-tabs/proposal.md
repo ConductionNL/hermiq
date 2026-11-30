@@ -8,7 +8,7 @@ organisation credentials on one long page, outside the shell.
 
 ## What changes
 
-Board HmBeheer is amended first (design-system#1243): the fleet admin head with six tabs, Algemeen, Assistenten,
+Board HmAdmin is amended first (design-system#1243): the fleet admin head with six tabs, Algemeen, Assistenten,
 Runs, Webonderzoek, Koppelingen and Back-ups, as the hydra proposal (row 17) lists them.
 
 - `AdminRoot.vue` is one `CnAdminSettingsShell` with `look="board"`, `tabsVariant="underline"`, `tabInFragment` and
