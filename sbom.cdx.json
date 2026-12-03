@@ -14882,8 +14882,8 @@
     {
       "type": "library",
       "name": "colord",
-      "version": "2.10.0",
-      "bom-ref": "hermiq@0.1.0|colord@2.10.0",
+      "version": "2.14.1",
+      "bom-ref": "hermiq@0.1.0|colord@2.14.1",
       "licenses": [
         {
           "license": {
@@ -14891,15 +14891,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/colord@2.10.0",
+      "purl": "pkg:npm/colord@2.14.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/colord/-/colord-2.10.0.tgz",
+          "url": "https://registry.npmjs.org/colord/-/colord-2.14.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "022749a6da412668d3725029f4190bc098b44fdddfa397a92676da66c96983a415ce91e3022bde179e6613d01c50988632a44780c0d8f2ca0cb10b6e3583077f"
+              "content": "a009d175466d22838dcfdcb925910cfce820e26fde608be90afcc564814e3dfada2ea5584e67af7fad7278885c2eaffd117ced18ec05e0edfaa42bb5e3706a1b"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -28533,8 +28533,8 @@
     {
       "type": "library",
       "name": "stylelint",
-      "version": "18.0.0",
-      "bom-ref": "hermiq@0.1.0|stylelint@18.0.0",
+      "version": "18.1.0",
+      "bom-ref": "hermiq@0.1.0|stylelint@18.1.0",
       "licenses": [
         {
           "license": {
@@ -28542,15 +28542,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/stylelint@18.0.0",
+      "purl": "pkg:npm/stylelint@18.1.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/stylelint/-/stylelint-18.0.0.tgz",
+          "url": "https://registry.npmjs.org/stylelint/-/stylelint-18.1.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "908d741ac1d742fb07fc072495565d420c03bb1b478be03e875523cddee1f4b0dfddee634222d09161653eda729d7dc4ea85561c6d70a3dbfa74bd0cafe9e748"
+              "content": "41b17f218eca63a959461614fef98f535298c5cef5c209177607a9b6acd387795b9d9a6ce961dab247cf8e92fa161e09682cf090a2a2b5570cae97d04d2c303c"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -28571,7 +28571,7 @@
           "type": "library",
           "name": "ignore",
           "version": "7.0.16",
-          "bom-ref": "hermiq@0.1.0|stylelint@18.0.0|ignore@7.0.16",
+          "bom-ref": "hermiq@0.1.0|stylelint@18.1.0|ignore@7.0.16",
           "licenses": [
             {
               "license": {
@@ -28601,6 +28601,43 @@
             {
               "name": "cdx:npm:package:path",
               "value": "node_modules/stylelint/node_modules/ignore"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "postcss",
+          "version": "8.5.34",
+          "bom-ref": "hermiq@0.1.0|stylelint@18.1.0|postcss@8.5.34",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/postcss@8.5.34",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "3f54338f45d766331d6bbe02eea8959c11bdd1428d6f235400e7904415bc5fadd1b08315e7b81ebd1aa39e410b770b59fd2dbfb90164b09866c2e37cc5284b3f"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:development",
+              "value": "true"
+            },
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/stylelint/node_modules/postcss"
             }
           ]
         }
