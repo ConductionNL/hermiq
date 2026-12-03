@@ -2045,8 +2045,8 @@
       "type": "library",
       "name": "helper-string-parser",
       "group": "@babel",
-      "version": "7.29.14",
-      "bom-ref": "hermiq@0.1.0|@babel/helper-string-parser@7.29.14",
+      "version": "7.29.15",
+      "bom-ref": "hermiq@0.1.0|@babel/helper-string-parser@7.29.15",
       "licenses": [
         {
           "license": {
@@ -2054,15 +2054,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40babel/helper-string-parser@7.29.14",
+      "purl": "pkg:npm/%40babel/helper-string-parser@7.29.15",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.14.tgz",
+          "url": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.15.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "097bca305bccf348a123b568c7d8dbfa44239f28c449034f33ebc1ed4d19cfa4d6b9903e67f14bd103cc1f7d34877dea26d231f9111e0615ea58e3d6e3c4dc01"
+              "content": "0b616e6a94362a1d4e9d51c0a0b8b9ac3dc6049f0239bf50eb4f53e871292ea681028e7ad0f0cfe4ec4113974223f87de753013bff9b094614e5267ef19955fb"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -4599,8 +4599,8 @@
       "type": "library",
       "name": "types",
       "group": "@babel",
-      "version": "7.29.11",
-      "bom-ref": "hermiq@0.1.0|@babel/types@7.29.11",
+      "version": "7.29.15",
+      "bom-ref": "hermiq@0.1.0|@babel/types@7.29.15",
       "licenses": [
         {
           "license": {
@@ -4608,15 +4608,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40babel/types@7.29.11",
+      "purl": "pkg:npm/%40babel/types@7.29.15",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@babel/types/-/types-7.29.11.tgz",
+          "url": "https://registry.npmjs.org/@babel/types/-/types-7.29.15.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "582b1e996e340a973a828b82d52ad8e8f05a67ea0b46511563d5c1bd9048ee297f1f252b6f69c9e74e70135307105c8364d9eb58312ecb88cbe745951df4d349"
+              "content": "fd72a92836a42fffcb67ae9bab55ec64eb30baa788e4c66a3cb0eed7ca375dd914d5f349edb74fb7382773864d4be6c11875741491bc8e36fc4b0702de735541"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -11169,8 +11169,8 @@
       "type": "library",
       "name": "reactivity",
       "group": "@vue",
-      "version": "3.5.44",
-      "bom-ref": "hermiq@0.1.0|@vue/reactivity@3.5.44",
+      "version": "3.5.46",
+      "bom-ref": "hermiq@0.1.0|@vue/reactivity@3.5.46",
       "licenses": [
         {
           "license": {
@@ -11178,15 +11178,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vue/reactivity@3.5.44",
+      "purl": "pkg:npm/%40vue/reactivity@3.5.46",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@vue/reactivity/-/reactivity-3.5.44.tgz",
+          "url": "https://registry.npmjs.org/@vue/reactivity/-/reactivity-3.5.46.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "bbe40974a78104400390f75ebec2fee84d764256157c10fc65cc39aa30d02ad6a623a975e0acaa6b324ca1b84229e96158de73a722948840e84f21c4f7772a5b"
+              "content": "f851ed613bc6c601685f7a11b3bb28cfa2478b31afe74436e9624de8f5ad5ee4cb5d17e47d4a4351346ea1303f92265556df0d31e329b0f40b87d87ef917948d"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -11197,14 +11197,50 @@
           "name": "cdx:npm:package:path",
           "value": "node_modules/@vue/reactivity"
         }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "shared",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|@vue/reactivity@3.5.46|@vue/shared@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/shared@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/shared/-/shared-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "3f559e3db7731eb7087225ad998d889bd10585d6a4777ad9c58aaf6a539add27e8c6d177e50f148668f5b4a9fa6d63f8bad70ea4df1aa3a06825422dab451ffa"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@vue/reactivity/node_modules/@vue/shared"
+            }
+          ]
+        }
       ]
     },
     {
       "type": "library",
       "name": "runtime-core",
       "group": "@vue",
-      "version": "3.5.44",
-      "bom-ref": "hermiq@0.1.0|@vue/runtime-core@3.5.44",
+      "version": "3.5.46",
+      "bom-ref": "hermiq@0.1.0|@vue/runtime-core@3.5.46",
       "licenses": [
         {
           "license": {
@@ -11212,15 +11248,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vue/runtime-core@3.5.44",
+      "purl": "pkg:npm/%40vue/runtime-core@3.5.46",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@vue/runtime-core/-/runtime-core-3.5.44.tgz",
+          "url": "https://registry.npmjs.org/@vue/runtime-core/-/runtime-core-3.5.46.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "b846bf9ddc2386bae19ce7dbda9fac672eb37a86a624e212a9a2d224693ff11ea70014f5665769cdc2683f32a3fb31d5a265413dc9906320b6af82edbc357a09"
+              "content": "78953328051a1c09ad9f2b3f97da9db8fcd49c1ad83249ac094ed337ebdb48e4a99bc91c1134fb9da70ac483b83017a3fd788eada573abe952799bfba35fff8d"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -11231,14 +11267,50 @@
           "name": "cdx:npm:package:path",
           "value": "node_modules/@vue/runtime-core"
         }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "shared",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|@vue/runtime-core@3.5.46|@vue/shared@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/shared@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/shared/-/shared-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "3f559e3db7731eb7087225ad998d889bd10585d6a4777ad9c58aaf6a539add27e8c6d177e50f148668f5b4a9fa6d63f8bad70ea4df1aa3a06825422dab451ffa"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@vue/runtime-core/node_modules/@vue/shared"
+            }
+          ]
+        }
       ]
     },
     {
       "type": "library",
       "name": "runtime-dom",
       "group": "@vue",
-      "version": "3.5.44",
-      "bom-ref": "hermiq@0.1.0|@vue/runtime-dom@3.5.44",
+      "version": "3.5.46",
+      "bom-ref": "hermiq@0.1.0|@vue/runtime-dom@3.5.46",
       "licenses": [
         {
           "license": {
@@ -11246,15 +11318,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vue/runtime-dom@3.5.44",
+      "purl": "pkg:npm/%40vue/runtime-dom@3.5.46",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@vue/runtime-dom/-/runtime-dom-3.5.44.tgz",
+          "url": "https://registry.npmjs.org/@vue/runtime-dom/-/runtime-dom-3.5.46.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "ddf738011717561541689dee8d688d6490110faa64c917301be65884cce32ad294a7b3006341cbc2beebdd299ea772e2e996964fa7b0766c7c5ea75a0f9a0d66"
+              "content": "e8bee56c1bd74d804516322ddb96b4a607699a7dcdb3c46a52735589b4731786e0ca2589bea3a12845793176162a50adb5913768678937c9af7a8fba22b20a5c"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -11265,14 +11337,50 @@
           "name": "cdx:npm:package:path",
           "value": "node_modules/@vue/runtime-dom"
         }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "shared",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|@vue/runtime-dom@3.5.46|@vue/shared@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/shared@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/shared/-/shared-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "3f559e3db7731eb7087225ad998d889bd10585d6a4777ad9c58aaf6a539add27e8c6d177e50f148668f5b4a9fa6d63f8bad70ea4df1aa3a06825422dab451ffa"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@vue/runtime-dom/node_modules/@vue/shared"
+            }
+          ]
+        }
       ]
     },
     {
       "type": "library",
       "name": "server-renderer",
       "group": "@vue",
-      "version": "3.5.44",
-      "bom-ref": "hermiq@0.1.0|@vue/server-renderer@3.5.44",
+      "version": "3.5.46",
+      "bom-ref": "hermiq@0.1.0|@vue/server-renderer@3.5.46",
       "licenses": [
         {
           "license": {
@@ -11280,15 +11388,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vue/server-renderer@3.5.44",
+      "purl": "pkg:npm/%40vue/server-renderer@3.5.46",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@vue/server-renderer/-/server-renderer-3.5.44.tgz",
+          "url": "https://registry.npmjs.org/@vue/server-renderer/-/server-renderer-3.5.46.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "4784b55281f887916badabaff19e571394f157da018944a05880b84f254ad452be4687119ce2f0140e57726a36d35d51960269f806d90a7c3a69fae196046e51"
+              "content": "e2673461644473a399e690c28a0bca3c3cc8515f9a722887f76cafc934bac5a1c7c56ffcd2b31c790427d75a587bb384101b76610818591f7317c405df418951"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -11298,6 +11406,178 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/@vue/server-renderer"
+        }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "compiler-ssr",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|@vue/server-renderer@3.5.46|@vue/compiler-ssr@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/compiler-ssr@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/compiler-ssr/-/compiler-ssr-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "a9e6c284bdda3f49b593e4e549ff9f656bcec007f77e50428b9a3e9f4d72911dc35f899321685e165b66a22435dbecfaebfe1c19e5ea6c1d8feec3d690685035"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@vue/server-renderer/node_modules/@vue/compiler-ssr"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "shared",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|@vue/server-renderer@3.5.46|@vue/shared@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/shared@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/shared/-/shared-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "3f559e3db7731eb7087225ad998d889bd10585d6a4777ad9c58aaf6a539add27e8c6d177e50f148668f5b4a9fa6d63f8bad70ea4df1aa3a06825422dab451ffa"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@vue/server-renderer/node_modules/@vue/shared"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "compiler-dom",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|@vue/server-renderer@3.5.46|@vue/compiler-dom@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/compiler-dom@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/compiler-dom/-/compiler-dom-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "063de5092c370d09c3443c70d75e57a9d2c3774fb5f0d7ed96077c3974861beb9def8871248135ede62b33e556810ad332cbc96cb87d1f37f6324c00cebbb7e9"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@vue/server-renderer/node_modules/@vue/compiler-dom"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "compiler-core",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|@vue/server-renderer@3.5.46|@vue/compiler-core@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/compiler-core@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/compiler-core/-/compiler-core-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "c9bf8df3f9a005ca1ea8224f572248fc3dcea612eb48c5e707765050d9912d4ff57ec316e1b15f74958d8bda088fbf8403750b28a90fedbfd50a97184187a2b9"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@vue/server-renderer/node_modules/@vue/compiler-core"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "parser",
+          "group": "@babel",
+          "version": "7.29.15",
+          "bom-ref": "hermiq@0.1.0|@vue/server-renderer@3.5.46|@babel/parser@7.29.15",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40babel/parser@7.29.15",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@babel/parser/-/parser-7.29.15.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "469296ca2b07a0ff35b70b520a0984d36894d119cf72ad433796c111ba5478fae303d437c1786e7e7089aeb6b23e9a1989ea85877cf2650ab0b522b480671c44"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@vue/server-renderer/node_modules/@babel/parser"
+            }
+          ]
         }
       ]
     },
@@ -14602,8 +14882,8 @@
     {
       "type": "library",
       "name": "colord",
-      "version": "2.10.0",
-      "bom-ref": "hermiq@0.1.0|colord@2.10.0",
+      "version": "2.14.1",
+      "bom-ref": "hermiq@0.1.0|colord@2.14.1",
       "licenses": [
         {
           "license": {
@@ -14611,15 +14891,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/colord@2.10.0",
+      "purl": "pkg:npm/colord@2.14.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/colord/-/colord-2.10.0.tgz",
+          "url": "https://registry.npmjs.org/colord/-/colord-2.14.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "022749a6da412668d3725029f4190bc098b44fdddfa397a92676da66c96983a415ce91e3022bde179e6613d01c50988632a44780c0d8f2ca0cb10b6e3583077f"
+              "content": "a009d175466d22838dcfdcb925910cfce820e26fde608be90afcc564814e3dfada2ea5584e67af7fad7278885c2eaffd117ced18ec05e0edfaa42bb5e3706a1b"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -15382,8 +15662,8 @@
     {
       "type": "library",
       "name": "csstype",
-      "version": "3.2.3",
-      "bom-ref": "hermiq@0.1.0|csstype@3.2.3",
+      "version": "3.2.4",
+      "bom-ref": "hermiq@0.1.0|csstype@3.2.4",
       "licenses": [
         {
           "license": {
@@ -15391,15 +15671,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/csstype@3.2.3",
+      "purl": "pkg:npm/csstype@3.2.4",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/csstype/-/csstype-3.2.3.tgz",
+          "url": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "cf51c629c632db103c00641fc2b9f43c0cbe3c1ed7fc64a3dd45495bda8aca7e37c566be825e675e6538aaa2cc4735952c50bc2aeb145fc4ffd240a2398a4021"
+              "content": "3e829aa0fcd06a99c4a2a5129c7c75bba5ba92ef0254480ab27a669b35379b59f09227693c143c57f66adbe6d636bb0e2a828bc1319d6f1eb117b0573f5ccb55"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -26873,8 +27153,8 @@
     {
       "type": "library",
       "name": "sass",
-      "version": "1.106.1",
-      "bom-ref": "hermiq@0.1.0|sass@1.106.1",
+      "version": "1.108.2",
+      "bom-ref": "hermiq@0.1.0|sass@1.108.2",
       "licenses": [
         {
           "license": {
@@ -26882,15 +27162,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/sass@1.106.1",
+      "purl": "pkg:npm/sass@1.108.2",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/sass/-/sass-1.106.1.tgz",
+          "url": "https://registry.npmjs.org/sass/-/sass-1.108.2.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "903f868baeafc9c65c6c9b7ee36342e33e0f5cd31c09a8d5ac93e1aa828a5f2e5c381326250b74e760b12017118f061778898760ea6eff275658665021e9e5ec"
+              "content": "92e80af1d8e8b671bd1d044f4ce7f7e9ab0a625c60f2b596b0d2d81ce8160c854e89942a9517ca0601785d733a91fc35e3a9080ccbe6e7b07818892f0d2c93cc"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -27419,8 +27699,8 @@
     {
       "type": "library",
       "name": "source-map-js",
-      "version": "1.2.2",
-      "bom-ref": "hermiq@0.1.0|source-map-js@1.2.2",
+      "version": "1.3.0",
+      "bom-ref": "hermiq@0.1.0|source-map-js@1.3.0",
       "licenses": [
         {
           "license": {
@@ -27428,15 +27708,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/source-map-js@1.2.2",
+      "purl": "pkg:npm/source-map-js@1.3.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.2.tgz",
+          "url": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "2868fff18e37c77e5a6550edb7e27898ad61a0b18750b3187d290e0c93508cd0c2de85b53ea3e8c4cc28d292d4b1633f5041b338dfcdc5e1f2c047cd5cd3f757"
+              "content": "a5d5157c859c2b490280af37d626ea9190dc2fb23dce58e33aed134059c0f9f890eb2d4262a601ed19133871cee39146320e4ffccbe4ffee13a10ee001800be5"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -28253,8 +28533,8 @@
     {
       "type": "library",
       "name": "stylelint",
-      "version": "18.0.0",
-      "bom-ref": "hermiq@0.1.0|stylelint@18.0.0",
+      "version": "18.1.0",
+      "bom-ref": "hermiq@0.1.0|stylelint@18.1.0",
       "licenses": [
         {
           "license": {
@@ -28262,15 +28542,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/stylelint@18.0.0",
+      "purl": "pkg:npm/stylelint@18.1.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/stylelint/-/stylelint-18.0.0.tgz",
+          "url": "https://registry.npmjs.org/stylelint/-/stylelint-18.1.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "908d741ac1d742fb07fc072495565d420c03bb1b478be03e875523cddee1f4b0dfddee634222d09161653eda729d7dc4ea85561c6d70a3dbfa74bd0cafe9e748"
+              "content": "41b17f218eca63a959461614fef98f535298c5cef5c209177607a9b6acd387795b9d9a6ce961dab247cf8e92fa161e09682cf090a2a2b5570cae97d04d2c303c"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -28291,7 +28571,7 @@
           "type": "library",
           "name": "ignore",
           "version": "7.0.16",
-          "bom-ref": "hermiq@0.1.0|stylelint@18.0.0|ignore@7.0.16",
+          "bom-ref": "hermiq@0.1.0|stylelint@18.1.0|ignore@7.0.16",
           "licenses": [
             {
               "license": {
@@ -28321,6 +28601,43 @@
             {
               "name": "cdx:npm:package:path",
               "value": "node_modules/stylelint/node_modules/ignore"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "postcss",
+          "version": "8.5.34",
+          "bom-ref": "hermiq@0.1.0|stylelint@18.1.0|postcss@8.5.34",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/postcss@8.5.34",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "3f54338f45d766331d6bbe02eea8959c11bdd1428d6f235400e7904415bc5fadd1b08315e7b81ebd1aa39e410b770b59fd2dbfb90164b09866c2e37cc5284b3f"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:development",
+              "value": "true"
+            },
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/stylelint/node_modules/postcss"
             }
           ]
         }
@@ -30059,8 +30376,8 @@
     {
       "type": "library",
       "name": "vue-eslint-parser",
-      "version": "10.4.2",
-      "bom-ref": "hermiq@0.1.0|vue-eslint-parser@10.4.2",
+      "version": "10.5.0",
+      "bom-ref": "hermiq@0.1.0|vue-eslint-parser@10.5.0",
       "licenses": [
         {
           "license": {
@@ -30068,15 +30385,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/vue-eslint-parser@10.4.2",
+      "purl": "pkg:npm/vue-eslint-parser@10.5.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/vue-eslint-parser/-/vue-eslint-parser-10.4.2.tgz",
+          "url": "https://registry.npmjs.org/vue-eslint-parser/-/vue-eslint-parser-10.5.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "58ca73ba56f9d246fab27821ce81b34befbadb070eb33024fe9898727bf3752b4cf169e2fc19a881896da68385bf678af610db5f1bf0150827c191a902851fa4"
+              "content": "b32414f72a6cc748b50cfd4dfbe12346340075d51a4a0e6589f2d714fece7a51778f27bde94b70fedffde702d316b2d0a85ad08250308ae5153426e0fb0452ab"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -30097,7 +30414,7 @@
           "type": "library",
           "name": "semver",
           "version": "7.8.5",
-          "bom-ref": "hermiq@0.1.0|vue-eslint-parser@10.4.2|semver@7.8.5",
+          "bom-ref": "hermiq@0.1.0|vue-eslint-parser@10.5.0|semver@7.8.5",
           "licenses": [
             {
               "license": {
@@ -30303,8 +30620,8 @@
     {
       "type": "library",
       "name": "vue",
-      "version": "3.5.44",
-      "bom-ref": "hermiq@0.1.0|vue@3.5.44",
+      "version": "3.5.46",
+      "bom-ref": "hermiq@0.1.0|vue@3.5.46",
       "licenses": [
         {
           "license": {
@@ -30312,15 +30629,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/vue@3.5.44",
+      "purl": "pkg:npm/vue@3.5.46",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/vue/-/vue-3.5.44.tgz",
+          "url": "https://registry.npmjs.org/vue/-/vue-3.5.46.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "76fbe668e086ee500c9094cfa8fc1678632c3d2e8322c16c7d90d4801a7d57a9877fd6f7fbfc32570611e04b3e595eae242d05291c69f3539b72ad19c1470615"
+              "content": "d245b90a07e330f06a987d79f34e3d49a1359aeb9fa7e2bf672af0bd2130af0624cba401ef32f6cbc9177ebba778a6fd3b5d9e874c4024be82552a736fda342a"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -30330,6 +30647,212 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/vue"
+        }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "compiler-dom",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|vue@3.5.46|@vue/compiler-dom@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/compiler-dom@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/compiler-dom/-/compiler-dom-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "063de5092c370d09c3443c70d75e57a9d2c3774fb5f0d7ed96077c3974861beb9def8871248135ede62b33e556810ad332cbc96cb87d1f37f6324c00cebbb7e9"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/vue/node_modules/@vue/compiler-dom"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "compiler-sfc",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|vue@3.5.46|@vue/compiler-sfc@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/compiler-sfc@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/compiler-sfc/-/compiler-sfc-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "86352f3311a1f902207a0c24b1fa7a05105895e13f6bcbde647bd347ab1afa8f9b3381d4f969eb5199613745fea4372c97c2e1c266eeef6c4fbcb324dd7530a2"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/vue/node_modules/@vue/compiler-sfc"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "shared",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|vue@3.5.46|@vue/shared@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/shared@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/shared/-/shared-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "3f559e3db7731eb7087225ad998d889bd10585d6a4777ad9c58aaf6a539add27e8c6d177e50f148668f5b4a9fa6d63f8bad70ea4df1aa3a06825422dab451ffa"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/vue/node_modules/@vue/shared"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "compiler-core",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|vue@3.5.46|@vue/compiler-core@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/compiler-core@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/compiler-core/-/compiler-core-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "c9bf8df3f9a005ca1ea8224f572248fc3dcea612eb48c5e707765050d9912d4ff57ec316e1b15f74958d8bda088fbf8403750b28a90fedbfd50a97184187a2b9"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/vue/node_modules/@vue/compiler-core"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "parser",
+          "group": "@babel",
+          "version": "7.29.15",
+          "bom-ref": "hermiq@0.1.0|vue@3.5.46|@babel/parser@7.29.15",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40babel/parser@7.29.15",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@babel/parser/-/parser-7.29.15.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "469296ca2b07a0ff35b70b520a0984d36894d119cf72ad433796c111ba5478fae303d437c1786e7e7089aeb6b23e9a1989ea85877cf2650ab0b522b480671c44"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/vue/node_modules/@babel/parser"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "compiler-ssr",
+          "group": "@vue",
+          "version": "3.5.46",
+          "bom-ref": "hermiq@0.1.0|vue@3.5.46|@vue/compiler-ssr@3.5.46",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vue/compiler-ssr@3.5.46",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vue/compiler-ssr/-/compiler-ssr-3.5.46.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "a9e6c284bdda3f49b593e4e549ff9f656bcec007f77e50428b9a3e9f4d72911dc35f899321685e165b66a22435dbecfaebfe1c19e5ea6c1d8feec3d690685035"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/vue/node_modules/@vue/compiler-ssr"
+            }
+          ]
         }
       ]
     },
