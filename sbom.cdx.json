@@ -7787,8 +7787,8 @@
       "type": "library",
       "name": "vue",
       "group": "@nextcloud",
-      "version": "9.14.0",
-      "bom-ref": "hermiq@0.1.0|@nextcloud/vue@9.14.0",
+      "version": "9.14.1",
+      "bom-ref": "hermiq@0.1.0|@nextcloud/vue@9.14.1",
       "licenses": [
         {
           "license": {
@@ -7796,15 +7796,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40nextcloud/vue@9.14.0",
+      "purl": "pkg:npm/%40nextcloud/vue@9.14.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@nextcloud/vue/-/vue-9.14.0.tgz",
+          "url": "https://registry.npmjs.org/@nextcloud/vue/-/vue-9.14.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "f0b8bcf1fcbb1e58632aaeb717bee2304889750dc30a6e82e9d508074bf744799a23491629d82a7f6ac6c4858eaa34f9baa7b107da9f7e20960d854ce56c5c79"
+              "content": "a8b098371d1f172d9923ed9eea798db7335f1ec53fbadc0233ebbaee4a8b522fd4935d51ac5c445dbd83c4e270a1d6c5d8afc402bb66ba4de5f4526a609eaffe"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -7819,9 +7819,42 @@
       "components": [
         {
           "type": "library",
+          "name": "p-queue",
+          "version": "10.0.0",
+          "bom-ref": "hermiq@0.1.0|@nextcloud/vue@9.14.1|p-queue@10.0.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/p-queue@10.0.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/p-queue/-/p-queue-10.0.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "3f6c2b0ab8b76e118b3e8de45fba985576e8ff91af6950135340e93b6e026de4f9dd8e33df9b7c2545a4bb4e044695c7518079acf322dd39161377e6260c79ac"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@nextcloud/vue/node_modules/p-queue"
+            }
+          ]
+        },
+        {
+          "type": "library",
           "name": "vue-router",
           "version": "5.4.0",
-          "bom-ref": "hermiq@0.1.0|@nextcloud/vue@9.14.0|vue-router@5.4.0",
+          "bom-ref": "hermiq@0.1.0|@nextcloud/vue@9.14.1|vue-router@5.4.0",
           "licenses": [
             {
               "license": {
@@ -7854,7 +7887,7 @@
           "type": "library",
           "name": "magic-string",
           "version": "1.4.5",
-          "bom-ref": "hermiq@0.1.0|@nextcloud/vue@9.14.0|magic-string@1.4.5",
+          "bom-ref": "hermiq@0.1.0|@nextcloud/vue@9.14.1|magic-string@1.4.5",
           "licenses": [
             {
               "license": {
@@ -21677,8 +21710,8 @@
     {
       "type": "library",
       "name": "linkifyjs",
-      "version": "4.3.3",
-      "bom-ref": "hermiq@0.1.0|linkifyjs@4.3.3",
+      "version": "4.4.0",
+      "bom-ref": "hermiq@0.1.0|linkifyjs@4.4.0",
       "licenses": [
         {
           "license": {
@@ -21686,15 +21719,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/linkifyjs@4.3.3",
+      "purl": "pkg:npm/linkifyjs@4.4.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/linkifyjs/-/linkifyjs-4.3.3.tgz",
+          "url": "https://registry.npmjs.org/linkifyjs/-/linkifyjs-4.4.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "3fc6843f953f0f5fc895363639e62c12b77087d6c6b8b137d0d717b4a12381d1dc6a1bde428430336c9936c8a8407b16173d0feca2ae762b1baf30a0474b031e"
+              "content": "2274dec6fb5b6a2fb673e74454671ce8ee8fd83315222c03f5afe2e3316ba1acce2182ce4ba152566009ee415eba69c2331ebf810a8d0246d4be032e6d5e3e30"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -29772,8 +29805,8 @@
     {
       "type": "library",
       "name": "unist-util-visit-parents",
-      "version": "6.0.2",
-      "bom-ref": "hermiq@0.1.0|unist-util-visit-parents@6.0.2",
+      "version": "6.1.0",
+      "bom-ref": "hermiq@0.1.0|unist-util-visit-parents@6.1.0",
       "licenses": [
         {
           "license": {
@@ -29781,15 +29814,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/unist-util-visit-parents@6.0.2",
+      "purl": "pkg:npm/unist-util-visit-parents@6.1.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/unist-util-visit-parents/-/unist-util-visit-parents-6.0.2.tgz",
+          "url": "https://registry.npmjs.org/unist-util-visit-parents/-/unist-util-visit-parents-6.1.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "828875b354c1aea4aaba449cf30ae3c1684bd21889c6003c9b8905c46950fbc1584370bf9b5d45713b386187a6ed5ebae0084756f82840b93cf744ac76caf621"
+              "content": "bca5f1cfa3b7f2c2838f59adc7f936716be490506e606c7ab86ae5cc191579609117f17cb1d2348f759b933ff9ad535146e55cf14ae045d6c2c4d86661780fdf"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
