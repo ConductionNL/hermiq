@@ -30059,8 +30059,8 @@
     {
       "type": "library",
       "name": "vue-eslint-parser",
-      "version": "10.4.2",
-      "bom-ref": "hermiq@0.1.0|vue-eslint-parser@10.4.2",
+      "version": "10.5.0",
+      "bom-ref": "hermiq@0.1.0|vue-eslint-parser@10.5.0",
       "licenses": [
         {
           "license": {
@@ -30068,15 +30068,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/vue-eslint-parser@10.4.2",
+      "purl": "pkg:npm/vue-eslint-parser@10.5.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/vue-eslint-parser/-/vue-eslint-parser-10.4.2.tgz",
+          "url": "https://registry.npmjs.org/vue-eslint-parser/-/vue-eslint-parser-10.5.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "58ca73ba56f9d246fab27821ce81b34befbadb070eb33024fe9898727bf3752b4cf169e2fc19a881896da68385bf678af610db5f1bf0150827c191a902851fa4"
+              "content": "b32414f72a6cc748b50cfd4dfbe12346340075d51a4a0e6589f2d714fece7a51778f27bde94b70fedffde702d316b2d0a85ad08250308ae5153426e0fb0452ab"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -30097,7 +30097,7 @@
           "type": "library",
           "name": "semver",
           "version": "7.8.5",
-          "bom-ref": "hermiq@0.1.0|vue-eslint-parser@10.4.2|semver@7.8.5",
+          "bom-ref": "hermiq@0.1.0|vue-eslint-parser@10.5.0|semver@7.8.5",
           "licenses": [
             {
               "license": {
