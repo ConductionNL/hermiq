@@ -111,14 +111,20 @@ class ToolInvocationLog {
 	/**
 	 * Rich source: OR's per-invocation MCP audit entries by this agent's correlated owners.
 	 *
+	 * OpenRegister records a derived tool call as `mcp.{verb}` and an app's own
+	 * (curated) tool as `mcp.{toolName}`, for example `mcp.reassignCase`. The
+	 * derived verbs alone missed every curated call an agent made, so the tools
+	 * the agent is granted add their own action.
+	 *
 	 * @param array<int, string> $ownerUids The agent's owner and its schedules' owners.
 	 * @param array{from: ?string, to: ?string} $window Optional ISO 8601 bounds (inclusive).
+	 * @param array<int, string> $toolIds The tool ids the agent is granted (`{app}.{name}`, grant fragments allowed).
 	 *
 	 * @return array<int, array<string, mixed>> Newest-first rows.
 	 *
 	 * @spec openspec/specs/agent-tool-governance/spec.md#scenario-the-richer-invocation-audit-shape-is-not-yet-available
 	 */
-	public function richRows(array $ownerUids, array $window): array {
+	public function richRows(array $ownerUids, array $window, array $toolIds = []): array {
 		if ($ownerUids === []) {
 			return [];
 		}
@@ -126,7 +132,7 @@ class ToolInvocationLog {
 		$ownerSet = array_flip($ownerUids);
 		$shape = new ToolInvocationRows();
 		$rows = [];
-		foreach ($this->auditTrailMapper->findAll(filters: ['action' => self::MCP_ACTIONS]) as $log) {
+		foreach ($this->auditTrailMapper->findAll(filters: ['action' => self::invocationActions(toolIds: $toolIds)]) as $log) {
 			$occurredAt = $shape->occurredAt(log: $log);
 			if (isset($ownerSet[(string)($log->getUser() ?? '')]) === true && $shape->inWindow(occurredAt: $occurredAt, window: $window) === true) {
 				$rows[] = $shape->richRow(log: $log, occurredAt: $occurredAt);
@@ -135,6 +141,33 @@ class ToolInvocationLog {
 
 		return $shape->newestFirst(rows: $rows);
 	}//end richRows()
+
+	/**
+	 * The audit actions to read: the derived verbs and one per granted tool.
+	 *
+	 * @param array<int, string> $toolIds Granted tool ids, `{app}.{name}` with an optional `?args` or `#fragment`.
+	 *
+	 * @return string Comma-separated actions, as the audit filter takes them.
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-per-agent-tool-invocation-oversight-surface-ai-act-art-12-14
+	 */
+	public static function invocationActions(array $toolIds): string {
+		$actions = array_fill_keys(explode(',', self::MCP_ACTIONS), true);
+		foreach ($toolIds as $toolId) {
+			$id = (string)preg_replace('/[?#].*$/', '', trim((string)$toolId));
+			$dot = strrpos($id, '.');
+			$name = '';
+			if ($dot !== false) {
+				$name = substr($id, $dot + 1);
+			}
+
+			if ($name !== '' && preg_match('/^[A-Za-z0-9_]+$/', $name) === 1) {
+				$actions['mcp.'.$name] = true;
+			}
+		}
+
+		return implode(',', array_keys($actions));
+	}//end invocationActions()
 
 	/**
 	 * Degraded fallback: coarse `action='run'` entries for this agent's
