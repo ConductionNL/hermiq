@@ -147,6 +147,29 @@ class ToolInvocationLogTest extends TestCase {
 	}//end testRichRowsAreTheOwnersCallsInTheWindowNewestFirst()
 
 	/**
+	 * A curated tool the agent is granted is read too: OpenRegister records it as `mcp.{name}`.
+	 *
+	 * @return void
+	 */
+	public function testAGrantedCuratedToolIsReadBesideTheDerivedVerbs(): void {
+		$this->audit->expects($this->once())->method('findAll')
+			->with(
+				$this->anything(),
+				$this->anything(),
+				['action' => 'mcp.search,mcp.get,mcp.create,mcp.update,mcp.delete,mcp.reassignCase,mcp.getDeadlineDashboard']
+			)
+			->willReturn([self::entry(user: 'alice', at: '2026-11-02T10:00:00+00:00', fields: ['toolId' => 'dossiq.reassignCase', 'objectUuid' => 'case-1'])]);
+
+		$rows = $this->log()->richRows(
+			ownerUids: ['alice'],
+			window: ['from' => null, 'to' => null],
+			toolIds: ['dossiq.reassignCase#noapproval', 'dossiq.getDeadlineDashboard?scope=mine', 'dossiq.reassignCase', 'not a tool id']
+		);
+
+		$this->assertSame(expected: ['dossiq.reassignCase'], actual: array_column($rows, 'toolId'));
+	}//end testAGrantedCuratedToolIsReadBesideTheDerivedVerbs()
+
+	/**
 	 * Without schedules the degraded log is empty and the audit trail is not read.
 	 *
 	 * @return void
