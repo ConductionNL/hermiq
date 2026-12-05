@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\OrganisationControlService;
+use OCA\Hermiq\Service\OrganisationHalts;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -157,4 +158,23 @@ class OrganisationControlServiceTest extends TestCase {
 		$control->toggle('org-new', false, '', 'admin');
 		$control->toggle('org-new', false, null, 'admin');
 	}//end testToggleCreatesAControlAndNullsAnEmptyReason()
+	/**
+	 * Engaging writes OpenRegister's organisation halt for hermiq; disengaging releases it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
+	 */
+	public function testToggleEngagesAndReleasesTheOpenRegisterHalt(): void {
+		$service = $this->objects([$this->control('org-b', 'u-b')]);
+		$service->method('saveObject')->willReturn($this->control('org-b', 'u-b'));
+		$halts = $this->createMock(OrganisationHalts::class);
+		$halts->expects($this->once())->method('engage')->with('org-b', 'incident')->willReturn(true);
+		$halts->expects($this->once())->method('release')->with('org-b')->willReturn(1);
+
+		$control = new OrganisationControlService(objectService: $service, halts: $halts);
+		$control->toggle('org-b', true, 'incident', 'admin');
+		$control->toggle('org-b', false, null, 'admin');
+	}//end testToggleEngagesAndReleasesTheOpenRegisterHalt()
+
 }//end class

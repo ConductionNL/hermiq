@@ -65,9 +65,11 @@ class OrganisationControlService implements OrganisationControlServiceInterface 
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService OpenRegister object read/write (single write-path).
+	 * @param OrganisationHalts|null $halts Hermiq's halts in OpenRegister (organisation-capability-halt).
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
+		private readonly ?OrganisationHalts $halts=null,
 	) {
 	}//end __construct()
 
@@ -156,7 +158,7 @@ class OrganisationControlService implements OrganisationControlServiceInterface 
 		$self['organisation'] = $organisation;
 		$data['@self'] = $self;
 
-		return $this->objectService->saveObject(
+		$saved = $this->objectService->saveObject(
 			object: $data,
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
@@ -165,6 +167,16 @@ class OrganisationControlService implements OrganisationControlServiceInterface 
 			_rbac: false,
 			_multitenancy: false
 		);
+
+		// The switch is OpenRegister's organisation halt (scoped to hermiq): its
+		// OrganisationHaltCheck refuses every hermiq.* flow step of the organisation.
+		if ($engaged === true) {
+			$this->halts?->engage(organisation: $organisation, reason: $reasonValue);
+		} else {
+			$this->halts?->release(organisation: $organisation);
+		}
+
+		return $saved;
 
 	}//end toggle()
 }//end class
