@@ -60,7 +60,7 @@
 - [x] 7.1 Idempotency proven by unit test (`testAlreadyMigratedRecordIsSkipped`): a row whose uuid
   already exists as a hermiq object (via `ObjectService::find`) is not written again — the same
   per-record existence guard that makes a second full run a no-op.
-- [ ] 7.2 DEFERRED — needs a live OR instance with legacy data. Verifying that a real
+- [x] 7.2 Live 5 Dec 2026 (see D.1): a Schedule created before the migration with `agentId` = the legacy agent's uuid keeps that `agentId` after it, and `GET /apps/hermiq/api/agents/{agentId}` answers 200. The Schedule's only change in the run was `engineFlowId` (the engine-trigger sync repair step), not this migration. Originally: DEFERRED — needs a live OR instance with legacy data. Verifying that a real
   `Schedule.agentId` (pointing at a pre-migration `Agent` uuid) still resolves post-migration with no
   `Schedule` changes requires a running OpenRegister holding actual agent/conversation rows; no such
   instance is available in this environment. The uuid-preserving design (source uuid reused verbatim
@@ -82,7 +82,9 @@
 
 ## Deferred verification (needs a live OR instance)
 
-- [ ] D.1 LIVE MIGRATION RUN — on a running OpenRegister that holds legacy
+- [x] D.1 LIVE MIGRATION RUN
+  - 5 Dec 2026 (app lane hermiq; sandbox Nextcloud 34, PostgreSQL 16, OpenRegister main, hermiq development): one legacy agent (owner admin, an organisation), one conversation on it, two messages (one with a `context` snapshot) and one feedback row inserted into `oc_openregister_{agents,conversations,messages,feedback}`; `engine.enabled` on; `occ maintenance:repair`. Every row is now a hermiq object under its own uuid: the agent and conversation keep owner admin and the organisation, messages and feedback keep the organisation (their tables have no owner column, so the owner is the system user); `Conversation.agentId`, `Message.conversationId` and `Feedback.{agentId,conversationId,messageId}` are uuids; the message `context` came through intact. A second `occ maintenance:repair` changed nothing (ids and `updated` of every agent, conversation, message, feedback and schedule identical). `@self.created` is the migration moment, as noted below; OpenRegister honoured `@self.organisation`.
+  - Originally: — on a running OpenRegister that holds legacy
   `openregister_{agents,conversations,messages,feedback}` rows: flip `hermiq`.`engine.enabled` on,
   run `occ maintenance:repair` (or an app upgrade), and assert every source row now has a matching
   hermiq object with uuid/owner/organisation preserved, every int FK resolved to a uuid, a second run
