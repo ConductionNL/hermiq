@@ -47,6 +47,7 @@ Kind: code. Size M. Rows `hermiq:ag-visibility`, `hermiq:ag-list`.
   - GIVEN an admin on a private agent they cannot otherwise use WHEN the page loads THEN no prompt and no tools are returned by `show()`
 - [ ] Implement (API done: `AgentCatalog::row()`, `AgentsControllerTest::testAnOrganisationAdminGetsTheReducedAgent`; the AgentDetail page still reads OpenRegister's object API, needs Ruben: design, As built, D4)
 - [ ] Test (PHPUnit on the reduced shape done; Playwright as admin on the page waits on the decision)
+  - DECISION (app lane hermiq, 5 Dec 2026, most conservative option while Ruben has not chosen): no new nextcloud-vue source registry and no custom page in this change; the AgentDetail and AgentCatalog pages stay on OpenRegister's object API. The open question is in COORDINATOR-QUEUE.md; the page half stays open.
 
 ### Task 6: Close or record the open object API read
 - **spec_ref**: `openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-group-sharing-is-enforced-wherever-an-agent-is-read-or-run-req-agshare-002`
