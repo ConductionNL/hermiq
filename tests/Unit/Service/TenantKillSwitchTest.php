@@ -27,6 +27,7 @@ use OCA\Hermiq\Service\TenantKillSwitch;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\MockObject\MockObject;
+use OCA\Hermiq\Service\OrganisationHalts;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -159,4 +160,24 @@ class TenantKillSwitchTest extends TestCase {
 
 		$this->assertFalse($this->killSwitch()->isOrganisationEngaged(organisation: 'org-x'));
 	}//end testUnreadableControlsAreLoggedAndFailOpen()
+	/**
+	 * An organisation halted in OpenRegister (organisation-capability-halt) is
+	 * engaged too, beside the organisations with an engaged control record.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
+	 */
+	public function testAnOpenRegisterHaltEngagesTheOrganisation(): void {
+		$this->objectService->method('findAll')->willReturn([$this->control('org-a', true)]);
+		$halts = $this->createMock(OrganisationHalts::class);
+		$halts->method('haltedOrganisations')->willReturn(['org-b', 'org-a']);
+
+		$killSwitch = new TenantKillSwitch(objectService: $this->objectService, logger: $this->logger, halts: $halts);
+
+		$this->assertSame(['org-a', 'org-b'], $killSwitch->engagedOrganisations());
+		$this->assertTrue($killSwitch->isOrganisationEngaged('org-b'));
+		$this->assertFalse($killSwitch->isOrganisationEngaged('org-c'));
+	}//end testAnOpenRegisterHaltEngagesTheOrganisation()
+
 }//end class

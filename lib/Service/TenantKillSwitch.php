@@ -56,10 +56,12 @@ final class TenantKillSwitch {
 	 *
 	 * @param ObjectService $objectService OpenRegister object reads (single read-path).
 	 * @param LoggerInterface $logger PSR-3 logger for a failed kill-switch read.
+	 * @param OrganisationHalts|null $halts Hermiq's halts in OpenRegister (organisation-capability-halt).
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
 		private readonly LoggerInterface $logger,
+		private readonly ?OrganisationHalts $halts=null,
 	) {
 	}//end __construct()
 
@@ -83,7 +85,11 @@ final class TenantKillSwitch {
 		);
 		$named = array_filter($organisations, fn (string $organisation): bool => $organisation !== '');
 
-		return array_values(array_unique($named));
+		// A halt engaged in OpenRegister (also through its own admin routes) stops the
+		// same work; the tenant control record stays read for switches engaged before.
+		$halted = ($this->halts?->haltedOrganisations() ?? []);
+
+		return array_values(array_unique(array_merge($named, $halted)));
 	}//end engagedOrganisations()
 
 	/**
