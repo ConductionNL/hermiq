@@ -249,6 +249,18 @@ test.describe('agents-sharing-and-catalog-columns: the AgentCatalog and the shar
 		expect(row).toBeTruthy()
 		expect(row.visibleBecause).toBe('organisation admin')
 		expect(row.prompt).toBeUndefined()
+
+		// The agent page: name, status and sharing show, the prompt and the
+		// tool widgets do not (REQ-AGSHARE-004, the page half).
+		const root = await appRoot(page)
+		await page.goto(`${root}/agents/${row.id}`)
+		await dismissTour(page)
+		await expect(page.getByText(`${TEST_PREFIX}-colleague-private`).first()).toBeVisible()
+		await expect(page.getByText('Only the owner').first()).toBeVisible()
+		await expect(page.getByText('Configuration').first()).toBeVisible()
+		await expect(page.getByText('Instructions', { exact: true })).toHaveCount(0)
+		await expect(page.getByText('Tool grants', { exact: true })).toHaveCount(0)
+		await expect(page.getByText('secret', { exact: true })).toHaveCount(0)
 		await deleteSecondUser(page.request, token, colleague.uid)
 	})
 })
