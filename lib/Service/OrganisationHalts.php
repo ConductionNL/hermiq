@@ -194,11 +194,13 @@ class OrganisationHalts {
 	 * @return object|null The service.
 	 */
 	private function service(): ?object {
-		try {
-			if ($this->container->has(self::SERVICE) === false) {
-				return null;
-			}
+		if (interface_exists(self::SERVICE) === false) {
+			return null;
+		}
 
+		// Hermiq's own container answers has() false for another app's service,
+		// while get() resolves it through the server container; so get() it.
+		try {
 			return $this->container->get(self::SERVICE);
 		} catch (Throwable $e) {
 			$this->logger->warning('[hermiq] OpenRegister halt service unavailable: ' . $e->getMessage());

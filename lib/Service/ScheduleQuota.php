@@ -87,10 +87,12 @@ class ScheduleQuota {
 	 */
 	public function status(): ?array {
 		$uid = (string)$this->userSession->getUser()?->getUID();
-		if ($uid === '' || $this->container->has(self::QUOTA_SERVICE) === false) {
+		if ($uid === '' || interface_exists(self::QUOTA_SERVICE) === false) {
 			return null;
 		}
 
+		// Hermiq's own container answers has() false for another app's service,
+		// while get() resolves it through the server container; so get() it.
 		try {
 			$organisation = (string)($this->container->get('OCA\OpenRegister\Db\OrganisationMapper')
 				->getActiveOrganisationWithFallback($uid) ?? '');

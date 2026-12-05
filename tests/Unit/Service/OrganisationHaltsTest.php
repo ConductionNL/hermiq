@@ -60,7 +60,7 @@ class OrganisationHaltsTest extends TestCase {
 	private function container(array $services): ContainerInterface {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('has')->willReturnCallback(static fn (string $id): bool => isset($services[$id]));
-		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]);
+		$container->method('get')->willReturnCallback(static fn (string $id): object => ($services[$id] ?? throw new \RuntimeException('No service ' . $id)));
 		return $container;
 	}
 
