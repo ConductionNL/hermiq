@@ -4,6 +4,10 @@ All notable changes to Hermiq are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Hermiq announces its agent tools with a listener (openregister `or-mcp-registration-event`).** When OpenRegister dispatches `RegisterMcpToolProvidersEvent`, Hermiq registers `HermiqToolProvider` on it through `McpProviderListener` instead of the container alias OpenRegister used to scan for. On an OpenRegister without the event the alias stays, so the tools never disappear.
+
 ### Removed
 
 - **No tool starts an agent run (`hermiq-mcp-adoption`).** The `hermiq.runAgentNow` MCP tool is gone: an agent able to run agents could re-enter itself and spend the organisation's budget unattended. A person still runs a schedule with the Run now button. The other domain tools (`listAgents`, `getAgentStatus`, `listPendingApprovals`, `searchSkills`) stay, all read-only. Hermiq's own registers expose read-only `search` and `get` tools on `Agent`, `Schedule` and `Session` only.
