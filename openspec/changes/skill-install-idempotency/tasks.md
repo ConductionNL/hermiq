@@ -42,6 +42,7 @@ Acceptance criteria
 ### 5. Duplicate cleanup
 
 - [ ] Export both duplicate pairs to a file, SELECT and eyeball their content, then delete the `quarantined` Meeting Summariser shadow and the later Nightly Backup Helper row
+  - Blocked (app lane hermiq, 5 Dec 2026): the two pairs are rows on the shared dev instance, which a cloud sandbox cannot reach, and deleting them is a call on someone else's data. A person with access to that instance runs it; the code that stops new duplicates is merged and verified (section 6).
 
 Acceptance criteria
 - Content is inspected before deletion — an identical name is not an identical skill
