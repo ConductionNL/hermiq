@@ -51,6 +51,10 @@
           reaches the ExApp, at the cost of losing git history, which
           `--scope-to-diff` needs.
       Public repositories work today with no credential at all.
+      DECISION (app lane hermiq, 5 Dec 2026, most conservative option): (b), the
+      tree comes through the broker, so no forge secret ever reaches the ExApp.
+      Not built in this run: it needs the broker and a private repository to
+      verify against, neither of which the sandbox has. Blocked on that.
 - [ ] 11. The egress fence — the CONTROL IS DECIDED, the deployment is not.
       ⚠️ The iptables jail is NOT the answer, and hermiq#96 says why in two
       parts: it could never start (the image sets `USER node`, and NET_ADMIN

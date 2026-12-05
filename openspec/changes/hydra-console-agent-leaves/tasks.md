@@ -13,9 +13,12 @@ Hermiq tool descriptor** — that path is dropped by the architectural pivot.
   - GIVEN the in-flight merge of `origin/development` into `feat/agent-graph-builder` WHEN it is completed THEN the branch carries both the agent graph builder and the `mount(el, props)` leaf hand-off (hermiq#44/#47, v0.1.94) and the flow-engine consumer (hermiq#35)
   - GIVEN the merge completes without textual conflict WHEN no leaf render has been observed live THEN the task is NOT done — a clean merge alone is not acceptance
   - GIVEN a console detail page on a Vue-major-mismatched host WHEN the Agent tab is opened THEN the tab body renders its own content, and an empty body is treated as merge failure
-- [ ] Implement — NOT DONE. The `origin/development` merge is a git operation handled
-  outside this implementation pass; everything else was implemented assuming it has
-  happened. No file needed by the other tasks turned out to exist only on `development`.
+- [x] Implement — the change's work landed on `development` itself, so there is no branch
+  left to merge. 5 Dec 2026: `development` carries the `mount(el, props)` leaf hand-off
+  (`src/integration-leaf.js`, hermiq#44/#47) and the flow-engine consumer
+  (`lib/Flow/HermiqAgentNode.php`, hermiq#35). The agent graph builder of
+  `feat/agent-graph-builder` was superseded: flows are authored in OpenRegister's flow
+  editor (`openspec/specs/flow-authoring/spec.md`), see Task 7's note.
 - [ ] Test — blocked on the merge, and acceptance is a LIVE leaf render, not a clean merge.
 
 ### Task 2: Align the leaf surface vocabulary across both halves
