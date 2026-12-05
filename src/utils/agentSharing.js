@@ -10,7 +10,7 @@
  *
  * @param {object} data The agent payload.
  * @return {string} 'only-me', 'people-and-groups' or 'organisation'.
- * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-agent-owner-decides-who-can-use-the-agent-req-agshare-001
+ * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-agent-owner-decides-who-can-use-the-agent-req-agshare-001
  */
 export function sharingOf(data) {
 	if (!data || data.isPrivate !== true) {
@@ -28,7 +28,7 @@ export function sharingOf(data) {
  * @param {Array<string>} people Chosen user ids.
  * @param {Array<string>} groups Chosen group ids.
  * @return {{isPrivate: boolean, invitedUsers: Array<string>, groups: Array<string>}} The fields.
- * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-agent-owner-decides-who-can-use-the-agent-req-agshare-001
+ * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-agent-owner-decides-who-can-use-the-agent-req-agshare-001
  */
 export function sharingFields(choice, people, groups) {
 	if (choice === 'only-me') {
@@ -47,7 +47,7 @@ export function sharingFields(choice, people, groups) {
  *
  * @param {Function} t The app's translate function, `t('hermiq', text)`.
  * @return {object} Formatter id to function.
- * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+ * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
  */
 export function agentCatalogFormatters(t) {
 	const sharingLabels = {

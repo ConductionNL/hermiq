@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/agent-data-migration/tasks.md#7-idempotency-and-verification
+ * @spec openspec/changes/archive/2026-12-05-agent-data-migration/tasks.md#7-idempotency-and-verification
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Tests for the agent-data-migration repair step.
  *
- * @spec openspec/changes/agent-data-migration/tasks.md#7-idempotency-and-verification
+ * @spec openspec/changes/archive/2026-12-05-agent-data-migration/tasks.md#7-idempotency-and-verification
  */
 class MigrateAgentDataTest extends TestCase {
 
@@ -165,7 +165,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#a-repair-step-migrates-existing-or-agent-engine-data-into-hermiq-register-objects
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#a-repair-step-migrates-existing-or-agent-engine-data-into-hermiq-register-objects
 	 */
 	public function testEngineFlagOffSkipsEntirely(): void {
 		$db = $this->makeDb(tables: ['openregister_agents' => [$this->agentRow(1, 'agent-uuid-1', 'alice')]]);
@@ -184,7 +184,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
 	 */
 	public function testAgentMigratedWithUuidAndOwnerPreserved(): void {
 		$db = $this->makeDb(tables: ['openregister_agents' => [$this->agentRow(1, 'agent-uuid-1', 'alice')]]);
@@ -238,7 +238,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#conversationagentid-is-resolved-from-an-integer-fk-to-the-agents-uuid
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#conversationagentid-is-resolved-from-an-integer-fk-to-the-agents-uuid
 	 */
 	public function testConversationAgentIdResolvedToUuid(): void {
 		$db = $this->makeDb(
@@ -273,7 +273,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
 	 */
 	public function testAConversationWithAMissingAgentIsReportedAndSkipped(): void {
 		$db = $this->makeDb(
@@ -308,7 +308,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
 	 */
 	public function testAnUnmigratableConversationIsRecordedForWarnOnce(): void {
 		$db = $this->makeDb(
@@ -337,7 +337,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
 	 */
 	public function testAnAlreadyReportedUnmigratableConversationStaysQuiet(): void {
 		$this->storedUnmigratable = '["conv-uuid-42"]';
@@ -367,7 +367,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
 	 */
 	public function testANewUnmigratableConversationStillWarns(): void {
 		$this->storedUnmigratable = '["conv-uuid-42"]';
@@ -403,7 +403,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
 	 */
 	public function testAMissingAgentDoesNotStopTheRemainingRecords(): void {
 		$db = $this->makeDb(
@@ -430,7 +430,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#re-running-the-repair-step-is-a-no-op-on-migrated-records
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#re-running-the-repair-step-is-a-no-op-on-migrated-records
 	 */
 	public function testAlreadyMigratedRecordIsSkipped(): void {
 		$this->existing = ['agent-uuid-1'];
@@ -448,7 +448,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#a-repair-step-migrates-existing-or-agent-engine-data-into-hermiq-register-objects
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#a-repair-step-migrates-existing-or-agent-engine-data-into-hermiq-register-objects
 	 */
 	public function testMissingTableSkippedGracefully(): void {
 		$db = $this->makeDb(tables: []);
@@ -466,7 +466,7 @@ class MigrateAgentDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#a-message-with-an-ai-chat-companion-context-snapshot-round-trips-unchanged
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#a-message-with-an-ai-chat-companion-context-snapshot-round-trips-unchanged
 	 */
 	public function testMessageContextPreservedExactly(): void {
 		$context = ['appId' => 'files', 'pageKind' => 'detail', 'capturedAt' => '2026-07-06T10:00:00+00:00'];

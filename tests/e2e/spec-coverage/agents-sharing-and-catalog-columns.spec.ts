@@ -16,7 +16,7 @@
  *     NEXTCLOUD_URL=http://localhost:8080 NC_USER=admin NC_PASS=admin \
  *       npx playwright test --project=chromium agents-sharing-and-catalog-columns
  *
- * Covers openspec/changes/agents-sharing-and-catalog-columns (REQ-AGSHARE-001 to -003).
+ * Covers openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns (REQ-AGSHARE-001 to -003).
  */
 
 import { expect, test } from '@playwright/test'

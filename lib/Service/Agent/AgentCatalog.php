@@ -20,7 +20,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+ * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use OCP\IUserManager;
 /**
  * List and show agents by who asks.
  *
- * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+ * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
  */
 class AgentCatalog implements AgentCatalogInterface {
 
@@ -85,8 +85,8 @@ class AgentCatalog implements AgentCatalogInterface {
 	 *
 	 * @return array{results: array<int, array<string, mixed>>, total: int, limit: int, offset: int}
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
 	 */
 	public function page(string $uid, int $limit, int $offset): array {
 		$viewer = new CatalogViewer(uid: $uid, asAdmin: $this->administers(uid: $uid));
@@ -116,7 +116,7 @@ class AgentCatalog implements AgentCatalogInterface {
 	 *
 	 * @return array<string, mixed>|null The row.
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
 	 */
 	public function row(ObjectEntity $agent, string $uid): ?array {
 		if ($this->agentAccess->canUserAccessAgent(agent: $agent, userId: $uid) === true) {
@@ -138,7 +138,7 @@ class AgentCatalog implements AgentCatalogInterface {
 	 *
 	 * @return string `only-me`, `people-and-groups` or `organisation`.
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-agent-owner-decides-who-can-use-the-agent-req-agshare-001
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-agent-owner-decides-who-can-use-the-agent-req-agshare-001
 	 */
 	public function sharing(array $data): string {
 		if (($data['isPrivate'] ?? null) !== true) {
@@ -180,7 +180,7 @@ class AgentCatalog implements AgentCatalogInterface {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
 	 */
 	private function rowsOf(array $results, CatalogViewer $viewer): array {
 		$rows = [];
@@ -207,7 +207,7 @@ class AgentCatalog implements AgentCatalogInterface {
 	 *
 	 * @return array<string, mixed>|null The row.
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
 	 */
 	private function shape(ObjectEntity $agent, CatalogViewer $viewer): ?array {
 		$data = $agent->getObject();
@@ -228,7 +228,7 @@ class AgentCatalog implements AgentCatalogInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
 	 */
 	private function shownFields(array $data, bool $usable): array {
 		if ($usable === true) {
@@ -250,7 +250,7 @@ class AgentCatalog implements AgentCatalogInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
 	 */
 	private function catalogFields(ObjectEntity $agent, array $data): array {
 		$owner = (string)($agent->getOwner() ?? '');

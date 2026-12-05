@@ -51,7 +51,7 @@ interface AgentAccessServiceInterface {
 	 * @return bool True when the user may access the agent.
 	 *
 	 * @spec openspec/specs/agent-versioning/spec.md#requirement-list-an-agents-version-history
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-group-sharing-is-enforced-wherever-an-agent-is-read-or-run-req-agshare-002
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-group-sharing-is-enforced-wherever-an-agent-is-read-or-run-req-agshare-002
 	 */
 	public function canUserAccessAgent(ObjectEntity $agent, string $userId): bool;
 

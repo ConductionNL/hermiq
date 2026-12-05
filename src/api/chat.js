@@ -387,7 +387,7 @@ export function shareeOptions(items) {
  *
  * @param {string} search The typed text.
  * @return {Promise<Array<{gid: string, displayName: string}>>} Matching groups.
- * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-agent-owner-decides-who-can-use-the-agent-req-agshare-001
+ * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-agent-owner-decides-who-can-use-the-agent-req-agshare-001
  */
 export async function searchGroups(search) {
 	const response = await axios.get(generateOcsUrl('core/autocomplete/get'), {
