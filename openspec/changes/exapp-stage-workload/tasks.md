@@ -39,6 +39,7 @@
 
 - [ ] 9. Live-verify `hermiq.workload-step` in OpenRegister's palette and run
       one stage end to end from a flow.
+      - 5 Dec 2026, palette half seen (app lane hermiq; sandbox Nextcloud 34, PostgreSQL 16, OpenRegister main, hermiq development): `GET /apps/openregister/api/flow/node-catalog` lists `hermiq.workload-step` beside `hermiq.agent-step`, `hermiq.code-step`, `hermiq.schedule-dispatch` and `hermiq.workload-collect`. Still open: running one stage end to end needs the workload ExApp (AppAPI with a Docker daemon), which the sandbox cannot run.
 - [ ] 10. The forge credential for a PRIVATE clone. ⚠️ The brokered `github`
       credential is a HOST-LOCKED PROXY credential — `resolveInjectable()`
       refuses it on purpose, because its secret never leaving OpenRegister is
