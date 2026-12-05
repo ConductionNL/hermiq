@@ -65,7 +65,10 @@ The system MUST resolve, at agent-run time, which broker credential the
 `openai` and `fireworks` chat drivers use by trying, in order: (1) the acting
 user's own personal broker credential for that provider allowing `hermiq`;
 (2) else the agent's organisation's organisation-scope broker credential for
-that provider allowing `hermiq`; (3) else the instance-wide credential
+that provider allowing `hermiq`; (3) else a broker credential for that provider
+allowing `hermiq` whose `sharedWith` names the acting user, or a group they are
+in, with `use` (or no permission), and that is not of another organisation than
+the agent's; (4) else the instance-wide credential
 configured in `hermiq.llm.<provider>Config.credentialId`. Resolution MUST be
 skipped entirely (falling straight to today's instance-only behaviour) when no
 organisation is supplied to the resolving call, matching the existing
@@ -83,6 +86,13 @@ organisation is supplied to the resolving call, matching the existing
 - AND their organisation has an organisation-scope OpenAI broker credential allowing `hermiq`
 - WHEN that user runs an agent configured with `provider: "openai"` belonging to that organisation
 - THEN the system MUST use the organisation's credential for the call
+
+#### Scenario: A key shared with the user is used after their own and their organisation's
+- GIVEN a user with no personal OpenAI broker credential, whose organisation has none either
+- AND another user shared their personal OpenAI broker credential allowing `hermiq` with this user for `use`
+- WHEN this user runs an agent configured with `provider: "openai"`
+- THEN the system MUST select the shared credential, and the broker MUST still re-run its share guard before the secret is used
+- AND a credential shared only for `read`, with someone else, or belonging to another organisation MUST NOT be selected
 
 #### Scenario: The instance default is used when neither personal nor organisation credential exists
 - GIVEN a user with no personal OpenAI broker credential

@@ -50,6 +50,7 @@ namespace OCA\Hermiq\Service\Credential;
 
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use OCP\IGroupManager;
 
 /**
  * Resolves the best-scoped broker credential id for a (provider, user, organisation)
@@ -99,14 +100,25 @@ class CredentialScopeResolver {
 	private const SCOPE_ORGANISATION = 'organisation';
 
 	/**
+	 * Whether a credential is shared with the actor.
+	 *
+	 * @var CredentialShareMatch
+	 */
+	private readonly CredentialShareMatch $shares;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService OpenRegister object read (single read-path;
 	 *                                     this class never writes a credential).
+	 * @param IGroupManager|null $groupManager Answers group shares; without it a group
+	 *                                         share selects nothing.
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
+		?IGroupManager $groupManager = null,
 	) {
+		$this->shares = new CredentialShareMatch(groupManager: $groupManager);
 	}//end __construct()
 
 	/**
@@ -161,7 +173,8 @@ class CredentialScopeResolver {
 		}
 
 		return $this->personalMatch(candidates: $candidates, lookup: $lookup)
-			?? $this->organisationMatch(candidates: $candidates, lookup: $lookup);
+			?? $this->organisationMatch(candidates: $candidates, lookup: $lookup)
+			?? $this->sharedMatch(candidates: $candidates, lookup: $lookup);
 	}//end resolveLookup()
 
 	/**
@@ -232,6 +245,45 @@ class CredentialScopeResolver {
 			predicate: static fn (ObjectEntity $candidate, array $data): bool => (string)($data['organisation'] ?? '') === $organisation
 		);
 	}//end organisationMatch()
+
+	/**
+	 * A credential someone shared with the acting user, for the provider.
+	 *
+	 * Tried after the user's own and the organisation's keys, so a share never
+	 * displaces either. Like the broker's share guard: an entry names the user
+	 * or a group they are in and grants `use`, and a credential that declares an
+	 * organisation is only selected inside it. The broker re-runs that guard on use.
+	 *
+	 * @param array<int, ObjectEntity> $candidates Every brokered-credential object.
+	 * @param CredentialLookup $lookup The provider and actor.
+	 *
+	 * @return string|null The credential uuid, or null.
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The predicate closure must keep
+	 *   `$candidate`: `firstMatch()`'s callable contract is (ObjectEntity, array).
+	 *
+	 * @spec openspec/specs/agent-credentials/spec.md#requirement-run-time-credential-resolution-precedence
+	 */
+	private function sharedMatch(array $candidates, CredentialLookup $lookup): ?string {
+		if ($lookup->actor->hasUser() === false) {
+			return null;
+		}
+
+		$actor = $lookup->actor;
+		foreach ([self::SCOPE_PERSONAL, self::SCOPE_ORGANISATION] as $scope) {
+			$match = $this->firstMatch(
+				candidates: $candidates,
+				provider: $lookup->provider,
+				scope: $scope,
+				predicate: fn (ObjectEntity $candidate, array $data): bool => $this->shares->grantsUse(data: $data, actor: $actor)
+			);
+			if ($match !== null) {
+				return $match;
+			}
+		}
+
+		return null;
+	}//end sharedMatch()
 
 	/**
 	 * Resolve the scope of ONE known credential id.
@@ -352,8 +404,8 @@ class CredentialScopeResolver {
 	}//end admitsPin()
 
 	/**
-	 * Whether a credential is the actor's: the acting user's own personal key, or a
-	 * key of the agent's organisation.
+	 * Whether a credential is the actor's: the acting user's own personal key, a
+	 * key of the agent's organisation, or a key shared with the acting user.
 	 *
 	 * @param ObjectEntity $candidate The credential.
 	 * @param CredentialActor $actor The acting user and organisation.
@@ -362,6 +414,10 @@ class CredentialScopeResolver {
 	 */
 	private function belongsToActor(ObjectEntity $candidate, CredentialActor $actor): bool {
 		$data = $candidate->getObject();
+		if ($this->shares->grantsUse(data: $data, actor: $actor) === true) {
+			return true;
+		}
+
 		if ($this->scopeOf(data: $data) === self::SCOPE_ORGANISATION) {
 			return (string)($data['organisation'] ?? '') === (string)$actor->organisation && $actor->hasOrganisation() === true;
 		}
