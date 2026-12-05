@@ -84,7 +84,11 @@ class TraceExporter {
 	 */
 	public function fromRun(array $context, string $trigger, string $content, string $organisation = ''): array {
 		$start = $this->nanos(value: ($context['startedAt'] ?? null));
-		$root = ['start' => $start, 'end' => $this->nanos(value: ($context['endedAt'] ?? null)), 'attributes' => $this->runAttributes(context: $context, trigger: $trigger)];
+		$root = [
+			'start' => $start,
+			'end' => $this->nanos(value: ($context['endedAt'] ?? null)),
+			'attributes' => $this->runAttributes(context: $context, trigger: $trigger),
+		];
 		$text = ['user' => ($context['runAsUser'] ?? ''), 'input' => ($context['prompt'] ?? ''), 'output' => ($context['summary'] ?? '')];
 
 		return $this->assemble(root: $root, source: $text + ['content' => $content, 'organisation' => $organisation] + $context);
@@ -110,7 +114,11 @@ class TraceExporter {
 			'hermiq.conversation.id' => (string)($turn['conversationId'] ?? ''),
 			'hermiq.status' => 'ok',
 		];
-		$root = ['start' => $this->seconds(value: ($turn['startedAt'] ?? null)), 'end' => $this->seconds(value: ($turn['endedAt'] ?? null)), 'attributes' => $attributes];
+		$root = [
+			'start' => $this->seconds(value: ($turn['startedAt'] ?? null)),
+			'end' => $this->seconds(value: ($turn['endedAt'] ?? null)),
+			'attributes' => $attributes,
+		];
 		$text = ['user' => ($turn['userId'] ?? ''), 'input' => ($turn['prompt'] ?? ''), 'output' => ($turn['message'] ?? '')];
 
 		return $this->assemble(root: $root, source: $text + ['content' => $content, 'organisation' => $organisation] + $turn);
@@ -316,7 +324,7 @@ class TraceExporter {
 		// The step timeline records its times to the second; its durationMs is exact.
 		// Without it a 141 ms tool call exported as 0 µs and a 363 ms model call as 1 s.
 		if (is_numeric($step['durationMs'] ?? null) === true) {
-			$end = $start + (int)round((float)$step['durationMs'] * 1000000);
+			$end = $start + (int)round((float)$step['durationMs'] * 1000000.0);
 		}
 
 		return [

@@ -455,7 +455,7 @@ class ToolOversightController extends Controller {
 		$rows = $this->services->invocations->degradedRows(agentId: $export->agentId, window: $window);
 		if ($available === true) {
 			$source = 'or-mcp-invocation-audit';
-			$tools = array_values(array_filter((array)(($agent->getObject() ?? [])['tools'] ?? []), 'is_string'));
+			$tools = array_values(array_filter((array)($agent->getObject()['tools'] ?? []), 'is_string'));
 			$rows = $this->services->invocations->richRows(ownerUids: $ownerUids, window: $window, toolIds: $tools);
 		}
 

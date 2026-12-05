@@ -29,7 +29,6 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Schedule;
 
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Service\Flow\Nodes\TriggerScheduleNode;
 use OCP\IConfig;
 
 /**
@@ -213,7 +212,8 @@ class ScheduleCadenceMapper {
 	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	protected function engineReadsTimezone(): bool {
-		return defined(TriggerScheduleNode::class . '::CONFIG_TIMEZONE');
+		// A string, not ::class: the probe must not need the class to exist.
+		return defined('OCA\\OpenRegister\\Service\\Flow\\Nodes\\TriggerScheduleNode::CONFIG_TIMEZONE');
 	}//end engineReadsTimezone()
 
 	/**

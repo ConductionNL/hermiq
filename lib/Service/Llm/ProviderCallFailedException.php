@@ -207,11 +207,11 @@ class ProviderCallFailedException extends Exception {
 	/**
 	 * The HTTP status a client failure carries, through its response or its message.
 	 *
-	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
-	 *
 	 * @param Throwable $failure The failure.
 	 *
 	 * @return int|null
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
 	 */
 	private static function statusOf(Throwable $failure): ?int {
 		if (method_exists($failure, 'getResponse') === true) {

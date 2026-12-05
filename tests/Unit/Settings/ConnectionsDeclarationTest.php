@@ -252,11 +252,18 @@ class ConnectionsDeclarationTest extends TestCase {
 		}
 
 		$before = substr($adminRoot, 0, $position);
-		if (preg_match_all('/<template #tab-([a-z-]+)>/', $before, $matches) === 0) {
+		if (preg_match_all('/<template #(tab-[a-z-]+|default)>/', $before, $matches) === 0) {
 			return '';
 		}
 
-		return (string)end($matches[1]);
+		// The first tab's sections sit in the shell's default slot (below the
+		// version card), every other tab's in its own `#tab-<id>` slot.
+		$slot = (string)end($matches[1]);
+		if ($slot === 'default') {
+			return (preg_match("/\\{ id: '([a-z-]+)', label:/", $adminRoot, $first) === 1) ? $first[1] : '';
+		}
+
+		return substr($slot, strlen('tab-'));
 	}//end tabHolding()
 
 	/**
