@@ -1,0 +1,122 @@
+<?php
+
+/**
+ * Hermiq schedule quota, read from OpenRegister's per-organisation object quota.
+ *
+ * The Schedule schema declares `x-openregister-quota: {"perOrganisation": N}`;
+ * OpenRegister refuses a create past it and counts the organisation's real total.
+ * This class reads that cap and count for the caller's active organisation.
+ *
+ * @category Service
+ * @package  OCA\Hermiq\Service
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-organisation-agent-and-schedule-quotas
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Hermiq\Service;
+
+use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
+use OCP\IUserSession;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+/**
+ * The schedule cap and count OpenRegister enforces, or null when it enforces none.
+ *
+ * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-organisation-agent-and-schedule-quotas
+ */
+class ScheduleQuota {
+
+	/**
+	 * Hermiq's register slug.
+	 *
+	 * @var string
+	 */
+	private const REGISTER_SLUG = 'hermiq';
+
+	/**
+	 * The schedule schema slug.
+	 *
+	 * @var string
+	 */
+	private const SCHEDULE_SCHEMA = 'schedule';
+
+	/**
+	 * OpenRegister's quota service, resolved lazily (absent on an older OpenRegister).
+	 *
+	 * @var string
+	 */
+	private const QUOTA_SERVICE = 'OCA\OpenRegister\Service\Quota\ObjectQuotaServiceInterface';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param ContainerInterface   $container   Resolves OpenRegister's mappers and quota service.
+	 * @param RegisterScopedSchema $schemas     Resolves hermiq's own schedule schema.
+	 * @param IUserSession         $userSession The caller.
+	 * @param LoggerInterface      $logger      Logs a failed read.
+	 */
+	public function __construct(
+		private readonly ContainerInterface $container,
+		private readonly RegisterScopedSchema $schemas,
+		private readonly IUserSession $userSession,
+		private readonly LoggerInterface $logger,
+	) {
+	}//end __construct()
+
+	/**
+	 * The caller's organisation's schedule count and the cap the schema declares.
+	 *
+	 * @return array{count: int, limit: int}|null Null when OpenRegister has no quota
+	 *                                            service, the schema declares no cap, or
+	 *                                            the caller has no organisation.
+	 *
+	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-organisation-agent-and-schedule-quotas
+	 */
+	public function status(): ?array {
+		$uid = (string)$this->userSession->getUser()?->getUID();
+		if ($uid === '' || $this->container->has(self::QUOTA_SERVICE) === false) {
+			return null;
+		}
+
+		try {
+			$organisation = (string)($this->container->get('OCA\OpenRegister\Db\OrganisationMapper')
+				->getActiveOrganisationWithFallback($uid) ?? '');
+			$schemaId = $this->schemas->idFor(registerSlug: self::REGISTER_SLUG, schemaSlug: self::SCHEDULE_SCHEMA);
+			if ($organisation === '' || $schemaId === null) {
+				return null;
+			}
+
+			$schema = $this->container->get('OCA\OpenRegister\Db\SchemaMapper')
+				->find(id: $schemaId, _rbac: false, _multitenancy: false);
+			$quota = $this->container->get(self::QUOTA_SERVICE);
+			$limit = $quota->limitFor(schema: $schema);
+			if ($limit === null) {
+				return null;
+			}
+
+			$register = $this->container->get('OCA\OpenRegister\Db\RegisterMapper')
+				->find(id: self::REGISTER_SLUG, _rbac: false, _multitenancy: false);
+
+			return [
+				'count' => $quota->count(registerId: (int)$register->getId(), schema: $schema, organisationUuid: $organisation),
+				'limit' => $limit,
+			];
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] schedule quota could not be read from OpenRegister: ' . $e->getMessage());
+			return null;
+		}
+	}//end status()
+}//end class

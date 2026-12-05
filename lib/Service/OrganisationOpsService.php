@@ -131,12 +131,15 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 	 * @param IAppConfig $appConfig App config (per-org quota limits).
 	 * @param IUserManager $userManager Validates a reassignment target user exists/is active
 	 *                                  (agent-lifecycle-governance).
+	 * @param ScheduleQuota|null $scheduleQuota The schedule cap OpenRegister enforces
+	 *                                          (`x-openregister-quota` on the Schedule schema).
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
 		private readonly AuditTrailMapper $auditTrailMapper,
 		private readonly IAppConfig $appConfig,
 		private readonly IUserManager $userManager,
+		private readonly ?ScheduleQuota $scheduleQuota=null,
 	) {
 	}//end __construct()
 
@@ -160,6 +163,14 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 		}
 
 		$scheduleLimit = $this->appConfig->getValueInt(AppIdentity::APP_ID, 'scheduleQuota', self::DEFAULT_SCHEDULE_QUOTA);
+		// The Schedule schema's x-openregister-quota is the cap OpenRegister enforces on
+		// create, counted over the whole organisation; the app setting stays the fallback
+		// for an OpenRegister without per-organisation quotas.
+		$enforced = $this->scheduleQuota?->status();
+		if ($enforced !== null) {
+			$scheduleCount = $enforced['count'];
+			$scheduleLimit = $enforced['limit'];
+		}
 		$agentLimit = $this->appConfig->getValueInt(AppIdentity::APP_ID, 'agentQuota', self::DEFAULT_AGENT_QUOTA);
 		$agentCount = count($agentIds);
 
