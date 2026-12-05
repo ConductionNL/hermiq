@@ -24,7 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Settings;
 
-use OCA\Hermiq\AppInfo\Application;
+use OCA\Hermiq\Kernel\AppIdentity;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
@@ -65,7 +65,8 @@ class AdminSettings implements IDelegatedSettings {
 	/**
 	 * Get the settings form template.
 	 *
-	 * Provides the `is_admin` / `opencatalogi_available` IInitialState keys the
+	 * Provides the `version` state the admin shell's version card reads, and the
+	 * `is_admin` / `opencatalogi_available` IInitialState keys the
 	 * relocated AiFeatureRegister section reads (ai-features-to-admin) — this page is
 	 * only reachable by a full instance admin already (getAuthorizedAppConfig() returns
 	 * `[]`), so is_admin is always true here; resolved via IGroupManager for parity with
@@ -74,13 +75,17 @@ class AdminSettings implements IDelegatedSettings {
 	 *
 	 * @return TemplateResponse
 	 *
-	 * @spec openspec/changes/ai-features-to-admin/tasks.md#task-3-provide-is_admin--opencatalogi_available-from-the-admin-settings-bootstrap
+	 * @spec openspec/changes/archive/2026-07-15-ai-features-to-admin/tasks.md#task-3-provide-is_admin--opencatalogi_available-from-the-admin-settings-bootstrap
+	 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.2
 	 */
 	public function getForm(): TemplateResponse {
-		$version = $this->appManager->getAppVersion(appId: Application::APP_ID);
+		$version = $this->appManager->getAppVersion(appId: AppIdentity::APP_ID);
 
 		$user = $this->userSession->getUser();
 		$isAdminNow = ($user !== null && $this->groupManager->isAdmin($user->getUID()) === true);
+		// The version card of CnAdminSettingsShell reads the running version
+		// from this state (admin-settings-tabs).
+		$this->initialState->provideInitialState('version', $version);
 		$this->initialState->provideInitialState('is_admin', $isAdminNow);
 		$this->initialState->provideInitialState(
 			'opencatalogi_available',
@@ -88,7 +93,7 @@ class AdminSettings implements IDelegatedSettings {
 		);
 
 		return new TemplateResponse(
-			Application::APP_ID,
+			AppIdentity::APP_ID,
 			'settings/admin',
 			['version' => $version]
 		);

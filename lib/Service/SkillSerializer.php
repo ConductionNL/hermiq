@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/skills-catalog/tasks.md#2-skillserializer-lossless-round-trip
+ * @spec openspec/changes/archive/2026-09-06-skills-catalog/tasks.md#2-skillserializer-lossless-round-trip
  */
 
 declare(strict_types=1);
@@ -32,8 +32,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Lossless agentskills.io package (de)serialiser for Skill objects.
  *
- * @spec openspec/changes/skills-catalog/tasks.md#2-skillserializer-lossless-round-trip
- * @spec openspec/changes/skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
+ * @spec openspec/changes/archive/2026-09-06-skills-catalog/tasks.md#2-skillserializer-lossless-round-trip
+ * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
  */
 class SkillSerializer {
 
@@ -53,7 +53,7 @@ class SkillSerializer {
 
 	/**
 	 * Maximum length of an auxiliary file path, mirroring
-	 * GitHubTemplatePushService::isSafeRepoPath()'s bound so a package that
+	 * FederatedStorePublisher::isSafeRepoPath()'s bound so a package that
 	 * published cleanly also installs cleanly.
 	 *
 	 * @var int
@@ -86,7 +86,7 @@ class SkillSerializer {
 	 *
 	 * @return string The agentskills.io package string.
 	 *
-	 * @spec openspec/changes/skills-catalog/tasks.md#2-skillserializer-lossless-round-trip
+	 * @spec openspec/changes/archive/2026-09-06-skills-catalog/tasks.md#2-skillserializer-lossless-round-trip
 	 */
 	public function toPackage(array $skill): string {
 		$frontmatter = (string)($skill['frontmatter'] ?? '');
@@ -107,7 +107,7 @@ class SkillSerializer {
 	 *
 	 * @return array<string, string> The parsed { frontmatter, body, name, description }.
 	 *
-	 * @spec openspec/changes/skills-catalog/tasks.md#2-skillserializer-lossless-round-trip
+	 * @spec openspec/changes/archive/2026-09-06-skills-catalog/tasks.md#2-skillserializer-lossless-round-trip
 	 */
 	public function fromPackage(string $package): array {
 		$normalised = str_replace("\r\n", "\n", $package);
@@ -144,7 +144,7 @@ class SkillSerializer {
 	 * entries with an unsafe path are dropped (never rewritten to a safe form) so a
 	 * crafted name fails visibly instead of silently relocating.
 	 *
-	 * The map shape deliberately matches GitHubTemplatePushService's tree entries
+	 * The map shape deliberately matches FederatedStorePublisher's tree entries
 	 * and OpenBuild's AppRepoSerializer::serialize() return shape, so a skill can be
 	 * embedded in a larger repo tree without a further translation layer.
 	 *
@@ -152,7 +152,7 @@ class SkillSerializer {
 	 *
 	 * @return array<string, string> The `path => contents` map, `SKILL.md` first.
 	 *
-	 * @spec openspec/changes/skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
+	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
 	 */
 	public function toPackageFiles(array $skill): array {
 		$out = [self::SKILL_FILE => $this->toPackage(skill: $skill)];
@@ -163,21 +163,37 @@ class SkillSerializer {
 		}
 
 		foreach ($files as $file) {
-			if (is_array($file) === false) {
-				continue;
+			$name = $this->auxName(file: $file);
+			if ($name !== null) {
+				$out[$name] = (string)($file['content'] ?? '');
 			}
-
-			$name = (string)($file['name'] ?? '');
-			if ($name === self::SKILL_FILE || $this->isSafeAuxPath(path: $name) === false) {
-				$this->rejectPath(path: $name, direction: 'serialise');
-				continue;
-			}
-
-			$out[$name] = (string)($file['content'] ?? '');
 		}
 
 		return $out;
 	}//end toPackageFiles()
+
+	/**
+	 * The path of an auxiliary file entry that may be written, or null (an unsafe path is logged).
+	 *
+	 * @param mixed $file One auxiliary file entry.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
+	 */
+	private function auxName(mixed $file): ?string {
+		if (is_array($file) === false) {
+			return null;
+		}
+
+		$name = (string)($file['name'] ?? '');
+		if ($name === self::SKILL_FILE || $this->isSafeAuxPath(path: $name) === false) {
+			$this->rejectPath(path: $name, direction: 'serialise');
+			return null;
+		}
+
+		return $name;
+	}//end auxName()
 
 	/**
 	 * Parse a DIRECTORY-form package into skill fields, including `files`.
@@ -191,7 +207,7 @@ class SkillSerializer {
 	 *
 	 * @return array<string, mixed> The parsed { frontmatter, body, name, description, files }.
 	 *
-	 * @spec openspec/changes/skill-package-multifile/specs/skills-marketplace/spec.md#requirement-auxiliary-file-paths-are-validated-on-install
+	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-auxiliary-file-paths-are-validated-on-install
 	 */
 	public function fromPackageFiles(array $files): array {
 		$parsed = $this->fromPackage(package: (string)($files[self::SKILL_FILE] ?? ''));
@@ -235,7 +251,7 @@ class SkillSerializer {
 	 *
 	 * @return array<string, string> The `path => contents` map.
 	 *
-	 * @spec openspec/changes/skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
+	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
 	 */
 	public function toDirectoryMap(string $package, array $auxFiles = []): array {
 		$map = [self::SKILL_FILE => $package];
@@ -259,7 +275,7 @@ class SkillSerializer {
 	/**
 	 * Whether an auxiliary path is safe to accept.
 	 *
-	 * Mirrors GitHubTemplatePushService::isSafeRepoPath(): no absolute path, no
+	 * Mirrors FederatedStorePublisher::isSafeRepoPath(): no absolute path, no
 	 * backslash, no empty/`.`/`..` segment, bounded length. These paths are stored
 	 * as `files[].name` strings and never resolved against the filesystem here, but
 	 * a downstream consumer (the app-repo install path) does materialise them —
@@ -269,7 +285,7 @@ class SkillSerializer {
 	 *
 	 * @return bool True when the path is safe to persist.
 	 *
-	 * @spec openspec/changes/skill-package-multifile/specs/skills-marketplace/spec.md#requirement-auxiliary-file-paths-are-validated-on-install
+	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-auxiliary-file-paths-are-validated-on-install
 	 */
 	public function isSafeAuxPath(string $path): bool {
 		if ($path === '' || strlen($path) > self::MAX_PATH_LENGTH) {

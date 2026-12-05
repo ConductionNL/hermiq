@@ -39,6 +39,7 @@
 
 - [ ] 9. Live-verify `hermiq.workload-step` in OpenRegister's palette and run
       one stage end to end from a flow.
+      - 5 Dec 2026, palette half seen (app lane hermiq; sandbox Nextcloud 34, PostgreSQL 16, OpenRegister main, hermiq development): `GET /apps/openregister/api/flow/node-catalog` lists `hermiq.workload-step` beside `hermiq.agent-step`, `hermiq.code-step`, `hermiq.schedule-dispatch` and `hermiq.workload-collect`. Still open: running one stage end to end needs the workload ExApp (AppAPI with a Docker daemon), which the sandbox cannot run.
 - [ ] 10. The forge credential for a PRIVATE clone. ⚠️ The brokered `github`
       credential is a HOST-LOCKED PROXY credential — `resolveInjectable()`
       refuses it on purpose, because its secret never leaving OpenRegister is
@@ -51,6 +52,10 @@
           reaches the ExApp, at the cost of losing git history, which
           `--scope-to-diff` needs.
       Public repositories work today with no credential at all.
+      DECISION (app lane hermiq, 5 Dec 2026, most conservative option): (b), the
+      tree comes through the broker, so no forge secret ever reaches the ExApp.
+      Not built in this run: it needs the broker and a private repository to
+      verify against, neither of which the sandbox has. Blocked on that.
 - [ ] 11. The egress fence — the CONTROL IS DECIDED, the deployment is not.
       ⚠️ The iptables jail is NOT the answer, and hermiq#96 says why in two
       parts: it could never start (the image sets `USER node`, and NET_ADMIN
