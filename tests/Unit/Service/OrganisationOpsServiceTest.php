@@ -29,6 +29,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use InvalidArgumentException;
 use OCA\Hermiq\Service\OrganisationOpsService;
+use OCA\Hermiq\Service\ScheduleQuota;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -244,6 +245,72 @@ class OrganisationOpsServiceTest extends TestCase {
 		$this->assertFalse($q['agents']['atLimit']);
 
 	}//end testQuotaStatus()
+
+	/**
+	 * When OpenRegister enforces the Schedule schema's quota, its organisation-wide
+	 * count and cap replace the visible count and the app setting.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-organisation-agent-and-schedule-quotas
+	 */
+	public function testQuotaStatusReadsTheCapOpenRegisterEnforces(): void {
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('setRegister')->willReturnSelf();
+		$objectService->method('setSchema')->willReturnSelf();
+		$objectService->method('findAll')->willReturn([$this->schedule('s1', 'agentA')]);
+
+		$quota = $this->createMock(ScheduleQuota::class);
+		$quota->method('status')->willReturn(['count' => 100, 'limit' => 100]);
+
+		$service = new OrganisationOpsService(
+			$objectService,
+			$this->createMock(AuditTrailMapper::class),
+			$this->appConfig(scheduleQuota: 3, agentQuota: 50),
+			$this->userManager(),
+			$quota
+		);
+
+		$q = $service->quotaStatus();
+
+		$this->assertSame(100, $q['schedules']['count']);
+		$this->assertSame(100, $q['schedules']['limit']);
+		$this->assertTrue($q['schedules']['atLimit']);
+		$this->assertSame(1, $q['agents']['count']);
+
+	}//end testQuotaStatusReadsTheCapOpenRegisterEnforces()
+
+	/**
+	 * Without an enforced cap (an older OpenRegister) the app setting stays the limit.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-organisation-agent-and-schedule-quotas
+	 */
+	public function testQuotaStatusFallsBackToTheAppSetting(): void {
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('setRegister')->willReturnSelf();
+		$objectService->method('setSchema')->willReturnSelf();
+		$objectService->method('findAll')->willReturn([$this->schedule('s1', 'agentA')]);
+
+		$quota = $this->createMock(ScheduleQuota::class);
+		$quota->method('status')->willReturn(null);
+
+		$service = new OrganisationOpsService(
+			$objectService,
+			$this->createMock(AuditTrailMapper::class),
+			$this->appConfig(scheduleQuota: 3, agentQuota: 50),
+			$this->userManager(),
+			$quota
+		);
+
+		$q = $service->quotaStatus();
+
+		$this->assertSame(1, $q['schedules']['count']);
+		$this->assertSame(3, $q['schedules']['limit']);
+		$this->assertFalse($q['schedules']['atLimit']);
+
+	}//end testQuotaStatusFallsBackToTheAppSetting()
 
 	/**
 	 * The audit export records come only from the caller's own loaded objects.
