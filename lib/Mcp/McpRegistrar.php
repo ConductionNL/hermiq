@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Mcp;
 
 use OCA\Hermiq\Kernel\AppIdentity;
+use OCA\OpenRegister\Mcp\RegisterMcpToolProvidersEvent;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
 /**
@@ -47,11 +48,14 @@ final class McpRegistrar {
 	 */
 	public function register(IRegistrationContext $context): void {
 		// NC-native agent tools (nc-native-tools): expose Files/Contacts/Calendar/Deck/email
-		// to the agent runtime as an IMcpToolProvider. OpenRegister's McpToolsService
-		// discovers per-app providers by the alias OCA\OpenRegister\Mcp\IMcpToolProvider::{appId}
-		// AND, as a fallback, by the conventional FQCN OCA\Hermiq\Mcp\HermiqToolProvider —
-		// the class is named to match that convention so discovery resolves it even when the
-		// alias is not visible from OR's container. See lib/Mcp/HermiqToolProvider.php.
+		// to the agent runtime as an IMcpToolProvider. An OpenRegister that dispatches
+		// RegisterMcpToolProvidersEvent collects providers from listeners
+		// (or-mcp-registration-event); an older one only scans the container alias.
+		if (class_exists(RegisterMcpToolProvidersEvent::class) === true) {
+			$context->registerEventListener(RegisterMcpToolProvidersEvent::class, McpProviderListener::class);
+			return;
+		}
+
 		$context->registerServiceAlias(
 			'OCA\\OpenRegister\\Mcp\\IMcpToolProvider::' . AppIdentity::APP_ID,
 			HermiqToolProvider::class
