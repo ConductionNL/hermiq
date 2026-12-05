@@ -45,9 +45,11 @@ Kind: code. Size M. Rows `hermiq:ag-visibility`, `hermiq:ag-list`.
 - **files**: `lib/Controller/AgentsController.php` (`show()`), the AgentDetail page
 - **acceptance_criteria**:
   - GIVEN an admin on a private agent they cannot otherwise use WHEN the page loads THEN no prompt and no tools are returned by `show()`
-- [ ] Implement (API done: `AgentCatalog::row()`, `AgentsControllerTest::testAnOrganisationAdminGetsTheReducedAgent`; the AgentDetail page still reads OpenRegister's object API, needs Ruben: design, As built, D4)
+- [x] Implement (API: `AgentCatalog::row()`, `AgentsControllerTest::testAnOrganisationAdminGetsTheReducedAgent`. Page, 5 Dec 2026 after Ruben's answer: the AgentDetail manifest page shows the owner (`headerMeta` `{@self.owner|user}`), Status and Who can use it on the Configuration card, and the prompt moved to its own Instructions card; that card, Tool grants and Tool activity carry `visibleWhen` on hermiq's `GET /api/agents/{id}` (`visibleBecause` empty), so the reduced row hides them. Pinned by `tests/agent-sharing.spec.js`.)
+  - Left, not this app's code: an organisation owner who is not an instance admin still sees in the catalog only the agents the Agent read rule admits; OpenRegister's read rules have no organisation-owner condition to add. NOTE in COORDINATOR-QUEUE.md.
 - [ ] Test (PHPUnit on the reduced shape done; Playwright as admin on the page waits on the decision)
-  - DECISION (app lane hermiq, 5 Dec 2026, most conservative option while Ruben has not chosen): no new nextcloud-vue source registry and no custom page in this change; the AgentDetail and AgentCatalog pages stay on OpenRegister's object API. The open question is in COORDINATOR-QUEUE.md; the page half stays open.
+  - DECISION (app lane hermiq, 5 Dec 2026, most conservative option while Ruben has not chosen): no new nextcloud-vue source registry and no custom page in this change; the AgentDetail and AgentCatalog pages stay on OpenRegister's object API.
+  - ANSWER (Ruben, 5 Dec 2026): the pages stay manifest pages over nextcloud-vue widgets reading OpenRegister objects; sharing and the catalog columns go through the existing widget config. Built above.
 
 ### Task 6: Close or record the open object API read
 - **spec_ref**: `openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-group-sharing-is-enforced-wherever-an-agent-is-read-or-run-req-agshare-002`

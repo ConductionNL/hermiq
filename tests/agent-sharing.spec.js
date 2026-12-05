@@ -67,6 +67,36 @@ const ROOT = path.resolve(__dirname, '..')
 		})
 	})
 
+	// REQ-AGSHARE-004, the page half: an organisation admin on a private agent
+	// they cannot otherwise use sees name, owner, status and sharing, never the
+	// prompt or the tools. The gate is hermiq's own GET /api/agents/{id}, which
+	// answers that admin the reduced row carrying visibleBecause.
+	const manifest = require(path.join(ROOT, 'src/manifest.json'))
+	const detail = manifest.pages.find((page) => page.id === 'AgentDetail').config
+	const widget = (id) => detail.widgets.find((w) => w.id === id)
+	const gate = { endpoint: '/apps/hermiq/api/agents/@objectId', field: 'visibleBecause', op: 'empty' }
+
+	check('the agent page shows owner, status and sharing', () => {
+		const core = widget('agent-core').content
+		assert.ok(core.include.includes('active'))
+		assert.ok(core.include.includes('isPrivate'))
+		assert.strictEqual(core.overrides.active.formatter, 'agentStatus')
+		assert.strictEqual(core.overrides.isPrivate.formatter, 'agentSharing')
+		assert.match(detail.headerMeta, /\{@self\.owner\|user\}/)
+	})
+
+	check('the prompt sits only in a card the reduced row hides', () => {
+		assert.ok(!widget('agent-core').content.include.includes('prompt'))
+		assert.deepStrictEqual(widget('agent-prompt').content.include, ['prompt'])
+		assert.deepStrictEqual(widget('agent-prompt').visibleWhen, gate)
+		assert.ok(detail.layout.some((entry) => entry.widgetId === 'agent-prompt'))
+	})
+
+	check('the tool grants and the tool activity follow the same gate', () => {
+		assert.deepStrictEqual(widget('agent-tool-governance').visibleWhen, gate)
+		assert.deepStrictEqual(widget('agent-tool-activity').visibleWhen, gate)
+	})
+
 	if (failures.length > 0) {
 		process.exit(1)
 	}

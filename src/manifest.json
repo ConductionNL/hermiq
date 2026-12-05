@@ -356,14 +356,15 @@
 						"content": {
 							"_note": "content.title, not just the widget's top-level title: `data` is an ownsTitle widget type, so CnDetailPage's widgetDisplayTitle deliberately returns content.title for it and ignores the chrome title (otherwise a seeded title permanently shadows a user's edit and can never be changed). With the title only at the top level this card rendered the generic default header 'Data' instead of 'Configuration'.",
 							"title": "Configuration",
-							"columns": 2,
+							"columns": 3,
 							"include": [
 								"name",
 								"description",
 								"type",
 								"provider",
 								"model",
-								"prompt",
+								"active",
+								"isPrivate",
 								"temperature",
 								"maxTokens",
 								"maxToolCalls",
@@ -383,8 +384,37 @@
 									"widget": "json",
 									"formatter": "agentAnswerCache",
 									"editable": false
+								},
+								"active": {
+									"label": "Status",
+									"formatter": "agentStatus",
+									"editable": false
+								},
+								"isPrivate": {
+									"label": "Who can use it",
+									"formatter": "agentSharing",
+									"editable": false
 								}
 							}
+						}
+					},
+					{
+						"id": "agent-prompt",
+						"type": "data",
+						"title": "Instructions",
+						"icon": "TextBoxOutline",
+						"_note": "agents-sharing-and-catalog-columns REQ-AGSHARE-004 (Ruben 5 Dec: manifest pages over widget config). The prompt has its own card so it can follow visibleWhen: hermiq's GET /api/agents/{id} answers the reduced row with visibleBecause for an organisation admin who could not otherwise use the agent, and then this card, the tool grants and the tool activity are not drawn. OpenRegister's admin bypass still returns the prompt on the object API; the page does not show it.",
+						"visibleWhen": {
+							"endpoint": "/apps/hermiq/api/agents/@objectId",
+							"field": "visibleBecause",
+							"op": "empty"
+						},
+						"content": {
+							"title": "Instructions",
+							"columns": 1,
+							"include": [
+								"prompt"
+							]
 						}
 					},
 					{
@@ -496,14 +526,24 @@
 						"type": "custom",
 						"title": "Tool grants",
 						"icon": "ShieldCheckOutline",
-						"_note": "The (cluster, subject, verb) grant matrix over the ADR-063 derived catalogue, clustered by owning app and rowed by schema. Resolved via page.slots.widget-agent-tool-governance -> agent-tool-governance."
+						"_note": "The (cluster, subject, verb) grant matrix over the ADR-063 derived catalogue, clustered by owning app and rowed by schema. Resolved via page.slots.widget-agent-tool-governance -> agent-tool-governance.",
+						"visibleWhen": {
+							"endpoint": "/apps/hermiq/api/agents/@objectId",
+							"field": "visibleBecause",
+							"op": "empty"
+						}
 					},
 					{
 						"id": "agent-tool-activity",
 						"type": "custom",
 						"title": "Tool activity",
 						"icon": "History",
-						"_note": "The EU AI Act art.12/14 tool-invocation audit table. Split out of agent-tool-governance, where it was the second tab: 'what MAY this agent do' and 'what HAS it done' are read at different times by different people, and a tab hides whichever one you are not looking at. Resolved via page.slots.widget-agent-tool-activity -> agent-tool-activity."
+						"_note": "The EU AI Act art.12/14 tool-invocation audit table. Split out of agent-tool-governance, where it was the second tab: 'what MAY this agent do' and 'what HAS it done' are read at different times by different people, and a tab hides whichever one you are not looking at. Resolved via page.slots.widget-agent-tool-activity -> agent-tool-activity.",
+						"visibleWhen": {
+							"endpoint": "/apps/hermiq/api/agents/@objectId",
+							"field": "visibleBecause",
+							"op": "empty"
+						}
 					},
 					{
 						"id": "agent-run-operations",
@@ -634,7 +674,7 @@
 						"id": "9",
 						"widgetId": "agent-tool-governance",
 						"gridX": 0,
-						"gridY": 16,
+						"gridY": 19,
 						"gridWidth": 12,
 						"gridHeight": 8,
 						"showTitle": false
@@ -643,7 +683,7 @@
 						"id": "11",
 						"widgetId": "agent-tool-activity",
 						"gridX": 0,
-						"gridY": 24,
+						"gridY": 27,
 						"gridWidth": 12,
 						"gridHeight": 5,
 						"showTitle": false
@@ -652,7 +692,7 @@
 						"id": "10",
 						"widgetId": "agent-run-history",
 						"gridX": 0,
-						"gridY": 29,
+						"gridY": 32,
 						"gridWidth": 12,
 						"gridHeight": 4,
 						"showTitle": true
@@ -661,7 +701,7 @@
 						"id": "12",
 						"widgetId": "agent-ratings",
 						"gridX": 0,
-						"gridY": 33,
+						"gridY": 36,
 						"gridWidth": 12,
 						"gridHeight": 4,
 						"showTitle": true
@@ -670,10 +710,19 @@
 						"id": "13",
 						"widgetId": "agent-builds",
 						"gridX": 0,
-						"gridY": 37,
+						"gridY": 40,
 						"gridWidth": 12,
 						"gridHeight": 4,
 						"showTitle": false
+					},
+					{
+						"id": "14",
+						"widgetId": "agent-prompt",
+						"gridX": 0,
+						"gridY": 16,
+						"gridWidth": 12,
+						"gridHeight": 3,
+						"showTitle": true
 					}
 				],
 				"headerActions": [
@@ -762,7 +811,8 @@
 				],
 				"sidebar": {
 					"enabled": false
-				}
+				},
+				"headerMeta": "{@self.owner|user}"
 			},
 			"slots": {
 				"widget-agent-skills": "agent-skills",
