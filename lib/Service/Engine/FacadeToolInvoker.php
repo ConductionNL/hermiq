@@ -1367,16 +1367,12 @@ class FacadeToolInvoker {
 		}
 
 		$toolId = $this->resolveToolId(name: $name);
-		// OpenRegister releases up to v2.1.0 ship waives(); main renamed it to
-		// waivedBy(), which takes the invoked tool's alternatives directly.
-		if (method_exists(ToolGrantResolver::class, 'waivedBy') === true) {
-			return ToolGrantResolver::waivedBy(
-				($this->waivedConstraintSets[$toolId] ?? []),
-				$arguments
-			);
-		}
-
-		return ToolGrantResolver::waives($this->waivedConstraintSets, $toolId, $arguments);
+		// The resolver's waivedBy() takes the invoked tool's alternatives; every
+		// OpenRegister from hermiq's floor (2.2.0-dev.20261125) has it.
+		return ToolGrantResolver::waivedBy(
+			($this->waivedConstraintSets[$toolId] ?? []),
+			$arguments
+		);
 
 	}//end isWaived()
 

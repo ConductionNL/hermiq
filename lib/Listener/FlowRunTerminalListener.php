@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Listener;
 
 use OCA\Hermiq\Service\Handoff\FlowHandoffs;
+use OCA\OpenRegister\Event\FlowRunTerminalEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Psr\Log\LoggerInterface;
@@ -67,10 +68,8 @@ class FlowRunTerminalListener implements IEventListener {
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-a-flow-started-by-an-agent-closes-its-handoff-when-the-flow-run-ends-req-handoff-003
 	 */
 	public function handle(Event $event): void {
-		if (is_a($event, FlowHandoffs::EVENT_CLASS) === false
-			|| method_exists($event, 'getRunUuid') === false
-			|| method_exists($event, 'getStatus') === false
-		) {
+		// Instanceof on a class an older OpenRegister lacks is simply false.
+		if (($event instanceof FlowRunTerminalEvent) === false) {
 			return;
 		}
 

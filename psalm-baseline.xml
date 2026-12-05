@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="7.11.0@9e0d0f88bc0a4233357a9aeb4b32da060644e196">
-  <file src="lib/Controller/ApprovalController.php">
-    <UndefinedMethod>
-      <code><![CDATA[$data]]></code>
-      <code><![CDATA[$data]]></code>
-      <code><![CDATA[$data]]></code>
-      <code><![CDATA[$data]]></code>
-      <code><![CDATA[$data]]></code>
-    </UndefinedMethod>
-  </file>
+<files psalm-version="7.17.0@b5ea40db593f3acc7a4a20cc1a9bd338ce3bd405">
   <file src="lib/Controller/ChatStreamController.php">
     <TaintedHtml>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
@@ -22,11 +13,6 @@
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedTextWithQuotes>
-  </file>
-  <file src="lib/Controller/KnowledgeBaseController.php">
-    <UndefinedMethod>
-      <code><![CDATA[$response->getData()]]></code>
-    </UndefinedMethod>
   </file>
   <file src="lib/Controller/McpRunController.php">
     <InvalidOperand>
@@ -268,11 +254,6 @@
       <code><![CDATA[writeSummary]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Backup/BackupFiles.php">
-    <UnusedMethod>
-      <code><![CDATA[stamp]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/BudgetLimits.php">
     <InvalidOperand>
       <code><![CDATA[$tokensUsed * $rate]]></code>
@@ -382,6 +363,7 @@
       <code><![CDATA[provideActingUserCapability]]></code>
       <code><![CDATA[provideKillSwitchCapability]]></code>
       <code><![CDATA[provideVectorSearchCapability]]></code>
+      <code><![CDATA[walkthroughPreferences]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/DeliveryService.php">
@@ -526,6 +508,19 @@
       <code><![CDATA[(float)$passedCount / $totalCases]]></code>
     </InvalidOperand>
   </file>
+  <file src="lib/Service/FederatedStoreCatalog.php">
+    <UnusedMethod>
+      <code><![CDATA[auxFilesOf]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/FederatedStorePublisher.php">
+    <UnusedMethod>
+      <code><![CDATA[bundleRepository]]></code>
+      <code><![CDATA[logBundlePublished]]></code>
+      <code><![CDATA[publishBundleTree]]></code>
+      <code><![CDATA[republishToExistingRepository]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/FormFillEngine.php">
     <UnusedMethod>
       <code><![CDATA[boolean]]></code>
@@ -541,17 +536,9 @@
       <code><![CDATA[unavailable]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/FederatedStoreCatalog.php">
+  <file src="lib/Service/GitHubCommitWriter.php">
     <UnusedMethod>
-      <code><![CDATA[auxFilesOf]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/FederatedStorePublisher.php">
-    <UnusedMethod>
-      <code><![CDATA[bundleRepository]]></code>
-      <code><![CDATA[logBundlePublished]]></code>
-      <code><![CDATA[publishBundleTree]]></code>
-      <code><![CDATA[republishToExistingRepository]]></code>
+      <code><![CDATA[safeFiles]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/GoalService.php">
@@ -672,6 +659,14 @@
   <file src="lib/Service/Llm/AnthropicCliRunner.php">
     <UnusedMethod>
       <code><![CDATA[warmupParams]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Llm/InstanceModelDefaults.php">
+    <UnusedMethod>
+      <code><![CDATA[attempts]]></code>
+      <code><![CDATA[mergeModelOf]]></code>
+      <code><![CDATA[pairOf]]></code>
+      <code><![CDATA[pairs]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Llm/LlmSettingsHandler.php">
@@ -990,16 +985,6 @@
       <code><![CDATA[((float)$matches[1]) * 1000]]></code>
     </InvalidOperand>
   </file>
-  <file src="lib/Service/Schedule/ScheduleListService.php">
-    <UnusedMethod>
-      <code><![CDATA[all]]></code>
-      <code><![CDATA[matches]]></code>
-      <code><![CDATA[maySee]]></code>
-      <code><![CDATA[readback]]></code>
-      <code><![CDATA[row]]></code>
-      <code><![CDATA[sortKey]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ScheduleService.php">
     <UnusedMethod>
       <code><![CDATA[diffTrace]]></code>
@@ -1018,18 +1003,13 @@
     <UnusedMethod>
       <code><![CDATA[clockTime]]></code>
       <code><![CDATA[countedInterval]]></code>
-      <code><![CDATA[cronReadback]]></code>
       <code><![CDATA[date]]></code>
       <code><![CDATA[dateParts]]></code>
       <code><![CDATA[dayNumbers]]></code>
       <code><![CDATA[daysField]]></code>
-      <code><![CDATA[daysReadback]]></code>
       <code><![CDATA[firstMatch]]></code>
       <code><![CDATA[fixedInterval]]></code>
       <code><![CDATA[interval]]></code>
-      <code><![CDATA[intervalReadback]]></code>
-      <code><![CDATA[isDailyClock]]></code>
-      <code><![CDATA[lang]]></code>
       <code><![CDATA[monthly]]></code>
       <code><![CDATA[namedDate]]></code>
       <code><![CDATA[normalise]]></code>
@@ -1040,7 +1020,6 @@
       <code><![CDATA[time]]></code>
       <code><![CDATA[weekly]]></code>
       <code><![CDATA[withMeridiem]]></code>
-      <code><![CDATA[word]]></code>
       <code><![CDATA[yearOf]]></code>
     </UnusedMethod>
   </file>
@@ -1055,10 +1034,8 @@
   </file>
   <file src="lib/Service/SessionParticipantService.php">
     <UnusedMethod>
-      <code><![CDATA[describe]]></code>
       <code><![CDATA[editableSession]]></code>
       <code><![CDATA[notifyAdded]]></code>
-      <code><![CDATA[ownedSession]]></code>
       <code><![CDATA[saveRoster]]></code>
     </UnusedMethod>
   </file>
@@ -1066,14 +1043,11 @@
     <UnusedMethod>
       <code><![CDATA[assertMayShare]]></code>
       <code><![CDATA[assertMayShareWithUser]]></code>
-      <code><![CDATA[describe]]></code>
       <code><![CDATA[findSession]]></code>
       <code><![CDATA[groupShare]]></code>
       <code><![CDATA[groupsOf]]></code>
       <code><![CDATA[indexOf]]></code>
-      <code><![CDATA[isShare]]></code>
       <code><![CDATA[notifyRecipients]]></code>
-      <code><![CDATA[ownedSession]]></code>
       <code><![CDATA[restrictingGroupsOf]]></code>
       <code><![CDATA[saveShares]]></code>
       <code><![CDATA[sharedUnder]]></code>
@@ -1240,7 +1214,6 @@
   <file src="lib/Service/Workspace/WorkspaceFiles.php">
     <UnusedMethod>
       <code><![CDATA[folderFor]]></code>
-      <code><![CDATA[rootOrNull]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Tenant/OpenRegisterManageableOrganisations.php">

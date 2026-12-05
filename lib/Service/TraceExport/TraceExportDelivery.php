@@ -192,7 +192,7 @@ class TraceExportDelivery implements TraceExportDeliveryInterface {
 			argument: [
 				'batch' => $batch['name'],
 				'attempt' => ($attempt + 1),
-				'notBefore' => ($this->now + (self::BACKOFF_SECONDS * (2 ** $attempt))),
+				'notBefore' => ($this->now + (self::BACKOFF_SECONDS * (1 << max(0, $attempt)))),
 			]
 		);
 

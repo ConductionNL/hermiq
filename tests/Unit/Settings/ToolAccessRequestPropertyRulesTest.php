@@ -77,6 +77,8 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 		'OCA\\OpenRegister\\Service\\Lifecycle\\StateFieldRules',
 		'OCA\\OpenRegister\\Service\\Rbac\\ExplicitReveal',
 		'OCA\\OpenRegister\\Service\\Rbac\\RevealCollector',
+		'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\FieldRulesSourceInterface',
+		'OCA\\OpenRegister\\Kernel\\Contracts\\AdministratorCheck',
 	];
 
 	/**
