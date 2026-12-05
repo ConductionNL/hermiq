@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+ * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use Psr\Log\NullLogger;
  * The catalog reads through the Agent read rule, so paging and totals count
  * only the agents the user may use; an organisation admin sees every agent.
  *
- * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+ * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
  */
 class AgentCatalogTest extends TestCase {
 
@@ -158,7 +158,7 @@ class AgentCatalogTest extends TestCase {
 	 * An organisation admin reads every agent; one they could not otherwise use
 	 * carries the reason and no prompt or tools.
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
 	 *
 	 * @return void
 	 */
@@ -191,7 +191,7 @@ class AgentCatalogTest extends TestCase {
 	 * through the rule, and the admin check is never asked about an empty
 	 * organisation.
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
 	 *
 	 * @return void
 	 */
@@ -216,7 +216,7 @@ class AgentCatalogTest extends TestCase {
 	 * One agent: the full row for someone who may use it, the reduced row for an
 	 * organisation admin, nothing for anyone else.
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
 	 *
 	 * @return void
 	 */
@@ -295,7 +295,7 @@ class AgentCatalogTest extends TestCase {
 	/**
 	 * The three sharing choices, read from the three stored fields.
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-agent-owner-decides-who-can-use-the-agent-req-agshare-001
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-agent-owner-decides-who-can-use-the-agent-req-agshare-001
 	 *
 	 * @return void
 	 */

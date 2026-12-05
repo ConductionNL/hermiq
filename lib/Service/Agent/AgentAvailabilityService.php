@@ -227,7 +227,7 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	 *
 	 * @return bool True when they administer it.
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
 	 */
 	public function mayAdministerOrganisation(string $organisation, string $uid): bool {
 		if ($uid === '') {
@@ -249,7 +249,7 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	 *
 	 * @return string The organisation uuid.
 	 *
-	 * @spec openspec/changes/agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
+	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
 	 */
 	public function activeOrganisation(string $uid): string {
 		try {

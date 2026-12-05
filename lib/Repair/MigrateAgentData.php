@@ -59,7 +59,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/agent-data-migration/tasks.md#1-build-the-repair-step
+ * @spec openspec/changes/archive/2026-12-05-agent-data-migration/tasks.md#1-build-the-repair-step
  */
 
 declare(strict_types=1);
@@ -88,7 +88,7 @@ use Throwable;
 /**
  * Copy OR's legacy agent-engine tables into hermiq-register objects (flag-gated, idempotent).
  *
- * @spec openspec/changes/agent-data-migration/tasks.md#1-build-the-repair-step
+ * @spec openspec/changes/archive/2026-12-05-agent-data-migration/tasks.md#1-build-the-repair-step
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)   A one-shot data migration touches
  *   both worlds by design: the legacy DB layer (IDBConnection), OR's object layer,
@@ -278,7 +278,7 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#a-repair-step-migrates-existing-or-agent-engine-data-into-hermiq-register-objects
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#a-repair-step-migrates-existing-or-agent-engine-data-into-hermiq-register-objects
 	 */
 	public function run(IOutput $output): void {
 		if ($this->isEngineEnabled() === false) {
@@ -381,8 +381,8 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @return int The number of objects newly written this run.
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#re-running-the-repair-step-is-a-no-op-on-migrated-records
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#re-running-the-repair-step-is-a-no-op-on-migrated-records
 	 */
 	private function migrateTable(AgentDataMigrationRun $run, string $table): int {
 		if ($this->guardTable(table: $table, output: $run->output) === false) {
@@ -476,7 +476,7 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#conversationagentid-is-resolved-from-an-integer-fk-to-the-agents-uuid
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#conversationagentid-is-resolved-from-an-integer-fk-to-the-agents-uuid
 	 */
 	private function conversationData(AgentDataMigrationRun $run): ?array {
 		$data = $this->buildData(row: $run->row, fields: self::CONVERSATION_FIELDS);
@@ -558,7 +558,7 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#a-message-with-an-ai-chat-companion-context-snapshot-round-trips-unchanged
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#a-message-with-an-ai-chat-companion-context-snapshot-round-trips-unchanged
 	 */
 	private function messageData(AgentDataMigrationRun $run): array {
 		$data = $this->buildData(row: $run->row, fields: self::MESSAGE_FIELDS);
@@ -575,7 +575,7 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#integer-foreign-keys-are-resolved-to-uuid-references-during-migration
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#integer-foreign-keys-are-resolved-to-uuid-references-during-migration
 	 */
 	private function feedbackData(AgentDataMigrationRun $run): array {
 		$data = $this->buildData(row: $run->row, fields: self::FEEDBACK_FIELDS);
@@ -599,7 +599,7 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @return string|null The resolved uuid, or null when unset/dangling.
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#an-unresolvable-foreign-key-is-skipped-not-fatal
 	 */
 	private function resolveFk(AgentDataMigrationRun $run, string $label): ?string {
 		[$column, $schema] = self::FOREIGN_KEYS[$label];
@@ -645,7 +645,7 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
 	 */
 	private function persist(ObjectService $objectService, MigratedAgentRow $migrated): void {
 		$schema = $migrated->schema;
@@ -715,7 +715,7 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @return bool True when the object is already present.
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#re-running-the-repair-step-is-a-no-op-on-migrated-records
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#re-running-the-repair-step-is-a-no-op-on-migrated-records
 	 */
 	private function objectExists(ObjectService $objectService, string $schema, string $uuid): bool {
 		try {
@@ -961,7 +961,7 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @return bool True when the migration must run.
 	 *
-	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#a-repair-step-migrates-existing-or-agent-engine-data-into-hermiq-register-objects
+	 * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#a-repair-step-migrates-existing-or-agent-engine-data-into-hermiq-register-objects
 	 */
 	private function isEngineEnabled(): bool {
 		return $this->appConfig->getValueString(AppIdentity::APP_ID, self::ENGINE_FLAG_KEY, 'false') === 'true';

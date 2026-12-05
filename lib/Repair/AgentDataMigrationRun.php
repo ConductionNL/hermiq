@@ -30,7 +30,7 @@ use OCP\Migration\IOutput;
 /**
  * One agent-data migration pass.
  *
- * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#integer-foreign-keys-are-resolved-to-uuid-references-during-migration
+ * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#integer-foreign-keys-are-resolved-to-uuid-references-during-migration
  */
 final class AgentDataMigrationRun {
 
