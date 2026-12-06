@@ -52,6 +52,8 @@ use Throwable;
 class SeedModelPolicies implements IRepairStep {
 	/**
 	 * The instance-default policy: every provider allowed, no default model.
+	 * It must list every provider ProviderFactory can drive; one left out is
+	 * refused at run time on a fresh instance although the admin configured it.
 	 *
 	 * @var array{allowed: array<int, array{provider: string, models: array<int, string>}>, defaultModel: null}
 	 */
@@ -61,6 +63,8 @@ class SeedModelPolicies implements IRepairStep {
 			['provider' => 'ollama', 'models' => []],
 			['provider' => 'fireworks', 'models' => []],
 			['provider' => 'nextcloud', 'models' => []],
+			['provider' => 'anthropic', 'models' => []],
+			['provider' => 'openai-compatible', 'models' => []],
 		],
 		'defaultModel' => null,
 	];
