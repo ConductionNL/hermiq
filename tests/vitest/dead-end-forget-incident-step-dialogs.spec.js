@@ -83,7 +83,7 @@ describe('DeadEndWarningDialog', () => {
 
 		expect(w.find('nc-notecard').text()).toBe('One node has nowhere to send its work.')
 		await buttons(w)[0].vm.$emit('click')
-		await w.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
+		await w.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', false)
 		expect(w.emitted('close')).toEqual([[], []])
 	})
 })
@@ -211,7 +211,7 @@ describe('StepResultDialog', () => {
 			result: { produced: { label: 'urgent' }, passed: { id: 1, label: 'urgent' }, continue: false, error: 'Timed out' },
 		})
 
-		expect(w.findComponent({ name: 'NcDialog' }).attributes('data-name')).toBe('Step result — Classify')
+		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe('Step result — Classify')
 		expect(w.findAll('nc-notecard').map((c) => [c.attributes('data-type'), c.text()])).toEqual([
 			['warning', 'This step halted the flow — nothing after it ran.'],
 			['error', 'Timed out'],

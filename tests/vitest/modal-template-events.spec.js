@@ -13,7 +13,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnMarkdownEditor: { name: 'CnMarkdownEditor', props: ['value'], emits: ['input'], render: () => null },
 }))
 const contextStore = { registerObjectType: vi.fn(), saveObject: vi.fn() }

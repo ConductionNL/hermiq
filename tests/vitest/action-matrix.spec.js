@@ -25,7 +25,7 @@ vi.mock('@nextcloud/vue', async (importOriginal) => ({
 	NcNoteCard: { name: 'NcNoteCard', template: '<div class="note"><slot /></div>' },
 	NcSelect: { name: 'NcSelect', props: ['modelValue', 'inputLabel', 'options', 'multiple', 'disabled'], emits: ['update:modelValue'], template: '<div class="select" :data-label="inputLabel" />' },
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({ CnDataTable: { name: 'CnDataTable', render: () => null } }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnDataTable: { name: 'CnDataTable', render: () => null } }))
 vi.mock('../../src/api/actionMatrix.js', () => ({ listActions: vi.fn(), saveActionGroups: vi.fn() }))
 vi.mock('../../src/api/budgets.js', () => ({ deleteBudget: vi.fn(), getBudgetStatus: vi.fn(), listBudgets: vi.fn(async () => []) }))
 vi.mock('../../src/api/modelPolicy.js', () => ({ listModelPoliciesWithDataUse: vi.fn(async () => ({ policies: [], dataUse: {} })), updateModelPolicy: vi.fn() }))

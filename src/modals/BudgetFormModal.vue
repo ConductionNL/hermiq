@@ -4,7 +4,7 @@
 <!--
   BudgetFormModal — create or edit a Budget guardrail (cost-guardrails).
 
-  Own file per ADR-004 modal-isolation, using NcDialog (design.md). Persists via
+  Own file per ADR-004 modal-isolation, using CnDialog (design.md). Persists via
   src/api/budgets.js's thin, admin/owner-gated BudgetController endpoints — NOT the
   generic createObjectStore object path (write access needs the org-owner/instance-
   admin check OrganisationControlController already established, which the generic OR
@@ -17,7 +17,7 @@
   @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="heading"
 		:open="show"
 		size="normal"
@@ -102,14 +102,14 @@
 				{{ t('hermiq', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
@@ -125,7 +125,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,

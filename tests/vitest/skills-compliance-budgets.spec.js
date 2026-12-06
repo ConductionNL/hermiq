@@ -18,7 +18,7 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showSuccess: (m) => toasts.push(['success', m]),
 }))
 vi.mock('@nextcloud/event-bus', () => ({ emit: (name, payload) => bus.push([name, payload]) }))
-vi.mock('@conduction/nextcloud-vue', () => ({ CnDataTable: { name: 'CnDataTable', render: () => null } }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnDataTable: { name: 'CnDataTable', render: () => null } }))
 vi.mock('../../src/api/skills.js', () => ({
 	approveSkill: vi.fn(), exportSkill: vi.fn(), publishSkill: vi.fn(), qualifySkill: vi.fn(),
 	listSkills: vi.fn(), installSkill: vi.fn(), uninstallSkill: vi.fn(),

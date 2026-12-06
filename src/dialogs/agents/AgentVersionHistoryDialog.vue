@@ -21,7 +21,7 @@
   @spec openspec/specs/manifest-driven-pages/spec.md#requirement-header-actions-open-their-modal-via-a-registry-resolved-open-modal-action
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Version history')"
 		:open="show"
 		size="normal"
@@ -141,16 +141,16 @@
 				{{ t('hermiq', 'Compare selected') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 } from '@nextcloud/vue'
@@ -167,7 +167,7 @@ export default {
 		AgentVersionDiffDialog,
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 	},
@@ -376,7 +376,7 @@ export default {
 		formatDate: dateOrDash,
 
 		/**
-		 * Close the dialog when NcDialog reports its open state changed to false.
+		 * Close the dialog when CnDialog reports its open state changed to false.
 		 *
 		 * @param {boolean} open The new open state.
 		 * @return {void}

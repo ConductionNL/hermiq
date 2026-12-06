@@ -27,7 +27,8 @@ const api = vi.hoisted(() => ({
 	listMessages: vi.fn(),
 }))
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	SAFE_MARKDOWN_DOMPURIFY_CONFIG: {},
 }))
 

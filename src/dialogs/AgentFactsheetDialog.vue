@@ -4,7 +4,7 @@
 <!--
   AgentFactsheetDialog — a per-agent AI factsheet / model card (compliance-control-packs).
 
-  Own file per ADR-004 modal-isolation, using NcDialog (design.md), mirroring
+  Own file per ADR-004 modal-isolation, using CnDialog (design.md), mirroring
   CreateIncidentDialog.vue's structure. Read-only: purpose/provider/model/tools, the
   linked AiFeature's risk category + DPO-ack state (if registered), approval decision
   history, linked incidents, and the last access-review timestamp — assembled live by
@@ -16,7 +16,7 @@
   @spec openspec/specs/compliance-control-packs/spec.md#requirement-an-ai-factsheet-summarises-an-agents-governance-lifecycle
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Compliance factsheet')"
 		:open="show"
 		size="normal"
@@ -153,13 +153,13 @@
 				{{ t('hermiq', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -174,7 +174,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcNoteCard,

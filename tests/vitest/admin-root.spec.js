@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@conduction/nextcloud-vue', async () => {
 	const { h } = await import('vue')
 	return {
+		CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 		// The shell draws every tab's slot in a <section data-tab>, so a test can
 		// see which tab holds which section. Like the real shell, the first tab
 		// shows the default slot (below the version card), not a `tab-<first>` slot.

@@ -15,7 +15,8 @@ vi.mock('@nextcloud/initial-state', () => ({
 	loadState: (app, key, fallback) => (app === 'hermiq' && key in state.values ? state.values[key] : fallback),
 }))
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnIconPicker: { name: 'CnIconPicker', render: () => null },
 	fromOpenGemeenten: () => [],
 	createObjectStore: () => () => ({}),

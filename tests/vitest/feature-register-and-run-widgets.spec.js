@@ -22,7 +22,7 @@ vi.mock('@nextcloud/event-bus', () => ({
 	subscribe: (name, fn) => bus.push(['subscribe', name, fn]),
 	unsubscribe: (name, fn) => bus.push(['unsubscribe', name, fn]),
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({ CnDataTable: { name: 'CnDataTable', render: () => null } }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnDataTable: { name: 'CnDataTable', render: () => null } }))
 vi.mock('../../src/api/aiFeatures.js', () => ({
 	acknowledgeAiFeature: vi.fn(),
 	disableAiFeature: vi.fn(),

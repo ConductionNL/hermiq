@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Move to project')"
 		:open="true"
 		size="small"
@@ -31,11 +31,12 @@
 				{{ t('hermiq', 'Move') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcSelect } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcSelect } from '@nextcloud/vue'
 
 /**
  * MoveMemoryEntryDialog: which project a shared fact moves to
@@ -49,7 +50,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcSelect,
 	},
 

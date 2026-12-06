@@ -16,7 +16,7 @@
   @spec openspec/specs/agent-versioning/spec.md#requirement-diff-two-agent-versions-across-the-versioned-config-field-set
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Compare versions')"
 		:open="show"
 		size="normal"
@@ -65,11 +65,12 @@
 				{{ t('hermiq', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { diffAgentVersions } from '../../api/agents.js'
 import { errorMessage } from '../../utils/errorMessage.js'
 
@@ -78,7 +79,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 	},
@@ -223,7 +224,7 @@ export default {
 		},
 
 		/**
-		 * Close the dialog when NcDialog reports its open state changed to false.
+		 * Close the dialog when CnDialog reports its open state changed to false.
 		 *
 		 * @param {boolean} open The new open state.
 		 * @return {void}

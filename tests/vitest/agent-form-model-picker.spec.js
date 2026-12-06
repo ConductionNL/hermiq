@@ -13,7 +13,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { KNOWN_MODELS } from '../../src/llm/knownModels.js'
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnIconPicker: { name: 'CnIconPicker', render: () => null },
 	fromOpenGemeenten: () => [],
 	createObjectStore: () => () => ({}),

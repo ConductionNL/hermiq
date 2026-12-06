@@ -9,7 +9,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@conduction/nextcloud-vue', () => ({ CnDataTable: {} }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnDataTable: {} }))
 vi.mock('vue-material-design-icons/AlertOctagon.vue', () => ({ default: {} }))
 vi.mock('vue-material-design-icons/ShieldLockOutline.vue', () => ({ default: {} }))
 vi.mock('../../src/modals/BudgetFormModal.vue', () => ({ default: {} }))

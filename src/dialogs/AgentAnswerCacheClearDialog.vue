@@ -5,14 +5,14 @@
   AgentAnswerCacheClearDialog: clear one agent's cached answers
   (models-prompt-and-answer-cache).
 
-  Own file per ADR-004 modal-isolation, NcDialog, opened by AgentDetail's
+  Own file per ADR-004 modal-isolation, CnDialog, opened by AgentDetail's
   "Clear cached answers" header action. Only the agent's owner may clear; the
   server refuses anyone else and the refusal is shown here.
 
   @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Clear cached answers')"
 		:open="show"
 		size="small"
@@ -40,11 +40,12 @@
 				{{ t('hermiq', 'Clear cached answers') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import { clearAnswerCache } from '../api/agentAnswerCache.js'
 import { agentModalTarget } from './agentModalTarget.js'
 
@@ -58,7 +59,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 	},
 

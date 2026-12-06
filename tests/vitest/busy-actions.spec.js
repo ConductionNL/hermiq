@@ -24,7 +24,8 @@ function apiModule(names) {
 	return Object.fromEntries(names.map((name) => [name, (...args) => api.call(name, args)]))
 }
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnDataTable: { name: 'CnDataTable', render: () => null },
 	CnMarkdownEditor: { name: 'CnMarkdownEditor', render: () => null },
 	createObjectStore: () => () => ({}),

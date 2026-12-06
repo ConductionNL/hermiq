@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const bus = []
 vi.mock('@nextcloud/event-bus', () => ({ emit: (name, payload) => bus.push([name, payload]) }))
-vi.mock('@conduction/nextcloud-vue', () => ({ CnMarkdownEditor: { name: 'CnMarkdownEditor', render: () => null } }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnMarkdownEditor: { name: 'CnMarkdownEditor', render: () => null } }))
 vi.mock('../../src/api/skills.js', () => ({
 	importSkill: vi.fn(),
 	installFromSource: vi.fn(),

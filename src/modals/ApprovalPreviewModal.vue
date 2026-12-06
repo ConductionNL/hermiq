@@ -13,7 +13,7 @@
   @spec openspec/specs/human-approval-gate/spec.md#requirement-a-reviewer-sees-what-a-held-action-will-do-req-apprev-001
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'What this will do')"
 		:open="true"
 		size="normal"
@@ -57,18 +57,19 @@
 				{{ t('hermiq', 'Approve') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 
 export default {
 	name: 'ApprovalPreviewModal',
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 	},
 
 	props: {
