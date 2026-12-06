@@ -100,6 +100,8 @@ describe('researchProgressLine', () => {
 		[{}, 'Planning the research…'],
 		[{ progress: { phase: 'gather', sources: 7, toolCalls: 12 } }, 'Researching: 7 sources read, 12 tool calls'],
 		[{ progress: { phase: 'write', sources: 14 } }, 'Writing the report from 14 sources…'],
+		[{ progress: { phase: 'gather', sources: 1, toolCalls: 1 } }, 'Researching: 1 source read, 1 tool call'],
+		[{ progress: { phase: 'write', sources: 1 } }, 'Writing the report from 1 source…'],
 		[{ stopRequested: true, progress: { phase: 'gather' } }, 'Stopping the research…'],
 	])('%j reads %s', (run, line) => {
 		expect(researchProgressLine(run, t)).toBe(line)
