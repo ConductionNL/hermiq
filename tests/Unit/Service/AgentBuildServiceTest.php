@@ -176,7 +176,7 @@ final class AgentBuildServiceTest extends TestCase {
 		$this->service()->publish(agent: self::entity(uuid: 'agent-1', data: []), sessionId: 'conv-9', userId: 'alice', note: '');
 
 		self::assertSame(
-			expected: [['manager' => 'pip', 'package' => 'csvkit', 'version' => '2.1.0', 'sha256' => self::HASH]],
+			expected: [['manager' => 'pip', 'package' => 'csvkit', 'version' => '2.1.0', 'sha256' => self::HASH, 'binaries' => ['csvstat']]],
 			actual: $this->saved[0][1]['tools']
 		);
 	}//end testPublishPinsTheToolsInstalledInTheConversationByTheirLayerHash()
@@ -284,6 +284,33 @@ final class AgentBuildServiceTest extends TestCase {
 
 		self::assertSame('build-3', $started);
 	}//end testANewConversationStartsFromThePinnedBuild()
+
+	/**
+	 * A workspace started from a build offers the build's tools without installing them again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 */
+	public function testANewConversationGetsTheBuildsTools(): void {
+		$build = self::build(uuid: 'build-3', number: 3, versionId: 'v3');
+		$data = $build->getObject();
+		$data['tools'] = [
+			['manager' => 'pip', 'package' => 'csvkit', 'version' => '2.1.0', 'sha256' => self::HASH, 'binaries' => ['csvstat', 'csvlook']],
+			['manager' => 'npm', 'package' => 'broken', 'version' => '1.0.0', 'sha256' => 'not-a-hash'],
+		];
+		$build->setObject($data);
+		$this->objects->method('find')->willReturn($build);
+		$this->workspaces->method('exists')->willReturn(false);
+		$this->workspaces->expects(self::once())->method('recordInstalledTool')->with(
+			'session:agent-1:conv-1:bob',
+			['manager' => 'pip', 'package' => 'csvkit', 'version' => '2.1.0', 'sha256' => self::HASH, 'binaries' => ['csvstat', 'csvlook']]
+		);
+
+		$started = $this->service()->startWorkspace(agent: self::entity(uuid: 'agent-1', data: ['pinnedBuildId' => 'build-3']), workspaceKey: 'session:agent-1:conv-1:bob');
+
+		self::assertSame('build-3', $started);
+	}//end testANewConversationGetsTheBuildsTools()
 
 	public function testAnOpenWorkspaceIsLeftAsItIs(): void {
 		$this->workspaces->method('exists')->willReturn(true);

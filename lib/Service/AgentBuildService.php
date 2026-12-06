@@ -174,11 +174,12 @@ class AgentBuildService {
 	}//end publish()
 
 	/**
-	 * The installed tools as a build pins them: `{manager, package, version, sha256}`.
+	 * The installed tools as a build pins them: `{manager, package, version, sha256, binaries}`.
+	 * The binaries are kept so a workspace started from the build offers them again.
 	 *
 	 * @param array<int, array<string, mixed>> $installed The workspace's installed tools.
 	 *
-	 * @return array<int, array{manager: string, package: string, version: string, sha256: string}>
+	 * @return array<int, array{manager: string, package: string, version: string, sha256: string, binaries: array<int, string>}>
 	 *
 	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 	 */
@@ -190,6 +191,7 @@ class AgentBuildService {
 				'package' => (string)($tool['package'] ?? ''),
 				'version' => (string)($tool['version'] ?? ''),
 				'sha256' => (string)($tool['sha256'] ?? ''),
+				'binaries' => array_values(array_map('strval', (array)($tool['binaries'] ?? []))),
 			];
 		}
 
@@ -298,12 +300,43 @@ class AgentBuildService {
 				contentHash: (string)($archive['contentHash'] ?? ''),
 				origin: ['repository' => (string)($archive['repository'] ?? ''), 'ref' => (string)($archive['ref'] ?? ''), 'buildId' => $buildId]
 			);
+			$this->restoreTools(workspaceKey: $workspaceKey, tools: (array)($data['tools'] ?? []));
 			return $buildId;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq: the pinned build could not start the workspace: ' . $e->getMessage(), ['exception' => $e]);
 			return null;
 		}//end try
 	}//end startWorkspace()
+
+	/**
+	 * Record a build's tools on the workspace it just started, so the conversation
+	 * runs them without installing again; each layer is still kept by its hash.
+	 *
+	 * @param string                           $workspaceKey The started workspace.
+	 * @param array<int, array<string, mixed>> $tools        The build's pinned tools.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 */
+	private function restoreTools(string $workspaceKey, array $tools): void {
+		foreach ($tools as $tool) {
+			if (is_array($tool) === false || preg_match('/^[0-9a-f]{64}$/', (string)($tool['sha256'] ?? '')) !== 1) {
+				continue;
+			}
+
+			$this->workspaces->recordInstalledTool(
+				runKey: $workspaceKey,
+				tool: [
+					'manager' => (string)($tool['manager'] ?? ''),
+					'package' => (string)($tool['package'] ?? ''),
+					'version' => (string)($tool['version'] ?? ''),
+					'sha256' => (string)$tool['sha256'],
+					'binaries' => array_values(array_map('strval', (array)($tool['binaries'] ?? []))),
+				]
+			);
+		}
+	}//end restoreTools()
 
 	/**
 	 * The build an agent pins now, for the run record. Never fatal.
