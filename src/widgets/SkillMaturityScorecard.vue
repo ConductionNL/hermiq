@@ -206,10 +206,14 @@ const EVIDENCE_LINES = {
 			: '',
 	6: (vm, { l6 }) =>
 		l6?.lastConsolidatedAt
-			? vm.t('hermiq', '{count} learnings, consolidated {date}', {
-					count: String(l6.learningsCount ?? 0),
+			? (Number(l6.learningsCount) === 1
+				? vm.t('hermiq', '1 learning, consolidated {date}', {
 					date: vm.formatDate(l6.lastConsolidatedAt),
 				})
+				: vm.t('hermiq', '{count} learnings, consolidated {date}', {
+					count: String(l6.learningsCount ?? 0),
+					date: vm.formatDate(l6.lastConsolidatedAt),
+				}))
 			: '',
 	7: (vm, { l7 }) =>
 		l7?.lastExecutedAt
