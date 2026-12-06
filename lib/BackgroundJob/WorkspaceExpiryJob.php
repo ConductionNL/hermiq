@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
 /**
  * Removes the workspaces of deleted conversations, once a day.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
  */
 class WorkspaceExpiryJob extends TimedJob {
 
@@ -81,7 +81,7 @@ class WorkspaceExpiryJob extends TimedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $argument is part of the background job signature; this
 	 * job takes no argument.
@@ -111,7 +111,7 @@ class WorkspaceExpiryJob extends TimedJob {
 	 *
 	 * @return bool True when it is gone.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	public function conversationGone(string $conversationId): bool {
 		try {

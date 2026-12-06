@@ -11,7 +11,7 @@
 // One install at a time: a second one is refused with 429 rather than queued.
 // A log line names the route, the status and the duration only.
 //
-// @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+// @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 
 'use strict'
 

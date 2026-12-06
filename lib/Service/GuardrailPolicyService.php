@@ -768,7 +768,7 @@ class GuardrailPolicyService implements GuardrailPolicyServiceInterface {
 	 *
 	 * @return array<int, string>
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	private function lenientPackageAllowlist(mixed $raw): array {
 		if (is_array($raw) === false) {

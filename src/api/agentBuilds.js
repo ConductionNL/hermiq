@@ -23,7 +23,7 @@ function buildsUrl(agentId) {
  *
  * @param {string} agentId The agent UUID.
  * @return {Promise<{builds: Array<object>, pinnedBuildId: ?string, pinnedBuildNumber: ?number, unpublishedChanges: boolean, canPublish: boolean}>} The overview.
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#scenario-edits-after-publishing-are-visible-to-the-owner
+ * @spec openspec/specs/agent-versioning/spec.md#scenario-edits-after-publishing-are-visible-to-the-owner
  */
 export async function listAgentBuilds(agentId) {
 	const response = await axios.get(buildsUrl(agentId))
@@ -44,7 +44,7 @@ export async function listAgentBuilds(agentId) {
  * @param {string} sessionId The caller's conversation.
  * @param {string} note The note on the build.
  * @return {Promise<object>} The published build.
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+ * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
  */
 export async function publishAgentBuild(agentId, sessionId, note) {
 	const response = await axios.post(buildsUrl(agentId), { sessionId, note })

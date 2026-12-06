@@ -168,7 +168,7 @@ class CodeSandboxClient {
 	 * @throws CodeSandboxUnavailableException When no sandbox can take the run; nothing was sent.
 	 * @throws RuntimeException               When the sandbox could not carry the run out or answered malformed.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
 	 */
 	public function runOnWorkspace(
 		string $language,
@@ -202,7 +202,7 @@ class CodeSandboxClient {
 	 * @throws CodeSandboxUnavailableException When the own sandbox is not there; nothing was sent.
 	 * @throws RuntimeException               When the installer refused the install or answered malformed.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SandboxAnswers is a stateless reader of the sandbox's answers.
 	 */
@@ -245,7 +245,7 @@ class CodeSandboxClient {
 	 * @throws CodeSandboxUnavailableException When the own sandbox is not there; nothing was sent.
 	 * @throws RuntimeException               When the sandbox refused the run or answered malformed.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SandboxAnswers is a stateless reader of the sandbox's answers.
 	 */

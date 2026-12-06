@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+ * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use RuntimeException;
  * The run's workspace for an install, and what is kept of one: the layer by
  * its hash beside the workspaces, and the tool on the workspace.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+ * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
  */
 class ToolLayerKeeper {
 
@@ -42,7 +42,7 @@ class ToolLayerKeeper {
 	 * @param WorkspaceRunScope           $scope      The verified run.
 	 * @param ServerSideWorkspaceProvider $workspaces Stores the layer and records the tool.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
 	 */
 	public function __construct(
 		private readonly WorkspaceRunScope $scope,
@@ -57,7 +57,7 @@ class ToolLayerKeeper {
 	 *
 	 * @throws WorkspaceException When the call is outside a governed run or the run has no workspace.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
 	 */
 	public function workspace(): array {
 		$binding = $this->scope->current();
@@ -78,7 +78,7 @@ class ToolLayerKeeper {
 	 *
 	 * @throws RuntimeException When the layer does not match its hash, cannot be stored or the tool cannot be recorded.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
 	 */
 	public function keep(string $workspaceKey, array $request, array $installed): array {
 		$sha256 = (string)$installed['layer']['sha256'];
@@ -115,7 +115,7 @@ class ToolLayerKeeper {
 	 *
 	 * @return array<string, mixed>|null `{manager, package, version, sha256, binaries}`.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
 	 */
 	public function toolOffering(string $workspaceKey, string $binary): ?array {
 		foreach (array_reverse($this->workspaces->installedTools(runKey: $workspaceKey)) as $tool) {
@@ -136,7 +136,7 @@ class ToolLayerKeeper {
 	 *
 	 * @throws RuntimeException When the layer is not kept or no longer matches its hash.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
 	 */
 	public function layer(string $sha256): string {
 		$path = $this->workspaces->toolLayerStore() . '/' . $sha256 . '.tar.gz';

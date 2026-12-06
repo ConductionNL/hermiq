@@ -9370,7 +9370,7 @@
 			"source": "competitor-derived",
 			"origin": "changelog",
 			"originUrl": "https://github.com/langgenius/dify/releases/tag/1.17.0",
-			"hermiq": "no",
+			"hermiq": "yes",
 			"nextcloud-assistant": "no",
 			"hermes-agent": "no",
 			"copilot-studio": "yes",
@@ -9385,19 +9385,20 @@
 				"n8n": "source read at n8n@2.40.7, not driven: publishing stores a snapshot of config, custom tool code and skills (packages/cli/src/modules/agents/entities/agent-history.entity.ts:34-47) and production runs use that active version (entities/agent.entity.ts:53-59 activeVersionId); workflows likewise run their published version; knowledge files (agent-knowledge.controller.ts:48) and installed community node packages are not pinned to the snapshot Note: Config and code are frozen per publish; files and installed packages can change underneath.",
 				"open-webui": "source read at v0.11.4, not driven: searched 'snapshot|pin|lock|build' in backend/open_webui/models/models.py, routers/models.py and utils/terminals.py: runs use the model's current config and the terminal's live filesystem; no frozen build of files and tools per published agent"
 			},
-			"note": "Version is recorded and can be rolled back, but a run does not start from a frozen build; agents have no files or installed tools of their own.",
+			"note": "Built and verified live 2026-12-06 (tools-agent-workspace-and-installed-tools archived).",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "lib/Service/ScheduleService.php:1814 records the agent's current version id on each run; lib/Service/AgentVersionService.php header: versions are audit-trail entries used for rollback; runs read the live agent config (lib/Service/Engine/ResponseGenerationHandler.php:327) and skillInstalls holds skill uuids, not versions (lib/Settings/hermiq_register.json:2609-2618). Searched 'snapshot|pinned|frozen' in lib/Service: no frozen build per published agent Specified in openspec/changes/tools-agent-workspace-and-installed-tools/ (OpenSpec pass 2026-09-27).",
-				"change": "openspec/changes/tools-agent-workspace-and-installed-tools",
+				"evidence": "AgentBuildService publishes a build (workspace archive plus installed tools with binaries and layer hash), pins it on Agent.pinnedBuildId, and starts every new session workspace from the pinned build's files and tools; the run record carries buildId (lib/Service/AgentBuildService.php, WorkspaceSnapshot.php, McpRunController::enterRunWorkspace). Live 2026-12-06: build 2 published, a second user's new conversation had its files and ran csvstat without installing (hermiq#2230 fixed the tools half).",
+				"change": "openspec/changes/archive/2026-12-06-tools-agent-workspace-and-installed-tools",
 				"requirement": [
-					"openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning :: An agent owner can publish a build that pins files and installed tools (REQ-BUILD-001)",
-					"openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning :: Runs of a published agent start from its pinned build (REQ-BUILD-002)"
-				]
+					"openspec/specs/agent-versioning :: An agent owner can publish a build that pins files and installed tools (REQ-BUILD-001)",
+					"openspec/specs/agent-versioning :: Runs of a published agent start from its pinned build (REQ-BUILD-002)"
+				],
+				"readOn": "2026-12-06"
 			},
 			"feature": "code-and-workspace",
-			"reachedOn": "none",
+			"reachedOn": "Agent detail: Builds panel, Publish build; POST /api/agents/{id}/builds",
 			"screen": {
 				"canvas": "design-system",
 				"board": "HmEditAgent"
@@ -9410,7 +9411,7 @@
 			"source": "competitor-derived",
 			"origin": "changelog",
 			"originUrl": "https://github.com/langgenius/dify/releases/tag/1.16.0",
-			"hermiq": "no",
+			"hermiq": "yes",
 			"nextcloud-assistant": "no",
 			"hermes-agent": "yes",
 			"copilot-studio": "no",
@@ -9425,19 +9426,20 @@
 				"n8n": "source read at n8n@2.40.7, not driven: with a sandbox configured, Agents-module agents get workspace tools incl. workspace_execute_command (packages/@n8n/agents/src/workspace/tools/workspace-tools.ts:23-29, attached at packages/cli/src/modules/agents/agent-runtime-reconstruction.service.ts:868-893), so an agent can install and run a CLI tool; the sandbox is off by default (packages/@n8n/config/src/configs/agents.config.ts:84) Note: Needs the opt-in Agents module plus a configured Daytona or n8n sandbox; plain workflow agents have no shell.",
 				"open-webui": "source read at v0.11.4, not driven: in an attached Open Terminal the agent can install packages through run_command (backend/open_webui/utils/tools.py:1439; separate first-party server, README.md:96); the browser Pyodide sandbox installs Python wheels with micropip (src/lib/workers/pyodide.worker.ts:72-73); core has no install tool of its own Note: needs Open Terminal for real CLI tools"
 			},
-			"note": "Operator can widen the stage allowlist by environment variable; an agent cannot install a tool.",
+			"note": "Built and verified live 2026-12-06 (tools-agent-workspace-and-installed-tools archived).",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "searched 'npm install|pip install|apt-get|installTool|package registry' in lib/ src/ exapp/: none. Agent turns run with shell tools denied (exapp/llm-runner/src/providers.js:140-142 DISALLOWED_BUILTIN_TOOLS includes Bash); the flow workload step runs only allowlisted commands (exapp/llm-runner/src/stage.js:137-141 RUNNER_STAGE_COMMANDS default 'scripts/run-hydra-gates.sh,claude'), set by the operator's container environment, not by the agent Specified in openspec/changes/tools-agent-workspace-and-installed-tools/ (OpenSpec pass 2026-09-27).",
-				"change": "openspec/changes/tools-agent-workspace-and-installed-tools",
+				"evidence": "hermiq.installTool installs one pip or npm package into a tool layer in the code-sandbox installer (binary wheels only, npm --ignore-scripts, registry allowlist proxy) and hermiq.runInstalledTool runs its binary on the workspace (lib/Service/CodeSandbox/InstallToolService.php, RunInstalledToolService.php, ToolLayerKeeper.php). Live 2026-12-06: csvkit 2.1.0 installed through the allowlist proxy, csvstat --sum on a workspace CSV answered 440.",
+				"change": "openspec/changes/archive/2026-12-06-tools-agent-workspace-and-installed-tools",
 				"requirement": [
-					"openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace :: An agent installs command line tools only from an allowlisted registry, without install scripts (REQ-WKSP-004)",
-					"openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace :: An installed tool runs with an argument list and no shell (REQ-WKSP-005)"
-				]
+					"openspec/specs/agent-workspace :: An agent installs command line tools only from an allowlisted registry, without install scripts (REQ-WKSP-004)",
+					"openspec/specs/agent-workspace :: An installed tool runs with an argument list and no shell (REQ-WKSP-005)"
+				],
+				"readOn": "2026-12-06"
 			},
 			"feature": "code-and-workspace",
-			"reachedOn": "none",
+			"reachedOn": "Agent tool grants: hermiq.installTool, hermiq.runInstalledTool",
 			"screen": {
 				"canvas": "design-system",
 				"board": "HmEditAgent"
@@ -10097,7 +10099,7 @@
 			"source": "competitor-derived",
 			"origin": "changelog",
 			"originUrl": "https://github.com/n8n-io/n8n/releases/tag/n8n%402.36.0",
-			"hermiq": "partial",
+			"hermiq": "yes",
 			"nextcloud-assistant": "partial",
 			"hermes-agent": "yes",
 			"copilot-studio": "partial",
@@ -10112,19 +10114,20 @@
 				"n8n": "source read at n8n@2.40.7, not driven: packages/@n8n/agents/src/workspace/tools/workspace-tools.ts:23-29 workspace_read_file, workspace_write_file, workspace_str_replace_file, workspace_execute_command; attached per agent in packages/cli/src/modules/agents/agent-runtime-reconstruction.service.ts:868-893 (agent-workspace.service.ts:42); only when a sandbox is configured (packages/@n8n/config/src/configs/agents.config.ts:84, default false) and in the opt-in Agents module.",
 				"open-webui": "source read at v0.11.4, not driven: backend/open_webui/routers/terminals.py:1-6 proxies admin-configured terminal servers; utils/terminals.py:11-13,63-69 gives each chat or automation its own terminal context id; utils/tools.py:1357 get_terminal_tools exposes the file and shell tools; src/lib/components/chat/Settings/Integrations/Terminals.svelte connects one Note: The workspace lives in the separate Open Terminal server, not in the core release."
 			},
-			"note": "A per-step scratch checkout inside a flow, not a writable workspace an agent keeps for a session.",
+			"note": "Built and verified live 2026-12-06 (tools-agent-workspace-and-installed-tools archived).",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "lib/Flow/HermiqWorkloadNode.php:116-117 hermiq.workload-step clones a ref into a throwaway checkout where the model with a shell can edit files (exapp/llm-runner/src/stage.js:31,161 scratch tree removed on exit), lib/Flow/HermiqWorkloadCollectNode.php collects the result and files, or a push phase commits them; chat and scheduled agent runs have no workspace, only tools into the user's own Files and Notes Specified in openspec/changes/tools-agent-workspace-and-installed-tools/ (OpenSpec pass 2026-09-27).",
-				"change": "openspec/changes/tools-agent-workspace-and-installed-tools",
+				"evidence": "Agents keep a governed git workspace per run or per conversation (Agent.workspaceMode session), opened with hermiq.workspaceOpen and read/written with the workspace tools (lib/Service/Workspace/WorkspaceToolset.php, ServerSideWorkspaceProvider.php); hermiq.runCode with workspace:true runs on it and writes back. Live 2026-12-06 on NC34 + PG16: a session workspace on a fixture branch, runCode wrote data/summary.txt back.",
+				"change": "openspec/changes/archive/2026-12-06-tools-agent-workspace-and-installed-tools",
 				"requirement": [
-					"openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace :: An agent can keep a workspace for the whole conversation (REQ-WKSP-001)",
-					"openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace :: The user sees the workspace and can keep a file (REQ-WKSP-003)"
-				]
+					"openspec/specs/agent-workspace :: An agent can keep a workspace for the whole conversation (REQ-WKSP-001)",
+					"openspec/specs/agent-workspace :: The user sees the workspace and can keep a file (REQ-WKSP-003)"
+				],
+				"readOn": "2026-12-06"
 			},
 			"feature": "code-and-workspace",
-			"reachedOn": "/flows/:id -> Hermiq workload step node",
+			"reachedOn": "Agent tool grants: hermiq.workspaceOpen and the workspace tools; Agent form: workspace lifetime",
 			"screen": {
 				"canvas": "design-system",
 				"board": "HmFlow"

@@ -19,7 +19,7 @@
 // The layer is a gzipped tar of the prefix with fixed owners and times, so the
 // same packages give the same SHA-256.
 //
-// @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+// @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 
 'use strict'
 

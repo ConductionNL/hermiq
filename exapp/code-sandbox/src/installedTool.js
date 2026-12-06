@@ -15,7 +15,7 @@
 // copy as its working directory; the files it creates or changes are answered
 // so Hermiq can write them back.
 //
-// @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+// @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
 
 'use strict'
 

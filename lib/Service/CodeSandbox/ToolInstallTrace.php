@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+ * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ namespace OCA\Hermiq\Service\CodeSandbox;
  * the package, the resolved version and the layer's hash. Nothing else of the
  * answer is kept; a refused install records its error code.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+ * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
  */
 final class ToolInstallTrace {
 
@@ -38,7 +38,7 @@ final class ToolInstallTrace {
 	 *
 	 * @return array{toolInstall: array<string, string|null>}|array{} The record, or nothing for a result that is not an install's.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
 	 */
 	public static function extra(mixed $result): array {
 		if (is_array($result) === false) {

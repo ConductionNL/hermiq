@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the runInstalledTool tool.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
  */
 final class RunInstalledToolServiceTest extends TestCase {
 
@@ -212,7 +212,7 @@ final class RunInstalledToolServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-shell-syntax-is-not-interpreted
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-shell-syntax-is-not-interpreted
 	 */
 	public function testTheArgumentsGoToTheToolsLayerAsAListAndTheChangesAreWrittenBack(): void {
 		$result = $this->runTool(arguments: ['tool' => 'csvstat', 'args' => ['aanvragen.csv; rm -rf .'], 'timeoutSeconds' => 60]);

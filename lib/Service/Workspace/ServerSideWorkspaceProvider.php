@@ -189,7 +189,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 *
 	 * @return array<string, int|string> The metadata.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SessionWorkspaceKey is used through its static API (a pure helper
 	 * or named constructor) with no state to inject.
@@ -372,7 +372,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function exists(string $runKey): bool {
 		$dir = $this->dirFor(runKey: $runKey);
@@ -395,7 +395,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 *
 	 * @throws WorkspaceException When a workspace is already open, the archive is unreadable or unsafe, or over budget.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function restore(string $runKey, string $archivePath, array $origin): void {
 		if ($this->exists(runKey: $runKey) === true) {
@@ -470,7 +470,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function buildOf(string $runKey): ?string {
 		$buildId = (string)($this->readMeta(dir: $this->dirFor(runKey: $runKey))['buildId'] ?? '');
@@ -486,7 +486,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 	 */
 	public function buildStore(): string {
 		return dirname($this->base()) . '/workspace-builds';
@@ -498,7 +498,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public function toolLayerStore(): string {
 		return dirname($this->base()) . '/workspace-tool-layers';
@@ -515,7 +515,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 *
 	 * @throws WorkspaceException When no workspace is open for the key.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
 	 */
 	public function recordInstalledTool(string $runKey, array $tool): void {
 		$this->root(runKey: $runKey);
@@ -543,7 +543,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 	 */
 	public function installedTools(string $runKey): array {
 		$meta = $this->readMeta(dir: $this->dirFor(runKey: $runKey));
@@ -579,7 +579,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 *
 	 * @return int How many workspaces were removed.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	public function reapEndedSessions(callable $conversationGone): int {
 		return $this->reapWhere(
@@ -628,7 +628,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 *
 	 * @return int Seconds.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	private function retentionFor(array $meta): int {
 		if (($meta['lifetime'] ?? null) === SessionWorkspaceKey::MODE_SESSION) {

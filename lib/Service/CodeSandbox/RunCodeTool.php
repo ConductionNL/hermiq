@@ -224,7 +224,7 @@ class RunCodeTool {
 	 *
 	 * @return array<string, mixed> `{key, files}`, `[]`, or `['error' => ...]`.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
 	 */
 	private function workspaceInput(array $arguments, array $namedFiles): array {
 		$explicit = self::askedForWorkspace(asked: ($arguments['useWorkspace'] ?? null));
@@ -337,7 +337,7 @@ class RunCodeTool {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-code-adds-a-column-to-a-file-in-the-workspace
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-code-adds-a-column-to-a-file-in-the-workspace
 	 */
 	private function dispatchOnWorkspace(array $run, array $workspace): array {
 		$result = $this->dispatch(run: $run, files: $workspace['files'], onWorkspace: true);

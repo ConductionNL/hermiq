@@ -27,7 +27,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use SplFileInfo;
 /**
  * Pack a workspace into run files and write back what changed.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
  */
 class WorkspaceTransfer {
 
@@ -100,7 +100,7 @@ class WorkspaceTransfer {
 	 *
 	 * @throws WorkspaceException When no workspace is open, a path is outside it or missing, or the input is over the cap.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
 	 */
 	public function pack(string $workspaceKey, array $paths = []): array {
 		$root = (string)realpath($this->workspaces->root(runKey: $workspaceKey));
@@ -133,7 +133,7 @@ class WorkspaceTransfer {
 	 *
 	 * @throws WorkspaceException When no workspace is open, or the changes would exceed its budget.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-sandbox-runs-work-on-the-workspace-and-write-back-what-they-change-req-wksp-002
 	 */
 	public function writeBack(string $workspaceKey, array $sent, mixed $returned): array {
 		$root = $this->workspaces->root(runKey: $workspaceKey);

@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md
+ * @spec openspec/specs/agent-versioning/spec.md
  */
 
 declare(strict_types=1);
@@ -163,7 +163,7 @@ final class AgentBuildServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 	 */
 	public function testPublishPinsTheToolsInstalledInTheConversationByTheirLayerHash(): void {
 		$this->workspaces->method('exists')->willReturn(true);
@@ -290,7 +290,7 @@ final class AgentBuildServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function testANewConversationGetsTheBuildsTools(): void {
 		$build = self::build(uuid: 'build-3', number: 3, versionId: 'v3');

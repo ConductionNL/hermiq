@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+ * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use ZipArchive;
 /**
  * Build archives of workspaces.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+ * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
  */
 class WorkspaceSnapshot {
 
@@ -59,7 +59,7 @@ class WorkspaceSnapshot {
 	 *
 	 * @throws WorkspaceException When no workspace is open under the key, or the archive cannot be written.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 	 */
 	public function archive(string $workspaceKey): array {
 		$origin = $this->workspaces->describe(runKey: $workspaceKey);
@@ -96,7 +96,7 @@ class WorkspaceSnapshot {
 	 *
 	 * @throws WorkspaceException When the hash is not a sha256.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function archivePath(string $contentHash): string {
 		if (preg_match('/^[0-9a-f]{64}$/', $contentHash) !== 1) {
@@ -117,7 +117,7 @@ class WorkspaceSnapshot {
 	 *
 	 * @throws WorkspaceException When the archive is missing or unsafe, or a workspace is already open.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function restore(string $workspaceKey, string $contentHash, array $origin): void {
 		$this->workspaces->restore(runKey: $workspaceKey, archivePath: $this->archivePath(contentHash: $contentHash), origin: $origin);

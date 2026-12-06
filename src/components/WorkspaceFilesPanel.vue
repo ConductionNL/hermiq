@@ -97,7 +97,7 @@ export default {
 			 * Reload for another conversation.
 			 *
 			 * @return {Promise<void>}
-			 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+			 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 			 */
 			handler() {
 				this.message = ''
@@ -111,7 +111,7 @@ export default {
 		 * Load the conversation's workspace files; a failed load shows none.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+		 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 		 */
 		async load() {
 			this.loading = true
@@ -132,7 +132,7 @@ export default {
 		 *
 		 * @param {string} path The file's path inside the workspace.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+		 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 		 */
 		async save(path) {
 			this.savingPath = path
@@ -152,7 +152,7 @@ export default {
 		 *
 		 * @param {string} path The file's path inside the workspace.
 		 * @return {string} The URL.
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+		 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 		 */
 		downloadUrl(path) {
 			return workspaceFileDownloadUrl(this.sessionId, path)
@@ -163,7 +163,7 @@ export default {
 		 *
 		 * @param {number} bytes The size.
 		 * @return {string} The size with its unit.
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+		 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 		 */
 		sizeOf(bytes) {
 			if (bytes < 1024) {
@@ -180,7 +180,7 @@ export default {
 		 *
 		 * @param {number} seconds The time.
 		 * @return {string} The date and time.
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+		 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 		 */
 		changedAt(seconds) {
 			return new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })

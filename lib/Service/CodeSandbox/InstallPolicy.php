@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use Throwable;
  * the arguments, the admin's registries, and the organisation's package
  * allowlist when it keeps one.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
  */
 class InstallPolicy {
 
@@ -64,7 +64,7 @@ class InstallPolicy {
 	 * @param GuardrailPolicyService $guardrails    The organisation's package allowlist.
 	 * @param ObjectService          $objectService Reads the run's agent for its organisation.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public function __construct(
 		private readonly RunCodeTool $runCode,
@@ -83,7 +83,7 @@ class InstallPolicy {
 	 *
 	 * @return array<string, mixed> `{manager, package, version}` or `['error' => ...]`.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-a-registry-that-is-not-allowlisted
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-a-registry-that-is-not-allowlisted
 	 */
 	public function request(string $toolId, array $arguments): array {
 		if ($toolId !== CodeSandboxToolDescriptors::INSTALL_TOOL) {
@@ -112,7 +112,7 @@ class InstallPolicy {
 	 *
 	 * @return array{error: array{code: string, message: string}}|null
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public function packageRefusal(string $agentId, string $manager, string $package): ?array {
 		$policy = $this->guardrails->effectivePolicyFor(organisation: $this->organisationOf(agentId: $agentId));
@@ -134,7 +134,7 @@ class InstallPolicy {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public static function permits(array $allowlist, string $manager, string $package): bool {
 		if ($allowlist === []) {
