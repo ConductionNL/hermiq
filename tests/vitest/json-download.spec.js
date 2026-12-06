@@ -10,7 +10,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnDataTable: { name: 'CnDataTable', render: () => null },
 	createObjectStore: () => () => ({}),
 }))

@@ -10,7 +10,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@conduction/nextcloud-vue', () => ({ createObjectStore: () => () => ({}) }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, createObjectStore: () => () => ({}) }))
 vi.mock('@nextcloud/event-bus', () => ({ emit: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn() }))
 vi.mock('../../src/store/store.js', () => ({
 	useScheduleStore: () => ({ registerObjectType: () => {}, fetchCollection: async () => [], saveObject: async () => ({}) }),

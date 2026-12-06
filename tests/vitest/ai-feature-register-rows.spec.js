@@ -17,6 +17,7 @@ import { h } from 'vue'
 vi.mock('@conduction/nextcloud-vue', async () => {
 	const { h: render } = await import('vue')
 	return {
+		CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 		CnDataTable: {
 			name: 'CnDataTable',
 			props: { columns: Array, rows: Array },

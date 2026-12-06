@@ -12,7 +12,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnIconPicker: { name: 'CnIconPicker', render: () => null },
 	fromOpenGemeenten: () => [],
 	createObjectStore: () => () => ({}),

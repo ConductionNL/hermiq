@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const toasts = []
 vi.mock('@nextcloud/dialogs', () => ({ showSuccess: (m) => toasts.push(['success', m]) }))
-vi.mock('@conduction/nextcloud-vue', () => ({ SAFE_MARKDOWN_DOMPURIFY_CONFIG: {} }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, SAFE_MARKDOWN_DOMPURIFY_CONFIG: {} }))
 vi.mock('../../src/api/analytics.js', () => ({ getAnalytics: vi.fn(), compareRuns: vi.fn() }))
 vi.mock('../../src/api/llm.js', () => ({ declareProviderDataUse: vi.fn(), declareProviderResidency: vi.fn(), getProviderDataUse: vi.fn(), getProviderResidency: vi.fn() }))
 vi.mock('../../src/api/agentTemplates.js', () => ({ exportAgentToTemplate: vi.fn(), saveAgentAsTemplate: vi.fn() }))

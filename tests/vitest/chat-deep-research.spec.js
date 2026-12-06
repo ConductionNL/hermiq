@@ -27,7 +27,8 @@ vi.mock('@nextcloud/axios', () => ({
 		},
 	},
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	SAFE_MARKDOWN_DOMPURIFY_CONFIG: {},
 	CnIconPicker: { name: 'CnIconPicker', render: () => null },
 	CnMarkdownEditor: { name: 'CnMarkdownEditor', render: () => null },

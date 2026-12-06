@@ -20,7 +20,8 @@ const registerObjectType = vi.fn()
 vi.mock('@nextcloud/axios', () => ({ default: { get: (...args) => axiosGet(...args) } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnIconPicker: { name: 'CnIconPicker', render: () => null },
 	fromOpenGemeenten: (icons) => ({ count: Object.keys(icons || {}).length }),
 	createObjectStore: () => () => ({}),

@@ -28,7 +28,7 @@ function mountDialog() {
 		props: { show: true },
 		global: {
 			mocks: { t, n, $route: { params: { id: 'a/1' } } },
-			stubs: { NcDialog: { template: '<div><slot /><slot name="actions" /></div>' } },
+			stubs: { CnDialog: { template: '<div><slot /><slot name="actions" /></div>' } },
 		},
 	})
 }

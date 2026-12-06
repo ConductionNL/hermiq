@@ -40,6 +40,9 @@ function standIn(name) {
 	}
 }
 
+// CnDialog (@conduction/nextcloud-vue) wraps NcDialog; specs mock that package
+// with this stand-in, which renders the same <nc-dialog> tag.
+export const CnDialog = standIn('CnDialog')
 export const NcAppSettingsSection = standIn('NcAppSettingsSection')
 export const NcButton = standIn('NcButton')
 export const NcCheckboxRadioSwitch = standIn('NcCheckboxRadioSwitch')

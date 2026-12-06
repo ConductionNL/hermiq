@@ -220,7 +220,7 @@ describe('ApprovalPreviewModal rendering', () => {
 
 		await click(w, 'Approve')
 		await click(w, 'Deny')
-		w.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', false)
 
 		expect(w.emitted('approve')).toHaveLength(1)
 		expect(w.emitted('deny')).toHaveLength(1)

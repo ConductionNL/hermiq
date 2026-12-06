@@ -14,7 +14,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const listTools = vi.fn()
 const store = { registerObjectType: vi.fn(), fetchCollection: vi.fn(), errors: {} }
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnDataTable: { name: 'CnDataTable', render: () => null },
 	createObjectStore: () => () => ({}),
 }))

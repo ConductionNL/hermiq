@@ -129,7 +129,7 @@ describe('BudgetFormModal controls', () => {
 		expect(by(w, 'NcNoteCard', 'type', 'error').text()).toBe('Limit too low')
 
 		await click(w, 'Cancel')
-		w.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', false)
 		expect(w.emitted('close')).toHaveLength(2)
 	})
 })

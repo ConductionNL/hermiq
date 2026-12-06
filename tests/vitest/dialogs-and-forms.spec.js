@@ -18,7 +18,7 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showError: (m) => toasts.push(['error', m]),
 	showSuccess: (m) => toasts.push(['success', m]),
 }))
-vi.mock('@conduction/nextcloud-vue', () => ({ CnMarkdownEditor: { name: 'CnMarkdownEditor', render: () => null } }))
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnMarkdownEditor: { name: 'CnMarkdownEditor', render: () => null } }))
 vi.mock('../../src/api/agents.js', () => ({ listAgentVersions: vi.fn(), rollbackAgentVersion: vi.fn() }))
 vi.mock('../../src/api/webResearch.js', () => ({ getWebResearchSettings: vi.fn(), patchWebResearchSettings: vi.fn() }))
 vi.mock('../../src/api/approvals.js', () => ({ approveApproval: vi.fn(), listPendingApprovals: vi.fn() }))

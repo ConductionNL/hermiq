@@ -18,7 +18,8 @@ const api = vi.hoisted(() => ({
 	publishSkillToGithub: vi.fn(),
 }))
 
-vi.mock('@conduction/nextcloud-vue', () => ({
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnDataTable: { name: 'CnDataTable', render: () => null },
 	createObjectStore: () => () => ({}),
 }))

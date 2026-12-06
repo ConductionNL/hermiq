@@ -34,6 +34,10 @@ export default {
 	resolve: {
 		alias: [
 			{ find: /^@nextcloud\/vue$/, replacement: stub('nextcloud-vue') },
+			{
+				find: /^@conduction\/nextcloud-vue$/,
+				replacement: stub('conduction-nextcloud-vue'),
+			},
 			{ find: /^@nextcloud\/l10n$/, replacement: stub('nextcloud-l10n') },
 			{ find: /^@nextcloud\/axios$/, replacement: stub('nextcloud-axios') },
 			{ find: /^@nextcloud\/router$/, replacement: stub('nextcloud-router') },
