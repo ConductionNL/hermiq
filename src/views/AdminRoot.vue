@@ -185,12 +185,12 @@
 				<KeyVaultSettings :appCredentials="(manifest && manifest.credentials) || []" />
 			</NcSettingsSection>
 
-			<!-- Board HmAdmin's "Fallback and several models" card: the
+			<!-- Board HmAdmin's "Fallback and multiple models" card: the
 			     instance's model defaults (admin-settings-tabs 1.8). -->
 			<NcSettingsSection
 				id="section-model-defaults"
 				class="hermiq-admin-settings__wide"
-				:name="t('hermiq', 'Fallback and several models')"
+				:name="t('hermiq', 'Fallback and multiple models')"
 				:description="
 					t(
 						'hermiq',

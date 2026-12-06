@@ -264,7 +264,7 @@ describe('AdminRoot', () => {
 		expect(w.findAll('nc-settingssection').map((s) => s.attributes('data-name'))).toEqual([
 			'AI providers',
 			'Key vault',
-			'Fallback and several models',
+			'Fallback and multiple models',
 			'Cache',
 			'AI features',
 			'Assistant prompts',
@@ -380,7 +380,7 @@ describe('AdminRoot', () => {
 			const w = await mountPanel()
 			const onTab = (id) => w.findAll(`section[data-tab="${id}"] nc-settingssection`).map((s) => s.attributes('data-name'))
 
-			expect(onTab('general')).toEqual(['AI providers', 'Key vault', 'Fallback and several models', 'Cache', 'AI features'])
+			expect(onTab('general')).toEqual(['AI providers', 'Key vault', 'Fallback and multiple models', 'Cache', 'AI features'])
 			expect(w.find('section[data-tab="general"] [data-id="section-organisation-credentials"]').exists()).toBe(true)
 			expect(onTab('assistants')).toEqual(['Assistant prompts', 'Conversational intake', 'Validated documents', 'Report grouping', 'Voices for translated recordings'])
 			expect(onTab('runs')).toEqual(['Scheduled runs in parallel', 'AI run retention', 'Trace export', 'Code sandbox', 'Computer targets'])

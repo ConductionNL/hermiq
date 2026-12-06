@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * The values of General's "Fallback and several models" card (board HmAdmin,
+ * The values of General's "Fallback and multiple models" card (board HmAdmin,
  * admin-settings-tabs 1.8): the instance's `hermiq.llm.modelDefaults` as the
  * card shows them, the provider and model pairs it offers (one per connected
  * provider, with the model stored for it), and the block the card saves.

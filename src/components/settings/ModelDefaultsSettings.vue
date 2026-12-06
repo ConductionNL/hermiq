@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 Conduction B.V. -->
 
 <!--
-  ModelDefaultsSettings: the "Fallback and several models" card on the General
+  ModelDefaultsSettings: the "Fallback and multiple models" card on the General
   tab (board HmAdmin, admin-settings-tabs 1.8). Where a turn goes when its
   provider fails and after how many attempts, whether several models may answer
   together, which models answer by default and which one merges.
@@ -28,7 +28,7 @@
 
 		<div class="model-defaults__pair">
 			<div class="model-defaults__field">
-				<label class="model-defaults__label" for="hermiq-model-defaults-fallback">{{ t('hermiq', 'On failure, switch to') }}</label>
+				<label class="model-defaults__label" for="hermiq-model-defaults-fallback">{{ t('hermiq', 'On an outage, switch to') }}</label>
 				<NcSelect
 					v-model="fallback"
 					:options="options"
@@ -38,7 +38,7 @@
 					:selectable="() => fallback.length < maxFallbacks"
 					inputId="hermiq-model-defaults-fallback"
 					labelOutside
-					:ariaLabelCombobox="t('hermiq', 'On failure, switch to')"
+					:ariaLabelCombobox="t('hermiq', 'On an outage, switch to')"
 					:placeholder="t('hermiq', 'No fallback')"
 					:disabled="busy"
 					data-testid="model-defaults-fallback" />
@@ -91,7 +91,7 @@
 					data-testid="model-defaults-references" />
 			</div>
 			<div class="model-defaults__field">
-				<label class="model-defaults__label" for="hermiq-model-defaults-merge">{{ t('hermiq', 'Merge the answers with') }}</label>
+				<label class="model-defaults__label" for="hermiq-model-defaults-merge">{{ t('hermiq', 'Merge answers with') }}</label>
 				<NcSelect
 					v-model="merge"
 					:options="mergeOptions"
@@ -100,7 +100,7 @@
 					:clearable="false"
 					inputId="hermiq-model-defaults-merge"
 					labelOutside
-					:ariaLabelCombobox="t('hermiq', 'Merge the answers with')"
+					:ariaLabelCombobox="t('hermiq', 'Merge answers with')"
 					:disabled="busy || !ensembleAllowed"
 					data-testid="model-defaults-merge" />
 			</div>
