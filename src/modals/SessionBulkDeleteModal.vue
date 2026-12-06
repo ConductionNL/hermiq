@@ -12,16 +12,12 @@
   deleted and says how many could not be.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="small"
 		:name="t('hermiq', 'Delete sessions permanently')"
-		@close="close">
+		@closing="close">
 		<div class="session-bulk-delete" data-testid="session-bulk-delete">
-			<h2 class="session-bulk-delete__title">
-				{{ t('hermiq', 'Delete sessions permanently') }}
-			</h2>
-
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
@@ -36,29 +32,29 @@
 					)
 				}}
 			</p>
-
-			<div class="session-bulk-delete__actions">
-				<NcButton :disabled="deleting" @click="close">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="error"
-					data-testid="session-bulk-delete-confirm"
-					:disabled="deleting || uuids.length === 0"
-					@click="confirmDelete">
-					<template #icon>
-						<NcLoadingIcon v-if="deleting" :size="20" />
-						<Delete v-else :size="20" />
-					</template>
-					{{ t('hermiq', 'Delete permanently') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="deleting" @click="close">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="error"
+				data-testid="session-bulk-delete-confirm"
+				:disabled="deleting || uuids.length === 0"
+				@click="confirmDelete">
+				<template #icon>
+					<NcLoadingIcon v-if="deleting" :size="20" />
+					<Delete v-else :size="20" />
+				</template>
+				{{ t('hermiq', 'Delete permanently') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import { bulkSessions } from '../api/chat.js'
 
@@ -69,7 +65,7 @@ export default {
 		Delete,
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 	},
 
@@ -161,20 +157,9 @@ export default {
 	padding: 20px;
 }
 
-.session-bulk-delete__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
-}
 
 .session-bulk-delete__text {
 	margin: 0;
 }
 
-.session-bulk-delete__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
-}
 </style>

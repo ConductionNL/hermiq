@@ -10,16 +10,12 @@
   writable server-side) and emits `saved` with the updated session.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="small"
 		:name="t('hermiq', 'Rename session')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="session-rename">
-			<h2 class="session-rename__title">
-				{{ t('hermiq', 'Rename session') }}
-			</h2>
-
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
@@ -28,30 +24,29 @@
 				v-model="title"
 				:label="t('hermiq', 'Session title')"
 				:placeholder="t('hermiq', 'New session')" />
-
-			<div class="session-rename__actions">
-				<NcButton :disabled="saving" @click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="saving || !title.trim()"
-					@click="save">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="saving" @click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="saving || !title.trim()"
+				@click="save">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -63,7 +58,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextField,
 	},
@@ -146,18 +141,5 @@ export default {
 	flex-direction: column;
 	gap: 12px;
 	padding: 20px;
-}
-
-.session-rename__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
-}
-
-.session-rename__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

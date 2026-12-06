@@ -12,11 +12,8 @@
   @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 -->
 <template>
-	<NcModal v-if="show" size="normal" :noClose="busy" @close="$emit('close')">
+	<CnDialog v-if="show" :name="t('hermiq', 'Publish build')" size="normal" :noClose="busy" @closing="$emit('close')">
 		<div class="publish-build">
-			<h2 class="publish-build__title">
-				{{ t('hermiq', 'Publish build') }}
-			</h2>
 			<p>
 				{{
 					t(
@@ -47,28 +44,28 @@
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
-
-			<div class="publish-build__actions">
-				<NcButton
-					variant="tertiary"
-					:disabled="busy"
-					@click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="busy || !session"
-					data-testid="publish-build-submit"
-					@click="submit">
-					{{ t('hermiq', 'Publish build') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				variant="tertiary"
+				:disabled="busy"
+				@click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="busy || !session"
+				data-testid="publish-build-submit"
+				@click="submit">
+				{{ t('hermiq', 'Publish build') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcNoteCard, NcSelect, NcTextArea } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextArea } from '@nextcloud/vue'
 import { publishAgentBuild } from '../api/agentBuilds.js'
 import { listSessions } from '../api/chat.js'
 import { errorMessage } from '../utils/errorMessage.js'
@@ -78,7 +75,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,
@@ -195,13 +192,5 @@ export default {
 	flex-direction: column;
 	gap: 12px;
 	padding: 20px;
-}
-.publish-build__title {
-	margin: 0;
-}
-.publish-build__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

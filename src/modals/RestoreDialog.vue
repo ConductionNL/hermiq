@@ -13,16 +13,12 @@
   @spec openspec/specs/backup-restore/spec.md#requirement-a-restore-starts-with-a-preview-of-what-will-change-req-bkup-002
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="large"
 		:name="t('hermiq', 'Restore')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="restore-dialog">
-			<h2 class="restore-dialog__title">
-				{{ t('hermiq', 'Restore') }}
-			</h2>
-
 			<NcNoteCard type="warning">
 				{{ t('hermiq', 'While a restore runs, the organisation\'s agents are stopped with the kill switch. Every object written back is on the audit trail, so a later state can still be brought back.') }}
 			</NcNoteCard>
@@ -154,32 +150,31 @@
 			<p v-if="error" class="restore-dialog__error" role="alert">
 				{{ error }}
 			</p>
-
-			<div class="restore-dialog__actions">
-				<NcButton @click="$emit('close')">
-					{{ t('hermiq', 'Close') }}
-				</NcButton>
-				<NcButton
-					variant="error"
-					:disabled="!canRestore || restoring"
-					data-testid="restore-start"
-					@click="runRestore">
-					<template v-if="restoring" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Restore') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="$emit('close')">
+				{{ t('hermiq', 'Close') }}
+			</NcButton>
+			<NcButton
+				variant="error"
+				:disabled="!canRestore || restoring"
+				data-testid="restore-start"
+				@click="runRestore">
+				<template v-if="restoring" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Restore') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -199,7 +194,7 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -433,11 +428,6 @@ export default {
 	gap: calc(var(--default-grid-baseline, 4px) * 4);
 }
 
-.restore-dialog__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: calc(var(--default-grid-baseline, 4px) * 2);
-}
 
 .restore-dialog__preview {
 	border-collapse: collapse;

@@ -29,12 +29,8 @@
   @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
 -->
 <template>
-	<NcModal :show="show" size="normal" :name="heading" @close="$emit('close')">
+	<CnDialog :open="show" size="normal" :name="heading" @closing="$emit('close')">
 		<div class="schedule-form">
-			<h2 class="schedule-form__title">
-				{{ heading }}
-			</h2>
-
 			<NcNoteCard
 				v-if="error"
 				type="error"
@@ -245,38 +241,37 @@
 					:label="t('hermiq', 'Circuit breaker threshold')"
 					min="1" />
 			</template>
-
-			<div class="schedule-form__actions">
-				<NcButton :disabled="saving" @click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					type="primary"
-					:disabled="saving || !form.name"
-					@click="save">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
+		<template #actions>
+			<NcButton :disabled="saving" @click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				type="primary"
+				:disabled="saving || !form.name"
+				@click="save">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Save') }}
+			</NcButton>
+		</template>
 
 		<ScheduleWebhookSecretDialog
 			v-if="schedule && schedule.id"
 			:show="showWebhookSecretDialog"
 			:scheduleId="schedule.id"
 			@close="showWebhookSecretDialog = false" />
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { getLanguage } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
@@ -295,7 +290,7 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,
@@ -748,22 +743,9 @@ export default {
 	padding: 20px;
 }
 
-.schedule-form__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .schedule-form__field {
 	display: flex;
 	flex-direction: column;
-}
-
-.schedule-form__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 
 .schedule-form__estimate {

@@ -11,15 +11,12 @@
   Emits `save` with the edited map; the parent stores it through the admin API.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="t('hermiq', 'Voices per language')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="voice-map" data-testid="voice-map-form">
-			<h2 class="voice-map__title">
-				{{ t('hermiq', 'Voices per language') }}
-			</h2>
 			<p class="voice-map__help">
 				{{ t('hermiq', 'Enter a language code, such as fr, and the id of a voice of the speech model installed on this server, such as ff_siwis.') }}
 			</p>
@@ -80,14 +77,14 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -101,7 +98,7 @@ export default {
 		Delete,
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextField,
 		Plus,
@@ -188,11 +185,6 @@ export default {
 	padding: 20px;
 }
 
-.voice-map__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
-}
 
 .voice-map__help {
 	margin: 0;

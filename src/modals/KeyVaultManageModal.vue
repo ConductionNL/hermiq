@@ -11,34 +11,30 @@
   @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="large"
 		:name="t('hermiq', 'Key vault')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="key-vault-manage">
-			<h2 class="key-vault-manage__title">
-				{{ t('hermiq', 'Key vault') }}
-			</h2>
 			<CnCredentials
 				scope="organisation"
 				appId="hermiq"
 				:appName="t('hermiq', 'Hermiq')"
 				:appCredentials="appCredentials" />
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
-import { CnCredentials } from '@conduction/nextcloud-vue'
-import { NcModal } from '@nextcloud/vue'
+import { CnCredentials, CnDialog } from '@conduction/nextcloud-vue'
 
 export default {
 	name: 'KeyVaultManageModal',
 
 	components: {
 		CnCredentials,
-		NcModal,
+		CnDialog,
 	},
 
 	props: {
@@ -64,8 +60,4 @@ export default {
 	padding: 20px;
 }
 
-.key-vault-manage__title {
-	margin: 0 0 12px;
-	font-size: 20px;
-}
 </style>

@@ -9,16 +9,12 @@
   dialog only ever sees the new credential's label.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="title"
-		@close="close">
+		@closing="close">
 		<div class="subscription-sign-in">
-			<h2 class="subscription-sign-in__title">
-				{{ title }}
-			</h2>
-
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
@@ -50,31 +46,30 @@
 					{{ t('hermiq', 'A subscription is saved as a personal credential: it serves only your own runs, as the vendor\'s terms require.') }}
 				</p>
 			</template>
-
-			<div class="subscription-sign-in__actions">
-				<NcButton :disabled="busy" @click="close">
-					{{ done ? t('hermiq', 'Close') : t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					v-if="signIn && !done"
-					variant="primary"
-					:disabled="busy || (signIn.mode === 'code' && !code.trim())"
-					@click="finish">
-					<template v-if="busy" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ signIn.mode === 'code' ? t('hermiq', 'Finish sign-in') : t('hermiq', 'I have signed in') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="busy" @click="close">
+				{{ done ? t('hermiq', 'Close') : t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				v-if="signIn && !done"
+				variant="primary"
+				:disabled="busy || (signIn.mode === 'code' && !code.trim())"
+				@click="finish">
+				<template v-if="busy" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ signIn.mode === 'code' ? t('hermiq', 'Finish sign-in') : t('hermiq', 'I have signed in') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -86,7 +81,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextField,
 	},
@@ -244,9 +239,4 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-.subscription-sign-in__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: calc(var(--default-grid-baseline) * 2);
-}
 </style>

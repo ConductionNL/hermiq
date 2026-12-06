@@ -14,16 +14,12 @@
   @spec openspec/specs/agent-management-ui/spec.md
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="t('hermiq', 'Webhook secret')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="webhook-secret-dialog">
-			<h2 class="webhook-secret-dialog__title">
-				{{ t('hermiq', 'Webhook secret') }}
-			</h2>
-
 			<NcNoteCard type="warning">
 				{{
 					t(
@@ -48,24 +44,24 @@
 					)
 				}}
 			</p>
-
-			<div class="webhook-secret-dialog__actions">
-				<NcButton type="primary" @click="copy">
-					<template #icon>
-						<ContentCopy :size="20" />
-					</template>
-					{{ t('hermiq', 'Copy to clipboard') }}
-				</NcButton>
-				<NcButton @click="$emit('close')">
-					{{ t('hermiq', 'Done') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton type="primary" @click="copy">
+				<template #icon>
+					<ContentCopy :size="20" />
+				</template>
+				{{ t('hermiq', 'Copy to clipboard') }}
+			</NcButton>
+			<NcButton @click="$emit('close')">
+				{{ t('hermiq', 'Done') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import { copySecret, selectAll } from './secretReveal.js'
 
@@ -75,7 +71,7 @@ export default {
 	components: {
 		ContentCopy,
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextField,
 	},
@@ -121,11 +117,6 @@ export default {
 	padding: 20px;
 }
 
-.webhook-secret-dialog__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-}
 
 .webhook-secret-dialog__hint {
 	margin: 0;
@@ -133,10 +124,4 @@ export default {
 	font-size: 13px;
 }
 
-.webhook-secret-dialog__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
-}
 </style>

@@ -10,15 +10,12 @@
   the stored goal.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="t('hermiq', 'Set a goal')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="goal-form" data-testid="goal-form">
-			<h2 class="goal-form__title">
-				{{ t('hermiq', 'Set a goal') }}
-			</h2>
 			<p class="goal-form__help">
 				{{
 					t(
@@ -130,15 +127,15 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextArea,
 	NcTextField,
@@ -172,7 +169,7 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextArea,
 		NcTextField,
@@ -308,11 +305,6 @@ export default {
 	padding: 20px;
 }
 
-.goal-form__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
-}
 
 .goal-form__help {
 	margin: 0;

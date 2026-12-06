@@ -18,16 +18,12 @@
   what it receives.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="small"
 		:name="t('hermiq', 'Delete session permanently')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="session-delete">
-			<h2 class="session-delete__title">
-				{{ t('hermiq', 'Delete session permanently') }}
-			</h2>
-
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
@@ -43,28 +39,28 @@
 			<p v-if="session" class="session-delete__name">
 				{{ session.title || t('hermiq', 'New session') }}
 			</p>
-
-			<div class="session-delete__actions">
-				<NcButton :disabled="deleting" @click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="error"
-					:disabled="deleting"
-					@click="confirmDelete">
-					<template #icon>
-						<NcLoadingIcon v-if="deleting" :size="20" />
-						<Delete v-else :size="20" />
-					</template>
-					{{ t('hermiq', 'Delete permanently') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="deleting" @click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="error"
+				:disabled="deleting"
+				@click="confirmDelete">
+				<template #icon>
+					<NcLoadingIcon v-if="deleting" :size="20" />
+					<Delete v-else :size="20" />
+				</template>
+				{{ t('hermiq', 'Delete permanently') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import { deleteSessionPermanent } from '../api/chat.js'
 
@@ -75,7 +71,7 @@ export default {
 		Delete,
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 	},
 
@@ -154,11 +150,6 @@ export default {
 	padding: 20px;
 }
 
-.session-delete__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
-}
 
 .session-delete__text {
 	margin: 0;
@@ -170,10 +161,4 @@ export default {
 	font-weight: 600;
 }
 
-.session-delete__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
-}
 </style>

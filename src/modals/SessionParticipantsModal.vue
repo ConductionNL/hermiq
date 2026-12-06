@@ -8,12 +8,11 @@
   @spec openspec/specs/session-participants/spec.md#requirement-the-owner-invites-colleagues-into-a-session-req-spart-001
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		:name="t('hermiq', 'Invite colleagues')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="session-participants">
-			<h2>{{ t('hermiq', 'Invite colleagues') }}</h2>
 			<p class="session-participants__hint">
 				{{
 					t(
@@ -60,11 +59,12 @@
 				</li>
 			</ul>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import {
 	addParticipant,
 	listParticipants,
@@ -77,7 +77,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 	},

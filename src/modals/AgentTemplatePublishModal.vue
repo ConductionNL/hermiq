@@ -18,9 +18,8 @@
   @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-let-a-template-owner-publish-it-to-a-new-tagged-github-repository
 -->
 <template>
-	<NcModal @close="$emit('close')">
+	<CnDialog :name="t('hermiq', 'Publish to GitHub')" @closing="$emit('close')">
 		<div class="agent-template-publish-modal">
-			<h3>{{ t('hermiq', 'Publish to GitHub') }}</h3>
 			<NcNoteCard v-if="publishError" type="error">
 				{{ publishError }}
 			</NcNoteCard>
@@ -65,11 +64,12 @@
 				}}
 			</NcButton>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import { publishAgentTemplateToGithub } from '../api/agentTemplates.js'
 import { githubPublishForm } from './githubPublishForm.js'
 
@@ -78,7 +78,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,

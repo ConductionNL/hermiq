@@ -14,12 +14,8 @@
   @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-an-admin-registers-a-machine-reached-only-through-integriq-req-computer-001
 -->
 <template>
-	<NcModal :show="show" size="normal" :name="heading" @close="$emit('close')">
+	<CnDialog :open="show" size="normal" :name="heading" @closing="$emit('close')">
 		<form class="computer-target-form" @submit.prevent="submit">
-			<h2 class="computer-target-form__title">
-				{{ heading }}
-			</h2>
-
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
@@ -53,14 +49,14 @@
 				</NcButton>
 			</div>
 		</form>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -91,7 +87,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -248,12 +244,6 @@ export default {
 	flex-direction: column;
 	gap: 12px;
 	padding: 20px;
-}
-
-.computer-target-form__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
 }
 
 .computer-target-form__hint {

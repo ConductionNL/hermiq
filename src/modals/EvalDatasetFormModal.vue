@@ -13,12 +13,8 @@
   @spec openspec/changes/archive/2026-07-14-agent-evals/tasks.md#task-9-evaldatasetformmodal--evaldatasetsvue
 -->
 <template>
-	<NcModal :show="show" size="large" :name="heading" @close="$emit('close')">
+	<CnDialog :open="show" size="large" :name="heading" @closing="$emit('close')">
 		<div class="eval-form">
-			<h2 class="eval-form__title">
-				{{ heading }}
-			</h2>
-
 			<NcNoteCard
 				v-if="error"
 				type="error"
@@ -105,30 +101,29 @@
 			<NcButton type="secondary" @click="addCase">
 				{{ t('hermiq', 'Add case') }}
 			</NcButton>
-
-			<div class="eval-form__actions">
-				<NcButton :disabled="saving" @click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					type="primary"
-					:disabled="saving || !form.name || form.cases.length === 0"
-					@click="save">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="saving" @click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				type="primary"
+				:disabled="saving || !form.name || form.cases.length === 0"
+				@click="save">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
@@ -143,7 +138,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,
@@ -387,12 +382,6 @@ export default {
 	padding: 16px;
 }
 
-.eval-form__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .eval-form__subhead {
 	margin: 8px 0 0;
 	font-size: 15px;
@@ -411,12 +400,5 @@ export default {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-}
-
-.eval-form__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

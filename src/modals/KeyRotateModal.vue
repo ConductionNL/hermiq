@@ -11,15 +11,12 @@
   @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="small"
-		:name="t('hermiq', 'Rotate key')"
-		@close="close">
+		:name="t('hermiq', 'Rotate {name}', { name: keyName })"
+		@closing="close">
 		<div class="key-rotate">
-			<h2 class="key-rotate__title">
-				{{ t('hermiq', 'Rotate {name}', { name: keyName }) }}
-			</h2>
 			<p class="key-rotate__hint">
 				{{
 					t(
@@ -39,25 +36,25 @@
 				:disabled="busy"
 				autocomplete="new-password"
 				data-testid="key-rotate-secret" />
-
-			<div class="key-rotate__actions">
-				<NcButton :disabled="busy" @click="close">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="busy || secret.trim() === ''"
-					data-testid="key-rotate-save"
-					@click="save">
-					{{ t('hermiq', 'Rotate') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="busy" @click="close">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="busy || secret.trim() === ''"
+				data-testid="key-rotate-save"
+				@click="save">
+				{{ t('hermiq', 'Rotate') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcNoteCard, NcPasswordField } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard, NcPasswordField } from '@nextcloud/vue'
 import { rotateSecret } from '../components/settings/keyVault.js'
 
 export default {
@@ -65,7 +62,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcPasswordField,
 	},
@@ -145,19 +142,8 @@ export default {
 	padding: 20px;
 }
 
-.key-rotate__title {
-	margin: 0;
-	font-size: 20px;
-}
-
 .key-rotate__hint {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
-}
-
-.key-rotate__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

@@ -15,16 +15,8 @@
   @spec openspec/changes/archive/2026-07-13-agent-template-gallery/tasks.md#task-8-templateimportmodalvue-agentcatalogvue-entry-point
 -->
 <template>
-	<NcModal size="normal" :noClose="busy" @close="$emit('close')">
+	<CnDialog :name="agentMode ? t('hermiq', 'Import an agent') : t('hermiq', 'Import an agent template')" size="normal" :noClose="busy" @closing="$emit('close')">
 		<div class="template-import">
-			<h2 class="template-import__title">
-				{{
-					agentMode
-						? t('hermiq', 'Import an agent')
-						: t('hermiq', 'Import an agent template')
-				}}
-			</h2>
-
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
@@ -69,47 +61,47 @@
 					)
 				}}
 			</p>
-
-			<div class="template-import__actions">
-				<NcButton
-					variant="tertiary"
-					:disabled="busy"
-					@click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					v-if="agentMode"
-					variant="primary"
-					:disabled="busy || importText.trim() === ''"
-					@click="run('org')">
-					{{ t('hermiq', 'Import agent') }}
-				</NcButton>
-				<NcButton
-					v-if="!agentMode"
-					variant="secondary"
-					:disabled="busy || importText.trim() === ''"
-					@click="run('org')">
-					{{
-						t('hermiq', 'Import from another organisation (quarantine)')
-					}}
-				</NcButton>
-				<NcButton
-					v-if="!agentMode"
-					variant="primary"
-					:disabled="busy || importText.trim() === ''"
-					@click="run('local')">
-					<template v-if="busy" #icon>
-						<NcLoadingIcon :size="18" />
-					</template>
-					{{ t('hermiq', 'Import') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				variant="tertiary"
+				:disabled="busy"
+				@click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				v-if="agentMode"
+				variant="primary"
+				:disabled="busy || importText.trim() === ''"
+				@click="run('org')">
+				{{ t('hermiq', 'Import agent') }}
+			</NcButton>
+			<NcButton
+				v-if="!agentMode"
+				variant="secondary"
+				:disabled="busy || importText.trim() === ''"
+				@click="run('org')">
+				{{
+					t('hermiq', 'Import from another organisation (quarantine)')
+				}}
+			</NcButton>
+			<NcButton
+				v-if="!agentMode"
+				variant="primary"
+				:disabled="busy || importText.trim() === ''"
+				@click="run('local')">
+				<template v-if="busy" #icon>
+					<NcLoadingIcon :size="18" />
+				</template>
+				{{ t('hermiq', 'Import') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { importAgentTemplate } from '../api/agentTemplates.js'
 import { packageFromFile } from '../utils/agentExport.js'
 import { errorMessage } from '../utils/errorMessage.js'
@@ -120,7 +112,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 	},
 
@@ -221,12 +213,6 @@ export default {
 	gap: 12px;
 }
 
-.template-import__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .template-import__label {
 	display: flex;
 	flex-direction: column;
@@ -245,12 +231,5 @@ export default {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
 	margin: 0;
-}
-
-.template-import__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

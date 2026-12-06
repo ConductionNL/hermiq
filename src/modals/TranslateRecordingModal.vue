@@ -12,15 +12,12 @@
   with the two stored turns.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="t('hermiq', 'Translate a recording')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="translate-form" data-testid="translate-form">
-			<h2 class="translate-form__title">
-				{{ t('hermiq', 'Translate a recording') }}
-			</h2>
 			<p class="translate-form__help">
 				{{
 					t(
@@ -100,16 +97,16 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { getFilePickerBuilder } from '@nextcloud/dialogs'
 import { getLanguage } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 } from '@nextcloud/vue'
@@ -132,7 +129,7 @@ export default {
 		MicrophoneOutline,
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 	},
@@ -418,11 +415,6 @@ export default {
 	padding: 20px;
 }
 
-.translate-form__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
-}
 
 .translate-form__help {
 	margin: 0;

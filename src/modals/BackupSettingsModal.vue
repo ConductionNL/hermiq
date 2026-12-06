@@ -11,16 +11,12 @@
   @spec openspec/specs/backup-restore/spec.md#requirement-an-administrator-can-back-up-an-organisations-hermiq-data-to-files-on-a-schedule-req-bkup-001
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="t('hermiq', 'Backups')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="backup-settings">
-			<h2 class="backup-settings__title">
-				{{ t('hermiq', 'Backups') }}
-			</h2>
-
 			<NcNoteCard type="info">
 				{{ t('hermiq', 'Backups contain your agents, skills, memories and settings. With sessions included they also contain every chat of every person in the organisation. Only people who can open this folder can read them.') }}
 			</NcNoteCard>
@@ -63,15 +59,15 @@
 				{{ error }}
 			</p>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -83,7 +79,7 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextField,
 	},

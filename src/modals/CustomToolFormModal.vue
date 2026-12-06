@@ -19,12 +19,8 @@
   @spec openspec/specs/custom-tools/spec.md#requirement-an-organisation-admin-can-define-a-custom-tool-without-code-req-custool-001
 -->
 <template>
-	<NcModal :show="show" size="large" :name="heading" @close="handleClose">
+	<CnDialog :open="show" size="large" :name="heading" @closing="handleClose">
 		<div class="custom-tool-form">
-			<h2 class="custom-tool-form__title">
-				{{ heading }}
-			</h2>
-
 			<NcNoteCard
 				v-if="error"
 				type="error"
@@ -178,31 +174,30 @@
 				</NcButton>
 				<pre v-if="answer" class="custom-tool-form__answer">{{ answer }}</pre>
 			</section>
-
-			<div class="custom-tool-form__actions">
-				<NcButton :disabled="saving" @click="handleClose">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="saving || !canSave"
-					@click="save">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="saving" @click="handleClose">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="saving || !canSave"
+				@click="save">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
@@ -250,7 +245,7 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,
@@ -585,10 +580,6 @@ export default {
 	padding: calc(var(--default-grid-baseline) * 4);
 }
 
-.custom-tool-form__title {
-	margin: 0;
-}
-
 .custom-tool-form__subhead {
 	margin: calc(var(--default-grid-baseline) * 2) 0 0;
 }
@@ -620,11 +611,5 @@ export default {
 	color: var(--color-main-text);
 	border-radius: var(--border-radius);
 	white-space: pre-wrap;
-}
-
-.custom-tool-form__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: calc(var(--default-grid-baseline) * 2);
 }
 </style>

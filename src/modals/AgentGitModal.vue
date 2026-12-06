@@ -13,12 +13,8 @@
   @spec openspec/specs/agent-template-github-store/spec.md#requirement-an-agent-owner-can-keep-an-agent-in-a-git-repository-req-agexp-004
 -->
 <template>
-	<NcModal v-if="show" size="normal" :noClose="busy" @close="$emit('close')">
+	<CnDialog v-if="show" :name="t('hermiq', 'Keep in git')" size="normal" :noClose="busy" @closing="$emit('close')">
 		<div class="agent-git">
-			<h2 class="agent-git__title">
-				{{ t('hermiq', 'Keep in git') }}
-			</h2>
-
 			<p v-if="link">
 				{{ t('hermiq', 'This agent is kept in') }}
 				<a :href="link" target="_blank" rel="noopener noreferrer">{{
@@ -89,50 +85,50 @@
 					</tbody>
 				</table>
 			</div>
-
-			<div class="agent-git__actions">
-				<NcButton
-					variant="tertiary"
-					:disabled="busy"
-					@click="$emit('close')">
-					{{ t('hermiq', 'Close') }}
-				</NcButton>
-				<NcButton
-					v-if="actions.includes('publish')"
-					variant="primary"
-					:disabled="busy || !credential || !githubOwner || !repo"
-					@click="publish">
-					{{ t('hermiq', 'Publish to GitHub') }}
-				</NcButton>
-				<NcButton
-					v-if="actions.includes('push')"
-					:disabled="busy || !credential"
-					@click="push">
-					{{ t('hermiq', 'Push changes') }}
-				</NcButton>
-				<NcButton
-					v-if="actions.includes('pull') && changes === null"
-					variant="primary"
-					:disabled="busy || !credential"
-					@click="preview">
-					{{ t('hermiq', 'Pull from git') }}
-				</NcButton>
-				<NcButton
-					v-if="changes !== null && changes.length > 0"
-					variant="primary"
-					:disabled="busy"
-					@click="apply">
-					{{ t('hermiq', 'Take these changes') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				variant="tertiary"
+				:disabled="busy"
+				@click="$emit('close')">
+				{{ t('hermiq', 'Close') }}
+			</NcButton>
+			<NcButton
+				v-if="actions.includes('publish')"
+				variant="primary"
+				:disabled="busy || !credential || !githubOwner || !repo"
+				@click="publish">
+				{{ t('hermiq', 'Publish to GitHub') }}
+			</NcButton>
+			<NcButton
+				v-if="actions.includes('push')"
+				:disabled="busy || !credential"
+				@click="push">
+				{{ t('hermiq', 'Push changes') }}
+			</NcButton>
+			<NcButton
+				v-if="actions.includes('pull') && changes === null"
+				variant="primary"
+				:disabled="busy || !credential"
+				@click="preview">
+				{{ t('hermiq', 'Pull from git') }}
+			</NcButton>
+			<NcButton
+				v-if="changes !== null && changes.length > 0"
+				variant="primary"
+				:disabled="busy"
+				@click="apply">
+				{{ t('hermiq', 'Take these changes') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import {
 	applyAgentPull,
 	previewAgentPull,
@@ -148,7 +144,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -363,21 +359,8 @@ export default {
 	gap: 12px;
 }
 
-.agent-git__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .agent-git__value {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
-}
-
-.agent-git__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	flex-wrap: wrap;
 }
 </style>

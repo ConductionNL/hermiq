@@ -13,12 +13,8 @@
   @spec openspec/changes/archive/2026-09-06-human-approval-gate-ui/specs/human-approval-gate-ui/spec.md
 -->
 <template>
-	<NcModal :show="show" size="small" :name="heading" @close="$emit('close')">
+	<CnDialog :open="show" size="small" :name="heading" @closing="$emit('close')">
 		<div class="approval-deny">
-			<h2 class="approval-deny__title">
-				{{ heading }}
-			</h2>
-
 			<p class="approval-deny__subtitle">
 				{{ scheduleName }}
 			</p>
@@ -35,27 +31,26 @@
 				:label="t('hermiq', 'Reason (optional)')"
 				:placeholder="t('hermiq', 'Why is this run being denied?')"
 				resize="vertical" />
-
-			<div class="approval-deny__actions">
-				<NcButton :disabled="saving" @click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton type="error" :disabled="saving" @click="confirm">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Deny') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="saving" @click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton type="error" :disabled="saving" @click="confirm">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Deny') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextArea,
 } from '@nextcloud/vue'
@@ -68,7 +63,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextArea,
 	},
@@ -170,21 +165,8 @@ export default {
 	padding: 20px;
 }
 
-.approval-deny__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .approval-deny__subtitle {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
-}
-
-.approval-deny__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

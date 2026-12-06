@@ -15,12 +15,8 @@
   @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
 -->
 <template>
-	<NcModal :show="show" size="normal" :name="heading" @close="$emit('close')">
+	<CnDialog :open="show" size="normal" :name="heading" @closing="$emit('close')">
 		<form class="remote-agent-form" @submit.prevent="submit">
-			<h2 class="remote-agent-form__title">
-				{{ heading }}
-			</h2>
-
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
@@ -53,11 +49,12 @@
 				</NcButton>
 			</div>
 		</form>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import { listIntegriqSources, registerRemoteAgent, updateRemoteAgent } from '../api/remoteAgents.js'
 import { errorMessage } from '../utils/errorMessage.js'
 
@@ -82,7 +79,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -250,11 +247,6 @@ export default {
 	flex-direction: column;
 	gap: 12px;
 	padding: 20px;
-}
-
-.remote-agent-form__title {
-	margin: 0;
-	font-size: 20px;
 }
 
 .remote-agent-form__hint {
