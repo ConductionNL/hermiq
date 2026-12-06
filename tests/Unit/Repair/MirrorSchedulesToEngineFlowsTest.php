@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use RuntimeException;
 /**
  * The step is one sync pass, and it never aborts an upgrade.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
  */
 class MirrorSchedulesToEngineFlowsTest extends TestCase {
 
@@ -41,7 +41,7 @@ class MirrorSchedulesToEngineFlowsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function testRunsOneSyncPassAndReportsCounts(): void {
 		$bridge = $this->createMock(ScheduleFlowBridge::class);
@@ -75,7 +75,7 @@ class MirrorSchedulesToEngineFlowsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function testSyncFailureNeverAbortsTheUpgrade(): void {
 		$bridge = $this->createMock(ScheduleFlowBridge::class);

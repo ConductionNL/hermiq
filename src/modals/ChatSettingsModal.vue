@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 Conduction B.V. -->
 
 <!--
-  ChatSettingsModal — per-conversation view/tool selection + RAG settings
+  ChatSettingsModal — per-session view/tool selection + RAG settings
   (agent-engine-port task 5.1; OR rendered this inline as an NcDialog in
   ChatIndex.vue, hermiq's modal-isolation gate requires an own file).
 
@@ -13,21 +13,17 @@
   ground-truth adaptation note).
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="t('hermiq', 'Chat settings')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="chat-settings">
-			<h2 class="chat-settings__title">
-				{{ t('hermiq', 'Chat settings') }}
-			</h2>
-
 			<p class="chat-settings__description">
 				{{
 					t(
 						'hermiq',
-						'Control which views and tools the AI may use in this conversation. By default, all agent capabilities are enabled.',
+						'Control which views and tools the AI may use in this session. By default, all agent capabilities are enabled.',
 					)
 				}}
 			</p>
@@ -112,21 +108,20 @@
 					}}
 				</p>
 			</section>
-
-			<div class="chat-settings__actions">
-				<NcButton type="primary" @click="$emit('close')">
-					{{ t('hermiq', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton variant="primary" @click="$emit('close')">
+				{{ t('hermiq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcModal,
 	NcTextField,
 } from '@nextcloud/vue'
 
@@ -136,7 +131,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcModal,
+		CnDialog,
 		NcTextField,
 	},
 
@@ -227,12 +222,6 @@ export default {
 	overflow-y: auto;
 }
 
-.chat-settings__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .chat-settings__description {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
@@ -267,12 +256,5 @@ export default {
 
 .chat-settings__row > * {
 	flex: 1;
-}
-
-.chat-settings__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

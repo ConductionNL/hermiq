@@ -1,7 +1,32 @@
 OC.L10N.register(
     "hermiq",
     {
-
+        "%n connection": ["%n connection","%n connections"],
+        "%n node": ["%n node","%n nodes"],
+        "%n tool": ["%n tool","%n tools"],
+        "Exported %n record.": ["Exported %n record.","Exported %n records."],
+        "app-availability.action": "Install OpenRegister",
+        "app-availability.description": "This application requires OpenRegister to be installed and enabled.",
+        "app-availability.title": "Required application unavailable",
+        "_used by %n agent_::_used by %n agents_": ["used by %n agent","used by %n agents"],
+        "_{count} document uploaded_::_{count} documents uploaded_": ["{count} document uploaded","{count} documents uploaded"],
+        "{count} document uploaded": ["{count} document uploaded","{count} documents uploaded"],
+        "_%n selected_::_%n selected_": ["%n selected","%n selected"],
+        "_%n session could not be changed._::_%n sessions could not be changed._": ["%n session could not be changed.","%n sessions could not be changed."],
+        "_%n session archived_::_%n sessions archived_": ["%n session archived","%n sessions archived"],
+        "_%n session restored_::_%n sessions restored_": ["%n session restored","%n sessions restored"],
+        "_%n session deleted_::_%n sessions deleted_": ["%n session deleted","%n sessions deleted"],
+        "_Delete %n session? This cannot be undone._::_Delete %n sessions? This cannot be undone._": ["Delete %n session? This cannot be undone.","Delete %n sessions? This cannot be undone."],
+        "_Used %n document: %s._::_Used %n documents: %s._": ["Used %n document: %s.","Used %n documents: %s."],
+        "_Called %n tool: %s._::_Called %n tools: %s._": ["Called %n tool: %s.","Called %n tools: %s."],
+        "_%n call was refused: %s._::_%n calls were refused: %s._": ["%n call was refused: %s.","%n calls were refused: %s."],
+        "_Restore of %s completed with %n failure_::_Restore of %s completed with %n failures_": ["Restore of %s completed with %n failure","Restore of %s completed with %n failures"],
+        "_Ensemble: {count} reference model_::_Ensemble: {count} reference models_": ["Ensemble: {count} reference model","Ensemble: {count} reference models"],
+        "%n file": ["%n file","%n files"],
+        "_%n file_::_%n files_": ["%n file","%n files"],
+        "%n cached answer removed.": ["%n cached answer removed.","%n cached answers removed."],
+        "_Answer cache: on, {count} day_::_Answer cache: on, {count} days_": ["Answer cache: on, {count} day","Answer cache: on, {count} days"],
+        "_%n agent_::_%n agents_": ["%n agent","%n agents"]
     },
     "nplurals=2; plural=(n != 1);"
 )

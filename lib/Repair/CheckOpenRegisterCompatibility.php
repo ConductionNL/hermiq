@@ -6,7 +6,7 @@
  * Hermiq's agent engine (AgentsController, Engine, ToolLoop, ContextRetrievalHandler,
  * FacadeToolInvoker, AgentRunRequestedListener chain) hard-depends on two OpenRegister
  * classes that only exist from a specific OpenRegister commit onward:
- *  - `OCA\OpenRegister\Service\Mcp\ToolRegistryFacade` (OpenRegister #297)
+ *  - `OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade` (OpenRegister #297)
  *  - `OCA\OpenRegister\Event\AgentRunRequestedEvent` (OpenRegister #306)
  *
  * NC's info.xml `<dependencies>` element has no way to pin the version of another
@@ -46,7 +46,10 @@ namespace OCA\Hermiq\Repair;
 
 use OCA\OpenRegister\Event\AgentRunRequestedEvent;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
-use OCA\OpenRegister\Service\Mcp\ToolRegistryFacade;
+use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use OCA\OpenRegister\Service\Config\RepoFilesPublish;
+use OCA\OpenRegister\Service\Flow\Timer\FlowTimerService;
+use OCA\OpenRegister\Service\Object\BulkWriteEvents;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use Psr\Log\LoggerInterface;
@@ -65,11 +68,21 @@ class CheckOpenRegisterCompatibility implements IRepairStep {
 	 * OpenRegister's organisation-scope credential broker
 	 * (`credential-broker-organisation-scope`), which the "Agent credentials"
 	 * Settings section and `CredentialScopeResolver`'s organisation branch
-	 * depend on.
+	 * depend on. Bumped for the approval-waiver audit: the first tag holding
+	 * OpenRegister 959be02f8, which reads `fireEventsOnBulkWrites`. An older
+	 * version drops that setting, so a bulk save of agents leaves no waiver record.
+	 * Bumped for the store and schedule cutovers: 2.2.0-dev.20261125024057 is the
+	 * first published tag holding both the federated config engine's multi-file
+	 * publish (`RepoFilesPublish`, with `discoverOutcome()` and `fetchPackage()`)
+	 * and the flow timer service (`FlowTimerService::arm()`), so the store and the
+	 * schedule clock no longer need hermiq's own GitHub and nextRun fallbacks.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-3-2
 	 *
 	 * @var string
 	 */
-	public const MIN_OPENREGISTER_VERSION = '0.2.17-unstable.14';
+	public const MIN_OPENREGISTER_VERSION = '2.2.0-dev.20261125024057';
 
 	/**
 	 * FQCN => human-readable label (with the OpenRegister PR that introduced it),
@@ -80,7 +93,7 @@ class CheckOpenRegisterCompatibility implements IRepairStep {
 	 * @var array<string,string>
 	 */
 	private const REQUIRED_CLASSES = [
-		ToolRegistryFacade::class => 'OCA\OpenRegister\Service\Mcp\ToolRegistryFacade (OpenRegister #297)',
+		ToolRegistryFacade::class => 'OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade (OpenRegister #297)',
 		AgentRunRequestedEvent::class => 'OCA\OpenRegister\Event\AgentRunRequestedEvent (OpenRegister #306)',
 		// 🔴 ADDED WITH THE ADR-099 §5 RELOCATION. The capability grammar used to
 		// live in this app, so no version of OpenRegister could be too old to
@@ -91,6 +104,9 @@ class CheckOpenRegisterCompatibility implements IRepairStep {
 		// class arrived in the same commit, and listing five would suggest they
 		// can be present independently.
 		ToolGrantResolver::class => 'OCA\OpenRegister\Service\Capability\ToolGrantResolver (ADR-099 §5 relocation)',
+		BulkWriteEvents::class => 'OCA\OpenRegister\Service\Object\BulkWriteEvents (without it a bulk save of agents leaves no waiver record)',
+		RepoFilesPublish::class => 'OCA\OpenRegister\Service\Config\RepoFilesPublish (the store\'s federated config engine)',
+		FlowTimerService::class => 'OCA\OpenRegister\Service\Flow\Timer\FlowTimerService (the schedules\' engine clock)',
 	];
 
 	/**
@@ -155,8 +171,8 @@ class CheckOpenRegisterCompatibility implements IRepairStep {
 
 		$message = sprintf(
 			'Hermiq requires OpenRegister >= %s but the following required classes are missing: %s. '
-			. 'The agent engine (chat, scheduled runs, flow-triggered agent actions) will fail to '
-			. 'construct until OpenRegister is upgraded on this instance.',
+			. 'The agent engine (chat, scheduled runs, flow-triggered agent actions) can fail, '
+			. 'and bulk saves can go unaudited, until OpenRegister is upgraded on this instance.',
 			self::MIN_OPENREGISTER_VERSION,
 			implode(', ', $missing)
 		);

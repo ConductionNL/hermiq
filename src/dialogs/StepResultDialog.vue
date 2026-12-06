@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Step result — {step}', { step: title })"
 		:open="true"
 		size="normal"
@@ -48,12 +48,13 @@
 				{{ t('hermiq', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { showSuccess } from '@nextcloud/dialogs'
-import { NcButton, NcDialog, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 
 /**
@@ -69,7 +70,7 @@ export default {
 	components: {
 		ContentCopy,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 	},
 

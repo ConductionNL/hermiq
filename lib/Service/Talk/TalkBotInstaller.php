@@ -29,15 +29,19 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/talk-chat-bridge/tasks.md#1-bot-registration-and-lifecycle
+ * @spec openspec/changes/archive/2026-07-30-talk-chat-bridge/tasks.md#1-bot-registration-and-lifecycle
  */
 
 declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Talk;
 
+use Closure;
+use OCA\Hermiq\Kernel\Contracts\TalkBotInstallerInterface;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use OCP\IDBConnection;
 use OCP\Security\ISecureRandom;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -48,16 +52,16 @@ use Throwable;
  *
  * @psalm-api
  *
- * @spec openspec/changes/talk-chat-bridge/specs/talk-chat-bridge/spec.md#requirement-hermiq-registers-as-an-in-process-talk-bot
+ * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-hermiq-registers-as-an-in-process-talk-bot
  */
-class TalkBotInstaller {
+class TalkBotInstaller implements TalkBotInstallerInterface {
 
 	/**
 	 * IAppConfig key holding the generated bot secret.
 	 *
 	 * @var string
 	 */
-	private const SECRET_KEY = 'talk_bot_secret';
+	private const BOT_CREDENTIAL_CONFIG_NAME = 'talk_bot_secret';
 
 	/**
 	 * Spreed's BotInstallEvent class, referenced by name so Hermiq does not
@@ -87,6 +91,13 @@ class TalkBotInstaller {
 	 * @var string
 	 */
 	private const BOT_CONVERSATION_MAPPER = 'OCA\\Talk\\Model\\BotConversationMapper';
+
+	/**
+	 * Talk's bot-conversation table, read by bot id (legacyRoomTokens()).
+	 *
+	 * @var string
+	 */
+	private const BOT_CONVERSATION_TABLE = 'talk_bots_conversation';
 
 	/**
 	 * Spreed's BotConversation entity.
@@ -146,49 +157,45 @@ class TalkBotInstaller {
 	 * classes are absent from static analysis; the class_exists() guard is what makes the
 	 * dynamic instantiation safe at runtime.
 	 *
-	 * @spec openspec/changes/talk-chat-bridge/specs/talk-chat-bridge/spec.md#requirement-hermiq-registers-as-an-in-process-talk-bot
+	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-hermiq-registers-as-an-in-process-talk-bot
 	 */
 	public function install(): bool {
 		if ($this->bridge->isAvailable() === false || class_exists(self::INSTALL_EVENT) === false) {
 			return false;
 		}
 
-		try {
-			$eventClass = self::INSTALL_EVENT;
-
-			$event = new $eventClass(
-				TalkBridge::BOT_NAME,
-				$this->secret(),
-				TalkBridge::BOT_URL,
-				'Converse with a Hermiq agent from this conversation.',
-				self::FEATURES
-			);
-
-			$this->dispatcher->dispatchTyped($event);
-
-			$this->logger->info(
-				message: '[TalkBotInstaller] Hermiq Talk bot installed',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'url' => TalkBridge::BOT_URL,
-				]
-			);
-
-			return true;
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkBotInstaller] Could not install the Hermiq Talk bot',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-				]
-			);
-			return false;
-		}//end try
+		return $this->attempt(
+			action: $this->installShared(...),
+			failure: new BotFailure(message: '[TalkBotInstaller] Could not install the Hermiq Talk bot')
+		);
 
 	}//end install()
+
+	/**
+	 * Dispatch the shared bot's install event and log it.
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress UndefinedClass See install(): spreed is optional and absent from analysis.
+	 */
+	private function installShared(): void {
+		$eventClass = self::INSTALL_EVENT;
+
+		$event = new $eventClass(
+			TalkBridge::BOT_NAME,
+			$this->secret(),
+			TalkBridge::BOT_URL,
+			'Converse with a Hermiq agent from this conversation.',
+			self::FEATURES
+		);
+
+		$this->dispatcher->dispatchTyped($event);
+
+		$this->logger->info(
+			message: '[TalkBotInstaller] Hermiq Talk bot installed',
+			context: ['file' => __FILE__, 'line' => __LINE__, 'url' => TalkBridge::BOT_URL]
+		);
+	}//end installShared()
 
 	/**
 	 * Remove the bot, stopping all inbound dispatch.
@@ -197,40 +204,40 @@ class TalkBotInstaller {
 	 *
 	 * @psalm-suppress UndefinedClass See install(): spreed is optional and absent from analysis.
 	 *
-	 * @spec openspec/changes/talk-chat-bridge/specs/talk-chat-bridge/spec.md#requirement-hermiq-registers-as-an-in-process-talk-bot
+	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-hermiq-registers-as-an-in-process-talk-bot
 	 */
 	public function uninstall(): bool {
 		if ($this->bridge->isAvailable() === false || class_exists(self::UNINSTALL_EVENT) === false) {
 			return false;
 		}
 
-		try {
-			$eventClass = self::UNINSTALL_EVENT;
-
-			// 🔴 (secret, url) — NOT (url, secret). BotUninstallEvent takes the
-			// secret FIRST, and this call had the two swapped since it was
-			// written, so it never uninstalled anything: spreed looked up
-			// url_hash=sha1(secret) AND secret=url, missed, threw
-			// DoesNotExistException — and its handler swallows that silently.
-			// A no-op that reports success. Verified live against spreed 24.0.1.
-			$event = new $eventClass($this->secret(), TalkBridge::BOT_URL);
-
-			$this->dispatcher->dispatchTyped($event);
-
-			return true;
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkBotInstaller] Could not remove the Hermiq Talk bot',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-				]
-			);
-			return false;
-		}//end try
+		return $this->attempt(
+			action: $this->uninstallShared(...),
+			failure: new BotFailure(message: '[TalkBotInstaller] Could not remove the Hermiq Talk bot')
+		);
 
 	}//end uninstall()
+
+	/**
+	 * Dispatch the shared bot's uninstall event.
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress UndefinedClass See install(): spreed is optional and absent from analysis.
+	 */
+	private function uninstallShared(): void {
+		$eventClass = self::UNINSTALL_EVENT;
+
+		// 🔴 (secret, url) — NOT (url, secret). BotUninstallEvent takes the
+		// secret FIRST, and this call had the two swapped since it was
+		// written, so it never uninstalled anything: spreed looked up
+		// url_hash=sha1(secret) AND secret=url, missed, threw
+		// DoesNotExistException — and its handler swallows that silently.
+		// A no-op that reports success. Verified live against spreed 24.0.1.
+		$event = new $eventClass($this->secret(), TalkBridge::BOT_URL);
+
+		$this->dispatcher->dispatchTyped($event);
+	}//end uninstallShared()
 
 	/**
 	 * Install or rename the bot that carries ONE agent's identity in Talk.
@@ -257,7 +264,7 @@ class TalkBotInstaller {
 	 *
 	 * @psalm-suppress UndefinedClass See install(): spreed is optional and absent from analysis.
 	 *
-	 * @spec openspec/changes/talk-agent-sessions/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) TalkBridge::botUrlFor() is a pure
 	 * function of the agent id — see TalkBridge for why the URL helpers are
@@ -268,42 +275,119 @@ class TalkBotInstaller {
 			return false;
 		}
 
-		// Talk stores the name in a 64-char column, and an empty name would
-		// leave the agent rendering as its raw actor id.
+		$name = $this->botName(agentName: $agentName);
+
+		$failure = new BotFailure(message: '[TalkBotInstaller] Could not install or rename the agent bot');
+		$failure->context = ['agentId' => $agentId];
+
+		return $this->attempt(
+			action: function () use ($agentId, $name): void {
+				$eventClass = self::INSTALL_EVENT;
+				$this->dispatcher->dispatchTyped(
+					new $eventClass(
+						$name,
+						$this->secretForAgent(agentId: $agentId),
+						TalkBridge::botUrlFor(agentId: $agentId),
+						'Converse with this Hermiq agent from this conversation.',
+						self::FEATURES
+					)
+				);
+				$this->moveLegacyRooms(agentId: $agentId);
+			},
+			failure: $failure
+		);
+
+	}//end installForAgent()
+
+	/**
+	 * Enable the agent's bot in every room its legacy-URL bot was enabled in, then
+	 * take the legacy bot out of those rooms.
+	 *
+	 * The legacy bot record itself stays, so the messages it signed keep the
+	 * agent's name; it goes with the agent (uninstallForAgent()). An agent without
+	 * a legacy bot is left alone; a failed move is logged and retried on the next
+	 * refresh.
+	 *
+	 * @param string $agentId The agent's uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) See installForAgent().
+	 */
+	private function moveLegacyRooms(string $agentId): void {
+		$botMapper = $this->container->get(self::BOT_SERVER_MAPPER);
+		try {
+			$legacy = $botMapper->findByUrl(TalkBridge::legacyBotUrlFor(agentId: $agentId));
+		} catch (Throwable) {
+			return;
+		}
+
+		try {
+			$legacyId = (int)$legacy->getId();
+			foreach ($this->legacyRoomTokens(botId: $legacyId) as $token) {
+				$this->enable(agentId: $agentId, roomToken: $token);
+			}
+
+			$this->container->get(self::BOT_CONVERSATION_MAPPER)->deleteByBotId($legacyId);
+		} catch (Throwable $e) {
+			// The new bot is installed either way; the legacy bot keeps its rooms
+			// and the next refresh tries the move again.
+			$this->logger->warning(
+				message: '[TalkBotInstaller] Could not move the legacy agent bot\'s rooms',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'agentId' => $agentId, 'error' => $e->getMessage()]
+			);
+		}
+	}//end moveLegacyRooms()
+
+	/**
+	 * The rooms a bot is enabled in. Talk's BotConversationMapper only looks rows up
+	 * by room, so this reads its table by bot id.
+	 *
+	 * @param int $botId The bot's id.
+	 *
+	 * @return array<int, string> The room tokens, each once.
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
+	 */
+	private function legacyRoomTokens(int $botId): array {
+		$query = $this->container->get(IDBConnection::class)->getQueryBuilder();
+		$query->selectDistinct('token')
+			->from(self::BOT_CONVERSATION_TABLE)
+			->where($query->expr()->eq('bot_id', $query->createNamedParameter($botId, IQueryBuilder::PARAM_INT)))
+			->andWhere($query->expr()->eq('state', $query->createNamedParameter(self::BOT_STATE_ENABLED, IQueryBuilder::PARAM_INT)));
+
+		$result = $query->executeQuery();
+		$tokens = [];
+		while (($row = $result->fetch()) !== false) {
+			$tokens[] = (string)$row['token'];
+		}
+
+		$result->closeCursor();
+
+		return $tokens;
+	}//end legacyRoomTokens()
+
+	/**
+	 * The name an agent's bot shows in Talk: the trimmed agent name, Hermiq when
+	 * that is empty, at most 64 characters.
+	 *
+	 * Talk stores the name in a 64-char column, and an empty name would leave the
+	 * agent rendering as its raw actor id.
+	 *
+	 * @param string $agentName The agent's display name.
+	 *
+	 * @return string The bot name.
+	 */
+	private function botName(string $agentName): string {
 		$name = trim($agentName);
 		if ($name === '') {
 			$name = TalkBridge::BOT_NAME;
 		}
 
-		$name = mb_substr($name, 0, 64);
-
-		try {
-			$eventClass = self::INSTALL_EVENT;
-			$this->dispatcher->dispatchTyped(
-				new $eventClass(
-					$name,
-					$this->secretForAgent(agentId: $agentId),
-					TalkBridge::botUrlFor(agentId: $agentId),
-					'Converse with this Hermiq agent from this conversation.',
-					self::FEATURES
-				)
-			);
-
-			return true;
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkBotInstaller] Could not install or rename the agent bot',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'agentId' => $agentId,
-					'error' => $e->getMessage(),
-				]
-			);
-			return false;
-		}//end try
-
-	}//end installForAgent()
+		return mb_substr($name, 0, 64);
+	}//end botName()
 
 	/**
 	 * Remove one agent's bot, stopping all inbound dispatch for it.
@@ -320,7 +404,7 @@ class TalkBotInstaller {
 	 *
 	 * @psalm-suppress UndefinedClass See install(): spreed is optional and absent from analysis.
 	 *
-	 * @spec openspec/changes/talk-agent-sessions/specs/talk-agent-sessions/spec.md#requirement-an-agents-bot-follows-the-agents-lifecycle
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-an-agents-bot-follows-the-agents-lifecycle
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) See installForAgent().
 	 */
@@ -329,27 +413,23 @@ class TalkBotInstaller {
 			return false;
 		}
 
-		try {
-			$eventClass = self::UNINSTALL_EVENT;
-			$this->dispatcher->dispatchTyped(
-				// (secret, url) — see uninstall() for why this order is not the
-				// one it looks like it should be.
-				new $eventClass($this->secretForAgent(agentId: $agentId), TalkBridge::botUrlFor(agentId: $agentId))
-			);
+		$failure = new BotFailure(message: '[TalkBotInstaller] Could not remove the agent bot');
+		$failure->context = ['agentId' => $agentId];
 
-			return true;
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkBotInstaller] Could not remove the agent bot',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'agentId' => $agentId,
-					'error' => $e->getMessage(),
-				]
-			);
-			return false;
-		}//end try
+		return $this->attempt(
+			action: function () use ($agentId): void {
+				$eventClass = self::UNINSTALL_EVENT;
+				$this->dispatcher->dispatchTyped(
+					// (secret, url) — see uninstall() for why this order is not the
+					// one it looks like it should be.
+					new $eventClass($this->secretForAgent(agentId: $agentId), TalkBridge::botUrlFor(agentId: $agentId))
+				);
+				$this->dispatcher->dispatchTyped(
+					new $eventClass($this->legacySecretForAgent(agentId: $agentId), TalkBridge::legacyBotUrlFor(agentId: $agentId))
+				);
+			},
+			failure: $failure
+		);
 
 	}//end uninstallForAgent()
 
@@ -377,7 +457,7 @@ class TalkBotInstaller {
 	 *
 	 * @psalm-suppress UndefinedClass See install(): spreed is optional and absent from analysis.
 	 *
-	 * @spec openspec/changes/talk-agent-sessions/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) See installForAgent().
 	 */
@@ -386,42 +466,137 @@ class TalkBotInstaller {
 			return false;
 		}
 
+		$failure = new BotFailure(message: '[TalkBotInstaller] Could not enable the agent bot in the room');
+		$failure->context = ['agentId' => $agentId, 'roomToken' => $roomToken];
+
+		return $this->attempt(
+			action: function () use ($agentId, $roomToken): void {
+				$this->enable(agentId: $agentId, roomToken: $roomToken);
+			},
+			failure: $failure
+		);
+
+	}//end enableInRoom()
+
+	/**
+	 * The agents whose own bot is enabled in a room, read from spreed's bot state.
+	 *
+	 * Only rows in the enabled state count, and only bots whose url is a
+	 * per-agent Hermiq url: the shared bot carries no agent. A failure to read
+	 * is logged and answers no agents, which keeps a room on its single-agent
+	 * binding.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 *
+	 * @return array<int, string> The agent uuids, in spreed's order.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) See installForAgent().
+	 */
+	public function enabledAgentIds(string $roomToken): array {
+		if ($roomToken === '' || $this->bridge->isAvailable() === false) {
+			return [];
+		}
+
 		try {
 			$botMapper = $this->container->get(self::BOT_SERVER_MAPPER);
 			$conversationMapper = $this->container->get(self::BOT_CONVERSATION_MAPPER);
 
-			$bot = $botMapper->findByUrl(TalkBridge::botUrlFor(agentId: $agentId));
-			$botId = (int)$bot->getId();
+			$agentIds = [];
+			foreach ($conversationMapper->findForToken($roomToken) as $row) {
+				if ((int)$row->getState() !== self::BOT_STATE_ENABLED) {
+					continue;
+				}
 
-			foreach ($conversationMapper->findForToken($roomToken) as $enabled) {
-				if ((int)$enabled->getBotId() === $botId) {
-					return true;
+				$agentId = TalkBridge::agentIdFromBotUrl(url: (string)$botMapper->findById((int)$row->getBotId())->getUrl());
+				if ($agentId !== null && in_array($agentId, $agentIds, true) === false) {
+					$agentIds[] = $agentId;
 				}
 			}
 
-			$conversationClass = self::BOT_CONVERSATION;
-			$row = new $conversationClass();
-			$row->setBotId($botId);
-			$row->setToken($roomToken);
-			$row->setState(self::BOT_STATE_ENABLED);
-			$conversationMapper->insert($row);
+			return $agentIds;
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				message: '[TalkBotInstaller] Could not read the bots enabled in the room',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $roomToken, 'error' => $e->getMessage()]
+			);
+			return [];
+		}//end try
+
+	}//end enabledAgentIds()
+
+	/**
+	 * Write the bot's enabled row for the room, unless the bot is already enabled there.
+	 *
+	 * @param string $agentId The agent whose bot to enable.
+	 * @param string $roomToken The room to enable it in.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) See installForAgent().
+	 */
+	private function enable(string $agentId, string $roomToken): void {
+		$botMapper = $this->container->get(self::BOT_SERVER_MAPPER);
+		$conversationMapper = $this->container->get(self::BOT_CONVERSATION_MAPPER);
+
+		$bot = $botMapper->findByUrl(TalkBridge::botUrlFor(agentId: $agentId));
+		$botId = (int)$bot->getId();
+
+		foreach ($conversationMapper->findForToken($roomToken) as $enabled) {
+			if ((int)$enabled->getBotId() === $botId) {
+				return;
+			}
+		}
+
+		$conversationMapper->insert($this->enabledRow(botId: $botId, roomToken: $roomToken));
+	}//end enable()
+
+	/**
+	 * A new bot-conversation row: this bot, this room, enabled.
+	 *
+	 * @param int    $botId     The bot's id.
+	 * @param string $roomToken The room.
+	 *
+	 * @return object The row.
+	 *
+	 * @psalm-suppress UndefinedClass See install(): spreed is optional and absent from analysis.
+	 */
+	private function enabledRow(int $botId, string $roomToken): object {
+		$conversationClass = self::BOT_CONVERSATION;
+		$row = new $conversationClass();
+		$row->setBotId($botId);
+		$row->setToken($roomToken);
+		$row->setState(self::BOT_STATE_ENABLED);
+
+		return $row;
+	}//end enabledRow()
+
+	/**
+	 * Run one spreed call: true when it completes, false with a warning when it throws.
+	 *
+	 * @param Closure    $action  The call.
+	 * @param BotFailure $failure What to log when it throws.
+	 *
+	 * @return bool True when the call completed.
+	 */
+	private function attempt(Closure $action, BotFailure $failure): bool {
+		try {
+			$action();
 
 			return true;
 		} catch (Throwable $e) {
 			$this->logger->warning(
-				message: '[TalkBotInstaller] Could not enable the agent bot in the room',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'agentId' => $agentId,
-					'roomToken' => $roomToken,
-					'error' => $e->getMessage(),
-				]
+				message: $failure->message,
+				context: array_merge(
+					['file' => __FILE__, 'line' => __LINE__],
+					$failure->context,
+					['error' => $e->getMessage()]
+				)
 			);
 			return false;
-		}//end try
-
-	}//end enableInRoom()
+		}
+	}//end attempt()
 
 	/**
 	 * The per-agent bot secret: unique to the agent, stable for its lifetime.
@@ -448,11 +623,28 @@ class TalkBotInstaller {
 	 *
 	 * @return string The agent's bot secret.
 	 *
-	 * @spec openspec/changes/talk-agent-sessions/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
 	 */
 	private function secretForAgent(string $agentId): string {
-		return hash_hmac('sha256', $agentId, $this->secret());
+		// The `bot/` salt keeps this apart from the legacy bot's secret: Talk
+		// holds a UNIQUE index on the bot secret, so the path-form bot cannot
+		// share it while the legacy record still exists.
+		return hash_hmac('sha256', 'bot/' . $agentId, $this->secret());
 	}//end secretForAgent()
+
+	/**
+	 * The secret an agent's legacy-URL bot was installed with (before the agent id
+	 * moved into the URL path); needed to uninstall that bot.
+	 *
+	 * @param string $agentId The agent's uuid.
+	 *
+	 * @return string The legacy bot secret.
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-each-talk-enabled-agent-has-its-own-talk-bot-identity
+	 */
+	private function legacySecretForAgent(string $agentId): string {
+		return hash_hmac('sha256', $agentId, $this->secret());
+	}//end legacySecretForAgent()
 
 	/**
 	 * The stable app-wide bot secret, generated once on first use.
@@ -463,13 +655,13 @@ class TalkBotInstaller {
 	 * @return string The bot secret.
 	 */
 	private function secret(): string {
-		$secret = $this->appConfig->getValueString('hermiq', self::SECRET_KEY, '');
+		$secret = $this->appConfig->getValueString('hermiq', self::BOT_CREDENTIAL_CONFIG_NAME, '');
 		if ($secret !== '') {
 			return $secret;
 		}
 
 		$secret = $this->secureRandom->generate(64, ISecureRandom::CHAR_ALPHANUMERIC);
-		$this->appConfig->setValueString('hermiq', self::SECRET_KEY, $secret, sensitive: true);
+		$this->appConfig->setValueString('hermiq', self::BOT_CREDENTIAL_CONFIG_NAME, $secret, sensitive: true);
 
 		return $secret;
 	}//end secret()
