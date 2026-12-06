@@ -122,7 +122,7 @@ class FeatureProviderResolverTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	 */
 	public function testAHeldFeatureResolvesWithoutAnotherRead(): void {
 		$lookup = $this->createMock(originalClassName: AiFeatureLookup::class);

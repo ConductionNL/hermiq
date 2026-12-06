@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+ * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ namespace OCA\Hermiq\Service\Llm;
 /**
  * Whether a provider is connected on this instance.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+ * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
  */
 final class ProviderConnections {
 
@@ -68,7 +68,7 @@ final class ProviderConnections {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	public function isConnected(array $config, string $provider): bool {
 		if ($provider === LlmSettingsHandler::DEFAULT_CHAT_PROVIDER) {
@@ -95,7 +95,7 @@ final class ProviderConnections {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	private function isChosen(array $config, string $provider): bool {
 		return $this->text(value: ($config['chatProvider'] ?? '')) === $provider;
@@ -109,7 +109,7 @@ final class ProviderConnections {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	private function hasConnectingField(mixed $block, string $provider): bool {
 		if (is_array($block) === false) {

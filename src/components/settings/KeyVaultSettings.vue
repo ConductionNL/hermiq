@@ -15,7 +15,7 @@
 
   All strings via t(); server data comes from admin-gated APIs.
 
-  @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+  @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 -->
 <template>
 	<div class="key-vault">
@@ -142,7 +142,7 @@ export default {
 		 * Read the rows; a failure shows OpenRegister as the source.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 		 */
 		async load() {
 			this.loading = true
@@ -162,7 +162,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 		 */
 		openRotate(row) {
 			this.rotating = row
@@ -172,7 +172,7 @@ export default {
 		 * Close the manager and read the rows again, since a key may have been added or removed.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 		 */
 		onManageClosed() {
 			this.showManage = false
@@ -184,7 +184,7 @@ export default {
 		 *
 		 * @param {string} provider The provider identifier.
 		 * @return {string} The name.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 		 */
 		providerLabel(provider) {
 			return providerTitle(provider)
@@ -195,7 +195,7 @@ export default {
 		 *
 		 * @param {string} appliesTo instance | organisation | personal.
 		 * @return {string} The label.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 		 */
 		appliesToLabel(appliesTo) {
 			if (appliesTo === 'instance') {
@@ -212,7 +212,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string} The text.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 		 */
 		usedBy(row) {
 			return usedByText(row, this.t, this.n)
@@ -223,7 +223,7 @@ export default {
 		 *
 		 * @param {string} changed An ISO time.
 		 * @return {string} The date.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 		 */
 		changedLabel(changed) {
 			const date = changed ? new Date(changed) : null

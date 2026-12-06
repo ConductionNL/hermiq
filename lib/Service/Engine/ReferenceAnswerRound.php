@@ -114,7 +114,7 @@ final class ReferenceAnswerRound {
 	 *
 	 * @return ChatDriver|null
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
 	 */
 	public function mergeDriver(ResponseTurnRun $run, array $instance): ?ChatDriver {
 		$named = ($instance['mergeModel'] ?? null);
@@ -140,7 +140,7 @@ final class ReferenceAnswerRound {
 	 *
 	 * @return string The step line.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#scenario-the-merging-model-is-outside-the-organisations-policy
+	 * @spec openspec/specs/model-ensemble/spec.md#scenario-the-merging-model-is-outside-the-organisations-policy
 	 */
 	private static function mergeRefusedNote(string $step): string {
 		if ($step === ModelPolicyViolationException::STEP) {
@@ -158,7 +158,7 @@ final class ReferenceAnswerRound {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
 	 */
 	public static function isSwitchedOff(array $agentData, array $instance): bool {
 		return self::enabled(agentData: $agentData) === true && ($instance['ensembleAllowed'] ?? true) === false;
@@ -174,7 +174,7 @@ final class ReferenceAnswerRound {
 	 * @return array<int, array{provider: string, model: string}> The references, at most three.
 	 *
 	 * @spec openspec/specs/model-ensemble/spec.md#requirement-an-agent-owner-can-switch-on-ensemble-answers-req-mens-001
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
 	public static function referencesOf(array $agentData, array $instance = InstanceModelDefaults::DEFAULTS): array {
 		if (self::enabled(agentData: $agentData) === false || self::isSwitchedOff(agentData: $agentData, instance: $instance) === true) {
@@ -210,7 +210,7 @@ final class ReferenceAnswerRound {
 	 *
 	 * @return array<int, array{provider: string, model: string}>
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
 	public function references(array $agentData, array $instance): array {
 		return self::referencesOf(agentData: $agentData, instance: $instance);
@@ -224,7 +224,7 @@ final class ReferenceAnswerRound {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
 	 */
 	public function switchedOff(array $agentData, array $instance): bool {
 		return self::isSwitchedOff(agentData: $agentData, instance: $instance);

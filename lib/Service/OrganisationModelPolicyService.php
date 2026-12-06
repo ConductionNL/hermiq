@@ -179,7 +179,7 @@ class OrganisationModelPolicyService implements OrganisationModelPolicyServiceIn
 	 * @return array<int, array{provider: string, model: string}> The hops in order.
 	 *
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	public function fallbackChainFor(string $organisation): array {
 		$chain = ($this->effectivePolicy->effectivePolicyFor(organisation: $organisation)['fallbackChain'] ?? []);
@@ -202,8 +202,8 @@ class OrganisationModelPolicyService implements OrganisationModelPolicyServiceIn
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
 	 */
 	public function instanceModelDefaults(): array {
 		return $this->effectivePolicy->instanceModelDefaults();

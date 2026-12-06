@@ -25,7 +25,7 @@ export const ATTEMPTS = [1, 2, 3]
  *
  * @param {{provider: string, model: string}} pair The pair.
  * @return {string} The id.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
  */
 export function pairId(pair) {
 	return `${pair.provider}|${pair.model || ''}`
@@ -36,7 +36,7 @@ export function pairId(pair) {
  *
  * @param {string} id The id.
  * @return {{provider: string, model: string}} The pair.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
  */
 export function pairOf(id) {
 	const at = id.indexOf('|')
@@ -49,7 +49,7 @@ export function pairOf(id) {
  * @param {object} config The stored (masked) LLM configuration.
  * @param {string} provider The provider id.
  * @return {string} The model.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
  */
 function storedModel(config, provider) {
 	const key = provider === 'openai-compatible' ? 'openaiCompatibleConfig' : `${provider}Config`
@@ -65,7 +65,7 @@ function storedModel(config, provider) {
  * @param {{provider: string, model: string}} pair The pair.
  * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  * @return {{id: string, label: string}} The option.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
  */
 function optionOf(config, pair, t) {
 	const name = providerName(config, pair.provider, t)
@@ -77,7 +77,7 @@ function optionOf(config, pair, t) {
  *
  * @param {object|null} config The stored (masked) LLM configuration.
  * @return {{fallback: Array<string>, attempts: number, ensembleAllowed: boolean, references: Array<string>, merge: string}} The values.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
  */
 export function modelDefaultsValues(config) {
 	const block = (config && config.modelDefaults) || {}
@@ -100,7 +100,7 @@ export function modelDefaultsValues(config) {
  * @param {object|null} config The stored (masked) LLM configuration.
  * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  * @return {Array<{id: string, label: string}>} The options.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
  */
 export function modelOptions(config, t) {
 	const stored = config || {}
@@ -129,7 +129,7 @@ export function modelOptions(config, t) {
  *
  * @param {{fallback: Array<string>, attempts: number, ensembleAllowed: boolean, references: Array<string>, merge: string}} values The card's values.
  * @return {object} The block.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
  */
 export function modelDefaultsPayload(values) {
 	return {

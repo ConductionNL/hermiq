@@ -204,8 +204,8 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#scenario-the-instance-switch-is-off
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#scenario-an-agent-uses-the-instances-reference-models
+	 * @spec openspec/specs/model-ensemble/spec.md#scenario-the-instance-switch-is-off
+	 * @spec openspec/specs/model-ensemble/spec.md#scenario-an-agent-uses-the-instances-reference-models
 	 */
 	public function testTheInstanceSwitchAndDefaultReferences(): void {
 		$references = [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']];
@@ -249,8 +249,8 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#scenario-the-merging-model-is-outside-the-organisations-policy
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
+	 * @spec openspec/specs/model-ensemble/spec.md#scenario-the-merging-model-is-outside-the-organisations-policy
 	 */
 	public function testTheInstanceMergingModelMerges(): void {
 		$references = [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']];

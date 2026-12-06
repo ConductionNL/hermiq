@@ -501,7 +501,7 @@ export function retrievalTierLabel(tier, t) {
  *
  * @param {(app: string, text: string) => string} t The translate function.
  * @return {Array<{id: string, label: string}>} The tabs for CnAdminSettingsShell.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.1
  */
 export function adminTabs(t) {
 	return [
@@ -527,7 +527,7 @@ export function adminTabs(t) {
  * @param {string} openTab The id of the open tab; an unknown id names the first tab.
  * @param {string} adminUrl The address of Nextcloud's admin settings.
  * @return {Array<{label: string, href?: string}>} The crumbs for CnAdminSettingsShell.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-2.2
  */
 export function adminBreadcrumbs(t, tabs, openTab, adminUrl) {
 	const tab = tabs.find((candidate) => candidate.id === openTab) || tabs[0]
@@ -608,7 +608,7 @@ export default {
 		 * The tab strip of board HmAdmin.
 		 *
 		 * @return {Array<{id: string, label: string}>} The tabs.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.1
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.1
 		 */
 		tabs() {
 			return adminTabs(this.t)
@@ -618,7 +618,7 @@ export default {
 		 * The header's path, as board HmAdmin draws it.
 		 *
 		 * @return {Array<{label: string, href?: string}>} The crumbs.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-2.2
 		 */
 		breadcrumbs() {
 			return adminBreadcrumbs(this.t, this.tabs, this.openTab, generateUrl('/settings/admin'))
@@ -646,7 +646,7 @@ export default {
 		 * default first, then every other connected provider.
 		 *
 		 * @return {Array<object>} Rows of { id, name, detail, isDefault, status }.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
 		 */
 		providerRows() {
 			return providerRows(this.llmConfig || { chatProvider: this.chatProvider }, this.t)
@@ -743,7 +743,7 @@ export default {
 		 *
 		 * @param {string} id The tab that opened.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-2.2
 		 */
 		onTabChange(id) {
 			this.openTab = id
@@ -791,7 +791,7 @@ export default {
 		 *
 		 * @spec openspec/changes/taskprocessing-consume-ui/tasks.md#task-2-3
 		 * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md#requirement-an-admin-can-connect-an-openai-compatible-endpoint-by-name-req-pconn-001
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.4
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.4
 		 */
 		async refresh() {
 			try {
@@ -812,7 +812,7 @@ export default {
 		 *
 		 * @param {string} provider The row's provider id, or '' to add one.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
 		 */
 		openProvider(provider) {
 			this.modalProvider = provider
@@ -826,7 +826,7 @@ export default {
 		 * @return {Promise<void>}
 		 *
 		 * @spec openspec/changes/taskprocessing-consume-ui/tasks.md#task-2-3
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
 		 */
 		async onSaved() {
 			await this.refresh()
@@ -901,7 +901,7 @@ export default {
 }
 
 /* Board HmAdmin's provider rows: name over its line, Edit, then the status. */
-/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+/* @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
    Board HmAdmin draws the providers as one bordered list, each row inset 12px. */
 .hermiq-admin-settings__providers {
 	margin: 0 0 12px;
@@ -959,7 +959,7 @@ export default {
 	color: var(--color-primary-element-light-text);
 }
 
-/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live */
+/* @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live */
 .hermiq-admin-settings__wide {
 	grid-column: 1 / -1;
 	min-width: 0;

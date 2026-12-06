@@ -92,7 +92,7 @@ describe('PromptCacheSettings', () => {
 		expect(save(w).attributes('disabled')).toBeUndefined()
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	// @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	it('puts Save cache in the card\'s actions row, last in the card, as board HmAdmin draws it bottom right', () => {
 		const w = card(null)
 		const actions = w.find('[data-testid="prompt-cache-actions"]')
@@ -136,7 +136,7 @@ describe('PromptCacheSettings', () => {
 		expect(w.find('.note').text()).toBe('Failed to save LLM configuration')
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	// @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	it('draws the providers hint under the switch\'s own label, as board HmAdmin does', () => {
 		const w = mount(PromptCacheSettings, {
 			props: { llmConfig: null },

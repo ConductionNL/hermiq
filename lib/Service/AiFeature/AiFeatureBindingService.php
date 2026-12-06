@@ -152,7 +152,7 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 	 * @return array<int, array<string, mixed>> One row per feature.
 	 *
 	 * @spec openspec/specs/ai-feature-governance/spec.md#requirement-a-split-deployment-must-be-expressible-as-configuration
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	 */
 	public function overview(FeatureProviderResolver $resolver): array {
 		$rows     = [];

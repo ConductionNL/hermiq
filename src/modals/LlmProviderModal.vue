@@ -385,7 +385,7 @@ export default {
 		 * The provider the dialog opens on (a row of the AI providers card), or
 		 * '' to add one; empty opens on the stored default.
 		 *
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
 		 */
 		provider: {
 			type: String,
@@ -751,7 +751,7 @@ export default {
 		 * @return {void}
 		 *
 		 * @spec openspec/changes/archive/2026-07-12-llm-keys-via-broker/tasks.md#task-5-admin-ui
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
 		 */
 		reflectPickers(chatProvider) {
 			this.openaiCredential = optionWithValue(this.credentialsFor('openai'), this.form.openaiConfig.credentialId)
@@ -816,7 +816,7 @@ export default {
 		 * @return {object|null} The patch.
 		 *
 		 * @spec openspec/changes/taskprocessing-consume-ui/tasks.md#task-2-2
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
 		 */
 		providerPayload() {
 			const payload = {}

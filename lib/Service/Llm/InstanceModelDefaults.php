@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1-6
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1-6
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use InvalidArgumentException;
 /**
  * Validate and read the instance's model defaults.
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1-6
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1-6
  */
 final class InstanceModelDefaults {
 
@@ -90,8 +90,8 @@ final class InstanceModelDefaults {
 	 *
 	 * @throws InvalidArgumentException When it is malformed or names a provider without a connection.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
 	public function normalise(mixed $raw, array $config): array {
 		if (is_array($raw) === false) {
@@ -135,7 +135,7 @@ final class InstanceModelDefaults {
 	 *
 	 * @return array<string, mixed> The block.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1-6
+	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1-6
 	 */
 	public function fromConfig(array $config): array {
 		$raw = ($config[self::KEY] ?? []);

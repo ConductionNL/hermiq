@@ -390,7 +390,7 @@ class LlmSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#scenario-a-hop-for-a-provider-that-is-not-connected-is-refused-on-save
+	 * @spec openspec/specs/tenant-model-policy/spec.md#scenario-a-hop-for-a-provider-that-is-not-connected-is-refused-on-save
 	 */
 	public function testUpdateValidatesTheModelDefaults(): void {
 		$refused = $this->createMock(originalClassName: IRequest::class);

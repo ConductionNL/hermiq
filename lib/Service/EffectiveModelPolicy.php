@@ -172,7 +172,7 @@ class EffectiveModelPolicy implements EffectiveModelPolicyInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	public function instanceModelDefaults(): array {
 		try {

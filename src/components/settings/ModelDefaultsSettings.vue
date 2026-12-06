@@ -15,7 +15,7 @@
 
   All strings via t(); server data comes from the admin-gated API.
 
-  @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+  @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
 -->
 <template>
 	<div class="model-defaults">
@@ -171,7 +171,7 @@ export default {
 		 * The provider and model pairs on offer.
 		 *
 		 * @return {Array<{id: string, label: string}>} The options.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
 		 */
 		options() {
 			return modelOptions(this.llmConfig, this.t)
@@ -181,7 +181,7 @@ export default {
 		 * The merging choices: the agent's own model, or one of the pairs.
 		 *
 		 * @return {Array<{id: string, label: string}>} The options.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
 		 */
 		mergeOptions() {
 			return [{ id: '', label: this.t('hermiq', 'The agent\'s own model') }, ...this.options]
@@ -191,7 +191,7 @@ export default {
 		 * Whether the card differs from what is stored.
 		 *
 		 * @return {boolean} True when there is something to save.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
 		 */
 		changed() {
 			return JSON.stringify(this.current()) !== JSON.stringify(this.stored)
@@ -204,7 +204,7 @@ export default {
 		 *
 		 * @param {object|null} config The stored configuration.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
 		 */
 		llmConfig(config) {
 			this.apply(modelDefaultsValues(config))
@@ -218,7 +218,7 @@ export default {
 		 *
 		 * @param {string|number} value The typed value.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
 		 */
 		setAttempts(value) {
 			const count = Number.parseInt(value, 10)
@@ -232,7 +232,7 @@ export default {
 		 * The card's values.
 		 *
 		 * @return {{fallback: Array<string>, attempts: number, ensembleAllowed: boolean, references: Array<string>, merge: string}} The values.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
 		 */
 		current() {
 			return {
@@ -249,7 +249,7 @@ export default {
 		 *
 		 * @param {object} values The values.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
 		 */
 		apply(values) {
 			this.fallback = values.fallback
@@ -265,8 +265,8 @@ export default {
 		 * of the provider configuration. The server's message shows on failure.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
-		 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
+		 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 		 */
 		async save() {
 			this.busy = true
@@ -287,7 +287,7 @@ export default {
 </script>
 
 <style scoped>
-/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+/* @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
    Board HmAdmin draws each pair as two equal columns across the card. */
 .model-defaults__pair {
 	display: grid;
@@ -312,7 +312,7 @@ export default {
 	font-weight: 600;
 }
 
-/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+/* @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
    Board HmAdmin: the switch's label 15/500 with its hint 13 under it, 2 px apart. */
 .model-defaults__switch-text {
 	display: flex;
@@ -337,7 +337,7 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+/* @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
    Board HmAdmin draws the save button at the card's bottom right. */
 .model-defaults__actions {
 	display: flex;

@@ -223,8 +223,8 @@ class LlmSettingsController extends Controller {
 	 *
 	 * @return array<string, mixed>|JSONResponse
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
 	private function withModelDefaults(array $data): array|JSONResponse {
 		if (array_key_exists(InstanceModelDefaults::KEY, $data) === false) {

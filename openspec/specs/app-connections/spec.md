@@ -9,7 +9,8 @@ Hermiq SHALL declare its outside connections in `lib/Settings/connections.json`
 following hydra connection-registry design D2 and D12. The file MUST validate
 against integriq's `connections.schema.json`, its `app` MUST equal the id in
 `appinfo/info.xml`, and every key MUST be unique. A `settingsUrl` SHALL point
-only at an element id that exists in `src/` or `templates/`. A family of
+only at a tab of the admin page (`/settings/admin/hermiq#<tab id>`, admin-settings-tabs), and that tab SHALL
+hold the section the row is about. A family of
 per-record targets, such as webhook targets, SHALL be declared as one row. A
 connection to Nextcloud on the same instance SHALL NOT be declared.
 
@@ -26,7 +27,9 @@ connection to Nextcloud on the same instance SHALL NOT be declared.
 
 - **GIVEN** the AI provider, web search and GitHub marketplace rows carry a `settingsUrl`
 - **WHEN** the admin follows one
-- **THEN** the hermiq admin settings page SHALL hold an element with that id
+- **THEN** the hermiq admin settings page SHALL open on the tab the link names
+- **AND** that tab SHALL show the linked section: AI provider and credentials on General, web research on Web
+  research, trace export on Runs
 
 #### Scenario: an unset AI provider does not read Simulated
 @e2e exclude The claim is a property of the declaration and the save report. tests/Unit/Settings/ConnectionsDeclarationTest.php (testNoRowCanReadSimulated) asserts no row carries an adapter block, and tests/Unit/Controller/Settings/LlmSettingsConnectionReportTest.php (testASaveWithoutAProviderReportsUnconfigured) asserts the unconfigured report.

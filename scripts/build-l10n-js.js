@@ -114,7 +114,7 @@ function browserEntries(locale, translations) {
  * catalogue therefore carries what the source locale's browser catalogue
  * carries, with its own entries on top.
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
  * @param {string} locale - the catalogue's locale code
  * @return {boolean} true for en_XX
  */
@@ -126,7 +126,7 @@ function isEnglishVariant(locale) {
  * The browser entries of a catalogue, with a regional English catalogue
  * inheriting the source locale's entries (its own entries win).
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
  * @param {string} locale - the catalogue's locale code
  * @param {object} translations - the catalogue's own key -> translation
  * @param {object|null} sourceTranslations - l10n/en.json's translations

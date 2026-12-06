@@ -99,7 +99,7 @@ class ReferenceModelSettings {
 	 * @throws InvalidArgumentException When it is malformed, has the wrong number of entries, or names a model the policy does not allow.
 	 *
 	 * @spec openspec/specs/model-ensemble/spec.md#requirement-an-agent-owner-can-switch-on-ensemble-answers-req-mens-001
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
 	public function normalise(mixed $raw, string $organisation): array {
 		if ($raw === null) {
@@ -133,7 +133,7 @@ class ReferenceModelSettings {
 	 *
 	 * @throws InvalidArgumentException When an instance reference model is outside the policy.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
 	 */
 	private function instanceReferencesServe(string $organisation): bool {
 		$instance = ($this->policies->instanceModelDefaults()['referenceModels'] ?? []);

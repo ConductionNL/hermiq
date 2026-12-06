@@ -76,7 +76,7 @@ class AdminSettings implements IDelegatedSettings {
 	 * @return TemplateResponse
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-ai-features-to-admin/tasks.md#task-3-provide-is_admin--opencatalogi_available-from-the-admin-settings-bootstrap
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.2
 	 */
 	public function getForm(): TemplateResponse {
 		$version = $this->appManager->getAppVersion(appId: AppIdentity::APP_ID);
