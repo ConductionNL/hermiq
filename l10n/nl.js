@@ -3750,6 +3750,8 @@ OC.L10N.register(
         "New secret": "Nieuw geheim",
         "The key could not be rotated.": "De sleutel kon niet worden geroteerd.",
         "_%n agent_::_%n agents_": ["%n agent","%n agents"],
+        "%n agent": "%n agent",
+        "%n agents": "%n agents",
         "Administration settings": "Beheerinstellingen",
         "applies to the whole instance; agents, skills and runs live in the app itself": "geldt voor de hele instantie; agents, skills en runs staan in de app zelf",
         "Commercial providers, a local model, any OpenAI-compatible address, Nextcloud's own task processing or a subscription. Agents choose from these; the model policy per organisation limits the choice.": "Commerciële aanbieders, een lokaal model, elk OpenAI-compatibel adres, de taakverwerking van Nextcloud zelf of een abonnement. Agents kiezen hieruit; het modelbeleid per organisatie beperkt de keuze."
