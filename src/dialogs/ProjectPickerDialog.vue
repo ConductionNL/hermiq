@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Project')"
 		:open="true"
 		size="small"
@@ -60,11 +60,12 @@
 				{{ t('hermiq', 'Start session') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcTextField } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
 import { projectChoice } from '../utils/memoryProjects.js'
 
 /** The radio value for "New project". */
@@ -87,7 +88,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcTextField,
 	},
 

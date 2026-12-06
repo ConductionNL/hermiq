@@ -4,7 +4,7 @@
 <!--
   AgentAvailabilityDialog: switch one agent off and on (agents-switch-off-and-stop).
 
-  Own file per ADR-004 modal-isolation, NcDialog, opened by AgentDetail's
+  Own file per ADR-004 modal-isolation, CnDialog, opened by AgentDetail's
   "Switch off or on" header action. Shows whether the agent is on, and when it
   is off who switched it, when and why. The agent owner, an instance admin or
   the owner of the agent's organisation may switch; switching off needs a reason.
@@ -12,7 +12,7 @@
   @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Switch this agent off or on')"
 		:open="show"
 		size="normal"
@@ -118,13 +118,13 @@
 				{{ t('hermiq', 'Switch on') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcTextField,
@@ -137,7 +137,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcTextField,

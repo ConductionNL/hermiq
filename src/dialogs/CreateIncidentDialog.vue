@@ -4,7 +4,7 @@
 <!--
   CreateIncidentDialog — open a new incident record (agent-lifecycle-governance).
 
-  Own file per ADR-004 modal-isolation, using NcDialog (design.md), mirroring
+  Own file per ADR-004 modal-isolation, using CnDialog (design.md), mirroring
   BudgetFormModal.vue's structure. Persists via OrganisationOpsController::createIncident()
   (action-auth-gated), NOT the generic createObjectStore object path — incident
   creation is a governance action (ADR-023), not ordinary CRUD.
@@ -13,7 +13,7 @@
   @spec openspec/specs/agent-lifecycle-governance/spec.md#requirement-incident-records-linked-to-runs-and-agents
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Open incident')"
 		:open="show"
 		size="normal"
@@ -70,13 +70,13 @@
 				{{ t('hermiq', 'Open incident') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcTextArea,
@@ -91,7 +91,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcTextArea,

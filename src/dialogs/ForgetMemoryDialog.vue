@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Forget this fact?')"
 		:open="true"
 		size="small"
@@ -29,11 +29,12 @@
 				{{ t('hermiq', 'Forget') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 
 /**
  * ForgetMemoryDialog: the confirmation before an owner makes an agent forget one
@@ -46,7 +47,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 	},
 
 	props: {
