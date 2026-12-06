@@ -88,10 +88,15 @@ Hermiq tool descriptor** — that path is dropped by the architectural pivot.
   `withFlowOwner()` injects the resolved owner (overwriting any model-supplied value).
 - [x] Test — `tests/Unit/Service/Engine/FacadeToolInvokerConstraintTest.php`: 11 tests,
   each refusal asserting the facade was NEVER invoked.
-- [ ] PARTIAL: the queued run does not yet actually RECORD the owner. OpenRegister's
-  `FlowMcpToolProvider::runFlow()` drops the injected `triggeredBy`
-  (ConductionNL/openregister#2158 is unfixed). The REFUSAL half is enforced today; the
-  positive half lands when that upstream gap closes. Live-verify, not CI-verifiable.
+- [x] The queued run records the owner. OpenRegister's `FlowMcpToolProvider::runFlow()`
+  used to drop the injected `triggeredBy` (ConductionNL/openregister#2158); it now
+  attributes the run to the acting session user. The REFUSAL half was enforced already.
+  - Live 2026-12-06 (live-2, sandbox Nextcloud 34.0.6 on PostgreSQL 16; OpenRegister main
+    2.2.0-dev.72, hermiq development): an agent granted only `openregister.runFlow` called it
+    over the governed MCP transport (run token for the agent, `admin` and a conversation) on a
+    published manual-trigger flow, with a forged `triggeredBy: "mallory"` in its arguments. The
+    run was queued with `trigger = mcp`, `triggered_by = admin`, `run_as = admin`; the worker
+    (`cron.php`) then ran it to its end step (terminal `stopped`, no error), still `triggered_by = admin`.
 
 ### Task 6: Seed the Hydra Triage agent
 - **spec_ref**: `openspec/changes/hydra-console-agent-leaves/specs/agent-object-leaf/spec.md#requirement-a-seeded-read-only-triage-agent-as-data`
