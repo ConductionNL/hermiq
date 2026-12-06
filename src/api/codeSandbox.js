@@ -18,7 +18,7 @@ const CODE_SANDBOX = '/apps/hermiq/api/settings/code-sandbox'
  * Read where code runs.
  *
  * @return {Promise<object>} { backend, hostedSource, reach, available }.
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 export async function getCodeSandbox() {
 	const response = await axios.get(generateUrl(CODE_SANDBOX))
@@ -32,7 +32,7 @@ export async function getCodeSandbox() {
  * @param {string} backend `exapp` or `hosted`.
  * @param {string|null} hostedSource The integriq source, for `hosted`.
  * @return {Promise<object>} The saved choice, as getCodeSandbox() answers it.
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 export async function setCodeSandbox(backend, hostedSource) {
 	const response = await axios.patch(generateUrl(CODE_SANDBOX), { backend, hostedSource })
@@ -43,7 +43,7 @@ export async function setCodeSandbox(backend, hostedSource) {
  * Run `print(1 + 1)` in the chosen sandbox.
  *
  * @return {Promise<object>} { passed, output, exitCode, timedOut, backend, hostedSource, reach }.
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#scenario-an-admin-switches-to-a-hosted-sandbox
+ * @spec openspec/specs/code-sandbox/spec.md#scenario-an-admin-switches-to-a-hosted-sandbox
  */
 export async function testCodeSandbox() {
 	const response = await axios.post(generateUrl(CODE_SANDBOX + '/test'))

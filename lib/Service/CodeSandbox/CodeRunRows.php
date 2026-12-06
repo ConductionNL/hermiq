@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ namespace OCA\Hermiq\Service\CodeSandbox;
 /**
  * Reads the `codeRun` trace extra off a run's recorded steps for the run row.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
  */
 final class CodeRunRows {
 
@@ -68,7 +68,7 @@ final class CodeRunRows {
 	 *
 	 * @return array<string, list<array<string, mixed>>> `['codeRuns' => [...]]`, or [].
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
 	 */
 	public function facts(mixed $steps): array {
 		$runs = $this->rows(steps: $steps);
@@ -86,7 +86,7 @@ final class CodeRunRows {
 	 *
 	 * @return list<array<string, mixed>>
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
 	 */
 	public function rows(mixed $steps): array {
 		if (is_array($steps) === false) {

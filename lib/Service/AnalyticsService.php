@@ -548,7 +548,7 @@ class AnalyticsService implements AnalyticsServiceInterface
      *
      * @return array<string, mixed> The recorded facts, null where not recorded.
      *
-     * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+     * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
      */
     private function runFacts(array $context): array
     {

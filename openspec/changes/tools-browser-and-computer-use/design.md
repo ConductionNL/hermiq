@@ -11,7 +11,7 @@ Kind: code. Size L. A browser service in the code sandbox app, four browser tool
 - `lib/Service/NcNative/MailReadService.php:79`, `:363-395` the AI feature gate.
 - `lib/Service/SkillMarketplaceService.php:458-470` integriq's `CallService` by canonical name.
 - `openspec/changes/hermiq-runner-git-capability/specs/agent-workspace-git-tools/spec.md:325-337` the run-scoped pre-authorisation, a real approval record that expires with the run token.
-- `openspec/changes/tools-code-sandbox/design.md` D1 and D2, the sandbox app this change adds a service to.
+- `openspec/changes/archive/2026-12-06-tools-code-sandbox/design.md` D1 and D2, the sandbox app this change adds a service to.
 
 ## D1. The browser lives in the sandbox app, behind the existing egress policy
 

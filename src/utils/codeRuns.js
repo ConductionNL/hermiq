@@ -6,7 +6,7 @@
  *
  * Plain functions without Vue or Nextcloud imports, so a spec runs them under node.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
  */
 
 /**
@@ -18,7 +18,7 @@
  * @param {object|null|undefined} codeRun One entry of the run row's `codeRuns`.
  * @return {{kind: string, exitCode: (number|null), error: string}} The outcome.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
  */
 export function codeRunOutcome(codeRun) {
 	const run = codeRun && typeof codeRun === 'object' ? codeRun : {}
@@ -47,7 +47,7 @@ export function codeRunOutcome(codeRun) {
  * @param {object|null|undefined} codeRun One entry of the run row's `codeRuns`.
  * @return {Array<{stream: string, text: string, truncated: boolean}>} The streams in stdout, stderr order.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
  */
 export function codeRunOutputs(codeRun) {
 	const run = codeRun && typeof codeRun === 'object' ? codeRun : {}

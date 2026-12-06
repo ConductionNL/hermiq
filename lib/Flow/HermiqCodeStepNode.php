@@ -27,7 +27,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-a-flow-can-run-a-code-step-over-each-item-req-sandbox-003
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-a-flow-can-run-a-code-step-over-each-item-req-sandbox-003
  */
 
 declare(strict_types=1);
@@ -47,7 +47,7 @@ use UnexpectedValueException;
 /**
  * Runs a code step over each item.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-a-flow-can-run-a-code-step-over-each-item-req-sandbox-003
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-a-flow-can-run-a-code-step-over-each-item-req-sandbox-003
  */
 class HermiqCodeStepNode implements ICallFlowNode {
 
@@ -72,7 +72,7 @@ class HermiqCodeStepNode implements ICallFlowNode {
 	 * @param IL10N             $l10n    Translations.
 	 * @param IURLGenerator     $urls    For the palette icon.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
 	 */
 	public function __construct(
 		private readonly CodeSandboxClient $client,
@@ -87,7 +87,7 @@ class HermiqCodeStepNode implements ICallFlowNode {
 	 *
 	 * @return string The id.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
 	 */
 	public function getId(): string {
 		return 'hermiq.code-step';
@@ -98,7 +98,7 @@ class HermiqCodeStepNode implements ICallFlowNode {
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Code step');
@@ -109,7 +109,7 @@ class HermiqCodeStepNode implements ICallFlowNode {
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t('Run a short Python or JavaScript program over each item in the code sandbox; the JSON it prints replaces the item.');
@@ -120,7 +120,7 @@ class HermiqCodeStepNode implements ICallFlowNode {
 	 *
 	 * @return string The icon URL.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
 	 */
 	public function getIcon(): string {
 		return $this->urls->imagePath('hermiq', 'app-dark.svg');
@@ -133,7 +133,7 @@ class HermiqCodeStepNode implements ICallFlowNode {
 	 *
 	 * @return bool Whether it is available.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-a-flow-can-run-a-code-step-over-each-item-req-sandbox-003
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-a-flow-can-run-a-code-step-over-each-item-req-sandbox-003
 	 */
 	public function isAvailableForScope(int $scope): bool {
 		if (in_array($scope, [IManager::SCOPE_ADMIN, IManager::SCOPE_USER], true) === false) {
@@ -153,7 +153,7 @@ class HermiqCodeStepNode implements ICallFlowNode {
 	 *
 	 * @throws UnexpectedValueException When the configuration cannot run.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
 	 */
 	public function validateConfig(array $config): void {
 		if (in_array(($config['language'] ?? null), CodeSandboxClient::LANGUAGES, true) === false) {
@@ -180,7 +180,7 @@ class HermiqCodeStepNode implements ICallFlowNode {
 	 * @throws UnexpectedValueException When the configuration cannot run.
 	 * @throws RuntimeException         When the AI feature is off or no sandbox can take the run.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#scenario-a-flow-author-normalises-postcodes
+	 * @spec openspec/specs/code-sandbox/spec.md#scenario-a-flow-author-normalises-postcodes
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$config = $call->config;
@@ -218,7 +218,7 @@ class HermiqCodeStepNode implements ICallFlowNode {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-4-the-code-step-flow-node
 	 */
 	public static function outcome(array $json, array $result): array {
 		$exitCode = (int)($result['exitCode'] ?? 1);

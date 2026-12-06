@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use Throwable;
 /**
  * Carries a run to a hosted sandbox through integriq's CallService.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 class HostedSandboxDispatch {
 
@@ -62,7 +62,7 @@ class HostedSandboxDispatch {
 	 * @param ContainerInterface $container Resolves integriq's CallService and OpenRegister's ObjectService.
 	 * @param LoggerInterface    $logger    Records transport failures, never code or output.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-2-dispatch-and-the-backend-choice
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-2-dispatch-and-the-backend-choice
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -77,7 +77,7 @@ class HostedSandboxDispatch {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-2-dispatch-and-the-backend-choice
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-2-dispatch-and-the-backend-choice
 	 */
 	public function isAvailable(string $sourceId): bool {
 		return $this->callService() !== null && $this->source(sourceId: $sourceId) !== null;
@@ -95,7 +95,7 @@ class HostedSandboxDispatch {
 	 * @throws CodeSandboxUnavailableException When integriq or the source is not there; nothing was sent.
 	 * @throws RuntimeException               When the call failed or answered with a non-2xx status.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-2-dispatch-and-the-backend-choice
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-2-dispatch-and-the-backend-choice
 	 */
 	public function run(string $sourceId, array $payload, int $timeoutSeconds): string {
 		$callService = $this->callService();

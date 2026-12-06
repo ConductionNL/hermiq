@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-an-agent-runs-code-only-with-a-grant-and-an-enabled-ai-feature-req-sandbox-002
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-an-agent-runs-code-only-with-a-grant-and-an-enabled-ai-feature-req-sandbox-002
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Throwable;
 /**
  * The runCode tool behind its AI feature gate.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-an-agent-runs-code-only-with-a-grant-and-an-enabled-ai-feature-req-sandbox-002
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-an-agent-runs-code-only-with-a-grant-and-an-enabled-ai-feature-req-sandbox-002
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) carried in with this batch's feature work; splitting it is
  * follow-up work, not part of this merge.
@@ -84,7 +84,7 @@ class RunCodeTool {
 	 * @param WorkspaceRunScope|null $scope    The verified run, for its workspace; null runs without one.
 	 * @param WorkspaceTransfer|null $transfer Copies the workspace into a run and writes back what it changed.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/tasks.md#task-3-the-runcode-tool-and-its-ai-feature-gate
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-3-the-runcode-tool-and-its-ai-feature-gate
 	 */
 	public function __construct(
 		private readonly AiFeatureLookup $features,
@@ -107,7 +107,7 @@ class RunCodeTool {
 	 * @return array<string, mixed> exitCode, stdout, stderr, durationMs, timedOut, files, limits, language
 	 *   and reach; or `['error' => ['code', 'message']]`.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#scenario-the-ai-feature-is-off
+	 * @spec openspec/specs/code-sandbox/spec.md#scenario-the-ai-feature-is-off
 	 */
 	public function invoke(string $uid, string $toolId, array $arguments): array {
 		$refusal = $this->refusal(toolId: $toolId, code: ($arguments['code'] ?? null));
@@ -418,7 +418,7 @@ class RunCodeTool {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-a-flow-can-run-a-code-step-over-each-item-req-sandbox-003
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-a-flow-can-run-a-code-step-over-each-item-req-sandbox-003
 	 */
 	public function featureEnabled(): bool {
 		try {

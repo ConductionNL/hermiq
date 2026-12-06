@@ -11,7 +11,7 @@
 
   All strings via t(); server data comes from the admin-gated API, never a DOM read.
 
-  @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+  @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 -->
 <template>
 	<div class="code-sandbox">
@@ -117,7 +117,7 @@ export default {
 		 * Whether the form differs from the stored choice.
 		 *
 		 * @return {boolean} True when there is something to save.
-		 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+		 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 		 */
 		changed() {
 			if (this.backend !== this.stored.backend) {
@@ -133,7 +133,7 @@ export default {
 		 *
 		 * @param {object} data { backend, hostedSource, available }.
 		 * @return {void}
-		 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+		 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 		 */
 		apply(data) {
 			this.stored = { backend: data.backend, hostedSource: data.hostedSource ?? null }
@@ -148,7 +148,7 @@ export default {
 		 * Read where code runs.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+		 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 		 */
 		async load() {
 			await this.withFlag('loading', async () => {
@@ -160,7 +160,7 @@ export default {
 		 * Save the choice; a refusal is shown with the server's reason.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+		 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 		 */
 		async save() {
 			await this.withFlag('busy', async () => {
@@ -174,7 +174,7 @@ export default {
 		 * Run `print(1 + 1)` in the live sandbox and show the result.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#scenario-an-admin-switches-to-a-hosted-sandbox
+		 * @spec openspec/specs/code-sandbox/spec.md#scenario-an-admin-switches-to-a-hosted-sandbox
 		 */
 		async runTest() {
 			this.test = null

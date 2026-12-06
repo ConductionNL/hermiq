@@ -4,7 +4,7 @@
 # hermiq-code-sandbox
 
 An optional AppAPI ExApp that runs short Python and JavaScript programs for
-Hermiq (`openspec/changes/tools-code-sandbox`). Agents reach it through the
+Hermiq (`openspec/specs/code-sandbox`). Agents reach it through the
 `hermiq.runCode` tool, and flows through the `hermiq.code-step` node. Both
 dispatch through `lib/Service/CodeSandbox/CodeSandboxClient.php`, which talks to
 AppAPI only.

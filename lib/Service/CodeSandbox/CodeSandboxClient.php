@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
  * nowhere else (HostedSandboxDispatch); without integriq or that source, a
  * hosted choice refuses every run rather than sending code anywhere.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 class CodeSandboxClient {
 
@@ -95,7 +95,7 @@ class CodeSandboxClient {
 	 * @param LoggerInterface         $logger    Records transport failures, never code or output.
 	 * @param ContainerInterface|null $container Resolves AppAPI, an optional sibling app.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 */
 	public function __construct(
 		private readonly CodeSandboxSettings $settings,
@@ -109,7 +109,7 @@ class CodeSandboxClient {
 	 *
 	 * @return bool True when the chosen backend can take a run.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 */
 	public function isAvailable(): bool {
 		if ($this->settings->backend() === CodeSandboxSettings::BACKEND_HOSTED) {
@@ -136,7 +136,7 @@ class CodeSandboxClient {
 	 * @throws CodeSandboxUnavailableException When no sandbox can take the run; nothing was sent.
 	 * @throws RuntimeException               When the sandbox could not carry the run out or answered malformed.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 */
 	public function run(
 		string $language,
@@ -437,7 +437,7 @@ class CodeSandboxClient {
 	 *
 	 * @return array{wallSeconds: int, memoryMb: int}
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-sandbox-runs-code-without-network-without-data-mounts-and-within-limits-req-sandbox-001
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-sandbox-runs-code-without-network-without-data-mounts-and-within-limits-req-sandbox-001
 	 */
 	public static function clampLimits(array $limits): array {
 		return [

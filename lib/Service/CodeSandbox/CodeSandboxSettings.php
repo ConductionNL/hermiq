@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCP\IAppConfig;
  * backend reads as the own sandbox, the choice that keeps code and data on
  * this server.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 final class CodeSandboxSettings {
 
@@ -73,7 +73,7 @@ final class CodeSandboxSettings {
 	 *
 	 * @param IAppConfig $appConfig Where the choice is kept.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
@@ -85,7 +85,7 @@ final class CodeSandboxSettings {
 	 *
 	 * @return string One of BACKENDS.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 */
 	public function backend(): string {
 		$stored = $this->stored();
@@ -101,7 +101,7 @@ final class CodeSandboxSettings {
 	 *
 	 * @return string|null The source id.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 */
 	public function hostedSource(): ?string {
 		$source = ($this->stored()['hostedSource'] ?? null);
@@ -117,7 +117,7 @@ final class CodeSandboxSettings {
 	 *
 	 * @return string The reach, in the agent-capability-reach vocabulary.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 */
 	public function reach(): string {
 		if ($this->backend() === self::BACKEND_HOSTED) {
@@ -137,7 +137,7 @@ final class CodeSandboxSettings {
 	 *
 	 * @throws InvalidArgumentException When the backend is unknown, or hosted names no source.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 */
 	public function save(string $backend, ?string $hostedSource=null): array {
 		if (in_array($backend, self::BACKENDS, true) === false) {
@@ -207,7 +207,7 @@ final class CodeSandboxSettings {
 	 *
 	 * @return array{backend: string, hostedSource: string|null, reach: string, installManagers: array<int, string>}
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public function toArray(): array {

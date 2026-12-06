@@ -4,7 +4,7 @@
 /**
  * How the run list words a recorded code run (tools-code-sandbox).
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
  */
 
 import { describe, expect, it } from 'vitest'
