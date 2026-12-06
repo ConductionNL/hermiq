@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Engine;
 
+use LLPhant\Chat\Message;
 use LLPhant\Chat\OllamaChat;
 use LLPhant\Chat\OpenAIChat;
 use LLPhant\Exception\MissingFeatureException;
@@ -176,6 +177,17 @@ final class LlphantChatCall {
 		try {
 			return $this->callChat(chat: $chat, run: $run);
 		} catch (Throwable $failure) {
+			// A-call-to-an-unoffered-tool-is-refused: the model called a function
+			// the turn did not offer. Refuse the call and answer, never a 500.
+			$unoffered = UnofferedToolCall::nameIn(failure: $failure);
+			if ($unoffered !== null) {
+				try {
+					return $this->answerWithoutUnofferedTool(chat: $chat, run: $run, name: $unoffered);
+				} catch (Throwable $again) {
+					$failure = $again;
+				}
+			}
+
 			// Hermiq's own exceptions (policy, residency and redaction refusals,
 			// an unavailable provider) keep their class so every caller's catch
 			// still holds; only the client's failures are typed, once.
@@ -186,6 +198,48 @@ final class LlphantChatCall {
 			throw ProviderCallFailedException::fromThrowable(failure: $failure);
 		}
 	}//end invokeChat()
+
+	/**
+	 * Refuse a call to a function the turn did not offer, then let the model answer once more.
+	 *
+	 * The call is recorded as a refused `tool` step, so the person and the run
+	 * trace see that the agent reached for a tool it does not hold. The model is
+	 * told once that the tool is not available; when it calls an unoffered tool
+	 * again, the turn answers that it cannot do this here. Nothing was invoked.
+	 *
+	 * @param OpenAIChat|OllamaChat $chat The LLPhant chat.
+	 * @param ResponseTurnRun       $run  The turn.
+	 * @param string                $name The function the model called.
+	 *
+	 * @return string The answer.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) LLPhant's Message::user() factory builds the note.
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md
+	 */
+	private function answerWithoutUnofferedTool(OpenAIChat|OllamaChat $chat, ResponseTurnRun $run, string $name): string {
+		$step = $run->trace?->startStep(type: 'tool', name: $name);
+		if ($step !== null) {
+			$run->trace?->endStep(token: $step, outcome: 'refused', extra: ['reason' => 'not offered to this agent']);
+		}
+
+		$this->logger->info(
+			message: '[ResponseGenerationHandler] The model called a tool the turn did not offer; refused',
+			context: ['tool' => $name, 'provider' => $run->progress->driver->provider]
+		);
+
+		$run->messageHistory[] = Message::user(sprintf(UnofferedToolCall::NOTE, $name));
+		try {
+			return $this->callChat(chat: $chat, run: $run);
+		} catch (Throwable $again) {
+			$repeated = UnofferedToolCall::nameIn(failure: $again);
+			if ($repeated === null) {
+				throw $again;
+			}
+
+			return sprintf(UnofferedToolCall::ANSWER, $repeated);
+		}
+	}//end answerWithoutUnofferedTool()
 
 	/**
 	 * Call the chat client: streaming when a channel is open, else blocking.
