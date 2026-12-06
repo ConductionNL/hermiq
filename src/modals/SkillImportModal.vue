@@ -11,12 +11,8 @@
   refreshes the list) and `close` to dismiss.
 -->
 <template>
-	<NcModal size="normal" :canClose="!busy" @close="$emit('close')">
+	<CnDialog :name="t('hermiq', 'Import a skill')" size="normal" :noClose="busy" @closing="$emit('close')">
 		<div class="skill-import">
-			<h2 class="skill-import__title">
-				{{ t('hermiq', 'Import a skill') }}
-			</h2>
-
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
@@ -44,33 +40,33 @@
 					)
 				}}
 			</p>
-
-			<div class="skill-import__actions">
-				<NcButton type="tertiary" :disabled="busy" @click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					type="secondary"
-					:disabled="busy || importText.trim() === ''"
-					@click="run('hub')">
-					{{ t('hermiq', 'Install from hub (quarantine)') }}
-				</NcButton>
-				<NcButton
-					type="primary"
-					:disabled="busy || importText.trim() === ''"
-					@click="run('direct')">
-					<template v-if="busy" #icon>
-						<NcLoadingIcon :size="18" />
-					</template>
-					{{ t('hermiq', 'Import') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton type="tertiary" :disabled="busy" @click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				type="secondary"
+				:disabled="busy || importText.trim() === ''"
+				@click="run('hub')">
+				{{ t('hermiq', 'Install from hub (quarantine)') }}
+			</NcButton>
+			<NcButton
+				type="primary"
+				:disabled="busy || importText.trim() === ''"
+				@click="run('direct')">
+				<template v-if="busy" #icon>
+					<NcLoadingIcon :size="18" />
+				</template>
+				{{ t('hermiq', 'Import') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { importSkill, installFromSource } from '../api/skills.js'
 import { errorMessage } from '../utils/errorMessage.js'
 
@@ -80,7 +76,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 	},
 
@@ -137,12 +133,6 @@ export default {
 	gap: 12px;
 }
 
-.skill-import__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .skill-import__label {
 	display: flex;
 	flex-direction: column;
@@ -161,12 +151,5 @@ export default {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
 	margin: 0;
-}
-
-.skill-import__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

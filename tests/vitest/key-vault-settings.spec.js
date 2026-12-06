@@ -34,12 +34,12 @@ const NcButton = defineComponent({
 	},
 })
 
-const NcModal = defineComponent({
-	name: 'NcModal',
-	props: { show: { type: Boolean, default: false } },
-	emits: ['close'],
+const CnDialog = defineComponent({
+	name: 'CnDialog',
+	props: { open: { type: Boolean, default: false }, name: { type: String, default: '' } },
+	emits: ['closing'],
 	setup(props, { slots }) {
-		return () => (props.show ? h('div', { class: 'modal' }, slots.default?.()) : null)
+		return () => (props.open ? h('div', { class: 'modal', 'data-name': props.name }, [slots.default?.(), slots.actions?.()]) : null)
 	},
 })
 
@@ -56,7 +56,7 @@ const passthrough = (name) => defineComponent({ name, setup: (props, { slots }) 
 
 const STUBS = {
 	NcButton,
-	NcModal,
+	CnDialog,
 	NcPasswordField,
 	NcNoteCard: passthrough('NcNoteCard'),
 	NcLoadingIcon: passthrough('NcLoadingIcon'),
@@ -185,7 +185,7 @@ describe('KeyVaultSettings', () => {
 		const w = await mountCard()
 
 		await w.findAll('[data-testid="key-vault-rotate"]')[1].trigger('click')
-		expect(w.find('.modal').text()).toContain('Rotate vllm-regio')
+		expect(w.find('.modal').attributes('data-name')).toContain('Rotate vllm-regio')
 		const save = () => w.find('[data-testid="key-rotate-save"]')
 		expect(save().attributes('disabled')).toBeDefined()
 

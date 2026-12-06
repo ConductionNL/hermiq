@@ -69,7 +69,7 @@ function stub(name) {
 }
 
 const stubs = Object.fromEntries(
-	['NcModal', 'NcButton', 'NcCheckboxRadioSwitch', 'NcLoadingIcon', 'NcNoteCard', 'NcSelect', 'NcTextArea', 'NcTextField', 'PromptPlaceholderTools', 'StartFieldsEditor']
+	['CnDialog', 'NcButton', 'NcCheckboxRadioSwitch', 'NcLoadingIcon', 'NcNoteCard', 'NcSelect', 'NcTextArea', 'NcTextField', 'PromptPlaceholderTools', 'StartFieldsEditor']
 		.map((name) => [name, stub(name)]),
 )
 
@@ -216,7 +216,7 @@ describe('AgentFormModal template bindings', () => {
 		const buttons = wrapper.findAllComponents({ name: 'NcButton' })
 
 		buttons[0].vm.$emit('click')
-		wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		await flushPromises()
 		expect(wrapper.emitted('close')).toHaveLength(2)
 

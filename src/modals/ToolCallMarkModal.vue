@@ -14,12 +14,8 @@
   @spec openspec/changes/verify-row-scenarios/specs/agent-tool-governance/spec.md#scenario-an-operator-marks-a-tool-call-as-misuse
 -->
 <template>
-	<NcModal :show="show" size="small" :name="t('hermiq', 'Mark tool call')" @close="$emit('close')">
+	<CnDialog :open="show" size="small" :name="t('hermiq', 'Mark tool call')" @closing="$emit('close')">
 		<div class="tool-call-mark">
-			<h2 class="tool-call-mark__title">
-				{{ t('hermiq', 'Mark tool call') }}
-			</h2>
-
 			<p class="tool-call-mark__subtitle">
 				{{ toolLabel }}
 			</p>
@@ -36,27 +32,26 @@
 				:label="t('hermiq', 'Reason')"
 				:helperText="t('hermiq', 'Why is this call misuse? A mark needs a reason.')"
 				resize="vertical" />
-
-			<div class="tool-call-mark__actions">
-				<NcButton :disabled="saving" @click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="saving || !hasReason" @click="confirm">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Mark') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="saving" @click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="saving || !hasReason" @click="confirm">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Mark') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextArea,
 } from '@nextcloud/vue'
@@ -69,7 +64,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextArea,
 	},
@@ -176,22 +171,9 @@ export default {
 	padding: 20px;
 }
 
-.tool-call-mark__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .tool-call-mark__subtitle {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
 	font-family: monospace;
-}
-
-.tool-call-mark__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

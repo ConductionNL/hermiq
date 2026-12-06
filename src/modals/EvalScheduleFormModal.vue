@@ -10,16 +10,12 @@
   @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-dataset-can-run-against-an-agent-on-a-schedule-req-biaseval-003
 -->
 <template>
-	<NcModal
-		:show="true"
+	<CnDialog
+		:open="true"
 		size="normal"
 		:name="t('hermiq', 'Run on a schedule')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<form class="eval-schedule-form" @submit.prevent="submit">
-			<h2 class="eval-schedule-form__title">
-				{{ t('hermiq', 'Run on a schedule') }}
-			</h2>
-
 			<NcSelect
 				v-model="agent"
 				:inputLabel="t('hermiq', 'Agent')"
@@ -66,14 +62,14 @@
 				</NcButton>
 			</div>
 		</form>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcModal,
 	NcSelect,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -85,7 +81,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcModal,
+		CnDialog,
 		NcSelect,
 		NcTextField,
 	},
@@ -170,10 +166,6 @@ export default {
 	flex-direction: column;
 	gap: 12px;
 	padding: 16px;
-}
-
-.eval-schedule-form__title {
-	margin: 0;
 }
 
 .eval-schedule-form__frequency {

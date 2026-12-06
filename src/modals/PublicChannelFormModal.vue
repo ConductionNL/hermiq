@@ -13,12 +13,8 @@
   @spec openspec/changes/delivery-public-web-chat/specs/public-chat-channel/spec.md#requirement-an-organisation-admin-declares-a-public-chat-channel-req-pubchat-001
 -->
 <template>
-	<NcModal :show="show" size="large" :name="heading" @close="handleClose">
+	<CnDialog :open="show" size="large" :name="heading" @closing="handleClose">
 		<div class="public-channel-form">
-			<h2 class="public-channel-form__title">
-				{{ heading }}
-			</h2>
-
 			<NcNoteCard
 				v-if="problems.length > 0"
 				type="error"
@@ -136,16 +132,16 @@
 				</div>
 			</template>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { generateFilePath, generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
@@ -168,7 +164,7 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,

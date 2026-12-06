@@ -40,12 +40,8 @@
   @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
 -->
 <template>
-	<NcModal :show="show" size="normal" :name="heading" @close="handleClose">
+	<CnDialog :open="show" size="normal" :name="heading" @closing="handleClose">
 		<div class="agent-form">
-			<h2 class="agent-form__title">
-				{{ heading }}
-			</h2>
-
 			<NcNoteCard
 				v-if="error"
 				type="error"
@@ -733,27 +729,26 @@
 					</p>
 				</div>
 			</template>
-
-			<div class="agent-form__actions">
-				<NcButton :disabled="saving" @click="handleClose">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="saving || loadingAgent || !form.name"
-					@click="save">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="saving" @click="handleClose">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="saving || loadingAgent || !form.name"
+				@click="save">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { CnIconPicker, fromOpenGemeenten } from '@conduction/nextcloud-vue'
+import { CnDialog, CnIconPicker, fromOpenGemeenten } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { loadState } from '@nextcloud/initial-state'
 import { generateUrl } from '@nextcloud/router'
@@ -761,7 +756,6 @@ import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
@@ -1039,7 +1033,7 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,
@@ -2451,12 +2445,6 @@ export default {
 	padding: 20px;
 }
 
-.agent-form__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .agent-form__field {
 	display: flex;
 	flex-direction: column;
@@ -2492,12 +2480,5 @@ export default {
 	   its own size the moment the fields appear. */
 	min-height: 240px;
 	color: var(--color-text-maxcontrast);
-}
-
-.agent-form__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

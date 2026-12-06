@@ -133,7 +133,7 @@ describe('WebResearchSettingsModal controls', () => {
 		expect(w.find('.web-research__error').text()).toBe('Could not save the web-research configuration.')
 
 		await click(w, 'Cancel')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(2)
 	})
 })
@@ -156,7 +156,7 @@ describe('TemplateImportModal controls', () => {
 	it('reads an exported agent file into the package and imports it for the organisation', async () => {
 		templates.importAgentTemplate.mockResolvedValue({})
 		const w = await mountIt(TemplateImportModal, { mode: 'agent' })
-		expect(w.find('h2').text()).toBe('Import an agent')
+		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe('Import an agent')
 
 		await choose(w, '{"name":"Triage"}')
 		expect(w.find('textarea').element.value).toBe('{"name":"Triage"}')
@@ -191,7 +191,7 @@ describe('TemplateImportModal controls', () => {
 		expect(by(w, 'NcNoteCard', 'type', 'error').text()).toBe('Duplicate')
 
 		await click(w, 'Cancel')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(3)
 	})
 })

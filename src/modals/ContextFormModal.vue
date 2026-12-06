@@ -15,12 +15,8 @@
   @spec openspec/specs/context-documents/spec.md#requirement-a-context-editor-authors-documents-with-a-markdown-editor-per-entry
 -->
 <template>
-	<NcModal :show="show" size="large" :name="heading" @close="handleClose">
+	<CnDialog :open="show" size="large" :name="heading" @closing="handleClose">
 		<div class="context-form">
-			<h2 class="context-form__title">
-				{{ heading }}
-			</h2>
-
 			<NcNoteCard
 				v-if="error"
 				type="error"
@@ -94,31 +90,29 @@
 					)
 				}}
 			</p>
-
-			<div class="context-form__actions">
-				<NcButton :disabled="saving" @click="handleClose">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="saving || !form.name.trim()"
-					@click="save">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="saving" @click="handleClose">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="saving || !form.name.trim()"
+				@click="save">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { CnMarkdownEditor } from '@conduction/nextcloud-vue'
+import { CnDialog, CnMarkdownEditor } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextArea,
 	NcTextField,
@@ -135,7 +129,7 @@ export default {
 		CnMarkdownEditor,
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextArea,
 		NcTextField,
@@ -350,11 +344,5 @@ export default {
 
 .context-form__hint {
 	color: var(--color-text-maxcontrast);
-}
-
-.context-form__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: calc(var(--default-grid-baseline) * 2);
 }
 </style>

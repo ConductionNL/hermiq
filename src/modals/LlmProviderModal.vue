@@ -13,15 +13,12 @@
   on the provider set up under Administration settings > Artificial intelligence.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
-		:name="t('hermiq', 'LLM provider')"
-		@close="$emit('close')">
+		:name="t('hermiq', 'Chat provider')"
+		@closing="$emit('close')">
 		<div class="llm-provider">
-			<h2 class="llm-provider__title">
-				{{ t('hermiq', 'Chat provider') }}
-			</h2>
 			<p class="llm-provider__description">
 				{{
 					t(
@@ -347,15 +344,15 @@
 				</p>
 			</template>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -374,7 +371,7 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -1049,11 +1046,6 @@ export default {
 	padding: 20px;
 	max-height: 70vh;
 	overflow-y: auto;
-}
-
-.llm-provider__title {
-	margin: 0;
-	font-size: 1.25rem;
 }
 
 .llm-provider__description {

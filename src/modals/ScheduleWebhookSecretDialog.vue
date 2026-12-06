@@ -7,23 +7,19 @@
 
   Own file per ADR-004 modal-isolation, placed under src/modals/ (not
   src/dialogs/) to mirror the existing WebhookSecretDialog.vue (the per-agent
-  INBOUND trigger secret) exactly — both are NcModal-based reveal-once secret
+  INBOUND trigger secret) exactly — both are CnDialog-based reveal-once secret
   dialogs; only the backing service/endpoints differ.
 
   @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
   @spec openspec/changes/archive/2026-07-13-delivery-channels/design.md
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="t('hermiq', 'Webhook signing secret')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="schedule-webhook-secret-dialog">
-			<h2 class="schedule-webhook-secret-dialog__title">
-				{{ t('hermiq', 'Webhook signing secret') }}
-			</h2>
-
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
@@ -109,12 +105,13 @@
 				</div>
 			</template>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { showSuccess } from '@nextcloud/dialogs'
-import { NcButton, NcModal, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import {
 	getScheduleWebhookSecretStatus,
@@ -130,7 +127,7 @@ export default {
 	components: {
 		ContentCopy,
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextField,
 	},
@@ -284,12 +281,6 @@ export default {
 	flex-direction: column;
 	gap: 12px;
 	padding: 20px;
-}
-
-.schedule-webhook-secret-dialog__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
 }
 
 .schedule-webhook-secret-dialog__hint {

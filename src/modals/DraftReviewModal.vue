@@ -14,16 +14,12 @@
   @spec openspec/specs/human-approval-gate/spec.md#requirement-written-output-can-be-held-until-a-reviewer-releases-it-req-askhold-003
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="t('hermiq', 'Review draft')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="draft-review" data-testid="draft-review">
-			<h2 class="draft-review__title">
-				{{ t('hermiq', 'Review draft') }}
-			</h2>
-
 			<NcNoteCard
 				v-if="error"
 				type="error"
@@ -47,42 +43,41 @@
 				:disabled="saving"
 				resize="vertical"
 				rows="10" />
-
-			<div class="draft-review__actions">
-				<NcButton
-					variant="error"
-					:disabled="saving"
-					data-testid="draft-review-discard"
-					@click="$emit('discard', draft)">
-					{{ t('hermiq', 'Discard') }}
-				</NcButton>
-				<NcButton
-					variant="secondary"
-					:disabled="saving || edited"
-					data-testid="draft-review-release"
-					@click="release(false)">
-					{{ t('hermiq', 'Release') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="saving || !edited"
-					data-testid="draft-review-edit-release"
-					@click="release(true)">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Edit and release') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				variant="error"
+				:disabled="saving"
+				data-testid="draft-review-discard"
+				@click="$emit('discard', draft)">
+				{{ t('hermiq', 'Discard') }}
+			</NcButton>
+			<NcButton
+				variant="secondary"
+				:disabled="saving || edited"
+				data-testid="draft-review-release"
+				@click="release(false)">
+				{{ t('hermiq', 'Release') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="saving || !edited"
+				data-testid="draft-review-edit-release"
+				@click="release(true)">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Edit and release') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextArea,
 	NcTextField,
@@ -142,7 +137,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextArea,
 		NcTextField,
@@ -268,10 +263,6 @@ export default {
 	padding: 20px;
 }
 
-.draft-review__title {
-	margin: 0;
-	font-size: 20px;
-}
 
 .draft-review__recipients {
 	display: flex;
@@ -288,10 +279,4 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-.draft-review__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	flex-wrap: wrap;
-}
 </style>

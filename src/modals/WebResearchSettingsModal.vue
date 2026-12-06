@@ -12,15 +12,12 @@
   raw id is never returned) and PATCHes the change.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
-		:name="t('hermiq', 'Web research')"
-		@close="$emit('close')">
+		:name="t('hermiq', 'Search backend')"
+		@closing="$emit('close')">
 		<div class="web-research">
-			<h2 class="web-research__title">
-				{{ t('hermiq', 'Search backend') }}
-			</h2>
 			<p class="web-research__description">
 				{{
 					t(
@@ -147,15 +144,15 @@
 				</p>
 			</template>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcSelect,
 	NcTextArea,
 	NcTextField,
@@ -172,7 +169,7 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcSelect,
 		NcTextArea,
 		NcTextField,

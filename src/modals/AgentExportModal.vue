@@ -12,16 +12,8 @@
   @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agent-can-be-exported-to-a-file-from-its-page-req-agexp-001
 -->
 <template>
-	<NcModal v-if="show" size="normal" :noClose="busy" @close="$emit('close')">
+	<CnDialog v-if="show" :name="saveMode ? t('hermiq', 'Save as template') : t('hermiq', 'Export agent')" size="normal" :noClose="busy" @closing="$emit('close')">
 		<div class="agent-export">
-			<h2 class="agent-export__title">
-				{{
-					saveMode
-						? t('hermiq', 'Save as template')
-						: t('hermiq', 'Export agent')
-				}}
-			</h2>
-
 			<p v-if="saveMode">
 				{{
 					t(
@@ -45,34 +37,34 @@
 			<NcNoteCard v-if="done" type="success">
 				{{ done }}
 			</NcNoteCard>
-
-			<div class="agent-export__actions">
-				<NcButton
-					variant="tertiary"
-					:disabled="busy"
-					@click="$emit('close')">
-					{{ t('hermiq', 'Close') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="busy || !resolvedAgentId"
-					@click="run">
-					<template v-if="busy" #icon>
-						<NcLoadingIcon :size="18" />
-					</template>
-					{{
-						saveMode
-							? t('hermiq', 'Save as template')
-							: t('hermiq', 'Download file')
-					}}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				variant="tertiary"
+				:disabled="busy"
+				@click="$emit('close')">
+				{{ t('hermiq', 'Close') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="busy || !resolvedAgentId"
+				@click="run">
+				<template v-if="busy" #icon>
+					<NcLoadingIcon :size="18" />
+				</template>
+				{{
+					saveMode
+						? t('hermiq', 'Save as template')
+						: t('hermiq', 'Download file')
+				}}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { exportAgentToTemplate, saveAgentAsTemplate } from '../api/agentTemplates.js'
 import { agentModalTarget } from '../dialogs/agentModalTarget.js'
 import { exportFileName } from '../utils/agentExport.js'
@@ -83,7 +75,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 	},
 
@@ -196,17 +188,5 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-}
-
-.agent-export__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-}
-
-.agent-export__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

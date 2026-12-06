@@ -101,9 +101,9 @@ describe('GenerateImageModal rendered', () => {
 	it('shows its title and help, and closes from the modal and from Cancel', async () => {
 		const w = await open(GenerateImageModal, { session: { uuid: 's1' } })
 
-		expect(w.find('[data-testid="image-form"] h2').text()).toBe('Create an image')
+		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe('Create an image')
 		expect(w.find('.image-form__help').text()).toContain('Hermiq/Generated images')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		button(w, 'Cancel').vm.$emit('click')
 		expect(w.emitted('close')).toHaveLength(2)
 	})
@@ -231,7 +231,7 @@ describe('SessionParticipantsModal rendered', () => {
 		expect(w.vm.busy).toBe(false)
 		expect(w.emitted('changed')).toBeUndefined()
 
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(1)
 	})
 })
@@ -280,7 +280,7 @@ describe('SkillInstallModal rendered', () => {
 		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Skill is quarantined.')
 		expect(w.emitted('installed')).toBeUndefined()
 
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(1)
 	})
 
@@ -301,7 +301,7 @@ describe('SkillExportModal rendered', () => {
 		expect(area.element.value).toBe('---\nname: x\n---\nBody')
 		expect(area.attributes('readonly')).toBeDefined()
 		expect(w.find('.skill-export-modal__label span').text()).toBe('Package contents')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(1)
 	})
 })
@@ -320,7 +320,7 @@ describe('WebhookSecretDialog rendered', () => {
 		expect(toasts).toEqual([['success', 'Secret copied to clipboard.']])
 
 		button(w, 'Done').vm.$emit('click')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(2)
 	})
 })
@@ -348,7 +348,7 @@ describe('AgentGitModal rendered', () => {
 		serve({ uuid: 'a1' })
 		const w = await render(AgentGitModal, { show: false, agentId: 'a1' })
 
-		expect(w.findComponent({ name: 'NcModal' }).exists()).toBe(false)
+		expect(w.findComponent({ name: 'CnDialog' }).exists()).toBe(false)
 		expect(axios.get).not.toHaveBeenCalled()
 	})
 
@@ -437,7 +437,7 @@ describe('AgentGitModal rendered', () => {
 		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Keep in git failed')
 
 		button(w, 'Close').vm.$emit('click')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(2)
 	})
 

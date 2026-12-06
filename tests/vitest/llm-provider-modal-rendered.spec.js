@@ -122,7 +122,7 @@ describe('LlmProviderModal as rendered', () => {
 	it('closes from the modal and from Cancel', async () => {
 		const w = await open('openai')
 
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		w.findAllComponents({ name: 'NcButton' }).find((c) => c.text() === 'Cancel').vm.$emit('click')
 
 		expect(w.emitted('close')).toHaveLength(2)

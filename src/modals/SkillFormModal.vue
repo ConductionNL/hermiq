@@ -66,12 +66,8 @@
   @spec openspec/specs/skills-catalog/spec.md#requirement-a-chat-assistant-message-can-be-saved-as-a-reviewable-skill
 -->
 <template>
-	<NcModal :show="show" size="large" :name="heading" @close="handleClose">
+	<CnDialog :open="show" size="large" :name="heading" @closing="handleClose">
 		<div class="skill-form">
-			<h2 class="skill-form__title">
-				{{ heading }}
-			</h2>
-
 			<NcNoteCard
 				v-if="error"
 				type="error"
@@ -196,31 +192,29 @@
 					{{ t('hermiq', 'Add file') }}
 				</NcButton>
 			</div>
-
-			<div class="skill-form__actions">
-				<NcButton :disabled="saving" @click="handleClose">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					type="primary"
-					:disabled="saving || !form.name.trim()"
-					@click="save">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('hermiq', 'Save') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton :disabled="saving" @click="handleClose">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				type="primary"
+				:disabled="saving || !form.name.trim()"
+				@click="save">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('hermiq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { CnMarkdownEditor } from '@conduction/nextcloud-vue'
+import { CnDialog, CnMarkdownEditor } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextArea,
 	NcTextField,
@@ -239,7 +233,7 @@ export default {
 		CnMarkdownEditor,
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextArea,
 		NcTextField,
@@ -651,12 +645,6 @@ export default {
 	padding: 20px;
 }
 
-.skill-form__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .skill-form__subhead {
 	margin: 8px 0 0;
 	font-size: 15px;
@@ -714,12 +702,5 @@ export default {
 
 .skill-form__add-file > *:first-child {
 	flex: 1;
-}
-
-.skill-form__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

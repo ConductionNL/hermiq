@@ -12,15 +12,12 @@
   stored turns.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="t('hermiq', 'Create an image')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="image-form" data-testid="image-form">
-			<h2 class="image-form__title">
-				{{ t('hermiq', 'Create an image') }}
-			</h2>
 			<p class="image-form__help">
 				{{
 					t(
@@ -63,14 +60,14 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextArea,
 } from '@nextcloud/vue'
@@ -82,7 +79,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextArea,
 	},
@@ -161,12 +158,6 @@ export default {
 	flex-direction: column;
 	gap: 12px;
 	padding: 20px;
-}
-
-.image-form__title {
-	margin: 0 0 4px;
-	font-size: 20px;
-	font-weight: 600;
 }
 
 .image-form__help {

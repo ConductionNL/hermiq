@@ -13,12 +13,8 @@
   @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-installed-app-can-offer-an-agent-template-for-itself-req-appag-005
 -->
 <template>
-	<NcModal size="normal" :noClose="busy" @close="$emit('close')">
+	<CnDialog :name="t('hermiq', 'Check apps for templates')" size="normal" :noClose="busy" @closing="$emit('close')">
 		<div class="app-template-collect">
-			<h2 class="app-template-collect__title">
-				{{ t('hermiq', 'Check apps for templates') }}
-			</h2>
-
 			<p>
 				{{
 					t(
@@ -35,27 +31,27 @@
 			<NcNoteCard v-if="result" type="success">
 				{{ summary }}
 			</NcNoteCard>
-
-			<div class="app-template-collect__actions">
-				<NcButton
-					variant="tertiary"
-					:disabled="busy"
-					@click="$emit('close')">
-					{{ t('hermiq', 'Close') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="busy" @click="run">
-					<template v-if="busy" #icon>
-						<NcLoadingIcon :size="18" />
-					</template>
-					{{ t('hermiq', 'Check now') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				variant="tertiary"
+				:disabled="busy"
+				@click="$emit('close')">
+				{{ t('hermiq', 'Close') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="busy" @click="run">
+				<template v-if="busy" #icon>
+					<NcLoadingIcon :size="18" />
+				</template>
+				{{ t('hermiq', 'Check now') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { collectAppTemplates } from '../api/agentTemplates.js'
 
 export default {
@@ -64,7 +60,7 @@ export default {
 	components: {
 		NcButton,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 	},
 
@@ -136,17 +132,5 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-}
-
-.app-template-collect__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-}
-
-.app-template-collect__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

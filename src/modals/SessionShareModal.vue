@@ -11,12 +11,11 @@
   @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		:name="t('hermiq', 'Share session')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="session-share" data-testid="session-share-modal">
-			<h2>{{ t('hermiq', 'Share session') }}</h2>
 			<p class="session-share__hint">
 				{{ t('hermiq', 'People you share with can read this session. They cannot add to it or change it.') }}
 			</p>
@@ -81,12 +80,13 @@
 				</p>
 			</div>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { NcButton, NcModal, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import { addShare, listShares, removeShare, searchSharees } from '../api/chat.js'
 import { openShareOptions, sharedSessionLink, shareKey } from '../utils/sessionShare.js'
@@ -97,7 +97,7 @@ export default {
 	components: {
 		LinkVariant,
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 	},
