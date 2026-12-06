@@ -153,6 +153,7 @@ use OCA\Hermiq\Service\Research\ResearchTool;
 use OCA\Hermiq\Service\ToolClassificationService;
 use OCA\Hermiq\Service\ToolSearchService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Service\Audit\ActingAgentContext;
 // 🔴 THESE TWO USED TO NEED NO IMPORT. `ToolGrantResolver` and
 // `ToolReachResolver` lived in this very namespace until ADR-099 §5 moved the
 // capability grammar to OpenRegister, so PHP resolved them for free. A
@@ -1612,15 +1613,15 @@ class FacadeToolInvoker {
 
 		// The facade's return shape is a documented contract:
 		// {result: array, isError: bool} (ai-mcp REQ-006).
-		$dispatch->envelope = $this->facade->invokeTool(
-			toolId: $name,
-			arguments: $this->withFlowOwner(
+		$invokeArguments = $this->withFlowOwner(
+			name: $name,
+			arguments: $this->withProjectKey(
 				name: $name,
-				arguments: $this->withProjectKey(
-					name: $name,
-					arguments: $this->withAgentId(name: $name, arguments: $arguments)
-				)
+				arguments: $this->withAgentId(name: $name, arguments: $arguments)
 			)
+		);
+		$dispatch->envelope = $this->asActingAgent(
+			call: fn (): array => $this->facade->invokeTool(toolId: $name, arguments: $invokeArguments)
 		);
 		$dispatch->envelope['result'] = $this->withStagedBatchApproval(
 			name: $name,
@@ -2054,4 +2055,25 @@ class FacadeToolInvoker {
 		// single opaque string rather than losing the redaction outcome.
 		return ['_redacted' => $redactedEncoded];
 	}//end redactArguments()
+
+	/**
+	 * Run a tool call inside OpenRegister's acting-agent frame, so every audit
+	 * row it writes (the mcp.* row and the object writes it causes) names this
+	 * run's agent in `resultSummary.agentId`. Without an agent, or on an
+	 * OpenRegister that does not offer the frame yet, the call runs as before.
+	 *
+	 * @param Closure $call The governed invokeTool() call.
+	 *
+	 * @return array<string,mixed> The facade's envelope.
+	 *
+	 * @spec openspec/changes/tool-call-audit-names-the-agent/specs/agent-tool-governance/spec.md#requirement-a-governed-tool-call-names-its-agent-on-openregisters-audit-row
+	 */
+	private function asActingAgent(Closure $call): array {
+		$agentId = trim((string) $this->agentId);
+		if ($agentId === '' || class_exists(ActingAgentContext::class) === false) {
+			return $call();
+		}
+
+		return (new ActingAgentContext())->run(agentId: $agentId, operation: $call);
+	}//end asActingAgent()
 }//end class
