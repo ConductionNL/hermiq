@@ -237,6 +237,11 @@ export default {
 </script>
 
 <style scoped>
+.key-vault__name strong {
+	/* HmAdmin draws the key name semibold, not bold. */
+	font-weight: 600;
+}
+
 .key-vault {
 	display: flex;
 	flex-direction: column;

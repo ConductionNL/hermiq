@@ -3742,7 +3742,6 @@
         "The cache settings could not be saved.": "The cache settings could not be saved.",
         "Add provider": "Add provider",
         "AI providers": "AI providers",
-        "Commercial providers, a local model, any OpenAI-compatible address, Nextcloud's own AI or a subscription. Hermiq sends chats, agent tool calls and summaries to the default, as the person it works for; Nextcloud AI is the default until you choose another.": "Commercial providers, a local model, any OpenAI-compatible address, Nextcloud's own AI or a subscription. Hermiq sends chats, agent tool calls and summaries to the default, as the person it works for; Nextcloud AI is the default until you choose another.",
         "Connected": "Connected",
         "default model": "default model",
         "Edit {provider}": "Edit {provider}",
@@ -3792,7 +3791,8 @@
             "%n agents"
         ],
         "Administration settings": "Administration settings",
-        "applies to the whole instance; agents, skills and runs live in the app itself": "applies to the whole instance; agents, skills and runs live in the app itself"
+        "applies to the whole instance; agents, skills and runs live in the app itself": "applies to the whole instance; agents, skills and runs live in the app itself",
+        "Commercial providers, a local model, any OpenAI-compatible address, Nextcloud's own task processing or a subscription. Agents choose from these; the model policy per organisation limits the choice.": "Commercial providers, a local model, any OpenAI-compatible address, Nextcloud's own task processing or a subscription. Agents choose from these; the model policy per organisation limits the choice."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

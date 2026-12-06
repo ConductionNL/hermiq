@@ -86,7 +86,7 @@
 				:description="
 					t(
 						'hermiq',
-						'Commercial providers, a local model, any OpenAI-compatible address, Nextcloud\'s own AI or a subscription. Hermiq sends chats, agent tool calls and summaries to the default, as the person it works for; Nextcloud AI is the default until you choose another.',
+						'Commercial providers, a local model, any OpenAI-compatible address, Nextcloud\'s own task processing or a subscription. Agents choose from these; the model policy per organisation limits the choice.',
 					)
 				">
 				<ul class="hermiq-admin-settings__providers" data-testid="hermiq-provider-rows">
@@ -926,6 +926,8 @@ export default {
 .hermiq-admin-settings__provider-name {
 	font-size: 15px;
 	font-weight: 600;
+	/* HmAdmin: the name sits on an 18px line above its detail line. */
+	line-height: 18px;
 }
 
 .hermiq-admin-settings__provider-text {
