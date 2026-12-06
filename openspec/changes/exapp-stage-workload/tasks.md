@@ -37,9 +37,10 @@
       ref development`; and the refusal rail returned
       `command not allowed: sh` as a STEP FAILURE.
 
-- [ ] 9. Live-verify `hermiq.workload-step` in OpenRegister's palette and run
+- [x] 9. Live-verify `hermiq.workload-step` in OpenRegister's palette and run
       one stage end to end from a flow.
       - 5 Dec 2026, palette half seen (app lane hermiq; sandbox Nextcloud 34, PostgreSQL 16, OpenRegister main, hermiq development): `GET /apps/openregister/api/flow/node-catalog` lists `hermiq.workload-step` beside `hermiq.agent-step`, `hermiq.code-step`, `hermiq.schedule-dispatch` and `hermiq.workload-collect`. Still open: running one stage end to end needs the workload ExApp (AppAPI with a Docker daemon), which the sandbox cannot run.
+      - 6 Dec 2026, end to end (live lane live-2; sandbox Nextcloud 34.0.6, PostgreSQL 16, OpenRegister main 2.2.0-dev.72, hermiq development 8b2e9d89, AppAPI 34.0.0): the runner (`exapp/llm-runner`, `node src/server.js`) registered as ExApp `hermiq-llm-runner` on a manual-install daemon with its AppAPI secret, `RUNNER_STAGE_COMMANDS=git`. A manual flow `start -> hermiq.workload-step` (repo ConductionNL/hermiq, ref `development`, command `git log -1 --format=%H %s`) run through `POST /api/flows/{id}/run` and the background job: run `completed`, the stage step `completed`, and the item carries `stage: {exitCode: 0, output: "8b2e9d89... refactor(dialogs): 46 NcModal editors ...", ref: development, owner: admin, credential_owner: null}`; the runner logged `/stage ... command=git` and `finished exit=0`. The palette half: `GET /api/flow/node-catalog` lists `hermiq.workload-step` beside the other four hermiq nodes. (The full runner image could not be built in the sandbox: apt inside `docker build` cannot pass the egress proxy; the same server code ran on the host.)
 - [ ] 10. The forge credential for a PRIVATE clone. ⚠️ The brokered `github`
       credential is a HOST-LOCKED PROXY credential — `resolveInjectable()`
       refuses it on purpose, because its secret never leaving OpenRegister is
