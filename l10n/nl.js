@@ -393,7 +393,7 @@ OC.L10N.register(
         "Answering": "Reageert",
         "Anthropic Terms of Service": "Gebruiksvoorwaarden van Anthropic",
         "Anything the next person should know about this connection.": "Alles wat de volgende persoon moet weten over deze verbinding.",
-        "Applies to": "Van toepassing op",
+        "Applies to": "Geldt voor",
         "Approval decision history": "Geschiedenis van goedkeuringsbeslissingen",
         "Approvals": "Goedkeuringen",
         "Approve": "Goedkeuren",
@@ -1174,7 +1174,7 @@ OC.L10N.register(
         "Run queued. It will appear in the history shortly.": "Run in wachtrij geplaatst. Deze verschijnt binnenkort in de geschiedenis.",
         "Run setup wizard": "Installatiewizard starten",
         "Running": "Bezig",
-        "Runs": "Uitvoeringen",
+        "Runs": "Runs",
         "Runs that need your approval will appear here.": "Runs die jouw goedkeuring nodig hebben, verschijnen hier.",
         "Runs triggered on this object will appear here.": "Runs die op dit object zijn getriggerd, verschijnen hier.",
         "Run…": "Uitvoeren…",
@@ -1801,7 +1801,7 @@ OC.L10N.register(
         "{kind}: requires explicit grant": "{kind}: expliciete toestemming vereist",
         "Allow speaking with this agent": "Praten met deze agent toestaan",
         "Unavailable: this version of Talk does not support conversation tags.": "Niet beschikbaar: deze versie van Talk ondersteunt geen gesprekstags.",
-        "Integrations": "Integraties",
+        "Integrations": "Koppelingen",
         "Add integration": "Integratie toevoegen",
         "Configured": "Geconfigureerd",
         "Simulated": "Gesimuleerd",
@@ -3703,7 +3703,6 @@ OC.L10N.register(
         "The cache settings could not be saved.": "De cache-instellingen konden niet worden opgeslagen.",
         "Add provider": "Aanbieder toevoegen",
         "AI providers": "AI-aanbieders",
-        "Commercial providers, a local model, any OpenAI-compatible address, Nextcloud's own AI or a subscription. Hermiq sends chats, agent tool calls and summaries to the default, as the person it works for; Nextcloud AI is the default until you choose another.": "Commerciële aanbieders, een lokaal model, elk OpenAI-compatibel adres, de AI van Nextcloud zelf of een abonnement. Hermiq stuurt chats, toolaanroepen van agents en samenvattingen naar de standaardaanbieder, namens de persoon voor wie het werkt; Nextcloud AI is de standaard tot u een andere kiest.",
         "Connected": "Verbonden",
         "default model": "standaardmodel",
         "Edit {provider}": "{provider} bewerken",
@@ -3750,7 +3749,8 @@ OC.L10N.register(
         "The key could not be rotated.": "De sleutel kon niet worden geroteerd.",
         "_%n agent_::_%n agents_": ["%n agent","%n agents"],
         "Administration settings": "Beheerinstellingen",
-        "applies to the whole instance; agents, skills and runs live in the app itself": "geldt voor de hele instantie; agents, skills en runs staan in de app zelf"
+        "applies to the whole instance; agents, skills and runs live in the app itself": "geldt voor de hele instantie; agents, skills en runs staan in de app zelf",
+        "Commercial providers, a local model, any OpenAI-compatible address, Nextcloud's own task processing or a subscription. Agents choose from these; the model policy per organisation limits the choice.": "Commerciële aanbieders, een lokaal model, elk OpenAI-compatibel adres, de taakverwerking van Nextcloud zelf of een abonnement. Agents kiezen hieruit; het modelbeleid per organisatie beperkt de keuze."
     },
     "nplurals=2; plural=(n != 1);"
 )
