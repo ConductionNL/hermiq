@@ -382,7 +382,6 @@ OC.L10N.register(
         "Algoritmeregister status": "Algoritmeregister status",
         "All (agent templates + skills)": "Alles (agent-templates + skills)",
         "All runs halted for this organisation": "Alle runs gestopt voor deze organisatie",
-        "All tools": "Alle tools",
         "Allow plain http:// (an explicit opt-in — https:// is required by default)": "Sta gewone http:// toe (expliciete opt-in — standaard is https:// vereist)",
         "Allowed providers and models": "Toegestane providers en modellen",
         "Allowlist (one host per line — empty means any public host is reachable)": "Toegestane hosts (één per regel — leeg betekent dat elke publieke host bereikbaar is)",

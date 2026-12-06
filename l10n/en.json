@@ -285,7 +285,6 @@
         "Algoritmeregister status": "Algoritmeregister status",
         "All (agent templates + skills)": "All (agent templates + skills)",
         "All runs halted for this organisation": "All runs halted for this organisation",
-        "All tools": "All tools",
         "Allow plain http:// (an explicit opt-in — https:// is required by default)": "Allow plain http:// (an explicit opt-in — https:// is required by default)",
         "Allowed providers and models": "Allowed providers and models",
         "Allowlist (one host per line — empty means any public host is reachable)": "Allowlist (one host per line — empty means any public host is reachable)",
