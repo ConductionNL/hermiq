@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
  */
 
 declare(strict_types=1);
@@ -71,7 +71,7 @@ final class TranslatedAudioFilesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function testARecordingIsReadOnlyFromTheCallersOwnFiles(): void {
 		$this->assertSame(
@@ -91,7 +91,7 @@ final class TranslatedAudioFilesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function testARecordingAboveTheLimitIsNotLoaded(): void {
 		$file = $this->createMock(File::class);
@@ -115,7 +115,7 @@ final class TranslatedAudioFilesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function testARecordingAtTheLimitIsLoaded(): void {
 		$this->assertSame(

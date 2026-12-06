@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use Throwable;
 /**
  * Translates a recording for the signed-in person.
  *
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+ * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
  */
 class SpeechTranslationController extends Controller {
 
@@ -84,7 +84,7 @@ class SpeechTranslationController extends Controller {
 	 *
 	 * @no-admin-idor-exempt No object identifier is accepted; the answer describes the
 	 *   caller's own organisation's binding for the feature.
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 60, period: 60)]
@@ -111,7 +111,7 @@ class SpeechTranslationController extends Controller {
 	 * @return JSONResponse `{transcript, translation, spoken, notice, file, translation_record, userTurn?, assistantTurn?}`
 	 *                      or `{error, code}`.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
+	 * @spec openspec/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 20, period: 60)]
@@ -236,7 +236,7 @@ class SpeechTranslationController extends Controller {
 	 *
 	 * @return string The notice.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
+	 * @spec openspec/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
 	 */
 	private function notice(bool $spoken, string $targetLanguage): string {
 		if ($spoken === true) {
@@ -281,7 +281,7 @@ class SpeechTranslationController extends Controller {
 	 *
 	 * @return JSONResponse The answer with the two turns, or a 500 when they could not be stored.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
 	 */
 	private function storeTurns(string $sessionId, array $author, array $answer): JSONResponse {
 		$request = $this->l10n->t(
@@ -318,7 +318,7 @@ class SpeechTranslationController extends Controller {
 	 *
 	 * @return array{content: string, attachments: array, translation: array} The turn.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
 	 */
 	private static function assistantTurn(array $answer): array {
 		$content = $answer['transcript'] . "\n\n" . $answer['translation'];

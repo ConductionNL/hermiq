@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
  */
 
 declare(strict_types=1);
@@ -65,7 +65,7 @@ class SpeechVoiceMapTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	public function testAVoiceIsFoundByLanguageAndByPrimaryLanguage(): void {
 		$map = $this->map('{"fr":"ff_siwis","pt-BR":"pf_dora","en":"af_heart"}');
@@ -82,7 +82,7 @@ class SpeechVoiceMapTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	public function testInvalidStoredEntriesAreLeftOut(): void {
 		$this->assertSame([], $this->map('not json')->all());
@@ -94,7 +94,7 @@ class SpeechVoiceMapTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	public function testSavingStoresTheSortedMap(): void {
 		$stored = $this->map('')->save(map: ['fr' => 'ff_siwis', 'EN' => 'af_heart']);
@@ -108,7 +108,7 @@ class SpeechVoiceMapTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	public function testAnInvalidLanguageIsRefused(): void {
 		try {
@@ -126,7 +126,7 @@ class SpeechVoiceMapTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	public function testAnInvalidVoiceOrShapeIsRefused(): void {
 		try {

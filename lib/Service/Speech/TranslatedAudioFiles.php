@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Throwable;
 /**
  * The recording's bytes in, the spoken translation's file out.
  *
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+ * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
  */
 class TranslatedAudioFiles {
 
@@ -68,7 +68,7 @@ class TranslatedAudioFiles {
 	 *
 	 * @return array{bytes: string, name: string, size: int}|null The recording, or null when they cannot read it.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function readRecording(string $uid, int $fileId, int $maxBytes = PHP_INT_MAX): ?array {
 		if ($uid === '' || $fileId < 1) {
@@ -102,7 +102,7 @@ class TranslatedAudioFiles {
 	 *
 	 * @return File The new file.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) UserFolders is used through its static API (a pure helper or
 	 * named constructor) with no state to inject.

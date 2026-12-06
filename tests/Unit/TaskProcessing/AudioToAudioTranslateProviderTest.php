@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-other-apps-can-use-the-chain-through-taskprocessing-where-nextcloud-defines-it-req-strn-004
+ * @spec openspec/specs/speech-services/spec.md#requirement-other-apps-can-use-the-chain-through-taskprocessing-where-nextcloud-defines-it-req-strn-004
  */
 
 declare(strict_types=1);
@@ -73,7 +73,7 @@ final class AudioToAudioTranslateProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
 	 */
 	public function testAFileInputIsTranslatedIntoAudioOutput(): void {
 		$file = $this->createMock(File::class);
@@ -95,7 +95,7 @@ final class AudioToAudioTranslateProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
+	 * @spec openspec/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
 	 */
 	public function testATargetWithoutAVoiceFailsTheTask(): void {
 		$this->expectException(RuntimeException::class);
@@ -110,7 +110,7 @@ final class AudioToAudioTranslateProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
 	 */
 	public function testARefusalFailsTheTaskWithItsMessage(): void {
 		try {
@@ -139,7 +139,7 @@ final class AudioToAudioTranslateProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-nextcloud-34-boots-without-the-provider
+	 * @spec openspec/specs/speech-services/spec.md#scenario-nextcloud-34-boots-without-the-provider
 	 */
 	public function testTheProviderIsRegisteredOnlyWhereTheTaskTypeExists(): void {
 		$registered = [];
@@ -165,7 +165,7 @@ final class AudioToAudioTranslateProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
 	 *
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled

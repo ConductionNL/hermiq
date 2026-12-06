@@ -48,7 +48,7 @@
  *     PLAYWRIGHT_BASE_URL=<your rig> NC_USER=admin NC_PASS=admin \
  *       npx playwright test -c tests/e2e/spec-coverage/playwright.config.ts speech-translate
  *
- * Covers openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md
+ * Covers openspec/specs/speech-services/spec.md
  */
 
 import type { Locator, Page, Route } from '@playwright/test'

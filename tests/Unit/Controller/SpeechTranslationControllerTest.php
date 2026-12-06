@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
  */
 
 declare(strict_types=1);
@@ -167,7 +167,7 @@ final class SpeechTranslationControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function testTheRouteIsForSignedInPeopleAndRateLimited(): void {
 		$method = new ReflectionMethod(SpeechTranslationController::class, 'translate');
@@ -180,7 +180,7 @@ final class SpeechTranslationControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
+	 * @spec openspec/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
 	 */
 	public function testAFileFromFilesIsTranslatedAndStoredAsTwoTurns(): void {
 		$response = $this->controller()->translate(targetLanguage: 'nl', fileId: 41, sessionId: 'sess-1');
@@ -211,7 +211,7 @@ final class SpeechTranslationControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function testAFileTheCallerCannotReadIsA404(): void {
 		$response = $this->controller(uid: 'bram')->translate(targetLanguage: 'nl', fileId: 41);
@@ -226,7 +226,7 @@ final class SpeechTranslationControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function testASessionTheCallerMayNotAddToIsA403(): void {
 		$response = $this->controller(uid: 'bram')->translate(targetLanguage: 'nl', fileId: 41, sessionId: 'sess-1');
@@ -241,7 +241,7 @@ final class SpeechTranslationControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
+	 * @spec openspec/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
 	 */
 	public function testALanguageWithoutAVoiceAnswersWithTextAndTheNotice(): void {
 		$data = $this->controller(spoken: false)->translate(targetLanguage: 'nl', fileId: 41)->getData();
@@ -259,7 +259,7 @@ final class SpeechTranslationControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-an-on-premise-requirement-stops-a-hosted-translation
+	 * @spec openspec/specs/speech-services/spec.md#scenario-an-on-premise-requirement-stops-a-hosted-translation
 	 */
 	public function testARefusalAnswersWithItsCodeAndStatus(): void {
 		$refusal = new SpeechTranslationException('provider_refused', "Refused by the residency check: feature 'speech-translation' requires on-premise.");
@@ -276,7 +276,7 @@ final class SpeechTranslationControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
 	 */
 	public function testWhereAnswersTheChainsBindingForTheCaller(): void {
 		$response = $this->controller(uid: 'anne')->where();
@@ -293,7 +293,7 @@ final class SpeechTranslationControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
 	 */
 	public function testWhereWithoutASignedInPersonIsA401(): void {
 		$session = $this->createMock(IUserSession::class);
@@ -322,7 +322,7 @@ final class SpeechTranslationControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function testNoRecordingIsA400(): void {
 		$response = $this->controller()->translate(targetLanguage: 'nl');

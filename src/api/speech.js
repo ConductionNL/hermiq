@@ -72,7 +72,7 @@ export async function synthesise(text, http = axios) {
  *
  * @param {object} [http] The HTTP client (axios by default).
  * @return {Promise<{enabled: boolean, provider: string, model: string, residency: string, location: string, refusal: string, voices: string[]}>} The answer.
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+ * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
  */
 export async function translationWhere(http = axios) {
 	const { data } = await http.get(generateUrl(`${BASE}/translations/where`))
@@ -98,7 +98,7 @@ export async function translationWhere(http = axios) {
  * @param {string} [request.sessionId] The chat session to add the result to.
  * @param {object} [http] The HTTP client (axios by default).
  * @return {Promise<object>} The transcript, translation, file, record and, with a session, the two turns.
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+ * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
  */
 export async function translateRecording({ targetLanguage, sourceLanguage = '', fileId = 0, blob = null, sessionId = '' }, http = axios) {
 	const form = new FormData()
@@ -123,7 +123,7 @@ export async function translateRecording({ targetLanguage, sourceLanguage = '', 
  *
  * @param {object} [http] The HTTP client (axios by default).
  * @return {Promise<Record<string, string>>} Voice id per language code.
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
  */
 export async function getSpeechVoices(http = axios) {
 	const { data } = await http.get(generateUrl('/apps/hermiq/api/settings/speech-voices'))
@@ -136,7 +136,7 @@ export async function getSpeechVoices(http = axios) {
  * @param {Record<string, string>} voices Voice id per language code.
  * @param {object} [http] The HTTP client (axios by default).
  * @return {Promise<Record<string, string>>} The stored map.
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
  */
 export async function saveSpeechVoices(voices, http = axios) {
 	const { data } = await http.put(generateUrl('/apps/hermiq/api/settings/speech-voices'), { voices })

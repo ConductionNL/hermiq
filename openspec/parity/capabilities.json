@@ -10642,7 +10642,7 @@
 			"source": "competitor-derived",
 			"origin": "changelog",
 			"originUrl": "https://github.com/nextcloud/assistant/pull/601",
-			"hermiq": "partial",
+			"hermiq": "yes",
 			"nextcloud-assistant": "yes",
 			"hermes-agent": "partial",
 			"copilot-studio": "partial",
@@ -10657,16 +10657,17 @@
 				"n8n": "source read at n8n@2.40.7, not driven: packages/@n8n/nodes-langchain/nodes/vendors/OpenAi/v2/actions/audio/index.ts:22-33 'Transcribe a Recording' and 'Translate a Recording' (translate.operation.ts:74 POST /audio/translations), plus 'Generate Audio' (generate.operation.ts) to hear the result; packages/nodes-base/nodes/DeepL/DeepL.node.ts for other target languages Note: Built as a workflow; the one-step Whisper translation targets English only, other languages chain transcribe, translate and generate.",
 				"open-webui": "source read at v0.11.4, not driven: backend/open_webui/routers/audio.py:1251 /transcriptions and :601 /speech back voice input and read-aloud answers, plus the voice call overlay (src/lib/components/chat/MessageInput.svelte); audio.py:1040-1042 the transcription prompt says 'Do not translate'; translation happens only when the model is asked Note: Speak, the model translates on request, the answer is spoken. No dedicated speech translation."
 			},
-			"note": "A person can speak, ask the agent to translate and hear the reply; there is no action that translates a recording.",
+			"note": "Built and verified live 2026-12-06 (chat-translate-a-recording archived).",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "src/modals/AgentFormModal.vue:256-304 dictation engine and 'Allow speaking with this agent' (reply spoken back); lib/Controller/SpeechController.php transcribe and synthesise over lib/Service/Speech/SpeechClient.php (appinfo/routes.php:540-542); lib/TaskProcessing/AudioToTextProvider.php:68-69 and TextToSpeechProvider.php for other apps. Searched 'translat' in lib/ src/ exapp/speech-runner: no translate step Specified in openspec/changes/chat-translate-a-recording/ (OpenSpec pass 2026-09-27).",
-				"change": "openspec/changes/chat-translate-a-recording",
-				"requirement": "openspec/changes/chat-translate-a-recording/specs/speech-services :: A person can translate a recording and hear the result (REQ-STRN-001)"
+				"evidence": "POST /api/speech/translations (SpeechTranslationController) runs the chain: faster-whisper transcript, the speech-translation AI feature's provider translates under its residency rules, Kokoro speaks it in the admin's voice for the language (speech_voices), and the WAV is kept in Files under Hermiq/Translations with the record of languages and engines; the chat offers it as Translate a recording. Live 2026-12-06 on NC34 + PG16 with the pinned speaches sidecar: an English clip came back as French speech that whisper detects as French.",
+				"change": "openspec/changes/archive/2026-12-06-chat-translate-a-recording",
+				"requirement": "openspec/specs/speech-services :: A person can translate a recording and hear the result (REQ-STRN-001)",
+				"readOn": "2026-12-06"
 			},
 			"feature": "speech",
-			"reachedOn": "/chat with a voice-enabled agent (microphone and spoken reply)",
+			"reachedOn": "/chat -> Translate a recording (TranslateRecordingModal); Admin settings -> voice per language",
 			"screen": {
 				"canvas": "design-system",
 				"board": "HmChat"

@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCP\IAppConfig;
 /**
  * Reads and stores the language-to-voice map.
  *
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+ * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
  */
 class SpeechVoiceMap {
 
@@ -82,7 +82,7 @@ class SpeechVoiceMap {
 	 *
 	 * @return array<string, string> Voice id per language code.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	public function all(): array {
 		$decoded = json_decode($this->appConfig->getValueString(AppIdentity::APP_ID, self::CONFIG_KEY, ''), true);
@@ -108,7 +108,7 @@ class SpeechVoiceMap {
 	 *
 	 * @return string|null The voice id, or null when no voice is mapped.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
+	 * @spec openspec/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
 	 */
 	public function voiceFor(string $language): ?string {
 		if ($this->isLanguage(value: $language) === false) {
@@ -134,7 +134,7 @@ class SpeechVoiceMap {
 	 *
 	 * @throws InvalidArgumentException When the map, a language code or a voice id is not valid.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	public function save(mixed $map): array {
 		if (is_array($map) === false) {

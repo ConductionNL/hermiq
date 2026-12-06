@@ -5,7 +5,7 @@
  * Spec-coverage e2e — the voice map in admin settings
  * (chat-translate-a-recording, Task 4).
  *
- * Browser scenario of openspec/changes/chat-translate-a-recording:
+ * Browser scenario of openspec/changes/archive/2026-12-06-chat-translate-a-recording:
  *  - REQ-STRN-001, Task 4 "GIVEN an administrator WHEN they map `fr` to a voice
  *    THEN `speech_voices` holds it": in hermiq's admin settings, under "Voices
  *    for translated recordings", the administrator presses "Edit voices", adds
@@ -30,7 +30,7 @@
  *     PLAYWRIGHT_BASE_URL=<your rig> NC_USER=admin NC_PASS=admin \
  *       npx playwright test -c tests/e2e/spec-coverage/playwright.config.ts speech-voice-map
  *
- * Covers openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md
+ * Covers openspec/specs/speech-services/spec.md
  */
 
 import type { APIRequestContext, Page } from '@playwright/test'
