@@ -223,7 +223,7 @@ class ComputerUseService implements ComputerUseServiceInterface {
 			return false;
 		}
 
-		return ($feature !== null && (($feature->getObject()['enabled'] ?? false) === true));
+		return ($feature !== null && (string)($feature->getObject()['lifecycle'] ?? '') === 'enabled');
 	}//end featureEnabled()
 
 	/**

@@ -126,7 +126,7 @@ class ImageGenerationServiceFailureTest extends TestCase {
 	 */
 	private static function enabled(): ObjectEntity {
 		$feature = new ObjectEntity();
-		$feature->setObject(['slug' => 'image-generation', 'enabled' => true]);
+		$feature->setObject(['slug' => 'image-generation', 'lifecycle' => 'enabled']);
 		return $feature;
 	}//end enabled()
 

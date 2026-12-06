@@ -58,7 +58,7 @@ class RunCodeToolTest extends TestCase {
 	 *
 	 * @return RunCodeTool
 	 */
-	private function tool(array|null|false $feature=['enabled' => true], string $stored=''): RunCodeTool {
+	private function tool(array|null|false $feature=['lifecycle' => 'enabled'], string $stored=''): RunCodeTool {
 		$features = $this->createMock(AiFeatureLookup::class);
 		if ($feature === false) {
 			$features->method('findBySlug')->willThrowException(new RuntimeException('register down'));
@@ -100,8 +100,8 @@ class RunCodeToolTest extends TestCase {
 		$expected = ['error' => ['code' => 'code_execution_not_enabled', 'message' => 'Running code must be enabled as an AI feature before an agent can run code.']];
 		$arguments = ['language' => 'python', 'code' => 'print(1)', 'files' => [['path' => 'a.csv']]];
 
-		$this->assertSame($expected, $this->tool(feature: ['enabled' => false])->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: $arguments));
-		$this->assertSame($expected, $this->tool(feature: ['enabled' => 'yes'])->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: $arguments));
+		$this->assertSame($expected, $this->tool(feature: ['lifecycle' => 'disabled'])->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: $arguments));
+		$this->assertSame($expected, $this->tool(feature: ['lifecycle' => 'Enabled'])->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: $arguments));
 		$this->assertSame($expected, $this->tool(feature: null)->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: $arguments));
 		$this->assertSame($expected, $this->tool(feature: false)->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: $arguments));
 	}//end testNothingIsSentWhileTheFeatureIsNotEnabled()

@@ -48,8 +48,9 @@ Kind: code. Size L. Rows `hermiq:tl-code-exec`, `hermiq:fl-code-step`, `hermiq:d
   - GIVEN no sandbox WHEN the palette is built THEN the node is absent
 - [x] Implement
   - `HermiqCodeStepNode` (item JSON on stdin, the printed JSON object replaces it, a failing, timed-out or unprintable run keeps the item with an `error` and the stderr tail, 1 to 30 seconds, the same AI feature gate, absent from the palette while no sandbox can take runs), registered last by `HermiqFlowNodeListener`.
-- [ ] Test (PHPUnit with the client stubbed; a live flow run with the ExApp)
+- [x] Test (PHPUnit with the client stubbed; a live flow run with the ExApp)
   - PHPUnit done (`HermiqCodeStepNodeTest`); the live flow run waits on the ExApp (Task 1).
+  - 6 Dec 2026, live flow run (live lane live-2; sandbox Nextcloud 34.0.6, PostgreSQL 16, OpenRegister main, hermiq development, AppAPI 34.0.0; `exapp/code-sandbox` served by `node src/server.js` and registered as ExApp `hermiq-code-sandbox` on a manual-install daemon): a manual flow `start -> hermiq.code-step` (python, statistics over a list, prints JSON) completed in 173 ms, the item became `{mean: 3.875, max: 9, input: []}`, the ExApp logged `/run 200 in 49 ms`. FOUND by this run: the step first failed with 'Running code must be enabled as an AI feature' although `agent-code-execution` was enabled, because `RunCodeTool::featureEnabled()` read an `enabled` field the AiFeature schema does not have (it carries `lifecycle`); the same read made computer use and image generation impossible to switch on. Fixed in this PR (all three read `lifecycle === 'enabled'`, tests updated; 119 unit tests green). Not covered here: the container posture (no network, uid split), which only holds in the image.
 
 ### Task 5: The admin section and the run record
 - **spec_ref**: `openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005`
