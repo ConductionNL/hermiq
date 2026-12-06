@@ -45,17 +45,17 @@
 			</div>
 			<div class="model-defaults__field">
 				<label class="model-defaults__label" for="hermiq-model-defaults-attempts">{{ t('hermiq', 'After this many failed attempts') }}</label>
-				<NcSelect
-					v-model="attempts"
-					:options="attemptOptions"
-					:reduce="(option) => option.id"
-					label="label"
-					:clearable="false"
-					inputId="hermiq-model-defaults-attempts"
+				<NcTextField
+					id="hermiq-model-defaults-attempts"
+					:modelValue="String(attempts)"
+					type="number"
+					:min="1"
+					:max="maxAttempts"
+					inputmode="numeric"
 					labelOutside
-					:ariaLabelCombobox="t('hermiq', 'After this many failed attempts')"
 					:disabled="busy"
-					data-testid="model-defaults-attempts" />
+					data-testid="model-defaults-attempts"
+					@update:modelValue="setAttempts" />
 			</div>
 		</div>
 		<p class="model-defaults__hint">
@@ -67,11 +67,12 @@
 			type="switch"
 			:disabled="busy"
 			data-testid="model-defaults-ensemble">
-			{{ t('hermiq', 'Let several models answer at once') }}
+			<!-- Board HmAdmin draws the hint under the switch's own label. -->
+			<span class="model-defaults__switch-text">
+				<span class="model-defaults__switch-label">{{ t('hermiq', 'Let several models answer at once') }}</span>
+				<span class="model-defaults__switch-hint" data-testid="model-defaults-ensemble-hint">{{ t('hermiq', 'For agents that switch it on themselves. Costs more tokens.') }}</span>
+			</span>
 		</NcCheckboxRadioSwitch>
-		<p class="model-defaults__hint">
-			{{ t('hermiq', 'For agents that switch it on themselves. Costs more tokens.') }}
-		</p>
 
 		<div class="model-defaults__pair">
 			<div class="model-defaults__field">
@@ -120,7 +121,7 @@
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import { patchLlmSettings } from '../../api/llm.js'
 import {
 	ATTEMPTS,
@@ -139,6 +140,7 @@ export default {
 		NcCheckboxRadioSwitch,
 		NcNoteCard,
 		NcSelect,
+		NcTextField,
 	},
 
 	props: {
@@ -158,6 +160,7 @@ export default {
 			stored: values,
 			maxFallbacks: MAX_FALLBACKS,
 			maxReferences: MAX_REFERENCES,
+			maxAttempts: Math.max(...ATTEMPTS),
 			busy: false,
 			error: '',
 		}
@@ -185,16 +188,6 @@ export default {
 		},
 
 		/**
-		 * The attempt counts.
-		 *
-		 * @return {Array<{id: number, label: string}>} The options.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
-		 */
-		attemptOptions() {
-			return ATTEMPTS.map((count) => ({ id: count, label: String(count) }))
-		},
-
-		/**
 		 * Whether the card differs from what is stored.
 		 *
 		 * @return {boolean} True when there is something to save.
@@ -219,6 +212,22 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Take a typed attempt count; anything outside 1 to the maximum is
+		 * clamped, so the card never holds a count the server refuses.
+		 *
+		 * @param {string|number} value The typed value.
+		 * @return {void}
+		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.8
+		 */
+		setAttempts(value) {
+			const count = Number.parseInt(value, 10)
+			if (Number.isNaN(count)) {
+				return
+			}
+			this.attempts = Math.min(this.maxAttempts, Math.max(1, count))
+		},
+
 		/**
 		 * The card's values.
 		 *
@@ -301,6 +310,25 @@ export default {
 
 .model-defaults__label {
 	font-weight: 600;
+}
+
+/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+   Board HmAdmin: the switch's label 15/500 with its hint 13 under it, 2 px apart. */
+.model-defaults__switch-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.model-defaults__switch-label {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.model-defaults__switch-hint {
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--color-text-maxcontrast);
 }
 
 .model-defaults__hint {

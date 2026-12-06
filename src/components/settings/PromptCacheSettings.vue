@@ -30,11 +30,12 @@
 			type="switch"
 			:disabled="busy"
 			data-testid="prompt-cache-switch">
-			{{ t('hermiq', 'Cache prompt parts at the provider automatically') }}
+			<!-- Board HmAdmin draws the hint under the switch's own label. -->
+			<span class="prompt-cache__switch-text">
+				<span class="prompt-cache__switch-label">{{ t('hermiq', 'Cache prompt parts at the provider automatically') }}</span>
+				<span class="prompt-cache__switch-hint" data-testid="prompt-cache-switch-hint">{{ t('hermiq', 'At providers that support it: Anthropic.') }}</span>
+			</span>
 		</NcCheckboxRadioSwitch>
-		<p class="prompt-cache__hint">
-			{{ t('hermiq', 'At providers that support it: Anthropic.') }}
-		</p>
 
 		<div class="prompt-cache__row">
 			<NcSelect
@@ -203,9 +204,33 @@ export default {
 </script>
 
 <style scoped>
+/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+   Board HmAdmin draws the Keep at the provider select 560 px wide. */
 .prompt-cache__row {
-	max-width: 360px;
+	max-width: 560px;
 	margin: 8px 0;
+}
+
+.prompt-cache__row :deep(.v-select.select) {
+	width: 100%;
+	max-width: none;
+}
+
+.prompt-cache__switch-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.prompt-cache__switch-label {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.prompt-cache__switch-hint {
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--color-text-maxcontrast);
 }
 
 .prompt-cache__hint {

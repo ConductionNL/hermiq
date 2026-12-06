@@ -53,6 +53,21 @@ const NcSelect = defineComponent({
 	},
 })
 
+const NcTextField = defineComponent({
+	name: 'NcTextField',
+	props: {
+		modelValue: { type: [String, Number], default: '' },
+		type: { type: String, default: 'text' },
+		min: { type: Number, default: undefined },
+		max: { type: Number, default: undefined },
+		disabled: { type: Boolean, default: false },
+	},
+	emits: ['update:modelValue'],
+	setup(props) {
+		return () => h('input', { class: 'text-field', type: props.type, value: props.modelValue })
+	},
+})
+
 const NcNoteCard = defineComponent({
 	name: 'NcNoteCard',
 	setup(props, { slots }) {
@@ -83,11 +98,12 @@ const CONFIG = {
 function card(llmConfig) {
 	return mount(ModelDefaultsSettings, {
 		props: { llmConfig },
-		global: { mocks: { t }, stubs: { NcButton, NcCheckboxRadioSwitch, NcSelect, NcNoteCard } },
+		global: { mocks: { t }, stubs: { NcButton, NcCheckboxRadioSwitch, NcSelect, NcNoteCard, NcTextField } },
 	})
 }
 
 const select = (w, id) => w.findAllComponents(NcSelect).find((s) => s.attributes('data-testid') === id)
+const attempts = (w) => w.findComponent(NcTextField)
 const save = (w) => w.find('button')
 
 beforeEach(() => {
@@ -135,7 +151,7 @@ describe('ModelDefaultsSettings', () => {
 		const w = card(CONFIG)
 
 		expect(select(w, 'model-defaults-fallback').props('modelValue')).toEqual(['ollama|llama3.3:70b'])
-		expect(select(w, 'model-defaults-attempts').props('modelValue')).toBe(2)
+		expect(attempts(w).props('modelValue')).toBe('2')
 		expect(select(w, 'model-defaults-references').props('modelValue')).toEqual(['anthropic|claude-opus-4-8', 'fireworks|gone'])
 		expect(select(w, 'model-defaults-merge').props('options')[0]).toEqual({ id: '', label: 'The agent\'s own model' })
 		expect(w.find('.switch').attributes('data-on')).toBe('true')
@@ -158,11 +174,37 @@ describe('ModelDefaultsSettings', () => {
 		const labels = w.findAll('label.model-defaults__label')
 
 		expect(labels.map((l) => l.text())).toEqual(['On an outage, switch to', 'After this many failed attempts', 'Models', 'Merge answers with'])
-		for (const [i, id] of ['model-defaults-fallback', 'model-defaults-attempts', 'model-defaults-references', 'model-defaults-merge'].entries()) {
+		for (const [i, id] of ['model-defaults-fallback', 'model-defaults-references', 'model-defaults-merge'].entries()) {
 			const s = select(w, id)
-			expect(s.attributes('inputid')).toBe(labels[i].attributes('for'))
-			expect(s.attributes('arialabelcombobox')).toBe(labels[i].text())
+			const label = labels[[0, 2, 3][i]]
+			expect(s.attributes('inputid')).toBe(label.attributes('for'))
+			expect(s.attributes('arialabelcombobox')).toBe(label.text())
 		}
+		expect(attempts(w).attributes('id')).toBe(labels[1].attributes('for'))
+	})
+
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	it('takes the attempts as a number field, as board HmAdmin draws it, and clamps it to 1 to 3', async () => {
+		const w = card(CONFIG)
+
+		expect(attempts(w).props('type')).toBe('number')
+		expect(attempts(w).props('min')).toBe(1)
+		expect(attempts(w).props('max')).toBe(3)
+		await attempts(w).vm.$emit('update:modelValue', '9')
+		expect(attempts(w).props('modelValue')).toBe('3')
+		await attempts(w).vm.$emit('update:modelValue', '0')
+		expect(attempts(w).props('modelValue')).toBe('1')
+		await attempts(w).vm.$emit('update:modelValue', '')
+		expect(attempts(w).props('modelValue')).toBe('1')
+	})
+
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	it('draws the several-models hint under the switch\'s own label, as board HmAdmin does', () => {
+		const w = card(CONFIG)
+		const hint = w.find('.switch [data-testid="model-defaults-ensemble-hint"]')
+
+		expect(hint.exists()).toBe(true)
+		expect(hint.text()).toBe('For agents that switch it on themselves. Costs more tokens.')
 	})
 
 	it('caps the fallbacks at four and the models at three', () => {
@@ -185,7 +227,7 @@ describe('ModelDefaultsSettings', () => {
 		const w = card(CONFIG)
 
 		await select(w, 'model-defaults-fallback').vm.$emit('update:modelValue', ['nextcloud|'])
-		await select(w, 'model-defaults-attempts').vm.$emit('update:modelValue', 3)
+		await attempts(w).vm.$emit('update:modelValue', '3')
 		expect(save(w).attributes('disabled')).toBeUndefined()
 		await save(w).trigger('click')
 		await flushPromises()
@@ -207,7 +249,7 @@ describe('ModelDefaultsSettings', () => {
 		api.patchLlmSettings.mockRejectedValue({ response: { data: { error: 'A fallback names a provider that is not connected.' } } })
 		const w = card(CONFIG)
 
-		await select(w, 'model-defaults-attempts').vm.$emit('update:modelValue', 1)
+		await attempts(w).vm.$emit('update:modelValue', '1')
 		await save(w).trigger('click')
 		await flushPromises()
 
@@ -218,6 +260,6 @@ describe('ModelDefaultsSettings', () => {
 		const w = card(null)
 		await w.setProps({ llmConfig: CONFIG })
 
-		expect(select(w, 'model-defaults-attempts').props('modelValue')).toBe(2)
+		expect(attempts(w).props('modelValue')).toBe('2')
 	})
 })

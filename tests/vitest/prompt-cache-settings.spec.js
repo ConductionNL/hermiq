@@ -135,4 +135,14 @@ describe('PromptCacheSettings', () => {
 
 		expect(w.find('.note').text()).toBe('Failed to save LLM configuration')
 	})
+
+	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	it('draws the providers hint under the switch\'s own label, as board HmAdmin does', () => {
+		const w = mount(PromptCacheSettings, {
+			props: { llmConfig: null },
+			global: { mocks: { t }, stubs: { NcButton, NcCheckboxRadioSwitch, NcSelect, NcNoteCard } },
+		})
+
+		expect(w.find('.switch [data-testid="prompt-cache-switch-hint"]').exists()).toBe(true)
+	})
 })
