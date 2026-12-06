@@ -359,6 +359,23 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 	}//end testARunWithoutAConversationUsesTheEmptyOrganisationsPolicy()
 
 	/**
+	 * The invoker is built for the token's conversation, so a browser or research
+	 * call on this transport runs inside it instead of refusing `no_conversation`.
+	 *
+	 * @return void
+	 */
+	public function testTheInvokerIsBuiltForTheTokensConversation(): void {
+		$guardrail = $this->createMock(GuardrailPolicyServiceInterface::class);
+		$guardrail->method('effectivePolicyFor')->willReturn(['source' => 'default']);
+		$guardrail->method('filterOutputValue')->willReturnArgument(1);
+		$this->toolLoop->expects(self::once())->method('buildFunctionInfos')
+			->with(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), 'conv-1', 'run-1')
+			->willReturn([$this->functionInfo(self::TOOL, '{"n":1}')]);
+
+		$this->controller(body: $this->callBody(), guardrail: $guardrail)->handle();
+	}//end testTheInvokerIsBuiltForTheTokensConversation()
+
+	/**
 	 * A dispatch that throws is logged, recorded as an error step and answered as a tool error.
 	 *
 	 * @return void
@@ -522,7 +539,7 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 	public function testATokenWithoutAProjectBuildsNoProjectKey(): void {
 		$this->toolLoop->expects(self::once())
 			->method('buildFunctionInfos')
-			->with(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), '')
+			->with(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), '')
 			->willReturn([$this->functionInfo(self::TOOL, '{}')]);
 
 		$this->controller(body: $this->callBody())->handle();

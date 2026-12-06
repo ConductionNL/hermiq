@@ -633,6 +633,7 @@ class McpRunController extends Controller {
 			functions: $descriptors,
 			agent: $agent,
 			organisation: $this->organisationOf(agent: $agent),
+			conversationId: $conversationId,
 			runId: $this->runId,
 			projectKey: $call->projectKey
 		);
