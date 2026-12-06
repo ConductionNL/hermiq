@@ -74,7 +74,7 @@
 						{{ n('hermiq', '%n tool', '%n tools', agent.tools.length) }}
 					</span>
 					<span v-else class="agent-selector__chip">{{
-						t('hermiq', 'All tools')
+						t('hermiq', 'No tools')
 					}}</span>
 				</div>
 

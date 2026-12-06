@@ -90,7 +90,7 @@ describe('AgentSelector', () => {
 		expect(cards.map((card) => card.findAll('.agent-selector__chip').map((chip) => chip.text()))).toEqual([
 			['mistral-small', '1 tool'],
 			['2 tools'],
-			['llama', 'All tools'],
+			['llama', 'No tools'],
 			[],
 		])
 
