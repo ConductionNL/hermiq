@@ -30,6 +30,10 @@ use OCA\Hermiq\Service\Chat\AttachmentTextSource;
 use OCA\Hermiq\Service\Chat\OpenRegisterAttachmentTextSource;
 use OCA\Hermiq\Service\Llm\DatabaseRunTokenStore;
 use OCA\Hermiq\Service\Llm\RunTokenStore;
+use OCA\Hermiq\Service\Research\GovernedResearchTools;
+use OCA\Hermiq\Service\Research\ProviderResearchModel;
+use OCA\Hermiq\Service\Research\ResearchModel;
+use OCA\Hermiq\Service\Research\ResearchTools;
 use OCA\Hermiq\Service\Workspace\ServerSideWorkspaceProvider;
 use OCA\Hermiq\Service\Workspace\WorkspaceProvider;
 use OCA\OpenRegister\Contract\RegisterSlugResolverInterface;
@@ -79,6 +83,18 @@ final class ServiceRegistrar {
 		$context->registerServiceAlias(
 			AttachmentTextSource::class,
 			OpenRegisterAttachmentTextSource::class
+		);
+
+		// A research run's model and tools (tools-deep-research-report). Without
+		// these the container cannot build ResearchJob, so every queued research
+		// run stayed 'waiting' with an empty plan (found live, 6 Dec 2026).
+		$context->registerServiceAlias(
+			ResearchModel::class,
+			ProviderResearchModel::class
+		);
+		$context->registerServiceAlias(
+			ResearchTools::class,
+			GovernedResearchTools::class
 		);
 
 		// The register-slug resolver, published by OpenRegister (ADR-084's shape:
