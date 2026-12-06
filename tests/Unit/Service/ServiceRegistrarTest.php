@@ -30,6 +30,10 @@ use OCA\Hermiq\Service\Chat\OpenRegisterAttachmentTextSource;
 use OCA\Hermiq\Service\ContractBindings;
 use OCA\Hermiq\Service\Llm\DatabaseRunTokenStore;
 use OCA\Hermiq\Service\Llm\RunTokenStore;
+use OCA\Hermiq\Service\Research\GovernedResearchTools;
+use OCA\Hermiq\Service\Research\ProviderResearchModel;
+use OCA\Hermiq\Service\Research\ResearchModel;
+use OCA\Hermiq\Service\Research\ResearchTools;
 use OCA\Hermiq\Service\ServiceRegistrar;
 use OCA\Hermiq\Service\Workspace\ServerSideWorkspaceProvider;
 use OCA\Hermiq\Service\Workspace\WorkspaceProvider;
@@ -73,22 +77,24 @@ class ServiceRegistrarTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	public function testRegistersContractBindingsThenTheFourSeams(): void {
+	public function testRegistersContractBindingsThenTheSixSeams(): void {
 		$contracts = $this->record(new ContractBindings());
 		$all       = $this->record(new ServiceRegistrar());
 
-		$this->assertCount(expectedCount: count($contracts) + 4, haystack: $all);
+		$this->assertCount(expectedCount: count($contracts) + 6, haystack: $all);
 		$this->assertSame($contracts, array_slice($all, 0, count($contracts)));
 		$this->assertSame(
 			[
 				[WorkspaceProvider::class, ServerSideWorkspaceProvider::class],
 				[RunTokenStore::class, DatabaseRunTokenStore::class],
 				[AttachmentTextSource::class, OpenRegisterAttachmentTextSource::class],
+				[ResearchModel::class, ProviderResearchModel::class],
+				[ResearchTools::class, GovernedResearchTools::class],
 				[RegisterSlugResolverInterface::class, 'OCA\\OpenRegister\\Service\\RegisterSlugResolver'],
 			],
 			array_slice($all, count($contracts))
 		);
-	}//end testRegistersContractBindingsThenTheFourSeams()
+	}//end testRegistersContractBindingsThenTheSixSeams()
 
 	/**
 	 * The seam targets are real implementations of their seams.
@@ -98,6 +104,8 @@ class ServiceRegistrarTest extends TestCase {
 	public function testSeamTargetsImplementTheirSeams(): void {
 		$this->assertTrue(is_a(ServerSideWorkspaceProvider::class, WorkspaceProvider::class, true));
 		$this->assertTrue(is_a(DatabaseRunTokenStore::class, RunTokenStore::class, true));
+		$this->assertTrue(is_a(ProviderResearchModel::class, ResearchModel::class, true));
+		$this->assertTrue(is_a(GovernedResearchTools::class, ResearchTools::class, true));
 	}//end testSeamTargetsImplementTheirSeams()
 
 	/**
