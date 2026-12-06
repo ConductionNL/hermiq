@@ -203,14 +203,14 @@ import {
 /**
  * The result labels in order of precedence: the first rule whose test holds names the result.
  *
- * @type {Array<[function(object): boolean, function(object, function(string, string, object=): string): string]>}
+ * @type {Array<[function(object): boolean, function(object, function(string, string, object=): string, function(string, string, string, number, object=): string): string]>}
  */
 const RESULT_LABELS = [
 	[(summary) => Boolean(summary.isError), (summary, t) => t('hermiq', 'Error')],
 	[(summary) => Boolean(summary.status), (summary) => String(summary.status)],
 	[
 		(summary) => typeof summary.count === 'number',
-		(summary, t) => t('hermiq', '{count} result(s)', { count: summary.count }),
+		(summary, t, n) => n('hermiq', '{count} result', '{count} results', summary.count, { count: summary.count }),
 	],
 	[
 		(summary) => Boolean(summary.id),
@@ -358,7 +358,7 @@ export default {
 				return '—'
 			}
 			const rule = RESULT_LABELS.find(([applies]) => applies(summary))
-			return rule ? rule[1](summary, this.t) : this.t('hermiq', 'OK')
+			return rule ? rule[1](summary, this.t, this.n) : this.t('hermiq', 'OK')
 		},
 
 		/**

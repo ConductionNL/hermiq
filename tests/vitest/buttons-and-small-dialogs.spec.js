@@ -57,6 +57,7 @@ const { default: AgentAvailabilityDialog } = await import('../../src/dialogs/Age
  * @return {string} The filled text.
  */
 const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+const n = (app, one, many, count, vars = {}) => t(app, count === 1 ? one : many, vars)
 globalThis.t = t
 
 /**
@@ -68,7 +69,7 @@ globalThis.t = t
  * @return {Promise<object>} The wrapper.
  */
 async function mountIt(component, props = {}, options = {}) {
-	const w = shallowMount(component, { props, ...options, global: { mocks: { t, $route: { params: { id: 'a1' } } }, ...(options.global || {}) } })
+	const w = shallowMount(component, { props, ...options, global: { mocks: { t, n, $route: { params: { id: 'a1' } } }, ...(options.global || {}) } })
 	await flushPromises()
 	return w
 }
@@ -185,7 +186,7 @@ describe('ToolInvocationTable', () => {
 			{ resultSummary: { count: 0 } },
 			{ resultSummary: { id: 'o1' } },
 			{ resultSummary: { other: 1 } },
-		].map(w.vm.resultLabel)).toEqual(['—', 'Error', 'queued', '0 result(s)', 'Object o1', 'OK'])
+		].map(w.vm.resultLabel)).toEqual(['—', 'Error', 'queued', '0 results', 'Object o1', 'OK'])
 		expect(w.vm.resultClass({ resultSummary: { isError: true } })).toContain('--error')
 		expect(w.vm.resultClass({})).toContain('--ok')
 		expect([w.vm.shortDigest('abc'), w.vm.shortDigest('0123456789abcdef')]).toEqual(['abc', '0123456789ab…'])

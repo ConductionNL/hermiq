@@ -1437,7 +1437,12 @@
         "web.fetch egress governance": "web.fetch egress governance",
         "would have called": "would have called",
         "{count} learnings, consolidated {date}": "{count} learnings, consolidated {date}",
-        "{count} result(s)": "{count} result(s)",
+        "_{count} result_::_{count} results_": [
+            "{count} result",
+            "{count} results"
+        ],
+        "{count} result": "{count} result",
+        "{count} results": "{count} results",
         "{from} → {to}": "{from} → {to}",
         "{label}, from {from} to {to}": "{label}, from {from} to {to}",
         "{percent}% coverage": "{percent}% coverage",
@@ -3790,6 +3795,8 @@
             "%n agent",
             "%n agents"
         ],
+        "%n agent": "%n agent",
+        "%n agents": "%n agents",
         "Administration settings": "Administration settings",
         "applies to the whole instance; agents, skills and runs live in the app itself": "applies to the whole instance; agents, skills and runs live in the app itself",
         "Commercial providers, a local model, any OpenAI-compatible address, Nextcloud's own task processing or a subscription. Agents choose from these; the model policy per organisation limits the choice.": "Commercial providers, a local model, any OpenAI-compatible address, Nextcloud's own task processing or a subscription. Agents choose from these; the model policy per organisation limits the choice."

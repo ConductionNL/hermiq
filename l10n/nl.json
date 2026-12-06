@@ -1537,7 +1537,12 @@
         "web.fetch egress governance": "web.fetch uitgaand-verkeersbeheer",
         "would have called": "zou hebben aangeroepen",
         "{count} learnings, consolidated {date}": "{count} leerpunten, geconsolideerd {date}",
-        "{count} result(s)": "{count} resulta(a)t(en)",
+        "_{count} result_::_{count} results_": [
+            "{count} resultaat",
+            "{count} resultaten"
+        ],
+        "{count} result": "{count} resultaat",
+        "{count} results": "{count} resultaten",
         "{from} → {to}": "{from} → {to}",
         "{label}, from {from} to {to}": "{label}, van {from} naar {to}",
         "{ms} ms": "{ms} ms",
@@ -3831,6 +3836,8 @@
             "%n agent",
             "%n agents"
         ],
+        "%n agent": "%n agent",
+        "%n agents": "%n agents",
         "Administration settings": "Beheerinstellingen",
         "applies to the whole instance; agents, skills and runs live in the app itself": "geldt voor de hele instantie; agents, skills en runs staan in de app zelf",
         "Commercial providers, a local model, any OpenAI-compatible address, Nextcloud's own task processing or a subscription. Agents choose from these; the model policy per organisation limits the choice.": "Commerciële aanbieders, een lokaal model, elk OpenAI-compatibel adres, de taakverwerking van Nextcloud zelf of een abonnement. Agents kiezen hieruit; het modelbeleid per organisatie beperkt de keuze."
