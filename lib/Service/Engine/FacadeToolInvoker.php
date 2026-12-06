@@ -2066,7 +2066,7 @@ class FacadeToolInvoker {
 	 *
 	 * @return array<string,mixed> The facade's envelope.
 	 *
-	 * @spec openspec/changes/tool-call-audit-names-the-agent/specs/agent-tool-governance/spec.md#requirement-a-governed-tool-call-names-its-agent-on-openregisters-audit-row
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-a-governed-tool-call-names-its-agent-on-openregisters-audit-row
 	 */
 	private function asActingAgent(Closure $call): array {
 		$agentId = trim((string) $this->agentId);
