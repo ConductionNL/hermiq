@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ use OCP\Files\Folder;
 /**
  * Walks a slash-separated path below a folder, creating what is missing.
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
  */
 final class UserFolders {
 
@@ -44,7 +44,7 @@ final class UserFolders {
 	 *
 	 * @return Folder The innermost folder.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public static function open(Folder $folder, string $path): Folder {
 		foreach (explode('/', $path) as $segment) {

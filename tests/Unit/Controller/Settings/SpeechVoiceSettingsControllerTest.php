@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
  */
 
 declare(strict_types=1);
@@ -73,7 +73,7 @@ final class SpeechVoiceSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	public function testBothRoutesAreAdminOnly(): void {
 		foreach (['get', 'update'] as $method) {
@@ -90,7 +90,7 @@ final class SpeechVoiceSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	public function testAnAdministratorMapsALanguageToAVoice(): void {
 		$response = $this->controller(voices: ['fr' => 'ff_siwis', 'nl' => 'nf_dutch'])->update();
@@ -106,7 +106,7 @@ final class SpeechVoiceSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	public function testAnInvalidEntryIsA422(): void {
 		$response = $this->controller(voices: ['Frans' => 'ff_siwis'])->update();

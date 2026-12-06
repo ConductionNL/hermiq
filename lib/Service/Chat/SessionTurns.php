@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
+ * @spec openspec/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use OCP\IL10N;
 /**
  * Guards a chat session and stores a request and its answer as two turns.
  *
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
+ * @spec openspec/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
  */
 class SessionTurns {
 
@@ -66,7 +66,7 @@ class SessionTurns {
 	 *
 	 * @return JSONResponse|null `{ error, code }`, or null.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+	 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 	 */
 	public function refusalFor(string $sessionId, string $uid): ?JSONResponse {
 		$session = $this->objectService->find(id: $sessionId, options: new ObjectFindOptions(register: 'hermiq', schema: 'agentsession'));
@@ -95,7 +95,7 @@ class SessionTurns {
 	 *
 	 * @throws \Throwable When a turn cannot be stored; the caller answers 500.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
 	 */
 	public function store(string $sessionId, array $user, array $assistant): array {
 		$userTurn = $this->history->storeMessage(

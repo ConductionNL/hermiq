@@ -169,7 +169,7 @@ export default {
 		 * The reader's language.
 		 *
 		 * @return {string} The language code.
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+		 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 		 */
 		locale() {
 			try {
@@ -183,7 +183,7 @@ export default {
 		 * The target options, "text only" where no voice is mapped.
 		 *
 		 * @return {Array<{id: string, label: string, spoken: boolean}>} The options.
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
+		 * @spec openspec/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
 		 */
 		targetOptions() {
 			return targetLanguageOptions(this.where.voices, this.locale)
@@ -193,7 +193,7 @@ export default {
 		 * The source options: detect, then every language by name.
 		 *
 		 * @return {Array<{id: string, label: string}>} The options.
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+		 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 		 */
 		sourceOptions() {
 			const named = TRANSLATION_LANGUAGES
@@ -206,7 +206,7 @@ export default {
 		 * What the person will translate, as a label.
 		 *
 		 * @return {string} The label, or ''.
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+		 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 		 */
 		recordingLabel() {
 			if (this.recording) {
@@ -225,7 +225,7 @@ export default {
 		 * Where the translation step will run, said before the person starts.
 		 *
 		 * @return {string} The line, or '' while it is not known.
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+		 * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
 		 */
 		whereLine() {
 			if (!this.where.enabled) {
@@ -254,7 +254,7 @@ export default {
 		 * Whether the translation can start.
 		 *
 		 * @return {boolean} True with a recording, a target and an enabled feature.
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+		 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 		 */
 		canStart() {
 			return !this.busy
@@ -272,7 +272,7 @@ export default {
 		 * Start afresh each time the modal opens, and ask where the translation runs.
 		 *
 		 * @param {boolean} open Whether the modal is now shown.
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+		 * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
 		 */
 		async show(open) {
 			if (!open) {
@@ -301,7 +301,7 @@ export default {
 		 * Choose one audio file from Files; it is sent by id, so no copy is made.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
+		 * @spec openspec/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
 		 */
 		async chooseFile() {
 			const picker = getFilePickerBuilder(t('hermiq', 'Choose a recording'))
@@ -331,7 +331,7 @@ export default {
 		 * Start recording with the microphone, or stop and keep the recording.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+		 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 		 */
 		async toggleRecording() {
 			if (this.recording) {
@@ -367,7 +367,7 @@ export default {
 		 * Stop a running recording without keeping it.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+		 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 		 */
 		stopRecorder() {
 			if (this.recorder && this.recording) {
@@ -379,7 +379,7 @@ export default {
 		 * Translate and hand the two turns to the parent.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
+		 * @spec openspec/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
 		 */
 		async start() {
 			if (!this.canStart) {

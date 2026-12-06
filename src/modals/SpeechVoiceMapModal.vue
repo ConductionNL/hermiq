@@ -143,7 +143,7 @@ export default {
 		 * Start from the stored map each time the modal opens.
 		 *
 		 * @param {boolean} open Whether the modal is now shown.
-		 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+		 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 		 */
 		show(open) {
 			if (open) {
@@ -160,7 +160,7 @@ export default {
 		 * The rows as a map, leaving out empty rows.
 		 *
 		 * @return {Record<string, string>} Voice id per language code.
-		 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+		 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 		 */
 		asMap() {
 			const map = {}

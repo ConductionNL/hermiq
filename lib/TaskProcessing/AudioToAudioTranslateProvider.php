@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use RuntimeException;
 /**
  * Transcribe, translate and speak one recording for a TaskProcessing task.
  *
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-other-apps-can-use-the-chain-through-taskprocessing-where-nextcloud-defines-it-req-strn-004
+ * @spec openspec/specs/speech-services/spec.md#requirement-other-apps-can-use-the-chain-through-taskprocessing-where-nextcloud-defines-it-req-strn-004
  */
 class AudioToAudioTranslateProvider implements ISynchronousProvider {
 	use EmptyOptionalShapesTrait;
@@ -78,7 +78,7 @@ class AudioToAudioTranslateProvider implements ISynchronousProvider {
 	 *
 	 * @return bool True from Nextcloud 35.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-nextcloud-34-boots-without-the-provider
+	 * @spec openspec/specs/speech-services/spec.md#scenario-nextcloud-34-boots-without-the-provider
 	 */
 	public static function isSupported(): bool {
 		return class_exists(self::TASK_TYPE_CLASS);
@@ -89,7 +89,7 @@ class AudioToAudioTranslateProvider implements ISynchronousProvider {
 	 *
 	 * @return string The id.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
 	 */
 	public function getId(): string {
 		return 'hermiq:audio2audio:translate';
@@ -100,7 +100,7 @@ class AudioToAudioTranslateProvider implements ISynchronousProvider {
 	 *
 	 * @return string The name.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
 	 */
 	public function getName(): string {
 		return 'Hermiq (local Whisper, governed translation, local voice)';
@@ -111,7 +111,7 @@ class AudioToAudioTranslateProvider implements ISynchronousProvider {
 	 *
 	 * @return string The task type id.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
 	 */
 	public function getTaskTypeId(): string {
 		return self::TASK_TYPE_ID;
@@ -122,7 +122,7 @@ class AudioToAudioTranslateProvider implements ISynchronousProvider {
 	 *
 	 * @return int Seconds.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
 	 */
 	public function getExpectedRuntime(): int {
 		return 240;
@@ -133,7 +133,7 @@ class AudioToAudioTranslateProvider implements ISynchronousProvider {
 	 *
 	 * @return array<string, ShapeDescriptor> The shapes.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
 	 */
 	public function getOptionalInputShape(): array {
 		return [];
@@ -144,7 +144,7 @@ class AudioToAudioTranslateProvider implements ISynchronousProvider {
 	 *
 	 * @return array<string, ShapeDescriptor> The shapes.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
 	 */
 	public function getOptionalOutputShape(): array {
 		return [];
@@ -165,7 +165,7 @@ class AudioToAudioTranslateProvider implements ISynchronousProvider {
 	 * @throws RuntimeException When the recording is missing, a step is refused, or the
 	 *                          target language has no voice, so nothing can be spoken.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-other-apps-can-use-the-chain-through-taskprocessing-where-nextcloud-defines-it-req-strn-004
+	 * @spec openspec/specs/speech-services/spec.md#requirement-other-apps-can-use-the-chain-through-taskprocessing-where-nextcloud-defines-it-req-strn-004
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) TaskAudioInput is used through its static API (a pure helper or
 	 * named constructor) with no state to inject.

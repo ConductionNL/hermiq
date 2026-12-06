@@ -156,7 +156,7 @@ class SeedAiFeatures implements IRepairStep {
 	 * @return array<int, array<string, mixed>> The seed objects.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-ai-feature-governance-register/tasks.md#task-5-1
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-2-the-feature-its-residency-and-the-pre-start-notice
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-2-the-feature-its-residency-and-the-pre-start-notice
 	 */
 	private function seedFeatures(): array {
 		return [

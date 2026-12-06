@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use RuntimeException;
 /**
  * The audio bytes of a task input.
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
  */
 final class TaskAudioInput {
 
@@ -50,7 +50,7 @@ final class TaskAudioInput {
 	 *
 	 * @throws RuntimeException When the input holds no audio.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
 	 */
 	public static function bytes(array $input, string $purpose): string {
 		$audio = ($input['input'] ?? null);

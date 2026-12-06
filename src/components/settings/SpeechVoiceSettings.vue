@@ -6,7 +6,7 @@
   language (chat-translate-a-recording D3). Lists the stored map and opens
   SpeechVoiceMapModal to change it. Server data comes from the admin-gated API.
 
-  @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+  @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 -->
 <template>
 	<div class="speech-voices" data-testid="speech-voice-settings">
@@ -67,7 +67,7 @@ export default {
 		 * The map as sorted entries.
 		 *
 		 * @return {Array<[string, string]>} The entries.
-		 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+		 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 		 */
 		entries() {
 			return Object.entries(this.voices).sort(([a], [b]) => a.localeCompare(b))
@@ -78,7 +78,7 @@ export default {
 	 * Load the stored voice map; a failure shows the load error.
 	 *
 	 * @return {Promise<void>}
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 	 */
 	async mounted() {
 		try {
@@ -96,7 +96,7 @@ export default {
 		 *
 		 * @param {Record<string, string>} voices The edited map.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+		 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
 		 */
 		async save(voices) {
 			this.saving = true

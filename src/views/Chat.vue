@@ -1542,7 +1542,7 @@ export default {
 		 * The reader's language, for naming the languages of a translated recording.
 		 *
 		 * @return {string} The language code.
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-reviewer-can-see-what-was-used
+		 * @spec openspec/specs/speech-services/spec.md#scenario-a-reviewer-can-see-what-was-used
 		 */
 		locale() {
 			try {
@@ -2081,7 +2081,7 @@ export default {
 		 *
 		 * @param {{userTurn: object, assistantTurn: object}} turns The two stored turns.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
+		 * @spec openspec/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
 		 */
 		async onRecordingTranslated(turns) {
 			this.showTranslateForm = false
@@ -2099,7 +2099,7 @@ export default {
 		 *
 		 * @param {object} translation The translation record.
 		 * @return {string} The URL.
-		 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+		 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 		 */
 		translationAudioUrl(translation) {
 			const path = String(translation?.audioPath || '')

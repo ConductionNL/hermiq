@@ -26,7 +26,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-1-the-translation-chain-and-its-record
+ * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-1-the-translation-chain-and-its-record
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use Throwable;
 /**
  * Transcribe, translate, speak; and keep the spoken result in Files, marked.
  *
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+ * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) carried in with this batch's feature work; splitting it is
  * follow-up work, not part of this merge.
@@ -111,7 +111,7 @@ class TranslationChain {
 	 *
 	 * @return array{enabled: bool, provider: string, model: string, residency: string, location: string, refusal: string, voices: list<string>}
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
 	 */
 	public function whereTranslationRuns(string $uid): array {
 		$where = [
@@ -150,8 +150,8 @@ class TranslationChain {
 	 *
 	 * @throws SpeechTranslationException When a step is refused or fails.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The recursion guard is generateText()'s own flag, passed through.
 	 */
@@ -232,7 +232,7 @@ class TranslationChain {
 	 *
 	 * @return array{bytes: string, name: string, size: int}|null The recording.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function readRecording(string $uid, int $fileId, int $maxBytes = PHP_INT_MAX): ?array {
 		return $this->files->readRecording(uid: $uid, fileId: $fileId, maxBytes: $maxBytes);
@@ -249,7 +249,7 @@ class TranslationChain {
 	 *
 	 * @throws SpeechTranslationException When the file cannot be written or marked.
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function keep(string $uid, string $audio, array $record): array {
 		$source = (string)($record['sourceLanguage'] ?? '');

@@ -28,7 +28,7 @@ export const TRANSLATION_LANGUAGES = [
  * @param {string} code The language code.
  * @param {string} [locale] The reader's language; the code itself without one.
  * @return {string} The name, or the code when no name is known.
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-reviewer-can-see-what-was-used
+ * @spec openspec/specs/speech-services/spec.md#scenario-a-reviewer-can-see-what-was-used
  */
 export function languageName(code, locale = 'en') {
 	if (!code) {
@@ -52,7 +52,7 @@ export function languageName(code, locale = 'en') {
  * @param {string[]} voices The languages that have a voice.
  * @param {string} [locale] The reader's language.
  * @return {Array<{id: string, label: string, spoken: boolean}>} The options.
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
+ * @spec openspec/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
  */
 export function targetLanguageOptions(voices = [], locale = 'en') {
 	const voiced = new Set((voices || []).map((code) => String(code).split('-')[0].toLowerCase()))
@@ -109,7 +109,7 @@ function modelName(record) {
  * @param {object} record The translation record stored on the turn.
  * @param {string} [locale] The reader's language.
  * @return {string} The line, or '' without a record.
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-reviewer-can-see-what-was-used
+ * @spec openspec/specs/speech-services/spec.md#scenario-a-reviewer-can-see-what-was-used
  */
 export function translationLine(record, locale = 'en') {
 	if (!record || !record.targetLanguage) {

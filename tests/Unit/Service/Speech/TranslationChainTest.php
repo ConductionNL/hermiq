@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
+ * @spec openspec/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
  */
 
 declare(strict_types=1);
@@ -221,7 +221,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
+	 * @spec openspec/specs/speech-services/spec.md#scenario-a-front-office-employee-translates-a-voicemail
 	 */
 	public function testAnArabicRecordingIsTranslatedIntoDutchAndSpokenWithTheDutchVoice(): void {
 		$result = $this->chain()->translate(audio: 'm4a-bytes', targetLanguage: 'nl', uid: 'balie');
@@ -252,7 +252,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
 	 */
 	public function testTheTranslationRunsUnderTheFeatureInThePersonsOrganisation(): void {
 		$this->chain()->translate(audio: 'm4a-bytes', targetLanguage: 'nl', uid: 'balie');
@@ -272,7 +272,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
 	 */
 	public function testAGivenSourceLanguageIsUsedAndRecorded(): void {
 		$result = $this->chain()->translate(audio: 'm4a-bytes', targetLanguage: 'fr', sourceLanguage: 'en', uid: 'balie');
@@ -288,7 +288,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
+	 * @spec openspec/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
 	 */
 	public function testALanguageWithoutAVoiceGetsTheTextOnly(): void {
 		$result = $this->chain(voices: ['fr' => 'ff_siwis'])->translate(audio: 'm4a-bytes', targetLanguage: 'nl', uid: 'balie');
@@ -305,7 +305,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-an-on-premise-requirement-stops-a-hosted-translation
+	 * @spec openspec/specs/speech-services/spec.md#scenario-an-on-premise-requirement-stops-a-hosted-translation
 	 */
 	public function testAnOnPremiseRequirementStopsAHostedTranslationBeforeAnythingIsSent(): void {
 		$chain = $this->chain(driverFails: new ResidencyViolationException('speech-translation', 'on-premise', 'outside-eu', 'openai'));
@@ -328,7 +328,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-2-the-feature-its-residency-and-the-pre-start-notice
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-2-the-feature-its-residency-and-the-pre-start-notice
 	 */
 	public function testAFeatureThatIsNotEnabledIsRefusedWithItsName(): void {
 		try {
@@ -348,7 +348,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+	 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 	 */
 	public function testAMalformedTargetLanguageIsRefused(): void {
 		$this->expectException(SpeechTranslationException::class);
@@ -362,7 +362,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+	 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 	 */
 	public function testARecordingWithNoSpeechIsRefused(): void {
 		try {
@@ -380,7 +380,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-other-apps-can-use-the-chain-through-taskprocessing-where-nextcloud-defines-it-req-strn-004
+	 * @spec openspec/specs/speech-services/spec.md#requirement-other-apps-can-use-the-chain-through-taskprocessing-where-nextcloud-defines-it-req-strn-004
 	 */
 	public function testTheRecursionGuardIsPassedToTheProviderLayer(): void {
 		$this->chain()->translate(audio: 'm4a-bytes', targetLanguage: 'nl', uid: null, allowNextcloud: false);
@@ -394,7 +394,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function testTheSpokenResultIsKeptInFilesUnderTranslations(): void {
 		$file = $this->chain()->keep(uid: 'balie', audio: 'RIFF-wav-bytes', record: ['sourceLanguage' => '', 'detectedLanguage' => 'ar', 'targetLanguage' => 'nl']);
@@ -414,7 +414,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-3-the-route-the-saved-file-and-its-mark
 	 */
 	public function testAFileThatCannotBeMarkedIsNotKept(): void {
 		try {
@@ -432,7 +432,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
+	 * @spec openspec/specs/speech-services/spec.md#requirement-the-translation-step-follows-the-features-provider-rules-req-strn-003
 	 */
 	public function testWhereTheTranslationRunsIsReportedBeforeTheStart(): void {
 		$where = $this->chain()->whereTranslationRuns(uid: 'balie');
@@ -456,7 +456,7 @@ class TranslationChainTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/chat-translate-a-recording/specs/speech-services/spec.md#scenario-an-on-premise-requirement-stops-a-hosted-translation
+	 * @spec openspec/specs/speech-services/spec.md#scenario-an-on-premise-requirement-stops-a-hosted-translation
 	 */
 	public function testARefusedBindingIsReportedAsTheRefusal(): void {
 		$where = $this->chain(driverFails: new ResidencyViolationException('speech-translation', 'on-premise', 'outside-eu', 'openai'))
