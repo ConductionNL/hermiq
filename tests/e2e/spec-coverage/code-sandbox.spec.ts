@@ -14,7 +14,7 @@
  *
  * Written from the change's scenarios; not run here, it needs a running Nextcloud.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 
 import type { APIRequestContext, Page, Route } from '@playwright/test'
@@ -165,7 +165,7 @@ test.describe('tools-code-sandbox: the admin chooses where code runs', () => {
  * on the server, pinned by AnalyticsServiceTest and CodeRunRowsTest): a CI
  * instance has no sandbox to produce a real run. Not run here.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
  */
 const RUNS_ROUTE = /\/apps\/hermiq\/api\/runs(\?.*)?$/
 

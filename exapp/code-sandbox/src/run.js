@@ -25,7 +25,7 @@
 // egress proxy (deploy/docker-compose.yml). This module adds nothing there, so
 // a run outside the container is NOT network-isolated.
 //
-// @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-sandbox-runs-code-without-network-without-data-mounts-and-within-limits-req-sandbox-001
+// @spec openspec/specs/code-sandbox/spec.md#requirement-the-sandbox-runs-code-without-network-without-data-mounts-and-within-limits-req-sandbox-001
 
 'use strict'
 
@@ -374,7 +374,7 @@ function prepare(request, language) {
  * @param {string} dir The run's directory, from mkdtemp under the work root.
  * @return {Promise<void>}
  *
- * @spec openspec/changes/tools-code-sandbox/tasks.md#task-1-the-code-sandbox-exapp
+ * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-1-the-code-sandbox-exapp
  */
 async function removeRunDir(dir) {
 	const uid = process.env.SANDBOX_RUN_UID

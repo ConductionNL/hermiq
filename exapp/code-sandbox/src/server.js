@@ -18,7 +18,7 @@
 // Nothing a run sends or prints is logged: a log line names the route, the
 // status and the duration only.
 //
-// @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-sandbox-runs-code-without-network-without-data-mounts-and-within-limits-req-sandbox-001
+// @spec openspec/specs/code-sandbox/spec.md#requirement-the-sandbox-runs-code-without-network-without-data-mounts-and-within-limits-req-sandbox-001
 
 'use strict'
 

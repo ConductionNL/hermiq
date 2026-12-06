@@ -6,7 +6,7 @@ Kind: code. Size L. A lifetime mode on the governed workspace, copy-in and copy-
 
 - `openspec/changes/hermiq-runner-git-capability/specs/agent-workspace-git-tools/spec.md:101-116` (workspace on the governed side, opaque id, size budget, lifetime bound to the run token), `:142` (path confinement), design Decision 2 (no workspace inside the runner).
 - `lib/Service/Llm/RunTokenService.php:20` the binding `(runId, agentId, userId, conversationId)`, `:130-168` issue with the run TTL.
-- `openspec/changes/tools-code-sandbox/design.md` D2 (no network, tmpfs per run, the `files` in and out of a run) and D3 (`hermiq.runCode`).
+- `openspec/changes/archive/2026-12-06-tools-code-sandbox/design.md` D2 (no network, tmpfs per run, the `files` in and out of a run) and D3 (`hermiq.runCode`).
 - `lib/Service/AgentVersionService.php:146` `listVersions()`, `:223` `rollback()`, `:268` `currentVersionId()`; `lib/Service/ScheduleService.php:1814` pins `agentVersion` on the run.
 - `lib/Settings/hermiq_register.json:2609-2618` `Agent.skillInstalls` holds skill uuids, not versions.
 - `lib/Service/NcNative/AgentArtefactMarker.php` `markFile()`: a file an agent writes into Files carries the ADR-088 mark in the same operation.

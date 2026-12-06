@@ -23,7 +23,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCA\Hermiq\Service\RedactionService;
 /**
  * Builds the trace extra of a code run.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
  */
 final class CodeRunTrace {
 
@@ -69,7 +69,7 @@ final class CodeRunTrace {
 	 *
 	 * @return array{codeRun: array<string, mixed>}
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#scenario-an-auditor-reads-what-ran
+	 * @spec openspec/specs/code-sandbox/spec.md#scenario-an-auditor-reads-what-ran
 	 */
 	public static function extra(array $arguments, mixed $result, ?RedactionService $redaction): array {
 		if (is_array($result) === false) {

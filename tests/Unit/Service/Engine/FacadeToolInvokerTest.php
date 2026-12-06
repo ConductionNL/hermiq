@@ -736,7 +736,7 @@ class FacadeToolInvokerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
 	 */
 	public function testRunCodeTraceStepCarriesTheRedactedCodeRun(): void {
 		$facade = $this->createMock(ToolRegistryFacade::class);

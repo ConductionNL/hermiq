@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use RuntimeException;
 /**
  * Read and save the code sandbox backend.
  *
- * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 class CodeSandboxSettingsController extends Controller {
 
@@ -76,7 +76,7 @@ class CodeSandboxSettingsController extends Controller {
 	 *
 	 * @return JSONResponse `{backend, hostedSource, reach, available}`.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 */
 	#[AuthorizedAdminSetting(AdminSettings::class)]
 	public function get(): JSONResponse {
@@ -92,7 +92,7 @@ class CodeSandboxSettingsController extends Controller {
 	 *
 	 * @return JSONResponse The saved choice as get() answers it, or 422 with the reason.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	#[AuthorizedAdminSetting(AdminSettings::class)]
@@ -128,7 +128,7 @@ class CodeSandboxSettingsController extends Controller {
 	 * @return JSONResponse `{passed, output, exitCode, timedOut, backend, hostedSource, reach}`, or 503
 	 *   with the reason when no sandbox can take the run or it could not run.
 	 *
-	 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#scenario-an-admin-switches-to-a-hosted-sandbox
+	 * @spec openspec/specs/code-sandbox/spec.md#scenario-an-admin-switches-to-a-hosted-sandbox
 	 */
 	#[AuthorizedAdminSetting(AdminSettings::class)]
 	public function test(): JSONResponse {

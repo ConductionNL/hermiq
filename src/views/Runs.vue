@@ -460,7 +460,7 @@ export default {
 		 *
 		 * @param {object} codeRun One entry of the run row's `codeRuns`.
 		 * @return {string} The line.
-		 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+		 * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
 		 */
 		codeRunLine(codeRun) {
 			const language = String((codeRun && codeRun.language) || 'code')
@@ -483,7 +483,7 @@ export default {
 		 *
 		 * @param {object} codeRun One entry of the run row's `codeRuns`.
 		 * @return {Array<{stream: string, text: string, truncated: boolean}>} The streams.
-		 * @spec openspec/changes/tools-code-sandbox/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
+		 * @spec openspec/specs/code-sandbox/spec.md#requirement-every-code-run-is-on-the-run-record-redacted-and-capped-req-sandbox-005
 		 */
 		codeRunOutputs(codeRun) {
 			return codeRunOutputs(codeRun)

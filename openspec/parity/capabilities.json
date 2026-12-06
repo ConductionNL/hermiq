@@ -3520,19 +3520,20 @@
 			"area": "tools",
 			"name": "Let an agent run code in an isolated sandbox.",
 			"source": "competitor-derived",
-			"hermiq": "no",
+			"hermiq": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "lib/Repair/SeedAiFeatures.php:169-175 seeds an ai-feature-governance-register entry 'skill-code-execution' (lifecycle: disabled by default) describing the RISK CATEGORY, but no tool in lib/Mcp/*, lib/Service/*, or src/ actually executes code in a sandbox. Searched for sandbox/codeInterpreter/OpenHands/runCode with no implementation hits. Specified in openspec/changes/tools-code-sandbox/ (OpenSpec pass 2026-09-27).",
-				"change": "openspec/changes/tools-code-sandbox",
+				"evidence": "hermiq.runCode (lib/Mcp/CodeSandboxToolDescriptors.php, lib/Service/CodeSandbox/RunCodeTool.php) runs Python or JavaScript in the hermiq-code-sandbox ExApp (exapp/code-sandbox: no network, no data mounts, prlimit caps, work directory removed) only with a grant and the agent-code-execution AI feature enabled; each run is on the run record as codeRun (CodeRunTrace). Live 2026-12-06: a chat turn on NC34 + PG16 ran numpy in the sandbox container (exit 0, stdout 11.0 5.6862) and the in-container network test passed.",
+				"change": "openspec/changes/archive/2026-12-06-tools-code-sandbox",
 				"requirement": [
-					"openspec/changes/tools-code-sandbox/specs/code-sandbox :: The sandbox runs code without network, without data mounts and within limits (REQ-SANDBOX-001)",
-					"openspec/changes/tools-code-sandbox/specs/code-sandbox :: An agent runs code only with a grant and an enabled AI feature (REQ-SANDBOX-002)"
-				]
+					"openspec/specs/code-sandbox :: The sandbox runs code without network, without data mounts and within limits (REQ-SANDBOX-001)",
+					"openspec/specs/code-sandbox :: An agent runs code only with a grant and an enabled AI feature (REQ-SANDBOX-002)"
+				],
+				"readOn": "2026-12-06"
 			},
-			"reachedOn": "nothing",
-			"note": "A governance-register placeholder exists for the risk category; no runnable sandbox or code-exec tool exists in the tool catalog.",
+			"reachedOn": "Agent tool grants: hermiq.runCode; chat turn step hermiq_runCode; Runs page code runs",
+			"note": "Built and verified live 2026-12-06 (tools-code-sandbox archived).",
 			"provider": "hermiq",
 			"providerHow": "read-from-code",
 			"feature": "code-and-workspace",
@@ -7683,16 +7684,17 @@
 			"area": "flows",
 			"name": "Add a step of custom code to a flow.",
 			"source": "competitor-derived",
-			"hermiq": "no",
+			"hermiq": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "Listed every node file in the sibling apps-extra/openregister/lib/Service/Flow/Nodes/ directory (AwaitSignalNode, DecisionTableNode, EndNode, ExplodeNode, FilterNode, FlowStateNode, IterateNode, LockObjectNode, LoopNode, MapNode, MergeNode, ObjectReadNode, ObjectWriteNode, PortalTaskNode, RouterNode, SendEmailNode, SendNotificationNode, SendTalkMessageNode, SetFieldsNode, SubFlowNode, SwitchNode, TriggerManualNode, TriggerObjectNode, TriggerScheduleNode, UnlockObjectNode, UserTaskNode, WaitNode): none execute arbitrary custom code. Specified in openspec/changes/tools-code-sandbox/ (OpenSpec pass 2026-09-27).",
-				"change": "openspec/changes/tools-code-sandbox",
-				"requirement": "openspec/changes/tools-code-sandbox/specs/code-sandbox :: A flow can run a code step over each item (REQ-SANDBOX-003)"
+				"evidence": "Flow node hermiq.code-step (HermiqCodeStepNode) runs a code step per item through the same sandbox and AI-feature gate. Live 2026-12-06: start -> hermiq.code-step completed through AppAPI (item {mean 3.875, max 9}).",
+				"change": "openspec/changes/archive/2026-12-06-tools-code-sandbox",
+				"requirement": "openspec/specs/code-sandbox :: A flow can run a code step over each item (REQ-SANDBOX-003)",
+				"readOn": "2026-12-06"
 			},
-			"reachedOn": "nothing",
-			"note": "Rated from the OpenRegister sibling checkout's node list, which may be stale or incomplete; no code/script node was found there or in hermiq's own lib/Flow/.",
+			"reachedOn": "Flow editor node hermiq.code-step",
+			"note": "Built and verified live 2026-12-06 (tools-code-sandbox archived).",
 			"provider": "openregister",
 			"providerHow": "read-from-code",
 			"feature": "flows",
@@ -9448,7 +9450,7 @@
 			"source": "competitor-derived",
 			"origin": "changelog",
 			"originUrl": "https://github.com/langgenius/dify/releases/tag/1.17.0",
-			"hermiq": "no",
+			"hermiq": "yes",
 			"nextcloud-assistant": "no",
 			"hermes-agent": "yes",
 			"copilot-studio": "yes",
@@ -9463,16 +9465,17 @@
 				"n8n": "source read at n8n@2.40.7, not driven: the operator picks where assistant code runs: packages/@n8n/config/src/configs/instance-ai.config.ts:73-74 N8N_INSTANCE_AI_SANDBOX_PROVIDER 'n8n-sandbox' (hosted service) or 'daytona' (own or hosted Daytona), and Code node runners run as a child process or a separate runner container (packages/@n8n/config/src/configs/runners.config.ts:16-17) Note: An instance-wide environment setting that also decides where Agents-module workspaces run (packages/cli/src/services/sandbox-settings.service.ts:103-109), not a choice per agent.",
 				"open-webui": "source read at v0.11.4, not driven: admin chooses the code engine: src/lib/components/admin/Settings/CodeExecution.svelte:20 'pyodide' (in the browser) or 'jupyter' (own server), and per agent an Open Terminal server (ModelEditor.svelte:1268 TerminalSelector, AddTerminalServerModal.svelte); searched 'e2b|daytona|modal|cloud sandbox' in backend/open_webui: no hosted cloud sandbox option Note: choice between self-hosted engines only"
 			},
-			"note": "One self-hosted execution place, no choice between own server and a hosted sandbox.",
+			"note": "Built and verified live 2026-12-06 (tools-code-sandbox archived).",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "the only place code runs is the hermiq-llm-runner ExApp on the instance's own AppAPI daemon (exapp/llm-runner/README.md 'Hardening guarantees'; lib/Flow/HermiqWorkloadNode.php:116-117 hermiq.workload-step dispatches to it via lib/Service/StageDispatchService.php); agent chat turns have no shell. Searched 'e2b|daytona|cloud sandbox|sandbox' in lib/ src/ exapp/: no hosted sandbox option and no per-agent choice Specified in openspec/changes/tools-code-sandbox/ (OpenSpec pass 2026-09-27).",
-				"change": "openspec/changes/tools-code-sandbox",
-				"requirement": "openspec/changes/tools-code-sandbox/specs/code-sandbox :: The admin chooses where code runs (REQ-SANDBOX-004)"
+				"evidence": "Admin settings Code sandbox section (src/components/settings/CodeSandboxSettings.vue, CodeSandboxSettingsController): own ExApp or a hosted integriq source, Run a test via POST /api/settings/code-sandbox/test (passed live 2026-12-06, output 2, backend exapp).",
+				"change": "openspec/changes/archive/2026-12-06-tools-code-sandbox",
+				"requirement": "openspec/specs/code-sandbox :: The admin chooses where code runs (REQ-SANDBOX-004)",
+				"readOn": "2026-12-06"
 			},
 			"feature": "code-and-workspace",
-			"reachedOn": "none",
+			"reachedOn": "Admin settings -> Code sandbox",
 			"screen": {
 				"canvas": "design-system",
 				"board": "HmEditAgent"
