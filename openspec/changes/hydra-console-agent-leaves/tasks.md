@@ -168,6 +168,7 @@ Hermiq tool descriptor** — that path is dropped by the architectural pivot.
   loudly on a missing `hydra` register or console page rather than passing vacuously. Live
   sign-off is still outstanding, and no cross-app claim in this change may be signed off on
   the green PHPUnit run alone.
+  - 6 Dec 2026, RUN (live lane live-2; sandbox Nextcloud 34.0.6, PostgreSQL 16, OpenRegister main 2.2.0-dev.72, hermiq development 8b2e9d89): `hydra-console-agent-leaves.spec.ts` 4 passed, 1 skipped. Passed against the live catalog: the Hydra Triage agent is seeded exactly once, approval-gated, read-only; it holds at most one command grant and none unconstrained; the triage flow is seeded once with its trigger and permitted step types only; the seeded flow is never enabled and unowned. Skipped, by design: the agent chat tab's no-context notice, because the `hydra` register (hydra repo, hydra-register-data-plane) and the console page (hydra-console-openbuild-app) are not installed. That case and Task 1's live leaf render stay open on those two hydra changes.
 
 ## Quality checklist
 
