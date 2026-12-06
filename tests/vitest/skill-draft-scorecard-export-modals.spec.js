@@ -99,7 +99,7 @@ describe('SkillDraftEditModal', () => {
 	it('closes when the modal closes', async () => {
 		const w = mountIt(SkillDraftEditModal, { draft: {} })
 
-		await w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		await w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(w.emitted('close')).toEqual([[]])
 	})
@@ -188,14 +188,14 @@ describe('AgentExportModal', () => {
 	it('renders nothing while closed', () => {
 		const w = mountIt(AgentExportModal)
 
-		expect(w.findComponent({ name: 'NcModal' }).exists()).toBe(false)
+		expect(w.findComponent({ name: 'CnDialog' }).exists()).toBe(false)
 	})
 
 	it('saves the routed agent as a template and names it', async () => {
 		templates.saveAgentAsTemplate.mockResolvedValue({ name: 'Intake helper' })
 		const w = mountIt(AgentExportModal, { show: true, mode: 'save' })
 
-		expect(w.find('h2').text()).toBe('Save as template')
+		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe('Save as template')
 		await buttons(w)[1].vm.$emit('click')
 		await flushPromises()
 
@@ -213,7 +213,7 @@ describe('AgentExportModal', () => {
 		})
 		const w = mountIt(AgentExportModal, { show: true, agentId: 'a9' })
 
-		expect(w.find('h2').text()).toBe('Export agent')
+		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe('Export agent')
 		await buttons(w)[1].vm.$emit('click')
 		await flushPromises()
 
@@ -268,7 +268,7 @@ describe('AgentTemplateExportModal', () => {
 		expect(textarea.element.value).toBe('{"name":"A"}')
 		expect(textarea.attributes('readonly')).toBeDefined()
 
-		await w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		await w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toEqual([[]])
 	})
 })

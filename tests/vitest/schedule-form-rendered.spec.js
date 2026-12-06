@@ -94,7 +94,7 @@ describe('ScheduleFormModal as rendered', () => {
 	it('closes from the modal and from Cancel', async () => {
 		const w = await render()
 
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		const cancel = w.findAllComponents({ name: 'NcButton' }).find((c) => c.text() === 'Cancel')
 		cancel.vm.$emit('click')
 

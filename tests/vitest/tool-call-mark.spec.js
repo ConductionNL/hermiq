@@ -29,7 +29,7 @@ vi.mock('@nextcloud/vue', () => ({
 	},
 	NcEmptyContent: { props: ['name'], render() { return h('div', { class: 'empty' }, this.name) } },
 	NcLoadingIcon: { render: () => h('span', { class: 'spinner' }) },
-	NcModal: { props: ['show', 'name'], render() { return this.show ? h('div', { class: 'modal' }, this.$slots.default?.()) : null } },
+	CnDialog: { props: ['open', 'name'], render() { return this.open ? h('div', { class: 'modal' }, [this.$slots.default?.(), this.$slots.actions?.()]) : null } },
 	NcNoteCard: { props: ['type', 'heading'], render() { return h('div', { class: `note note--${this.type}` }, this.$slots.default?.()) } },
 	NcTextArea: {
 		props: ['modelValue', 'label'],

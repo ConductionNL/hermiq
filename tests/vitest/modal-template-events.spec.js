@@ -137,7 +137,7 @@ describe('ChatSettingsModal controls', () => {
 		expect(w.text()).not.toContain('Views')
 
 		await click(w, 'Close')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(w.emitted('close')).toHaveLength(2)
 	})
@@ -178,7 +178,7 @@ describe('ContextFormModal controls', () => {
 		expect(w.emitted('saved')).toEqual([[{ id: 'c1' }]])
 
 		await click(w, 'Cancel')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(3)
 	})
 
@@ -246,7 +246,7 @@ describe('GoalFormModal controls', () => {
 		expect(by(w, 'NcNoteCard', 'type', 'error').text()).toBe('The filters are not valid JSON.')
 
 		await click(w, 'Cancel')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(2)
 	})
 })

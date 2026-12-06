@@ -125,7 +125,7 @@ describe('ScheduleWebhookSecretDialog controls', () => {
 		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Could not mint webhook secret')
 
 		await click(w, 'Close')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(2)
 	})
 })

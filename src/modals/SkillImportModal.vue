@@ -11,7 +11,7 @@
   refreshes the list) and `close` to dismiss.
 -->
 <template>
-	<CnDialog :name="t('hermiq', 'Import a skill')" size="normal" :canClose="!busy" @closing="$emit('close')">
+	<CnDialog :name="t('hermiq', 'Import a skill')" size="normal" :noClose="busy" @closing="$emit('close')">
 		<div class="skill-import">
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}

@@ -106,7 +106,7 @@ describe('SessionRenameModal controls', () => {
 
 		expect(button(w, 'Save').vm.$attrs.disabled).toBe(true)
 		await click(w, 'Cancel')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(2)
 	})
 
@@ -136,7 +136,7 @@ describe('SessionDeleteModal controls', () => {
 
 		await click(w, 'Delete permanently')
 		await click(w, 'Cancel')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(chat.deleteSessionPermanent).toHaveBeenCalledWith('s-2')
 		expect(w.emitted('deleted')).toEqual([[session]])
@@ -179,7 +179,7 @@ describe('ApprovalDenyModal controls', () => {
 		expect(w.findComponent({ name: 'NcTextArea' }).vm.$attrs.modelValue).toBe('')
 		expect(w.find('.approval-deny__subtitle').text()).toBe('Summarise')
 		await click(w, 'Cancel')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(2)
 	})
 })
@@ -246,7 +246,7 @@ describe('AppTemplateCollectModal controls', () => {
 		const w = mountIt(AppTemplateCollectModal)
 
 		await click(w, 'Close')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 
 		expect(w.emitted('close')).toHaveLength(2)
 	})

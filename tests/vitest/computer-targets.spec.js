@@ -29,7 +29,7 @@ vi.mock('@nextcloud/vue', () => ({
 		},
 	},
 	NcCheckboxRadioSwitch: { props: ['modelValue'], render() { return h('label', { class: 'switch' }, this.$slots.default?.()) } },
-	NcModal: { props: ['show'], render() { return this.show ? h('div', { class: 'modal' }, this.$slots.default?.()) : null } },
+	CnDialog: { props: ['open', 'name'], render() { return this.open ? h('div', { class: 'modal', 'data-name': this.name }, [this.$slots.default?.(), this.$slots.actions?.()]) : null } },
 	NcNoteCard: { props: ['type'], render() { return h('div', { class: `note note--${this.type}` }, this.$slots.default?.()) } },
 	NcSelect: {
 		props: ['modelValue', 'options'],
@@ -117,7 +117,7 @@ describe('ComputerTargets', () => {
 		await button(w, 'Add computer target').trigger('click')
 		await flushPromises()
 
-		expect(w.find('.modal h2').text()).toBe('Add computer target')
+		expect(w.find('.modal').attributes('data-name')).toBe('Add computer target')
 	})
 })
 

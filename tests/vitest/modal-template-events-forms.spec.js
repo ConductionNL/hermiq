@@ -163,7 +163,7 @@ describe('SkillImportModal controls', () => {
 		expect(by(w, 'NcNoteCard', 'type', 'error').text()).toBe('Not a skill package')
 
 		await click(w, 'Cancel')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(2)
 	})
 })
@@ -210,7 +210,7 @@ describe('EvalDatasetFormModal controls', () => {
 		expect(w.vm.form.cases).toHaveLength(1)
 
 		await click(w, 'Cancel')
-		w.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(2)
 	})
 })

@@ -162,7 +162,7 @@ describe.each([
 
 	it('emits close from the modal', async () => {
 		const wrapper = await open(component, props)
-		wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(wrapper.emitted('close')).toEqual([[]])
 	})
 })
