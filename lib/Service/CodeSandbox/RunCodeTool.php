@@ -433,7 +433,8 @@ class RunCodeTool {
 			return false;
 		}
 
-		return ($data['enabled'] ?? false) === true;
+		// The AiFeature schema carries `lifecycle`, not an `enabled` flag.
+		return (string)($data['lifecycle'] ?? '') === 'enabled';
 	}//end featureEnabled()
 
 	/**

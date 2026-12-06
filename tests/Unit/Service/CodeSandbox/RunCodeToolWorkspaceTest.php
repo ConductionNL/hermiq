@@ -227,7 +227,7 @@ final class RunCodeToolWorkspaceTest extends TestCase {
 	private function tool(bool $withWorkspace=true): RunCodeTool {
 		$features = $this->createMock(AiFeatureLookup::class);
 		$entity = new ObjectEntity();
-		$entity->setObject(['enabled' => true]);
+		$entity->setObject(['lifecycle' => 'enabled']);
 		$features->method('findBySlug')->willReturn($entity);
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturn('');

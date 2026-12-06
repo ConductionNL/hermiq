@@ -86,7 +86,7 @@ class ImageGenerationServiceFailuresTest extends TestCase {
 	 */
 	private function features(bool $enabled = true): AiFeatureLookup {
 		$feature = new ObjectEntity();
-		$feature->setObject(['slug' => 'image-generation', 'enabled' => $enabled]);
+		$feature->setObject(['slug' => 'image-generation', 'lifecycle' => ($enabled === true ? 'enabled' : 'disabled')]);
 		$features = $this->createMock(AiFeatureLookup::class);
 		$features->method('findBySlugForGate')->willReturn($feature);
 		return $features;

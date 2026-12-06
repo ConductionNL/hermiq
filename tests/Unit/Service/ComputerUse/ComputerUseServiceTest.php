@@ -75,7 +75,7 @@ final class ComputerUseServiceTest extends TestCase {
 		$feature = null;
 		if ($enabled !== null) {
 			$feature = new ObjectEntity();
-			$feature->setObject(['slug' => 'computer-use', 'enabled' => $enabled]);
+			$feature->setObject(['slug' => 'computer-use', 'lifecycle' => ($enabled === true ? 'enabled' : 'disabled')]);
 		}
 
 		$this->features->method('findBySlugForGate')->with(slug: 'computer-use')->willReturn($feature);
