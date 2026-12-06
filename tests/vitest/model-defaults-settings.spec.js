@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * Copyright (C) 2026 Conduction B.V.
  *
- * The "Fallback and several models" card on the General tab
+ * The "Fallback and multiple models" card on the General tab
  * (src/components/settings/ModelDefaultsSettings.vue, board HmAdmin,
  * admin-settings-tabs 1.8): it offers the connected providers with their stored
  * model, shows the stored `modelDefaults`, and saves only that block through the
@@ -157,7 +157,7 @@ describe('ModelDefaultsSettings', () => {
 		const w = card(CONFIG)
 		const labels = w.findAll('label.model-defaults__label')
 
-		expect(labels.map((l) => l.text())).toEqual(['On failure, switch to', 'After this many failed attempts', 'Models', 'Merge the answers with'])
+		expect(labels.map((l) => l.text())).toEqual(['On an outage, switch to', 'After this many failed attempts', 'Models', 'Merge answers with'])
 		for (const [i, id] of ['model-defaults-fallback', 'model-defaults-attempts', 'model-defaults-references', 'model-defaults-merge'].entries()) {
 			const s = select(w, id)
 			expect(s.attributes('inputid')).toBe(labels[i].attributes('for'))
