@@ -83,9 +83,18 @@ export function researchProgressLine(run, t) {
 	const toolCalls = Number(progress.toolCalls) || 0
 	switch (progress.phase) {
 	case 'gather':
-		return t('hermiq', 'Researching: {sources} sources read, {toolCalls} tool calls', { sources, toolCalls })
+		return t('hermiq', 'Researching: {sources}, {toolCalls}', {
+			sources: sources === 1
+				? t('hermiq', '1 source read')
+				: t('hermiq', '{count} sources read', { count: sources }),
+			toolCalls: toolCalls === 1
+				? t('hermiq', '1 tool call')
+				: t('hermiq', '{count} tool calls', { count: toolCalls }),
+		})
 	case 'write':
-		return t('hermiq', 'Writing the report from {sources} sources…', { sources })
+		return sources === 1
+			? t('hermiq', 'Writing the report from 1 source…')
+			: t('hermiq', 'Writing the report from {sources} sources…', { sources })
 	default:
 		return t('hermiq', 'Planning the research…')
 	}
