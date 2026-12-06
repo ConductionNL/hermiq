@@ -24,6 +24,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Research;
 
 use OCA\Hermiq\Kernel\Contracts\MessageHistoryHandlerInterface;
 use OCA\Hermiq\Service\BudgetService;
+use OCA\Hermiq\Service\Engine\TurnGuard;
+use OCA\Hermiq\Service\Engine\TurnStoppedException;
 use OCA\Hermiq\Service\Handoff\HandoffService;
 use OCA\Hermiq\Service\Research\ReportWriter;
 use OCA\Hermiq\Service\Research\ResearchAuthor;
@@ -253,6 +255,41 @@ final class ResearchRunnerTest extends TestCase {
 		self::assertCount(expectedCount: 1, haystack: $this->log->starting(prefix: 'fetch:'));
 		self::assertStringStartsWith(prefix: 'This report stopped early: the source limit of 1 was reached.', string: (string)$this->written);
 	}//end testTheSourceLimitStopsGatheringAndHeadsTheReport()
+
+	/**
+	 * The agent's own tool call limit ends gathering like a cap: the report is
+	 * written from the pages read, headed by the reason.
+	 *
+	 * @return void
+	 */
+	public function testTheAgentsToolCallLimitStopsGatheringAndTheReportIsStillWritten(): void {
+		$this->tools->afterFetch = static function (int $fetches): void {
+			if ($fetches === 2) {
+				throw new TurnStoppedException(TurnGuard::LIMIT_REACHED);
+			}
+		};
+
+		self::assertSame(expected: 'done', actual: $this->runner()->run('r-1'));
+
+		self::assertCount(expectedCount: 2, haystack: $this->log->starting(prefix: 'fetch:'));
+		self::assertStringStartsWith(prefix: ResearchRunner::AGENT_LIMIT_REACHED, string: (string)$this->written);
+	}//end testTheAgentsToolCallLimitStopsGatheringAndTheReportIsStillWritten()
+
+	/**
+	 * Any other stop of the turn (the agent switched off) ends the run without a report.
+	 *
+	 * @return void
+	 */
+	public function testAnAgentSwitchedOffDuringGatheringEndsTheRunWithoutAReport(): void {
+		$this->tools->afterFetch = static function (int $fetches): void {
+			throw new TurnStoppedException(TurnGuard::SWITCHED_OFF);
+		};
+
+		self::assertSame(expected: 'ended', actual: $this->runner()->run('r-1'));
+
+		self::assertNull(actual: $this->written);
+		self::assertSame(expected: 'failed', actual: $this->handoff['status']);
+	}//end testAnAgentSwitchedOffDuringGatheringEndsTheRunWithoutAReport()
 
 	/**
 	 * At the time limit gathering stops, judged by the injected clock.

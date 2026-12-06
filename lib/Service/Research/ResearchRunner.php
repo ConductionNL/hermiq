@@ -34,6 +34,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Research;
 
+use OCA\Hermiq\Service\Engine\TurnGuard;
+use OCA\Hermiq\Service\Engine\TurnStoppedException;
 use RuntimeException;
 use Throwable;
 
@@ -53,6 +55,11 @@ class ResearchRunner {
 	 * What the conversation says when the run failed for another reason.
 	 */
 	public const FAILED = 'Research ended: something went wrong, and no report was written.';
+
+	/**
+	 * The report's first line when the agent's own tool call limit ended gathering.
+	 */
+	public const AGENT_LIMIT_REACHED = "This report stopped early: the agent's tool call limit was reached.";
 
 	/**
 	 * The most search results read per sub-question.
@@ -182,16 +189,27 @@ class ResearchRunner {
 			return $halt;
 		}
 
-		$state->toolCalls++;
-		foreach (array_slice($toolbox->search(query: $question), 0, self::PAGES_PER_QUESTION) as $result) {
-			$halt = $this->halt(state: $state);
-			if ($halt !== null) {
-				return $halt;
+		try {
+			$state->toolCalls++;
+			foreach (array_slice($toolbox->search(query: $question), 0, self::PAGES_PER_QUESTION) as $result) {
+				$halt = $this->halt(state: $state);
+				if ($halt !== null) {
+					return $halt;
+				}
+
+				$state->toolCalls++;
+				$state->ledger->record(fetch: $toolbox->fetch(url: $result['url']), title: $result['title'], fetchedAt: $this->record->now());
+			}
+		} catch (TurnStoppedException $e) {
+			// The agent's own tool call limit is a cap like the run's: write the
+			// report from what was read. Any other stop (switched off) ends the run.
+			if ($e->getMessage() !== TurnGuard::LIMIT_REACHED) {
+				throw $e;
 			}
 
-			$state->toolCalls++;
-			$state->ledger->record(fetch: $toolbox->fetch(url: $result['url']), title: $result['title'], fetchedAt: $this->record->now());
-		}
+			$state->capReason = self::AGENT_LIMIT_REACHED;
+			return 'cap';
+		}//end try
 
 		return null;
 	}//end gatherQuestion()
