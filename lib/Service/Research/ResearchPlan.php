@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\Hermiq\Service\Research;
 /**
  * Asks for, reads and words a research plan.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 final class ResearchPlan {
 
@@ -55,7 +55,7 @@ final class ResearchPlan {
 	 *
 	 * @return string The prompt.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function prompt(string $question): string {
 		return implode(
@@ -81,7 +81,7 @@ final class ResearchPlan {
 	 *
 	 * @return list<string> The sub-questions.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function parse(string $answer, string $question): array {
 		preg_match_all('/^\s*(?:\d{1,2}[.)]|[-*\x{2022}])\s+(.+)$/mu', $answer, $matches);
@@ -101,7 +101,7 @@ final class ResearchPlan {
 	 *
 	 * @return string The message, in Markdown.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function message(array $plan): string {
 		$lines = ['**' . self::HEADING . '**', ''];

@@ -182,7 +182,7 @@ class FacadeToolInvokerRoutingGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function testStartResearchReceivesTheRunsAgentAndConversation(): void {
 		$invoker = new FacadeToolInvoker(

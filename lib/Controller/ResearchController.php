@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use OCP\IUserSession;
 /**
  * Research runs of the signed-in person.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 class ResearchController extends Controller {
 	/**
@@ -50,7 +50,7 @@ class ResearchController extends Controller {
 	 * @param ResearchStarter $research    Starts, stops and shows runs (owner check inside).
 	 * @param IUserSession    $userSession Resolves the caller.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function __construct(
 		IRequest $request,
@@ -71,7 +71,7 @@ class ResearchController extends Controller {
 	 * @return JSONResponse 201 with the run, 400 on a bad request, 401 signed out,
 	 *                      404 when the agent or conversation cannot be read.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	#[NoAdminRequired]
 	public function create(string $agentId = '', string $conversationId = '', string $question = '', string $depth = 'thorough'): JSONResponse {
@@ -101,7 +101,7 @@ class ResearchController extends Controller {
 	 *
 	 * @return JSONResponse 200 with the run, 401 signed out, 404 when it is not the caller's.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	#[NoAdminRequired]
 	public function show(string $id): JSONResponse {
@@ -126,7 +126,7 @@ class ResearchController extends Controller {
 	 * @return JSONResponse 200 when the stop is recorded, 401 signed out,
 	 *                      404 when it is not the caller's or no longer running.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
 	 */
 	#[NoAdminRequired]
 	public function stop(string $id): JSONResponse {

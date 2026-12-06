@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use OCP\IUserSession;
 /**
  * Runs a research handoff in its person's session.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 class ResearchAsUser {
 	/**
@@ -62,7 +62,7 @@ class ResearchAsUser {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function run(string $handoffId): void {
 		$person = (string)($this->handoffs->find(handoffId: $handoffId)['requestedBy'] ?? '');

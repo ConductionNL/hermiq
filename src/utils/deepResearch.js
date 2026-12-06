@@ -5,7 +5,7 @@
 // the "Deep research" switch is offered for an agent, which research run of the
 // session is still going, and the progress line shown above "Stop research".
 //
-// @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+// @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 
 import { flattenGrants } from '../api/toolTaxonomy.js'
 
@@ -25,7 +25,7 @@ export const RESEARCH_POLL_MS = 5000
  *
  * @param {object|null} agent The agent of the open session.
  * @return {boolean} True when the switch is offered.
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 export function canDeepResearch(agent) {
 	if (agent === null || typeof agent !== 'object') {
@@ -43,7 +43,7 @@ export function canDeepResearch(agent) {
  *
  * @param {Array<object>} handoffs The session's handoffs.
  * @return {object|null} The run, or null when none is going.
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 export function runningResearch(handoffs) {
 	const running = (Array.isArray(handoffs) ? handoffs : []).filter(
@@ -57,7 +57,7 @@ export function runningResearch(handoffs) {
  *
  * @param {object|null} run The research handoff.
  * @return {string} Its id, or '' when it has none.
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
  */
 export function researchId(run) {
 	return String(run?.id || run?.uuid || '')
@@ -69,7 +69,7 @@ export function researchId(run) {
  * @param {object|null} run The research handoff.
  * @param {Function} t The translate function, called as t(app, text, vars).
  * @return {string} The line, or '' without a run.
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 export function researchProgressLine(run, t) {
 	if (!run) {

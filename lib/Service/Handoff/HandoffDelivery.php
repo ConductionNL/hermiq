@@ -102,7 +102,7 @@ class HandoffDelivery {
 	 *                (`skipped_agent_off`, `skipped_killswitch`, `skipped_budget`).
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-a-finished-handoff-returns-its-result-as-a-new-turn-in-the-same-conversation-req-handoff-002
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
 	 */
 	public function deliver(string $handoffId): string {
 		$handoff = $this->handoff(handoffId: $handoffId);

@@ -8,7 +8,7 @@
 // provides `activeSession`, `currentAgent`, `handoffs`, `sendError`, `sending`,
 // `currentMessage`, `finishTurn()` and `refreshThread()`.
 //
-// @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+// @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 
 import { startResearch, stopResearch } from '../api/research.js'
 import {
@@ -33,7 +33,7 @@ export const deepResearchControls = {
 		 * Whether the "Deep research" switch is offered for the open session's agent.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+		 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 		 */
 		canDeepResearch() {
 			return Boolean(this.activeSession) && canDeepResearch(this.currentAgent)
@@ -43,7 +43,7 @@ export const deepResearchControls = {
 		 * The session's research run that is still going, or null.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+		 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 		 */
 		activeResearch() {
 			return runningResearch(this.handoffs)
@@ -53,7 +53,7 @@ export const deepResearchControls = {
 		 * The progress line of the running research.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+		 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 		 */
 		researchProgress() {
 			return researchProgressLine(this.activeResearch, this.t)
@@ -65,7 +65,7 @@ export const deepResearchControls = {
 		 * Re-read the thread while a research run goes, and stop once it ends.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+		 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 		 */
 		activeResearch() {
 			this.syncResearchPolling()
@@ -75,7 +75,7 @@ export const deepResearchControls = {
 	/**
 	 * Stop polling when the page goes.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	beforeUnmount() {
 		clearInterval(this.researchTimer)
@@ -89,7 +89,7 @@ export const deepResearchControls = {
 		 *
 		 * @param {string} text The question.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+		 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 		 */
 		async sendAsResearch(text) {
 			const uuid = this.activeSession.uuid
@@ -114,7 +114,7 @@ export const deepResearchControls = {
 		 * Ask the running research to stop at its next step.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+		 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
 		 */
 		async onStopResearch() {
 			const id = researchId(this.activeResearch)
@@ -138,7 +138,7 @@ export const deepResearchControls = {
 		 * Poll the thread while a research run goes; stop polling once none does.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+		 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 		 */
 		syncResearchPolling() {
 			if (this.activeResearch && this.researchTimer === null) {

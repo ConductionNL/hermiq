@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+ * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCA\Hermiq\Service\Engine\ToolLoop;
 /**
  * Opens a research toolbox over the agent's governed tool chain.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+ * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
  */
 class GovernedResearchTools implements ResearchTools {
 
@@ -72,7 +72,7 @@ class GovernedResearchTools implements ResearchTools {
 	 *
 	 * @return ResearchToolbox|null The toolbox.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
 	public function open(string $agentId, string $organisation, string $conversationId): ?ResearchToolbox {
 		$agent = $this->objects->readable(uuid: $agentId, schema: ResearchObjects::AGENT);

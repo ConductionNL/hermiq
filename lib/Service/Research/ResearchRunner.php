@@ -27,7 +27,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Throwable;
 /**
  * Runs a research handoff from plan to report.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 class ResearchRunner {
 
@@ -92,7 +92,7 @@ class ResearchRunner {
 	 * @return string `done` (a report was written), `ended` (stopped, blocked or failed,
 	 *                no report) or `skipped` (not a waiting research handoff).
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function run(string $handoffId): string {
 		$state = $this->record->open(handoffId: $handoffId);
@@ -116,7 +116,7 @@ class ResearchRunner {
 	 *
 	 * @return string|null The outcome when the run ended here, null to go on.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	private function plan(ResearchRunState $state): ?string {
 		$blocked = $this->author->blocked(state: $state, stopRequested: $this->record->stopRequested(state: $state));
@@ -141,7 +141,7 @@ class ResearchRunner {
 	 *
 	 * @return string|null The outcome when the run ended here, null to go on.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
 	private function gather(ResearchRunState $state): ?string {
 		$toolbox = $this->tools->open(agentId: $state->agentId, organisation: $state->organisation, conversationId: $state->conversationId);
@@ -181,7 +181,7 @@ class ResearchRunner {
 	 *
 	 * @return string|null `cap` or `stopped` when gathering must end, null to go on.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
 	private function gatherQuestion(ResearchRunState $state, ResearchToolbox $toolbox, string $question): ?string {
 		$halt = $this->halt(state: $state);
@@ -221,7 +221,7 @@ class ResearchRunner {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
 	 */
 	private function halt(ResearchRunState $state): ?string {
 		$state->capReason = $state->caps->stopReason(
@@ -248,7 +248,7 @@ class ResearchRunner {
 	 *
 	 * @return string The outcome.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
 	 */
 	private function report(ResearchRunState $state): string {
 		$blocked = $this->author->blocked(state: $state, stopRequested: $this->record->stopRequested(state: $state));
