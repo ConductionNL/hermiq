@@ -31,10 +31,24 @@ function fakeT(app, text, vars) {
 	return vars ? `${text} ${JSON.stringify(vars)}` : text
 }
 
+/**
+ * The plural stand-in: picks the form by count, then shows it as fakeT does.
+ *
+ * @param {string} app The app id.
+ * @param {string} one The singular source text.
+ * @param {string} many The plural source text.
+ * @param {number} count The count.
+ * @param {object} vars The parameters.
+ * @return {string} The chosen text with its parameters.
+ */
+function fakeN(app, one, many, count, vars) {
+	return fakeT(app, count === 1 ? one : many, vars)
+}
+
 describe('ToolInvocationTable resultLabel()', () => {
 	const label = (summary) =>
 		ToolInvocationTable.methods.resultLabel.call(
-			{ t: fakeT },
+			{ t: fakeT, n: fakeN },
 			{ resultSummary: summary },
 		)
 
@@ -60,9 +74,9 @@ describe('ToolInvocationTable resultLabel()', () => {
 			'OK',
 			'Error',
 			'done',
-			'{count} result(s) {"count":0}',
+			'{count} results {"count":0}',
 			'queued',
-			'{count} result(s) {"count":0}',
+			'{count} results {"count":0}',
 			'Object {id} {"id":"b"}',
 			'Object {id} {"id":"c"}',
 			'OK',

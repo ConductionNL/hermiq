@@ -35,6 +35,7 @@ const oversight = await import('../../src/api/toolOversight.js')
 const { default: ToolInvocationTable } = await import('../../src/components/ToolInvocationTable.vue')
 
 const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+const n = (app, one, many, count, vars = {}) => t(app, count === 1 ? one : many, vars)
 globalThis.t = t
 
 /**
@@ -43,7 +44,7 @@ globalThis.t = t
  * @return {Promise<object>} The wrapper.
  */
 async function mountTable() {
-	const w = mount(ToolInvocationTable, { props: { agentId: 'a1' }, global: { mocks: { t } } })
+	const w = mount(ToolInvocationTable, { props: { agentId: 'a1' }, global: { mocks: { t, n } } })
 	await flushPromises()
 	return w
 }
@@ -86,7 +87,7 @@ describe('ToolInvocationTable rows', () => {
 		const rows = w.findAll('tbody tr')
 
 		expect(rows).toHaveLength(3)
-		expect(cells(rows[0])).toEqual(['13-11-2026 10:00', 'openregister.search', 'alice', 'abcdef012345…', '3 result(s)', 'obj-1, obj-2', '—'])
+		expect(cells(rows[0])).toEqual(['13-11-2026 10:00', 'openregister.search', 'alice', 'abcdef012345…', '3 results', 'obj-1, obj-2', '—'])
 		expect(cells(rows[1])).toEqual(['—', 'not recorded', '—', 'short', 'Error', '—', '—'])
 		expect(cells(rows[2])).toEqual(['13-11-2026 10:00', 'not recorded', '—', 'not recorded', '—', '—', '—'])
 		expect(rows[1].find('td:nth-child(5) span').classes()).toContain('tool-oversight__badge--error')

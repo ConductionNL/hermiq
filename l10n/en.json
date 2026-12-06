@@ -1437,7 +1437,12 @@
         "web.fetch egress governance": "web.fetch egress governance",
         "would have called": "would have called",
         "{count} learnings, consolidated {date}": "{count} learnings, consolidated {date}",
-        "{count} result(s)": "{count} result(s)",
+        "_{count} result_::_{count} results_": [
+            "{count} result",
+            "{count} results"
+        ],
+        "{count} result": "{count} result",
+        "{count} results": "{count} results",
         "{from} → {to}": "{from} → {to}",
         "{label}, from {from} to {to}": "{label}, from {from} to {to}",
         "{percent}% coverage": "{percent}% coverage",

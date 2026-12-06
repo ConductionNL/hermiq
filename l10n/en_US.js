@@ -8,6 +8,7 @@ OC.L10N.register(
         "app-availability.action": "Install OpenRegister",
         "app-availability.description": "This application requires OpenRegister to be installed and enabled.",
         "app-availability.title": "Required application unavailable",
+        "_{count} result_::_{count} results_": ["{count} result","{count} results"],
         "_used by %n agent_::_used by %n agents_": ["used by %n agent","used by %n agents"],
         "_{count} document uploaded_::_{count} documents uploaded_": ["{count} document uploaded","{count} documents uploaded"],
         "{count} document uploaded": ["{count} document uploaded","{count} documents uploaded"],
