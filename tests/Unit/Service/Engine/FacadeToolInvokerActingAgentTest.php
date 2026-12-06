@@ -13,7 +13,7 @@
  *
  * @link https://hermiq.app
  *
- * @spec openspec/changes/tool-call-audit-names-the-agent/specs/agent-tool-governance/spec.md#requirement-a-governed-tool-call-names-its-agent-on-openregisters-audit-row
+ * @spec openspec/specs/agent-tool-governance/spec.md#requirement-a-governed-tool-call-names-its-agent-on-openregisters-audit-row
  */
 
 declare(strict_types=1);
