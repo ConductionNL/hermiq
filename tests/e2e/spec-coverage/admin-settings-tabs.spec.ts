@@ -5,8 +5,8 @@
  * E2E coverage for the admin page in tabs (admin-settings-tabs, board
  * HmAdmin): General, Assistants, Runs, Web research, Integrations, Backups.
  *
- *   @spec openspec/changes/admin-settings-tabs/tasks.md#task-2.1
- *   @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md
+ *   @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-2.1
+ *   @spec openspec/specs/admin-settings-page/spec.md
  *
  * The admin settings page is admin-only, so this spec uses the admin session
  * the project's storage state carries. It changes nothing.

@@ -28,7 +28,7 @@ export const DEFAULT_PROVIDER = 'nextcloud'
  * @param {object} config The stored (masked) LLM configuration.
  * @param {string} provider The provider id.
  * @return {object} The block.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
  */
 function blockOf(config, provider) {
 	const key =
@@ -44,7 +44,7 @@ function blockOf(config, provider) {
  *
  * @param {unknown} value The stored value.
  * @return {string} The text.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
  */
 function text(value) {
 	return typeof value === 'string' ? value.trim() : ''
@@ -58,7 +58,7 @@ function text(value) {
  * @param {object} config The stored (masked) LLM configuration.
  * @param {string} provider The provider id.
  * @return {boolean} True when the card lists it.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
  */
 export function isConnected(config, provider) {
 	const block = blockOf(config, provider)
@@ -89,7 +89,7 @@ export function isConnected(config, provider) {
  * @param {string} provider The provider id.
  * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  * @return {string} The name.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
  */
 export function providerName(config, provider, t) {
 	const names = {
@@ -116,7 +116,7 @@ export function providerName(config, provider, t) {
  * @param {object} block The provider's stored block.
  * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  * @return {Array<string>} The parts, in the order the line shows them.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
  */
 function reachParts(provider, block, t) {
 	const keyed = text(block.credentialId) !== ''
@@ -151,7 +151,7 @@ function reachParts(provider, block, t) {
  * @param {object} block The provider's stored block.
  * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  * @return {string} The mode, or '' where there is no choice.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
  */
 function apiModeOf(provider, block, t) {
 	if (provider === 'openai' || provider === 'openai-compatible') {
@@ -173,7 +173,7 @@ function apiModeOf(provider, block, t) {
  * @param {string} provider The provider id.
  * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  * @return {string} The line.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
  */
 export function providerDetail(config, provider, t) {
 	if (provider === 'nextcloud') {
@@ -201,7 +201,7 @@ export function providerDetail(config, provider, t) {
  * @param {object|null} config The stored (masked) LLM configuration.
  * @param {(app: string, text: string, vars?: object) => string} t The translate function.
  * @return {Array<{id: string, name: string, detail: string, isDefault: boolean, status: string}>} The rows.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.5
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
  */
 export function providerRows(config, t) {
 	const stored = config || {}

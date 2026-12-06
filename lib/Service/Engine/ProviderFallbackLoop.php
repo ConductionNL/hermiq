@@ -76,7 +76,7 @@ final class ProviderFallbackLoop {
 	 * @param int                                                $attempts How often the first provider is tried before the turn moves (1-3).
 	 *
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
 	 */
 	public function __construct(
 		private readonly array $hops,
@@ -128,7 +128,7 @@ final class ProviderFallbackLoop {
 	 *
 	 * @return string|Exception The answer, or the last failure.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
 	 */
 	private function retryFirst(ResponseTurnRun $run, ChatDriver $first, Exception $failure, Closure $answer): string|Exception {
 		for ($attempt = 1; $attempt < $this->attempts && $this->mayRetry(run: $run, failure: $failure) === true; $attempt++) {
@@ -157,7 +157,7 @@ final class ProviderFallbackLoop {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
 	 */
 	private function mayRetry(ResponseTurnRun $run, Exception $failure): bool {
 		if (isset(self::REFUSALS[$failure::class]) === true || self::whyNotMoved(run: $run) !== null) {

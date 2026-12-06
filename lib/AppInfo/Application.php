@@ -139,7 +139,7 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	 */
 	public function boot(IBootContext $context): void {
 		foreach ($this->initScripts as $suffix) {
@@ -160,7 +160,7 @@ class Application extends App implements IBootstrap {
 	 * @SuppressWarnings(PHPMD.StaticAccess) \OCP\Util::addInitScript is the Nextcloud
 	 * asset API: there is no injectable equivalent in a bootstrap hook.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	 */
 	protected function attachInitScript(string $suffix): void {
 		\OCP\Util::addInitScript(self::APP_ID, self::APP_ID . $suffix);

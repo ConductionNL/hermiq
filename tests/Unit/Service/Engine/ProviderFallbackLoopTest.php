@@ -351,7 +351,7 @@ class ProviderFallbackLoopTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
 	 */
 	public function testATimeoutIsRetriedAtTheFirstProvider(): void {
 		$run  = $this->turn();
@@ -378,7 +378,7 @@ class ProviderFallbackLoopTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#scenario-a-timeout-is-retried-once-before-the-fallback
+	 * @spec openspec/specs/tenant-model-policy/spec.md#scenario-a-timeout-is-retried-once-before-the-fallback
 	 */
 	public function testTwoTimeoutsMoveTheTurnAfterTheAttempts(): void {
 		$run  = $this->turn();
@@ -408,7 +408,7 @@ class ProviderFallbackLoopTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#scenario-a-rate-limit-is-not-retried
+	 * @spec openspec/specs/tenant-model-policy/spec.md#scenario-a-rate-limit-is-not-retried
 	 */
 	public function testARateLimitIsNotRetried(): void {
 		$run  = $this->turn();
@@ -431,7 +431,7 @@ class ProviderFallbackLoopTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
 	 */
 	public function testRetriesWithoutAChainEndInTheLastFailure(): void {
 		$run  = $this->turn();
@@ -463,7 +463,7 @@ class ProviderFallbackLoopTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-first-provider-may-be-tried-more-than-once-before-the-turn-moves-req-mfail-007
 	 */
 	public function testNoRetryAfterAToolRan(): void {
 		$channel = new StreamYieldChannel();

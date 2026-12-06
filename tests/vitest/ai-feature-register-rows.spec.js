@@ -254,7 +254,7 @@ describe('AiFeatureRegister rows', () => {
 		expect(card.text()).toBe('Register down')
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	// @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	it('draws no heading or intro of its own, since the settings section around it shows both', async () => {
 		const w = await mountRegister()
 		expect(w.find('h2').exists()).toBe(false)

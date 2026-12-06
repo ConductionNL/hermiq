@@ -14,7 +14,7 @@
 
   All strings via t(); server data comes from the admin-gated API.
 
-  @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.4
+  @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.4
 -->
 <template>
 	<div class="prompt-cache">
@@ -84,7 +84,7 @@ export const PROMPT_CACHE_TTLS = ['5m', '1h']
  *
  * @param {object|null|undefined} anthropicConfig The stored `anthropicConfig`.
  * @return {{promptCaching: boolean, ttl: string}} The values.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.4
  */
 export function promptCacheValues(anthropicConfig) {
 	const config = anthropicConfig || {}
@@ -128,7 +128,7 @@ export default {
 		 * The retention choices.
 		 *
 		 * @return {Array<{id: string, label: string}>} The options.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.4
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.4
 		 */
 		ttlOptions() {
 			return [
@@ -141,7 +141,7 @@ export default {
 		 * Whether the card differs from what is stored.
 		 *
 		 * @return {boolean} True when there is something to save.
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.4
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.4
 		 */
 		changed() {
 			return this.promptCaching !== this.stored.promptCaching || this.ttl !== this.stored.ttl
@@ -154,7 +154,7 @@ export default {
 		 *
 		 * @param {object|null} config The stored `anthropicConfig`.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.4
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.4
 		 */
 		anthropicConfig(config) {
 			this.apply(promptCacheValues(config))
@@ -167,7 +167,7 @@ export default {
 		 *
 		 * @param {{promptCaching: boolean, ttl: string}} values The values.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.4
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.4
 		 */
 		apply(values) {
 			this.promptCaching = values.promptCaching
@@ -180,7 +180,7 @@ export default {
 		 * of the provider configuration. The server's message shows on failure.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.4
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.4
 		 * @spec openspec/changes/models-prompt-and-answer-cache/specs/provider-prompt-caching/spec.md
 		 */
 		async save() {
@@ -204,7 +204,7 @@ export default {
 </script>
 
 <style scoped>
-/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+/* @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
    Board HmAdmin draws the Keep at the provider select 560 px wide. */
 .prompt-cache__row {
 	max-width: 560px;
@@ -239,7 +239,7 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-/* @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+/* @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
    Board HmAdmin draws the save button at the card's bottom right. */
 .prompt-cache__actions {
 	display: flex;

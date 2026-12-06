@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
  */
 
 declare(strict_types=1);

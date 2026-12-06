@@ -198,7 +198,7 @@ class ConnectionsDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/app-connections/spec.md
+	 * @spec openspec/specs/app-connections/spec.md
 	 */
 	public function testEverySettingsLinkOpensTheTabThatHoldsItsSection(): void {
 		$adminRoot = (string)file_get_contents($this->root() . '/src/views/AdminRoot.vue');
@@ -243,7 +243,7 @@ class ConnectionsDeclarationTest extends TestCase {
 	 *
 	 * @return string The tab id, or '' when no slot holds the element.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/app-connections/spec.md
+	 * @spec openspec/specs/app-connections/spec.md
 	 */
 	private function tabHolding(string $adminRoot, string $elementId): string {
 		$position = strpos($adminRoot, 'id="' . $elementId . '"');

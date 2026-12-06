@@ -8,7 +8,7 @@
   admin may manage the credential. The field is emptied on close, so the secret
   is never kept in the page.
 
-  @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+  @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 -->
 <template>
 	<CnDialog
@@ -102,7 +102,7 @@ export default {
 		 * Close and forget what was typed.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 		 */
 		close() {
 			this.secret = ''
@@ -114,7 +114,7 @@ export default {
 		 * Send the new secret to OpenRegister's vault; OpenRegister's message shows on failure.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 		 */
 		async save() {
 			this.busy = true

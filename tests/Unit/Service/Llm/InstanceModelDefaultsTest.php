@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1-6
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1-6
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ class InstanceModelDefaultsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	public function testAWholeBlockIsNormalised(): void {
 		$block = (new InstanceModelDefaults())->normalise(
@@ -76,7 +76,7 @@ class InstanceModelDefaultsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1-6
+	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1-6
 	 */
 	public function testAPatchKeepsTheStoredFields(): void {
 		$config = self::CONFIG + [
@@ -102,8 +102,8 @@ class InstanceModelDefaultsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#scenario-a-hop-for-a-provider-that-is-not-connected-is-refused-on-save
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#scenario-a-reference-model-for-a-provider-that-is-not-connected-is-refused-on-save
+	 * @spec openspec/specs/tenant-model-policy/spec.md#scenario-a-hop-for-a-provider-that-is-not-connected-is-refused-on-save
+	 * @spec openspec/specs/model-ensemble/spec.md#scenario-a-reference-model-for-a-provider-that-is-not-connected-is-refused-on-save
 	 */
 	public function testRefusals(): void {
 		$cases = [
@@ -135,7 +135,7 @@ class InstanceModelDefaultsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1-6
+	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1-6
 	 */
 	public function testAStoredBlockIsReadTolerantly(): void {
 		$this->assertSame(expected: InstanceModelDefaults::DEFAULTS, actual: (new InstanceModelDefaults())->fromConfig(config: []));
@@ -174,7 +174,7 @@ class InstanceModelDefaultsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-the-instance-names-a-default-fallback-chain-req-mfail-006
 	 */
 	public function testConnectedProviders(): void {
 		$defaults = new ProviderConnections();

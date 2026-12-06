@@ -499,7 +499,7 @@ class ResponseGenerationHandler {
 	 * @return array<int, array{provider: string, model: string, usage: array<string, mixed>}> What each reference call cost.
 	 *
 	 * @spec openspec/specs/model-ensemble/spec.md#requirement-reference-models-answer-without-tools-and-the-agents-own-model-merges-req-mens-002
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-switches-several-models-answering-together-on-or-off-req-mens-005
 	 */
 	private function askReferenceModels(ResponseTurnRun $run): array {
 		$round = new ReferenceAnswerRound(
@@ -535,7 +535,7 @@ class ResponseGenerationHandler {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
 	 */
 	private function useMergeModel(ResponseTurnRun $run, ?ChatDriver $merge): void {
 		if ($merge === null) {

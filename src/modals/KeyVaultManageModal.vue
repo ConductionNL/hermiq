@@ -8,7 +8,7 @@
   that may use it) and the share and delete actions, so the card stays the
   board's table and the management stays the library's.
 
-  @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+  @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 -->
 <template>
 	<CnDialog

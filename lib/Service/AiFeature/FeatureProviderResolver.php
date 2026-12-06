@@ -135,7 +135,7 @@ class FeatureProviderResolver {
 	 * @return array{provider: string|null, model: string|null, requiredResidency: string|null, requiresRedaction: bool, source: string}
 	 *         The resolved binding.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	 */
 	public function bindingForFeature(array $data, Closure $policy): array {
 		$pair = $this->featurePair(data: $data) ?? $this->policyPair(policy: $policy());

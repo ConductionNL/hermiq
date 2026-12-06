@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use Throwable;
  *
  * @psalm-api
  *
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
+ * @spec openspec/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
  */
 class KeyVaultSettingsController extends Controller {
 	/**
@@ -69,7 +69,7 @@ class KeyVaultSettingsController extends Controller {
 	 *
 	 * @return JSONResponse `{usage: {<uuid>: {instance: string[], agents: int}}}`, or a 500.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
+	 * @spec openspec/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
 	 */
 	#[AuthorizedAdminSetting(AdminSettings::class)]
 	public function usage(): JSONResponse {

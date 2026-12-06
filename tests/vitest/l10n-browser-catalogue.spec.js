@@ -25,7 +25,7 @@ const {
 
 const ROOT = path.resolve(__dirname, '..', '..')
 
-// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+// @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 describe('catalogueEntries', () => {
 	const source = { Save: 'Save', 'app-availability.action': 'Install OpenRegister' }
 

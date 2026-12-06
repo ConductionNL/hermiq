@@ -158,7 +158,7 @@ describe('ModelDefaultsSettings', () => {
 		expect(save(w).attributes('disabled')).toBeDefined()
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	// @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	it('puts Save fallback in the card\'s actions row, last in the card, as board HmAdmin draws it bottom right', () => {
 		const w = card(CONFIG)
 		const actions = w.find('[data-testid="model-defaults-actions"]')
@@ -168,7 +168,7 @@ describe('ModelDefaultsSettings', () => {
 		expect(w.element.lastElementChild).toBe(actions.element)
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	// @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	it('draws a visible label above each select, tied to its input, as board HmAdmin does', () => {
 		const w = card(CONFIG)
 		const labels = w.findAll('label.model-defaults__label')
@@ -183,7 +183,7 @@ describe('ModelDefaultsSettings', () => {
 		expect(attempts(w).attributes('id')).toBe(labels[1].attributes('for'))
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	// @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	it('takes the attempts as a number field, as board HmAdmin draws it, and clamps it to 1 to 3', async () => {
 		const w = card(CONFIG)
 
@@ -198,7 +198,7 @@ describe('ModelDefaultsSettings', () => {
 		expect(attempts(w).props('modelValue')).toBe('1')
 	})
 
-	// @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+	// @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	it('draws the several-models hint under the switch\'s own label, as board HmAdmin does', () => {
 		const w = card(CONFIG)
 		const hint = w.find('.switch [data-testid="model-defaults-ensemble-hint"]')

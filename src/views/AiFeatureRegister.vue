@@ -16,7 +16,7 @@
 
   Mounted in the admin page's General tab inside a settings section that carries the
   title and description, so it draws no heading of its own and stays inside that card.
-  @spec openspec/changes/admin-settings-tabs/tasks.md#2-live
+  @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 
   A standard nav page — NOT a dashboard (dashboard-antipattern gate). All strings via
   t(); server data is fetched through the tenant-scoped API (no DOM reads).

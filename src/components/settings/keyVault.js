@@ -32,7 +32,7 @@ const PROVIDER_TITLES = {
  *
  * @param {string} provider The provider identifier.
  * @return {string} The name.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
  */
 export function providerTitle(provider) {
 	const id = String(provider || '')
@@ -45,7 +45,7 @@ export function providerTitle(provider) {
  *
  * @param {object} credential The credential as OpenRegister lists it.
  * @return {string} The time.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
  */
 export function lastChanged(credential) {
 	const self = (credential && credential['@self']) || {}
@@ -59,7 +59,7 @@ export function lastChanged(credential) {
  * @param {Array<object>} credentials The credentials OpenRegister lists.
  * @param {object} usage `{<uuid>: {instance: string[], agents: number}}` from Hermiq.
  * @return {Array<{id: string, name: string, provider: string, appliesTo: string, instance: string[], agents: number, changed: string}>} The rows.
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
+ * @spec openspec/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
  */
 export function vaultRows(credentials, usage) {
 	const seen = new Set()
@@ -82,7 +82,7 @@ export function vaultRows(credentials, usage) {
  * @param {string} id Its uuid.
  * @param {{instance?: string[], agents?: number}} used Where Hermiq uses it.
  * @return {{id: string, name: string, provider: string, appliesTo: string, instance: string[], agents: number, changed: string}} The row.
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
+ * @spec openspec/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
  */
 function vaultRow(credential, id, used) {
 	const instance = Array.isArray(used.instance) ? used.instance : []
@@ -103,7 +103,7 @@ function vaultRow(credential, id, used) {
  * @param {object} credential The credential.
  * @param {string[]} instance The instance providers naming it.
  * @return {string} instance | organisation | personal.
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
+ * @spec openspec/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
  */
 function appliesTo(credential, instance) {
 	if (instance.length > 0) {
@@ -118,7 +118,7 @@ function appliesTo(credential, instance) {
  * @param {{appliesTo: string, name: string}} a One row.
  * @param {{appliesTo: string, name: string}} b The other.
  * @return {number} The order.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
  */
 function instanceFirst(a, b) {
 	if ((a.appliesTo === 'instance') !== (b.appliesTo === 'instance')) {
@@ -134,7 +134,7 @@ function instanceFirst(a, b) {
  * @param {(app: string, text: string) => string} t The translate function.
  * @param {(app: string, one: string, many: string, count: number) => string} n The plural translate function.
  * @return {string} The text.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
  */
 export function usedByText(row, t, n) {
 	const parts = []
@@ -154,7 +154,7 @@ export function usedByText(row, t, n) {
  * empty; a failed credential list fails the read.
  *
  * @return {Promise<Array<object>>} The rows.
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
  */
 export async function loadVaultRows() {
 	const [organisation, usage] = await Promise.all([
@@ -171,7 +171,7 @@ export async function loadVaultRows() {
  * @param {string} id The credential uuid.
  * @param {string} secret The new secret.
  * @return {Promise<void>}
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
  */
 export async function rotateSecret(id, secret) {
 	await axios.put(generateUrl(`${CREDENTIALS_PATH}/${encodeURIComponent(id)}`), { secret })

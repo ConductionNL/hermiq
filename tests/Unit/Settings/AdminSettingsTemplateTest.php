@@ -31,7 +31,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for templates/settings/admin.php.
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md
  */
 class AdminSettingsTemplateTest extends TestCase {
 	/**

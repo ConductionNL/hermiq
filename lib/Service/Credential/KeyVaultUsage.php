@@ -20,7 +20,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+ * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use Throwable;
 /**
  * Counts where Hermiq uses each broker credential.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
+ * @spec openspec/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
  */
 class KeyVaultUsage {
 
@@ -81,7 +81,7 @@ class KeyVaultUsage {
 	 *
 	 * @return array{usage: array<string, array{instance: list<string>, agents: int}>} The usage per credential uuid.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
+	 * @spec openspec/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
 	 */
 	public function describe(): array {
 		return ['usage' => self::tally(llm: $this->settings->getLLMSettingsOnly(), agents: $this->agentData())];
@@ -95,7 +95,7 @@ class KeyVaultUsage {
 	 *
 	 * @return array<string, array{instance: list<string>, agents: int}> The usage per credential uuid.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
+	 * @spec openspec/specs/admin-settings-page/spec.md#requirement-general-draws-the-key-vault-req-ast-002
 	 */
 	public static function tally(array $llm, iterable $agents): array {
 		$usage = [];
@@ -148,7 +148,7 @@ class KeyVaultUsage {
 	 *
 	 * @return list<array<mixed>> The agents' data.
 	 *
-	 * @spec openspec/changes/admin-settings-tabs/tasks.md#task-1.9
+	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
 	 */
 	private function agentData(): array {
 		try {
