@@ -418,7 +418,7 @@ class CodeSandboxClientTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public function testAnInstallGoesToTheInstallerAndAnswersTheLayer(): void {
 		$hash = hash('sha256', 'x');
@@ -487,7 +487,7 @@ class CodeSandboxClientTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
 	 */
 	public function testAnInstalledToolRunSendsTheLayerOnlyWhenTheSandboxLacksIt(): void {
 		$answers = [

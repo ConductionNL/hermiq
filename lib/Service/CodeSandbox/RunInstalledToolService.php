@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use RuntimeException;
 /**
  * The runInstalledTool tool.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
  */
 class RunInstalledToolService {
 
@@ -55,7 +55,7 @@ class RunInstalledToolService {
 	 * @param ToolLayerKeeper   $keeper   The run's workspace, its installed tools and their layers.
 	 * @param WorkspaceTransfer $transfer Copies the workspace into the run and writes back what it changed.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
 	 */
 	public function __construct(
 		private readonly RunCodeTool $runCode,
@@ -75,7 +75,7 @@ class RunInstalledToolService {
 	 * @return array<string, mixed> exitCode, stdout, stderr, durationMs, timedOut, limits, the tool and package,
 	 *   and `workspace: {written, refused}`; or `['error' => ['code', 'message']]`.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-shell-syntax-is-not-interpreted
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-shell-syntax-is-not-interpreted
 	 */
 	public function invoke(string $uid, string $toolId, array $arguments): array {
 		$refusal = $this->refusal(toolId: $toolId, arguments: $arguments);

@@ -24,7 +24,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use SplFileInfo;
 /**
  * Lists, opens and saves the files of one session workspace.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
  */
 class WorkspaceFiles {
 
@@ -70,7 +70,7 @@ class WorkspaceFiles {
 	 * @param IRootFolder $rootFolder The person's Files.
 	 * @param AgentArtefactMarker $marker Applies the agent-authored tag.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 	 */
 	public function __construct(
 		private readonly WorkspaceProvider $workspaces,
@@ -88,7 +88,7 @@ class WorkspaceFiles {
 	 *
 	 * @return array{files: list<array{path: string, size: int, modified: int}>, truncated: bool}
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 	 */
 	public function list(string $workspaceKey): array {
 		$root = $this->rootOrNull(workspaceKey: $workspaceKey);
@@ -135,7 +135,7 @@ class WorkspaceFiles {
 	 *
 	 * @throws WorkspaceException When the workspace is not open, the path leaves it, or no such file exists.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 	 */
 	public function open(string $workspaceKey, string $path): string {
 		$absolute = $this->guard->forRead(root: $this->workspaces->root(runKey: $workspaceKey), relativePath: $path);
@@ -159,7 +159,7 @@ class WorkspaceFiles {
 	 * @throws WorkspaceException When the file cannot be read from the workspace.
 	 * @throws ArtefactMarkingFailedException When the agent-authored tag cannot be applied.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 	 */
 	public function saveToFiles(string $workspaceKey, string $path, string $userId): array {
 		$absolute = $this->open(workspaceKey: $workspaceKey, path: $path);
@@ -189,7 +189,7 @@ class WorkspaceFiles {
 	 *
 	 * @return string|null The root.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 	 */
 	private function rootOrNull(string $workspaceKey): ?string {
 		try {
@@ -206,7 +206,7 @@ class WorkspaceFiles {
 	 *
 	 * @return Folder The folder.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 	 */
 	private function folderFor(string $userId): Folder {
 		$home = $this->rootFolder->getUserFolder($userId);

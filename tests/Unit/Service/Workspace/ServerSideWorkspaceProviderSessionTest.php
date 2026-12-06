@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
  */
 
 declare(strict_types=1);
@@ -163,7 +163,7 @@ final class ServerSideWorkspaceProviderSessionTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
 	 */
 	public function testAnInstalledToolIsRecordedOnTheConversationAndOutlivesTheNextRun(): void {
 		$provider = $this->provider();

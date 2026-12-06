@@ -123,7 +123,7 @@ class CodeSandboxSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public function testTheInstallRegistriesAreSavedAndAnUnknownOneStoresNothing(): void {
 		$refused = $this->controller(params: ['backend' => 'exapp', 'installManagers' => ['pip', 'cargo']])->update();

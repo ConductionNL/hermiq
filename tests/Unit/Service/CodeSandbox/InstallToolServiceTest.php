@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the installTool tool.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
  */
 final class InstallToolServiceTest extends TestCase {
 
@@ -260,7 +260,7 @@ final class InstallToolServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
 	 */
 	public function testAnInstallAnswersTheBinariesAndVersionsAndKeepsTheLayerByItsHash(): void {
 		$this->allowlist = ['pip:csvkit'];
@@ -288,7 +288,7 @@ final class InstallToolServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-a-registry-that-is-not-allowlisted
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-a-registry-that-is-not-allowlisted
 	 */
 	public function testARegistryOffTheAdminsAllowlistIsRefusedBeforeTheInstallerIsCalled(): void {
 		$this->stored = '{"backend":"exapp","installManagers":["pip"]}';

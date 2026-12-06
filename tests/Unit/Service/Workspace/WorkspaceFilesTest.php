@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\Hermiq\Service\Workspace\WorkspacePathGuard
  * @uses \OCA\Hermiq\Service\Workspace\WorkspaceException
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
  */
 final class WorkspaceFilesTest extends TestCase {
 

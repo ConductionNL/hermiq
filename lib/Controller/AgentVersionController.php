@@ -231,7 +231,7 @@ class AgentVersionController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#scenario-edits-after-publishing-are-visible-to-the-owner
+	 * @spec openspec/specs/agent-versioning/spec.md#scenario-edits-after-publishing-are-visible-to-the-owner
 	 */
 	public function builds(string $id): JSONResponse {
 		$userId = (string)$this->userSession->getUser()?->getUID();
@@ -262,7 +262,7 @@ class AgentVersionController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 	 */
 	public function publishBuild(string $id): JSONResponse {
 		$userId = (string)$this->userSession->getUser()?->getUID();
@@ -306,7 +306,7 @@ class AgentVersionController extends Controller {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-rolling-back-re-pins-the-matching-build-req-build-003
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-rolling-back-re-pins-the-matching-build-req-build-003
 	 */
 	private function withRepin(ObjectEntity $agent, string $versionId): array {
 		$serialized = $this->serializeAgent(agent: $agent);

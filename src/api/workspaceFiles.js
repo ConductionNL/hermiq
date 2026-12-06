@@ -24,7 +24,7 @@ function base(sessionId) {
  *
  * @param {string} sessionId The session UUID.
  * @return {Promise<{files: Array<{path: string, size: number, modified: number}>, truncated: boolean}>} The listing.
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
  */
 export async function listWorkspaceFiles(sessionId) {
 	const response = await axios.get(generateUrl(`${base(sessionId)}/files`))
@@ -40,7 +40,7 @@ export async function listWorkspaceFiles(sessionId) {
  * @param {string} sessionId The session UUID.
  * @param {string} path The file's path inside the workspace.
  * @return {string} The URL.
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
  */
 export function workspaceFileDownloadUrl(sessionId, path) {
 	return `${generateUrl(`${base(sessionId)}/download`)}?path=${encodeURIComponent(path)}`
@@ -52,7 +52,7 @@ export function workspaceFileDownloadUrl(sessionId, path) {
  * @param {string} sessionId The session UUID.
  * @param {string} path The file's path inside the workspace.
  * @return {Promise<{fileId: number, name: string, path: string}>} The saved file.
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
  */
 export async function saveWorkspaceFile(sessionId, path) {
 	const response = await axios.post(generateUrl(`${base(sessionId)}/save`), { path })

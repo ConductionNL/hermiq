@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md
+ * @spec openspec/specs/agent-versioning/spec.md
  */
 
 declare(strict_types=1);

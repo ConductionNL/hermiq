@@ -9,7 +9,7 @@
   Only the publisher's own workspace can be chosen: the server keys it by the
   agent, the conversation and the signed-in user.
 
-  @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+  @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 -->
 <template>
 	<CnDialog v-if="show" :name="t('hermiq', 'Publish build')" size="normal" :noClose="busy" @closing="$emit('close')">
@@ -111,7 +111,7 @@ export default {
 			immediate: true,
 			/**
 			 * @param {boolean} open Whether the modal is open.
-			 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+			 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 			 */
 			handler(open) {
 				if (open) {
@@ -127,7 +127,7 @@ export default {
 		 * Clear the form.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+		 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 		 */
 		reset() {
 			this.session = null
@@ -139,7 +139,7 @@ export default {
 		 * The caller's conversations with this agent, newest first as listed.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+		 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 		 */
 		async loadSessions() {
 			this.loadingSessions = true
@@ -163,7 +163,7 @@ export default {
 		 * Publish the build and tell the panel.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+		 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 		 */
 		async submit() {
 			if (!this.session) {

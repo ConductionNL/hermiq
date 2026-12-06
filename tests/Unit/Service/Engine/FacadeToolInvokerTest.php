@@ -770,7 +770,7 @@ class FacadeToolInvokerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
 	 */
 	public function testInstallToolTraceStepRecordsThePackageVersionAndLayerHash(): void {
 		$hash = str_repeat('a', 64);

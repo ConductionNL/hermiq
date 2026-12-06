@@ -80,7 +80,7 @@ final class McpRunControllerWorkspaceScopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	public function testASessionAgentsRunReachesTheConversationsWorkspace(): void {
 		$scope = new WorkspaceRunScope();
@@ -116,7 +116,7 @@ final class McpRunControllerWorkspaceScopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function testARunOfAnAgentWithAPinnedBuildStartsItsWorkspaceFromIt(): void {
 		$scope = new WorkspaceRunScope();

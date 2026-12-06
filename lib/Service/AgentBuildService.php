@@ -25,7 +25,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md
+ * @spec openspec/specs/agent-versioning/spec.md
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use Throwable;
 /**
  * Publish, list and start from agent builds.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md
+ * @spec openspec/specs/agent-versioning/spec.md
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) carried in with this batch's feature work; splitting it is
  * follow-up work, not part of this merge.
@@ -128,7 +128,7 @@ class AgentBuildService {
 	 *
 	 * @throws WorkspaceException When the conversation has no workspace, or it cannot be archived.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SessionWorkspaceKey is used through its static API (a pure helper
 	 * or named constructor) with no state to inject.
@@ -181,7 +181,7 @@ class AgentBuildService {
 	 *
 	 * @return array<int, array{manager: string, package: string, version: string, sha256: string, binaries: array<int, string>}>
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 	 */
 	private static function buildTools(array $installed): array {
 		$tools = [];
@@ -205,7 +205,7 @@ class AgentBuildService {
 	 *
 	 * @return array{builds: array<int, array<string, mixed>>, pinnedBuildId: ?string, pinnedBuildNumber: ?int, unpublishedChanges: bool}
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#scenario-edits-after-publishing-are-visible-to-the-owner
+	 * @spec openspec/specs/agent-versioning/spec.md#scenario-edits-after-publishing-are-visible-to-the-owner
 	 */
 	public function overview(ObjectEntity $agent): array {
 		$agentUuid = (string)$agent->getUuid();
@@ -238,7 +238,7 @@ class AgentBuildService {
 	 *
 	 * @return array{pinned: bool, buildId: ?string, buildNumber: ?int}
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-rolling-back-re-pins-the-matching-build-req-build-003
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-rolling-back-re-pins-the-matching-build-req-build-003
 	 */
 	public function repinForVersion(ObjectEntity $agent, string $versionId): array {
 		foreach ($this->buildsOf(agentUuid: (string)$agent->getUuid()) as $build) {
@@ -271,7 +271,7 @@ class AgentBuildService {
 	 *
 	 * @return string|null The build the workspace was started from, or null.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SessionWorkspaceKey is used through its static API (a pure helper
 	 * or named constructor) with no state to inject.
@@ -317,7 +317,7 @@ class AgentBuildService {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	private function restoreTools(string $workspaceKey, array $tools): void {
 		foreach ($tools as $tool) {
@@ -345,7 +345,7 @@ class AgentBuildService {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function pinnedBuildIdOf(string $agentUuid): ?string {
 		if ($agentUuid === '') {

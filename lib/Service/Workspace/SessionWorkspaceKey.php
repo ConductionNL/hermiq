@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ namespace OCA\Hermiq\Service\Workspace;
  * Nextcloud user id cannot hold a colon, and neither can the two uuids, so the
  * parts read back unambiguously.
  *
- * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+ * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
  */
 final class SessionWorkspaceKey {
 
@@ -62,7 +62,7 @@ final class SessionWorkspaceKey {
 	 *
 	 * @return string|null The key, or null.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	public static function compose(string $agentId, string $conversationId, string $userId): ?string {
 		foreach ([$agentId, $conversationId, $userId] as $part) {
@@ -81,7 +81,7 @@ final class SessionWorkspaceKey {
 	 *
 	 * @return bool True for a session key.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	public static function isSession(string $key): bool {
 		return self::conversationOf(key: $key) !== null;
@@ -94,7 +94,7 @@ final class SessionWorkspaceKey {
 	 *
 	 * @return string|null The conversation id.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	public static function conversationOf(string $key): ?string {
 		if (str_starts_with($key, self::PREFIX) === false) {

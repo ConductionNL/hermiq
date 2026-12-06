@@ -165,7 +165,7 @@ final class CodeSandboxSettings {
 	 *
 	 * @return array<int, string> A subset of INSTALL_MANAGERS.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public function installManagers(): array {
 		$stored = ($this->stored()['installManagers'] ?? null);
@@ -185,7 +185,7 @@ final class CodeSandboxSettings {
 	 *
 	 * @throws InvalidArgumentException When an entry is not a known package manager.
 	 *
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public function saveInstallManagers(array $managers): array {
 		foreach ($managers as $manager) {
@@ -208,7 +208,7 @@ final class CodeSandboxSettings {
 	 * @return array{backend: string, hostedSource: string|null, reach: string, installManagers: array<int, string>}
 	 *
 	 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
-	 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public function toArray(): array {
 		$backend = $this->backend();

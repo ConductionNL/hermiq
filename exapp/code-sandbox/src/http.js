@@ -5,7 +5,7 @@
 // service share: a JSON answer, a log line that carries no request content,
 // lower-cased headers for the AppAPI check, and a body read with a cap.
 //
-// @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+// @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 
 'use strict'
 

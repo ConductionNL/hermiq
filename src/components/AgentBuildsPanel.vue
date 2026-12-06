@@ -9,7 +9,7 @@
   Someone who may modify the agent can publish a new build from one of their
   conversations (PublishBuildModal).
 
-  @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+  @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 -->
 <template>
 	<div class="agent-builds" data-testid="agent-builds">
@@ -133,7 +133,7 @@ export default {
 		agentId: {
 			immediate: true,
 			/**
-			 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+			 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 			 */
 			handler() {
 				this.load()
@@ -146,7 +146,7 @@ export default {
 		 * Load the builds and the pin.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#scenario-edits-after-publishing-are-visible-to-the-owner
+		 * @spec openspec/specs/agent-versioning/spec.md#scenario-edits-after-publishing-are-visible-to-the-owner
 		 */
 		async load() {
 			if (!this.agentId) {
@@ -172,7 +172,7 @@ export default {
 		 * Close the modal and show the new build.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
+		 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 		 */
 		async onPublished() {
 			this.publishing = false
@@ -184,7 +184,7 @@ export default {
 		 *
 		 * @param {object} build The build.
 		 * @return {string} The counts.
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#scenario-an-agent-owner-publishes-build-3
+		 * @spec openspec/specs/agent-versioning/spec.md#scenario-an-agent-owner-publishes-build-3
 		 */
 		countsText(build) {
 			const files = Array.isArray(build.files) ? build.files.length : 0
@@ -199,7 +199,7 @@ export default {
 		 *
 		 * @param {string} value The ISO timestamp.
 		 * @return {string} The formatted date.
-		 * @spec openspec/changes/tools-agent-workspace-and-installed-tools/specs/agent-versioning/spec.md#scenario-an-agent-owner-publishes-build-3
+		 * @spec openspec/specs/agent-versioning/spec.md#scenario-an-agent-owner-publishes-build-3
 		 */
 		formatDate(value) {
 			const date = new Date(value)
