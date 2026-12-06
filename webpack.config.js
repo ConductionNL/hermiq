@@ -204,11 +204,12 @@ webpackConfig.resolve.alias = {
 		__dirname,
 		'node_modules/@nextcloud/vue/dist/index.mjs',
 	),
-	// @nextcloud/dialogs ships its stylesheet at dist/style.css via the exports
-	// map; the aliased lib imports '@nextcloud/dialogs/style.css' — resolve it here.
+	// The aliased lib imports '@nextcloud/dialogs/style.css'. v8 dropped that
+	// export: its stylesheet is dist/assets/index.css, which index.mjs imports
+	// itself. Resolve the old subpath to that file so the local lib still builds.
 	'@nextcloud/dialogs/style.css$': path.resolve(
 		__dirname,
-		'node_modules/@nextcloud/dialogs/dist/style.css',
+		'node_modules/@nextcloud/dialogs/dist/assets/index.css',
 	),
 	// v7 went ESM-only, exactly like @nextcloud/vue v9 above: `exports` declares
 	// only `.` -> ./dist/index.mjs under an `import` condition, with no `main` and
