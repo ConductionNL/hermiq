@@ -29,6 +29,7 @@ namespace OCA\Hermiq\Tests\Unit\Repair;
 
 use OCA\Hermiq\Kernel\Contracts\OrganisationModelPolicyServiceInterface;
 use OCA\Hermiq\Repair\SeedModelPolicies;
+use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\OrganisationModelPolicyService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Organisation;
@@ -113,6 +114,11 @@ class SeedModelPoliciesTest extends TestCase {
 
 		$this->assertSame('', $upserted[0]['organisation']);
 		$this->assertNull($upserted[0]['payload']['defaultModel']);
+		$this->assertEqualsCanonicalizing(
+			expected: LlmSettingsHandler::ALLOWED_CHAT_PROVIDERS,
+			actual: array_column(array: $upserted[0]['payload']['allowed'], column_key: 'provider'),
+			message: 'The instance default must allow every provider the settings accept, or a configured one is refused.'
+		);
 
 		$this->assertSame('org-a', $upserted[1]['organisation']);
 		$this->assertSame(
