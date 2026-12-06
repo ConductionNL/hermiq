@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use Exception;
 /**
  * The state of one research run.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
  */
 final class ResearchRunState {
 
@@ -136,7 +136,7 @@ final class ResearchRunState {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ResearchCaps and SourceLedger are read back through their named
 	 * constructors; neither has state to inject.
@@ -164,7 +164,7 @@ final class ResearchRunState {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
 	 */
 	public function elapsedSeconds(DateTimeImmutable $now): int {
 		return max(0, ($now->getTimestamp() - $this->startedAt->getTimestamp()));
@@ -175,7 +175,7 @@ final class ResearchRunState {
 	 *
 	 * @return array{phase: string, toolCalls: int, sources: int, tokens: int}
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
 	 */
 	public function progress(): array {
 		return [

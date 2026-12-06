@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
+ * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Throwable;
 /**
  * Writes the report file and the message that announces it.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
+ * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
  */
 class ReportWriter {
 
@@ -69,7 +69,7 @@ class ReportWriter {
 	 * @param IURLGenerator       $urls       Builds the link to the file.
 	 * @param LoggerInterface     $logger     The logger.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
 	 */
 	public function __construct(
 		private readonly IRootFolder $rootFolder,
@@ -91,7 +91,7 @@ class ReportWriter {
 	 *
 	 * @throws RuntimeException When the report cannot be marked; the file is removed first.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
 	 */
 	public function write(string $userId, string $title, string $markdown, DateTimeInterface $date): array {
 		$folder = $this->folderOf(userId: $userId);
@@ -120,7 +120,7 @@ class ReportWriter {
 	 *
 	 * @return string The message, in Markdown.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
 	 */
 	public function message(array $summary, int $sources, int $checked, int $unverified, array $report): string {
 		$lines = array_slice(array_values(array_filter(array_map('trim', $summary), static fn (string $line): bool => $line !== '')), 0, 5);

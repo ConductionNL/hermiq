@@ -135,7 +135,7 @@ class HandoffService {
 	 * @throws InvalidArgumentException When a required field is missing or the kind is unknown.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-work-an-agent-starts-and-waits-for-is-recorded-as-a-handoff-req-handoff-001
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function open(array $handoff): array {
 		$this->assertOpenable(handoff: $handoff);
@@ -244,7 +244,7 @@ class HandoffService {
 	 *
 	 * @return bool True when the handoff was waiting and is now updated.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function update(string $handoffId, array $fields): bool {
 		$handoff = $this->waiting(handoffId: $handoffId);

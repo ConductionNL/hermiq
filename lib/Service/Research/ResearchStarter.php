@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use OCP\IAppConfig;
 /**
  * Starts, stops and shows research runs for the person who asked.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 class ResearchStarter {
 
@@ -88,7 +88,7 @@ class ResearchStarter {
 	 * @return array<string, mixed>|null The run as show() answers it, or null when the person
 	 *                                   may not read the agent or the conversation.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function start(ResearchRequest $request, string $userId): ?array {
 		$conversation = $this->objects->readable(uuid: $request->conversationId, schema: ResearchObjects::CONVERSATION);
@@ -129,7 +129,7 @@ class ResearchStarter {
 	 *
 	 * @return bool True when the run was the person's own and still running.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
 	 */
 	public function stop(string $handoffId, string $userId): bool {
 		if ($this->ownRun(handoffId: $handoffId, userId: $userId) === null) {
@@ -147,7 +147,7 @@ class ResearchStarter {
 	 *
 	 * @return array<string, mixed>|null The run, or null when it is not the person's.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function show(string $handoffId, string $userId): ?array {
 		$handoff = $this->ownRun(handoffId: $handoffId, userId: $userId);

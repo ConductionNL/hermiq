@@ -19,7 +19,7 @@ import { generateUrl } from '@nextcloud/router'
  * @param {string} run.question The question.
  * @param {string} [run.depth] `thorough` (the caps) or `quick` (half the caps).
  * @return {Promise<object>} The run: `{id, status, question, depth, plan, progress, caps, stopRequested}`.
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 export async function startResearch({ agentId, conversationId, question, depth = 'thorough' }) {
 	const { data } = await axios.post(generateUrl('/apps/hermiq/api/research'), {
@@ -36,7 +36,7 @@ export async function startResearch({ agentId, conversationId, question, depth =
  *
  * @param {string} id The run's handoff id.
  * @return {Promise<object>} The run.
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 export async function getResearch(id) {
 	const { data } = await axios.get(
@@ -50,7 +50,7 @@ export async function getResearch(id) {
  *
  * @param {string} id The run's handoff id.
  * @return {Promise<object>} `{id, stopRequested: true}`.
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
  */
 export async function stopResearch(id) {
 	const { data } = await axios.post(

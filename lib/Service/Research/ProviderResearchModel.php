@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ use OCA\Hermiq\Kernel\Contracts\ProviderFactoryInterface;
 /**
  * Generates a research run's completions through the provider factory.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
 class ProviderResearchModel implements ResearchModel {
 	/**
@@ -55,7 +55,7 @@ class ProviderResearchModel implements ResearchModel {
 	 *
 	 * @return string The generated text.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function generate(string $prompt, string $userId, string $organisation): string {
 		return $this->providers->generateText(prompt: $prompt, userId: $userId, organisation: $organisation);

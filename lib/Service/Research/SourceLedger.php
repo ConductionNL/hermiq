@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+ * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCA\Hermiq\Service\WebResearch\WebFetchService;
 /**
  * The sources a research run has read, numbered from 1 in the order they were read.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+ * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
  */
 final class SourceLedger {
 
@@ -59,7 +59,7 @@ final class SourceLedger {
 	 *
 	 * @return int|null The source's number, or null when it was not recorded.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
 	public function record(array $fetch, string $title, DateTimeImmutable $fetchedAt): ?int {
 		if (isset($fetch['error']) === true) {
@@ -101,7 +101,7 @@ final class SourceLedger {
 	 *
 	 * @return array{number: int, url: string, title: string, fetchedAt: string, text: string}|null The source.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
 	public function source(int $number): ?array {
 		return ($this->sources[($number - 1)] ?? null);
@@ -112,7 +112,7 @@ final class SourceLedger {
 	 *
 	 * @return int The count.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
 	public function count(): int {
 		return count($this->sources);
@@ -123,7 +123,7 @@ final class SourceLedger {
 	 *
 	 * @return array<int, array{number: int, url: string, title: string, fetchedAt: string, text: string}>
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
 	public function toArray(): array {
 		return $this->sources;
@@ -137,7 +137,7 @@ final class SourceLedger {
 	 *
 	 * @return self The ledger.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
 	public static function fromArray(array $rows): self {
 		$ledger = new self();
@@ -163,7 +163,7 @@ final class SourceLedger {
 	 *
 	 * @return string Markdown, '' when nothing was read.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
+	 * @spec openspec/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
 	 */
 	public function sourcesList(): string {
 		if ($this->sources === []) {

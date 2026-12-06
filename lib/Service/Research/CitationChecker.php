@@ -23,7 +23,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
+ * @spec openspec/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ namespace OCA\Hermiq\Service\Research;
 /**
  * Checks every citation of a draft report against the source ledger.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
+ * @spec openspec/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
  */
 final class CitationChecker {
 
@@ -59,7 +59,7 @@ final class CitationChecker {
 	 *
 	 * @return CitationCheck The checked report and its counts.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
+	 * @spec openspec/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
 	 */
 	public function check(string $draft, SourceLedger $ledger): CitationCheck {
 		$lines   = explode("\n", $draft);
@@ -83,7 +83,7 @@ final class CitationChecker {
 	 *
 	 * @return bool True when it occurs.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
+	 * @spec openspec/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
 	 */
 	public static function occursIn(string $passage, string $text): bool {
 		$needle = self::normalise(text: $passage);

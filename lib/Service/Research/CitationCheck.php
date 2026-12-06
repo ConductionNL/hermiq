@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
+ * @spec openspec/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
  */
 
 declare(strict_types=1);
@@ -25,7 +25,7 @@ namespace OCA\Hermiq\Service\Research;
 /**
  * The checked report text and how many citations were checked and failed.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
+ * @spec openspec/specs/deep-research/spec.md#requirement-every-citation-is-checked-against-what-was-read-req-research-003
  */
 final class CitationCheck {
 
@@ -50,7 +50,7 @@ final class CitationCheck {
 	 *
 	 * @return string The line.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
 	 */
 	public function countsLine(int $sources): string {
 		return sprintf(

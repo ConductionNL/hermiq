@@ -737,7 +737,7 @@ class HermiqToolProvider implements IMcpToolProvider {
 	 *
 	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) DI of thirteen distinct capabilities.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function __construct(
 		// Promoted like every other dependency. These two were previously plain
@@ -783,7 +783,7 @@ class HermiqToolProvider implements IMcpToolProvider {
 	 * @return array<int, array<string, mixed>> The tool descriptors.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-nc-native-tools/tasks.md#task-1-1
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function getTools(): array {
 		// The five nc-native-write-tools descriptors live in their own class so
@@ -1042,7 +1042,7 @@ class HermiqToolProvider implements IMcpToolProvider {
 	 *
 	 * @return array<string, mixed> The tool's result, or an error envelope.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	private function runNative(string $toolId, NativeToolCall $call): array {
 		try {
@@ -1674,7 +1674,7 @@ class HermiqToolProvider implements IMcpToolProvider {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-asking-a-remote-agent-is-a-default-denied-external-tool-req-a2a-002
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	private function askRemoteAgent(string $remoteAgent, string $task): array {
 		$remoteTasks = $this->handoffTools?->remoteTasks;

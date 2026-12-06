@@ -296,7 +296,7 @@ class HandoffDeliveryTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
 	 */
 	public function testAClosedResearchRunRunsNoFollowUpTurn(): void {
 		$this->store['r-1'] = $this->handoff(status: 'done', extra: ['kind' => 'research']);

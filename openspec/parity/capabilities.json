@@ -9706,7 +9706,7 @@
 			"source": "competitor-derived",
 			"origin": "featureRequest",
 			"originUrl": "https://github.com/open-webui/open-webui/discussions/9321",
-			"hermiq": "partial",
+			"hermiq": "yes",
 			"nextcloud-assistant": "partial",
 			"hermes-agent": "yes",
 			"copilot-studio": "partial",
@@ -9721,19 +9721,20 @@
 				"n8n": "source read at n8n@2.40.7, not driven: an Agents-module agent can be set up for research with web search (packages/@n8n/api-types/src/agents/agent-json-config.schema.ts:80-84), parallel sub-agents (:151-160) and cited knowledge reads (packages/cli/src/modules/agents/agent-knowledge-retrieval.ts:199); there is no research mode, and OpenAI deep-research models are switched off in chat (packages/cli/src/modules/chat-hub/chat-hub.constants.ts:226-231, 603-605) Note: Assembled from agent settings; no one-click deep research.",
 				"open-webui": "source read at v0.11.4, not driven: no research mode (searched 'deep.?research' in backend/open_webui and src/lib/components: hits only in stale locale files); pieces exist: tools/builtin.py:294 search_web, :333 fetch_url, :1680 delegate_task parallel sub-agents, citations in chat/Messages/Citations.svelte"
 			},
-			"note": "Pieces exist; no deep-research mode that runs many searches and writes a cited report on its own.",
+			"note": "Built and verified live 2026-12-06 (tools-deep-research-report archived).",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/hermiq",
-				"evidence": "lib/Mcp/HermiqToolProvider.php:468,490 hermiq.webSearch and hermiq.webFetch agent tools, enabled in src/modals/WebResearchSettingsModal.vue (AdminRoot); :514 hermiq.delegateAgent sub-agents; lib/Service/Engine/ResponseGenerationHandler.php:358 'Always cite which sources you used'; lib/Service/Llm/ProviderFactory.php:219 at most 10 tool rounds per turn. Searched 'deep.?research' in lib/ src/: no research mode or report Specified in openspec/changes/tools-deep-research-report/ (OpenSpec pass 2026-09-27).",
-				"change": "openspec/changes/tools-deep-research-report",
+				"evidence": "POST /api/research (ResearchController) or hermiq.startResearch opens a research handoff and queues ResearchJob; ResearchRunner posts the plan, gathers through the agent's governed hermiq.webSearch and hermiq.webFetch into a numbered SourceLedger within the run caps and the agent's tool call limit, writes the report with CitationChecker (an invented passage is removed and marked unverified) and ReportWriter saves it under Hermiq/Onderzoek in the user's Files. Live 2026-12-06 on NC34 + PG16: 12 tool calls, 5 sources, report in Files, 9 of 9 invented citations caught (hermiq#2224, #2225).",
+				"change": "openspec/changes/archive/2026-12-06-tools-deep-research-report",
 				"requirement": [
-					"openspec/changes/tools-deep-research-report/specs/deep-research :: A user can start deep research and sees the plan (REQ-RESEARCH-001)",
-					"openspec/changes/tools-deep-research-report/specs/deep-research :: The report is saved in the user's Files and marked as agent-authored (REQ-RESEARCH-004)"
-				]
+					"openspec/specs/deep-research :: A user can start deep research and sees the plan (REQ-RESEARCH-001)",
+					"openspec/specs/deep-research :: The report is saved in the user's Files and marked as agent-authored (REQ-RESEARCH-004)"
+				],
+				"readOn": "2026-12-06"
 			},
 			"feature": "web-research",
-			"reachedOn": "/chat with an agent granted webSearch/webFetch; Admin settings -> Web research",
+			"reachedOn": "/chat with an agent granted webSearch/webFetch (Start research); report in Files -> Hermiq/Onderzoek; Admin settings -> Web research",
 			"screen": {
 				"canvas": "design-system",
 				"board": "HmChat"

@@ -21,7 +21,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+ * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use LLPhant\Chat\FunctionInfo\FunctionInfo;
 /**
  * Calls the governed search and fetch functions and decodes their answers.
  *
- * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+ * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
  */
 class InvokerToolbox implements ResearchToolbox {
 	/**
@@ -57,7 +57,7 @@ class InvokerToolbox implements ResearchToolbox {
 	 *
 	 * @return list<array{title: string, url: string}> The results, empty when refused or none.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
 	public function search(string $query): array {
 		$answer = self::decode(raw: $this->search->callWithArguments(['query' => $query]));
@@ -89,7 +89,7 @@ class InvokerToolbox implements ResearchToolbox {
 	 *
 	 * @return array<string, mixed> The webFetch result, or an `error` envelope when refused or failed.
 	 *
-	 * @spec openspec/changes/tools-deep-research-report/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
 	public function fetch(string $url): array {
 		return self::decode(raw: $this->fetch->callWithArguments(['url' => $url]));
