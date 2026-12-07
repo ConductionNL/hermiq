@@ -40,6 +40,7 @@ use ReflectionClass;
  * @covers \OCA\Hermiq\Service\Engine\AskPersonCall
  * @covers \OCA\Hermiq\Service\Engine\TurnGuard
  * @covers \OCA\Hermiq\Service\Engine\RunTraceCollector
+ * @uses \OCA\Hermiq\Controller\ChatStreamController
  */
 class FacadeToolInvokerAskPersonTest extends TestCase {
 

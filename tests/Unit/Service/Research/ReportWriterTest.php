@@ -39,6 +39,7 @@ use RuntimeException;
  * walk, the file name, the mark-or-remove rule and the message are asserted.
  *
  * @covers \OCA\Hermiq\Service\Research\ReportWriter
+ * @uses \OCA\Hermiq\Service\Files\UserFolders
  */
 final class ReportWriterTest extends TestCase {
 

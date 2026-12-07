@@ -60,6 +60,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Hermiq\Service\Redaction\PhoneRedactor
  * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
  * @uses   \OCA\Hermiq\Service\ScheduleDelivery
+ * @uses \OCA\Hermiq\Service\WebhookDelivery
  */
 class DeliveryServiceConnectionReportTest extends TestCase {
 

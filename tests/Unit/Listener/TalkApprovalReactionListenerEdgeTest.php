@@ -41,6 +41,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Listener\TalkApprovalReactionListener
  * @uses   \OCA\Hermiq\Service\Talk\TalkBridge
+ * @uses \OCA\Hermiq\Service\Talk\TalkReactionDecider
  *
  * @spec openspec/specs/talk-approval-reactions/spec.md#requirement-a-reviewers-reaction-decides-the-approval
  */

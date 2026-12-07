@@ -35,6 +35,7 @@ use RuntimeException;
  * The facade's tiers, routing and embeddings.
  */
 #[CoversClass(VectorSearch::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Engine\VectorFacadeLocator::class)]
 final class VectorSearchTest extends TestCase {
 
 	/**

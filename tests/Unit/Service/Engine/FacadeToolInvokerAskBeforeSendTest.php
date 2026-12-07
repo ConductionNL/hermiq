@@ -40,6 +40,18 @@ use ReflectionMethod;
  * @covers \OCA\Hermiq\Service\Engine\ToolLoop
  * @uses   \OCA\Hermiq\Service\Engine\OutboundToolRule
  * @uses   \OCA\Hermiq\Service\PersonalPreferences
+ * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
+ * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
+ * @uses \OCA\Hermiq\Service\Engine\ConfirmRefusal
+ * @uses \OCA\Hermiq\Service\Engine\FacadeCall
+ * @uses \OCA\Hermiq\Service\Engine\FunctionInfoBuilder
+ * @uses \OCA\Hermiq\Service\Engine\ToolCall
+ * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
+ * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
+ * @uses \OCA\Hermiq\Service\Engine\ToolRefusal
+ * @uses \OCA\Hermiq\Service\Engine\ToolRefusals
+ * @uses \OCA\Hermiq\Service\Engine\TurnGuard
+ * @uses \OCA\Hermiq\Service\ToolSearchService
  */
 class FacadeToolInvokerAskBeforeSendTest extends TestCase {
 

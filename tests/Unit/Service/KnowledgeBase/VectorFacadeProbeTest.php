@@ -33,6 +33,7 @@ use RuntimeException;
  * The probe over fake facades of each shape.
  */
 #[CoversClass(VectorFacadeProbe::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Engine\VectorFacadeLocator::class)]
 class VectorFacadeProbeTest extends TestCase {
 
 	/**

@@ -34,6 +34,7 @@ use RuntimeException;
  * Talk's bot state is the room's agent list.
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkBotInstaller
+ * @uses \OCA\Hermiq\Service\Talk\TalkBridge
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
  */

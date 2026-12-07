@@ -27,6 +27,7 @@ use RuntimeException;
 /**
  * @covers \OCA\Hermiq\Service\ComputerUse\ComputerTargetService
  * @covers \OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal
+ * @uses \OCA\Hermiq\Support\FleetAppId
  */
 final class ComputerTargetServiceTest extends TestCase {
 

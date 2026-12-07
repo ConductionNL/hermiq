@@ -83,6 +83,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses \OCA\Hermiq\Controller\ToolAccessResolution
  * @uses \OCA\Hermiq\Controller\ToolInvocationExport
  * @uses \OCA\Hermiq\Controller\ToolGrantUpdate
+ * @uses \OCA\Hermiq\Service\ToolOversight\ToolCallMarks
  */
 class ToolOversightControllerTest extends TestCase {
 

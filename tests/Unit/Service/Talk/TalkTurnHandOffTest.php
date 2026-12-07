@@ -50,6 +50,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Hermiq\BackgroundJob\TalkTurnJob
  * @uses \OCA\Hermiq\Service\Talk\TalkTurnExecutor
  * @uses \OCA\Hermiq\Service\Talk\TalkTurnClaims
+ * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/changes/talk-chat-bridge/specs/talk-chat-bridge/spec.md#requirement-turn-hand-off-is-event-driven-when-possible-and-queued-otherwise
  */

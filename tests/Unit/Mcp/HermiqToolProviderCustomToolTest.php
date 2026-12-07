@@ -54,6 +54,8 @@ use RuntimeException;
  * A `hermiq.custom_<slug>` call reaches CustomToolInvoker, and never throws.
  *
  * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
+ * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
+ * @uses \OCA\Hermiq\Mcp\NativeToolCall
  */
 class HermiqToolProviderCustomToolTest extends TestCase {
 

@@ -42,6 +42,7 @@ use Psr\Log\NullLogger;
 #[CoversClass(Text2TextTranslateProvider::class)]
 #[CoversClass(AbstractTextProvider::class)]
 #[CoversClass(ProviderRegistrar::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\TaskProcessing\AudioToAudioTranslateProvider::class)]
 class Text2TextReformulateTranslateTest extends TestCase {
 
 	/**

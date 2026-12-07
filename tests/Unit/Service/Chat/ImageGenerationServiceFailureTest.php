@@ -46,6 +46,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\Chat\GeneratedImageFiles
  * @uses \OCA\Hermiq\Service\Chat\ImageGenerationException
  * @uses \OCA\Hermiq\Service\NcNative\AgentArtefactMarker
+ * @uses \OCA\Hermiq\Service\Files\UserFolders
  */
 class ImageGenerationServiceFailureTest extends TestCase {
 

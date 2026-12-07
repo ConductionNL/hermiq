@@ -58,6 +58,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 	 * @uses   \OCA\Hermiq\Service\Llm\AnthropicCliRunner
 	 * @uses   \OCA\Hermiq\Service\Llm\CliRunTokens
 	 * @uses   \OCA\Hermiq\Service\Llm\CliTurn
+	 * @uses \OCA\Hermiq\Service\Llm\NextcloudTaskClient
 	 */
 	final class ProviderFactoryCliFailuresTest extends TestCase {
 

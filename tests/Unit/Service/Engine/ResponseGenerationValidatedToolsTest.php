@@ -24,6 +24,14 @@ use Psr\Log\NullLogger;
 /**
  * @covers \OCA\Hermiq\Service\Engine\ResponseGenerationHandler
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses \OCA\Hermiq\Mcp\ComputerToolDescriptors
+ * @uses \OCA\Hermiq\Service\Engine\ChatDriverInputs
+ * @uses \OCA\Hermiq\Service\Engine\PromptVariableResolver
+ * @uses \OCA\Hermiq\Service\Engine\ReferenceAnswerRound
+ * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
+ * @uses \OCA\Hermiq\Service\Engine\TurnPerformanceLog
+ * @uses \OCA\Hermiq\Service\Engine\TurnSystemPrompt
+ * @uses \OCA\Hermiq\Service\Llm\ChatDriver
  */
 class ResponseGenerationValidatedToolsTest extends TestCase {
 

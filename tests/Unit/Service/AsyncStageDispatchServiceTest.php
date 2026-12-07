@@ -109,6 +109,7 @@ class ExposedAsyncStageDispatchService extends AsyncStageDispatchService {
  * @uses \OCA\Hermiq\Service\StageRequest
  * @uses \OCA\Hermiq\Service\StageDispatchService
  * @uses \OCA\Hermiq\Service\Llm\RunTokenRequest
+ * @uses \OCA\Hermiq\Service\StageTargetArchive
  */
 final class AsyncStageDispatchServiceTest extends TestCase {
 

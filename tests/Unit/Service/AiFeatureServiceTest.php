@@ -35,6 +35,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Tests for the AI-feature register: listing, DPO acknowledgement, publication and lifecycle.
  *
  * @covers \OCA\Hermiq\Service\AiFeatureService
+ * @uses \OCA\Hermiq\Service\AiFeature\FeatureTransition
  */
 class AiFeatureServiceTest extends TestCase {
 

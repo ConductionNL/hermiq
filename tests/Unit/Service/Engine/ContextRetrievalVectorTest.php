@@ -43,6 +43,8 @@ use Psr\Log\NullLogger;
 #[UsesClass(VectorSearch::class)]
 #[UsesClass(RetrievalSourceCollector::class)]
 #[UsesClass(ValidatedMode::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Engine\VectorFacadeLocator::class)]
 final class ContextRetrievalVectorTest extends TestCase {
 
 	/**

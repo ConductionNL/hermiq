@@ -55,6 +55,8 @@ use Throwable;
  * @uses \OCA\Hermiq\Service\AiFeature\FeatureRunCheck
  * @uses \OCA\Hermiq\Service\AiFeature\ProviderDeclarationStore
  * @uses \OCA\Hermiq\Service\Llm\ChatDriverRequest
+ * @uses \OCA\Hermiq\Service\Llm\ChatDriverGates
+ * @uses \OCA\Hermiq\Service\Llm\ReasoningOllamaChat
  */
 class ProviderFactoryGenerateTextFeatureTest extends TestCase {
 

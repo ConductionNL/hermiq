@@ -44,6 +44,7 @@ use Psr\Log\NullLogger;
  * thumbs up, or a thumbs down on an answer the model gave, deletes nothing.
  *
  * @covers \OCA\Hermiq\Controller\ChatController
+ * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
  *
  * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
  */

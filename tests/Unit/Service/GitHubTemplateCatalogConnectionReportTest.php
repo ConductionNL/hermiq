@@ -47,6 +47,9 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\SkillSerializer
  * @uses   \OCA\Hermiq\Service\CatalogCaller
  * @uses   \OCA\Hermiq\Service\CatalogSearch
+ * @uses \OCA\Hermiq\Service\FederatedCatalogRead
+ * @uses \OCA\Hermiq\Service\FederatedCatalogSearch
+ * @uses \OCA\Hermiq\Service\FederatedEngineLocator
  */
 class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 
