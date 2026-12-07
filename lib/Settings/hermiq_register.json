@@ -4082,7 +4082,7 @@
 						],
 						"default": "joint",
 						"title": "Eval baseline mode",
-						"description": "How a paired (with-skill vs without-skill) eval baseline is constructed for this agent. 'joint' (the default, also when unset): every paired run executes ONE without-skill half that detaches all of the dataset's linked skills together — each case runs exactly twice, at roughly 2x the token cost of a normal eval run, and the recorded baseline delta is the JOINT contribution of the whole linked skill set, shared by every linked skill. 'per-skill': every paired run executes one without-skill half PER linked skill (the with-set minus only that skill) — with N linked skills each case runs N+1 times, at (N+1)x the token cost per paired run, and each skill receives its own TRUE marginal baseline delta. Every half counts toward the same organisation and agent budgets."
+						"description": "How a paired (with-skill vs without-skill) eval baseline is constructed for this agent. 'joint' (the default, also when unset): every paired run executes ONE without-skill half that detaches all of the dataset's linked skills together. Each case runs exactly twice, at roughly 2x the token cost of a normal eval run, and the recorded baseline delta is the JOINT contribution of the whole linked skill set, shared by every linked skill. 'per-skill': every paired run executes one without-skill half PER linked skill (the with-set minus only that skill). With N linked skills each case runs N+1 times, at (N+1)x the token cost per paired run, and each skill receives its own TRUE marginal baseline delta. Every half counts toward the same organisation and agent budgets."
 					},
 					"contextRefs": {
 						"type": "array",

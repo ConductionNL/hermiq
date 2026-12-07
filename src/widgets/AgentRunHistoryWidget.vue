@@ -235,7 +235,7 @@
 									{{
 										t(
 											'hermiq',
-											'Nothing was changed — side-effecting tools were reported, not executed.',
+											'Nothing was changed: side-effecting tools were reported, not executed.',
 										)
 									}}
 								</NcNoteCard>

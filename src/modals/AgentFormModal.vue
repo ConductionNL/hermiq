@@ -709,7 +709,7 @@
 						{{
 							t(
 								'hermiq',
-								'How long a pause may last before dictation stops. The text stays in the message box — dictation never sends by itself. 0 keeps the microphone open until you stop it.',
+								'How long a pause may last before dictation stops. The text stays in the message box: dictation never sends by itself. 0 keeps the microphone open until you stop it.',
 							)
 						}}
 					</p>
@@ -1291,7 +1291,7 @@ export default {
 					value: 'browser',
 					label: t(
 						'hermiq',
-						'Browser — instant, audio goes to the browser vendor',
+						'Browser: instant, audio goes to the browser vendor',
 					),
 				},
 				{
@@ -1477,7 +1477,7 @@ export default {
 						)
 					: this.t(
 							'hermiq',
-							'Known models for this provider — type any other model to use it.',
+							'Known models for this provider. Type any other model to use it.',
 						)
 
 			return (

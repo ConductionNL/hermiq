@@ -76,7 +76,7 @@ exports[`SkillProvenance > holds no skill when the store has none 1`] = `
     </div>
     <div data-v-a8ba3192="" class="skill-provenance__fact">
       <dt data-v-a8ba3192="">Source</dt>
-      <dd data-v-a8ba3192=""><span data-v-a8ba3192="">Authored here — not installed from a bundle</span></dd>
+      <dd data-v-a8ba3192=""><span data-v-a8ba3192="">Authored here, not installed from a bundle</span></dd>
     </div>
     <div data-v-a8ba3192="" class="skill-provenance__fact">
       <dt data-v-a8ba3192="">Last updated from source</dt>
@@ -135,7 +135,7 @@ exports[`SkillProvenance > reports a failed fetch ({"response":{"data":{"error":
     </div>
     <div data-v-a8ba3192="" class="skill-provenance__fact">
       <dt data-v-a8ba3192="">Source</dt>
-      <dd data-v-a8ba3192=""><span data-v-a8ba3192="">Authored here — not installed from a bundle</span></dd>
+      <dd data-v-a8ba3192=""><span data-v-a8ba3192="">Authored here, not installed from a bundle</span></dd>
     </div>
     <div data-v-a8ba3192="" class="skill-provenance__fact">
       <dt data-v-a8ba3192="">Last updated from source</dt>
@@ -161,7 +161,7 @@ exports[`SkillProvenance > reports a failed fetch ({}) 1`] = `
     </div>
     <div data-v-a8ba3192="" class="skill-provenance__fact">
       <dt data-v-a8ba3192="">Source</dt>
-      <dd data-v-a8ba3192=""><span data-v-a8ba3192="">Authored here — not installed from a bundle</span></dd>
+      <dd data-v-a8ba3192=""><span data-v-a8ba3192="">Authored here, not installed from a bundle</span></dd>
     </div>
     <div data-v-a8ba3192="" class="skill-provenance__fact">
       <dt data-v-a8ba3192="">Last updated from source</dt>
@@ -187,7 +187,7 @@ exports[`SkillProvenance > reports a failed fetch ({}) 2`] = `
     </div>
     <div data-v-a8ba3192="" class="skill-provenance__fact">
       <dt data-v-a8ba3192="">Source</dt>
-      <dd data-v-a8ba3192=""><span data-v-a8ba3192="">Authored here — not installed from a bundle</span></dd>
+      <dd data-v-a8ba3192=""><span data-v-a8ba3192="">Authored here, not installed from a bundle</span></dd>
     </div>
     <div data-v-a8ba3192="" class="skill-provenance__fact">
       <dt data-v-a8ba3192="">Last updated from source</dt>

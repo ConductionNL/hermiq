@@ -32,7 +32,7 @@
 					{{
 						t(
 							'hermiq',
-							'Mark learnings entries that led the proposal astray — marked entries will not drive the next proposal.',
+							'Mark learnings entries that led the proposal astray. Marked entries will not drive the next proposal.',
 						)
 					}}
 				</p>

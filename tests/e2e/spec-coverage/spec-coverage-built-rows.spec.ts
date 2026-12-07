@@ -337,7 +337,7 @@ test.describe('spec-coverage-built-rows: the rows with a screen', () => {
 		await page.locator('.agent-memory').getByRole('combobox').first().click()
 		await page.getByRole('option', { name: agent.name }).click()
 		await expect(
-			page.getByText('Over budget — consolidation suggested', {
+			page.getByText('Over budget: consolidation suggested', {
 				exact: false,
 			}),
 		).toBeVisible({ timeout: 20_000 })
@@ -364,7 +364,7 @@ test.describe('spec-coverage-built-rows: the rows with a screen', () => {
 			false,
 		)
 		await expect(
-			page.getByText('Over budget — consolidation suggested', {
+			page.getByText('Over budget: consolidation suggested', {
 				exact: false,
 			}),
 		).toHaveCount(0)

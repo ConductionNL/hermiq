@@ -341,11 +341,11 @@ export default {
 			return kind === KIND_SKILL
 				? this.t(
 						'hermiq',
-						'This repo does not carry a readable hermiq-skill.md — it cannot be installed.',
+						'This repo does not carry a readable hermiq-skill.md, so it cannot be installed.',
 					)
 				: this.t(
 						'hermiq',
-						'This repo does not carry a readable hermiq-agent-template.json — it cannot be installed.',
+						'This repo does not carry a readable hermiq-agent-template.json, so it cannot be installed.',
 					)
 		},
 
@@ -453,7 +453,7 @@ export default {
 			})
 			this.installNotice = this.t(
 				'hermiq',
-				'Installed skill "{name}" — it is quarantined until reviewed. Find it on the Skills page.',
+				'Installed skill "{name}". It is quarantined until reviewed. Find it on the Skills page.',
 				{ name: card.name || this.cardKey(card) },
 			)
 		},
@@ -474,7 +474,7 @@ export default {
 			})
 			this.installNotice = this.t(
 				'hermiq',
-				'Installed "{name}" — it is quarantined until reviewed.',
+				'Installed "{name}". It is quarantined until reviewed.',
 				{ name: card.name || this.cardKey(card) },
 			)
 			emit('cn:page:refresh', {})

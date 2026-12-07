@@ -252,11 +252,11 @@ describe('AgentTemplateGithubStore', () => {
 		w.vm.selectedCredential = { value: 'c1' }
 		await w.vm.doInstall(skill)
 		expect(skills.installGithubSkill).toHaveBeenCalledWith({ owner: 'o', repo: 's', credentialId: 'c1' })
-		expect(w.vm.installNotice).toBe('Installed skill "skill:o/s" — it is quarantined until reviewed. Find it on the Skills page.')
+		expect(w.vm.installNotice).toBe('Installed skill "skill:o/s". It is quarantined until reviewed. Find it on the Skills page.')
 		expect(bus).toEqual([])
 		await w.vm.doInstall(template)
 		expect(templates.installGithubTemplate).toHaveBeenCalledWith({ owner: 'o', repo: 't', credentialId: 'c1' })
-		expect(w.vm.installNotice).toBe('Installed "Helper" — it is quarantined until reviewed.')
+		expect(w.vm.installNotice).toBe('Installed "Helper". It is quarantined until reviewed.')
 		expect(bus).toEqual([['cn:page:refresh', {}]])
 		expect(w.vm.installingId).toBeNull()
 	})

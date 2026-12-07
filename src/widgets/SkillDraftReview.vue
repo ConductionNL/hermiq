@@ -67,7 +67,7 @@
 						{{
 							t(
 								'hermiq',
-								'No eval evidence — accepting this draft can never grant L5.',
+								'No eval evidence: accepting this draft can never grant L5.',
 							)
 						}}
 					</span>
@@ -194,7 +194,7 @@
 					{{
 						t(
 							'hermiq',
-							'No open improvement draft. Consolidation proposes one automatically once enough learnings accumulate — or propose one now.',
+							'No open improvement draft. Consolidation proposes one automatically once enough learnings accumulate, or propose one now.',
 						)
 					}}
 				</p>

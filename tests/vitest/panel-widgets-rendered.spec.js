@@ -258,7 +258,7 @@ describe('AgentTemplateGithubStore, rendered', () => {
 		const w = await mountIt(Store)
 		const cards = w.findAll('.agent-template-github-store__card')
 		expect(cards).toHaveLength(2)
-		expect(cards[1].text()).toContain('This repo does not carry a readable hermiq-skill.md — it cannot be installed.')
+		expect(cards[1].text()).toContain('This repo does not carry a readable hermiq-skill.md, so it cannot be installed.')
 		expect(cards[1].findComponent({ name: 'NcButton' }).exists()).toBe(false)
 		expect(cards[0].findComponent({ name: 'NcButton' }).text()).toBe('Install')
 	})

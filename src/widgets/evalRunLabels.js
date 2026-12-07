@@ -98,13 +98,13 @@ export function baselineCostNote(mode, times) {
 	if (mode === 'per-skill') {
 		return t(
 			'hermiq',
-			'Per-skill baseline: every case runs {times} times (one without-half per linked skill) — about {times}x the token cost of a normal run, counted against the same budgets.',
+			'Per-skill baseline: every case runs {times} times (one without-half per linked skill), about {times}x the token cost of a normal run, counted against the same budgets.',
 			{ times },
 		)
 	}
 	return t(
 		'hermiq',
-		'Joint baseline: every case runs twice (all linked skills detached together) — about 2x the token cost of a normal run, counted against the same budgets. Link one skill per dataset for the cleanest attribution.',
+		'Joint baseline: every case runs twice (all linked skills detached together), about 2x the token cost of a normal run, counted against the same budgets. Link one skill per dataset for the cleanest attribution.',
 	)
 }
 

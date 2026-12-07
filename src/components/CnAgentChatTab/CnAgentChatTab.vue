@@ -62,7 +62,7 @@
 						{{
 							t(
 								'hermiq',
-								'Not grounded in this object — no object context was shared.',
+								'Not grounded in this object. No object context was shared.',
 							)
 						}}
 					</span>

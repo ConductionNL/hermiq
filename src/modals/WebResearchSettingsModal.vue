@@ -22,7 +22,7 @@
 				{{
 					t(
 						'hermiq',
-						'Choose the web-search backend hermiq.webSearch queries — a self-hosted SearXNG instance, or any JSON search API via a field mapping. Leave unconfigured and the tool reports itself unavailable rather than fabricating results.',
+						'Choose the web-search backend hermiq.webSearch queries: a self-hosted SearXNG instance, or any JSON search API via a field mapping. Leave unconfigured and the tool reports itself unavailable rather than fabricating results.',
 					)
 				}}
 			</p>
@@ -78,7 +78,7 @@
 						{{
 							t(
 								'hermiq',
-								'Only needed for a paid search API. The key stays in your credential vault — Hermiq only ever holds a reference to it.',
+								'Only needed for a paid search API. The key stays in your credential vault; Hermiq only ever holds a reference to it.',
 							)
 						}}
 					</p>
@@ -91,7 +91,7 @@
 					{{
 						t(
 							'hermiq',
-							'Every hermiq.webFetch target is checked against its resolved IP address — private, loopback, link-local and cloud-metadata addresses are always blocked. These lists narrow which hosts an agent may reach further.',
+							'Every hermiq.webFetch target is checked against its resolved IP address: private, loopback, link-local and cloud-metadata addresses are always blocked. These lists narrow which hosts an agent may reach further.',
 						)
 					}}
 				</p>
@@ -101,7 +101,7 @@
 					:label="
 						t(
 							'hermiq',
-							'Allowlist (one host per line — empty means any public host is reachable)',
+							'Allowlist (one host per line; empty means any public host is reachable)',
 						)
 					"
 					:placeholder="'en.wikipedia.org\nwww.rijksoverheid.nl'" />
@@ -114,7 +114,7 @@
 					{{
 						t(
 							'hermiq',
-							'Allow plain http:// (an explicit opt-in — https:// is required by default)',
+							'Allow plain http:// (an explicit opt-in; https:// is required by default)',
 						)
 					}}
 				</NcCheckboxRadioSwitch>

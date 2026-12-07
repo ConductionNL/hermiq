@@ -38,7 +38,7 @@ describe('AgentTemplateGithubStore install', () => {
 		expect([ctx.installError, ctx.installNotice, ctx.installingId]).toEqual(['', '', ctx.cardKey(card)])
 		await done
 		expect(skills.installGithubSkill).toHaveBeenCalledWith({ owner: 'o', repo: 'r', credentialId: 'cred-1' })
-		expect(ctx.installNotice).toBe('Installed skill "Summariser" — it is quarantined until reviewed. Find it on the Skills page.')
+		expect(ctx.installNotice).toBe('Installed skill "Summariser". It is quarantined until reviewed. Find it on the Skills page.')
 		expect(ctx.installingId).toBeNull()
 		expect(bus.emit).not.toHaveBeenCalled()
 	})
@@ -49,7 +49,7 @@ describe('AgentTemplateGithubStore install', () => {
 		const card = { kind: 'agent-template', owner: 'o', repo: 'r' }
 		await ctx.doInstall(card)
 		expect(templates.installGithubTemplate).toHaveBeenCalledWith({ owner: 'o', repo: 'r', credentialId: null })
-		expect(ctx.installNotice).toBe(`Installed "${ctx.cardKey(card)}" — it is quarantined until reviewed.`)
+		expect(ctx.installNotice).toBe(`Installed "${ctx.cardKey(card)}". It is quarantined until reviewed.`)
 		expect(bus.emit).toHaveBeenCalledWith('cn:page:refresh', {})
 	})
 

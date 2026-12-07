@@ -216,7 +216,7 @@ describe('AgentRunOperationsWidget, rendered', () => {
 		agents.dryRunSchedule.mockResolvedValueOnce({ steps: [{ seq: 1, type: 'tool', name: 'mail', outcome: 'would-have-called' }] })
 		const { w } = await mountWidget(Operations)
 		await click(w, 'Dry run')
-		expect(w.text()).toContain('Nothing was changed — side-effecting tools were reported, not executed.')
+		expect(w.text()).toContain('Nothing was changed: side-effecting tools were reported, not executed.')
 		expect(w.find('.agent-run-ops-widget__badge--warn').text()).toBe('would have called')
 		await click(w, 'Dismiss')
 		expect(w.vm.previewResult).toBeNull()

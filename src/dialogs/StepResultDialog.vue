@@ -111,7 +111,7 @@ export default {
 		passedHint() {
 			return this.t(
 				'hermiq',
-				'The whole run state as the next node receives it — the subject object plus everything earlier steps put on it.',
+				'The whole run state as the next node receives it: the subject object plus everything earlier steps put on it.',
 			)
 		},
 

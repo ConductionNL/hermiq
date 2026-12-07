@@ -29,7 +29,7 @@
 					{{
 						t(
 							'hermiq',
-							'This secret is shown only once. Copy it now — it cannot be displayed again.',
+							'This secret is shown only once. Copy it now: it cannot be displayed again.',
 						)
 					}}
 				</NcNoteCard>
@@ -78,7 +78,7 @@
 					{{
 						t(
 							'hermiq',
-							'No signing secret is configured yet — webhook deliveries will fail until one is minted.',
+							'No signing secret is configured yet. Webhook deliveries will fail until one is minted.',
 						)
 					}}
 				</p>

@@ -59,7 +59,7 @@
 				{{
 					t(
 						'hermiq',
-						'This skill has learnings accepted here since it was last updated from its source. Updating keeps them — the incoming learnings file is not applied.',
+						'This skill has learnings accepted here since it was last updated from its source. Updating keeps them: the incoming learnings file is not applied.',
 					)
 				}}
 			</NcNoteCard>
@@ -82,7 +82,7 @@
 						<span v-else>{{
 							t(
 								'hermiq',
-								'Authored here — not installed from a bundle',
+								'Authored here, not installed from a bundle',
 							)
 						}}</span>
 					</dd>

@@ -242,7 +242,7 @@
 						{{
 							t(
 								'hermiq',
-								'A Claude Max/Pro subscription (OAuth) is personal-only per the Anthropic Terms of Service. It may be set only as a personal token in your own personal settings — never as an organisation-wide credential here. OAuth tokens also cannot refresh headlessly, so a Max token may go stale.',
+								'A Claude Max/Pro subscription (OAuth) is personal-only per the Anthropic Terms of Service. It may be set only as a personal token in your own personal settings, never as an organisation-wide credential here. OAuth tokens also cannot refresh headlessly, so a Max token may go stale.',
 							)
 						}}
 						<a

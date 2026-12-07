@@ -123,7 +123,7 @@ describe('EvalRunPanelWidget mounted', () => {
 		const w = await mountIt(EvalRunPanelWidget)
 		expect([w.vm.baselineCellLabel({ attributionMode: 'per-skill' }), w.vm.baselineCellLabel({ baselinePassRate: 0.5 })]).toEqual(['per-skill', '50%'])
 		expect(w.vm.pairedModeLabel('per-skill')).toBe('Paired baseline: per-skill marginals')
-		expect(w.vm.pairedModeLabel('joint')).toBe('Paired baseline — joint contribution of the linked set')
+		expect(w.vm.pairedModeLabel('joint')).toBe('Paired baseline: joint contribution of the linked set')
 		expect(w.vm.caseOutcomeLabel({ passed: true, prompt: 'Short' })).toBe('passed — Short')
 		expect(w.vm.caseOutcomeLabel({ passed: false, prompt: 'x'.repeat(70) })).toBe(`failed — ${'x'.repeat(60)}…`)
 		expect(w.vm.caseOutcomeLabel({ passed: false })).toBe('failed — ')

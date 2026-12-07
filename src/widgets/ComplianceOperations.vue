@@ -99,7 +99,7 @@
 					{{
 						t(
 							'hermiq',
-							"Download your organisation's governance records (runs, decisions) from the hash-chained audit trail — scoped to your tenant, produced entirely on this instance.",
+							"Download your organisation's governance records (runs, decisions) from the hash-chained audit trail, scoped to your tenant, produced entirely on this instance.",
 						)
 					}}
 				</p>
