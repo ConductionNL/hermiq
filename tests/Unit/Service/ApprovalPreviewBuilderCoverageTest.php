@@ -100,19 +100,18 @@ final class ApprovalPreviewBuilderCoverageTest extends TestCase {
 	}//end agent()
 
 	/**
-	 * A tool without a declared reach whose reach cannot be resolved reaches "unknown".
+	 * Catalogue entries that are not descriptors are skipped; the declared reach is used.
 	 *
 	 * @return void
 	 */
-	public function testAnUnresolvableReachIsUnknown(): void {
-		$this->registry->method('listTools')->willReturn(['junk', ['mcpId' => 'x.tool', 'scope' => 'read']]);
-		$this->logger->expects($this->once())->method('debug')->with($this->stringStartsWith('[ApprovalPreviewBuilder] reach unresolved for x.tool: '));
+	public function testNonDescriptorCatalogueEntriesAreSkipped(): void {
+		$this->registry->method('listTools')->willReturn(['junk', ['mcpId' => 'x.tool', 'scope' => 'read', 'reach' => 'user']]);
 
 		$preview = $this->builder()->build(['sourceType' => 'toolcall', 'toolId' => 'x.tool']);
 
-		$this->assertSame('unknown', $preview['tools'][0]['reach']);
+		$this->assertSame('user', $preview['tools'][0]['reach']);
 		$this->assertSame('reads', $preview['tools'][0]['effect']);
-	}//end testAnUnresolvableReachIsUnknown()
+	}//end testNonDescriptorCatalogueEntriesAreSkipped()
 
 	/**
 	 * A run without an agent lists no tools and reads nothing.
