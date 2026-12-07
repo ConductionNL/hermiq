@@ -50,6 +50,8 @@ class SeedKnowledgeBasesTest extends TestCase {
 			/** @var array<int, array{schema: string, object: array, uuid: ?string, elevated: bool}> */
 			public array $saved = [];
 
+			public bool $failSave = false;
+
 			private bool $elevated = false;
 
 			public function __construct(private array $bySchema) {
@@ -83,6 +85,10 @@ class SeedKnowledgeBasesTest extends TestCase {
 				bool $_rbac = true,
 				bool $_multitenancy = true
 			): ObjectEntity {
+				if ($this->failSave === true) {
+					throw new \RuntimeException('register is read-only');
+				}
+
 				$payload = is_array($object) ? $object : $object->getObject();
 				$this->saved[] = ['schema' => (string)$options->target->schema, 'object' => $payload, 'uuid' => $options->uuid, 'elevated' => $this->elevated];
 				$entity = new ObjectEntity();
@@ -161,4 +167,71 @@ class SeedKnowledgeBasesTest extends TestCase {
 		self::assertSame(['Team Inkoop/Kennisbank', 'Integraties/SharePoint/Beleidsdocumenten'], array_column($seed['sources'], 'path'));
 		self::assertSame('Synced by integriq from SharePoint', $seed['sources'][1]['label']);
 	}//end testTheSeedNamesTheIntegriqSourceAndTheTeamFolder()
+	/**
+	 * The step names itself.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesItself(): void {
+		self::assertSame('Seed demo knowledge base (memory-knowledge-bases)', $this->step(objects: null, debug: false)->getName());
+	}//end testTheStepNamesItself()
+
+	/**
+	 * Without OpenRegister the seed is skipped with a warning.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterTheSeedIsSkipped(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('no openregister'));
+		$config = $this->createMock(IConfig::class);
+		$config->method('getSystemValueBool')->willReturn(true);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[hermiq] demo knowledge base seed skipped: no openregister');
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('warning')->with('OpenRegister not available — skipping demo knowledge base seed.');
+
+		(new SeedKnowledgeBases(container: $container, config: $config, logger: $logger))->run($output);
+	}//end testWithoutOpenRegisterTheSeedIsSkipped()
+
+	/**
+	 * A failing save is reported, never thrown.
+	 *
+	 * @return void
+	 */
+	public function testAFailingSeedIsReported(): void {
+		$objects = $this->objectService([]);
+		$objects->failSave = true;
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('warning')->with('Could not seed the demo knowledge base: register is read-only');
+
+		$this->step(objects: $objects, debug: true)->run($output);
+		self::assertSame([], $objects->saved);
+	}//end testAFailingSeedIsReported()
+
+	/**
+	 * A malformed knowledgeBaseRefs is replaced by the seeded base alone.
+	 *
+	 * @return void
+	 */
+	public function testMalformedRefsAreReplaced(): void {
+		$objects = $this->objectService(['agent' => [$this->entity('agent-1', ['name' => 'Inkoopassistent', 'knowledgeBaseRefs' => 'broken'])]]);
+
+		$this->step(objects: $objects, debug: true)->run($this->createMock(IOutput::class));
+
+		self::assertSame(['kb-new'], $objects->saved[1]['object']['knowledgeBaseRefs']);
+	}//end testMalformedRefsAreReplaced()
+
+	/**
+	 * An agent that already carries the base is not written again.
+	 *
+	 * @return void
+	 */
+	public function testAnAlreadyAttachedBaseIsNotWrittenAgain(): void {
+		$objects = $this->objectService(['agent' => [$this->entity('agent-1', ['name' => 'Inkoopassistent', 'knowledgeBaseRefs' => ['kb-new']])]]);
+
+		$this->step(objects: $objects, debug: true)->run($this->createMock(IOutput::class));
+
+		self::assertSame(['agentknowledgebase'], array_column($objects->saved, 'schema'));
+	}//end testAnAlreadyAttachedBaseIsNotWrittenAgain()
 }//end class
