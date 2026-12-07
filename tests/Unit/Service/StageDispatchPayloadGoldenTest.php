@@ -534,7 +534,7 @@ class StageDispatchPayloadGoldenTest extends TestCase {
 				ref: 'main',
 				command: ['run'],
 				uid: 'alice',
-				options: new StageOptions(credentialId: 'proxy', targetArchive: true)
+				options: new StageOptions(credentialId: 'proxy', targetSource: StageOptions::TARGET_ARCHIVE)
 			)
 		);
 
@@ -555,7 +555,7 @@ class StageDispatchPayloadGoldenTest extends TestCase {
 		$service->archive = 'T';
 
 		$service->dispatchStage(
-			new StageRequest(repo: 'https://github.com/o/private', ref: '', command: ['run'], uid: 'bob', options: new StageOptions(credentialId: 'proxy', targetArchive: true))
+			new StageRequest(repo: 'https://github.com/o/private', ref: '', command: ['run'], uid: 'bob', options: new StageOptions(credentialId: 'proxy', targetSource: StageOptions::TARGET_ARCHIVE))
 		);
 
 		$this->assertSame('fetch proxy bob https://github.com/o/private HEAD', $service->brokerCalls[0]);
@@ -568,9 +568,9 @@ class StageDispatchPayloadGoldenTest extends TestCase {
 	 */
 	public static function refusedTargetArchives(): array {
 		return [
-			'a pushing stage'           => [new StageOptions(credentialId: 'proxy', push: ['branch' => 'b'], targetArchive: true), 'T', 'cannot push', 0],
-			'no broker credential'      => [new StageOptions(targetArchive: true), 'T', 'needs a broker credential', 0],
-			'the broker fetched nothing' => [new StageOptions(credentialId: 'proxy', targetArchive: true), null, 'could not be fetched', 1],
+			'a pushing stage'           => [new StageOptions(credentialId: 'proxy', push: ['branch' => 'b'], targetSource: StageOptions::TARGET_ARCHIVE), 'T', 'cannot push', 0],
+			'no broker credential'      => [new StageOptions(targetSource: StageOptions::TARGET_ARCHIVE), 'T', 'needs a broker credential', 0],
+			'the broker fetched nothing' => [new StageOptions(credentialId: 'proxy', targetSource: StageOptions::TARGET_ARCHIVE), null, 'could not be fetched', 1],
 		];
 	}//end refusedTargetArchives()
 

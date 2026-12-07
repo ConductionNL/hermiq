@@ -493,72 +493,21 @@ class StageDispatchService implements StageDispatchServiceInterface {
 
 		$params = $this->withCollect(params: $params, collect: $request->options->collect);
 		$params = $this->withToolTree(params: $params, request: $request);
-		$params = $this->withTargetArchive(params: $params, request: $request);
+		// A PRIVATE target arrives as a broker-fetched archive when the stage
+		// asks (task 10b); the fetch is the same seam as the tool tree's.
+		$params = (new StageTargetArchive(request: $request))->addTo(
+			params: $params,
+			fetch: fn (string $ref): ?string => $this->fetchToolArchive(
+				credentialId: $request->options->credentialId,
+				uid: $request->uid,
+				repo: $request->repo,
+				ref: $ref
+			)
+		);
 		$params = $this->withForgeToken(params: $params, request: $request);
 
 		return $this->withModelCredential(params: $params, request: $request);
 	}//end buildParams()
-
-	/**
-	 * Swap the clone of a PRIVATE target for its broker-fetched archive, when the stage asks.
-	 *
-	 * exapp-stage-workload task 10, option (b) (app lane hermiq, 5 Dec 2026): the
-	 * brokered forge credential is a host-locked proxy credential, so no token can
-	 * reach the ExApp to clone a private target. The broker fetches the target's
-	 * `GET /repos/{owner}/{name}/tarball/{ref}` server-side, under the same
-	 * `GET /repos/*` rule as the tool tree, and only the bytes cross. No forge
-	 * secret ever reaches the container.
-	 *
-	 * The price is the git history: an archive has none, so a stage that pushes
-	 * cannot take this path, and is refused here rather than failing after its
-	 * command ran. A stage that asked for the archive and cannot have it is
-	 * refused too: falling back to a clone would fail later with git's words
-	 * about a repository it was never meant to clone.
-	 *
-	 * @param array $params The payload so far.
-	 * @param StageRequest $request The stage.
-	 *
-	 * @return array The payload, with `targetTarball` when the stage asked for it.
-	 *
-	 * @throws RuntimeException When the stage pushes, names no broker credential, or the
-	 *                          archive could not be fetched.
-	 *
-	 * @spec openspec/changes/exapp-stage-workload/specs/exapp-stage-workload/spec.md
-	 */
-	private function withTargetArchive(array $params, StageRequest $request): array {
-		if ($request->options->targetArchive === false) {
-			return $params;
-		}
-
-		if ($request->options->push !== []) {
-			throw new RuntimeException(
-				'The workload could not be run: a stage whose target is fetched as an archive cannot push, '
-				. 'because the archive carries no git history.'
-			);
-		}
-
-		if ($request->options->credentialId === '') {
-			throw new RuntimeException(
-				'The workload could not be run: fetching the target as an archive needs a broker credential.'
-			);
-		}
-
-		$tarball = $this->fetchToolArchive(
-			credentialId: $request->options->credentialId,
-			uid: $request->uid,
-			repo: $request->repo,
-			ref: StageOptions::targetArchiveRef(ref: $request->ref)
-		);
-		if ($tarball === null) {
-			throw new RuntimeException(
-				'The workload could not be run: the target archive could not be fetched through the broker.'
-			);
-		}
-
-		$params['targetTarball'] = $tarball;
-
-		return $params;
-	}//end withTargetArchive()
 
 	/**
 	 * Attach the injectable forge token, when the credential asked to inject is one.

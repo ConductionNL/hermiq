@@ -34,6 +34,16 @@ namespace OCA\Hermiq\Service;
 final class StageOptions {
 
 	/**
+	 * The target is cloned by the runner (every stage before task 10b).
+	 */
+	public const TARGET_CLONE = 'clone';
+
+	/**
+	 * The target is fetched through the broker as an archive.
+	 */
+	public const TARGET_ARCHIVE = 'archive';
+
+	/**
 	 * The options.
 	 *
 	 * @param string $credentialId Broker credential, or '' for a public repo.
@@ -45,8 +55,8 @@ final class StageOptions {
 	 * @param string $llmCredentialId The injectable model credential, or '' for a stage without a model.
 	 * @param array $collect Artefacts to read back out of the clone, or [].
 	 * @param string $jobKey A caller-derived handle for an async stage, or ''.
-	 * @param bool $targetArchive Fetch the TARGET through the broker as an archive instead
-	 *                            of cloning it (a private target, exapp-stage-workload 10b).
+	 * @param string $targetSource How the TARGET arrives: TARGET_CLONE, or TARGET_ARCHIVE to
+	 *                             fetch it through the broker (a private target, task 10b).
 	 */
 	public function __construct(
 		public readonly string $credentialId = '',
@@ -58,7 +68,7 @@ final class StageOptions {
 		public readonly string $llmCredentialId = '',
 		public readonly array $collect = [],
 		public readonly string $jobKey = '',
-		public readonly bool $targetArchive = false,
+		public readonly string $targetSource = self::TARGET_CLONE,
 	) {
 	}//end __construct()
 
@@ -96,21 +106,15 @@ final class StageOptions {
 	}//end injectCredentialId()
 
 	/**
-	 * The ref a target is archived at: the stage's ref, or HEAD when it names none.
+	 * Whether the target is fetched through the broker as an archive rather than cloned.
 	 *
-	 * @param string $ref The stage's ref.
-	 *
-	 * @return string
+	 * @return bool
 	 *
 	 * @spec openspec/changes/exapp-stage-workload/specs/exapp-stage-workload/spec.md
 	 */
-	public static function targetArchiveRef(string $ref): string {
-		if ($ref !== '') {
-			return $ref;
-		}
-
-		return 'HEAD';
-	}//end targetArchiveRef()
+	public function targetIsArchive(): bool {
+		return $this->targetSource === self::TARGET_ARCHIVE;
+	}//end targetIsArchive()
 
 	/**
 	 * The ref the tool tree is archived at: its own ref, or HEAD.
