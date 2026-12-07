@@ -5213,6 +5213,178 @@
           "name": "cdx:npm:package:path",
           "value": "node_modules/@conduction/nextcloud-vue"
         }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "dialogs",
+          "group": "@nextcloud",
+          "version": "7.6.0",
+          "bom-ref": "hermiq@0.1.0|@conduction/nextcloud-vue@2.312.0|@nextcloud/dialogs@7.6.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "AGPL-3.0-or-later"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40nextcloud/dialogs@7.6.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@nextcloud/dialogs/-/dialogs-7.6.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "b3a3d90cd8a82be8966d59bf636bad96958308aaa5c5f874a1468e9224166b166af23e5442c875888d5b2809e109116535cff22a68f510e5413114361031a435"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@conduction/nextcloud-vue/node_modules/@nextcloud/dialogs"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "core",
+          "group": "@vueuse",
+          "version": "11.3.0",
+          "bom-ref": "hermiq@0.1.0|@conduction/nextcloud-vue@2.312.0|@vueuse/core@11.3.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vueuse/core@11.3.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vueuse/core/-/core-11.3.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "ece0b8465d5ff46f084faad47e2f49aca897cb86df987859e71d827a88f2d239ddde61cd12f57825a472807dfadaba2bebf359f8d97e9f5dcb3f31a23cdf1c28"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@conduction/nextcloud-vue/node_modules/@vueuse/core"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "web-bluetooth",
+          "group": "@types",
+          "version": "0.0.20",
+          "bom-ref": "hermiq@0.1.0|@conduction/nextcloud-vue@2.312.0|@types/web-bluetooth@0.0.20",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40types/web-bluetooth@0.0.20",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@types/web-bluetooth/-/web-bluetooth-0.0.20.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "83d8199e75d5abb80ceefded242595feac3bc3e29e3a5487021805f51cad17289f5ba005eb585d4f6b9cad884fabd84bb39248af27aea47577a8693de5d1fda3"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@conduction/nextcloud-vue/node_modules/@types/web-bluetooth"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "metadata",
+          "group": "@vueuse",
+          "version": "11.3.0",
+          "bom-ref": "hermiq@0.1.0|@conduction/nextcloud-vue@2.312.0|@vueuse/metadata@11.3.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vueuse/metadata@11.3.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vueuse/metadata/-/metadata-11.3.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "a700e70eca53aad4e8d87c1f2f0e11a7acb2c2eb817589cf603abe98edfc65828679b094402fe7563fcf5d288af475f9a2dc4bcfc167ec408f6e3891cf6082de"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@conduction/nextcloud-vue/node_modules/@vueuse/metadata"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "shared",
+          "group": "@vueuse",
+          "version": "11.3.0",
+          "bom-ref": "hermiq@0.1.0|@conduction/nextcloud-vue@2.312.0|@vueuse/shared@11.3.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/%40vueuse/shared@11.3.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/@vueuse/shared/-/shared-11.3.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "3fc81249641eb9c1f9f36d5e9369a7fdc88293e312ff3a112aa75020cddb1eaea9ec65c30092e69d144a985e45eb9b0054921fcd0970477683cf00a7d74b3c84"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@conduction/nextcloud-vue/node_modules/@vueuse/shared"
+            }
+          ]
+        }
       ]
     },
     {
@@ -7134,8 +7306,8 @@
       "type": "library",
       "name": "dialogs",
       "group": "@nextcloud",
-      "version": "7.5.0",
-      "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@7.5.0",
+      "version": "8.0.0",
+      "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@8.0.0",
       "licenses": [
         {
           "license": {
@@ -7143,15 +7315,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40nextcloud/dialogs@7.5.0",
+      "purl": "pkg:npm/%40nextcloud/dialogs@8.0.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@nextcloud/dialogs/-/dialogs-7.5.0.tgz",
+          "url": "https://registry.npmjs.org/@nextcloud/dialogs/-/dialogs-8.0.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "da09afd15dce6e987145ded9bd7c13b0fbe7fd749fdafba699d5dbd8b445a64a126a659b93ee35496bfb7270d03c2f957bda78e9679b0eeab21bec1b79f92113"
+              "content": "f2e379f5728e324ecc54287437175df21bd9999431955211bfcb351ab842e7e51bd210fac89ffc5f2aee179e25ae4986981aa1d38f3f8bf64447ddefc1f4690e"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -7169,7 +7341,7 @@
           "name": "core",
           "group": "@vueuse",
           "version": "11.3.0",
-          "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@7.5.0|@vueuse/core@11.3.0",
+          "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@8.0.0|@vueuse/core@11.3.0",
           "licenses": [
             {
               "license": {
@@ -7200,10 +7372,43 @@
         },
         {
           "type": "library",
+          "name": "p-queue",
+          "version": "10.0.0",
+          "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@8.0.0|p-queue@10.0.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:npm/p-queue@10.0.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/p-queue/-/p-queue-10.0.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "3f6c2b0ab8b76e118b3e8de45fba985576e8ff91af6950135340e93b6e026de4f9dd8e33df9b7c2545a4bb4e044695c7518079acf322dd39161377e6260c79ac"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/@nextcloud/dialogs/node_modules/p-queue"
+            }
+          ]
+        },
+        {
+          "type": "library",
           "name": "web-bluetooth",
           "group": "@types",
           "version": "0.0.20",
-          "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@7.5.0|@types/web-bluetooth@0.0.20",
+          "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@8.0.0|@types/web-bluetooth@0.0.20",
           "licenses": [
             {
               "license": {
@@ -7237,7 +7442,7 @@
           "name": "metadata",
           "group": "@vueuse",
           "version": "11.3.0",
-          "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@7.5.0|@vueuse/metadata@11.3.0",
+          "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@8.0.0|@vueuse/metadata@11.3.0",
           "licenses": [
             {
               "license": {
@@ -7271,7 +7476,7 @@
           "name": "shared",
           "group": "@vueuse",
           "version": "11.3.0",
-          "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@7.5.0|@vueuse/shared@11.3.0",
+          "bom-ref": "hermiq@0.1.0|@nextcloud/dialogs@8.0.0|@vueuse/shared@11.3.0",
           "licenses": [
             {
               "license": {
@@ -10027,6 +10232,40 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/@types/sizzle"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "toastify-js",
+      "group": "@types",
+      "version": "1.12.4",
+      "bom-ref": "hermiq@0.1.0|@types/toastify-js@1.12.4",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40types/toastify-js@1.12.4",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@types/toastify-js/-/toastify-js-1.12.4.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "cdf647538b4a7df3c29d945eee98effde14acd3547a3329ec0508a6828d9e201629ca809473fedd1b91988c0972713e1bff66878318d39e443d3d47491067f9f"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@types/toastify-js"
         }
       ]
     },
@@ -28988,6 +29227,39 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/to-buffer"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "toastify-js",
+      "version": "1.12.0",
+      "bom-ref": "hermiq@0.1.0|toastify-js@1.12.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/toastify-js@1.12.0",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/toastify-js/-/toastify-js-1.12.0.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "1de30708ef722cfbcff64d1aa4649d3d45ab51b2e7c5428d173814a19a753c708ba65a085ffe03490ed5f07db979ffa1e223bd9f485eec899f72776737a9c3ad"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/toastify-js"
         }
       ]
     },
