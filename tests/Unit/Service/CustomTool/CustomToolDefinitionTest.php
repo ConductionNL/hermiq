@@ -120,6 +120,13 @@ final class CustomToolDefinitionTest extends TestCase {
 		$array['inputSchema']['properties']['adres'] = ['type' => 'array'];
 		$noFlow = $base;
 		$noFlow['target'] = ['type' => 'flow'];
+		$listSchema = $base;
+		$listSchema['inputSchema'] = 'object';
+		$noTarget = $base;
+		unset($noTarget['target']);
+		$badName = $base;
+		$badName['inputSchema']['properties'] = ['1adres' => ['type' => 'string']];
+		$badName['inputSchema']['required'] = [];
 
 		return [
 			'an upper-case slug' => [$with(['slug' => 'Vergunning']), 'slug'],
@@ -135,6 +142,15 @@ final class CustomToolDefinitionTest extends TestCase {
 			'a method outside the list' => [$with(['target' => ['type' => 'integriq', 'source' => 's', 'method' => 'TRACE', 'path' => '/x']]), 'target.method'],
 			'a body template that is not JSON' => [$with(['target' => ['type' => 'integriq', 'source' => 's', 'method' => 'POST', 'path' => '/x', 'bodyTemplate' => 'adres={{input.adres}}']]), 'target.bodyTemplate'],
 			'no description' => [$with(['description' => '  ']), 'description'],
+			'no name' => [$with(['name' => '']), 'name:'],
+			'a name that is not text' => [$with(['name' => 42]), 'name:'],
+			'an input schema that is not an object' => [$listSchema, 'inputSchema: must be an object schema'],
+			'an array-typed input schema' => [$with(['inputSchema' => ['type' => 'array']]), 'inputSchema: must be an object schema'],
+			'properties that are not an object' => [$with(['inputSchema' => ['properties' => 'adres']]), 'inputSchema.properties: must be an object'],
+			'required that is not a list' => [$with(['inputSchema' => ['required' => 'adres']]), 'inputSchema.required: must be a list'],
+			'an input name with a leading digit' => [$badName, '1adres is not a valid input name'],
+			'no target' => [$noTarget, 'target: choose a flow'],
+			'an integriq target without a source' => [$with(['target' => ['type' => 'integriq', 'method' => 'GET', 'path' => '/x']]), 'target.source'],
 			'a waiting tool called with GET' => [
 				$with(['target' => ['type' => 'integriq', 'source' => 's', 'method' => 'GET', 'path' => '/x', 'waitForCallback' => true]]),
 				'target.waitForCallback',
