@@ -27,7 +27,16 @@ OC.L10N.register(
         "_%n file_::_%n files_": ["%n file","%n files"],
         "%n cached answer removed.": ["%n cached answer removed.","%n cached answers removed."],
         "_Answer cache: on, {count} day_::_Answer cache: on, {count} days_": ["Answer cache: on, {count} day","Answer cache: on, {count} days"],
-        "_%n agent_::_%n agents_": ["%n agent","%n agents"]
+        "_%n agent_::_%n agents_": ["%n agent","%n agents"],
+        "_%n tool_::_%n tools_": ["%n tool","%n tools"],
+        "_Show %n forgotten fact_::_Show %n forgotten facts_": ["Show %n forgotten fact","Show %n forgotten facts"],
+        "_%n right granted_::_%n rights granted_": ["%n right granted","%n rights granted"],
+        "_%n subject_::_%n subjects_": ["%n subject","%n subjects"],
+        "_%n cached answer removed._::_%n cached answers removed._": ["%n cached answer removed.","%n cached answers removed."],
+        "_One node has nowhere to send its work._::_%n nodes have nowhere to send their work._": ["One node has nowhere to send its work.","%n nodes have nowhere to send their work."],
+        "_This context also reads %n live data query, which stays as it is._::_This context also reads %n live data queries, which stay as they are._": ["This context also reads %n live data query, which stays as it is.","This context also reads %n live data queries, which stay as they are."],
+        "_%n suggested skill could not be found in your organisation and was skipped._::_%n suggested skills could not be found in your organisation and were skipped._": ["%n suggested skill could not be found in your organisation and was skipped.","%n suggested skills could not be found in your organisation and were skipped."],
+        "_Exported %n record._::_Exported %n records._": ["Exported %n record.","Exported %n records."]
     },
     "nplurals=2; plural=(n != 1);"
 )
