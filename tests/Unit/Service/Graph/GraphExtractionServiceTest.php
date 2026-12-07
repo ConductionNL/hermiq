@@ -84,7 +84,7 @@ class GraphExtractionServiceTest extends TestCase {
 	 *
 	 * @return array{0: GraphExtractionService, 1: GraphService}
 	 */
-	private function service(string $llmAnswer): array {
+	private function service(string $llmAnswer, ?\Throwable $llmFailure = null): array {
 		$graph = $this->graph();
 		$this->store['contact']['rec-jan'] = ['name' => 'Jan Jansen', 'employer' => 'Acme'];
 		$this->store['agentsession']['conv-1'] = ['userId' => 'carol', 'participants' => ['dave']];
@@ -104,8 +104,11 @@ class GraphExtractionServiceTest extends TestCase {
 
 		$llm = $this->createMock(ConversationManagementHandler::class);
 		$llm->method('generateText')->willReturnCallback(
-			function () use ($llmAnswer): string {
+			function () use ($llmAnswer, $llmFailure): string {
 				$this->llmCallsAs[] = $this->sessionUser?->getUID();
+				if ($llmFailure !== null) {
+					throw $llmFailure;
+				}
 
 				return $llmAnswer;
 			}
@@ -294,4 +297,38 @@ class GraphExtractionServiceTest extends TestCase {
 		$this->assertSame('regulates', $relations[0]['object']['predicate']);
 
 	}//end testUnusableProposalPartsAreSkipped()
+
+	/**
+	 * A batch without an acting user fails as a whole: every source counts as skipped.
+	 *
+	 * @return void
+	 */
+	public function testABatchWithoutAnActingUserSkipsEverySource(): void {
+		[$service] = $this->service(llmAnswer: $this->answer());
+		$source = ['sourceType' => 'object', 'sourceRef' => ['register' => 'crm', 'schema' => 'contact', 'uuid' => 'rec-jan']];
+
+		$this->assertSame(['entities' => 0, 'relations' => 0, 'skipped' => 2], $service->extract(uid: '', sources: [$source, $source]));
+		$this->assertSame([], $this->llmCallsAs);
+	}//end testABatchWithoutAnActingUserSkipsEverySource()
+
+	/**
+	 * A model that cannot be asked, or answers braces that are not JSON, proposes nothing;
+	 * a session already running as the acting user is used as it is.
+	 *
+	 * @return void
+	 */
+	public function testAFailingOrUnparsableModelProposesNothing(): void {
+		$source = [['sourceType' => 'object', 'sourceRef' => ['register' => 'crm', 'schema' => 'contact', 'uuid' => 'rec-jan']]];
+		$alice = $this->user('alice');
+
+		[$failing] = $this->service(llmAnswer: '', llmFailure: new \RuntimeException('no provider'));
+		$this->sessionUser = $alice;
+		$this->assertSame(['entities' => 0, 'relations' => 0, 'skipped' => 0], $failing->extract(uid: 'alice', sources: $source));
+		$this->assertSame($alice, $this->sessionUser);
+
+		[$unparsable] = $this->service(llmAnswer: 'Here: {entities: none}');
+		$this->assertSame(['entities' => 0, 'relations' => 0, 'skipped' => 0], $unparsable->extract(uid: 'alice', sources: $source));
+		$this->assertSame(['alice', 'alice'], $this->llmCallsAs);
+		$this->assertSame([], $this->writes);
+	}//end testAFailingOrUnparsableModelProposesNothing()
 }//end class
