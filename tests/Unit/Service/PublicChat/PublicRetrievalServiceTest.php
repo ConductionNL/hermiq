@@ -337,7 +337,7 @@ class PublicRetrievalServiceTest extends TestCase {
 		self::assertSame([['register' => 'a', 'schema' => '']], PublicRetrievalService::normaliseScope(scope: [['register' => ' a '], ['schema' => 'b'], 'x', ['register' => 'a', 'schema' => '']]));
 	}//end testARequestedScopeOnlyNarrows()
 	/**
-	 * Stored objects are read as rows with their uuid and schema, an object without a
+	 * Stored objects are read as rows with their uuid (over any id in the payload) and schema, an object without a
 	 * title is named by its id, and a result that is no list yields nothing.
 	 *
 	 * @return void
@@ -346,7 +346,7 @@ class PublicRetrievalServiceTest extends TestCase {
 		$entity = new ObjectEntity();
 		$entity->setUuid('obj-7');
 		$entity->setSchema('42');
-		$entity->setObject(['summary' => 'Ophalen op maandag.']);
+		$entity->setObject(['id' => 'payload-id', 'summary' => 'Ophalen op maandag.']);
 		$objects = $this->createMock(originalClassName: ObjectService::class);
 		$searched = '';
 		$objects->method('runAsAnonymous')->willReturnCallback(
@@ -371,7 +371,7 @@ class PublicRetrievalServiceTest extends TestCase {
 		$sources = $service->retrieve(scope: [['register' => 'pub', 'schema' => '']], question: 'grofvuil ophalen');
 
 		self::assertSame(expected: ['obj-7'], actual: array_column(array: $sources, column_key: 'id'));
-		self::assertSame(expected: 'obj-7', actual: $sources[0]['title']);
+		self::assertSame(expected: 'obj-7', actual: $sources[0]['title'], message: 'Named by its uuid, not the payload id.');
 		self::assertSame(expected: '42', actual: $sources[0]['schema']);
 	}//end testEntityRowsAreReadAndOddResultsIgnored()
 
