@@ -233,7 +233,7 @@ class SkillMarketplaceService implements SkillMarketplaceServiceInterface {
 	 *
 	 * @return ObjectEntity|null The existing skill, or null when this is new.
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
 	 */
 	private function resolveExisting(string $sourceUrl, string $name, ?array &$outcome): ?ObjectEntity {
 		if ($sourceUrl === '') {
@@ -295,7 +295,7 @@ class SkillMarketplaceService implements SkillMarketplaceServiceInterface {
 	 *
 	 * @return ObjectEntity The saved skill.
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-curated-state-survives-an-update
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-curated-state-survives-an-update
 	 */
 	private function updateExisting(
 		ObjectEntity $existing,

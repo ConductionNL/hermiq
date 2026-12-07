@@ -4143,7 +4143,7 @@
 				"evidence": "appinfo/routes.php:340 skill#install POST /api/skills/{id}/install/{agentId} (also :341-346 skill#uninstall DELETE); src/modals/SkillInstallModal.vue:55 calls '../api/skills.js' (install/{id}/{agentId}, skills.js:74,90).",
 				"spec": "openspec/specs/skills-catalog",
 				"requirement": "openspec/specs/skills-catalog :: Browse and install skills into an agent",
-				"change": "openspec/changes/skill-install-idempotency"
+				"change": "openspec/changes/archive/2026-12-07-skill-install-idempotency"
 			},
 			"reachedOn": "SkillsCatalog row action -> SkillInstallModal -> POST /api/skills/{id}/install/{agentId}",
 			"provider": "hermiq",
@@ -4557,7 +4557,7 @@
 					"openspec/specs/skills-marketplace :: Publish to and consume from external hubs"
 				],
 				"change": [
-					"openspec/changes/skill-install-idempotency",
+					"openspec/changes/archive/2026-12-07-skill-install-idempotency",
 					"openspec/changes/skill-source-identity-schema"
 				]
 			},

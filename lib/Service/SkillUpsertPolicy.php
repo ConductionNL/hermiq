@@ -48,7 +48,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md
+ * @spec openspec/specs/skills-marketplace/spec.md
  */
 
 declare(strict_types=1);
@@ -61,7 +61,7 @@ use Throwable;
 /**
  * Merges bundle content onto an existing skill without destroying local state.
  *
- * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-curated-state-survives-an-update
+ * @spec openspec/specs/skills-marketplace/spec.md#requirement-curated-state-survives-an-update
  */
 class SkillUpsertPolicy {
 
@@ -112,7 +112,7 @@ class SkillUpsertPolicy {
 	 *
 	 * @return array{payload:array<string,mixed>,changed:bool,learningsKept:bool}
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-curated-state-survives-an-update
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-curated-state-survives-an-update
 	 */
 	public function merge(array $existing, array $incoming, string $sourceUrl, string $now): array {
 		$incomingFiles = (array)($incoming['files'] ?? []);
@@ -216,7 +216,7 @@ class SkillUpsertPolicy {
 	 *
 	 * @return bool True when local learnings would be lost.
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
 	 */
 	public function wouldLoseLearnings(array $existing, array $incomingFiles): bool {
 		$localLearnings = $this->learningsOf(files: (array)($existing['files'] ?? []));
