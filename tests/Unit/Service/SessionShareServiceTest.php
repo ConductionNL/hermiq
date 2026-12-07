@@ -49,6 +49,14 @@ use OCP\AppFramework\Db\DoesNotExistException;
 class SessionShareServiceTest extends TestCase {
 
 	/**
+	 * Whether notify() throws.
+	 *
+	 * @var bool
+	 */
+	private bool $notifyFails = false;
+
+
+	/**
 	 * Payloads saved, in order.
 	 *
 	 * @var array<int, array<string, mixed>>
@@ -204,6 +212,10 @@ class SessionShareServiceTest extends TestCase {
 		);
 		$notifications->method('notify')->willReturnCallback(
 			function (INotification $notification): void {
+				if ($this->notifyFails === true) {
+					throw new \RuntimeException('push gateway down');
+				}
+
 				$this->sent[] = [$notification->getUser(), $notification->getSubject(), $notification->getSubjectParameters(), $notification->getObjectId()];
 			}
 		);
@@ -478,5 +490,50 @@ class SessionShareServiceTest extends TestCase {
 			$this->assertSame(expected: 'Session not found.', actual: $e->getMessage());
 		}
 	}//end testANotFoundExceptionIsNotFound()
+
+	/**
+	 * The owner lists the shares; malformed stored entries are left out.
+	 *
+	 * @return void
+	 */
+	public function testTheOwnerListsOnlyWellFormedShares(): void {
+		$session = $this->annesSession([['type' => 'user', 'id' => 'bram', 'sharedBy' => 'anne', 'sharedAt' => 'a']]);
+		$session['sharedWith'][] = ['type' => 'planet', 'id' => 'mars'];
+		$session['sharedWith'][] = 'junk';
+
+		$list = $this->service($session)->list(uuid: 'sess-1', callerUid: 'anne');
+
+		$this->assertSame(['bram'], array_column($list, 'id'));
+		$this->assertSame('Bram Jansen', $list[0]['displayName']);
+		$this->assertSame([], SessionShareService::shares(sessionData: ['sharedWith' => 'not a list']));
+	}//end testTheOwnerListsOnlyWellFormedShares()
+
+	/**
+	 * A reader without a uid, or a session that cannot be read, gets no shared session.
+	 *
+	 * @return void
+	 */
+	public function testSharedSessionNeedsAUidAndAReadableSession(): void {
+		$shared = $this->annesSession([['type' => 'user', 'id' => 'bram', 'sharedBy' => 'anne', 'sharedAt' => 'a']]);
+
+		$this->assertNull($this->service($shared)->sharedSession(uuid: 'sess-1', uid: ''));
+		$this->assertNull($this->service(payload: null, notFoundException: true)->sharedSession(uuid: 'sess-1', uid: 'bram'));
+		$this->assertSame('sess-1', (string)$this->service($shared)->sharedSession(uuid: 'sess-1', uid: 'bram')?->getUuid());
+	}//end testSharedSessionNeedsAUidAndAReadableSession()
+
+	/**
+	 * A notification that fails does not undo the share.
+	 *
+	 * @return void
+	 */
+	public function testAFailingNotificationKeepsTheShare(): void {
+		$this->notifyFails = true;
+
+		$list = $this->service($this->annesSession())->add(uuid: 'sess-1', callerUid: 'anne', type: 'user', id: 'bram');
+
+		$this->assertSame(['user:bram'], $this->saved[0]['shareKeys']);
+		$this->assertSame(['bram'], array_column($list, 'id'));
+		$this->assertSame([], $this->sent);
+	}//end testAFailingNotificationKeepsTheShare()
 
 }//end class
