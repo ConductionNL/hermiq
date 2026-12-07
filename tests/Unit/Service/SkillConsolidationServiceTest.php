@@ -1728,4 +1728,75 @@ class SkillConsolidationServiceTest extends TestCase {
 		$this->assertSame('no_learnings', $service->proposeForSkill(skill: $skill, trigger: 'threshold')['status']);
 		$this->assertSame([], array_filter($this->savedObjects, static fn (array $save): bool => $save[0] === 'agentskilldraft'));
 	}//end testAnEmptyFencedProposalAndFullyRejectedLearningsCreateNoDraft()
+	/**
+	 * The eval agent is the first installed agent that resolves (blank ids and ones that
+	 * cannot be read are passed over), and a paired eval that throws leaves the draft proposed.
+	 *
+	 * @return void
+	 */
+	public function testAFailingPairedEvalKeepsTheDraftProposed(): void {
+		$service = $this->service();
+		$this->skill(overrides: ['installedOn' => ['', 7, 'agent-gone', 'agent-1']]);
+		$draft = $this->draft();
+		$dataset = new ObjectEntity();
+		$dataset->setUuid('dataset-1');
+		$dataset->setObject(['name' => 'tender-cases', 'skillRefs' => ['skill-1'], 'cases' => []]);
+		$this->collections['evaldataset'] = ['not a dataset', $dataset];
+		$agent = new \OCA\OpenRegister\Mcp\Db\Agent();
+		$agent->setUuid('agent-1');
+		$asked = [];
+		$this->agentMapper->method('findByUuid')->willReturnCallback(
+			static function (string $uuid) use ($agent, &$asked): \OCA\OpenRegister\Mcp\Db\Agent {
+				$asked[] = $uuid;
+				if ($uuid !== 'agent-1') {
+					throw new RuntimeException('no such agent');
+				}
+
+				return $agent;
+			}
+		);
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$this->evalRunService->expects($this->once())->method('runDraftComparison')
+			->with($dataset, $agent)
+			->willThrowException(new RuntimeException('eval worker down'));
+		$this->approvalService->expects($this->never())->method('ensurePendingApprovalForSkillDraft');
+
+		$result = $service->prequalifyDraft(draft: $draft);
+
+		$this->assertSame(SkillConsolidationService::STATUS_PROPOSED, $result->getObject()['status']);
+		$this->assertSame(['agent-gone', 'agent-1'], $asked);
+	}//end testAFailingPairedEvalKeepsTheDraftProposed()
+
+	/**
+	 * A skill whose installedOn is not a list has no eval agent, so no paired eval runs.
+	 *
+	 * @return void
+	 */
+	public function testNoInstalledListMeansNoPairedEval(): void {
+		$service = $this->service();
+		$this->skill(overrides: ['installedOn' => 'agent-1']);
+		$this->linkDataset();
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$this->evalRunService->expects($this->never())->method('runDraftComparison');
+
+		$result = $service->prequalifyDraft(draft: $this->draft());
+
+		$this->assertSame(SkillConsolidationService::STATUS_PROPOSED, $result->getObject()['status']);
+	}//end testNoInstalledListMeansNoPairedEval()
+
+	/**
+	 * A linked dataset without a failed regression run (stray rows ignored) drives no proposal.
+	 *
+	 * @return void
+	 */
+	public function testRunPassWithoutAFailedRegressionProposesNothing(): void {
+		$service = $this->service();
+		$this->skill(entryCount: 2);
+		$this->linkDataset();
+		$this->evalRuns([['uuid' => 'run-pass', 'regressionGateResult' => 'passed', 'endedAt' => '2026-11-05T00:00:00+00:00']]);
+		$this->collections['evalrun'][] = 'not a run';
+		$this->providerFactory->expects($this->never())->method('generateText');
+
+		$this->assertSame(0, $service->runPass()['proposed']);
+	}//end testRunPassWithoutAFailedRegressionProposesNothing()
 }//end class
