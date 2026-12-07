@@ -67,6 +67,7 @@ final class ScheduleWhenParserTest extends TestCase {
 			'quarter to' => ['every tuesday at quarter to nine', 'en', ['kind' => 'cron', 'cronExpr' => '45 8 * * 2'], 'Every Tuesday at 08:45'],
 			'two days' => ['every monday and thursday at 9:15', 'en', ['kind' => 'cron', 'cronExpr' => '15 9 * * 1,4'], 'Every Monday and Thursday at 09:15'],
 			'three days plural' => ['on mondays, wednesdays and fridays at 17:00', 'en', ['kind' => 'cron', 'cronExpr' => '0 17 * * 1,3,5'], 'Every Monday, Wednesday and Friday at 17:00'],
+			'empty day name' => ['every monday,, friday at 9', 'en', ['kind' => 'cron', 'cronExpr' => '0 9 * * 1,5'], 'Every Monday and Friday at 09:00'],
 			'sunday' => ['every sunday at 23.45', 'en', ['kind' => 'cron', 'cronExpr' => '45 23 * * 0'], 'Every Sunday at 23:45'],
 			'working day' => ['every working day at 08:00', 'en', ['kind' => 'cron', 'cronExpr' => '0 8 * * 1-5'], 'Every weekday at 08:00'],
 			'nl werkdag' => ['elke werkdag om acht uur', 'nl', ['kind' => 'cron', 'cronExpr' => '0 8 * * 1-5'], 'Elke werkdag om 08:00'],
@@ -134,6 +135,7 @@ final class ScheduleWhenParserTest extends TestCase {
 			'monthly bad time' => ['monthly at sometime'],
 			'tomorrow bad time' => ['tomorrow at dawn'],
 			'half of nothing' => ['every day at half past forever'],
+			'garbled clock' => ['every day at 9:3x'],
 		];
 	}//end unreadable()
 

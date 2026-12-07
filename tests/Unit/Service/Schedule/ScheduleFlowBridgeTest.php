@@ -1351,4 +1351,66 @@ class ScheduleFlowBridgeTest extends TestCase {
 		$this->assertSame(0, $this->bridge()->syncAll()['retired']);
 		$this->assertSame(['[hermiq] Schedule flow sync could not list mirror flows; no orphans swept: flows table locked'], $warnings);
 	}//end testAFailingListingSweepsNothing()
+	/**
+	 * An agent that cannot be read, or that names no actingUser, runs as the owner.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableOrIdentitylessAgentRunsAsTheOwner(): void {
+		$agent = new ObjectEntity();
+		$agent->setObject(['actingUser' => '  ']);
+		$calls = 0;
+		$this->objectService->method('find')->willReturnCallback(
+			static function () use (&$calls, $agent): ObjectEntity {
+				$calls++;
+				if ($calls === 1) {
+					throw new \RuntimeException('register down');
+				}
+
+				return $agent;
+			}
+		);
+		$bridge = $this->bridge();
+
+		$this->assertSame('alice', $bridge->resolveRunAs(schedule: $this->schedule(['agentId' => 'agent-1'])));
+		$this->assertSame('alice', $bridge->resolveRunAs(schedule: $this->schedule(['agentId' => 'agent-1'])));
+		$this->assertSame(2, $calls);
+	}//end testAnUnreadableOrIdentitylessAgentRunsAsTheOwner()
+
+	/**
+	 * A flow that cannot be deleted is disabled instead.
+	 *
+	 * @return void
+	 */
+	public function testDeleteFlowFallsBackToDisabling(): void {
+		$flow = new Flow();
+		$flow->setEnabled(true);
+		$this->flowMapper->method('findByUuid')->willReturn($flow);
+		$this->flowMapper->method('delete')->willThrowException(new \RuntimeException('locked'));
+		$this->flowMapper->expects($this->once())->method('update')->with($flow)->willReturn($flow);
+		$this->loggerOverride = $this->createMock(LoggerInterface::class);
+		$this->loggerOverride->expects($this->once())->method('warning')
+			->with($this->stringContains('Could not delete mirror flow flow-1, disabling it instead: locked'));
+		$this->loggerOverride->expects($this->never())->method('error');
+
+		$this->bridge()->deleteFlow(flowId: 'flow-1');
+
+		$this->assertFalse($flow->getEnabled());
+	}//end testDeleteFlowFallsBackToDisabling()
+
+	/**
+	 * A flow that can be neither deleted nor disabled is logged as an error, never thrown.
+	 *
+	 * @return void
+	 */
+	public function testDeleteFlowLogsWhenDisablingFailsToo(): void {
+		$this->flowMapper->method('findByUuid')->willReturn(new Flow());
+		$this->flowMapper->method('delete')->willThrowException(new \RuntimeException('locked'));
+		$this->flowMapper->method('update')->willThrowException(new \RuntimeException('read-only'));
+		$this->loggerOverride = $this->createMock(LoggerInterface::class);
+		$this->loggerOverride->expects($this->once())->method('error')
+			->with($this->stringContains('Could not disable mirror flow flow-1 either: read-only'));
+
+		$this->bridge()->deleteFlow(flowId: 'flow-1');
+	}//end testDeleteFlowLogsWhenDisablingFailsToo()
 }//end class

@@ -27,6 +27,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\PublicChat;
 use OCA\Hermiq\Service\PublicChat\PublicRetrievalService;
 use OCA\Hermiq\Service\PublicChat\QuestionTerms;
 use OCA\Hermiq\Service\PublicChat\ScopeSchemas;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Service\ObjectService;
@@ -335,4 +336,58 @@ class PublicRetrievalServiceTest extends TestCase {
 		self::assertSame([], PublicRetrievalService::normaliseScope(scope: 'publication'));
 		self::assertSame([['register' => 'a', 'schema' => '']], PublicRetrievalService::normaliseScope(scope: [['register' => ' a '], ['schema' => 'b'], 'x', ['register' => 'a', 'schema' => '']]));
 	}//end testARequestedScopeOnlyNarrows()
+	/**
+	 * Stored objects are read as rows with their uuid and schema, an object without a
+	 * title is named by its id, and a result that is no list yields nothing.
+	 *
+	 * @return void
+	 */
+	public function testEntityRowsAreReadAndOddResultsIgnored(): void {
+		$entity = new ObjectEntity();
+		$entity->setUuid('obj-7');
+		$entity->setSchema('42');
+		$entity->setObject(['summary' => 'Ophalen op maandag.']);
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$searched = '';
+		$objects->method('runAsAnonymous')->willReturnCallback(
+			callback: static function (callable $op) use (&$searched): mixed {
+				$result = $op();
+				// A scope that answers something other than a list for the second word.
+				return ($searched === 'grofvuil' ? $result : null);
+			}
+		);
+		$objects->method('searchObjectsPaginated')->willReturnCallback(
+			callback: static function (array $query) use (&$searched, $entity): array {
+				$searched = $query['_search'];
+				return ['results' => [$entity, 'junk']];
+			}
+		);
+		$service = new PublicRetrievalService(
+			objectService: $objects,
+			urls: $this->createMock(originalClassName: IURLGenerator::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
+
+		$sources = $service->retrieve(scope: [['register' => 'pub', 'schema' => '']], question: 'grofvuil ophalen');
+
+		self::assertSame(expected: ['obj-7'], actual: array_column(array: $sources, column_key: 'id'));
+		self::assertSame(expected: 'obj-7', actual: $sources[0]['title']);
+		self::assertSame(expected: '42', actual: $sources[0]['schema']);
+	}//end testEntityRowsAreReadAndOddResultsIgnored()
+
+	/**
+	 * A channel's scope is what it declares, narrowed by what the caller asked.
+	 *
+	 * @return void
+	 */
+	public function testScopeForNarrowsTheChannelsScope(): void {
+		$channel = ['sourceScope' => [['register' => 'pub', 'schema' => '']]];
+		$service = $this->service();
+
+		self::assertSame(expected: [['register' => 'pub', 'schema' => '']], actual: $service->scopeFor(channel: $channel, requested: null));
+		self::assertSame(
+			expected: [['register' => 'pub', 'schema' => 'page']],
+			actual: $service->scopeFor(channel: $channel, requested: [['register' => 'pub', 'schema' => 'page'], ['register' => 'other', 'schema' => '']])
+		);
+	}//end testScopeForNarrowsTheChannelsScope()
 }//end class

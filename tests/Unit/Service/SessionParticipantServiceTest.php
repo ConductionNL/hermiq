@@ -45,6 +45,14 @@ use Psr\Log\NullLogger;
 class SessionParticipantServiceTest extends TestCase {
 
 	/**
+	 * Whether notify() throws.
+	 *
+	 * @var bool
+	 */
+	private bool $notifyFails = false;
+
+
+	/**
 	 * Payloads passed to saveObject.
 	 *
 	 * @var array<int, array<string, mixed>>
@@ -113,6 +121,10 @@ class SessionParticipantServiceTest extends TestCase {
 		);
 		$notifications->method('notify')->willReturnCallback(
 			function (INotification $notification): void {
+				if ($this->notifyFails === true) {
+					throw new \RuntimeException('push gateway down');
+				}
+
 				$this->sent[] = $notification;
 			}
 		);
@@ -277,4 +289,18 @@ class SessionParticipantServiceTest extends TestCase {
 		$this->assertSame([['uid' => 'bram', 'displayName' => 'Bram Jansen'], ['uid' => 'gone', 'displayName' => 'gone']], $list);
 
 	}//end testTheOwnerListsTheRoster()
+	/**
+	 * A notification that fails does not undo adding the colleague.
+	 *
+	 * @return void
+	 */
+	public function testAFailingNotificationKeepsTheColleague(): void {
+		$this->notifyFails = true;
+
+		$list = $this->service($this->annesSession())->add(uuid: 'sess-1', callerUid: 'anne', uid: 'bram');
+
+		$this->assertSame([['uid' => 'bram', 'displayName' => 'Bram Jansen']], $list);
+		$this->assertSame(['bram'], $this->saved[0]['participants']);
+		$this->assertSame([], $this->sent);
+	}//end testAFailingNotificationKeepsTheColleague()
 }//end class
