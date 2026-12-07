@@ -28,6 +28,8 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\AsyncStageDispatchService;
 use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\StageDispatchService;
+use OCA\Hermiq\Service\StageOptions;
+use OCA\Hermiq\Service\StageRequest;
 use OCA\Hermiq\Tests\Unit\Support\InMemoryRunTokenStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
@@ -515,4 +517,87 @@ class StageDispatchPayloadGoldenTest extends TestCase {
 		$this->assertSame([], $this->warnings);
 		$this->assertSame(1800000, $service->calls[0]['params']['timeoutMs']);
 	}//end testAnUnreachableRunnerRefusesAnAsyncStart()
+
+	/**
+	 * A private target asked as an archive (exapp-stage-workload 10b): the broker
+	 * fetches the TARGET at the stage's ref and the runner gets its bytes.
+	 *
+	 * @return void
+	 */
+	public function testATargetArchiveIsFetchedThroughTheBrokerAndSent(): void {
+		$service = $this->sync($this->response(200, (string)json_encode(['exitCode' => 0, 'output' => 'o', 'ref' => 'main'])));
+		$service->archive = 'TARGET-TARBALL';
+
+		$service->dispatchStage(
+			new StageRequest(
+				repo: 'https://github.com/o/private',
+				ref: 'main',
+				command: ['run'],
+				uid: 'alice',
+				options: new StageOptions(credentialId: 'proxy', targetArchive: true)
+			)
+		);
+
+		$this->assertSame(['fetch proxy alice https://github.com/o/private main', 'inject proxy alice'], $service->brokerCalls);
+		$this->assertCount(1, $this->appApiCalls);
+		$this->assertSame('TARGET-TARBALL', $this->appApiCalls[0][4]['targetTarball']);
+		$this->assertSame('https://github.com/o/private', $this->appApiCalls[0][4]['repo']);
+		$this->assertArrayNotHasKey('forgeToken', $this->appApiCalls[0][4]);
+	}//end testATargetArchiveIsFetchedThroughTheBrokerAndSent()
+
+	/**
+	 * A stage without a ref archives the target at HEAD.
+	 *
+	 * @return void
+	 */
+	public function testATargetArchiveWithoutARefIsFetchedAtHead(): void {
+		$service = $this->sync($this->response(200, (string)json_encode(['exitCode' => 0, 'output' => 'o', 'ref' => ''])));
+		$service->archive = 'T';
+
+		$service->dispatchStage(
+			new StageRequest(repo: 'https://github.com/o/private', ref: '', command: ['run'], uid: 'bob', options: new StageOptions(credentialId: 'proxy', targetArchive: true))
+		);
+
+		$this->assertSame('fetch proxy bob https://github.com/o/private HEAD', $service->brokerCalls[0]);
+	}//end testATargetArchiveWithoutARefIsFetchedAtHead()
+
+	/**
+	 * Each way a target archive cannot be had refuses the stage before the runner is called.
+	 *
+	 * @return array<string, array{0: StageOptions, 1: string|null, 2: string, 3: int}>
+	 */
+	public static function refusedTargetArchives(): array {
+		return [
+			'a pushing stage'           => [new StageOptions(credentialId: 'proxy', push: ['branch' => 'b'], targetArchive: true), 'T', 'cannot push', 0],
+			'no broker credential'      => [new StageOptions(targetArchive: true), 'T', 'needs a broker credential', 0],
+			'the broker fetched nothing' => [new StageOptions(credentialId: 'proxy', targetArchive: true), null, 'could not be fetched', 1],
+		];
+	}//end refusedTargetArchives()
+
+	/**
+	 * A target archive that cannot be had is a refusal, never a silent clone.
+	 *
+	 * @param StageOptions $options The stage options.
+	 * @param string|null $archive What the broker answers.
+	 * @param string $reason The refusal's words.
+	 * @param int $fetches How many broker fetches happened.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider refusedTargetArchives
+	 */
+	public function testATargetArchiveThatCannotBeHadRefusesTheStage(StageOptions $options, ?string $archive, string $reason, int $fetches): void {
+		$service = $this->sync($this->response(200, '{}'));
+		$service->archive = $archive;
+
+		try {
+			$service->dispatchStage(new StageRequest(repo: 'https://github.com/o/private', ref: 'main', command: ['run'], uid: 'alice', options: $options));
+			$this->fail('the stage was not refused');
+		} catch (RuntimeException $e) {
+			$this->assertStringContainsString($reason, $e->getMessage());
+		}
+
+		$this->assertCount($fetches, $service->brokerCalls);
+		$this->assertSame([], $this->appApiCalls);
+	}//end testATargetArchiveThatCannotBeHadRefusesTheStage()
 }//end class

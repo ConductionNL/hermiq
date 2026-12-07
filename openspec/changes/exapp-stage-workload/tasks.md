@@ -57,6 +57,18 @@
       tree comes through the broker, so no forge secret ever reaches the ExApp.
       Not built in this run: it needs the broker and a private repository to
       verify against, neither of which the sandbox has. Blocked on that.
+      - 7 Dec 2026, BUILT (helper-hermiq-1): a stage sets `targetArchive: true`;
+        `StageDispatchService::withTargetArchive()` fetches the TARGET's
+        `GET /repos/{owner}/{name}/tarball/{ref}` through the broker (the same
+        seam as the tool tree, ref HEAD when the stage names none) and sends it
+        as `targetTarball`; the runner (`cloneTarget()`) extracts it where the
+        clone would land, wrapper stripped. Refused before dispatch: a stage
+        with `push` (no git history), no broker credential, an archive the
+        broker could not fetch (never a silent clone). The runner refuses
+        `targetTarball` + `push` again on its side, and the route forwards the
+        field. Tests: `StageDispatchPayloadGoldenTest` (+5),
+        `stage.test.js` (+3), `stage.route.test.js`. Left: one live stage
+        against a private repository through a broker `github` credential.
 - [ ] 11. The egress fence — the CONTROL IS DECIDED, the deployment is not.
       ⚠️ The iptables jail is NOT the answer, and hermiq#96 says why in two
       parts: it could never start (the image sets `USER node`, and NET_ADMIN

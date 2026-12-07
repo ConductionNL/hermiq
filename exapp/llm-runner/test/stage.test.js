@@ -508,6 +508,75 @@ test('a corrupt tool archive fails loudly rather than running the wrong command'
 	}
 })
 
+/**
+ * The development branch of a fixture remote as a forge tarball (one wrapper dir).
+ *
+ * @param {string} remote The bare remote.
+ * @param {string} staging Where to build it.
+ * @returns {string} The archive, base64.
+ */
+function targetArchiveOf(remote, staging) {
+	const checkout = path.join(staging, 'ConductionNL-private-def5678')
+	execFileSync('git', ['clone', '--quiet', '--branch', 'development', remote, checkout])
+	fs.rmSync(path.join(checkout, '.git'), { recursive: true, force: true })
+	const tarball = path.join(staging, 'target.tar.gz')
+	execFileSync('tar', ['-czf', tarball, '-C', staging, 'ConductionNL-private-def5678'])
+	return fs.readFileSync(tarball).toString('base64')
+}
+
+test('a base64 TARGET archive replaces the clone: the command runs over its tree (task 10b)', async () => {
+	const { remote, root } = makeRemote()
+	const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-target-'))
+
+	try {
+		const result = await runStage({
+			// A repo URL no clone could reach: only the archive can supply the tree.
+			repo: 'https://forge.invalid/ConductionNL/private',
+			ref: 'development',
+			targetTarball: targetArchiveOf(remote, staging),
+			command: ['./probe.sh'],
+			collect: ['marker.txt'],
+			timeoutMs: 120000,
+		})
+
+		assert.match(result.output, /ON-DEVELOPMENT/)
+		assert.strictEqual(result.exitCode, 7)
+		assert.strictEqual(result.files['marker.txt'], 'ON-DEVELOPMENT\n')
+		assert.strictEqual(result.ref, 'development')
+	} finally {
+		fs.rmSync(root, { recursive: true, force: true })
+		fs.rmSync(staging, { recursive: true, force: true })
+	}
+})
+
+test('a target archive with a push declared is refused before anything runs', async () => {
+	await assert.rejects(
+		() =>
+			runStage({
+				repo: 'https://forge.invalid/ConductionNL/private',
+				ref: 'development',
+				targetTarball: Buffer.from('never extracted').toString('base64'),
+				command: ['./probe.sh'],
+				push: { branch: 'feature/1/x', issue: 1 },
+			}),
+		/target arrived as an archive cannot push/,
+	)
+})
+
+test('a corrupt target archive fails loudly rather than running over nothing', async () => {
+	await assert.rejects(
+		() =>
+			runStage({
+				repo: 'https://forge.invalid/ConductionNL/private',
+				ref: 'development',
+				targetTarball: Buffer.from('not a tarball').toString('base64'),
+				command: ['./probe.sh'],
+				timeoutMs: 120000,
+			}),
+		/repo archive could not be extracted/,
+	)
+})
+
 test('collect reads files the command produced, before the scratch tree goes', async () => {
 	const { remote, root } = makeRemote()
 

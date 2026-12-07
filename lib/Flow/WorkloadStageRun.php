@@ -200,6 +200,11 @@ final class WorkloadStageRun {
 			// nothing downstream can read an acknowledgement as a verdict. Pair
 			// it with a wait and a `hermiq.workload-collect`.
 			jobKey: $this->jobKey(),
+			// A PRIVATE TARGET (exapp-stage-workload 10b): `targetArchive: true`
+			// fetches the target through the broker as an archive instead of
+			// cloning it, so no forge secret reaches the ExApp. Read-only: the
+			// archive has no git history, so a stage with `push` is refused.
+			targetArchive: (($this->config['targetArchive'] ?? false) === true),
 		);
 	}//end options()
 

@@ -62,6 +62,32 @@ world-readable — and SHALL NOT be written to a file that outlives the run.
 - **WHEN** the command inspects its own environment
 - **THEN** `GIT_ASKPASS` points at the helper and the token is in the environment
 
+### Requirement: A private target arrives as a broker-fetched archive, never through a forge token in the ExApp
+
+A stage with `targetArchive: true` SHALL have its target fetched as
+`GET /repos/{owner}/{name}/tarball/{ref}` through OpenRegister's credential broker and sent to
+the runner as `targetTarball`, so no forge secret reaches the ExApp. The archive has no git
+history, so such a stage SHALL NOT push, and a missing archive SHALL refuse the stage.
+
+#### Scenario: A private target is fetched by the broker
+
+- **GIVEN** a stage with `targetArchive: true`, a broker credential and ref `main`
+- **WHEN** it is dispatched
+- **THEN** the broker is asked for the target's tarball at `main`
+- **AND** the runner receives `targetTarball` and runs the command over the extracted tree
+
+#### Scenario: A pushing stage cannot use an archive
+
+- **GIVEN** a stage with `targetArchive: true` and a `push` declaration
+- **WHEN** it is dispatched
+- **THEN** it is refused before the broker or the runner is called
+
+#### Scenario: A missing archive is a refusal, not a clone
+
+- **GIVEN** a stage with `targetArchive: true` whose broker fetch returns nothing
+- **WHEN** it is dispatched
+- **THEN** the stage fails with the reason and the runner is not called
+
 ### Requirement: A flow can dispatch a workload as a step
 
 hermiq SHALL contribute `hermiq.workload-step` as an OpenRegister `IFlowNode`

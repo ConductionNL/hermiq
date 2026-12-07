@@ -298,8 +298,21 @@ async function cloneAt({ url, ref, into, scratch, env, deadline, label }) {
  * @returns {Promise<string>} The extracted tool root.
  */
 async function extractToolArchive({ base64, scratch, env, deadline }) {
-	const root = path.join(scratch, 'tool')
-	const archive = path.join(scratch, 'tool.tar.gz')
+	return extractArchive({ base64, scratch, env, deadline, name: 'tool' })
+}
+
+/**
+ * Extract a base64 forge archive into `<scratch>/<name>` and return that directory.
+ *
+ * Shared by the tool tree and the TARGET tree, so both strip the forge's
+ * `owner-repo-sha/` wrapper the same way.
+ *
+ * @param {object} args `{base64, scratch, env, deadline, name}`.
+ * @returns {Promise<string>} The extracted root.
+ */
+async function extractArchive({ base64, scratch, env, deadline, name }) {
+	const root = path.join(scratch, name)
+	const archive = path.join(scratch, `${name}.tar.gz`)
 
 	fs.mkdirSync(root, { recursive: true })
 	fs.writeFileSync(archive, Buffer.from(base64, 'base64'), { mode: 0o600 })
@@ -321,7 +334,7 @@ async function extractToolArchive({ base64, scratch, env, deadline }) {
 
 	if (extracted.code !== 0) {
 		throw new Error(
-			`tool archive could not be extracted (exit ${extracted.code}): ${lastLines(extracted.output)}`,
+			`${name} archive could not be extracted (exit ${extracted.code}): ${lastLines(extracted.output)}`,
 		)
 	}
 
@@ -749,6 +762,25 @@ function assertRunnableStage({ repo, ref, command }) {
 }
 
 /**
+ * Refuse a stage that asks to PUSH from a target that arrived as an archive.
+ *
+ * An archive has no `.git`: there is nothing to commit onto and no remote to
+ * push to, so the push would fail after the command had already run with a
+ * writable tree. Refused up front instead, with the reason.
+ *
+ * @param {object} stage `{targetTarball, push}`.
+ * @returns {void}
+ * @throws {Error} When both are present.
+ */
+function assertTargetArchiveIsReadOnly({ targetTarball, push }) {
+	if (typeof targetTarball === 'string' && targetTarball !== '' && wantsPush(push)) {
+		throw new Error(
+			'a stage whose target arrived as an archive cannot push: the archive carries no git history',
+		)
+	}
+}
+
+/**
  * The clone URL with the forge username in it, when one is given.
  *
  * @param {string} url The clone URL.
@@ -827,11 +859,31 @@ function wantsPush(push) {
 /**
  * Clone the target, the tree the command runs over.
  *
- * @param {object} stage `{repo, ref, forgeUser}`.
+ * A PRIVATE TARGET AS AN ARCHIVE (exapp-stage-workload task 10, option (b)).
+ * The brokered forge credential is a host-locked proxy credential, so no token
+ * reaches this container to clone a private target. OpenRegister fetches the
+ * target's tarball server-side instead and only the bytes arrive here, in
+ * `targetTarball`; the tree lands where a clone would, so the command and
+ * `collect` see the same layout. It carries no git history: a command that
+ * needs it (`--scope-to-diff`) cannot be run over an archive, and a push is
+ * refused before anything starts (see assertTargetArchiveIsReadOnly()).
+ *
+ * @param {object} stage `{repo, ref, forgeUser, targetTarball}`.
  * @param {object} run `{scratch, workdir, env, deadline}`.
- * @returns {Promise<void>} Resolves once the ref is checked out.
+ * @returns {Promise<void>} Resolves once the ref is checked out, or the archive extracted.
  */
-async function cloneTarget({ repo, ref, forgeUser }, run) {
+async function cloneTarget({ repo, ref, forgeUser, targetTarball }, run) {
+	if (typeof targetTarball === 'string' && targetTarball !== '') {
+		await extractArchive({
+			base64: targetTarball,
+			scratch: run.scratch,
+			env: run.env,
+			deadline: run.deadline,
+			name: 'repo',
+		})
+		return
+	}
+
 	await cloneAt({
 		url: withForgeUser(repo, forgeUser),
 		ref,
@@ -1088,6 +1140,9 @@ async function stageOutcome({ ref, repo, push, collect }, run) {
  *                                    tree whose credential must not leave OpenRegister. The
  *                                    broker fetches it server-side; only bytes arrive here.
  *                                    Takes precedence over `toolRepo`.
+ * @param {string} [args.targetTarball] The TARGET tree as a base64 `.tar.gz`, for a PRIVATE
+ *                                      target, fetched by the broker the same way. Replaces the
+ *                                      clone of `repo`; no git history, so it cannot push.
  * @param {string} [args.forgeToken] Token for the clones. Reaches git via GIT_ASKPASS only.
  * @param {string} [args.forgeUser] Username half of the clone URL. Not a secret.
  * @param {number} [args.timeoutMs] Overall ceiling.
@@ -1110,6 +1165,7 @@ async function runStage({
 	toolRepo,
 	toolRef,
 	toolTarball,
+	targetTarball,
 	collect,
 	forgeToken,
 	forgeUser,
@@ -1120,6 +1176,7 @@ async function runStage({
 	credentialEnv,
 }) {
 	assertRunnableStage({ repo, ref, command })
+	assertTargetArchiveIsReadOnly({ targetTarball, push })
 
 	const deadline =
 		Number(timeoutMs) > 0 ? Number(timeoutMs) : DEFAULT_STAGE_TIMEOUT_MS
@@ -1128,7 +1185,7 @@ async function runStage({
 
 	try {
 		run.env = stageChildEnv({ env, runToken, forgeToken }, scratch)
-		await cloneTarget({ repo, ref, forgeUser }, run)
+		await cloneTarget({ repo, ref, forgeUser, targetTarball }, run)
 		run.commandRoot = await commandRootFor(
 			{ toolTarball, toolRepo, toolRef, forgeUser },
 			run,
