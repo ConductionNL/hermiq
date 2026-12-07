@@ -174,9 +174,17 @@ final class ContextAgentInteractionServiceCoverageTest extends TestCase {
 		$this->inbox->method('listPendingForReviewer')->willReturn([['id' => 'appr-1', 'agentId' => 'agent-1']]);
 		$this->approvals->expects($this->once())->method('loadApproval')->with('appr-1')->willReturn(null);
 		$this->approvals->expects($this->never())->method('approve');
-		$this->audit->method('recordObjectEvent')->willThrowException(new RuntimeException('db gone'));
+		$summaries = [];
+		$this->audit->method('recordObjectEvent')->willReturnCallback(
+			static function ($event) use (&$summaries): AuditTrail {
+				$summaries[] = $event->context['summary'];
+				throw new RuntimeException('db gone');
+			}
+		);
 
 		$result = $this->service(tools: 'not-a-list')->interact('alice', 'ja', 1, '');
+
+		$this->assertSame(['confirmation:no-pending'], $summaries);
 
 		$this->assertSame('klaar', $result['output']);
 		$this->assertSame([], json_decode($result['actions'], true)['toolAllowlist']);
