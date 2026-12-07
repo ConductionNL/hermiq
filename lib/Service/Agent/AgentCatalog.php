@@ -21,6 +21,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
+ * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
 
 declare(strict_types=1);
@@ -28,7 +29,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Agent;
 
 use OCA\Hermiq\Kernel\Contracts\AgentCatalogInterface;
+use OCA\Hermiq\Repair\SeedAgentBuilder;
+use OCA\Hermiq\Repair\SeedPlainAssistant;
 use OCA\Hermiq\Service\AgentAccessService;
+use OCA\Hermiq\Service\PersonalPreferences;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUserManager;
@@ -67,12 +71,16 @@ class AgentCatalog implements AgentCatalogInterface {
 	 * @param AgentAccessService       $agentAccess   The one per-agent read predicate.
 	 * @param AgentAvailabilityService $availability  The organisation admin check.
 	 * @param IUserManager             $userManager   Owner display names.
+	 * @param PersonalPreferences      $preferences   The caller's default chat agent.
+	 *
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
 		private readonly AgentAccessService $agentAccess,
 		private readonly AgentAvailabilityService $availability,
 		private readonly IUserManager $userManager,
+		private readonly PersonalPreferences $preferences,
 	) {
 	}//end __construct()
 
@@ -87,6 +95,7 @@ class AgentCatalog implements AgentCatalogInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-the-agent-catalog-shows-owner-sharing-and-status-req-agshare-003
 	 * @spec openspec/changes/archive/2026-12-05-agents-sharing-and-catalog-columns/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-sees-every-agent-of-the-organisation-req-agshare-004
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function page(string $uid, int $limit, int $offset): array {
 		$viewer = new CatalogViewer(uid: $uid, asAdmin: $this->administers(uid: $uid));
@@ -96,7 +105,10 @@ class AgentCatalog implements AgentCatalogInterface {
 				_rbac: ($viewer->asAdmin === false)
 			);
 
-		$rows = $this->rowsOf(results: ($found['results'] ?? []), viewer: $viewer);
+		$rows = $this->ordered(
+			rows: $this->rowsOf(results: ($found['results'] ?? []), viewer: $viewer),
+			preferred: $this->preferences->value(userId: $uid, key: PersonalPreferences::DEFAULT_AGENT)
+		);
 
 		return [
 			'results' => $rows,
@@ -154,6 +166,58 @@ class AgentCatalog implements AgentCatalogInterface {
 		return 'only-me';
 
 	}//end sharing()
+
+	/**
+	 * The rows in the order a new chat picks from: the caller's default agent,
+	 * then the plain Assistant, then the rest in store order, the Agent builder
+	 * last. Only the order changes, never which rows there are.
+	 *
+	 * @param array<int, array<string, mixed>> $rows      The page's rows, in store order.
+	 * @param string                           $preferred The caller's default agent id, or ''.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 */
+	public function ordered(array $rows, string $preferred): array {
+		$ranked = [];
+		foreach (array_values($rows) as $index => $row) {
+			$ranked[] = [$this->rank(row: $row, preferred: $preferred), $index, $row];
+		}
+
+		usort($ranked, static fn (array $left, array $right): int => [$left[0], $left[1]] <=> [$right[0], $right[1]]);
+
+		return array_map(static fn (array $entry): array => $entry[2], $ranked);
+
+	}//end ordered()
+
+	/**
+	 * Where a row goes: 0 the caller's default, 1 the plain Assistant, 2 any other, 3 the Agent builder.
+	 *
+	 * @param array<string, mixed> $row       The row.
+	 * @param string               $preferred The caller's default agent id, or ''.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 */
+	private function rank(array $row, string $preferred): int {
+		if ($preferred !== '' && in_array($preferred, [(string)($row['uuid'] ?? ''), (string)($row['id'] ?? '')], true) === true) {
+			return 0;
+		}
+
+		$name = (string)($row['name'] ?? '');
+		if ($name === SeedPlainAssistant::AGENT_NAME) {
+			return 1;
+		}
+
+		if ($name === SeedAgentBuilder::AGENT_NAME) {
+			return 3;
+		}
+
+		return 2;
+
+	}//end rank()
 
 	/**
 	 * Whether the user administers their active organisation.

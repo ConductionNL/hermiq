@@ -23,8 +23,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\Agent;
 use OCA\Hermiq\Service\Agent\AgentAvailabilityService;
 use OCA\Hermiq\Service\Agent\AgentCatalog;
 use OCA\Hermiq\Service\AgentAccessService;
+use OCA\Hermiq\Service\PersonalPreferences;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -68,10 +70,11 @@ class AgentCatalogTest extends TestCase {
 	 * @param int                      $total      The total it reports.
 	 * @param bool                     $orgAdmin   Whether alice administers org-1.
 	 * @param string                   $activeOrg  The organisation active for the user.
+	 * @param string                   $preferred  The user's stored default chat agent.
 	 *
 	 * @return AgentCatalog
 	 */
-	private function catalog(array $page, int $total, bool $orgAdmin = false, string $activeOrg = 'org-1'): AgentCatalog {
+	private function catalog(array $page, int $total, bool $orgAdmin = false, string $activeOrg = 'org-1', string $preferred = ''): AgentCatalog {
 		$this->objects = $this->createMock(ObjectService::class);
 		$this->objects->method('setRegister')->willReturnSelf();
 		$this->objects->method('setSchema')->willReturnSelf();
@@ -93,11 +96,17 @@ class AgentCatalogTest extends TestCase {
 		$users = $this->createMock(IUserManager::class);
 		$users->method('getDisplayName')->willReturnCallback(static fn (string $uid): ?string => ['bob' => 'Bob de Vries', 'alice' => 'Alice'][$uid] ?? null);
 
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserValue')->willReturnCallback(
+			static fn (string $uid, string $app, string $key, mixed $default = ''): string => $key === 'pref_default-agent' ? $preferred : (string)$default
+		);
+
 		return new AgentCatalog(
 			objectService: $this->objects,
 			agentAccess: new AgentAccessService($this->objects, new NullLogger(), $groups),
 			availability: $availability,
 			userManager: $users,
+			preferences: new PersonalPreferences($config),
 		);
 
 	}//end catalog()
@@ -309,4 +318,75 @@ class AgentCatalogTest extends TestCase {
 		$this->assertSame('organisation', $catalog->sharing(data: []));
 
 	}//end testSharingIsReadFromTheThreeFields()
+
+	/**
+	 * Without a stored default the plain Assistant comes first and the Agent builder last.
+	 *
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 *
+	 * @return void
+	 */
+	public function testThePlainAssistantLeadsAndTheBuilderTrails(): void {
+		$catalog = $this->catalog(
+			[
+				$this->agent('a-b', ['name' => 'Agent builder', 'isPrivate' => false], 'admin'),
+				$this->agent('a-w', ['name' => 'Woo helper', 'isPrivate' => false], 'bob'),
+				$this->agent('a-a', ['name' => 'Assistant', 'isPrivate' => false], 'admin'),
+				$this->agent('a-x', ['name' => 'Expense checker', 'isPrivate' => false], 'bob'),
+			],
+			4
+		);
+
+		$page = $catalog->page(uid: 'alice', limit: 50, offset: 0);
+
+		$this->assertSame(['a-a', 'a-w', 'a-x', 'a-b'], array_column($page['results'], 'uuid'));
+		$this->assertSame(4, $page['total']);
+
+	}//end testThePlainAssistantLeadsAndTheBuilderTrails()
+
+	/**
+	 * The person's own default chat agent comes before the plain Assistant.
+	 *
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 *
+	 * @return void
+	 */
+	public function testThePersonsDefaultAgentComesFirst(): void {
+		$catalog = $this->catalog(
+			[
+				$this->agent('a-a', ['name' => 'Assistant', 'isPrivate' => false], 'admin'),
+				$this->agent('a-b', ['name' => 'Agent builder', 'isPrivate' => false], 'admin'),
+				$this->agent('a-w', ['name' => 'Hulp bij Woo-besluit', 'isPrivate' => false], 'bob'),
+			],
+			3,
+			preferred: 'a-w'
+		);
+
+		$page = $catalog->page(uid: 'alice', limit: 50, offset: 0);
+
+		$this->assertSame(['a-w', 'a-a', 'a-b'], array_column($page['results'], 'uuid'));
+
+	}//end testThePersonsDefaultAgentComesFirst()
+
+	/**
+	 * A default that is not on the page changes nothing but the usual order, and
+	 * ordering never adds or drops a row.
+	 *
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 *
+	 * @return void
+	 */
+	public function testADefaultNotOnThePageKeepsTheRows(): void {
+		$catalog = $this->catalog([], 0);
+		$rows = [
+			['uuid' => 'a-b', 'name' => 'Agent builder'],
+			['uuid' => 'a-1', 'name' => 'One'],
+			['uuid' => 'a-2', 'name' => 'Two'],
+		];
+
+		$this->assertSame(['a-1', 'a-2', 'a-b'], array_column($catalog->ordered(rows: $rows, preferred: 'gone'), 'uuid'));
+		$this->assertSame(['a-b', 'a-1', 'a-2'], array_column($catalog->ordered(rows: $rows, preferred: 'a-b'), 'uuid'));
+		$this->assertSame([], $catalog->ordered(rows: [], preferred: ''));
+
+	}//end testADefaultNotOnThePageKeepsTheRows()
 }//end class
