@@ -5105,4 +5105,96 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertCount(1, $this->auditCalls);
 		$this->assertNotSame('ok', $this->auditCalls[0]['context']['status']);
 	}//end testStartValuesAreFilteredAndABlockedOneStopsTheRun()
+	/**
+	 * A gated run whose approval cannot be set up still waits for approval, and
+	 * a budget warning check that fails never stops an ungated run.
+	 *
+	 * @return void
+	 */
+	public function testGateSetupFailuresNeverLetAGatedRunThroughNorStopAnUngatedOne(): void {
+		$this->approvalService = $this->createMock(ApprovalService::class);
+		$this->approvalService->expects($this->once())->method('ensurePendingApproval')->willThrowException(new \RuntimeException('approval store down'));
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->expects($this->never())->method('processMessage');
+
+		$saved = $this->runOneDue(['requiresApproval' => true]);
+
+		$this->assertSame('awaiting_approval', end($saved)['lastStatus']);
+	}//end testGateSetupFailuresNeverLetAGatedRunThroughNorStopAnUngatedOne()
+
+	/**
+	 * A failing budget soft-threshold check is logged and the run still goes ahead.
+	 *
+	 * @return void
+	 */
+	public function testAFailingBudgetWarningCheckStillRuns(): void {
+		$this->budgetService = $this->createMock(BudgetService::class);
+		$this->budgetService->method('isBlocked')->willReturn(false);
+		$this->budgetService->expects($this->once())->method('checkAndDeliverWarnings')->willThrowException(new \RuntimeException('mail down'));
+
+		$saved = $this->runOneDue([]);
+
+		$this->assertSame('ok', end($saved)['lastStatus']);
+	}//end testAFailingBudgetWarningCheckStillRuns()
+
+	/**
+	 * An agent whose department cannot be read is held as department-off: the department switch fails closed.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableAgentDepartmentHoldsTheRun(): void {
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('register down'));
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->expects($this->never())->method('processMessage');
+
+		$saved = $this->runOneDue([]);
+
+		$this->assertSame(\OCA\Hermiq\Service\DepartmentSwitch::SKIPPED_STATUS, end($saved)['lastStatus']);
+	}//end testAnUnreadableAgentDepartmentHoldsTheRun()
+	/**
+	 * An output filter that changes the answer is recorded as a guardrail step and its text is delivered.
+	 *
+	 * @return void
+	 */
+	public function testAnActingOutputFilterIsRecordedAsAStep(): void {
+		$this->guardrailPolicyService = $this->createMock(GuardrailPolicyService::class);
+		$this->guardrailPolicyService->method('effectivePolicyFor')->willReturn(['inputFilters' => [], 'outputFilters' => [], 'toolPolicy' => []]);
+		$this->guardrailPolicyService->method('filterInput')->willReturnCallback(
+			static fn (array $policy, string $text): array => ['text' => $text, 'blocked' => false, 'reason' => null]
+		);
+		$this->guardrailPolicyService->method('filterOutput')->willReturn(['text' => 'agent [redacted]', 'blocked' => false, 'reason' => 'pii']);
+
+		$saved = $this->runOneDue([]);
+
+		$this->assertSame('ok', end($saved)['lastStatus']);
+		$guardrails = array_values(array_filter($this->service->getLastRunSteps(), static fn (array $step): bool => $step['type'] === 'guardrail'));
+		$this->assertSame('Output filter', $guardrails[0]['name']);
+		$this->assertSame('redacted', $guardrails[0]['outcome']);
+	}//end testAnActingOutputFilterIsRecordedAsAStep()
+
+	/**
+	 * A cron schedule without an expression, or an interval of no minutes, has no next run.
+	 *
+	 * @param array<string,mixed> $cadence The cadence fields.
+	 *
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('cadencesWithoutANextRun')]
+	public function testACadenceWithoutAnIntervalHasNoNextRun(array $cadence): void {
+		$saved = $this->runOneDue($cadence);
+
+		$this->assertNull(end($saved)['nextRun']);
+	}//end testACadenceWithoutAnIntervalHasNoNextRun()
+
+	/**
+	 * Cadences that cannot produce a next run.
+	 *
+	 * @return array<string, array{0: array<string,mixed>}>
+	 */
+	public static function cadencesWithoutANextRun(): array {
+		return [
+			'cron without expression' => [['kind' => 'cron', 'cronExpr' => '']],
+			'interval of zero minutes' => [['kind' => 'interval', 'intervalMinutes' => 0]],
+		];
+	}//end cadencesWithoutANextRun()
 }//end class
