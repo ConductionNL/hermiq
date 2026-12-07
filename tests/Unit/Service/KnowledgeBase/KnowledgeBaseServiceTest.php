@@ -206,4 +206,84 @@ class KnowledgeBaseServiceTest extends TestCase {
 		self::assertSame(['Hermiq', 'Knowledge bases', 'Beleid 2026'], KnowledgeBaseService::folderPathOf(knowledgeBase: ['name' => 'Beleid / 2026']));
 		self::assertSame(['Hermiq', 'Knowledge bases', 'Knowledge base'], KnowledgeBaseService::folderPathOf(knowledgeBase: ['name' => '..']));
 	}//end testTheFolderPathIsCleanedAndDefaultsUnderTheName()
+
+	/**
+	 * A home folder whose knowledge base folder holds files written by the given callback.
+	 *
+	 * @param callable $newFile What newFile() does.
+	 *
+	 * @return void
+	 */
+	private function homeFolder(callable $newFile): void {
+		$folder = $this->createMock(Folder::class);
+		$folder->method('nodeExists')->willReturn(false);
+		$folder->method('newFolder')->willReturnSelf();
+		$folder->method('getNonExistingName')->willReturnArgument(0);
+		$folder->method('newFile')->willReturnCallback($newFile);
+		$home = $this->createMock(Folder::class);
+		$home->method('nodeExists')->willReturn(false);
+		$home->method('newFolder')->willReturn($folder);
+		$home->method('getRelativePath')->willReturnCallback(static fn (string $path): string => $path);
+		$this->rootFolder->method('getUserFolder')->willReturn($home);
+	}//end homeFolder()
+
+	public function testANamelessDocumentIsSavedAsDocumentAndJunkSourcesAreDropped(): void {
+		$this->knowledgeBase(owner: 'alice', data: ['name' => 'KB', 'sources' => 'junk']);
+		$this->homeFolder(function (string $name): File {
+			$file = $this->createMock(File::class);
+			$file->method('getId')->willReturn(7);
+			$file->method('getPath')->willReturn('/KB/'.$name);
+			return $file;
+		});
+		$this->objects->method('saveObject')->willReturn(new ObjectEntity());
+
+		$sources = $this->service()->upload(id: 'kb-1', callerUid: 'alice', uploads: [$this->upload(name: '', bytes: 'x')]);
+
+		self::assertSame([['type' => 'file', 'fileId' => 7, 'path' => '/KB/document']], $sources);
+	}//end testANamelessDocumentIsSavedAsDocumentAndJunkSourcesAreDropped()
+
+	public function testAStorageFailureIsLoggedAndBecomesA500(): void {
+		$this->knowledgeBase(owner: 'alice', data: ['name' => 'KB']);
+		$this->homeFolder(static function (): File {
+			throw new \RuntimeException('disk full');
+		});
+		$this->objects->expects($this->never())->method('saveObject');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[KnowledgeBaseService] A document could not be saved: disk full', ['knowledgeBase' => 'kb-1']);
+
+		$this->expectException(KnowledgeBaseException::class);
+		$this->expectExceptionCode(500);
+		$this->expectExceptionMessage('The document could not be saved.');
+		(new KnowledgeBaseService(objects: $this->objects, rootFolder: $this->rootFolder, logger: $logger))
+			->upload(id: 'kb-1', callerUid: 'alice', uploads: [$this->upload(name: 'a.pdf', bytes: 'x')]);
+	}//end testAStorageFailureIsLoggedAndBecomesA500()
+
+	public function testAnUnreadableUploadIsRefusedAs400(): void {
+		$this->knowledgeBase(owner: 'alice', data: ['name' => 'KB']);
+		$this->homeFolder(static function (): File {
+			throw new \LogicException('not reached');
+		});
+		$service = $this->service();
+
+		set_error_handler(static fn (): bool => true);
+		try {
+			$service->upload(id: 'kb-1', callerUid: 'alice', uploads: [['name' => 'a.pdf', 'tmp_name' => '/nonexistent/kb-upload', 'size' => 1, 'error' => UPLOAD_ERR_OK]]);
+			self::fail('expected a refusal');
+		} catch (KnowledgeBaseException $e) {
+			self::assertSame(400, $e->getCode());
+			self::assertSame('A document could not be read.', $e->getMessage());
+		} finally {
+			restore_error_handler();
+		}
+	}//end testAnUnreadableUploadIsRefusedAs400()
+
+	public function testTooManyDocumentsAtOnceAreRefused(): void {
+		$this->knowledgeBase(owner: 'alice', data: ['name' => 'KB']);
+		$uploads = array_fill(0, KnowledgeBaseService::MAX_UPLOADS + 1, ['name' => 'a.pdf', 'tmp_name' => '/nonexistent', 'size' => 1, 'error' => UPLOAD_ERR_OK]);
+
+		$this->expectException(KnowledgeBaseException::class);
+		$this->expectExceptionCode(400);
+		$this->expectExceptionMessage('Upload at most 20 documents at a time.');
+		$this->service()->upload(id: 'kb-1', callerUid: 'alice', uploads: $uploads);
+	}//end testTooManyDocumentsAtOnceAreRefused()
 }//end class
