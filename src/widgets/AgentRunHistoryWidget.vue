@@ -566,7 +566,7 @@ export default {
 				this.replayResult = await replayRun(this.schedule.id, run.id)
 				this.replayResultRunId = run.id
 				showSuccess(
-					this.t('hermiq', 'Replay complete — nothing was changed.'),
+					this.t('hermiq', 'Replay complete. Nothing was changed.'),
 				)
 			} catch (e) {
 				showError(

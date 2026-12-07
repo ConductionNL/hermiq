@@ -142,7 +142,7 @@ describe('TalkDeliverySettings rendered', () => {
 		await flushPromises()
 		const note = w.findComponent({ name: 'NcNoteCard' })
 		expect(note.props('type')).toBe('success')
-		expect(note.text()).toBe('Saved — runs deliver to “Team”.')
+		expect(note.text()).toBe('Saved. Runs deliver to “Team”.')
 	})
 
 	it('creates a room only once a name is typed, showing progress meanwhile', async () => {
@@ -163,7 +163,7 @@ describe('TalkDeliverySettings rendered', () => {
 
 		expect(talk.createRoom).toHaveBeenCalledWith('Runs')
 		expect(w.find('.loading-icon').exists()).toBe(false)
-		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Saved — runs deliver to “Runs”.')
+		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Saved. Runs deliver to “Runs”.')
 	})
 
 	it('shows an error rather than a confirmation when saving fails', async () => {

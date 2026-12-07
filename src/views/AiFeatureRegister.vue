@@ -515,7 +515,7 @@ export default {
 		 * @spec openspec/specs/algoritmeregister-publication/spec.md#requirement-publication-is-gated-to-impactful-enabled-dpo-acknowledged-fully-described-features
 		 */
 		publishBlockedReason(row) {
-			return this.t('hermiq', 'Cannot publish yet — missing: {conditions}', {
+			return this.t('hermiq', 'Cannot publish yet, missing: {conditions}', {
 				conditions: this.missingConditions(row).join(', '),
 			})
 		},
@@ -539,7 +539,7 @@ export default {
 				if (Array.isArray(missing) && missing.length > 0) {
 					this.error = this.t(
 						'hermiq',
-						'Cannot publish yet — missing: {conditions}',
+						'Cannot publish yet, missing: {conditions}',
 						{ conditions: missing.join(', ') },
 					)
 				} else {

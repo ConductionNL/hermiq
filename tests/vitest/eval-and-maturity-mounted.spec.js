@@ -112,17 +112,17 @@ describe('EvalRunPanelWidget mounted', () => {
 		w.vm.toggleExpanded('r1')
 		expect(w.vm.expandedRunId).toBeNull()
 		expect(w.vm.withoutHalves({ attributionMode: 'per-skill', skillResults: [{ skillId: 'k1', baselineResults: [1] }, { skillId: 'k9' }] })).toEqual([
-			{ key: 'wo-k1', title: 'Without Summarise — per case', results: [1] },
-			{ key: 'wo-k9', title: 'Without k9 — per case', results: [] },
+			{ key: 'wo-k1', title: 'Without Summarise, per case', results: [1] },
+			{ key: 'wo-k9', title: 'Without k9, per case', results: [] },
 		])
-		expect(w.vm.withoutHalves({ baselineResults: [2] })).toEqual([{ key: 'wo-joint', title: 'Without skills — per case', results: [2] }])
+		expect(w.vm.withoutHalves({ baselineResults: [2] })).toEqual([{ key: 'wo-joint', title: 'Without skills, per case', results: [2] }])
 		expect(w.vm.withoutHalves({ attributionMode: 'per-skill' })).toEqual([])
 	})
 
 	it('labels baselines, modes, cases, regressions and statuses', async () => {
 		const w = await mountIt(EvalRunPanelWidget)
 		expect([w.vm.baselineCellLabel({ attributionMode: 'per-skill' }), w.vm.baselineCellLabel({ baselinePassRate: 0.5 })]).toEqual(['per-skill', '50%'])
-		expect(w.vm.pairedModeLabel('per-skill')).toBe('Paired baseline — per-skill marginals')
+		expect(w.vm.pairedModeLabel('per-skill')).toBe('Paired baseline: per-skill marginals')
 		expect(w.vm.pairedModeLabel('joint')).toBe('Paired baseline — joint contribution of the linked set')
 		expect(w.vm.caseOutcomeLabel({ passed: true, prompt: 'Short' })).toBe('passed — Short')
 		expect(w.vm.caseOutcomeLabel({ passed: false, prompt: 'x'.repeat(70) })).toBe(`failed — ${'x'.repeat(60)}…`)

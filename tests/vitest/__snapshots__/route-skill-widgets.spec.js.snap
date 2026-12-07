@@ -105,7 +105,7 @@ exports[`SkillProvenance > registers the skill type and loads the route skill 2`
   <dl data-v-a8ba3192="" class="skill-provenance__facts">
     <div data-v-a8ba3192="" class="skill-provenance__fact">
       <dt data-v-a8ba3192="">State</dt>
-      <dd data-v-a8ba3192="">Quarantined — awaiting review</dd>
+      <dd data-v-a8ba3192="">Quarantined: awaiting review</dd>
     </div>
     <div data-v-a8ba3192="" class="skill-provenance__fact">
       <dt data-v-a8ba3192="">Source</dt>

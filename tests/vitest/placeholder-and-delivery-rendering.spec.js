@@ -141,7 +141,7 @@ describe('TalkDeliverySettings renders', () => {
 		await w.vm.onSelect({ token: 't1', name: 'Team' })
 		await flushPromises()
 
-		expect(w.find('.note--success').text()).toBe('Saved — runs deliver to “Team”.')
+		expect(w.find('.note--success').text()).toBe('Saved. Runs deliver to “Team”.')
 	})
 
 	it('the loading icon while a room is created, then the new room chosen', async () => {
@@ -163,6 +163,6 @@ describe('TalkDeliverySettings renders', () => {
 
 		expect(w.find('.loading-icon').exists()).toBe(false)
 		expect(talk.setDeliveryTarget).toHaveBeenCalledWith('r9')
-		expect(w.find('.note--success').text()).toBe('Saved — runs deliver to “Hermiq”.')
+		expect(w.find('.note--success').text()).toBe('Saved. Runs deliver to “Hermiq”.')
 	})
 })

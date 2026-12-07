@@ -181,7 +181,7 @@ describe('AiFeatureRegister rows', () => {
 		const bare = buttons(w, 'bare')
 		expect(disabled(bare['Publish to Algoritmeregister'])).toBe(true)
 		expect(bare['Publish to Algoritmeregister'].attributes('data-title'))
-			.toMatch(/^Cannot publish yet — missing: risk category must be high, feature must be enabled, DPO acknowledgement, doel/)
+			.toMatch(/^Cannot publish yet, missing: risk category must be high, feature must be enabled, DPO acknowledgement, doel/)
 	})
 
 	it('hides the register actions without admin rights or without OpenCatalogi', async () => {

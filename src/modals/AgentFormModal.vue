@@ -1285,7 +1285,7 @@ export default {
 			return [
 				{
 					value: 'auto',
-					label: t('hermiq', 'Automatic — fastest available'),
+					label: t('hermiq', 'Automatic: fastest available'),
 				},
 				{
 					value: 'browser',
@@ -1296,11 +1296,11 @@ export default {
 				},
 				{
 					value: 'local',
-					label: t('hermiq', 'On this instance — private, slower'),
+					label: t('hermiq', 'On this instance: private, slower'),
 				},
 				{
 					value: 'off',
-					label: t('hermiq', 'Off — no speech for this agent'),
+					label: t('hermiq', 'Off: no speech for this agent'),
 				},
 			]
 		},

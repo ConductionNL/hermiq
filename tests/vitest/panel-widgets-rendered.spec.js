@@ -133,7 +133,7 @@ describe('EvalRunPanelWidget, rendered', () => {
 		const w = await mountIt(EvalRunPanelWidget)
 		expect([w.vm.agents, w.vm.runs, w.vm.dataset, w.vm.skills, w.vm.error]).toEqual([[], [], null, [], ''])
 		expect(w.text()).toContain('Link a skill to this dataset to enable paired baseline runs.')
-		expect(w.text()).toContain('No runs yet — pick an agent and run this dataset.')
+		expect(w.text()).toContain('No runs yet. Pick an agent and run this dataset.')
 	})
 
 	it('lists only this dataset\'s runs and expands a paired run into its halves', async () => {
@@ -143,7 +143,7 @@ describe('EvalRunPanelWidget, rendered', () => {
 		await flushPromises()
 		expect(w.vm.expandedRunId).toBe('r1')
 		const details = w.find('.eval-run-panel-widget__details')
-		expect(details.find('h4').text()).toBe('Paired baseline — per-skill marginals')
+		expect(details.find('h4').text()).toBe('Paired baseline: per-skill marginals')
 		expect(details.find('.eval-run-panel-widget__skill-table tbody').text()).toContain('Summarise')
 		expect(details.findAll('.eval-run-panel-widget__case-list li').map((li) => li.text())).toEqual(['passed — With', 'failed — Without'])
 		expect(find(w, 'NcButton', 'Hide details').exists()).toBe(true)

@@ -72,7 +72,7 @@
 						:options="credentialOptions"
 						:inputLabel="t('hermiq', 'API credential (optional)')"
 						:loading="loadingCredentials"
-						:placeholder="t('hermiq', 'None — no authentication')"
+						:placeholder="t('hermiq', 'None: no authentication')"
 						label="label" />
 					<p class="web-research__hint">
 						{{

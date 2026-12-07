@@ -5,14 +5,14 @@
 
 <template>
 	<CnDialog
-		:name="t('hermiq', 'Step result — {step}', { step: title })"
+		:name="t('hermiq', 'Step result: {step}', { step: title })"
 		:open="true"
 		size="normal"
 		@update:open="$emit('close')">
 		<div class="step-result">
 			<NcNoteCard v-if="halted" type="warning">
 				{{
-					t('hermiq', 'This step halted the flow — nothing after it ran.')
+					t('hermiq', 'This step halted the flow. Nothing after it ran.')
 				}}
 			</NcNoteCard>
 
