@@ -44,6 +44,7 @@ use OCA\Hermiq\Kernel\Contracts\PublicationGatewayInterface;
 use OCA\Hermiq\Service\AiFeature\FeatureProviderResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -109,6 +110,9 @@ class AiFeatureController extends Controller {
 		try {
 			$features = array_map([$this, 'shape'], $this->aiFeatureService->listFeatures());
 			return new JSONResponse(['results' => $features, 'total' => count($features)]);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq AI-feature list failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not load AI features'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -141,6 +145,9 @@ class AiFeatureController extends Controller {
 			}
 
 			return new JSONResponse($this->shape(object: $feature));
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq AI-feature acknowledge failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Acknowledge failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -180,6 +187,9 @@ class AiFeatureController extends Controller {
 			);
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq AI-feature bind failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Binding failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -211,6 +221,9 @@ class AiFeatureController extends Controller {
 		try {
 			$rows = $this->bindingService->overview(resolver: $this->featureResolver);
 			return new JSONResponse(['results' => $rows, 'total' => count($rows)]);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq AI-feature residency overview failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not load the AI feature residency overview'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -292,6 +305,9 @@ class AiFeatureController extends Controller {
 
 		try {
 			return $this->publish(id: $id);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq Algoritmeregister publish failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Publish failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -432,6 +448,9 @@ class AiFeatureController extends Controller {
 			}
 
 			return new JSONResponse($this->shape(object: $stamped));
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq Algoritmeregister withdraw failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Withdraw failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -462,6 +481,9 @@ class AiFeatureController extends Controller {
 			}
 
 			return $this->mapTransition(id: $id, result: $this->aiFeatureService->disable(id: $id));
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq AI-feature transition failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Transition failed'], Http::STATUS_INTERNAL_SERVER_ERROR);

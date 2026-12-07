@@ -6741,6 +6741,83 @@
 					]
 				},
 				{
+					"name": "PUT /api/remote-agents/{id} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/remote-agents/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"remote-agents",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/remote-agents/{id} (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "DELETE /api/remote-agents/{id} (non-admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -6874,6 +6951,83 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "DELETE /api/remote-agents/{id} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/remote-agents/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"remote-agents",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"DELETE /api/remote-agents/{id} (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -8035,6 +8189,166 @@
 					]
 				},
 				{
+					"name": "POST /api/agents/{id}/versions/{versionId}/rollback (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/agents/{{missing_id}}/versions/{{missing_id}}/rollback",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"agents",
+								"{{missing_id}}",
+								"versions",
+								"{{missing_id}}",
+								"rollback"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/agents/{id}/versions/{versionId}/rollback (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/agents/{id}/versions/{versionId}/rollback (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/agents/{{missing_id}}/versions/{{missing_id}}/rollback",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"agents",
+								"{{missing_id}}",
+								"versions",
+								"{{missing_id}}",
+								"rollback"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/agents/{id}/versions/{versionId}/rollback (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/agents/{id}/builds (admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -8690,6 +9004,162 @@
 					]
 				},
 				{
+					"name": "POST /api/approvals/{approvalId}/approve (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/approvals/{{missing_id}}/approve",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"approvals",
+								"{{missing_id}}",
+								"approve"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/approvals/{approvalId}/approve (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/approvals/{approvalId}/approve (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/approvals/{{missing_id}}/approve",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"approvals",
+								"{{missing_id}}",
+								"approve"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/approvals/{approvalId}/approve (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/approvals/{approvalId}/deny (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -8750,6 +9220,162 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/approvals/{approvalId}/deny (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/approvals/{{missing_id}}/deny",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"approvals",
+								"{{missing_id}}",
+								"deny"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/approvals/{approvalId}/deny (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/approvals/{approvalId}/deny (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/approvals/{{missing_id}}/deny",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"approvals",
+								"{{missing_id}}",
+								"deny"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/approvals/{approvalId}/deny (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -8824,6 +9450,162 @@
 					]
 				},
 				{
+					"name": "POST /api/approvals/{approvalId}/resolve (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/approvals/{{missing_id}}/resolve",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"approvals",
+								"{{missing_id}}",
+								"resolve"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/approvals/{approvalId}/resolve (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/approvals/{approvalId}/resolve (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/approvals/{{missing_id}}/resolve",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"approvals",
+								"{{missing_id}}",
+								"resolve"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/approvals/{approvalId}/resolve (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/approvals/{approvalId}/answer (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -8891,6 +9673,162 @@
 					]
 				},
 				{
+					"name": "POST /api/approvals/{approvalId}/answer (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/approvals/{{missing_id}}/answer",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"approvals",
+								"{{missing_id}}",
+								"answer"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/approvals/{approvalId}/answer (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/approvals/{approvalId}/answer (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/approvals/{{missing_id}}/answer",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"approvals",
+								"{{missing_id}}",
+								"answer"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/approvals/{approvalId}/answer (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/approvals/{approvalId}/release (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -8951,6 +9889,162 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/approvals/{approvalId}/release (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/approvals/{{missing_id}}/release",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"approvals",
+								"{{missing_id}}",
+								"release"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/approvals/{approvalId}/release (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/approvals/{approvalId}/release (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/approvals/{{missing_id}}/release",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"approvals",
+								"{{missing_id}}",
+								"release"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/approvals/{approvalId}/release (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -11778,6 +12872,160 @@
 					]
 				},
 				{
+					"name": "PUT /api/budgets/{budgetId} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/budgets/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"budgets",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/budgets/{budgetId} (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT /api/budgets/{budgetId} (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/budgets/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"budgets",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/budgets/{budgetId} (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "DELETE /api/budgets/{budgetId} (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -11837,6 +13085,160 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "DELETE /api/budgets/{budgetId} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/budgets/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"budgets",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"DELETE /api/budgets/{budgetId} (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "DELETE /api/budgets/{budgetId} (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/budgets/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"budgets",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"DELETE /api/budgets/{budgetId} (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -12046,6 +13448,160 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "PUT /api/model-policy/{policyId} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/model-policy/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"model-policy",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/model-policy/{policyId} (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT /api/model-policy/{policyId} (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/model-policy/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"model-policy",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/model-policy/{policyId} (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},
@@ -12245,6 +13801,160 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT /api/guardrail-policies/{policyId} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/guardrail-policies/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"guardrail-policies",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/guardrail-policies/{policyId} (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT /api/guardrail-policies/{policyId} (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/guardrail-policies/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"guardrail-policies",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/guardrail-policies/{policyId} (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -12456,6 +14166,160 @@
 					]
 				},
 				{
+					"name": "PUT /api/custom-tools/{id} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/custom-tools/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"custom-tools",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/custom-tools/{id} (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT /api/custom-tools/{id} (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/custom-tools/{{missing_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"custom-tools",
+								"{{missing_id}}"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/custom-tools/{id} (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/custom-tools/{id}/try (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -12516,6 +14380,162 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/custom-tools/{id}/try (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/custom-tools/{{missing_id}}/try",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"custom-tools",
+								"{{missing_id}}",
+								"try"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/custom-tools/{id}/try (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/custom-tools/{id}/try (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/custom-tools/{{missing_id}}/try",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"custom-tools",
+								"{{missing_id}}",
+								"try"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/custom-tools/{id}/try (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -14471,6 +16491,162 @@
 					]
 				},
 				{
+					"name": "POST /api/skill-drafts/{id}/content (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/skill-drafts/{{missing_id}}/content",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"skill-drafts",
+								"{{missing_id}}",
+								"content"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/skill-drafts/{id}/content (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/skill-drafts/{id}/content (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/skill-drafts/{{missing_id}}/content",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"skill-drafts",
+								"{{missing_id}}",
+								"content"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/skill-drafts/{id}/content (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/skill-drafts/{id}/accept (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -14538,6 +16714,162 @@
 					]
 				},
 				{
+					"name": "POST /api/skill-drafts/{id}/accept (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/skill-drafts/{{missing_id}}/accept",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"skill-drafts",
+								"{{missing_id}}",
+								"accept"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/skill-drafts/{id}/accept (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/skill-drafts/{id}/accept (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/skill-drafts/{{missing_id}}/accept",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"skill-drafts",
+								"{{missing_id}}",
+								"accept"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/skill-drafts/{id}/accept (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/skill-drafts/{id}/reject (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -14598,6 +16930,162 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/skill-drafts/{id}/reject (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/skill-drafts/{{missing_id}}/reject",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"skill-drafts",
+								"{{missing_id}}",
+								"reject"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/skill-drafts/{id}/reject (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/skill-drafts/{id}/reject (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/skill-drafts/{{missing_id}}/reject",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"skill-drafts",
+								"{{missing_id}}",
+								"reject"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/skill-drafts/{id}/reject (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -15191,6 +17679,84 @@
 					]
 				},
 				{
+					"name": "POST /api/skill-merges/{id}/approve (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/skill-merges/{{missing_id}}/approve",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"skill-merges",
+								"{{missing_id}}",
+								"approve"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/skill-merges/{id}/approve (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/skill-merges/{id}/reject (non-admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -15326,6 +17892,84 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/skill-merges/{id}/reject (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/skill-merges/{{missing_id}}/reject",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"skill-merges",
+								"{{missing_id}}",
+								"reject"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/skill-merges/{id}/reject (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -15620,6 +18264,84 @@
 					]
 				},
 				{
+					"name": "POST /api/skills/{id}/approve (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/skills/{{missing_id}}/approve",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"skills",
+								"{{missing_id}}",
+								"approve"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/skills/{id}/approve (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/skills/{id}/publish (non-admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -15755,6 +18477,84 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/skills/{id}/publish (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/skills/{{missing_id}}/publish",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"skills",
+								"{{missing_id}}",
+								"publish"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/skills/{id}/publish (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -17194,6 +19994,84 @@
 					]
 				},
 				{
+					"name": "POST /api/agent-templates/{id}/approve (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/agent-templates/{{missing_id}}/approve",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"agent-templates",
+								"{{missing_id}}",
+								"approve"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/agent-templates/{id}/approve (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/agent-templates/{id}/instantiate (admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -17255,13 +20133,13 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/agent-templates/{id}/instantiate as admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"pm.test(\"POST /api/agent-templates/{id}/instantiate as admin answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
 									"});",
 									"pm.test('body is a JSON error object', function () {",
 									"    const b = pm.response.json();",
 									"    pm.expect(b).to.be.an('object');",
-									"    pm.expect(b).to.have.property(\"error\");",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -17330,13 +20208,13 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/agent-templates/{id}/instantiate as non-admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"pm.test(\"POST /api/agent-templates/{id}/instantiate as non-admin answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
 									"});",
 									"pm.test('body is a JSON error object', function () {",
 									"    const b = pm.response.json();",
 									"    pm.expect(b).to.be.an('object');",
-									"    pm.expect(b).to.have.property(\"error\");",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -18052,6 +20930,84 @@
 					]
 				},
 				{
+					"name": "POST /api/ai-features/{id}/enable (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/ai-features/{{missing_id}}/enable",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"ai-features",
+								"{{missing_id}}",
+								"enable"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/ai-features/{id}/enable (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/ai-features/{id}/disable (non-admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -18187,6 +21143,84 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/ai-features/{id}/disable (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/ai-features/{{missing_id}}/disable",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"ai-features",
+								"{{missing_id}}",
+								"disable"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/ai-features/{id}/disable (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -18336,6 +21370,84 @@
 					]
 				},
 				{
+					"name": "PUT /api/ai-features/{id}/binding (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/ai-features/{{missing_id}}/binding",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"ai-features",
+								"{{missing_id}}",
+								"binding"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/ai-features/{id}/binding (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/ai-features/{id}/publish (non-admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -18478,6 +21590,84 @@
 					]
 				},
 				{
+					"name": "POST /api/ai-features/{id}/publish (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/ai-features/{{missing_id}}/publish",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"ai-features",
+								"{{missing_id}}",
+								"publish"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/ai-features/{id}/publish (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/ai-features/{id}/withdraw (non-admin)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -18613,6 +21803,84 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/ai-features/{id}/withdraw (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/ai-features/{{missing_id}}/withdraw",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"ai-features",
+								"{{missing_id}}",
+								"withdraw"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/ai-features/{id}/withdraw (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -22460,6 +25728,84 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT /api/sessions/{uuid}/start-values (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/sessions/{{missing_id}}/start-values",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"sessions",
+								"{{missing_id}}",
+								"start-values"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"PUT /api/sessions/{uuid}/start-values (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -26720,6 +30066,84 @@
 					]
 				},
 				{
+					"name": "POST /api/sessions/{uuid}/goal (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/sessions/{{missing_id}}/goal",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"sessions",
+								"{{missing_id}}",
+								"goal"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/sessions/{uuid}/goal (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "POST /api/goals/{id}/stop (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -26780,6 +30204,162 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/goals/{id}/stop (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/goals/{{missing_id}}/stop",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"goals",
+								"{{missing_id}}",
+								"stop"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/goals/{id}/stop (admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST /api/goals/{id}/stop (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/goals/{{missing_id}}/stop",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"goals",
+								"{{missing_id}}",
+								"stop"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/goals/{id}/stop (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}
@@ -27006,6 +30586,84 @@
 					]
 				},
 				{
+					"name": "POST /api/sessions/{uuid}/participants (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/sessions/{{missing_id}}/participants",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"sessions",
+								"{{missing_id}}",
+								"participants"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"POST /api/sessions/{uuid}/participants (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "DELETE /api/sessions/{uuid}/participants/{uid} (anonymous)",
 					"protocolProfileBehavior": {
 						"disableCookies": true
@@ -27067,6 +30725,85 @@
 									"        pm.expect(b).to.not.have.property('results');",
 									"        pm.expect(b).to.not.have.property('data');",
 									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "DELETE /api/sessions/{uuid}/participants/{uid} (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/sessions/{{missing_id}}/participants/newman-missing-uid",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"hermiq",
+								"api",
+								"sessions",
+								"{{missing_id}}",
+								"participants",
+								"newman-missing-uid"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"DELETE /api/sessions/{uuid}/participants/{uid} (non-admin) answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('a made-up id takes the error path, not a server error', function () {",
+									"    pm.expect(pm.response.code).to.be.below(500);",
+									"});",
+									"pm.test('body is a JSON object with the expected keys', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.have.property(\"message\");",
 									"});"
 								]
 							}

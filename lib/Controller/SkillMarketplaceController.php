@@ -60,6 +60,7 @@ use OCA\Hermiq\Kernel\Contracts\SkillMarketplaceServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\SkillServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\OCS\OCSForbiddenException;
@@ -182,6 +183,9 @@ class SkillMarketplaceController extends Controller {
 				auxFiles: $run->auxFiles
 			);
 			return new JSONResponse($this->shape(object: $skill));
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq install-from-source failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Install failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -252,6 +256,9 @@ class SkillMarketplaceController extends Controller {
 			}
 
 			return $this->approvalAnswer(shaped: $this->shape(object: $skill), force: $force);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill approve failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Approve failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -339,6 +346,9 @@ class SkillMarketplaceController extends Controller {
 
 		try {
 			return new JSONResponse($this->marketplaceService->publishToHub(skillId: $skillId, hubId: $hubId));
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill publish failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Publish failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -499,6 +509,9 @@ class SkillMarketplaceController extends Controller {
 		} catch (RuntimeException $e) {
 			$this->logger->warning('Hermiq skill github publish refused: ' . $e->getMessage());
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill github publish failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Publish failed'], Http::STATUS_INTERNAL_SERVER_ERROR);

@@ -72,6 +72,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\OCS\OCSForbiddenException;
@@ -170,6 +171,9 @@ class AgentTemplateController extends Controller {
 		try {
 			$templates = array_map([$this, 'shape'], $this->templateService->list());
 			return new JSONResponse(['results' => $templates]);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-templates list failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not load agent templates'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -196,6 +200,9 @@ class AgentTemplateController extends Controller {
 		try {
 			$template = $this->templateService->create(payload: $this->request->getParams(), createdBy: $user->getUID());
 			return new JSONResponse($this->shape(object: $template), Http::STATUS_CREATED);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template create failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not create the agent template: ' . $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -231,6 +238,9 @@ class AgentTemplateController extends Controller {
 			}
 
 			return new JSONResponse($this->shape(object: $template));
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template update failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not update the agent template: ' . $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -273,6 +283,9 @@ class AgentTemplateController extends Controller {
 				)
 			);
 			return new JSONResponse([]);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template delete failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not delete the agent template'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -308,6 +321,9 @@ class AgentTemplateController extends Controller {
 			}
 
 			return new JSONResponse(['package' => $package]);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template export failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Export failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -382,6 +398,9 @@ class AgentTemplateController extends Controller {
 			}
 
 			return new JSONResponse($this->shape(object: $template), Http::STATUS_CREATED);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq save-as-template failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not save the agent as a template'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -413,6 +432,9 @@ class AgentTemplateController extends Controller {
 			}
 
 			return new JSONResponse(['package' => $package]);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template export-package failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Export failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -450,6 +472,9 @@ class AgentTemplateController extends Controller {
 		try {
 			$template = $this->templateService->importPackage(package: $package, source: $source, createdBy: $user->getUID());
 			return new JSONResponse($this->shape(object: $template), Http::STATUS_CREATED);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template import failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Import failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -528,6 +553,9 @@ class AgentTemplateController extends Controller {
 			}
 
 			return $this->approvalResponse(shaped: $this->shape(object: $template), force: $force);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template approve failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Approve failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -593,6 +621,9 @@ class AgentTemplateController extends Controller {
 			}
 
 			return new JSONResponse($result, Http::STATUS_CREATED);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template instantiate failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not create an agent from this template: ' . $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -633,6 +664,9 @@ class AgentTemplateController extends Controller {
 				actingUserId: $user->getUID(),
 				credentialId: $this->credentialParam()
 			);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template github search failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(
@@ -729,6 +763,9 @@ class AgentTemplateController extends Controller {
 				credentialId: $this->credentialParam()
 			);
 			return $this->importGithubPackage(package: $package, userId: $userId);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template github install failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Install failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -858,6 +895,9 @@ class AgentTemplateController extends Controller {
 		} catch (RuntimeException $e) {
 			$this->logger->warning('Hermiq agent-template github publish refused: ' . $e->getMessage());
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq agent-template github publish failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Publish failed'], Http::STATUS_INTERNAL_SERVER_ERROR);

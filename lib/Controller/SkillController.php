@@ -61,6 +61,7 @@ use OCA\Hermiq\Kernel\Contracts\SkillMarketplaceServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\SkillServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -156,6 +157,9 @@ class SkillController extends Controller {
 		try {
 			$skills = array_map([$this, 'shape'], $this->skillService->listSkills());
 			return new JSONResponse(['results' => $skills]);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skills list failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not load skills'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -187,6 +191,9 @@ class SkillController extends Controller {
 		try {
 			$skill = $this->skillService->importSkill(package: $package, createdBy: $user->getUID());
 			return new JSONResponse($this->shape(object: $skill));
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill import failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Import failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -219,6 +226,9 @@ class SkillController extends Controller {
 			}
 
 			return new JSONResponse(['package' => $package]);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill export failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Export failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -274,6 +284,9 @@ class SkillController extends Controller {
 			}
 
 			return new JSONResponse($this->shape(object: $skill));
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill update failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Update failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -314,6 +327,9 @@ class SkillController extends Controller {
 			}
 
 			return new JSONResponse($this->shape(object: $skill));
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill install failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Install failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -354,6 +370,9 @@ class SkillController extends Controller {
 			}
 
 			return new JSONResponse($this->shape(object: $skill));
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill uninstall failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Uninstall failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -397,6 +416,9 @@ class SkillController extends Controller {
 				credentialId: $this->credentialParam(),
 				kind: GitHubTemplateCatalogServiceInterface::KIND_SKILL
 			);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill github search failed: ' . $e->getMessage(), ['exception' => $e]);
 			$result = GitHubSkillStore::UNREACHABLE;
@@ -447,6 +469,9 @@ class SkillController extends Controller {
 			}
 
 			return new JSONResponse($this->shape(object: $skill), Http::STATUS_CREATED);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill github install failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Install failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -658,6 +683,9 @@ class SkillController extends Controller {
 				credentialId: (string)($this->credentialParam() ?? ''),
 				actingUserId: $run->user->getUID()
 			);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill bundle publish failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'publish_failed'], Http::STATUS_BAD_GATEWAY);
@@ -732,6 +760,9 @@ class SkillController extends Controller {
 				actingUserId: $run->user->getUID(),
 				credentialId: $this->credentialParam()
 			);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill bundle fetch failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'fetch_failed'], Http::STATUS_BAD_GATEWAY);
@@ -755,6 +786,9 @@ class SkillController extends Controller {
 	private function installFetchedBundle(BundleInstallRun $run): JSONResponse {
 		try {
 			$parsed = $this->bundleSerializer->fromBundle(files: $run->bundle['files']);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq bundle install: parse failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'not_a_bundle'], Http::STATUS_NOT_FOUND);
