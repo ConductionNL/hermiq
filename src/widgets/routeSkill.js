@@ -36,7 +36,7 @@ export const routeSkill = {
 	 * Wire the skill store (agentskill object type) and self-fetch the skill.
 	 *
 	 * @spec openspec/specs/skill-learnings/spec.md#requirement-skilldetail-shows-a-read-only-learnings-surface
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
 	 * @return {void}
 	 */
 	created() {
@@ -51,7 +51,7 @@ export const routeSkill = {
 		 * the error state.
 		 *
 		 * @spec openspec/specs/skill-learnings/spec.md#requirement-skilldetail-shows-a-read-only-learnings-surface
-		 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
+		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
 		 * @return {Promise<void>}
 		 */
 		async load() {

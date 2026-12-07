@@ -25,7 +25,7 @@
   READ-ONLY: this card reports state, it never changes it. Approval stays with the
   existing quarantine review gate.
 
-  @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
+  @spec openspec/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
 -->
 <template>
 	<div class="skill-provenance">
@@ -118,7 +118,7 @@ export default {
 		/**
 		 * Whether this skill is awaiting review.
 		 *
-		 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-a-content-change-returns-a-skill-to-quarantine
+		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-a-content-change-returns-a-skill-to-quarantine
 		 * @return {boolean} True when quarantined.
 		 */
 		isQuarantined() {
@@ -129,7 +129,7 @@ export default {
 		 * Why this skill is quarantined — set to a content-changed reason when an
 		 * update replaced content an earlier approval was made about.
 		 *
-		 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-a-content-change-returns-a-skill-to-quarantine
+		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-a-content-change-returns-a-skill-to-quarantine
 		 * @return {string} The reason, or ''.
 		 */
 		quarantineReason() {
@@ -139,7 +139,7 @@ export default {
 		/**
 		 * The canonical origin this skill was installed from.
 		 *
-		 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
+		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
 		 * @return {string} The source url, or ''.
 		 */
 		sourceUrl() {
@@ -170,7 +170,7 @@ export default {
 		 * publication TO a remote and stays empty on an instance that only
 		 * installs, so that comparison would never fire.
 		 *
-		 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
+		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
 		 * @return {boolean} True when local learnings are ahead of the source.
 		 */
 		learningsAheadOfSource() {

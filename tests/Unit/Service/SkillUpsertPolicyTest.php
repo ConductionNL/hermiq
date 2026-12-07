@@ -27,7 +27,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md
+ * @spec openspec/specs/skills-marketplace/spec.md
  */
 
 declare(strict_types=1);

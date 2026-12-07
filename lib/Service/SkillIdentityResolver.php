@@ -42,7 +42,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md
+ * @spec openspec/specs/skills-marketplace/spec.md
  */
 
 declare(strict_types=1);
@@ -52,7 +52,7 @@ namespace OCA\Hermiq\Service;
 /**
  * Resolves the canonical identity of a bundle skill, and the local skill it matches.
  *
- * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-the-same-skill-from-a-mirror-is-the-same-skill
+ * @spec openspec/specs/skills-marketplace/spec.md#requirement-the-same-skill-from-a-mirror-is-the-same-skill
  */
 class SkillIdentityResolver {
 
@@ -102,7 +102,7 @@ class SkillIdentityResolver {
 	 *
 	 * @return string The canonical URL, or '' when the coordinates are unusable.
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-the-same-skill-from-a-mirror-is-the-same-skill
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-the-same-skill-from-a-mirror-is-the-same-skill
 	 */
 	public function canonicalUrl(
 		string $owner,
@@ -128,7 +128,7 @@ class SkillIdentityResolver {
 	 *
 	 * @return string The canonical host.
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-the-same-skill-from-a-mirror-is-the-same-skill
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-the-same-skill-from-a-mirror-is-the-same-skill
 	 */
 	public function canonicalHost(string $host): string {
 		$candidate = strtolower(trim($host));
@@ -150,7 +150,7 @@ class SkillIdentityResolver {
 	 *
 	 * @return array{match:array<string,mixed>|null,matchedBy:string} The match and how.
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
 	 */
 	public function resolve(string $sourceUrl, string $name, array $existing): array {
 		$byUrl = $this->urlMatch(sourceUrl: $sourceUrl, existing: $existing);
@@ -174,7 +174,7 @@ class SkillIdentityResolver {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
 	 */
 	private function urlMatch(string $sourceUrl, array $existing): ?array {
 		if ($sourceUrl === '') {
@@ -203,7 +203,7 @@ class SkillIdentityResolver {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
 	 */
 	private function nameMatch(string $name, array $existing): ?array {
 		$wanted = $this->normaliseName(name: $name);
@@ -240,7 +240,7 @@ class SkillIdentityResolver {
 	 *
 	 * @return string The comparable form, or '' when unusable.
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-the-same-skill-from-a-mirror-is-the-same-skill
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-the-same-skill-from-a-mirror-is-the-same-skill
 	 */
 	public function normaliseUrl(string $url): string {
 		$candidate = rtrim(trim($url), '/');
@@ -267,7 +267,7 @@ class SkillIdentityResolver {
 	 *
 	 * @return string The normalised name, or '' when unusable.
 	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
+	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
 	 */
 	public function normaliseName(string $name): string {
 		$candidate = strtolower(trim($name));
