@@ -3964,7 +3964,16 @@ OC.L10N.register(
         "Which layer served the answer: the exact repeat or a similar question.": "Welke laag het antwoord leverde: de exacte herhaling of een vergelijkbare vraag.",
         "Which template this dataset is, or was copied from (for example bias-public-services). The factsheet and the compliance dashboard read a bias check from the runs of datasets with this key.": "Welke sjabloon deze dataset is, of waaruit hij is gekopieerd (bijvoorbeeld bias-public-services). Het factsheet en het compliancedashboard lezen een biascontrole uit de runs van datasets met deze sleutel.",
         "off: exact repeats only; user: similar questions of the same user; organisation: of anyone in the organisation, only with retrieval off.": "off: alleen exacte herhalingen; user: vergelijkbare vragen van dezelfde gebruiker; organisation: van iedereen in de organisatie, alleen met retrieval uit.",
-        "waiting until the work ends. done, failed and expired are terminal: a second close is ignored.": "wachtend tot het werk eindigt. done, failed en expired zijn eindstatussen: een tweede afsluiting wordt genegeerd."
+        "waiting until the work ends. done, failed and expired are terminal: a second close is ignored.": "wachtend tot het werk eindigt. done, failed en expired zijn eindstatussen: een tweede afsluiting wordt genegeerd.",
+        "_%n tool_::_%n tools_": ["%n tool","%n tools"],
+        "_Show %n forgotten fact_::_Show %n forgotten facts_": ["%n vergeten feit tonen","%n vergeten feiten tonen"],
+        "_%n right granted_::_%n rights granted_": ["%n recht toegekend","%n rechten toegekend"],
+        "_%n subject_::_%n subjects_": ["%n onderwerp","%n onderwerpen"],
+        "_%n cached answer removed._::_%n cached answers removed._": ["%n opgeslagen antwoord verwijderd.","%n opgeslagen antwoorden verwijderd."],
+        "_One node has nowhere to send its work._::_%n nodes have nowhere to send their work._": ["Eén knooppunt kan zijn werk nergens naartoe sturen.","%n knooppunten kunnen hun werk nergens naartoe sturen."],
+        "_This context also reads %n live data query, which stays as it is._::_This context also reads %n live data queries, which stay as they are._": ["Deze context leest ook %n live gegevensquery, die blijft zoals hij is.","Deze context leest ook %n live gegevensquery's, die blijven zoals ze zijn."],
+        "_%n suggested skill could not be found in your organisation and was skipped._::_%n suggested skills could not be found in your organisation and were skipped._": ["%n voorgestelde skill kon niet worden gevonden in je organisatie en is overgeslagen.","%n voorgestelde skills konden niet worden gevonden in je organisatie en zijn overgeslagen."],
+        "_Exported %n record._::_Exported %n records._": ["%n record geëxporteerd.","%n records geëxporteerd."]
     },
     "nplurals=2; plural=(n != 1);"
 )
