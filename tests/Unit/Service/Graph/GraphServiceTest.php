@@ -294,4 +294,19 @@ class GraphServiceTest extends TestCase {
 		$this->assertNotSame($hub, $previous);
 
 	}//end testTraversalIsBounded()
+
+	/**
+	 * A relation without a predicate is refused before anything is written.
+	 *
+	 * @return void
+	 */
+	public function testARelationWithoutAPredicateIsRefused(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('A graph relation needs two entities and a predicate.');
+		try {
+			$this->graph()->upsertRelation(['fromEntity' => 'a', 'predicate' => '  ', 'toEntity' => 'b']);
+		} finally {
+			$this->assertSame([], $this->writes);
+		}
+	}//end testARelationWithoutAPredicateIsRefused()
 }//end class
