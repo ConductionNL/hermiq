@@ -312,4 +312,19 @@ class SkillVersionControllerTest extends TestCase {
 		$this->assertSame('not_published', $response->getData()['error']);
 
 	}//end testRepublishFailsClosedWithoutBrokerAndRefusesUnpublishedSkills()
+	/**
+	 * A failing version read answers 500.
+	 *
+	 * @return void
+	 */
+	public function testAFailingVersionReadIs500(): void {
+		$controller = $this->controller(session: $this->session('alice'));
+		$this->skillService->method('getSkill')->willReturn($this->publishedSkill(owner: 'alice'));
+		$this->versionService->method('listVersions')->willThrowException(new \RuntimeException('db down'));
+
+		$response = $controller->index('skill-1');
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(['error' => 'Versions failed'], $response->getData());
+	}//end testAFailingVersionReadIs500()
 }//end class
