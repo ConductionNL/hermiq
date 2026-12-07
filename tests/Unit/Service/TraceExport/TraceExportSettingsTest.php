@@ -198,4 +198,21 @@ final class TraceExportSettingsTest extends TestCase {
 		self::assertSame($before, $this->stored);
 
 	}//end testTheControllerSavesAndRefuses()
+
+	/**
+	 * A disabled export saves without destination checks, a sources value that is no list
+	 * reads as none, and an endpoint without a host has no destination notice.
+	 *
+	 * @return void
+	 */
+	public function testADisabledExportSkipsDestinationChecks(): void {
+		$settings = $this->settings();
+
+		$saved = $settings->save(input: ['enabled' => false, 'sources' => 42]);
+
+		self::assertSame([], $saved['sources']);
+		self::assertFalse($saved['enabled']);
+		self::assertSame('', $settings->destinationNotice(settings: ['endpoint' => '', 'content' => 'metadata']));
+
+	}//end testADisabledExportSkipsDestinationChecks()
 }//end class
