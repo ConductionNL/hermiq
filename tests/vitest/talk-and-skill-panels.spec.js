@@ -101,14 +101,14 @@ describe('TalkDeliverySettings', () => {
 		const w = await mountIt(TalkDeliverySettings)
 		expect(w.vm.options.map((o) => o.token)).toEqual(['', 't1'])
 		expect(w.vm.selected).toEqual({ token: 't1', name: 'Team' })
-		expect(w.vm.savedMessage).toBe('Saved — runs deliver to “Team”.')
+		expect(w.vm.savedMessage).toBe('Saved. Runs deliver to “Team”.')
 	})
 
 	it('falls back to note to self for an unknown target, and saves a choice', async () => {
 		talk.getDeliveryTarget.mockResolvedValueOnce('gone')
 		const w = await mountIt(TalkDeliverySettings)
 		expect(w.vm.selected.token).toBe('')
-		expect(w.vm.savedMessage).toBe('Saved — runs deliver to your Note to self.')
+		expect(w.vm.savedMessage).toBe('Saved. Runs deliver to your Note to self.')
 		await w.vm.onSelect({ token: 't1', name: 'Team' })
 		expect(talk.setDeliveryTarget).toHaveBeenCalledWith('t1')
 		expect(w.vm.saved).toBe(true)
@@ -152,7 +152,7 @@ describe('SkillProvenance', () => {
 		skillStore.fetchObject.mockResolvedValueOnce({ state: 'quarantined', quarantineReason: 'Unsigned', sourceUrl: 'https://hub' })
 		const w = await mountIt(SkillProvenance)
 		expect(skillStore.fetchObject).toHaveBeenCalledWith('agentskill', 'x1')
-		expect([w.vm.isQuarantined, w.vm.quarantineReason, w.vm.sourceUrl, w.vm.stateLabel]).toEqual([true, 'Unsigned', 'https://hub', 'Quarantined — awaiting review'])
+		expect([w.vm.isQuarantined, w.vm.quarantineReason, w.vm.sourceUrl, w.vm.stateLabel]).toEqual([true, 'Unsigned', 'https://hub', 'Quarantined: awaiting review'])
 	})
 
 	it('flags learnings accepted after the source last synced', async () => {

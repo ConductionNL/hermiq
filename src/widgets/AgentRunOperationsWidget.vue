@@ -823,7 +823,7 @@ export default {
 			try {
 				this.previewResult = await dryRunSchedule(this.schedule.id)
 				showSuccess(
-					this.t('hermiq', 'Dry run complete — nothing was changed.'),
+					this.t('hermiq', 'Dry run complete. Nothing was changed.'),
 				)
 			} catch (e) {
 				this.runError =

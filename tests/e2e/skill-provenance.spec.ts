@@ -117,7 +117,7 @@ test.describe('skill provenance (skill-install-idempotency)', () => {
 		const card = page.locator('.skill-provenance')
 		await expect(card.getByText('Awaiting review').first()).toBeVisible()
 		await expect(
-			card.getByText('Quarantined — awaiting review').first(),
+			card.getByText('Quarantined: awaiting review').first(),
 		).toBeVisible()
 
 		// The REASON itself, not merely the fact of quarantine — the reason is the

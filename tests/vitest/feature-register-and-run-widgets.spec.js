@@ -105,7 +105,7 @@ describe('AiFeatureRegister', () => {
 			'doel', 'statutoryBasis', 'impactAssessments', 'dataBronnen', 'humanIntervention', 'responsible', 'publicatiecategorie',
 		])
 		expect(w.vm.missingConditions({ riskCategory: 'high', lifecycle: 'enabled', acknowledged: true })).toHaveLength(7)
-		expect(w.vm.publishBlockedReason({ ...ready, lifecycle: 'disabled' })).toBe('Cannot publish yet — missing: feature must be enabled')
+		expect(w.vm.publishBlockedReason({ ...ready, lifecycle: 'disabled' })).toBe('Cannot publish yet, missing: feature must be enabled')
 	})
 
 	it('labels providers, residency, risk, state and register status, passing unknown values through', async () => {
@@ -140,7 +140,7 @@ describe('AiFeatureRegister', () => {
 		const w = await mountRegister()
 		features.publishAiFeature.mockRejectedValueOnce({ response: { data: { missing: ['doel', 'responsible'] } } })
 		await w.vm.doPublish(READY)
-		expect(w.vm.error).toBe('Cannot publish yet — missing: doel, responsible')
+		expect(w.vm.error).toBe('Cannot publish yet, missing: doel, responsible')
 		features.publishAiFeature.mockRejectedValueOnce({ response: { data: { missing: [] } } })
 		await w.vm.doPublish(READY)
 		expect(w.vm.error).toBe('Unknown error')

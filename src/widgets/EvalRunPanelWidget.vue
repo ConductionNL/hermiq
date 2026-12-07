@@ -247,7 +247,7 @@
 									<div class="eval-run-panel-widget__half">
 										<h5>
 											{{
-												t('hermiq', 'With skills — per case')
+												t('hermiq', 'With skills, per case')
 											}}
 										</h5>
 										<ol class="eval-run-panel-widget__case-list">
@@ -282,7 +282,7 @@
 			</table>
 		</div>
 		<p v-else-if="!isTemplate" class="eval-run-panel-widget__empty-hint">
-			{{ t('hermiq', 'No runs yet — pick an agent and run this dataset.') }}
+			{{ t('hermiq', 'No runs yet. Pick an agent and run this dataset.') }}
 		</p>
 	</div>
 </template>
@@ -642,7 +642,7 @@ export default {
 			if (runRow.attributionMode === 'per-skill') {
 				return (runRow.skillResults || []).map((entry) => ({
 					key: 'wo-' + entry.skillId,
-					title: this.t('hermiq', 'Without {skill} — per case', {
+					title: this.t('hermiq', 'Without {skill}, per case', {
 						skill: this.skillName(entry.skillId),
 					}),
 					results: entry.baselineResults || [],
@@ -651,7 +651,7 @@ export default {
 			return [
 				{
 					key: 'wo-joint',
-					title: this.t('hermiq', 'Without skills — per case'),
+					title: this.t('hermiq', 'Without skills, per case'),
 					results: runRow.baselineResults || [],
 				},
 			]
@@ -695,7 +695,7 @@ export default {
 		 */
 		pairedModeLabel(mode) {
 			if (mode === 'per-skill') {
-				return this.t('hermiq', 'Paired baseline — per-skill marginals')
+				return this.t('hermiq', 'Paired baseline: per-skill marginals')
 			}
 			return this.t(
 				'hermiq',

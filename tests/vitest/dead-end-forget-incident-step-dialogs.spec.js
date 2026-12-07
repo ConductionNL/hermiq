@@ -211,9 +211,9 @@ describe('StepResultDialog', () => {
 			result: { produced: { label: 'urgent' }, passed: { id: 1, label: 'urgent' }, continue: false, error: 'Timed out' },
 		})
 
-		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe('Step result — Classify')
+		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe('Step result: Classify')
 		expect(w.findAll('nc-notecard').map((c) => [c.attributes('data-type'), c.text()])).toEqual([
-			['warning', 'This step halted the flow — nothing after it ran.'],
+			['warning', 'This step halted the flow. Nothing after it ran.'],
 			['error', 'Timed out'],
 		])
 		const json = w.findAll('.step-result__json').map((p) => p.text())

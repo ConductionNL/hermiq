@@ -155,7 +155,7 @@ export default {
 		stateLabel() {
 			const state = (this.skill && this.skill.state) || ''
 			if (state === 'quarantined') {
-				return this.t('hermiq', 'Quarantined — awaiting review')
+				return this.t('hermiq', 'Quarantined: awaiting review')
 			}
 
 			return state || this.t('hermiq', 'Unknown')
