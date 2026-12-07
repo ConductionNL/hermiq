@@ -172,6 +172,7 @@ class ExposedStageDispatchService extends StageDispatchService {
  * @uses \OCA\Hermiq\Service\StageOptions
  * @uses \OCA\Hermiq\Service\StageRequest
  * @uses \OCA\Hermiq\Service\Llm\RunTokenRequest
+ * @uses \OCA\Hermiq\Service\StageTargetArchive
  */
 class StageDispatchServiceTest extends TestCase {
 

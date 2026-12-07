@@ -33,6 +33,7 @@ use Psr\Log\LoggerInterface;
  * Post early, edit throttled, finish exact; never lose the answer.
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkProgressiveReply
+ * @uses \OCA\Hermiq\Service\Talk\TalkReplyTarget
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
  */

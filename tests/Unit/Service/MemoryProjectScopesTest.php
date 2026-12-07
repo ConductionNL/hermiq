@@ -48,6 +48,12 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(MemoryLookup::class)]
 #[UsesClass(RedactionService::class)]
 #[UsesClass(MemoryEntryRef::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Redaction\TokenMasker::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
 class MemoryProjectScopesTest extends TestCase {
 
 	/**

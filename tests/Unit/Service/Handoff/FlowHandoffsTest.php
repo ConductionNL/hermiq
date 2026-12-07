@@ -42,6 +42,16 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\Handoff\FlowTurn
  * @covers \OCA\Hermiq\Listener\FlowRunTerminalListener
  * @covers \OCA\Hermiq\Service\Handoff\TurnHandoffs
+ * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
+ * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
+ * @uses \OCA\Hermiq\Service\Engine\FacadeCall
+ * @uses \OCA\Hermiq\Service\Engine\FacadeToolInvoker
+ * @uses \OCA\Hermiq\Service\Engine\ToolCall
+ * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
+ * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
+ * @uses \OCA\Hermiq\Service\Engine\ToolRefusal
+ * @uses \OCA\Hermiq\Service\Engine\ToolRefusals
+ * @uses \OCA\Hermiq\Service\Engine\TurnGuard
  */
 class FlowHandoffsTest extends TestCase {
 

@@ -52,6 +52,7 @@ use RuntimeException;
  * resolved from the container, and when the image provider is down.
  *
  * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
+ * @uses \OCA\Hermiq\Mcp\CodeSandboxToolDescriptors
  */
 class HermiqToolProviderOptionalServicesTest extends TestCase {
 

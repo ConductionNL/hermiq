@@ -193,6 +193,8 @@ class GoldenChatStreamController extends ChatStreamController {
  * @uses \OCA\Hermiq\Service\Chat\AttachmentRefusedException
  * @uses \OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException
  * @uses \OCA\Hermiq\Service\Literacy\LiteracyRequiredException
+ * @uses \OCA\Hermiq\Service\Chat\TurnScope
+ * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-2
  */

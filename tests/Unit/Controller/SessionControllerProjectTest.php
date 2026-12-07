@@ -53,6 +53,8 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(SessionSubject::class)]
 #[UsesClass(MemoryService::class)]
 #[UsesClass(ConversationParticipation::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\SessionShareService::class)]
 class SessionControllerProjectTest extends TestCase {
 
 	/**

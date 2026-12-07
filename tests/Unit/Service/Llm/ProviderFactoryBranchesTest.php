@@ -70,6 +70,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 	 * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
 	 * @uses   \OCA\Hermiq\Service\Llm\CliRunTokens
 	 * @uses   \OCA\Hermiq\Service\Llm\ModelPolicyViolationException
+	 * @uses \OCA\Hermiq\Service\Llm\ChatDriverGates
 	 */
 	final class ProviderFactoryBranchesTest extends TestCase {
 

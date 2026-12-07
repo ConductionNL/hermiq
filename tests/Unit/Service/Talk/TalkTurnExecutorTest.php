@@ -37,6 +37,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkTurnExecutor
  * @uses \OCA\Hermiq\Service\Talk\TalkTurnClaims
+ * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */

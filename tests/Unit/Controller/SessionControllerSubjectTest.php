@@ -47,6 +47,9 @@ use ReflectionMethod;
  * @uses   \OCA\Hermiq\Service\Chat\SessionCollaborators
  * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses \OCA\Hermiq\Service\Chat\SessionLinks
+ * @uses \OCA\Hermiq\Service\SessionSearchService
+ * @uses \OCA\Hermiq\Service\SessionShareService
  *
  * @spec openspec/changes/session-about-a-subject/specs/session-surface/spec.md#requirement-the-session-list-can-be-narrowed-to-one-record
  */

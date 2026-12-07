@@ -49,6 +49,8 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
  * @uses   \OCA\Hermiq\Service\Engine\TurnProgress
  * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
+ * @uses \OCA\Hermiq\Service\Engine\UnofferedToolCall
+ * @uses \OCA\Hermiq\Service\Llm\ProviderCallFailedException
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
  */

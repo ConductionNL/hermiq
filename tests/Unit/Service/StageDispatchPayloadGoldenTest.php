@@ -161,6 +161,7 @@ class RecordingAsyncStageDispatchService extends AsyncStageDispatchService {
  * @uses \OCA\Hermiq\Service\StageOptions
  * @uses \OCA\Hermiq\Service\StageRequest
  * @uses \OCA\Hermiq\Service\Llm\RunTokenRequest
+ * @uses \OCA\Hermiq\Service\StageTargetArchive
  */
 class StageDispatchPayloadGoldenTest extends TestCase {
 

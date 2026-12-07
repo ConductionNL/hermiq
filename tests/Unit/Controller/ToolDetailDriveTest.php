@@ -92,6 +92,22 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses   \OCA\Hermiq\Service\Redaction\AssignmentRedactor
  * @uses   \OCA\Hermiq\Service\Redaction\CredentialRedactor
  * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
+ * @uses \OCA\Hermiq\Controller\Mcp\ToolCallRequest
+ * @uses \OCA\Hermiq\Service\Chat\TurnScope
+ * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
+ * @uses \OCA\Hermiq\Service\Engine\ContextUsageMeter
+ * @uses \OCA\Hermiq\Service\Engine\PromptVariableScope
+ * @uses \OCA\Hermiq\Service\Engine\ToolStep
+ * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
+ * @uses \OCA\Hermiq\Service\Redaction\FormBodyRedactor
+ * @uses \OCA\Hermiq\Service\Redaction\PhoneRedactor
+ * @uses \OCA\Hermiq\Service\Redaction\TokenMasker
+ * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
+ * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
+ * @uses \OCA\Hermiq\Service\Engine\FacadeCall
+ * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
+ * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
+ * @uses \OCA\Hermiq\Service\ToolSearchService
  */
 final class ToolDetailDriveTest extends TestCase {
 

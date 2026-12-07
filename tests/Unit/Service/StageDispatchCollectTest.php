@@ -87,6 +87,7 @@ class ExposedCollectStageDispatchService extends StageDispatchService {
  * @uses \OCA\Hermiq\Service\StageOptions
  * @uses \OCA\Hermiq\Service\StageRequest
  * @uses \OCA\Hermiq\Service\Llm\RunTokenRequest
+ * @uses \OCA\Hermiq\Service\StageTargetArchive
  */
 final class StageDispatchCollectTest extends TestCase {
 

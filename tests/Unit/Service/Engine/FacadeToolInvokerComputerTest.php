@@ -30,6 +30,17 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Hermiq\Service\Engine\FacadeToolInvoker
  * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
  * @uses \OCA\Hermiq\Mcp\ComputerToolDescriptors
+ * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
+ * @uses \OCA\Hermiq\Service\Engine\ConfirmRefusal
+ * @uses \OCA\Hermiq\Service\Engine\FacadeCall
+ * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
+ * @uses \OCA\Hermiq\Service\Engine\StreamYieldChannel
+ * @uses \OCA\Hermiq\Service\Engine\ToolCall
+ * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
+ * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
+ * @uses \OCA\Hermiq\Service\Engine\ToolRefusal
+ * @uses \OCA\Hermiq\Service\Engine\ToolRefusals
+ * @uses \OCA\Hermiq\Service\Engine\TurnGuard
  */
 final class FacadeToolInvokerComputerTest extends TestCase {
 

@@ -28,6 +28,8 @@ use Psr\Log\NullLogger;
 /**
  * @covers \OCA\Hermiq\Service\Engine\ContextRetrievalHandler
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses \OCA\Hermiq\Service\Chat\TurnScope
+ * @uses \OCA\Hermiq\Service\Engine\RetrievalSourceCollector
  */
 class ContextRetrievalValidatedModeTest extends TestCase {
 

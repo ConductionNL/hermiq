@@ -86,6 +86,10 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(AssignmentRedactor::class)]
 #[UsesClass(CredentialRedactor::class)]
 #[UsesClass(VendorKeyRedactor::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\DepartmentSwitch::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Schedule\CoarseStepTimeline::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
 final class ScheduleServiceParallelRunsTest extends TestCase {
 
 	private ObjectService&MockObject $objectService;
