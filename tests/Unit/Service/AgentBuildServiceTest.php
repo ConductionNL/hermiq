@@ -357,4 +357,47 @@ final class AgentBuildServiceTest extends TestCase {
 		self::assertNull($service->pinnedBuildIdOf(agentUuid: 'agent-3'));
 		self::assertNull($service->pinnedBuildIdOf(agentUuid: ''));
 	}//end testTheRunRecordGetsTheAgentsPinnedBuild()
+	/**
+	 * A rollback to a version without a build on an unpinned agent reports no pin.
+	 *
+	 * @return void
+	 */
+	public function testARollbackOnAnUnpinnedAgentReportsNoBuild(): void {
+		$this->builds = [];
+
+		$result = $this->service()->repinForVersion(agent: self::entity(uuid: 'agent-1', data: []), versionId: 'v1');
+
+		self::assertSame(['pinned' => false, 'buildId' => null, 'buildNumber' => null], $result);
+	}//end testARollbackOnAnUnpinnedAgentReportsNoBuild()
+
+	/**
+	 * An agent that cannot be read has no pinned build for the run record.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableAgentHasNoPinnedBuild(): void {
+		$this->objects->method('find')->willThrowException(new RuntimeException('db down'));
+
+		self::assertNull($this->service()->pinnedBuildIdOf(agentUuid: 'agent-1'));
+	}//end testAnUnreadableAgentHasNoPinnedBuild()
+
+	/**
+	 * A pinned build without a version counts as changed; one on the current version does not, without a diff.
+	 *
+	 * @return void
+	 */
+	public function testOverviewWithoutABuildVersionOrOnTheCurrentVersion(): void {
+		$unversioned = self::build(uuid: 'build-3', number: 3, versionId: 'v3');
+		$data = $unversioned->getObject();
+		unset($data['agentVersionId']);
+		$unversioned->setObject($data);
+		$this->builds = [$unversioned];
+		$this->versions->method('currentVersionId')->willReturn('v3');
+		$this->versions->expects(self::never())->method('diff');
+
+		self::assertTrue($this->service()->overview(agent: self::entity(uuid: 'agent-1', data: ['pinnedBuildId' => 'build-3']))['unpublishedChanges']);
+
+		$this->builds = [self::build(uuid: 'build-3', number: 3, versionId: 'v3')];
+		self::assertFalse($this->service()->overview(agent: self::entity(uuid: 'agent-1', data: ['pinnedBuildId' => 'build-3']))['unpublishedChanges']);
+	}//end testOverviewWithoutABuildVersionOrOnTheCurrentVersion()
 }//end class
