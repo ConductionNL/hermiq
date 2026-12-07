@@ -377,4 +377,39 @@ class AnswerCacheServiceTest extends TestCase {
 
 		$this->assertSame(0, $this->service->clearForAgent(' '));
 	}
+	/**
+	 * A store that fails is swallowed: caching never breaks the turn.
+	 *
+	 * @return void
+	 */
+	public function testAFailingStoreIsSwallowed(): void {
+		$this->objects->expects($this->once())->method('saveObject')->willThrowException(new RuntimeException('db down'));
+
+		$this->service->store($this->turn(), 'Elke tweede dinsdag.');
+	}
+
+	/**
+	 * Removing needs an id, and a failed delete is reported as false.
+	 *
+	 * @return void
+	 */
+	public function testRemoveWithoutAnIdOrWithAFailingDeleteIsFalse(): void {
+		$this->objects->expects($this->once())->method('deleteObject')->willThrowException(new RuntimeException('locked'));
+
+		$this->assertFalse($this->service->remove(''));
+		$this->assertFalse($this->service->remove('entry-1'));
+	}
+
+	/**
+	 * Non-entities and rows of another key are skipped; a hit that cannot be counted is still served.
+	 *
+	 * @return void
+	 */
+	public function testStrayRowsAreSkippedAndAnUncountedHitIsStillServed(): void {
+		$run = $this->turn();
+		$this->objects->method('findAll')->willReturn(['junk', $this->entry($run, ['keyHash' => 'other', 'answer' => 'Wrong.']), $this->entry($run)]);
+		$this->objects->expects($this->once())->method('saveObject')->willThrowException(new RuntimeException('locked'));
+
+		$this->assertSame(['answer' => 'Elke tweede dinsdag.', 'entryId' => 'entry-1', 'layer' => 'exact'], $this->service->lookup($run));
+	}
 }
