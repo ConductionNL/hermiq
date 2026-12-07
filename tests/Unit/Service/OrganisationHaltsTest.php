@@ -95,4 +95,55 @@ class OrganisationHaltsTest extends TestCase {
 		$this->assertSame(0, $halts->release('org-a'));
 		$this->assertSame([], $halts->haltedOrganisations());
 	}
+
+	public function testAFailingEngageIsLoggedAndReportsFalse(): void {
+		$service = new class {
+			public function engage(object $request): array {
+				throw new \RuntimeException('db down');
+			}
+
+			public function list(?string $organisation = null): array {
+				return [];
+			}
+		};
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[hermiq] could not engage the OpenRegister halt for org-a: db down');
+		$halts = new OrganisationHalts($this->container([self::SERVICE => $service]), $logger);
+
+		$this->assertFalse($halts->engage('org-a', 'incident'));
+	}
+
+	public function testAFailingReleaseIsLoggedAndNotCounted(): void {
+		$service = new class {
+			public function release(string $id): bool {
+				if ($id === 'h1') {
+					throw new \RuntimeException('locked');
+				}
+
+				return true;
+			}
+
+			public function list(?string $organisation = null): array {
+				return [['id' => 'h1', 'app' => 'hermiq'], ['id' => 'h2', 'app' => 'hermiq'], 'junk'];
+			}
+		};
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[hermiq] could not release OpenRegister halt h1: locked');
+		$halts = new OrganisationHalts($this->container([self::SERVICE => $service]), $logger);
+
+		$this->assertSame(1, $halts->release('org-a'));
+	}
+
+	public function testUnreadableHaltsAreLoggedAndReadAsNone(): void {
+		$service = new class {
+			public function list(?string $organisation = null): array {
+				throw new \RuntimeException('no table');
+			}
+		};
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('[hermiq] could not read OpenRegister halts: no table');
+		$halts = new OrganisationHalts($this->container([self::SERVICE => $service]), $logger);
+
+		$this->assertSame(0, $halts->release('org-a'));
+	}
 }
