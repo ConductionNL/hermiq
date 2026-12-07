@@ -73,6 +73,7 @@ use RuntimeException;
 #[UsesClass(ApprovalRound::class)]
 #[UsesClass(ApprovalWording::class)]
 #[UsesClass(RecipientNotice::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\WebhookDelivery::class)]
 class DeliveryServiceEdgesTest extends TestCase {
 
 	/**

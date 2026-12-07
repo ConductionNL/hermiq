@@ -34,6 +34,9 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Hermiq\Service\Credential\CredentialScopeResolver
  * @covers \OCA\Hermiq\Service\Credential\CredentialShareMatch
+ * @uses \OCA\Hermiq\Service\Credential\CredentialActor
+ * @uses \OCA\Hermiq\Service\Credential\CredentialLookup
+ * @uses \OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException
  *
  * @spec openspec/specs/agent-credentials/spec.md#requirement-run-time-credential-resolution-precedence
  */

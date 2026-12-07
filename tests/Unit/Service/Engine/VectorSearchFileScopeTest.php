@@ -35,6 +35,7 @@ use Psr\Log\NullLogger;
  * The file set on the facade call.
  */
 #[CoversClass(VectorSearch::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Engine\VectorFacadeLocator::class)]
 final class VectorSearchFileScopeTest extends TestCase {
 
 	/**

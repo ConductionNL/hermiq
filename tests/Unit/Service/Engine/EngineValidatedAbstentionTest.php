@@ -28,6 +28,13 @@ use Psr\Log\NullLogger;
 /**
  * @covers \OCA\Hermiq\Service\Engine\Engine
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses \OCA\Hermiq\Service\Agent\AgentAvailability
+ * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
+ * @uses \OCA\Hermiq\Service\Engine\ContextUsageMeter
+ * @uses \OCA\Hermiq\Service\Engine\PromptVariableScope
+ * @uses \OCA\Hermiq\Service\Engine\TurnGuardrail
+ * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
+ * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
  */
 class EngineValidatedAbstentionTest extends TestCase {
 

@@ -33,6 +33,7 @@ use RuntimeException;
  * The seam over fake facades.
  */
 #[CoversClass(SimilarQuestionSearch::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Engine\VectorFacadeLocator::class)]
 class SimilarQuestionSearchTest extends TestCase {
 
 	/**

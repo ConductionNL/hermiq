@@ -44,6 +44,9 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\CatalogCaller
  * @uses   \OCA\Hermiq\Service\CatalogSearch
  * @uses   \OCA\Hermiq\Service\SkillSerializer
+ * @uses \OCA\Hermiq\Service\FederatedCatalogRead
+ * @uses \OCA\Hermiq\Service\FederatedCatalogSearch
+ * @uses \OCA\Hermiq\Service\FederatedEngineLocator
  *
  * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
  */

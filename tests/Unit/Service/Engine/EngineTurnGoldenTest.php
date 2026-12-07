@@ -69,6 +69,10 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses \OCA\Hermiq\Service\GuardrailBlockedException
  * @uses \OCA\Hermiq\Service\Chat\AttachmentRefusedException
  * @uses \OCA\Hermiq\Service\AiFeature\RedactionRequiredException
+ * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
+ * @uses \OCA\Hermiq\Service\Engine\ContextUsageMeter
+ * @uses \OCA\Hermiq\Service\Engine\PromptVariableScope
+ * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#1-port-the-chat-engine
  */

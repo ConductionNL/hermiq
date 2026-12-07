@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Hermiq\Service\Engine\ToolCallReporter
  * @uses   \OCA\Hermiq\Service\Engine\ToolDispatch
+ * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
  */
 final class ToolCallReporterTest extends TestCase {
 	public function testStartAndFinishAreStreamedAndTraced(): void {

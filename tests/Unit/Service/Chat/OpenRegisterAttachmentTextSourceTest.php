@@ -85,6 +85,7 @@ class FileTextFacadeStub {
  * Resolution once, the ways it yields nothing, and the person passed through.
  */
 #[CoversClass(OpenRegisterAttachmentTextSource::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Engine\VectorFacadeLocator::class)]
 final class OpenRegisterAttachmentTextSourceTest extends TestCase {
 
 	/**

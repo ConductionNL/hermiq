@@ -48,6 +48,9 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Chat\SessionLinks
  * @uses   \OCA\Hermiq\Service\Chat\SessionCollaborators
  * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
+ * @uses \OCA\Hermiq\Service\SessionSearchService
+ * @uses \OCA\Hermiq\Service\SessionShareService
+ * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
  */
 final class SessionControllerLinksTest extends TestCase {
 

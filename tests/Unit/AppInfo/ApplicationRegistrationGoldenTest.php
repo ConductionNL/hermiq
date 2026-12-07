@@ -30,6 +30,15 @@ use ReflectionClass;
  *
  * @covers \OCA\Hermiq\AppInfo\Application
  * @uses   \OCA\Hermiq\AppInfo\OpenRegisterAutoloader
+ * @uses \OCA\Hermiq\Listener\ListenerRegistrar
+ * @uses \OCA\Hermiq\Mcp\McpRegistrar
+ * @uses \OCA\Hermiq\Middleware\MiddlewareRegistrar
+ * @uses \OCA\Hermiq\Notification\NotificationRegistrar
+ * @uses \OCA\Hermiq\Service\ContractBindings
+ * @uses \OCA\Hermiq\Service\ServiceRegistrar
+ * @uses \OCA\Hermiq\TaskProcessing\AudioToAudioTranslateProvider
+ * @uses \OCA\Hermiq\TaskProcessing\ProviderRegistrar
+ * @uses \OCA\Hermiq\Tenant\TenantRegistrar
  */
 class ApplicationRegistrationGoldenTest extends TestCase {
 

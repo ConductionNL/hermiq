@@ -59,6 +59,8 @@ use RuntimeException;
 #[UsesClass(NativeToolCall::class)]
 #[UsesClass(AgentMemoryTools::class)]
 #[UsesClass(ToolErrorEnvelope::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Research\ResearchTool::class)]
 final class HermiqToolProviderNativeToolsCoverageTest extends TestCase {
 
 	private IUser&MockObject $user;

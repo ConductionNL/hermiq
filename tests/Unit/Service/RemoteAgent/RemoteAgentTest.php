@@ -43,6 +43,8 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\RemoteAgent\RemoteAgentService
  * @covers \OCA\Hermiq\Service\RemoteAgent\RemoteTasks
  * @covers \OCA\Hermiq\Service\Handoff\HandoffSweep
+ * @uses \OCA\Hermiq\Service\Handoff\FlowTurn
+ * @uses \OCA\Hermiq\Support\FleetAppId
  */
 class RemoteAgentTest extends TestCase {
 

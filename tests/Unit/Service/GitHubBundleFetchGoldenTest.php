@@ -54,6 +54,10 @@ use Stringable;
  * @uses \OCA\Hermiq\Service\CatalogFetch
  * @uses   \OCA\Hermiq\Service\CatalogCaller
  * @uses   \OCA\Hermiq\Service\CatalogSearch
+ * @uses \OCA\Hermiq\Service\EnginePackageEnvelope
+ * @uses \OCA\Hermiq\Service\FederatedCatalogRead
+ * @uses \OCA\Hermiq\Service\FederatedCatalogSearch
+ * @uses \OCA\Hermiq\Service\FederatedEngineLocator
  *
  * @spec openspec/changes/skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
  */

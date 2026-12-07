@@ -37,6 +37,7 @@ use Psr\Log\NullLogger;
  */
 #[CoversClass(ToolSearchService::class)]
 #[UsesClass(VectorSearch::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Engine\VectorFacadeLocator::class)]
 final class ToolSearchServiceSimilarityTest extends TestCase {
 
 	private const TALK = ['name' => 'hermiq_talk_post', 'mcpId' => 'hermiq.talkPost', 'description' => 'Post into a Talk conversation'];

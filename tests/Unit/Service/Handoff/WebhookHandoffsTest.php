@@ -32,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Hermiq\Service\Handoff\WebhookHandoffs
  * @covers \OCA\Hermiq\Controller\HandoffResultController
+ * @uses \OCA\Hermiq\Service\Handoff\FlowTurn
  */
 class WebhookHandoffsTest extends TestCase {
 
