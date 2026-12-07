@@ -139,4 +139,27 @@ class SpeechVoiceMapTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		$this->map('')->save(map: 'fr=ff_siwis');
 	}//end testAnInvalidVoiceOrShapeIsRefused()
+
+	/**
+	 * A map with more languages than the cap is refused before anything is stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+	 */
+	public function testAnOversizedMapIsRefused(): void {
+		$map = [];
+		for ($i = 0; $i <= SpeechVoiceMap::MAX_ENTRIES; $i++) {
+			$map['x' . $i] = 'v';
+		}
+
+		try {
+			$this->map('')->save(map: $map);
+			$this->fail('An oversized map must be refused.');
+		} catch (InvalidArgumentException $e) {
+			$this->assertStringContainsString('at most ' . SpeechVoiceMap::MAX_ENTRIES, $e->getMessage());
+		}
+
+		$this->assertSame([], $this->stored);
+	}//end testAnOversizedMapIsRefused()
 }//end class

@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\SkillSerializer;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * Tests for the skills-catalog SkillSerializer.
@@ -348,4 +349,41 @@ class SkillSerializerTest extends TestCase {
 		$this->assertSame(expected: [SkillSerializer::SKILL_FILE], actual: array_keys($bare));
 
 	}//end testSerialisingKeepsOnlySafeAuxiliaryFiles()
+
+	/**
+	 * The install wire form becomes a directory map: entries that are not arrays, have no
+	 * name or would overwrite SKILL.md are dropped, and an unsafe path is logged on install.
+	 *
+	 * @return void
+	 */
+	public function testTheWireFormBecomesADirectoryMapAndUnsafePathsAreLogged(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('on install'),
+			['path' => '../escape.md']
+		);
+		$serializer = new SkillSerializer($logger);
+
+		$map = $serializer->toDirectoryMap(
+			package: "---\nname: S\n---\nb",
+			auxFiles: [
+				'not an entry',
+				['content' => 'nameless'],
+				['name' => SkillSerializer::SKILL_FILE, 'content' => 'hijack'],
+				['name' => 'references/a.md', 'content' => 'A'],
+				['name' => 'empty.md'],
+				['name' => '../escape.md', 'content' => 'X'],
+			]
+		);
+
+		$this->assertSame(
+			expected: [SkillSerializer::SKILL_FILE => "---\nname: S\n---\nb", 'references/a.md' => 'A', 'empty.md' => '', '../escape.md' => 'X'],
+			actual: $map
+		);
+		$this->assertSame(
+			expected: [['name' => 'references/a.md', 'content' => 'A'], ['name' => 'empty.md', 'content' => '']],
+			actual: $serializer->fromPackageFiles(files: $map)['files']
+		);
+
+	}//end testTheWireFormBecomesADirectoryMapAndUnsafePathsAreLogged()
 }//end class
