@@ -36,6 +36,7 @@ use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ActionAuthServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\SkillMergeServiceInterface;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\OCS\OCSForbiddenException;
@@ -105,6 +106,9 @@ class SkillMergeController extends Controller {
 
 		try {
 			return new JSONResponse(['proposals' => $this->mergeService->pendingMerges()]);
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill merge proposals could not be read: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not read the merge proposals'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -130,6 +134,9 @@ class SkillMergeController extends Controller {
 
 		try {
 			return $this->answer(result: $this->mergeService->approveMerge(duplicateId: $id), done: 'merged');
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill merge failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not merge the skills'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -155,6 +162,9 @@ class SkillMergeController extends Controller {
 
 		try {
 			return $this->answer(result: $this->mergeService->rejectMerge(duplicateId: $id), done: 'rejected');
+		} catch (DoesNotExistException $e) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq skill merge rejection failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not reject the merge'], Http::STATUS_INTERNAL_SERVER_ERROR);
