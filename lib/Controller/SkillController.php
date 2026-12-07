@@ -503,9 +503,6 @@ class SkillController extends Controller {
 
 		try {
 			$skill = $this->skillService->getSkill(skillId: $skillId);
-		} catch (DoesNotExistException $e) {
-			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
-			throw $e;
 		} catch (Throwable $e) {
 			// `ObjectService::find()` throws when the object is absent, and this
 			// guard runs OUTSIDE the caller's try block — an escape would be a
@@ -893,9 +890,6 @@ class SkillController extends Controller {
 
 			try {
 				$agent = $this->agentAccess->loadAccessibleAgent(agentId: $id, userId: $userId);
-			} catch (DoesNotExistException $e) {
-				// An unknown OpenRegister object: ApiContractMiddleware answers 404.
-				throw $e;
 			} catch (Throwable $e) {
 				$this->logger->error(
 					'Hermiq bundle publish: resolving agent "' . $id . '" failed: ' . $e->getMessage(),

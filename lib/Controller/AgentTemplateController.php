@@ -1035,9 +1035,6 @@ class AgentTemplateController extends Controller {
 					schema: AgentTemplateServiceInterface::TEMPLATE_SCHEMA
 				)
 			);
-		} catch (DoesNotExistException $e) {
-			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
-			throw $e;
 		} catch (Throwable $e) {
 			// `ObjectService::find()` throws when the object is absent and this
 			// guard runs OUTSIDE the caller's try block — an escape would be a
@@ -1121,9 +1118,6 @@ class AgentTemplateController extends Controller {
 			// `development`, so the method_exists() probe this replaces could
 			// never be false.
 			return (string)($this->organisationMapper->getActiveOrganisationWithFallback($uid) ?? '');
-		} catch (DoesNotExistException $e) {
-			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
-			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->warning('Hermiq could not resolve active organisation: ' . $e->getMessage(), ['exception' => $e]);
 		}
