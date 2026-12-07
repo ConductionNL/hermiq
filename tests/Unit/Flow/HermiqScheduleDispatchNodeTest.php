@@ -349,4 +349,34 @@ class HermiqScheduleDispatchNodeTest extends TestCase {
 		$this->assertSame('awaiting_approval', $out[0]['json']['scheduleStatus']);
 
 	}//end testGateSkipIsAStepSuccessWithTheGateStatus()
+	/**
+	 * An unreadable schedule is a missing one; without a firing flow nothing is disabled.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableScheduleWithoutAFiringFlowDisablesNothing(): void {
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('db down'));
+		$this->flowMapper->expects($this->never())->method('findByUuid');
+
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessage('Schedule sched-1 no longer exists.');
+		$this->node()->execute(new FlowNodeCall(items: [['json' => []]], config: ['scheduleId' => 'sched-1'], context: []));
+	}//end testAnUnreadableScheduleWithoutAFiringFlowDisablesNothing()
+
+	/**
+	 * A stale flow that cannot be switched off is logged and the step still refuses.
+	 *
+	 * @return void
+	 */
+	public function testAStaleFlowThatCannotBeDisabledStillRefuses(): void {
+		$this->objectService->method('find')->willReturn(null);
+		$this->flowMapper->method('findByUuid')->willThrowException(new \RuntimeException('flow gone'));
+		$this->flowMapper->expects($this->never())->method('update');
+
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessage('Schedule sched-1 no longer exists.');
+		$this->node()->execute(
+			new FlowNodeCall(items: [['json' => []]], config: ['scheduleId' => 'sched-1'], context: ['payload' => ['flowId' => 'stale-flow']])
+		);
+	}//end testAStaleFlowThatCannotBeDisabledStillRefuses()
 }//end class
