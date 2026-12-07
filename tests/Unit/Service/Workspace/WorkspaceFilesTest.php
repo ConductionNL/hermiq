@@ -148,6 +148,38 @@ final class WorkspaceFilesTest extends TestCase {
 	}//end testItListsTheFilesWithoutGitMetadata()
 
 	/**
+	 * A link is never listed, even one pointing at a workspace file.
+	 *
+	 * @return void
+	 */
+	public function testALinkIsNotListed(): void {
+		symlink($this->root . '/rapportage-q3.pdf', $this->root . '/link.pdf');
+		$this->open();
+
+		$this->assertSame(['out/data.csv', 'rapportage-q3.pdf'], array_column($this->files()->list(self::KEY)['files'], 'path'));
+
+	}//end testALinkIsNotListed()
+
+	/**
+	 * A workspace with more files than the cap lists the cap and says it was truncated.
+	 *
+	 * @return void
+	 */
+	public function testALongListingIsTruncated(): void {
+		mkdir($this->root . '/many');
+		for ($i = 0; $i < WorkspaceFiles::MAX_LISTED; $i++) {
+			touch($this->root . '/many/f' . $i);
+		}
+
+		$this->open();
+		$listed = $this->files()->list(self::KEY);
+
+		$this->assertTrue($listed['truncated']);
+		$this->assertCount(WorkspaceFiles::MAX_LISTED, $listed['files']);
+
+	}//end testALongListingIsTruncated()
+
+	/**
 	 * A workspace that is not open lists nothing.
 	 *
 	 * @return void
