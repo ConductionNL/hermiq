@@ -29,8 +29,6 @@ use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
 /**
  * Tests for SeedPlainAssistant.
@@ -40,66 +38,74 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 class SeedPlainAssistantTest extends TestCase {
 
 	/**
-	 * A stateful object store: what is saved is found on the next run.
+	 * The agents in the store, by uuid.
+	 *
+	 * @var array<string, ObjectEntity>
+	 */
+	private array $agents = [];
+
+	/**
+	 * How many objects the step wrote.
+	 *
+	 * @var integer
+	 */
+	private int $writes = 0;
+
+	/**
+	 * A store whose saved agents are found on the next run.
 	 *
 	 * @return ObjectService
 	 */
 	private function store(): ObjectService {
-		return new class() extends ObjectService {
-			private string $schema = '';
-
-			public array $objects = [];
-
-			public int $writes = 0;
-
-			public function __construct() {
-			}
-
-			public function setRegister(mixed $register): static {
-				return $this;
-			}
-
-			public function setSchema(mixed $schema): static {
-				$this->schema = (string)$schema;
-				return $this;
-			}
-
-			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
-				return array_values($this->objects[$this->schema] ?? []);
-			}
-
-			public function saveObject(
-				array|ObjectEntity $object,
-				ObjectSaveOptions|PublishedObjectSaveOptions $options = new ObjectSaveOptions(),
-				bool $_rbac = true,
-				bool $_multitenancy = true
-			): ObjectEntity {
+		$store = $this->createMock(originalClassName: ObjectService::class);
+		$store->method('setRegister')->willReturnSelf();
+		$store->method('setSchema')->willReturnSelf();
+		$store->method('runAsSystem')->willReturnCallback(callback: static fn (callable $work): mixed => $work());
+		$store->method('findAll')->willReturnCallback(callback: fn (): array => array_values($this->agents));
+		$store->method('saveObject')->willReturnCallback(
+			callback: function (array $object): ObjectEntity {
 				$this->writes++;
-				$schema = (string)$options->target->schema;
-				$id = 'seed-' . $this->writes;
 				$entity = new ObjectEntity();
-				$entity->setUuid($id);
-				$entity->setObject(is_array($object) ? $object : $object->getObject());
-				$this->objects[$schema][$id] = $entity;
+				$entity->setUuid('seed-' . $this->writes);
+				$entity->setObject($object);
+				$this->agents[$entity->getUuid()] = $entity;
 				return $entity;
 			}
-		};
+		);
+
+		return $store;
+
 	}//end store()
 
 	/**
 	 * Run the step against the store.
 	 *
-	 * @param ObjectService $store The store.
+	 * @return void
+	 */
+	private function runStep(): void {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn(value: $this->store());
+
+		$step = new SeedPlainAssistant(container: $container, logger: new NullLogger());
+		$step->run(output: $this->createMock(originalClassName: IOutput::class));
+
+	}//end runStep()
+
+	/**
+	 * A stored agent.
+	 *
+	 * @param string               $uuid Its id.
+	 * @param array<string, mixed> $data Its payload.
 	 *
 	 * @return void
 	 */
-	private function runStep(ObjectService $store): void {
-		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->willReturn($store);
+	private function stored(string $uuid, array $data): void {
+		$agent = new ObjectEntity();
+		$agent->setUuid($uuid);
+		$agent->setObject($data);
+		$this->agents[$uuid] = $agent;
 
-		(new SeedPlainAssistant(container: $container, logger: new NullLogger()))
-			->run(output: $this->createMock(IOutput::class));
-	}//end runStep()
+	}//end stored()
 
 	/**
 	 * Two runs leave one organisation-shared assistant with no tools and no skills.
@@ -109,63 +115,42 @@ class SeedPlainAssistantTest extends TestCase {
 	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testTwoRunsSeedOneSharedAssistantWithoutTools(): void {
-		$store = $this->store();
-		$this->runStep(store: $store);
-		$this->runStep(store: $store);
+		$this->runStep();
+		$this->runStep();
 
-		$this->assertSame(1, $store->writes, 'A second run writes nothing.');
-		$this->assertCount(1, $store->objects['agent']);
-
-		$agent = array_values($store->objects['agent'])[0]->getObject();
-		$this->assertSame(SeedPlainAssistant::AGENT_NAME, $agent['name']);
-		$this->assertFalse($agent['isPrivate']);
-		$this->assertTrue($agent['active']);
-		$this->assertSame([], $agent['tools']);
-		$this->assertSame([], $agent['skillInstalls']);
-		$this->assertStringNotContainsString('hermiq-agent-draft', $agent['prompt']);
+		$this->assertSame(expected: 1, actual: $this->writes, message: 'A second run writes nothing.');
+		$agent = array_values($this->agents)[0]->getObject();
+		$this->assertSame(expected: SeedPlainAssistant::AGENT_NAME, actual: $agent['name']);
+		$this->assertFalse(condition: $agent['isPrivate']);
+		$this->assertTrue(condition: $agent['active']);
+		$this->assertSame(expected: [], actual: $agent['tools']);
+		$this->assertSame(expected: [], actual: $agent['skillInstalls']);
+		$this->assertStringNotContainsString(needle: 'hermiq-agent-draft', haystack: $agent['prompt']);
 
 	}//end testTwoRunsSeedOneSharedAssistantWithoutTools()
 
 	/**
-	 * An existing Assistant, edited or switched off by an admin, is left alone.
+	 * An existing Assistant, edited or switched off by an admin, is left alone;
+	 * another agent does not count as the assistant.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
-	public function testAnExistingAssistantIsLeftAlone(): void {
-		$store = $this->store();
-		$existing = new ObjectEntity();
-		$existing->setUuid('agent-x');
-		$existing->setObject(['name' => SeedPlainAssistant::AGENT_NAME, 'active' => false]);
-		$store->objects['agent'] = ['agent-x' => $existing];
+	public function testAnExistingAssistantIsLeftAloneAndOthersDoNotCount(): void {
+		$this->stored(uuid: 'agent-x', data: ['name' => SeedPlainAssistant::AGENT_NAME, 'active' => false]);
+		$this->runStep();
 
-		$this->runStep(store: $store);
+		$this->assertSame(expected: 0, actual: $this->writes);
+		$this->assertFalse(condition: $this->agents['agent-x']->getObject()['active']);
 
-		$this->assertSame(0, $store->writes);
-		$this->assertFalse($store->objects['agent']['agent-x']->getObject()['active']);
+		$this->agents = [];
+		$this->stored(uuid: 'agent-b', data: ['name' => 'Agent builder']);
+		$this->runStep();
 
-	}//end testAnExistingAssistantIsLeftAlone()
+		$this->assertCount(expectedCount: 2, haystack: $this->agents);
 
-	/**
-	 * An agent with another name does not count as the assistant.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
-	 */
-	public function testAnotherAgentDoesNotStopTheSeed(): void {
-		$store = $this->store();
-		$builder = new ObjectEntity();
-		$builder->setUuid('agent-b');
-		$builder->setObject(['name' => 'Agent builder']);
-		$store->objects['agent'] = ['agent-b' => $builder];
-
-		$this->runStep(store: $store);
-
-		$this->assertCount(2, $store->objects['agent']);
-
-	}//end testAnotherAgentDoesNotStopTheSeed()
+	}//end testAnExistingAssistantIsLeftAloneAndOthersDoNotCount()
 
 	/**
 	 * The seeded agent passes the real Agent schema fragment.
@@ -175,16 +160,21 @@ class SeedPlainAssistantTest extends TestCase {
 	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testTheSeedPassesTheRealSchemaFragment(): void {
-		$register = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/hermiq_register.json'));
+		$register = json_decode(json: (string)file_get_contents(filename: __DIR__ . '/../../../lib/Settings/hermiq_register.json'));
 		$fragment = $register->components->schemas->Agent;
 		unset($fragment->authorization);
-		$fragment = json_decode((string)preg_replace('/,?\s*"\$ref":\s*"[^"]*"/', '', (string)json_encode($fragment)));
+		$fragment = json_decode(
+			json: (string)preg_replace(pattern: '/,?\s*"\$ref":\s*"[^"]*"/', replacement: '', subject: (string)json_encode(value: $fragment))
+		);
 
-		$step = new SeedPlainAssistant(container: $this->createMock(ContainerInterface::class), logger: new NullLogger());
-		$result = (new Validator())->validate(json_decode((string)json_encode($step->agentObject())), $fragment);
+		$step = new SeedPlainAssistant(container: $this->createMock(originalClassName: ContainerInterface::class), logger: new NullLogger());
+		$seed = json_decode(json: (string)json_encode(value: $step->agentObject()));
 
-		$this->assertTrue($result->isValid(), 'Agent seed refused by its fragment');
-		$this->assertFalse((new Validator())->validate(json_decode('{"name": 5}'), $fragment)->isValid(), 'negative control');
+		$valid = (new Validator())->validate(data: $seed, schema: $fragment)->isValid();
+		$control = (new Validator())->validate(data: json_decode(json: '{"name": 5}'), schema: $fragment)->isValid();
+
+		$this->assertTrue(condition: $valid, message: 'Agent seed refused by its fragment');
+		$this->assertFalse(condition: $control, message: 'negative control');
 
 	}//end testTheSeedPassesTheRealSchemaFragment()
 }//end class

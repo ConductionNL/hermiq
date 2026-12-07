@@ -20,7 +20,7 @@ builder last.
 - A repair step seeds one agent named "Assistant": shared with the organisation, no tools,
   no skills, no RAG. Idempotent by name like the Agent builder seed: an existing agent with
   that name, edited or switched off by an admin, is left as it is.
-- `GET /api/agents` (AgentCatalog) orders each page: the caller's preferred default agent
+- `GET /api/agents` orders each page (`PreferredAgentsFirst`, bound to `AgentCatalogInterface` around `AgentCatalog`): the caller's preferred default agent
   (`pref_default-agent`, REQ-PREF-002) first, then agents named "Assistant", then every
   other agent in the order the store returned them, the Agent builder last. Which agents
   are on a page and the total are unchanged.

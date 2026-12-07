@@ -143,7 +143,6 @@ class AgentsControllerTest extends TestCase {
 				agentAccess: $access,
 				availability: $availability,
 				userManager: $this->createMock(IUserManager::class),
-				preferences: new \OCA\Hermiq\Service\PersonalPreferences($this->createMock(\OCP\IConfig::class)),
 			),
 			$this->createMock(ReferenceModelSettings::class)
 		);

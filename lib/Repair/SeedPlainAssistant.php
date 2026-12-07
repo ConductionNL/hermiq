@@ -30,7 +30,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Repair;
 
-use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -47,6 +46,7 @@ use Throwable;
  */
 class SeedPlainAssistant implements IRepairStep {
 	use \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
+	use FindsSeedObjectByName;
 
 	/**
 	 * OpenRegister register slug that holds Hermiq objects.
@@ -154,7 +154,7 @@ class SeedPlainAssistant implements IRepairStep {
 	 */
 	private function seed(ObjectService $objectService, IOutput $output): void {
 		try {
-			if ($this->exists(objectService: $objectService) === true) {
+			if ($this->findByName(objectService: $objectService, schema: self::AGENT_SCHEMA, name: self::AGENT_NAME) !== null) {
 				$output->info('Assistant already present, left as it is.');
 				return;
 			}
@@ -172,32 +172,4 @@ class SeedPlainAssistant implements IRepairStep {
 			$this->logger->error('[hermiq] Assistant seed failed: ' . $e->getMessage());
 		}
 	}//end seed()
-
-	/**
-	 * Whether an agent with the seeded name exists (system context, no RBAC).
-	 *
-	 * @param ObjectService $objectService The object service.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
-	 */
-	private function exists(ObjectService $objectService): bool {
-		$objects = $objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema(self::AGENT_SCHEMA)
-			->findAll(
-				config: ['filters' => ['name' => self::AGENT_NAME], 'limit' => 50],
-				_rbac: false,
-				_multitenancy: false
-			);
-
-		foreach ($objects as $object) {
-			if ($object instanceof ObjectEntity && (string)($object->getObject()['name'] ?? '') === self::AGENT_NAME) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end exists()
 }//end class
