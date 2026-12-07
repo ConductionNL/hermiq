@@ -493,6 +493,17 @@ class StageDispatchService implements StageDispatchServiceInterface {
 
 		$params = $this->withCollect(params: $params, collect: $request->options->collect);
 		$params = $this->withToolTree(params: $params, request: $request);
+		// A PRIVATE target arrives as a broker-fetched archive when the stage
+		// asks (task 10b); the fetch is the same seam as the tool tree's.
+		$params = (new StageTargetArchive(request: $request))->addTo(
+			params: $params,
+			fetch: fn (string $ref): ?string => $this->fetchToolArchive(
+				credentialId: $request->options->credentialId,
+				uid: $request->uid,
+				repo: $request->repo,
+				ref: $ref
+			)
+		);
 		$params = $this->withForgeToken(params: $params, request: $request);
 
 		return $this->withModelCredential(params: $params, request: $request);

@@ -34,6 +34,16 @@ namespace OCA\Hermiq\Service;
 final class StageOptions {
 
 	/**
+	 * The target is cloned by the runner (every stage before task 10b).
+	 */
+	public const TARGET_CLONE = 'clone';
+
+	/**
+	 * The target is fetched through the broker as an archive.
+	 */
+	public const TARGET_ARCHIVE = 'archive';
+
+	/**
 	 * The options.
 	 *
 	 * @param string $credentialId Broker credential, or '' for a public repo.
@@ -45,6 +55,8 @@ final class StageOptions {
 	 * @param string $llmCredentialId The injectable model credential, or '' for a stage without a model.
 	 * @param array $collect Artefacts to read back out of the clone, or [].
 	 * @param string $jobKey A caller-derived handle for an async stage, or ''.
+	 * @param string $targetSource How the TARGET arrives: TARGET_CLONE, or TARGET_ARCHIVE to
+	 *                             fetch it through the broker (a private target, task 10b).
 	 */
 	public function __construct(
 		public readonly string $credentialId = '',
@@ -56,6 +68,7 @@ final class StageOptions {
 		public readonly string $llmCredentialId = '',
 		public readonly array $collect = [],
 		public readonly string $jobKey = '',
+		public readonly string $targetSource = self::TARGET_CLONE,
 	) {
 	}//end __construct()
 
@@ -91,6 +104,17 @@ final class StageOptions {
 
 		return $this->credentialId;
 	}//end injectCredentialId()
+
+	/**
+	 * Whether the target is fetched through the broker as an archive rather than cloned.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/exapp-stage-workload/specs/exapp-stage-workload/spec.md
+	 */
+	public function targetIsArchive(): bool {
+		return $this->targetSource === self::TARGET_ARCHIVE;
+	}//end targetIsArchive()
 
 	/**
 	 * The ref the tool tree is archived at: its own ref, or HEAD.

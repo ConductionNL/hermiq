@@ -392,6 +392,7 @@ const STAGE_FIELDS = [
 	'toolRepo',
 	'toolRef',
 	'toolTarball',
+	'targetTarball',
 	'collect',
 	'forgeToken',
 	'forgeUser',
@@ -445,7 +446,7 @@ function stageArgs(payload) {
 function stageLogLine(args) {
 	const command = Array.isArray(args.command) ? args.command[0] : '(none)'
 	return (
-		`/stage repo=${args.repo} ref=${args.ref} `
+		`/stage repo=${args.repo}${args.targetTarball ? `(archive ${args.targetTarball.length}b)` : ''} ref=${args.ref} `
 		+ `tool=${toolLabel(args)} `
 		+ `command=${command} `
 		+ `push=${pushLabel(args.push)}`

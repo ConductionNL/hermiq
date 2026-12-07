@@ -128,6 +128,25 @@ final class WorkloadStageRunTest extends TestCase {
 	}//end testAMinimalConfigurationIsReadOnlyAndSynchronous()
 
 	/**
+	 * Only a literal true fetches the target as an archive (exapp-stage-workload 10b).
+	 *
+	 * @return void
+	 */
+	public function testOnlyALiteralTrueFetchesTheTargetAsAnArchive(): void {
+		$cases = [];
+		foreach ([true, 'true', 1, null] as $value) {
+			$config = ['repo' => '{{repo}}'];
+			if ($value !== null) {
+				$config['targetArchive'] = $value;
+			}
+
+			$cases[] = (new WorkloadStageRun(config: $config, json: self::ITEM))->stageRequest(owner: 'bob')->options->targetIsArchive();
+		}
+
+		self::assertSame([true, false, false, false], $cases);
+	}//end testOnlyALiteralTrueFetchesTheTargetAsAnArchive()
+
+	/**
 	 * Only a literal true makes a stage async, and only then is its job key rendered.
 	 *
 	 * @return void
