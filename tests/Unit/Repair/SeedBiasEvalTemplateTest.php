@@ -295,4 +295,30 @@ class SeedBiasEvalTemplateTest extends TestCase {
 	public function testTheEnglishTemplateHasTheSpecifiedName(): void {
 		self::assertSame(expected: 'Bias check: public services (template)', actual: SeedBiasEvalTemplate::templates()[0]['name']);
 	}//end testTheEnglishTemplateHasTheSpecifiedName()
+	/**
+	 * The step names itself.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesItself(): void {
+		$step = new SeedBiasEvalTemplate(container: $this->createMock(ContainerInterface::class), logger: $this->createMock(LoggerInterface::class));
+
+		self::assertSame('Seed the bias test set templates', $step->getName());
+	}//end testTheStepNamesItself()
+
+	/**
+	 * Without OpenRegister the seed is skipped with a warning.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterTheSeedIsSkipped(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new RuntimeException('no openregister'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[hermiq] bias test set template seed skipped: no openregister');
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('warning')->with('OpenRegister not available — skipping the bias test set templates.');
+
+		(new SeedBiasEvalTemplate(container: $container, logger: $logger))->run($output);
+	}//end testWithoutOpenRegisterTheSeedIsSkipped()
 }//end class
