@@ -56,6 +56,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
  * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
  * @uses   \OCA\Hermiq\Service\Engine\SanitizesForSaveTrait
+ * @uses \OCA\Hermiq\Service\Chat\TurnScope
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
  */

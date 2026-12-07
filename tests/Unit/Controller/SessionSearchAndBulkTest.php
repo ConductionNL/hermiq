@@ -49,6 +49,8 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Chat\SessionCollaborators
  * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses \OCA\Hermiq\Service\Chat\SessionLinks
+ * @uses \OCA\Hermiq\Service\SessionShareService
  *
  * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md
  */

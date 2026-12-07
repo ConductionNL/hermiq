@@ -49,6 +49,7 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\Llm\ChatDriverRequest
  * @uses \OCA\Hermiq\Service\Llm\BrokerHttpClient
  * @uses \OCA\Hermiq\Service\Llm\ProviderUnavailableException
+ * @uses \OCA\Hermiq\Service\Llm\ChatDriverGates
  *
  * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md
  */

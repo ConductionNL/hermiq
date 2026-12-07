@@ -46,6 +46,8 @@ use Random\Randomizer;
  * @uses   \OCA\Hermiq\Service\RunComparator
  * @uses \OCA\Hermiq\Service\ComparedRun
  * @uses \OCA\Hermiq\Service\RunLookup
+ * @uses \OCA\Hermiq\Service\CodeSandbox\CodeRunRows
+ * @uses \OCA\Hermiq\Service\RunAuditScope
  *
  * @spec openspec/specs/run-analytics/spec.md#requirement-a-cross-agent-run-list-on-the-same-tenant-boundary-as-the-metrics
  */

@@ -899,13 +899,24 @@
         ],
         [
             "registerServiceAlias",
+            "OCA\\Hermiq\\Service\\Research\\ResearchModel",
+            "OCA\\Hermiq\\Service\\Research\\ProviderResearchModel"
+        ],
+        [
+            "registerServiceAlias",
+            "OCA\\Hermiq\\Service\\Research\\ResearchTools",
+            "OCA\\Hermiq\\Service\\Research\\GovernedResearchTools"
+        ],
+        [
+            "registerServiceAlias",
             "OCA\\OpenRegister\\Contract\\RegisterSlugResolverInterface",
             "OCA\\OpenRegister\\Service\\RegisterSlugResolver"
         ],
         [
-            "registerServiceAlias",
-            "OCA\\OpenRegister\\Mcp\\IMcpToolProvider::hermiq",
-            "OCA\\Hermiq\\Mcp\\HermiqToolProvider"
+            "registerEventListener",
+            "OCA\\OpenRegister\\Mcp\\RegisterMcpToolProvidersEvent",
+            "OCA\\Hermiq\\Mcp\\McpProviderListener",
+            0
         ],
         [
             "registerTaskProcessingProvider",

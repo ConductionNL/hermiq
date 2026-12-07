@@ -79,6 +79,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(AssignmentRedactor::class)]
 #[UsesClass(CredentialRedactor::class)]
 #[UsesClass(VendorKeyRedactor::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\DepartmentSwitch::class)]
 class ScheduleServiceFailurePathsTest extends TestCase {
 
 	/**

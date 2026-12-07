@@ -54,6 +54,18 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
  * @uses   \OCA\Hermiq\Service\ToolSearchService
  * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
+ * @uses \OCA\Hermiq\Controller\Mcp\ToolCallRequest
+ * @uses \OCA\Hermiq\Service\Engine\ConfirmRefusal
+ * @uses \OCA\Hermiq\Service\Engine\FunctionInfoBuilder
+ * @uses \OCA\Hermiq\Service\Engine\ToolCall
+ * @uses \OCA\Hermiq\Service\Engine\ToolRefusal
+ * @uses \OCA\Hermiq\Service\Engine\ToolRefusals
+ * @uses \OCA\Hermiq\Service\Engine\ToolStep
+ * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
+ * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
+ * @uses \OCA\Hermiq\Service\Engine\FacadeCall
+ * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
+ * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
  */
 final class McpRunControllerToolPolicyTest extends TestCase {
 

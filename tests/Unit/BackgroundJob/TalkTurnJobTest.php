@@ -39,6 +39,7 @@ use ReflectionMethod;
  * @covers \OCA\Hermiq\BackgroundJob\TalkTurnJob
  * @uses \OCA\Hermiq\Service\Talk\TalkTurnExecutor
  * @uses \OCA\Hermiq\Service\Talk\TalkTurnClaims
+ * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  */
 final class TalkTurnJobTest extends TestCase {
 

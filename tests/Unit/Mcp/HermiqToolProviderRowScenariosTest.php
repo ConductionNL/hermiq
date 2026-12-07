@@ -48,6 +48,8 @@ use Psr\Log\LoggerInterface;
  * An agent looks up a contact and sends an email for its case handler.
  *
  * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
+ * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
+ * @uses \OCA\Hermiq\Mcp\NativeToolCall
  */
 class HermiqToolProviderRowScenariosTest extends TestCase {
 

@@ -52,6 +52,8 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\Hermiq\Service\Talk\TalkMentionMatcher
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
  * @uses \OCA\Hermiq\Listener\TalkMessageText
+ * @uses \OCA\Hermiq\Service\Talk\TalkBridge
+ * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-in-a-group-room-only-an-addressed-agent-takes-a-turn
  */

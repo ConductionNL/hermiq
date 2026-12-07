@@ -48,6 +48,10 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
  * @uses   \OCA\Hermiq\Service\Talk\TalkTurn
  * @uses   \OCA\Hermiq\Service\Talk\TalkTurnId
+ * @uses \OCA\Hermiq\Service\Talk\TalkChainBudget
+ * @uses \OCA\Hermiq\Service\Talk\TalkChainHop
+ * @uses \OCA\Hermiq\Service\Talk\TalkChainMentions
+ * @uses \OCA\Hermiq\Service\Talk\TalkChainRoom
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
  */
