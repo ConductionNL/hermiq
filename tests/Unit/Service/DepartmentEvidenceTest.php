@@ -339,4 +339,43 @@ class DepartmentEvidenceTest extends TestCase {
 
 		$this->assertSame([0, 0], array_column($evidence->overview(), 'agentCount'));
 	}//end testAnUnreadableAgentListIsLogged()
+
+	/**
+	 * Unusable rows are skipped: a department without a group, an agent or audit row
+	 * that is not an entity, a run without an agent, and a run with an unreadable
+	 * moment and no write time. A run with an unreadable moment uses its write time.
+	 *
+	 * @return void
+	 */
+	public function testUnusableRowsAreSkippedAndAnUnreadableMomentFallsBackToTheWriteTime(): void {
+		$this->objects['departmentcontrol'][] = $this->object(uuid: 'd3', data: ['label' => 'No group']);
+		$this->objects['agent'][] = ['uuid' => 'not-an-entity', 'department' => 'burgerzaken'];
+
+		$notAnEntry = new class {
+			public function getObjectUuid(): string {
+				return 'd1';
+			}
+		};
+		$this->entries['department-switch'][] = $notAnEntry;
+		$this->entries['run'][] = $notAnEntry;
+
+		$written = $this->entry(object: 's2', action: 'run', context: ['agentId' => 'agent-bz', 'status' => 'success', 'startedAt' => 'not a moment']);
+		$written->setCreated(new DateTime('2026-11-20T08:00:00+00:00'));
+		$this->entries['run'][] = $written;
+
+		$noAgent = $this->entry(object: 's3', action: 'run', context: ['status' => 'success', 'startedAt' => '2026-12-01T08:00:00+00:00']);
+		$this->entries['run'][] = $noAgent;
+
+		$noMoment = $this->entry(object: 's4', action: 'run', context: ['agentId' => 'agent-sd', 'status' => 'success', 'startedAt' => 'garbage']);
+		$this->entries['run'][] = $noMoment;
+
+		$rows = $this->evidence()->overview();
+
+		$this->assertSame(['burgerzaken', 'sociaal-domein'], array_column($rows, 'group'));
+		$this->assertSame([1, 2], array_column($rows, 'agentCount'));
+		$this->assertSame(['2026-11-20T08:00:00+00:00', '2026-11-14T15:10:00+00:00'], array_column($rows, 'lastRun'));
+
+		$switches = $this->evidence()->evidence(group: 'burgerzaken')['switches'];
+		$this->assertSame([['aiOff' => true, 'by' => 'other', 'at' => '2026-11-12T09:00:00+00:00', 'reason' => '']], $switches);
+	}//end testUnusableRowsAreSkippedAndAnUnreadableMomentFallsBackToTheWriteTime()
 }//end class
