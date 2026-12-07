@@ -536,4 +536,63 @@ class HandoffServiceTest extends TestCase {
 		$this->assertFalse(condition: $this->service->close(handoffId: 'gone', status: 'done', result: null));
 	}//end testANotFoundExceptionReadsAsMissing()
 
+	/**
+	 * A handoff closed without a result stores no result.
+	 *
+	 * @return void
+	 */
+	public function testACloseWithoutAResultStoresNone(): void {
+		$this->objects->method('find')->willReturn($this->entity(uuid: 'h-1', data: $this->waitingHandoff()));
+		$this->objects->expects($this->once())->method('saveObject')
+			->with($this->callback(static fn (array $data): bool => $data['status'] === 'failed' && $data['result'] === null))
+			->willReturn($this->entity(uuid: 'h-1', data: []));
+
+		$this->assertTrue($this->service->close(handoffId: 'h-1', status: 'failed', result: null));
+	}//end testACloseWithoutAResultStoresNone()
+
+	/**
+	 * Every waiting handoff is listed by uuid; anything else in the answer is left out.
+	 *
+	 * @return void
+	 */
+	public function testAllWaitingListsOnlyWaitingHandoffs(): void {
+		$this->objects->method('setRegister')->willReturnSelf();
+		$this->objects->method('setSchema')->willReturnSelf();
+		$this->objects->expects($this->once())->method('findAll')
+			->with(['filters' => ['status' => 'waiting'], 'limit' => 5], false, false)
+			->willReturn([
+				'not-an-entity',
+				$this->entity(uuid: 'closed', data: ['status' => 'done'] + $this->waitingHandoff()),
+				$this->entity(uuid: 'h-1', data: $this->waitingHandoff()),
+			]);
+
+		$this->assertSame(['h-1' => $this->waitingHandoff()], $this->service->allWaiting(limit: 5));
+	}//end testAllWaitingListsOnlyWaitingHandoffs()
+
+	/**
+	 * A run without a matching waiting handoff has none, and non-objects in the answer are skipped.
+	 *
+	 * @return void
+	 */
+	public function testARunWithoutAWaitingHandoffHasNone(): void {
+		$this->objects->method('setRegister')->willReturnSelf();
+		$this->objects->method('setSchema')->willReturnSelf();
+		$this->objects->method('findAll')->willReturn(['not-an-entity', $this->entity(uuid: 'closed', data: ['status' => 'done'] + $this->waitingHandoff())]);
+
+		$this->assertNull($this->service->waitingFor(kind: 'flow', externalRef: 'run-42'));
+	}//end testARunWithoutAWaitingHandoffHasNone()
+
+	/**
+	 * A waiting handoff without a deadline expires on the first sweep.
+	 *
+	 * @return void
+	 */
+	public function testAHandoffWithoutADeadlineExpires(): void {
+		$this->objects->method('find')->willReturn($this->entity(uuid: 'h-1', data: ['deadline' => ''] + $this->waitingHandoff()));
+		$this->objects->expects($this->once())->method('saveObject')
+			->with($this->callback(static fn (array $data): bool => $data['status'] === 'expired'))
+			->willReturn($this->entity(uuid: 'h-1', data: []));
+
+		$this->assertTrue($this->service->expireIfDue(handoffId: 'h-1'));
+	}//end testAHandoffWithoutADeadlineExpires()
 }//end class
