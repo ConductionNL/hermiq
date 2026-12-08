@@ -30,14 +30,12 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Repair;
 
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Service\ObjectService;
+use OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
+use OCA\Hermiq\Repair\Support\SeedsOneObjectByName;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Seed the plain Assistant agent.
@@ -45,18 +43,14 @@ use Throwable;
  * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
 class SeedPlainAssistant implements IRepairStep {
-	use \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
 	use FindsSeedObjectByName;
+	use RunsUnderSystemIdentity;
+	use SeedsOneObjectByName;
 
 	/**
 	 * OpenRegister register slug that holds Hermiq objects.
 	 */
 	private const REGISTER_SLUG = 'hermiq';
-
-	/**
-	 * The agent schema slug.
-	 */
-	private const AGENT_SCHEMA = 'agent';
 
 	/**
 	 * The seeded agent's name.
@@ -98,20 +92,7 @@ class SeedPlainAssistant implements IRepairStep {
 	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function run(IOutput $output): void {
-		try {
-			$objectService = $this->container->get(ObjectService::class);
-		} catch (Throwable $e) {
-			$output->warning('OpenRegister not available, skipping the Assistant seed.');
-			$this->logger->warning('[hermiq] Assistant seed skipped: ' . $e->getMessage());
-			return;
-		}
-
-		$this->withSystemIdentity(
-			objectService: $objectService,
-			work: function () use ($objectService, $output): void {
-				$this->seed(objectService: $objectService, output: $output);
-			}
-		);
+		$this->seedOneByName(output: $output, schema: 'agent', object: $this->agentObject(), label: 'The Assistant');
 	}//end run()
 
 	/**
@@ -141,35 +122,4 @@ class SeedPlainAssistant implements IRepairStep {
 			'searchFiles' => false,
 		];
 	}//end agentObject()
-
-	/**
-	 * Seed the agent unless one with its name exists.
-	 *
-	 * @param ObjectService $objectService OpenRegister's ObjectService.
-	 * @param IOutput       $output        Progress reporting.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
-	 */
-	private function seed(ObjectService $objectService, IOutput $output): void {
-		try {
-			if ($this->findByName(objectService: $objectService, schema: self::AGENT_SCHEMA, name: self::AGENT_NAME) !== null) {
-				$output->info('Assistant already present, left as it is.');
-				return;
-			}
-
-			$objectService->saveObject(
-				object: $this->agentObject(),
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)),
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			$output->info('Assistant seeded.');
-		} catch (Throwable $e) {
-			$output->warning('Could not seed the Assistant: ' . $e->getMessage());
-			$this->logger->error('[hermiq] Assistant seed failed: ' . $e->getMessage());
-		}
-	}//end seed()
 }//end class
