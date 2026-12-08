@@ -19,7 +19,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+ * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 /**
  * Order AgentCatalog's pages for a new chat.
  *
- * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+ * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
 class PreferredAgentsFirst implements AgentCatalogInterface {
 
@@ -45,7 +45,7 @@ class PreferredAgentsFirst implements AgentCatalogInterface {
 	 * @param AgentCatalog        $catalog     Which agents the user may see.
 	 * @param PersonalPreferences $preferences The user's default chat agent.
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function __construct(
 		private readonly AgentCatalog $catalog,
@@ -62,7 +62,7 @@ class PreferredAgentsFirst implements AgentCatalogInterface {
 	 *
 	 * @return array{results: array<int, array<string, mixed>>, total: int, limit: int, offset: int}
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function page(string $uid, int $limit, int $offset): array {
 		$page = $this->catalog->page(uid: $uid, limit: $limit, offset: $offset);
@@ -83,7 +83,7 @@ class PreferredAgentsFirst implements AgentCatalogInterface {
 	 *
 	 * @return array<string, mixed>|null The row.
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function row(ObjectEntity $agent, string $uid): ?array {
 		return $this->catalog->row(agent: $agent, uid: $uid);
@@ -100,7 +100,7 @@ class PreferredAgentsFirst implements AgentCatalogInterface {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function ordered(array $rows, string $preferred): array {
 		$ranked = [];
@@ -122,7 +122,7 @@ class PreferredAgentsFirst implements AgentCatalogInterface {
 	 *
 	 * @return integer
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	private function rank(array $row, string $preferred): int {
 		$ids = [(string)($row['uuid'] ?? ''), (string)($row['id'] ?? '')];

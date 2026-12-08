@@ -14,7 +14,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+ * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Psr\Log\NullLogger;
 /**
  * Tests for SeedPlainAssistant.
  *
- * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+ * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
 class SeedPlainAssistantTest extends TestCase {
 
@@ -112,7 +112,7 @@ class SeedPlainAssistantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testTwoRunsSeedOneSharedAssistantWithoutTools(): void {
 		$this->runStep();
@@ -135,7 +135,7 @@ class SeedPlainAssistantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testAnExistingAssistantIsLeftAloneAndOthersDoNotCount(): void {
 		$this->stored(uuid: 'agent-x', data: ['name' => SeedPlainAssistant::AGENT_NAME, 'active' => false]);
@@ -157,7 +157,7 @@ class SeedPlainAssistantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testTheSeedPassesTheRealSchemaFragment(): void {
 		$register = json_decode(json: (string)file_get_contents(filename: __DIR__ . '/../../../lib/Settings/hermiq_register.json'));
@@ -183,7 +183,7 @@ class SeedPlainAssistantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testWithoutOpenRegisterTheStepWarnsAndWritesNothing(): void {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
@@ -203,7 +203,7 @@ class SeedPlainAssistantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testAFailedWriteIsAWarning(): void {
 		$store = $this->createMock(originalClassName: ObjectService::class);

@@ -23,7 +23,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+ * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Seed the plain Assistant agent.
  *
- * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+ * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
 class SeedPlainAssistant implements IRepairStep {
 	use FindsSeedObjectByName;
@@ -63,7 +63,7 @@ class SeedPlainAssistant implements IRepairStep {
 	 * @param ContainerInterface $container OpenRegister's services, resolved lazily.
 	 * @param LoggerInterface    $logger    PSR-3 logger.
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -76,7 +76,7 @@ class SeedPlainAssistant implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function getName(): string {
 		return 'Seed the plain Assistant agent (companion-starts-on-a-plain-assistant)';
@@ -89,7 +89,7 @@ class SeedPlainAssistant implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function run(IOutput $output): void {
 		$this->seedOneByName(output: $output, schema: 'agent', object: $this->agentObject());
@@ -102,7 +102,7 @@ class SeedPlainAssistant implements IRepairStep {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function agentObject(): array {
 		return [

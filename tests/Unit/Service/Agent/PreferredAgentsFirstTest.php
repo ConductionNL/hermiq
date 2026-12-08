@@ -13,7 +13,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+ * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for PreferredAgentsFirst.
  *
- * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+ * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
 class PreferredAgentsFirstTest extends TestCase {
 
@@ -83,7 +83,7 @@ class PreferredAgentsFirstTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testThePlainAssistantLeadsAndTheBuilderTrails(): void {
 		$page = $this->catalog(rows: $this->rows())->page(uid: 'alice', limit: 20, offset: 0);
@@ -99,7 +99,7 @@ class PreferredAgentsFirstTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testThePersonsDefaultAgentComesFirst(): void {
 		$page = $this->catalog(rows: $this->rows(), preferred: 'a-w')->page(uid: 'alice', limit: 20, offset: 0);
@@ -114,7 +114,7 @@ class PreferredAgentsFirstTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testADefaultNotOnThePageKeepsTheRows(): void {
 		$catalog = $this->catalog(rows: []);
@@ -133,7 +133,7 @@ class PreferredAgentsFirstTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testARowIsPassedThrough(): void {
 		$this->assertSame(expected: ['uuid' => 'a-row'], actual: $this->catalog(rows: [])->row(agent: new ObjectEntity(), uid: 'alice'));
