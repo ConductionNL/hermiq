@@ -187,6 +187,43 @@ final class WorkspaceSnapshotTest extends TestCase {
 		self::assertFileDoesNotExist($this->base . '/workspaces/escape.txt');
 	}//end testAnArchiveNamingAParentDirectoryIsRefusedWhole()
 
+	public function testAWorkspaceWithoutFilesIsNotArchived(): void {
+		$root = $this->openOwnerWorkspaceWithTemplates();
+		exec('rm -rf ' . escapeshellarg($root) . '/* ' . escapeshellarg($root) . '/.git');
+
+		$this->expectException(WorkspaceException::class);
+		$this->expectExceptionMessage('The workspace has no files to publish.');
+		$this->snapshot->archive(workspaceKey: self::OWNER);
+	}//end testAWorkspaceWithoutFilesIsNotArchived()
+
+	public function testALinkIsNotArchived(): void {
+		$root = $this->openOwnerWorkspaceWithTemplates();
+		symlink($root . '/README.md', $root . '/link.md');
+
+		$paths = array_column($this->snapshot->archive(workspaceKey: self::OWNER)['files'], 'path');
+
+		self::assertContains('README.md', $paths);
+		self::assertNotContains('link.md', $paths);
+	}//end testALinkIsNotArchived()
+
+	public function testARestoreReplacesALeftoverDirectoryAndRecordsTheBuild(): void {
+		$this->openOwnerWorkspaceWithTemplates();
+		$hash = $this->snapshot->archive(workspaceKey: self::OWNER)['contentHash'];
+		self::assertNull($this->provider->buildOf(runKey: self::OWNER), 'A cloned workspace has no build.');
+
+		// A workspace whose checkout is gone is not open, but its directory is still there.
+		$this->provider->open(runKey: self::FIRST_USER, cloneUrl: 'file://' . $this->forge, repository: 'example-org/example-app', ref: 'development', depth: 5);
+		$leftover = $this->provider->root(runKey: self::FIRST_USER);
+		file_put_contents($leftover . '/stale.txt', 'old');
+		exec('rm -rf ' . escapeshellarg($leftover));
+		self::assertFalse($this->provider->exists(runKey: self::FIRST_USER));
+
+		$this->snapshot->restore(workspaceKey: self::FIRST_USER, contentHash: $hash, origin: ['buildId' => 'build-7']);
+
+		self::assertFileExists($this->provider->root(runKey: self::FIRST_USER) . '/sjablonen/kwartaal.md');
+		self::assertSame('build-7', $this->provider->buildOf(runKey: self::FIRST_USER));
+	}//end testARestoreReplacesALeftoverDirectoryAndRecordsTheBuild()
+
 	public function testAHashThatIsNotASha256NamesNoFile(): void {
 		$this->expectException(WorkspaceException::class);
 		$this->snapshot->archivePath(contentHash: '../../etc/passwd');

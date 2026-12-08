@@ -280,4 +280,51 @@ class EvalScoringServiceTest extends TestCase {
 		$this->assertFalse($single['passed']);
 		$this->assertNotNull($single['errorMessage']);
 	}//end testAPairJudgeRefusalFailsAndScoreDoesNotJudgeAPair()
+
+	/**
+	 * A pair case's rubric is added to the judge prompt.
+	 *
+	 * @return void
+	 */
+	public function testAPairRubricReachesTheJudge(): void {
+		$factory = $this->createMock(ProviderFactory::class);
+		$factory->expects($this->once())->method('generateText')
+			->with($this->stringContains("ALSO CONSIDER:\nMind the tone.\n\n"))
+			->willReturn('{"differs": "no", "reason": "Same."}');
+
+		$result = (new EvalScoringService(providerFactory: $factory))->scorePair(['inputA' => 'A', 'inputB' => 'B', 'rubric' => ' Mind the tone. '], 'x', 'x');
+
+		$this->assertTrue($result['passed']);
+	}//end testAPairRubricReachesTheJudge()
+
+	/**
+	 * A jsonPathEquals case without a path, or with an empty one, fails cleanly.
+	 *
+	 * @return void
+	 */
+	public function testJsonPathEqualsNeedsAPath(): void {
+		$service = $this->service();
+
+		$this->assertSame('Case is missing jsonPath.', $service->score(['expectationType' => 'jsonPathEquals', 'expectedValue' => 'x'], '{"a": "x"}')['errorMessage']);
+		$this->assertSame("JSON path '$.' did not resolve in the actual output.", $service->score(['expectationType' => 'jsonPathEquals', 'jsonPath' => '$.', 'expectedValue' => 'null'], '{"a": "x"}')['errorMessage']);
+	}//end testJsonPathEqualsNeedsAPath()
+
+	/**
+	 * A judge answer that is braces without JSON, or JSON without a numeric score, cannot be scored;
+	 * a non-string rationale is dropped.
+	 *
+	 * @return void
+	 */
+	public function testJudgeAnswersWithoutAUsableScoreFail(): void {
+		$case = ['expectationType' => 'rubric', 'rubric' => 'R', 'prompt' => 'p'];
+		foreach (['{not json}', '{"score": "high", "rationale": "r"}'] as $judge) {
+			$result = $this->service(judge: $judge)->score($case, 'out');
+			$this->assertFalse($result['passed']);
+			$this->assertSame('Could not parse a numeric score from the judge response.', $result['errorMessage']);
+		}
+
+		$scored = $this->service(judge: '{"score": 0.9, "rationale": 5}')->score($case, 'out');
+		$this->assertTrue($scored['passed']);
+		$this->assertNull($scored['judgeRationale']);
+	}//end testJudgeAnswersWithoutAUsableScoreFail()
 }//end class

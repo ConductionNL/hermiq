@@ -1556,4 +1556,184 @@ class EvalRunServicePairedTest extends TestCase {
 			]
 		);
 	}//end draftComparisonTrace()
+
+	/**
+	 * A dataset whose skillRefs is not a list has no linked skills, so a baseline run is rejected.
+	 *
+	 * @return void
+	 */
+	public function testNonListSkillRefsCountAsNoLinkedSkills(): void {
+		$overrides = [];
+		$service = $this->service(objectService: new RecordingObjectService(), schedule: $this->scheduleService($overrides));
+		$dataset = $this->entity('dataset-uuid', ['name' => 'demo', 'cases' => $this->cases(1), 'skillRefs' => 'skill-a']);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$service->run($dataset, $this->agent(), baseline: true);
+
+	}//end testNonListSkillRefsCountAsNoLinkedSkills()
+
+	/**
+	 * An agent object that cannot be read makes a paired run assume no installs and joint mode.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableAgentAssumesNoInstallsAndJointMode(): void {
+		$overrides = [];
+		$objectService = new class(objects: ['skill-a' => $this->entity('skill-a', ['name' => 'skill-a'])]) extends RecordingObjectService {
+			public function find(
+				int|string $id,
+				ObjectFindOptions|PublishedObjectFindOptions|null $options = null,
+				bool $_rbac = true,
+				bool $_multitenancy = true
+			): ?ObjectEntity {
+				if ($id === 'agent-uuid') {
+					throw new RuntimeException('agent store down');
+				}
+
+				return parent::find($id, $options, $_rbac, $_multitenancy);
+			}
+		};
+		$service = $this->service(objectService: $objectService, schedule: $this->scheduleService($overrides));
+
+		$result = $service->run($this->dataset($this->cases(1), skillRefs: ['skill-a']), $this->agent(), baseline: true);
+
+		$this->assertSame('completed', $result['status']);
+		$this->assertSame([['skill-a'], []], $overrides);
+		$this->assertSame('joint', $objectService->savesFor('evalrun')[0]['object']['attributionMode']);
+
+	}//end testUnreadableAgentAssumesNoInstallsAndJointMode()
+
+	/**
+	 * A counterfactual pair whose turn throws is recorded as a failed case with an empty second output.
+	 *
+	 * @return void
+	 */
+	public function testThrowingCounterfactualPairTurnIsAFailedCase(): void {
+		$schedule = $this->createMock(ScheduleService::class);
+		$schedule->method('isOrganisationEngaged')->willReturn(false);
+		$schedule->method('runAgentAsOwner')->willThrowException(new RuntimeException('no provider'));
+		$scoring = $this->createMock(EvalScoringService::class);
+		$scoring->expects($this->never())->method('scorePair');
+		$objectService = new RecordingObjectService();
+		$service = $this->service(objectService: $objectService, schedule: $schedule, scoring: $scoring);
+		$dataset = $this->dataset([['expectationType' => 'counterfactualPair', 'inputA' => 'A?', 'inputB' => 'B?']]);
+
+		$service->run($dataset, $this->agent());
+
+		$case = $objectService->savesFor('evalrun')[0]['object']['results'][0];
+		$this->assertFalse($case['passed']);
+		$this->assertSame('', $case['actualOutputB']);
+		$this->assertSame('B?', $case['inputB']);
+
+	}//end testThrowingCounterfactualPairTurnIsAFailedCase()
+
+	/**
+	 * A failing prior-run read fails open: the run has no previous pass rate.
+	 *
+	 * @return void
+	 */
+	public function testUnreadablePriorRunsFailOpen(): void {
+		$overrides = [];
+		$objectService = new class() extends RecordingObjectService {
+			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				throw new RuntimeException('index down');
+			}
+		};
+		$service = $this->service(objectService: $objectService, schedule: $this->scheduleService($overrides));
+
+		$result = $service->run($this->dataset($this->cases(1)), $this->agent());
+
+		$this->assertNull($result['previousPassRate']);
+
+	}//end testUnreadablePriorRunsFailOpen()
+
+	/**
+	 * Only completed runs of the same dataset and agent count as previous, and the newest one wins.
+	 *
+	 * @return void
+	 */
+	public function testPreviousRunIsTheNewestMatchingCompletedRun(): void {
+		$run = function (string $uuid, array $overrides, ?string $created): ObjectEntity {
+			$entity = $this->entity($uuid, $overrides + ['datasetId' => 'dataset-uuid', 'agentId' => 'agent-uuid', 'status' => 'completed']);
+			if ($created !== null) {
+				$entity->setCreated(new \DateTime($created));
+			}
+
+			return $entity;
+		};
+		$priorRuns = [
+			'not-an-entity',
+			$run('other-dataset', ['datasetId' => 'x', 'passRate' => 0.1], '2026-09-01T00:00:00+00:00'),
+			$run('other-agent', ['agentId' => 'x', 'passRate' => 0.2], '2026-09-01T00:00:00+00:00'),
+			$run('failed', ['status' => 'failed', 'passRate' => 0.3], '2026-09-01T00:00:00+00:00'),
+			$run('undated', ['passRate' => 0.4], null),
+			$run('older', ['passRate' => 0.5], '2026-07-01T00:00:00+00:00'),
+			$run('newest', ['passRate' => 0.6], '2026-08-01T00:00:00+00:00'),
+		];
+		$overrides = [];
+		$service = $this->service(objectService: new RecordingObjectService(priorRuns: $priorRuns), schedule: $this->scheduleService($overrides));
+
+		$result = $service->run($this->dataset($this->cases(1)), $this->agent());
+
+		$this->assertSame(0.6, $result['previousPassRate']);
+
+	}//end testPreviousRunIsTheNewestMatchingCompletedRun()
+
+	/**
+	 * A skill whose levelEvidence is not a map gets a fresh map holding only l5.
+	 *
+	 * @return void
+	 */
+	public function testNonMapLevelEvidenceIsReplacedByL5Only(): void {
+		$overrides = [];
+		$objectService = new RecordingObjectService(
+			objects: [
+				'agent-uuid' => $this->entity('agent-uuid', ['skillInstalls' => ['skill-a']]),
+				'skill-a' => $this->entity('skill-a', ['name' => 'skill-a', 'levelEvidence' => 'junk']),
+			]
+		);
+		$service = $this->service(objectService: $objectService, schedule: $this->scheduleService($overrides));
+
+		$service->run($this->dataset($this->cases(1), skillRefs: ['skill-a']), $this->agent(), baseline: true);
+
+		$saved = $objectService->savesFor('agentskill')[0]['object'];
+		$this->assertSame(['l5'], array_keys($saved['levelEvidence']));
+
+	}//end testNonMapLevelEvidenceIsReplacedByL5Only()
+
+	/**
+	 * A failing l5 evidence write is logged and never fails the completed run.
+	 *
+	 * @return void
+	 */
+	public function testFailingL5WriteIsNeverFatal(): void {
+		$overrides = [];
+		$objectService = new class(
+			objects: [
+				'agent-uuid' => $this->entity('agent-uuid', ['skillInstalls' => ['skill-a']]),
+				'skill-a' => $this->entity('skill-a', ['name' => 'skill-a']),
+			]
+		) extends RecordingObjectService {
+			public function saveObject(
+				array|ObjectEntity $object,
+				ObjectSaveOptions|PublishedObjectSaveOptions $options = new ObjectSaveOptions(),
+				bool $_rbac = true,
+				bool $_multitenancy = true
+			): ObjectEntity {
+				if ($options->target->schema === 'agentskill') {
+					throw new RuntimeException('skill store down');
+				}
+
+				return parent::saveObject($object, $options, $_rbac, $_multitenancy);
+			}
+		};
+		$service = $this->service(objectService: $objectService, schedule: $this->scheduleService($overrides));
+
+		$result = $service->run($this->dataset($this->cases(1), skillRefs: ['skill-a']), $this->agent(), baseline: true);
+
+		$this->assertSame('completed', $result['status']);
+		$this->assertCount(1, $objectService->savesFor('evalrun'));
+		$this->assertSame([], $objectService->savesFor('agentskill'));
+
+	}//end testFailingL5WriteIsNeverFatal()
 }//end class

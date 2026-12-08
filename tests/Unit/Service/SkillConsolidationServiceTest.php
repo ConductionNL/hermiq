@@ -1598,4 +1598,205 @@ class SkillConsolidationServiceTest extends TestCase {
 		$this->agentMapper->method('findByUuid')->willReturn($agent);
 
 	}//end resolveAgent()
+	/**
+	 * draftsForSkill: an empty id lists nothing; non-entities and other skills' drafts are
+	 * skipped; drafts come newest-decided first.
+	 *
+	 * @return void
+	 */
+	public function testDraftsForSkillSkipsStrangersAndSortsNewestFirst(): void {
+		$service = $this->service();
+		$older = $this->draft(['decidedAt' => '2026-01-01T00:00:00+00:00']);
+		$newer = $this->draft(['decidedAt' => '2026-02-01T00:00:00+00:00']);
+		$newer->setUuid('draft-2');
+		$other = $this->draft(['skillId' => 'skill-9']);
+		$other->setUuid('draft-3');
+		$this->collections['agentskilldraft'] = ['not an entity', $older, $other, $newer];
+
+		$this->assertSame([], $service->draftsForSkill(skillId: ''));
+		$this->assertSame(
+			['draft-2', 'draft-1'],
+			array_map(static fn (ObjectEntity $draft): string => (string)$draft->getUuid(), $service->draftsForSkill(skillId: 'skill-1'))
+		);
+	}//end testDraftsForSkillSkipsStrangersAndSortsNewestFirst()
+
+	/**
+	 * rejectedRefsForSkill only reads rejected drafts whose refs are a list.
+	 *
+	 * @return void
+	 */
+	public function testRejectedRefsReadOnlyRejectedDraftsWithAList(): void {
+		$service = $this->service();
+		$open = $this->draft(['rejectedLearningRefs' => ['open-ref']]);
+		$broken = $this->draft(['status' => SkillConsolidationService::STATUS_REJECTED, 'rejectedLearningRefs' => 'not-a-list']);
+		$broken->setUuid('draft-2');
+		$rejected = $this->draft(['status' => SkillConsolidationService::STATUS_REJECTED, 'rejectedLearningRefs' => ['bad-ref', '', 7]]);
+		$rejected->setUuid('draft-3');
+		$this->collections['agentskilldraft'] = [$open, $broken, $rejected];
+
+		$this->assertSame(['bad-ref'], $service->rejectedRefsForSkill(skillId: 'skill-1'));
+	}//end testRejectedRefsReadOnlyRejectedDraftsWithAList()
+
+	/**
+	 * A skill whose files are not a map has no learnings and no driving entries.
+	 *
+	 * @return void
+	 */
+	public function testNonMapFilesHaveNoLearnings(): void {
+		$service = $this->service();
+		$skill = new ObjectEntity();
+		$skill->setObject(['files' => 'learnings.md']);
+
+		$this->assertSame(0, $service->learningsEntryCount(skill: $skill));
+		$this->assertSame([], $service->drivingEntries(data: ['files' => 'learnings.md']));
+	}//end testNonMapFilesHaveNoLearnings()
+
+	/**
+	 * Only an awaiting-approval draft with a clean scan is approvable; an unknown one is not.
+	 *
+	 * @return void
+	 */
+	public function testIsDraftApprovableRefusesUnknownAndNotAwaitingDrafts(): void {
+		$service = $this->service();
+		$this->assertFalse($service->isDraftApprovable(draftId: 'draft-gone'));
+
+		$this->found['agentskilldraft:draft-1'] = $this->draft();
+		$this->assertFalse($service->isDraftApprovable(draftId: 'draft-1'));
+	}//end testIsDraftApprovableRefusesUnknownAndNotAwaitingDrafts()
+
+	/**
+	 * Rejecting by decision ignores unknown and terminal drafts, and repairs a broken ref list.
+	 *
+	 * @return void
+	 */
+	public function testRejectDraftByDecisionIgnoresTerminalDraftsAndRepairsRefs(): void {
+		$service = $this->service();
+		$service->rejectDraftByDecision(draftId: 'draft-gone', deciderUid: 'bob');
+		$this->found['agentskilldraft:draft-1'] = $this->draft(['status' => SkillConsolidationService::STATUS_ACCEPTED]);
+		$service->rejectDraftByDecision(draftId: 'draft-1', deciderUid: 'bob');
+		$this->assertSame([], $this->savedObjects);
+
+		$this->found['agentskilldraft:draft-1'] = $this->draft(['rejectedLearningRefs' => 'broken']);
+		$service->rejectDraftByDecision(draftId: 'draft-1', deciderUid: 'bob', note: 'nee', refs: ['r-1', '']);
+
+		$saved = end($this->savedObjects);
+		$this->assertSame('agentskilldraft', $saved[0]);
+		$this->assertSame(SkillConsolidationService::STATUS_REJECTED, $saved[2]['status']);
+		$this->assertSame(['r-1'], $saved[2]['rejectedLearningRefs']);
+		$this->assertSame('bob', $saved[2]['decidedBy']);
+		$this->assertSame('nee', $saved[2]['auditNote']);
+	}//end testRejectDraftByDecisionIgnoresTerminalDraftsAndRepairsRefs()
+
+	/**
+	 * A draft without an approval, or whose approval is gone, reconciles nothing; a
+	 * draft not in `proposed` passes prequalification untouched.
+	 *
+	 * @return void
+	 */
+	public function testReconcileWithoutApprovalAndPrequalifyOfANonProposedDraft(): void {
+		$service = $this->service();
+		$this->assertFalse($service->reconcileDraftApproval(draft: $this->draft()));
+		$this->approvalService->method('loadApproval')->willReturn(null);
+		$this->assertFalse($service->reconcileDraftApproval(draft: $this->draft(['approvalId' => 'appr-gone'])));
+
+		$accepted = $this->draft(['status' => SkillConsolidationService::STATUS_ACCEPTED]);
+		$this->assertSame($accepted, $service->prequalifyDraft(draft: $accepted));
+		$this->assertSame([], $this->savedObjects);
+	}//end testReconcileWithoutApprovalAndPrequalifyOfANonProposedDraft()
+	/**
+	 * A fenced but empty LLM answer creates no draft; a skill whose every entry a
+	 * curator rejected has no learnings to consolidate and never calls the LLM.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyFencedProposalAndFullyRejectedLearningsCreateNoDraft(): void {
+		$service = $this->service();
+		$skill = $this->skill(entryCount: 21, overrides: []);
+		$skill->setOrganisation('');
+		$this->providerFactory->expects($this->once())->method('generateText')
+			->with($this->anything(), null, true, null)
+			->willReturn("```markdown\n  \n```");
+
+		$this->assertSame(
+			['created' => false, 'status' => 'empty_proposal', 'draft' => null],
+			$service->proposeForSkill(skill: $skill, trigger: 'threshold')
+		);
+
+		$refs = array_column($service->drivingEntries(data: $skill->getObject()), 'ref');
+		$rejected = $this->draft(['status' => SkillConsolidationService::STATUS_REJECTED, 'rejectedLearningRefs' => $refs]);
+		$this->collections['agentskilldraft'] = [$rejected];
+		$this->assertSame('no_learnings', $service->proposeForSkill(skill: $skill, trigger: 'threshold')['status']);
+		$this->assertSame([], array_filter($this->savedObjects, static fn (array $save): bool => $save[0] === 'agentskilldraft'));
+	}//end testAnEmptyFencedProposalAndFullyRejectedLearningsCreateNoDraft()
+	/**
+	 * The eval agent is the first installed agent that resolves (blank ids and ones that
+	 * cannot be read are passed over), and a paired eval that throws leaves the draft proposed.
+	 *
+	 * @return void
+	 */
+	public function testAFailingPairedEvalKeepsTheDraftProposed(): void {
+		$service = $this->service();
+		$this->skill(overrides: ['installedOn' => ['', 7, 'agent-gone', 'agent-1']]);
+		$draft = $this->draft();
+		$dataset = new ObjectEntity();
+		$dataset->setUuid('dataset-1');
+		$dataset->setObject(['name' => 'tender-cases', 'skillRefs' => ['skill-1'], 'cases' => []]);
+		$this->collections['evaldataset'] = ['not a dataset', $dataset];
+		$agent = new \OCA\OpenRegister\Mcp\Db\Agent();
+		$agent->setUuid('agent-1');
+		$asked = [];
+		$this->agentMapper->method('findByUuid')->willReturnCallback(
+			static function (string $uuid) use ($agent, &$asked): \OCA\OpenRegister\Mcp\Db\Agent {
+				$asked[] = $uuid;
+				if ($uuid !== 'agent-1') {
+					throw new RuntimeException('no such agent');
+				}
+
+				return $agent;
+			}
+		);
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$this->evalRunService->expects($this->once())->method('runDraftComparison')
+			->with($dataset, $agent)
+			->willThrowException(new RuntimeException('eval worker down'));
+		$this->approvalService->expects($this->never())->method('ensurePendingApprovalForSkillDraft');
+
+		$result = $service->prequalifyDraft(draft: $draft);
+
+		$this->assertSame(SkillConsolidationService::STATUS_PROPOSED, $result->getObject()['status']);
+		$this->assertSame(['agent-gone', 'agent-1'], $asked);
+	}//end testAFailingPairedEvalKeepsTheDraftProposed()
+
+	/**
+	 * A skill whose installedOn is not a list has no eval agent, so no paired eval runs.
+	 *
+	 * @return void
+	 */
+	public function testNoInstalledListMeansNoPairedEval(): void {
+		$service = $this->service();
+		$this->skill(overrides: ['installedOn' => 'agent-1']);
+		$this->linkDataset();
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$this->evalRunService->expects($this->never())->method('runDraftComparison');
+
+		$result = $service->prequalifyDraft(draft: $this->draft());
+
+		$this->assertSame(SkillConsolidationService::STATUS_PROPOSED, $result->getObject()['status']);
+	}//end testNoInstalledListMeansNoPairedEval()
+
+	/**
+	 * A linked dataset without a failed regression run (stray rows ignored) drives no proposal.
+	 *
+	 * @return void
+	 */
+	public function testRunPassWithoutAFailedRegressionProposesNothing(): void {
+		$service = $this->service();
+		$this->skill(entryCount: 2);
+		$this->linkDataset();
+		$this->evalRuns([['uuid' => 'run-pass', 'regressionGateResult' => 'passed', 'endedAt' => '2026-11-05T00:00:00+00:00']]);
+		$this->collections['evalrun'][] = 'not a run';
+		$this->providerFactory->expects($this->never())->method('generateText');
+
+		$this->assertSame(0, $service->runPass()['proposed']);
+	}//end testRunPassWithoutAFailedRegressionProposesNothing()
 }//end class

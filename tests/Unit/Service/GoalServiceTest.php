@@ -538,4 +538,107 @@ class GoalServiceTest extends TestCase {
 		$this->assertSame(['d'], $ids($read->invoke($service, ['x' => '1'])));
 
 	}//end testTheGoalReadKeepsGoalsMatchingEveryFilter()
+
+	/**
+	 * Setting a goal on someone else's session, or as nobody, is a 404.
+	 *
+	 * @return void
+	 */
+	public function testSettingAGoalOnAnotherPersonsSessionIs404(): void {
+		$service = $this->service($this->store(), $this->createMock(ScheduleService::class), $this->createMock(GoalCheckService::class), $this->createMock(INotificationManager::class));
+
+		foreach (['someone-else', ''] as $uid) {
+			try {
+				$service->set(sessionId: 's-1', uid: $uid, input: ['statement' => 'y', 'check' => ['kind' => 'judge', 'question' => 'Done?']]);
+				$this->fail('expected 404');
+			} catch (RuntimeException $e) {
+				$this->assertSame(404, $e->getCode());
+			}
+		}
+	}//end testSettingAGoalOnAnotherPersonsSessionIs404()
+
+	/**
+	 * The session's goal: 404 for another person, null without goals, else the newest one.
+	 *
+	 * @return void
+	 */
+	public function testForSessionReturnsTheNewestGoal(): void {
+		$store = $this->store();
+		$service = $this->service($store, $this->createMock(ScheduleService::class), $this->createMock(GoalCheckService::class), $this->createMock(INotificationManager::class));
+
+		try {
+			$service->forSession(sessionId: 's-1', uid: 'someone-else');
+			$this->fail('expected 404');
+		} catch (RuntimeException $e) {
+			$this->assertSame(404, $e->getCode());
+		}
+
+		$this->assertNull($service->forSession(sessionId: 's-1', uid: 'officer'));
+
+		$older = $this->goal(['statement' => 'older', 'sessionId' => 's-1', 'status' => 'stopped']);
+		$older->setUuid('g-old');
+		$older->setCreated(new \DateTime('2026-01-01T00:00:00+00:00'));
+		$newer = $this->goal(['statement' => 'newer', 'sessionId' => 's-1', 'status' => 'active']);
+		$newer->setUuid('g-new');
+		$newer->setCreated(new \DateTime('2026-02-01T00:00:00+00:00'));
+		$store->objects['agentgoal'] = ['g-old' => $older, 'g-new' => $newer];
+
+		$this->assertSame('newer', $service->forSession(sessionId: 's-1', uid: 'officer')['statement']);
+	}//end testForSessionReturnsTheNewestGoal()
+
+	/**
+	 * A goal that is not due yet is left alone; a turn that throws is logged and not counted.
+	 *
+	 * @return void
+	 */
+	public function testRunSkipsGoalsNotDueAndSurvivesAFailingTurn(): void {
+		$store = $this->store();
+		$schedules = $this->createMock(ScheduleService::class);
+		$schedules->expects($this->once())->method('gateFor')->willThrowException(new RuntimeException('gate down'));
+		$schedules->expects($this->never())->method('runAgentAsOwner');
+		$service = $this->service($store, $schedules, $this->createMock(GoalCheckService::class), $this->createMock(INotificationManager::class));
+		$store->objects['agentgoal'] = [
+			'g-later' => $this->goal(['status' => 'active', 'nextTurnAt' => '2999-01-01T00:00:00+00:00']),
+			'g-due' => $this->goal(['status' => 'active', 'nextTurnAt' => '2000-01-01T00:00:00+00:00']),
+		];
+
+		$this->assertSame(0, $service->run());
+	}//end testRunSkipsGoalsNotDueAndSurvivesAFailingTurn()
+
+	/**
+	 * When the goal's owner no longer exists the check is not reached; a failing notice never breaks the turn.
+	 *
+	 * @return void
+	 */
+	public function testMissingOwnerFailsTheCheckAndAFailingNoticeIsSwallowed(): void {
+		$store = $this->store();
+		$schedules = $this->createMock(ScheduleService::class);
+		$schedules->method('gateFor')->willReturn(null);
+		$schedules->method('runAgentAsOwner')->willReturn('done');
+		$checks = $this->createMock(GoalCheckService::class);
+		$checks->expects($this->never())->method('check');
+		$notifications = $this->createMock(INotificationManager::class);
+		$notifications->expects($this->once())->method('createNotification')->willThrowException(new RuntimeException('notify down'));
+		$users = $this->createMock(IUserManager::class);
+		$users->method('get')->willReturn(null);
+		$service = new GoalService(
+			objectService: $store,
+			schedules: $schedules,
+			checks: $checks,
+			userSession: $this->createMock(IUserSession::class),
+			userManager: $users,
+			notifications: $notifications,
+			logger: new NullLogger()
+		);
+		$goal = $this->goal(['status' => 'active', 'setBy' => 'gone', 'turnsUsed' => 0, 'maxTurns' => 1, 'statement' => 's']);
+		$goal->setUuid('g-1');
+		$store->objects['agentgoal'] = ['g-1' => $goal];
+
+		$service->turn(goal: $goal, now: new \DateTimeImmutable('2026-01-01T00:00:00+00:00'));
+
+		$stored = $store->objects['agentgoal']['g-1']->getObject();
+		$this->assertSame('exhausted', $stored['status']);
+		$this->assertFalse($stored['lastCheckResult']['reached']);
+		$this->assertSame('The person who set the goal no longer exists.', $stored['lastCheckResult']['summary']);
+	}//end testMissingOwnerFailsTheCheckAndAFailingNoticeIsSwallowed()
 }//end class

@@ -143,4 +143,50 @@ class ScheduleQuotaTest extends TestCase {
 
 		$this->assertNull($service->status());
 	}//end testAnOlderOpenRegisterAnswersNull()
+	/**
+	 * No signed-in user, no organisation, or a schema without a cap answers null.
+	 *
+	 * @return void
+	 */
+	public function testNoUserNoOrganisationOrNoCapAnswersNull(): void {
+		$noUser = $this->createMock(IUserSession::class);
+		$noUser->method('getUser')->willReturn(null);
+		$this->assertNull((new ScheduleQuota($this->container([]), $this->schemas(), $noUser, $this->createMock(LoggerInterface::class)))->status());
+
+		$noOrganisation = $this->createMock(OrganisationMapper::class);
+		$noOrganisation->method('getActiveOrganisationWithFallback')->willReturn(null);
+		$service = new ScheduleQuota(
+			$this->container(['OCA\OpenRegister\Db\OrganisationMapper' => $noOrganisation]),
+			$this->schemas(),
+			$this->session(),
+			$this->createMock(LoggerInterface::class)
+		);
+		$this->assertNull($service->status());
+
+		$organisations = $this->createMock(OrganisationMapper::class);
+		$organisations->method('getActiveOrganisationWithFallback')->willReturn('org-1');
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn(new Schema());
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->never())->method('find');
+		$uncapped = new class {
+			public function limitFor(Schema $schema): ?int {
+				return null;
+			}
+		};
+		$service = new ScheduleQuota(
+			$this->container(
+				[
+					'OCA\OpenRegister\Service\Quota\ObjectQuotaServiceInterface' => $uncapped,
+					'OCA\OpenRegister\Db\OrganisationMapper' => $organisations,
+					'OCA\OpenRegister\Db\SchemaMapper' => $schemaMapper,
+					'OCA\OpenRegister\Db\RegisterMapper' => $registerMapper,
+				]
+			),
+			$this->schemas(),
+			$this->session(),
+			$this->createMock(LoggerInterface::class)
+		);
+		$this->assertNull($service->status());
+	}//end testNoUserNoOrganisationOrNoCapAnswersNull()
 }//end class

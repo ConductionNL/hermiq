@@ -329,4 +329,104 @@ class HandoffDeliveryTest extends TestCase {
 		$run->invoke($job, ['handoffId' => 'h-1']);
 		$run->invoke($job, 'not-an-array');
 	}//end testTheJobDeliversTheHandoffItNames()
+
+	/**
+	 * An expired handoff without a conversation has nowhere to post a note.
+	 *
+	 * @return void
+	 */
+	public function testAnExpiredHandoffWithoutAConversationIsSkipped(): void {
+		$this->store['h-1'] = $this->handoff(status: 'expired', extra: ['conversationId' => '']);
+		$this->messages->expects($this->never())->method('storeMessage');
+
+		$this->assertSame('skipped', $this->delivery->deliver(handoffId: 'h-1'));
+	}//end testAnExpiredHandoffWithoutAConversationIsSkipped()
+
+	/**
+	 * An expiry note that cannot be stored fails the delivery.
+	 *
+	 * @return void
+	 */
+	public function testAnExpiryNoteThatCannotBeStoredFails(): void {
+		$this->store['h-1'] = $this->handoff(status: 'expired');
+		$this->messages->method('storeMessage')->willThrowException(new RuntimeException('db down'));
+
+		$this->assertSame('failed', $this->delivery->deliver(handoffId: 'h-1'));
+	}//end testAnExpiryNoteThatCannotBeStoredFails()
+
+	/**
+	 * Unreadable dates, or a deadline before the start, state the default wait.
+	 *
+	 * @param array<string, string> $dates The requestedAt and deadline.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider unusableWaits
+	 */
+	public function testAnUnusableWaitStatesTheDefaultHours(array $dates): void {
+		$this->store['h-1'] = $this->handoff(status: 'expired', extra: $dates + ['label' => 'L']);
+		$this->messages->expects($this->once())->method('storeMessage')
+			->with('conv-1', 'system', sprintf("No result from 'L' within %d hours.", \OCA\Hermiq\Service\Handoff\HandoffService::DEFAULT_DEADLINE_HOURS));
+
+		$this->assertSame('noted_expired', $this->delivery->deliver(handoffId: 'h-1'));
+	}//end testAnUnusableWaitStatesTheDefaultHours()
+
+	/**
+	 * Waits that cannot be measured.
+	 *
+	 * @return array<string, array{0: array<string, string>}>
+	 */
+	public static function unusableWaits(): array {
+		return [
+			'unreadable date' => [['requestedAt' => 'not a date']],
+			'deadline before start' => [['requestedAt' => '2026-11-14T14:02:00+00:00', 'deadline' => '2026-11-13T14:02:00+00:00']],
+		];
+	}//end unusableWaits()
+
+	/**
+	 * An unreadable start time is quoted as stored in the prompt.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableStartTimeIsQuotedAsStored(): void {
+		$prompt = $this->delivery->prompt(handoff: $this->handoff(status: 'done', extra: ['requestedAt' => 'yesterday-ish', 'label' => 'L']));
+
+		$this->assertStringStartsWith("Result of 'L', started yesterday-ish:", $prompt);
+	}//end testAnUnreadableStartTimeIsQuotedAsStored()
+
+	/**
+	 * A failing notification never fails a delivered turn; without a conversation the turn runs with no organisation.
+	 *
+	 * @return void
+	 */
+	public function testAFailingNotificationStillDelivers(): void {
+		$this->store['h-1'] = $this->handoff(status: 'done', extra: ['conversationId' => '']);
+		$this->schedules->expects($this->once())->method('gateFor')->with('', 'agent-1')->willReturn(null);
+		$this->schedules->expects($this->once())->method('runAgentAsOwner');
+		$notifications = $this->createMock(INotificationManager::class);
+		$notifications->expects($this->once())->method('createNotification')->willThrowException(new RuntimeException('notify down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[HandoffDelivery] The notification failed: notify down');
+		$delivery = new HandoffDelivery(
+			objectService: $this->objects,
+			schedules: $this->schedules,
+			messages: $this->messages,
+			notifications: $notifications,
+			logger: $logger
+		);
+
+		$this->assertSame('delivered', $delivery->deliver(handoffId: 'h-1'));
+	}//end testAFailingNotificationStillDelivers()
+
+	/**
+	 * A conversation that no longer exists gives the turn no organisation.
+	 *
+	 * @return void
+	 */
+	public function testAMissingConversationGivesNoOrganisation(): void {
+		$this->store['h-1'] = $this->handoff(status: 'done', extra: ['conversationId' => 'conv-gone']);
+		$this->schedules->expects($this->once())->method('gateFor')->with('', 'agent-1')->willReturn('skipped_killswitch');
+
+		$this->assertSame('skipped_killswitch', $this->delivery->deliver(handoffId: 'h-1'));
+	}//end testAMissingConversationGivesNoOrganisation()
 }//end class

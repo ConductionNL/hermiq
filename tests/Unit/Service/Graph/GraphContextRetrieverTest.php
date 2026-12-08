@@ -169,4 +169,32 @@ class GraphContextRetrieverTest extends TestCase {
 		$this->assertNull($retriever->retrieve(query: 'Tell me about Secret Holding', limit: 10));
 
 	}//end testNoVisibleSeedMeansNoGraphContext()
+
+	/**
+	 * Without a session user there are no seeds, so no graph context.
+	 *
+	 * @return void
+	 */
+	public function testNoSessionUserMeansNoGraphContext(): void {
+		$retriever = $this->retriever();
+		$graph = (new \ReflectionProperty($retriever, 'graph'))->getValue($retriever);
+		$reader = (new \ReflectionProperty($retriever, 'reader'))->getValue($retriever);
+
+		$this->assertNull((new GraphContextRetriever($graph, $reader, $this->createMock(IUserSession::class)))->retrieve(query: 'Jan Jansen', limit: 10));
+	}//end testNoSessionUserMeansNoGraphContext()
+
+	/**
+	 * A visible entity whose every relation is hidden gives its row and no relations block.
+	 *
+	 * @return void
+	 */
+	public function testAnEntityWithoutVisibleRelationsHasNoRelationsBlock(): void {
+		$retriever = $this->retriever();
+		$this->readable = ['file:7'];
+
+		$context = $retriever->retrieve(query: 'Q3 report', limit: 10);
+
+		$this->assertSame(['file'], array_column($context['results'], 'entity_type'));
+		$this->assertSame('', $context['relations']);
+	}//end testAnEntityWithoutVisibleRelationsHasNoRelationsBlock()
 }//end class

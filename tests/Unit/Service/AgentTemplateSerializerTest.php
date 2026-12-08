@@ -196,4 +196,28 @@ class AgentTemplateSerializerTest extends TestCase {
 		$this->assertSame([], $parsed['tools']);
 
 	}//end testFromPackageToleratesMalformedJson()
+	/**
+	 * Malformed list fields read as empty lists; non-array skill refs are dropped.
+	 *
+	 * @return void
+	 */
+	public function testMalformedListsReadAsEmpty(): void {
+		$serializer = new AgentTemplateSerializer();
+
+		$template = $serializer->fromPackage((string)json_encode(['tools' => 'all', 'skillRefs' => 'x']));
+		$this->assertSame([], $template['tools']);
+		$this->assertSame([], $template['skillRefs']);
+
+		$template = $serializer->fromPackage((string)json_encode(['skillRefs' => ['broken', ['skillId' => 's1', 'name' => 'S']]]));
+		$this->assertSame([['skillId' => 's1', 'name' => 'S']], $template['skillRefs']);
+	}//end testMalformedListsReadAsEmpty()
+
+	/**
+	 * A template that cannot be encoded (invalid UTF-8) packages as an empty object.
+	 *
+	 * @return void
+	 */
+	public function testAnUnencodableTemplatePackagesAsAnEmptyObject(): void {
+		$this->assertSame('{}', (new AgentTemplateSerializer())->toPackage(['name' => "\xB1"]));
+	}//end testAnUnencodableTemplatePackagesAsAnEmptyObject()
 }//end class
