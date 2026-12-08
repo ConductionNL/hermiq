@@ -699,7 +699,7 @@ export default {
 			}
 			return this.t(
 				'hermiq',
-				'Paired baseline — joint contribution of the linked set',
+				'Paired baseline: joint contribution of the linked set',
 			)
 		},
 

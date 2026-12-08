@@ -51,7 +51,7 @@
 				{{
 					t(
 						'hermiq',
-						'"Satisfied" means Hermiq can evidence this control from its own governance data — it is not a certification of compliance by a qualified auditor.',
+						'"Satisfied" means Hermiq can evidence this control from its own governance data. It is not a certification of compliance by a qualified auditor.',
 					)
 				}}
 			</p>

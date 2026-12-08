@@ -107,11 +107,16 @@ export default {
 			)
 		},
 
-		/** @return {string} Explanatory line for the outgoing state. */
+		/**
+		 * Explanatory line for the outgoing state.
+		 *
+		 * @return {string} The hint.
+		 * @spec openspec/specs/flow-canvas/spec.md#requirement-selecting-a-run-replays-its-path-on-the-canvas
+		 */
 		passedHint() {
 			return this.t(
 				'hermiq',
-				'The whole run state as the next node receives it — the subject object plus everything earlier steps put on it.',
+				'The whole run state as the next node receives it: the subject object plus everything earlier steps put on it.',
 			)
 		},
 

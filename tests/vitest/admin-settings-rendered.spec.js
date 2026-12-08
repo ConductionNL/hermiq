@@ -330,7 +330,7 @@ describe('TalkBridgeSettings rendered', () => {
 		expect(cards(w)[0][0]).toBe('warning')
 		expect(cards(w)[0][1]).toContain('The Hermiq bot is not registered with Talk.')
 		const facts = w.get('.talk-bridge-settings__facts').text()
-		expect(facts).toContain('Background jobs — replies arrive on the next background-job run')
+		expect(facts).toContain('Background jobs: replies arrive on the next background-job run')
 		expect(facts).toContain('Unavailable: this version of Talk does not support conversation tags.')
 		expect(cards(w)[1]).toEqual(['info', 'No conversation is bound to an agent yet. Bind one below using its Talk conversation token.'])
 		expect(w.find('table').exists()).toBe(false)
@@ -344,7 +344,7 @@ describe('TalkBridgeSettings rendered', () => {
 		expect(cards(w)[0][0]).toBe('success')
 		const facts = w.get('.talk-bridge-settings__facts')
 		expect(facts.get('code').text()).toBe('https://cloud.test/hermiq/talk')
-		expect(facts.text()).toContain('Immediate — a runner picks each turn up as it arrives.')
+		expect(facts.text()).toContain('Immediate: a runner picks each turn up as it arrives.')
 		expect(facts.text()).toContain('Agent rooms are filed under a personal “Hermiq” tag for each participant.')
 	})
 

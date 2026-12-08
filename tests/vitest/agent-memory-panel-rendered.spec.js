@@ -113,7 +113,7 @@ describe('AgentMemoryPanel rendered', () => {
 		memoryApi.consolidateMemory.mockResolvedValue({ entries: [], needsConsolidation: false })
 		const wrapper = await mountPanel({ entries, charBudget: 5, needsConsolidation: true })
 		expect(wrapper.find('.agent-memory-panel__budget-bar--over').exists()).toBe(true)
-		expect(wrapper.find('.agent-memory-panel__nudge').text()).toContain('Over budget — consolidation suggested.')
+		expect(wrapper.find('.agent-memory-panel__nudge').text()).toContain('Over budget: consolidation suggested.')
 		await button(wrapper, 'Consolidate memory').trigger('click')
 		await flushPromises()
 		expect(memoryApi.consolidateMemory).toHaveBeenCalledWith('a1')

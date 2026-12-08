@@ -90,7 +90,7 @@
 								{{
 									t(
 										'hermiq',
-										'Roll back to this version? This creates a new version — nothing is deleted.',
+										'Roll back to this version? This creates a new version; nothing is deleted.',
 									)
 								}}
 							</span>

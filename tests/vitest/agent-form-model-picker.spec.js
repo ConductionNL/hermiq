@@ -90,7 +90,7 @@ describe('AgentFormModal pickers', () => {
 		vm.providerOption = { value: 'openai' }
 		expect(vm.form.provider).toBe('openai')
 		expect(vm.modelOptions.map((option) => option.value)).toEqual(KNOWN_MODELS.openai)
-		expect(vm.modelHint).toMatch(/^Known models for this provider — type any other model to use it\. The API key is not set here/)
+		expect(vm.modelHint).toMatch(/^Known models for this provider\. Type any other model to use it\. The API key is not set here/)
 	})
 
 	it('offers only the providers and models the policy allows', async () => {

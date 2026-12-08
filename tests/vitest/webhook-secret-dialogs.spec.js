@@ -69,7 +69,7 @@ describe.each([
 	it('asks for a manual copy when the clipboard refuses', async () => {
 		writeText.mockRejectedValue(new Error('insecure'))
 		await dialog(component, state).copy()
-		expect(dialogs.showError).toHaveBeenCalledWith('Could not copy automatically — select and copy the value manually.')
+		expect(dialogs.showError).toHaveBeenCalledWith('Could not copy automatically. Select and copy the value manually.')
 	})
 })
 

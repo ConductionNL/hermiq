@@ -39,7 +39,7 @@ export async function copySecret(secret) {
 		showError(
 			t(
 				'hermiq',
-				'Could not copy automatically — select and copy the value manually.',
+				'Could not copy automatically. Select and copy the value manually.',
 			),
 		)
 	}

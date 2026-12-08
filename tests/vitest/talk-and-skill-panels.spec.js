@@ -193,7 +193,7 @@ describe('AgentEvalBaselineWidget', () => {
 		w.vm.selectedMode = { value: 'per-skill' }
 		await w.vm.save()
 		expect(agentStore.saveObject).toHaveBeenCalledWith('agent', { id: 'x1', name: 'A', evalBaselineMode: 'per-skill' })
-		expect([w.vm.storedMode, w.vm.currentModeSummary]).toEqual(['per-skill', 'Paired evals run one without-skill half per linked skill — true per-skill deltas at (N+1)x token cost.'])
+		expect([w.vm.storedMode, w.vm.currentModeSummary]).toEqual(['per-skill', 'Paired evals run one without-skill half per linked skill: true per-skill deltas at (N+1)x token cost.'])
 		expect(toasts).toEqual([['success', 'Eval baseline mode saved.']])
 	})
 

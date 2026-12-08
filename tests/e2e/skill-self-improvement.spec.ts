@@ -150,7 +150,7 @@ test.describe('skill self-improvement (skill-self-improvement)', () => {
 		await expect(
 			page
 				.getByText(
-					'No eval evidence — accepting this draft can never grant L5.',
+					'No eval evidence: accepting this draft can never grant L5.',
 				)
 				.first(),
 		).toBeVisible()
@@ -254,7 +254,7 @@ test.describe('skill self-improvement (skill-self-improvement)', () => {
 		await expect(
 			page
 				.getByText(
-					'Mark learnings entries that led the proposal astray — marked entries will not drive the next proposal.',
+					'Mark learnings entries that led the proposal astray. Marked entries will not drive the next proposal.',
 				)
 				.first(),
 		).toBeVisible()

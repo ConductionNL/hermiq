@@ -102,7 +102,7 @@ describe('WebResearchSettingsModal controls', () => {
 		by(w, 'NcTextField', 'label', 'URL field').vm.pick('link')
 		by(w, 'NcTextField', 'label', 'Snippet field').vm.pick('summary')
 		by(w, 'NcSelect', 'inputLabel', 'API credential (optional)').vm.pick({ value: 'c1', label: 'Search key' })
-		by(w, 'NcTextArea', 'label', 'Allowlist (one host per line — empty means any public host is reachable)').vm.pick(' a.example \n\nb.example')
+		by(w, 'NcTextArea', 'label', 'Allowlist (one host per line; empty means any public host is reachable)').vm.pick(' a.example \n\nb.example')
 		by(w, 'NcTextArea', 'label', 'Denylist (one host per line)').vm.pick('bad.example')
 		w.findComponent({ name: 'NcCheckboxRadioSwitch' }).vm.pick(true)
 		by(w, 'NcTextField', 'label', 'Max response size (bytes)').vm.pick('1000')

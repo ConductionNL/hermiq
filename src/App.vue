@@ -68,7 +68,7 @@
 						{{
 							t(
 								'hermiq',
-								'Hermiq brings autonomous AI agents to Nextcloud — define an agent, give it tools, and run it on a schedule. Open source, EUPL-1.2, by Conduction.',
+								'Hermiq brings autonomous AI agents to Nextcloud: define an agent, give it tools, and run it on a schedule. Open source, EUPL-1.2, by Conduction.',
 							)
 						}}
 					</p>

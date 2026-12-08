@@ -43,7 +43,7 @@
 				{{
 					t(
 						'hermiq',
-						'A run that reaches one of these stops there and is still recorded as completed — so it would look like it worked. Connect the node onward, give it a step that ends the flow, or mark it as an exit if stopping there is deliberate.',
+						'A run that reaches one of these stops there and is still recorded as completed, so it would look like it worked. Connect the node onward, give it a step that ends the flow, or mark it as an exit if stopping there is deliberate.',
 					)
 				}}
 			</p>

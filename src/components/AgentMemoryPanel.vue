@@ -53,7 +53,7 @@
 					<span>{{
 						t(
 							'hermiq',
-							'Over budget — consolidation suggested. No entries were dropped.',
+							'Over budget: consolidation suggested. No entries were dropped.',
 						)
 					}}</span>
 					<NcButton

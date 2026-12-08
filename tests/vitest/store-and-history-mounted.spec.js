@@ -127,7 +127,7 @@ describe('AgentTemplateGithubStore, rendered', () => {
 		templates.searchGithubTemplates.mockResolvedValue({ outcome: 'ok', cards: [{ kind: 'agent-template', owner: 'o', repo: 'bad', unparseable: true }] })
 		skills.searchGithubSkills.mockResolvedValue({ outcome: 'ok', cards: [{ kind: 'skill', owner: 'o', repo: 'good', name: 'Summariser', stars: 3 }] })
 		const w = await mountIt(GithubStore)
-		expect(w.findAll('nc-notecard').map((c) => c.text())).toEqual(['This repo does not carry a readable hermiq-agent-template.json — it cannot be installed.'])
+		expect(w.findAll('nc-notecard').map((c) => c.text())).toEqual(['This repo does not carry a readable hermiq-agent-template.json, so it cannot be installed.'])
 		const [install] = buttons(w, 'Install')
 
 		let finish
@@ -220,7 +220,7 @@ describe('AgentRunHistoryWidget, rendered', () => {
 		finish({ diff: { changed: true }, replay: { steps: [{ seq: 1, type: 'tool', name: 'search' }] } })
 		await flushPromises()
 		expect(agents.replayRun).toHaveBeenCalledWith('s1', 'r1')
-		expect(w.text()).toContain('Nothing was changed — side-effecting tools were reported, not executed.')
+		expect(w.text()).toContain('Nothing was changed: side-effecting tools were reported, not executed.')
 		expect(w.text()).toContain('The replay produced a DIFFERENT outcome than the original run.')
 
 		await buttons(w, 'Dismiss')[0].vm.$emit('click')

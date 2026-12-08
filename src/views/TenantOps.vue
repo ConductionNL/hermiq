@@ -122,7 +122,7 @@
 							{{
 								t(
 									'hermiq',
-									'Hard cap reached — new runs are blocked',
+									'Hard cap reached: new runs are blocked',
 								)
 							}}
 						</span>
@@ -168,7 +168,7 @@
 					{{
 						t(
 							'hermiq',
-							'No model policies configured — agents fall back to the instance-wide LLM configuration.',
+							'No model policies configured. Agents fall back to the instance-wide LLM configuration.',
 						)
 					}}
 				</p>

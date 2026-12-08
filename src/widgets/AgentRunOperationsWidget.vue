@@ -236,7 +236,7 @@
 				{{
 					t(
 						'hermiq',
-						'Nothing was changed — side-effecting tools were reported, not executed.',
+						'Nothing was changed: side-effecting tools were reported, not executed.',
 					)
 				}}
 			</NcNoteCard>
@@ -358,7 +358,7 @@
 				{{
 					t(
 						'hermiq',
-						'Hard cap reached — new runs are blocked until the next period.',
+						'Hard cap reached: new runs are blocked until the next period.',
 					)
 				}}
 			</NcNoteCard>

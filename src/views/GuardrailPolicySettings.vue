@@ -67,7 +67,7 @@
 				{{
 					t(
 						'hermiq',
-						'No guardrail policies configured — agents run with every filter off and every tool auto-approved.',
+						'No guardrail policies configured. Agents run with every filter off and every tool auto-approved.',
 					)
 				}}
 			</p>

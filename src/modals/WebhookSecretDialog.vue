@@ -24,7 +24,7 @@
 				{{
 					t(
 						'hermiq',
-						'This secret is shown only once. Copy it now — it cannot be displayed again.',
+						'This secret is shown only once. Copy it now: it cannot be displayed again.',
 					)
 				}}
 			</NcNoteCard>
