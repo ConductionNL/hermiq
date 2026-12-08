@@ -230,7 +230,7 @@
         [
             "registerServiceAlias",
             "OCA\\Hermiq\\Kernel\\Contracts\\AgentCatalogInterface",
-            "OCA\\Hermiq\\Service\\Agent\\AgentCatalog"
+            "OCA\\Hermiq\\Service\\Agent\\PreferredAgentsFirst"
         ],
         [
             "registerServiceAlias",

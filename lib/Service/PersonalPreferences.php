@@ -57,6 +57,13 @@ class PersonalPreferences {
 	public const NOTIFY_RUN_DONE = 'notify-run-done';
 
 	/**
+	 * "Standaardagent in de chat": the agent a new chat starts with.
+	 *
+	 * @var string
+	 */
+	public const DEFAULT_AGENT = 'default-agent';
+
+	/**
 	 * The values that switch a preference on.
 	 *
 	 * @var list<string>

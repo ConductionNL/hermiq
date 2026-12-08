@@ -1,0 +1,125 @@
+<?php
+
+/**
+ * Hermiq SeedPlainAssistant repair step.
+ *
+ * Seeds one plain "Assistant" agent: shared with the organisation, no tools,
+ * no skills. The AI companion in every app starts on the first agent hermiq
+ * lists, so a fresh instance answers an ordinary question plainly instead of
+ * with the Agent builder's draft block.
+ *
+ * Idempotent by name: an existing agent named "Assistant" is left as it is, so
+ * an admin's edit or switch-off survives every upgrade.
+ *
+ * @category Repair
+ * @package  OCA\Hermiq\Repair
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Hermiq\Repair;
+
+use OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
+use OCA\Hermiq\Repair\Support\SeedsOneObjectByName;
+use OCP\Migration\IOutput;
+use OCP\Migration\IRepairStep;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Seed the plain Assistant agent.
+ *
+ * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+ */
+class SeedPlainAssistant implements IRepairStep {
+	use FindsSeedObjectByName;
+	use RunsUnderSystemIdentity;
+	use SeedsOneObjectByName;
+
+	/**
+	 * OpenRegister register slug that holds Hermiq objects.
+	 */
+	private const REGISTER_SLUG = 'hermiq';
+
+	/**
+	 * The seeded agent's name.
+	 */
+	public const AGENT_NAME = 'Assistant';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param ContainerInterface $container OpenRegister's services, resolved lazily.
+	 * @param LoggerInterface    $logger    PSR-3 logger.
+	 *
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 */
+	public function __construct(
+		private readonly ContainerInterface $container,
+		private readonly LoggerInterface $logger,
+	) {
+	}//end __construct()
+
+	/**
+	 * The repair step's name.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 */
+	public function getName(): string {
+		return 'Seed the plain Assistant agent (companion-starts-on-a-plain-assistant)';
+	}//end getName()
+
+	/**
+	 * Seed the assistant when it is missing; never fails the upgrade.
+	 *
+	 * @param IOutput $output Progress reporting.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 */
+	public function run(IOutput $output): void {
+		$this->seedOneByName(output: $output, schema: 'agent', object: $this->agentObject());
+	}//end run()
+
+	/**
+	 * The seeded agent: shared with the organisation, no tools, no skills.
+	 *
+	 * Public so a test can assert the posture without a live OpenRegister.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
+	 */
+	public function agentObject(): array {
+		return [
+			'name' => self::AGENT_NAME,
+			'description' => 'Answers your questions and helps with writing. Uses no tools.',
+			'icon' => 'ChatOutline',
+			'active' => true,
+			'isPrivate' => false,
+			'tools' => [],
+			'delegationAllowlist' => [],
+			'maxToolCalls' => 5,
+			'skillInstalls' => [],
+			'prompt' => 'You are a helpful assistant in this Nextcloud. Answer the question plainly and briefly. '
+				. 'You have no tools: when a question needs data you cannot see, say so and suggest where to look.',
+			'enableRag' => false,
+			'searchObjects' => false,
+			'searchFiles' => false,
+		];
+	}//end agentObject()
+}//end class

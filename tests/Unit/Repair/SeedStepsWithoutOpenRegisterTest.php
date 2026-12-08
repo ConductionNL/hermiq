@@ -23,6 +23,7 @@ namespace OCA\Hermiq\Tests\Unit\Repair;
 use OCA\Hermiq\Repair\SeedAgentBuilder;
 use OCA\Hermiq\Repair\SeedComplianceControls;
 use OCA\Hermiq\Repair\SeedIncidents;
+use OCA\Hermiq\Repair\SeedPlainAssistant;
 use OCA\Hermiq\Repair\SeedRecordSummary;
 use OCA\Hermiq\Repair\SeedSkillCreator;
 use OCA\Hermiq\Service\SeedFreshnessService;
@@ -41,6 +42,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Repair\SeedAgentBuilder
  * @covers \OCA\Hermiq\Repair\SeedComplianceControls
  * @covers \OCA\Hermiq\Repair\SeedIncidents
+ * @covers \OCA\Hermiq\Repair\SeedPlainAssistant
  * @covers \OCA\Hermiq\Repair\SeedRecordSummary
  * @covers \OCA\Hermiq\Repair\SeedSkillCreator
  */
@@ -55,6 +57,12 @@ class SeedStepsWithoutOpenRegisterTest extends TestCase {
 		return [
 			'incidents' => [SeedIncidents::class, false, 'OpenRegister not available — skipping incident seed.', '[hermiq] Incident seed skipped: '],
 			'compliance controls' => [SeedComplianceControls::class, false, 'OpenRegister not available — skipping compliance-control-packs seed.', '[hermiq] Compliance control seed skipped: '],
+			'plain assistant' => [
+				SeedPlainAssistant::class,
+				false,
+				'OpenRegister not available, skipping the Assistant seed.',
+				'[hermiq] Assistant seed skipped: ',
+			],
 			'agent builder' => [SeedAgentBuilder::class, true, 'OpenRegister not available, skipping the Agent builder seed.', '[hermiq] Agent builder seed skipped: '],
 			'record summary' => [SeedRecordSummary::class, false, 'OpenRegister not available, skipping the record-summary seed.', '[hermiq] record-summary seed skipped: '],
 			'skill creator' => [SeedSkillCreator::class, true, 'OpenRegister not available — skipping skill-creator seed.', '[hermiq] skill-creator seed skipped: '],
