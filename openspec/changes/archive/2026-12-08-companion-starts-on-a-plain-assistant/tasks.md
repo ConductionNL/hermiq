@@ -12,4 +12,4 @@
 
 ### 3. Archive
 
-- [ ] 3.1 Sync the delta into openspec/specs/agent-management-ui and archive the change
+- [x] 3.1 Sync the delta into openspec/specs/agent-management-ui and archive the change
