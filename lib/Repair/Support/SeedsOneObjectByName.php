@@ -51,27 +51,27 @@ trait SeedsOneObjectByName {
 	 *
 	 * @param IOutput              $output Progress reporting.
 	 * @param string               $schema The schema slug in the hermiq register.
-	 * @param array<string, mixed> $object The object to seed; its 'name' is the match key.
-	 * @param string               $label  How the output names the object.
+	 * @param array<string, mixed> $object The object to seed; its 'name' is the match key and names it in the output.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
-	private function seedOneByName(IOutput $output, string $schema, array $object, string $label): void {
+	private function seedOneByName(IOutput $output, string $schema, array $object): void {
+		$name  = (string)($object['name'] ?? '');
 		$store = null;
 		try {
 			$store = $this->container->get(ObjectService::class);
 		} catch (Throwable $e) {
-			$output->warning(sprintf('%s not seeded: OpenRegister is not available.', $label));
-			$this->logger->warning(sprintf('[hermiq] %s seed skipped: %s', $label, $e->getMessage()));
+			$output->warning(sprintf('OpenRegister not available, skipping the %s seed.', $name));
+			$this->logger->warning(sprintf('[hermiq] %s seed skipped: %s', $name, $e->getMessage()));
 			return;
 		}
 
 		$this->withSystemIdentity(
 			objectService: $store,
-			work: function () use ($store, $output, $schema, $object, $label): void {
-				$this->saveWhenNameIsFree(store: $store, output: $output, schema: $schema, object: $object, label: $label);
+			work: function () use ($store, $output, $schema, $object): void {
+				$this->saveWhenNameIsFree(store: $store, output: $output, schema: $schema, object: $object);
 			}
 		);
 	}//end seedOneByName()
@@ -83,27 +83,26 @@ trait SeedsOneObjectByName {
 	 * @param IOutput              $output Progress reporting.
 	 * @param string               $schema The schema slug in the hermiq register.
 	 * @param array<string, mixed> $object The object to seed.
-	 * @param string               $label  How the output names the object.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
-	private function saveWhenNameIsFree(ObjectService $store, IOutput $output, string $schema, array $object, string $label): void {
+	private function saveWhenNameIsFree(ObjectService $store, IOutput $output, string $schema, array $object): void {
 		$name = (string)($object['name'] ?? '');
 		try {
 			$existing = $this->findByName(objectService: $store, schema: $schema, name: $name);
 			if ($existing !== null) {
-				$output->info(sprintf('%s already present, left as it is.', $label));
+				$output->info(sprintf('%s already present, left as it is.', $name));
 				return;
 			}
 
 			$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $schema);
 			$store->saveObject(object: $object, options: new ObjectSaveOptions(target: $target), _rbac: false, _multitenancy: false);
-			$output->info(sprintf('%s seeded.', $label));
+			$output->info(sprintf('%s seeded.', $name));
 		} catch (Throwable $e) {
-			$output->warning(sprintf('Could not seed %s: %s', $label, $e->getMessage()));
-			$this->logger->error(sprintf('[hermiq] %s seed failed: %s', $label, $e->getMessage()));
+			$output->warning(sprintf('Could not seed the %s: %s', $name, $e->getMessage()));
+			$this->logger->error(sprintf('[hermiq] %s seed failed: %s', $name, $e->getMessage()));
 		}
 	}//end saveWhenNameIsFree()
 }//end trait

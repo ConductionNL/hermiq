@@ -92,7 +92,7 @@ class SeedPlainAssistant implements IRepairStep {
 	 * @spec openspec/changes/companion-starts-on-a-plain-assistant/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function run(IOutput $output): void {
-		$this->seedOneByName(output: $output, schema: 'agent', object: $this->agentObject(), label: 'The Assistant');
+		$this->seedOneByName(output: $output, schema: 'agent', object: $this->agentObject());
 	}//end run()
 
 	/**

@@ -189,7 +189,7 @@ class SeedPlainAssistantTest extends TestCase {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willThrowException(exception: new \RuntimeException('no openregister'));
 		$output = $this->createMock(originalClassName: IOutput::class);
-		$output->expects($this->once())->method('warning')->with($this->stringContains(string: 'OpenRegister is not available'));
+		$output->expects($this->once())->method('warning')->with($this->stringContains(string: 'OpenRegister not available'));
 
 		$step = new SeedPlainAssistant(container: $container, logger: new NullLogger());
 		$step->run(output: $output);
