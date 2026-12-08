@@ -126,6 +126,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Credential {
 		 */
 		private array $cacheStore = [];
 
+		private bool $exAppThrows = false;
+
 		/**
 		 * A service over the stubs.
 		 *
@@ -216,6 +218,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\Credential {
 		 */
 		public function exApp(string $appId): ?array {
 			$this->assertSame('hermiq-llm-runner', $appId);
+			if ($this->exAppThrows === true) {
+				throw new RuntimeException('AppAPI is broken');
+			}
+
 			if ($this->runnerEnabled === null) {
 				return null;
 			}
@@ -508,5 +514,93 @@ namespace OCA\Hermiq\Tests\Unit\Service\Credential {
 			$this->assertNotSame([], $this->logLines);
 			$this->assertTokenNeverLogged();
 		}//end testABrokerRefusalLeaksNoTokenIntoTheLogOrTheAnswer()
+
+		/**
+		 * AppAPI that throws when asked for the runner means no runner.
+		 *
+		 * @return void
+		 */
+		public function testAnAppApiThatThrowsMeansNoRunner(): void {
+			$this->exAppThrows = true;
+			$this->assertSame(['available' => false, 'providers' => []], $this->service()->offered(uid: 'alice'));
+			$this->assertSame([], $this->requests);
+		}//end testAnAppApiThatThrowsMeansNoRunner()
+
+		/**
+		 * Finish the started Claude sign-in and return the refusal it raised.
+		 *
+		 * @return SubscriptionLoginException
+		 */
+		private function finishRefusal(): SubscriptionLoginException {
+			$this->service()->start(uid: 'alice', provider: 'anthropic');
+			try {
+				$this->service()->finish(uid: 'alice', loginId: self::LOGIN_ID, code: 'abc');
+			} catch (SubscriptionLoginException $e) {
+				$this->assertSame(['sign-in-token-1'], $this->consumed);
+				return $e;
+			}
+
+			$this->fail('the finish must be refused');
+		}//end finishRefusal()
+
+		/**
+		 * An unreachable runner at the code step is a 503.
+		 *
+		 * @return void
+		 */
+		public function testAnUnreachableRunnerAtTheCodeStepIs503(): void {
+			$this->claudeRunner();
+			unset($this->runner['POST /login/' . self::LOGIN_ID . '/code']);
+
+			$e = $this->finishRefusal();
+			$this->assertSame(503, $e->getCode());
+			$this->assertSame('The Hermiq LLM runner app could not be reached.', $e->getMessage());
+			$this->assertStringContainsString('could not be reached', implode("\n", $this->logLines));
+		}//end testAnUnreachableRunnerAtTheCodeStepIs503()
+
+		/**
+		 * A 404 from the runner at the code step means the sign-in expired.
+		 *
+		 * @return void
+		 */
+		public function testARunner404AtTheCodeStepIsAnExpiredSignIn(): void {
+			$this->claudeRunner();
+			$this->runner['POST /login/' . self::LOGIN_ID . '/code'] = [404, 'gone'];
+
+			$e = $this->finishRefusal();
+			$this->assertSame(404, $e->getCode());
+			$this->assertSame('This sign-in has expired. Start it again.', $e->getMessage());
+		}//end testARunner404AtTheCodeStepIsAnExpiredSignIn()
+
+		/**
+		 * A runner asking for the code is a 400 with the paste hint.
+		 *
+		 * @return void
+		 */
+		public function testARunnerAskingForTheCodeIs400(): void {
+			$this->claudeRunner();
+			$this->runner['POST /login/' . self::LOGIN_ID . '/code'] = [400, ['code' => 'code_required']];
+
+			$e = $this->finishRefusal();
+			$this->assertSame(400, $e->getCode());
+			$this->assertSame('Paste the code the sign-in page shows.', $e->getMessage());
+		}//end testARunnerAskingForTheCodeIs400()
+
+		/**
+		 * A successful exchange without a token stores nothing and is a 502.
+		 *
+		 * @return void
+		 */
+		public function testAnExchangeWithoutATokenIs502(): void {
+			$this->claudeRunner();
+			$this->runner['POST /login/' . self::LOGIN_ID . '/code'] = [200, ['token' => '']];
+			$broker = $this->createMock(CredentialBrokerService::class);
+			$broker->expects($this->never())->method('mintCredential');
+			$this->broker = $broker;
+
+			$e = $this->finishRefusal();
+			$this->assertSame(502, $e->getCode());
+			$this->assertSame('The sign-in did not complete. Start it again.', $e->getMessage());
+		}//end testAnExchangeWithoutATokenIs502()
 	}//end class
 }

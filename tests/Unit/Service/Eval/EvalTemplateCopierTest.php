@@ -28,6 +28,7 @@ use OCA\Hermiq\Service\Eval\EvalOwnership;
 use OCA\Hermiq\Service\Eval\EvalTemplateCopier;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
 
@@ -132,4 +133,54 @@ class EvalTemplateCopierTest extends TestCase {
 		$this->expectException(exception: InvalidArgumentException::class);
 		$this->copier(service: $service)->copy(template: $dataset, agentId: 'agent-1', agentName: 'Helper');
 	}//end testANonTemplateIsRefused()
+
+	/**
+	 * The owner of the agent gets a copy named and linked to that agent.
+	 *
+	 * @return void
+	 */
+	public function testTheOwnerGetsACopyForTheAgent(): void {
+		$agent = new Agent();
+		$agent->setUuid('agent-7');
+		$agent->setName('Permit intake helper');
+		$ownership = $this->createMock(originalClassName: EvalOwnership::class);
+		$ownership->expects($this->once())->method('readable')->with('evaldataset', 'tpl-en')->willReturn(self::template());
+		$ownership->expects($this->once())->method('ownedAgent')->with('agent-7', 'alice')->willReturn($agent);
+		$service = $this->createMock(originalClassName: ObjectService::class);
+		$service->expects($this->once())->method('saveObject')->willReturnCallback(static function (array $object): ObjectEntity {
+			$saved = new ObjectEntity();
+			$saved->setUuid('copy-7');
+			$saved->setObject($object);
+			return $saved;
+		});
+
+		$copy = (new EvalTemplateCopier(objectService: $service, ownership: $ownership))
+			->copyForOwner(datasetId: 'tpl-en', agentId: 'agent-7', uid: 'alice');
+
+		self::assertSame(expected: 'copy-7', actual: $copy?->getUuid());
+		self::assertSame(expected: 'agent-7', actual: $copy->getObject()['agentId']);
+		self::assertSame(expected: 'Bias check: public services — Permit intake helper', actual: $copy->getObject()['name']);
+	}//end testTheOwnerGetsACopyForTheAgent()
+
+	/**
+	 * An unreadable template or an agent the caller does not own copies nothing.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheTemplateOrTheAgentNothingIsCopied(): void {
+		$agent = new Agent();
+		$agent->setUuid('agent-7');
+		$service = $this->createMock(originalClassName: ObjectService::class);
+		$service->expects($this->never())->method('saveObject');
+
+		$noTemplate = $this->createMock(originalClassName: EvalOwnership::class);
+		$noTemplate->method('readable')->willReturn(null);
+		$noTemplate->method('ownedAgent')->willReturn($agent);
+		self::assertNull((new EvalTemplateCopier(objectService: $service, ownership: $noTemplate))->copyForOwner(datasetId: 'x', agentId: 'agent-7', uid: 'alice'));
+
+		$notOwner = $this->createMock(originalClassName: EvalOwnership::class);
+		$notOwner->method('readable')->willReturn(self::template());
+		$notOwner->method('ownedAgent')->willReturn(null);
+		self::assertNull((new EvalTemplateCopier(objectService: $service, ownership: $notOwner))->copyForOwner(datasetId: 'tpl-en', agentId: 'agent-7', uid: 'mallory'));
+	}//end testWithoutTheTemplateOrTheAgentNothingIsCopied()
 }//end class
