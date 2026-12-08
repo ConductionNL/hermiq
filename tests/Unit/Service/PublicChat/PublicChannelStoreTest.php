@@ -232,4 +232,24 @@ class PublicChannelStoreTest extends TestCase {
 		);
 		self::assertSame([], $this->store([])->allowedOrigins(channel: []));
 	}//end testAllowedOrigins()
+
+	/**
+	 * A failing channel read is logged and finds no channel.
+	 *
+	 * @return void
+	 */
+	public function testAFailingReadIsLoggedAndFindsNothing(): void {
+		$objects = $this->createMock(ObjectService::class);
+		$objects->method('setRegister')->willReturnSelf();
+		$objects->method('setSchema')->willReturnSelf();
+		$objects->method('findAll')->willThrowException(new \RuntimeException('db down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'[PublicChannelStore] A public chat read failed',
+			$this->callback(static fn (array $context): bool => $context['error'] === 'db down')
+		);
+		$store = new PublicChannelStore($objects, $this->createMock(\OCP\Security\ISecureRandom::class), $logger);
+
+		$this->assertNull($store->channelByKey('some-key'));
+	}//end testAFailingReadIsLoggedAndFindsNothing()
 }//end class

@@ -789,4 +789,119 @@ class MemoryServiceTest extends TestCase {
 		$this->expectException(\RuntimeException::class);
 		(new MemoryService($objects, $this->redactionService(), $this->userSession('reader')))->getMemory(agentId: 'agent-shared');
 	}//end testGetMemoryRethrowsOtherFailures()
+
+	/**
+	 * A missing UserProfile is created empty with the default budget.
+	 *
+	 * @return void
+	 */
+	public function testGetUserProfileCreatesAMissingProfile(): void {
+		$captured = null;
+		$service = new MemoryService($this->objectService([], $captured), $this->redactionService(), $this->userSession('admin'));
+
+		$profile = $service->getUserProfile(agentId: 'agent-1', subjectUid: 'alice');
+
+		$this->assertSame('agent-1', $captured['agentId']);
+		$this->assertSame('alice', $captured['subjectUid']);
+		$this->assertSame([], $captured['entries']);
+		$this->assertFalse($captured['needsConsolidation']);
+		$this->assertGreaterThan(0, $captured['charBudget']);
+		$this->assertSame('alice', $profile->getObject()['subjectUid']);
+	}//end testGetUserProfileCreatesAMissingProfile()
+
+	/**
+	 * An entry appended to a UserProfile lands in its entries; malformed stored entries are dropped.
+	 *
+	 * @return void
+	 */
+	public function testAppendUserProfileEntryAppendsAndDropsMalformedEntries(): void {
+		$existing = $this->memory(['agentId' => 'agent-1', 'subjectUid' => 'alice', 'entries' => [['id' => 'x'], 'junk'], 'charBudget' => 100]);
+		$captured = null;
+		$service = new MemoryService($this->objectService([$existing], $captured), $this->redactionService(), $this->userSession('admin'));
+
+		$service->appendUserProfileEntry(agentId: 'agent-1', subjectUid: 'alice', text: 'prefers Dutch');
+
+		$this->assertCount(1, $captured['entries']);
+		$this->assertSame('prefers Dutch', $captured['entries'][0]['text']);
+	}//end testAppendUserProfileEntryAppendsAndDropsMalformedEntries()
+
+	/**
+	 * Stored entries that are not a list count as none.
+	 *
+	 * @return void
+	 */
+	public function testNonListEntriesCountAsNone(): void {
+		$existing = $this->memory(['agentId' => 'agent-1', 'entries' => 'junk', 'charBudget' => 100]);
+		$captured = null;
+		$service = new MemoryService($this->objectService([$existing], $captured), $this->redactionService(), $this->userSession('admin'));
+
+		$this->assertSame(['found' => false, 'scope' => null], $service->forgetEntry(agentId: 'agent-1', subjectUid: null, entryId: 'entry-1'));
+		$this->assertNull($captured);
+
+		$service->appendUserProfileEntry(agentId: 'agent-1', subjectUid: 'alice', text: 'first');
+		$this->assertCount(1, $captured['entries']);
+	}//end testNonListEntriesCountAsNone()
+
+	/**
+	 * A blank entry id is never searched: forgetting finds nothing and correcting returns null.
+	 *
+	 * @return void
+	 */
+	public function testBlankEntryIdIsNeverSearched(): void {
+		$service = $this->createMock(ObjectService::class);
+		$service->expects($this->never())->method('findAll');
+		$memory = new MemoryService($service, $this->redactionService(), $this->userSession('admin'));
+
+		$this->assertSame(['found' => false, 'scope' => null], $memory->forgetEntry(agentId: 'agent-1', subjectUid: 'alice', entryId: '  '));
+		$this->assertNull($memory->correctMemoryEntry(agentId: 'agent-1', entryId: '', text: 'new'));
+	}//end testBlankEntryIdIsNeverSearched()
+
+	/**
+	 * Forgetting an entry that is already forgotten is found and writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testForgettingAnAlreadyForgottenEntryIsIdempotent(): void {
+		$existing = $this->memory(
+			[
+				'agentId' => 'agent-1',
+				'entries' => [['id' => 'entry-1', 'text' => 'a fact', 'createdAt' => '2026-01-01T00:00:00+00:00', 'deletedAt' => '2026-01-02T00:00:00+00:00']],
+			]
+		);
+		$captured = null;
+		$service = new MemoryService($this->objectService([$existing], $captured), $this->redactionService(), $this->userSession('admin'));
+
+		$this->assertSame(['found' => true, 'scope' => 'memory'], $service->forgetEntry(agentId: 'agent-1', subjectUid: null, entryId: 'entry-1'));
+		$this->assertNull($captured);
+	}//end testForgettingAnAlreadyForgottenEntryIsIdempotent()
+
+	/**
+	 * Projects without a key and repeated keys are listed once; a nameless project shows its key.
+	 *
+	 * @return void
+	 */
+	public function testListProjectsSkipsKeylessAndDuplicateProjects(): void {
+		$captured = null;
+		$service = new MemoryService(
+			$this->objectService(
+				[
+					$this->memory(['projectKey' => '', 'projectName' => 'No key']),
+					$this->memory(['projectKey' => 'zaak', 'projectName' => 'Zaken']),
+					$this->memory(['projectKey' => 'zaak', 'projectName' => 'Duplicate']),
+					$this->memory(['projectKey' => 'alpha']),
+				],
+				$captured
+			),
+			$this->redactionService(),
+			$this->userSession('admin')
+		);
+
+		$this->assertSame(
+			[
+				['projectKey' => 'alpha', 'projectName' => 'alpha'],
+				['projectKey' => 'zaak', 'projectName' => 'Zaken'],
+			],
+			$service->listProjects(agentId: 'agent-1')
+		);
+	}//end testListProjectsSkipsKeylessAndDuplicateProjects()
 }//end class

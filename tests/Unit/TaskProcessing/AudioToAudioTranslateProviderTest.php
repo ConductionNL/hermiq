@@ -187,4 +187,20 @@ final class AudioToAudioTranslateProviderTest extends TestCase {
 
 		$this->assertContains(AudioToAudioTranslateProvider::class, $registered);
 	}//end testTheProviderIsRegisteredWhenTheTaskTypeIsPresent()
+
+	/**
+	 * The provider describes itself for the core task type, with no optional fields.
+	 *
+	 * @return void
+	 */
+	public function testTheProviderDescribesItself(): void {
+		$provider = new AudioToAudioTranslateProvider(chain: $this->createMock(TranslationChain::class));
+
+		$this->assertSame('hermiq:audio2audio:translate', $provider->getId());
+		$this->assertStringContainsString('governed translation', $provider->getName());
+		$this->assertSame(AudioToAudioTranslateProvider::TASK_TYPE_ID, $provider->getTaskTypeId());
+		$this->assertSame(240, $provider->getExpectedRuntime());
+		$this->assertSame([], $provider->getOptionalInputShape());
+		$this->assertSame([], $provider->getOptionalOutputShape());
+	}//end testTheProviderDescribesItself()
 }//end class

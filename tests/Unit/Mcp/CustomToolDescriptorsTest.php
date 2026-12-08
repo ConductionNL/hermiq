@@ -88,4 +88,14 @@ final class CustomToolDescriptorsTest extends TestCase {
 		$this->assertNull(CustomToolDescriptors::describe(tool: self::tool(['enabled' => false])));
 		$this->assertNull(CustomToolDescriptors::describe(tool: self::tool(['slug' => ''])));
 	}//end testADisabledToolIsNotOffered()
+	/**
+	 * An input schema that is not a map is offered as an empty one.
+	 *
+	 * @return void
+	 */
+	public function testANonArrayInputSchemaIsOfferedEmpty(): void {
+		$descriptor = CustomToolDescriptors::describe(tool: self::tool(['inputSchema' => 'broken']));
+
+		$this->assertSame(['type' => 'object', 'properties' => [], 'required' => []], $descriptor['inputSchema']);
+	}//end testANonArrayInputSchemaIsOfferedEmpty()
 }//end class

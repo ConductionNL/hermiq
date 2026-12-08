@@ -246,4 +246,16 @@ class GraphVisibilityTest extends TestCase {
 		$this->assertFalse($visibility->isVisible('conversation', ['conversationUuid' => 'conv-2'], 'alice'));
 
 	}//end testAConversationFollowsTheRoster()
+
+	/**
+	 * A conversation reference without a uuid is never visible and is not looked up.
+	 *
+	 * @return void
+	 */
+	public function testAConversationWithoutAUuidIsNotVisible(): void {
+		$visibility = $this->visibility(static fn (): ?ObjectEntity => throw new RuntimeException('not looked up'));
+
+		$this->assertFalse($visibility->isVisible('conversation', ['conversationUuid' => ''], 'alice'));
+		$this->assertSame([], $this->lookupsAs);
+	}//end testAConversationWithoutAUuidIsNotVisible()
 }//end class

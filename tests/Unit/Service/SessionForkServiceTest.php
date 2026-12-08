@@ -72,16 +72,22 @@ class SessionForkServiceTest extends TestCase {
 	/**
 	 * Alice's session "Omgevingsvisie 2040" with two questions and two answers.
 	 *
+	 * @param string $title The session title.
+	 * @param bool   $junk  Whether the turn store also answers a non-entity row.
+	 *
 	 * @return ObjectService
 	 */
-	private function objects(): ObjectService {
-		$session = $this->entity('s-1', ['userId' => 'alice', 'agentId' => 'agent-1', 'title' => 'Omgevingsvisie 2040', 'participants' => ['bob']]);
+	private function objects(string $title = 'Omgevingsvisie 2040', bool $junk = false): ObjectService {
+		$session = $this->entity('s-1', ['userId' => 'alice', 'agentId' => 'agent-1', 'title' => $title, 'participants' => ['bob']]);
 		$turns = [
 			$this->entity('t-1', ['sessionId' => 's-1', 'role' => 'user', 'content' => 'Wat staat erin?', 'authorId' => 'alice', 'authorDisplayName' => 'Alice']),
 			$this->entity('t-2', ['sessionId' => 's-1', 'role' => 'assistant', 'agentId' => 'agent-1', 'content' => 'Wonen en groen.', 'sources' => [['id' => 7, 'type' => 'file']], 'context' => ['app' => 'hermiq'], 'attachments' => [['fileId' => 9, 'name' => 'visie.pdf']], 'feedback' => 'positive']),
 			$this->entity('t-3', ['sessionId' => 's-1', 'role' => 'user', 'content' => 'En mobiliteit?', 'authorId' => 'bob']),
 			$this->entity('t-4', ['sessionId' => 's-1', 'role' => 'assistant', 'content' => 'Meer fietsroutes.']),
 		];
+		if ($junk === true) {
+			array_unshift($turns, 'not a turn');
+		}
 
 		$objects = $this->createMock(ObjectService::class);
 		$objects->method('find')->willReturnCallback(
@@ -240,4 +246,16 @@ class SessionForkServiceTest extends TestCase {
 		$this->expectExceptionCode(code: 404);
 		(new SessionForkService(objectService: $objects))->fork(uuid: 's-gone', turnUuid: 't-2', callerUid: 'alice');
 	}//end testANotFoundExceptionIsNotFound()
+	/**
+	 * An untitled session forks as "Session (fork)", and a row that is no turn is skipped.
+	 *
+	 * @return void
+	 */
+	public function testAnUntitledForkAndAStrayRow(): void {
+		$fork = (new SessionForkService(objectService: $this->objects(title: '  ', junk: true)))->fork(uuid: 's-1', turnUuid: 't-2', callerUid: 'alice');
+
+		$this->assertSame(2, $fork['turns']);
+		$this->assertSame('Session (fork)', $this->saves[0]['object']['title']);
+		$this->assertSame(['Wat staat erin?', 'Wonen en groen.'], array_map(static fn (array $save): string => $save['object']['content'], array_slice($this->saves, 1)));
+	}//end testAnUntitledForkAndAStrayRow()
 }

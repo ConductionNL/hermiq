@@ -182,4 +182,30 @@ class FilesWriteServiceTest extends TestCase {
 		$this->assertSame('not_found', $this->service->moveFile('alice', ['from' => 'Folder', 'to' => 'c'])['error']['code']);
 		$this->assertSame('parent_not_found', $this->service->moveFile('alice', ['from' => 'a.pdf', 'to' => 'Missing/a.pdf'])['error']['code']);
 	}
+
+	public function testAFailingWriteIsReportedAsUnavailable(): void {
+		$this->userFolder->method('newFile')->willThrowException(new RuntimeException('quota'));
+		$this->marker->expects($this->never())->method('markFile');
+
+		$result = $this->service->createFile('alice', ['path' => 'a.txt']);
+
+		$this->assertSame(['code' => 'files_unavailable', 'message' => 'The file could not be created.'], $result['error']);
+	}
+
+	public function testAFailingMoveIsReportedAsUnavailable(): void {
+		$source = $this->file(9);
+		$source->method('move')->willThrowException(new RuntimeException('locked'));
+		$this->nodes['a.pdf'] = $source;
+
+		$result = $this->service->moveFile('alice', ['from' => 'a.pdf', 'to' => 'b.pdf']);
+
+		$this->assertSame(['code' => 'files_unavailable', 'message' => 'The file could not be moved.'], $result['error']);
+	}
+
+	public function testAFileInThePlaceOfTheParentFolderIsNoParent(): void {
+		$this->nodes['notes.txt'] = $this->file(1);
+		$this->userFolder->expects($this->never())->method('newFile');
+
+		$this->assertSame('parent_not_found', $this->service->createFile('alice', ['path' => 'notes.txt/a.txt'])['error']['code']);
+	}
 }

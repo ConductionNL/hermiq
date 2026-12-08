@@ -48,10 +48,11 @@ final class TalkTurnClaimsTest extends TestCase {
 	 *
 	 * @param ICache|null $cache  The distributed cache, or null for none configured.
 	 * @param array       $config App config values by key.
+	 * @param LoggerInterface|null $logger An optional logger double.
 	 *
 	 * @return TalkTurnClaims
 	 */
-	private function claims(?ICache $cache, array $config = []): TalkTurnClaims {
+	private function claims(?ICache $cache, array $config = [], ?LoggerInterface $logger = null): TalkTurnClaims {
 		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn($cache !== null);
 		if ($cache !== null) {
@@ -63,7 +64,7 @@ final class TalkTurnClaimsTest extends TestCase {
 			static fn (string $app, string $key, int $default): int => ($config[$key] ?? $default)
 		);
 
-		return new TalkTurnClaims($factory, $appConfig, $this->createMock(LoggerInterface::class));
+		return new TalkTurnClaims($factory, $appConfig, ($logger ?? $this->createMock(LoggerInterface::class)));
 	}//end claims()
 
 	/**
@@ -201,4 +202,38 @@ final class TalkTurnClaimsTest extends TestCase {
 
 		$this->assertFalse($this->claims(cache: null)->takeSlot(cap: 2), 'No memcache, no instant turns.');
 	}//end testInstantSlotsRespectTheCap()
+
+	/**
+	 * A failing cache never breaks done-marking or slot counting: it is logged, and a slot is refused.
+	 *
+	 * @return void
+	 */
+	public function testAFailingCacheIsLoggedAndRefusesASlot(): void {
+		$cache = $this->createMock(IMemcache::class);
+		$cache->method('set')->willThrowException(new RuntimeException('redis down'));
+		$cache->method('inc')->willThrowException(new RuntimeException('redis down'));
+		$cache->method('dec')->willThrowException(new RuntimeException('redis down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->stringContains('Could not record the turn as done'));
+		$logger->expects($this->exactly(2))->method('debug');
+		$claims = $this->claims(cache: $cache, logger: $logger);
+
+		$claims->markDone(turnId: 'turn-1');
+		$this->assertFalse($claims->takeSlot(cap: 2));
+		$claims->releaseSlot();
+	}//end testAFailingCacheIsLoggedAndRefusesASlot()
+
+	/**
+	 * Without a memcache, releasing a slot or marking a turn done touches nothing.
+	 *
+	 * @return void
+	 */
+	public function testReleasingWithoutACacheIsANoop(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method($this->anything());
+		$claims = $this->claims(cache: null, logger: $logger);
+		$claims->releaseSlot();
+		$claims->markDone(turnId: 'turn-1');
+		$this->assertFalse($this->claims(cache: null)->isAtomic());
+	}//end testReleasingWithoutACacheIsANoop()
 }//end class

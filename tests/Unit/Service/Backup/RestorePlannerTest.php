@@ -144,10 +144,11 @@ final class RestorePlannerTest extends TestCase {
 	 * @param array<string, mixed>|null         $backup  The backup file, when one is read.
 	 * @param array<string, list<AuditTrail>>   $entries Change entries per object uuid.
 	 * @param ObjectService|null                $objects An object service to use instead.
+	 * @param bool                              $auditFails Whether reading the audit trail throws.
 	 *
 	 * @return RestorePlanner
 	 */
-	private function planner(array $live, ?array $backup=null, array $entries=[], ?ObjectService $objects=null): RestorePlanner {
+	private function planner(array $live, ?array $backup=null, array $entries=[], ?ObjectService $objects=null, bool $auditFails=false): RestorePlanner {
 		if ($objects === null) {
 			$objects = $this->createMock(ObjectService::class);
 			$objects->expects($this->never())->method('saveObject');
@@ -167,7 +168,11 @@ final class RestorePlannerTest extends TestCase {
 
 		$audit = $this->createMock(AuditTrailMapper::class);
 		$audit->method('findAll')->willReturnCallback(
-			function (?int $limit=null, ?int $offset=null, ?array $filters=[]) use ($entries): array {
+			function (?int $limit=null, ?int $offset=null, ?array $filters=[]) use ($entries, $auditFails): array {
+				if ($auditFails === true) {
+					throw new \RuntimeException('trail gone');
+				}
+
 				$this->assertSame('create,update', $filters['action']);
 				return ($entries[$filters['object_uuid']] ?? []);
 			}
@@ -395,4 +400,93 @@ final class RestorePlannerTest extends TestCase {
 
 		$this->assertNull($state);
 	}//end testHistoryThatStartsAfterTheMomentDoesNotReachIt()
+	/**
+	 * A backup whose manifest names no organisation is refused.
+	 *
+	 * @return void
+	 */
+	public function testABackupWithoutAnOrganisationIsRefused(): void {
+		$backup = $this->backup(['agent' => []]);
+		$backup['manifest']['organisation'] = '';
+
+		$plan = $this->planner(live: [], backup: $backup)->plan(point: $this->backupPoint(), settings: new BackupSettings(ownerUid: 'admin'));
+
+		$this->assertSame('This backup names no organisation.', $plan['refused']);
+		$this->assertSame([], $plan['schemas']);
+	}//end testABackupWithoutAnOrganisationIsRefused()
+
+	/**
+	 * A schema the register no longer declares cannot be restored; rows without a uuid are skipped;
+	 * without a backup time every object missing from the backup counts as created after it.
+	 *
+	 * @return void
+	 */
+	public function testUndeclaredSchemasAndRowsWithoutAUuidAreNotWritten(): void {
+		$backup = $this->backup(
+			[
+				'retired' => [['name' => 'x', '@self' => ['id' => 'r-1']]],
+				'agent'   => ['junk', ['name' => 'No id']],
+			]
+		);
+		$backup['manifest']['createdAt'] = '';
+		$live = ['agent' => ['junk', $this->object('', 'tilburg', ['name' => 'Blank']), $this->object('a-9', 'tilburg', ['name' => 'Old'])]];
+
+		$plan = $this->planner(live: $live, backup: $backup)->plan(point: $this->backupPoint(), settings: new BackupSettings(ownerUid: 'admin'));
+
+		$this->assertSame(['(schema)'], $plan['schemas']['retired']['notRestorable']);
+		$this->assertSame(0, $plan['schemas']['retired']['putBack']);
+		$this->assertSame([], $plan['writes']);
+		$this->assertSame(1, $plan['schemas']['agent']['createdAfter']);
+		$this->assertSame(0, $plan['schemas']['agent']['missing']);
+		$this->assertSame([['schema' => 'agent', 'uuid' => 'a-9']], $plan['createdAfter']);
+	}//end testUndeclaredSchemasAndRowsWithoutAUuidAreNotWritten()
+
+	/**
+	 * An unparsable backup time is treated as no time.
+	 *
+	 * @return void
+	 */
+	public function testAnUnparsableBackupTimeIsNoTime(): void {
+		$backup = $this->backup(['agent' => []]);
+		$backup['manifest']['createdAt'] = 'not a time';
+		$live = ['agent' => [$this->object('a-9', 'tilburg', ['name' => 'Old'], '2020-01-01T00:00:00Z')]];
+
+		$plan = $this->planner(live: $live, backup: $backup)->plan(point: $this->backupPoint(), settings: new BackupSettings(ownerUid: 'admin'));
+
+		$this->assertSame(1, $plan['schemas']['agent']['createdAfter']);
+		$this->assertSame(0, $plan['schemas']['agent']['missing']);
+	}//end testAnUnparsableBackupTimeIsNoTime()
+
+	/**
+	 * Recorded changes that are not a property with an old value are not undone.
+	 *
+	 * @return void
+	 */
+	public function testChangesWithoutAnOldValueAreNotUndone(): void {
+		$state = $this->planner(live: [])->stateAt(
+			live: ['prompt' => 'b', 'tone' => 'x'],
+			entries: [
+				$this->entry('create', '2026-09-01T00:00:00Z'),
+				$this->entry('update', '2026-09-28T09:00:00Z', ['@self' => ['old' => 'meta'], 'tone' => 'loud', 'prompt' => ['old' => 'a', 'new' => 'b']]),
+			],
+			at: new DateTimeImmutable('2026-09-28T02:00:00Z')
+		);
+
+		$this->assertSame(['prompt' => 'a', 'tone' => 'x'], $state);
+	}//end testChangesWithoutAnOldValueAreNotUndone()
+
+	/**
+	 * An unreadable audit trail leaves the object without history, and nothing is written.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableAuditTrailMeansNoHistory(): void {
+		$live = ['agent' => [$this->object('a-1', 'tilburg', ['name' => 'Intake'])]];
+		$point = RestorePoint::fromArray(values: ['kind' => 'moment', 'organisation' => 'tilburg', 'at' => '2026-09-28T02:00:00Z']);
+
+		$plan = $this->planner(live: $live, auditFails: true)->plan(point: $point, settings: new BackupSettings(ownerUid: 'admin'));
+
+		$this->assertSame(1, $plan['schemas']['agent']['noHistory']);
+		$this->assertSame([], $plan['writes']);
+	}//end testAnUnreadableAuditTrailMeansNoHistory()
 }//end class

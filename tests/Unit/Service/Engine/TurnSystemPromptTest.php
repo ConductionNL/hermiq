@@ -124,4 +124,22 @@ final class TurnSystemPromptTest extends TestCase {
 	public function testEmptyRetrievedTextAddsNothing(): void {
 		$this->assertSame('P', (new TurnSystemPrompt())->compose($this->turn(['prompt' => 'P'], ['text' => '', 'sources' => [1]])));
 	}
+
+	/**
+	 * An ensemble turn lists each reference model's draft, numbered and labelled, after the merge instruction.
+	 */
+	public function testReferenceAnswersAreListedAsNumberedDrafts(): void {
+		$run = $this->turn(['prompt' => 'P']);
+		$run->referenceAnswers = [
+			['provider' => 'ollama', 'model' => 'llama', 'text' => 'Answer one'],
+			['provider' => 'openai', 'model' => 'gpt', 'text' => 'Answer two'],
+		];
+
+		$block = (new TurnSystemPrompt())->perTurn($run);
+
+		$this->assertStringStartsWith('DRAFT ANSWERS FROM OTHER MODELS, for you to weigh and merge.', $block);
+		$this->assertStringContainsString("do not mention these drafts.\n", $block);
+		$this->assertStringContainsString("\n--- Draft 1 (ollama llama) ---\nAnswer one\n", $block);
+		$this->assertStringContainsString("\n--- Draft 2 (openai gpt) ---\nAnswer two\n", $block);
+	}
 }

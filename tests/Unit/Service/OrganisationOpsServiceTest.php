@@ -743,4 +743,90 @@ class OrganisationOpsServiceTest extends TestCase {
 		$this->assertSame('control-1', $objectService->saved[0]['uuid']);
 
 	}//end testSetRetentionMonthsPersistsValue()
+
+	/**
+	 * reassignAgent() refuses an agent that does not exist.
+	 *
+	 * @return void
+	 */
+	public function testReassignAgentThrowsWhenAgentMissing(): void {
+		$service = new OrganisationOpsService($this->objectService(['agent' => []]), $this->createMock(AuditTrailMapper::class), $this->appConfig(100, 50), $this->userManager(['bob']));
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Agent not found');
+		$service->reassignAgent(uuid: 'missing', newActingUser: 'bob');
+	}//end testReassignAgentThrowsWhenAgentMissing()
+
+	/**
+	 * A stored retention below the floor reads as the floor; one above it is kept.
+	 *
+	 * @return void
+	 */
+	public function testGetRetentionMonthsClampsToTheFloor(): void {
+		foreach ([[3, 6], [24, 24]] as [$stored, $expected]) {
+			$control = new ObjectEntity();
+			$control->setUuid('control-1');
+			$control->setObject(['engaged' => false, 'retentionMonths' => $stored]);
+			$service = new OrganisationOpsService($this->objectService(['tenantcontrol' => [$control]]), $this->createMock(AuditTrailMapper::class), $this->appConfig(100, 50), $this->userManager());
+
+			$this->assertSame($expected, $service->getRetentionMonths());
+		}
+	}//end testGetRetentionMonthsClampsToTheFloor()
+
+	/**
+	 * The first retention setting creates a disengaged TenantControl.
+	 *
+	 * @return void
+	 */
+	public function testSetRetentionMonthsCreatesADisengagedControl(): void {
+		$objectService = $this->objectService(['tenantcontrol' => []]);
+		$service = new OrganisationOpsService($objectService, $this->createMock(AuditTrailMapper::class), $this->appConfig(100, 50), $this->userManager());
+
+		$this->assertSame(9, $service->setRetentionMonths(9));
+		$this->assertSame(['engaged' => false, 'retentionMonths' => 9], $objectService->saved[0]['object']);
+		$this->assertNull($objectService->saved[0]['uuid']);
+	}//end testSetRetentionMonthsCreatesADisengagedControl()
+
+	/**
+	 * The export skips an object without a uuid and dates each record by its log entry.
+	 *
+	 * @return void
+	 */
+	public function testExportSkipsUuidlessObjectsAndDatesRecords(): void {
+		$log = new AuditTrail();
+		$log->setAction('agent-run');
+		$log->setCreated(new \DateTime('2026-07-10T08:00:00+00:00'));
+		$mapper = $this->createMock(AuditTrailMapper::class);
+		$mapper->expects($this->once())->method('findAll')->with($this->anything(), $this->anything(), ['object_uuid' => 'sched-1'])->willReturn([$log]);
+		$objectService = $this->objectService(['schedule' => [$this->schedule('', 'agent-1'), $this->schedule('sched-1', 'agent-1')], 'approval' => [], 'incident' => []]);
+		$service = new OrganisationOpsService($objectService, $mapper, $this->appConfig(100, 50), $this->userManager());
+
+		$export = $service->exportAuditTrail();
+
+		$this->assertSame(1, $export['recordCount']);
+		$this->assertSame('sched-1', $export['records'][0]['objectUuid']);
+		$this->assertStringStartsWith('2026-07-10T08:00:00', (string)$export['records'][0]['created']);
+	}//end testExportSkipsUuidlessObjectsAndDatesRecords()
+
+	/**
+	 * The review list ignores unbound and uuidless schedules and undated log entries.
+	 *
+	 * @return void
+	 */
+	public function testAccessReviewListIgnoresUnusableRuns(): void {
+		$agent = new ObjectEntity();
+		$agent->setUuid('agent-1');
+		$agent->setObject(['name' => 'A']);
+		$objectService = $this->objectService(
+			[
+				'agent' => [$agent],
+				'schedule' => [$this->schedule('sched-unbound', ''), $this->schedule('', 'agent-1'), $this->schedule('sched-1', 'agent-1')],
+			]
+		);
+		$mapper = $this->createMock(AuditTrailMapper::class);
+		$mapper->expects($this->once())->method('findAll')->with($this->anything(), $this->anything(), ['object_uuid' => 'sched-1'])->willReturn([new AuditTrail()]);
+		$service = new OrganisationOpsService($objectService, $mapper, $this->appConfig(100, 50), $this->userManager());
+
+		$this->assertNull($service->accessReviewList()['agents'][0]['lastRunAt']);
+	}//end testAccessReviewListIgnoresUnusableRuns()
 }//end class

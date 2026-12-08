@@ -137,7 +137,9 @@ final class OccurrenceClaimTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheClaimIsAvailableWithTheAdvisoryLockApi(): void {
-		$this->assertTrue($this->claim()->isAvailable());
+		$claim = $this->claim();
+		$this->assertTrue($claim->isAvailable());
+		$this->assertTrue($claim->isAvailable(), 'The answer is kept for the second ask.');
 	}//end testTheClaimIsAvailableWithTheAdvisoryLockApi()
 
 	/**

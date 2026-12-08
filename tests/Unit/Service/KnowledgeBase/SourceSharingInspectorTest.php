@@ -138,4 +138,50 @@ class SourceSharingInspectorTest extends TestCase {
 	public function testNoSourcesIsAnEmptyList(): void {
 		self::assertSame([], $this->inspector()->inspect(knowledgeBase: ['sources' => 'nope'], ownerUid: 'alice'));
 	}//end testNoSourcesIsAnEmptyList()
+
+	public function testAnUnreadableOwnerIsNotOnlyTheOwners(): void {
+		$node = $this->createMock(Folder::class);
+		$node->method('getOwner')->willThrowException(new \RuntimeException('storage gone'));
+		$this->nodes[20] = $node;
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('info')->with('[SourceSharingInspector] The owner of a source could not be read: storage gone');
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getUserFolder')->willReturn($this->home);
+		$inspector = new SourceSharingInspector(rootFolder: $root, shareManager: $this->createMock(IShareManager::class), logger: $logger);
+
+		$sources = $inspector->inspect(knowledgeBase: ['sources' => [['type' => 'folder', 'fileId' => 20]]], ownerUid: 'alice');
+
+		self::assertSame([false, false], [$sources[0]['missing'], $sources[0]['onlyYou']]);
+	}//end testAnUnreadableOwnerIsNotOnlyTheOwners()
+
+	public function testTheWalkStopsAtAnUnreadableParentOrOneOutsideTheOwnersFiles(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('alice');
+		$mount = $this->createMock(IMountPoint::class);
+		$mount->method('getMountType')->willReturn('');
+		$broken = $this->createMock(Folder::class);
+		$broken->method('getOwner')->willReturn($user);
+		$broken->method('getMountPoint')->willReturn($mount);
+		$broken->method('getPath')->willReturn('/alice/files/Broken');
+		$broken->method('getParent')->willThrowException(new \RuntimeException('no parent'));
+		$this->nodes[21] = $broken;
+		$outside = $this->node(class: Folder::class, path: '/elsewhere', parent: null);
+		$this->nodes[22] = $this->node(class: Folder::class, path: '/alice/files/Linked', parent: $outside);
+
+		$sources = $this->inspector(shared: [$outside])->inspect(knowledgeBase: ['sources' => [['type' => 'folder', 'fileId' => 21], ['type' => 'folder', 'fileId' => 22]]], ownerUid: 'alice');
+
+		self::assertSame([true, true], array_column($sources, 'onlyYou'));
+	}//end testTheWalkStopsAtAnUnreadableParentOrOneOutsideTheOwnersFiles()
+
+	public function testNoFileIdNoOwnerOrAnUnreadableFolderIsMissing(): void {
+		$root = $this->createMock(IRootFolder::class);
+		$root->expects($this->once())->method('getUserFolder')->with('alice')->willThrowException(new \RuntimeException('no home'));
+		$inspector = new SourceSharingInspector(rootFolder: $root, shareManager: $this->createMock(IShareManager::class), logger: $this->createMock(LoggerInterface::class));
+
+		$noId = $inspector->inspect(knowledgeBase: ['sources' => [['type' => 'file']]], ownerUid: 'alice');
+		$noOwner = $inspector->inspect(knowledgeBase: ['sources' => [['type' => 'file', 'fileId' => 5]]], ownerUid: '');
+		$unreadable = $inspector->inspect(knowledgeBase: ['sources' => [['type' => 'file', 'fileId' => 5]]], ownerUid: 'alice');
+
+		self::assertSame([true, true, true], [$noId[0]['missing'], $noOwner[0]['missing'], $unreadable[0]['missing']]);
+	}//end testNoFileIdNoOwnerOrAnUnreadableFolderIsMissing()
 }//end class

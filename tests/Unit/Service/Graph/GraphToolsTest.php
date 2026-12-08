@@ -160,4 +160,31 @@ class GraphToolsTest extends TestCase {
 		$this->assertSame('unknown_tool', $tools->invoke(uid: 'alice', toolId: 'hermiq.graphWrite', arguments: [])['error']['code']);
 
 	}//end testTheGraphToolsReachAnAgentOnlyThroughItsGrants()
+
+	/**
+	 * A path whose start is not named, or whose end is hidden, returns that endpoint's error.
+	 *
+	 * @return void
+	 */
+	public function testAPathNeedsTwoVisibleEndpoints(): void {
+		[$tools] = $this->tools();
+
+		$this->assertSame('invalid_argument', $tools->invoke(uid: 'alice', toolId: GraphToolDescriptors::PATH, arguments: ['to' => 'Acme'])['error']['code']);
+		$this->assertSame('entity_not_found', $tools->invoke(uid: 'alice', toolId: GraphToolDescriptors::PATH, arguments: ['from' => 'Acme', 'to' => 'Secret Holding'])['error']['code']);
+	}//end testAPathNeedsTwoVisibleEndpoints()
+
+	/**
+	 * A graph that cannot be read gives the tool_failed envelope, never an exception.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableGraphIsAToolFailure(): void {
+		$graph = $this->createMock(\OCA\Hermiq\Service\Graph\GraphService::class);
+		$graph->method('named')->willThrowException(new \RuntimeException('store down'));
+		$tools = new GraphTools($graph);
+
+		$result = $tools->invoke(uid: 'alice', toolId: GraphToolDescriptors::NEIGHBORS, arguments: ['entity' => 'Acme']);
+
+		$this->assertSame(['code' => 'tool_failed', 'message' => 'The graph could not be read.'], $result['error']);
+	}//end testAnUnreadableGraphIsAToolFailure()
 }//end class

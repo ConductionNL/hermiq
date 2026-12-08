@@ -32,6 +32,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\ToolOversightController;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\Hermiq\Service\ToolAccessRequestService;
+use OCA\Hermiq\Service\ToolOversight\ToolCallMarks;
 use OCA\Hermiq\Service\ToolOversight\ToolCatalogView;
 use OCA\Hermiq\Service\ToolOversight\ToolGrantWrites;
 use OCA\Hermiq\Service\ToolOversight\ToolInvocationLog;
@@ -113,11 +114,12 @@ final class ToolOversightControllerUncoveredPathsTest extends TestCase {
 	 * The real controller (no `richAuditAvailable()` override) with the session
 	 * resolving to $uid (null = unauthenticated).
 	 *
-	 * @param string|null $uid The session UID.
+	 * @param string|null        $uid   The session UID.
+	 * @param ToolCallMarks|null $marks The tool-call marks, when available.
 	 *
 	 * @return ToolOversightController
 	 */
-	private function controller(?string $uid = 'alice'): ToolOversightController {
+	private function controller(?string $uid = 'alice', ?ToolCallMarks $marks = null): ToolOversightController {
 		$user = null;
 		if ($uid !== null) {
 			$user = $this->createMock(IUser::class);
@@ -136,6 +138,7 @@ final class ToolOversightControllerUncoveredPathsTest extends TestCase {
 			catalog: new ToolCatalogView($this->createMock(ToolRegistryFacade::class), new ToolGrantResolver(), $this->createMock(IAppConfig::class)),
 			invocations: new ToolInvocationLog($this->objectService, $this->auditTrailMapper),
 			grants: new ToolGrantWrites($this->objectService, $this->createMock(ToolAccessRequestService::class)),
+			marks: $marks,
 		);
 
 		return new ToolOversightController($this->request, $session, $this->logger, $services);
@@ -330,4 +333,50 @@ final class ToolOversightControllerUncoveredPathsTest extends TestCase {
 		self::assertSame('or-mcp-invocation-audit', $data['source']);
 		self::assertSame([], $data['rows']);
 	}//end testToolInvocationsUsesRealClassShapeProbe()
+	/**
+	 * Without the marks service, marking answers 503.
+	 *
+	 * @return void
+	 */
+	public function testMarkingWithoutTheMarksServiceIs503(): void {
+		$this->objectService->method('find')->willReturn($this->agent(['name' => 'A']));
+
+		$response = $this->controller()->markToolInvocation('agent-1', 'call-1');
+
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertSame(['error' => 'Marking is not available'], $response->getData());
+	}//end testMarkingWithoutTheMarksServiceIs503()
+
+	/**
+	 * An agent that disappears while marking answers 404.
+	 *
+	 * @return void
+	 */
+	public function testMarkingAVanishedAgentIs404(): void {
+		$this->objectService->method('find')->willReturn($this->agent(['name' => 'A']));
+		$marks = $this->createMock(ToolCallMarks::class);
+		$marks->method('mark')->willThrowException(new DoesNotExistException('gone'));
+
+		$response = $this->controller(marks: $marks)->markToolInvocation('agent-1', 'call-1');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame(['error' => 'Agent not found'], $response->getData());
+	}//end testMarkingAVanishedAgentIs404()
+
+	/**
+	 * A failing mark is logged and answers 500.
+	 *
+	 * @return void
+	 */
+	public function testAFailingMarkIsLogged500(): void {
+		$this->objectService->method('find')->willReturn($this->agent(['name' => 'A']));
+		$marks = $this->createMock(ToolCallMarks::class);
+		$marks->expects($this->once())->method('mark')->with($this->anything(), 'call-1', '', 'alice')->willThrowException(new RuntimeException('db down'));
+		$this->logger->expects($this->once())->method('error')->with('Hermiq tool-call mark failed: db down');
+
+		$response = $this->controller(marks: $marks)->markToolInvocation('agent-1', 'call-1');
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(['error' => 'Could not mark the tool call'], $response->getData());
+	}//end testAFailingMarkIsLogged500()
 }//end class

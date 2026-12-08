@@ -144,4 +144,43 @@ class EvalSchedulesTest extends TestCase {
 
 		$this->assertSame(expected: [[['enabled' => true], 'sched-1']], actual: $this->saved);
 	}//end testASaveKeepsTheUuidAndDropsReadOnlyKeys()
+
+	/**
+	 * The enabled schedules are read system-wide, and only stored objects are kept.
+	 *
+	 * @return void
+	 */
+	public function testEnabledReadsOnlyStoredObjects(): void {
+		$row = self::schedule();
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('setRegister')->willReturnSelf();
+		$objects->method('setSchema')->willReturnSelf();
+		$objects->expects($this->once())->method('findAll')
+			->with(['filters' => ['enabled' => true], 'limit' => 1000], false, false)
+			->willReturn(['not-an-object', $row]);
+		$store = new EvalSchedules(
+			objectService: $objects,
+			agentMapper: $this->createMock(originalClassName: AgentMapper::class),
+			seedCustody: $this->createMock(originalClassName: SeedCustodyServiceInterface::class)
+		);
+
+		$this->assertSame(expected: [$row], actual: $store->enabled());
+	}//end testEnabledReadsOnlyStoredObjects()
+
+	/**
+	 * A schedule naming no dataset or no agent has no targets, and nothing is looked up.
+	 *
+	 * @return void
+	 */
+	public function testABlankDatasetOrAgentIsNoTarget(): void {
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->expects($this->never())->method('find');
+		$agents = $this->createMock(originalClassName: AgentMapper::class);
+		$agents->expects($this->never())->method('findByUuid');
+		$store = new EvalSchedules(objectService: $objects, agentMapper: $agents, seedCustody: $this->createMock(originalClassName: SeedCustodyServiceInterface::class));
+		$schedule = self::schedule();
+		$schedule->setObject(['datasetId' => '', 'agentId' => '']);
+
+		$this->assertNull(actual: $store->targets(schedule: $schedule));
+	}//end testABlankDatasetOrAgentIsNoTarget()
 }//end class

@@ -356,4 +356,57 @@ class SkillVersionServiceTest extends TestCase {
 		$this->assertSame(['skill-1' => 'v3'], $service->pinsFor(skillUuids: ['skill-1']));
 
 	}//end testPinsForResolvesNewestVersionPerSkill()
+
+	/**
+	 * Diff refuses an unknown version id, and a skill that cannot be found.
+	 *
+	 * @return void
+	 */
+	public function testDiffRefusesUnknownVersionsAndMissingSkills(): void {
+		$service = $this->service();
+		$this->auditTrailMapper->method('findAll')->willReturn($this->timeline());
+		$this->objectService->method('find')->willReturn(null);
+
+		try {
+			$service->diff(skillUuid: 'skill-1', fromId: 'v1', toId: 'nope');
+			$this->fail('An unknown version was diffed.');
+		} catch (RuntimeException $e) {
+			$this->assertSame('Unknown skill version id.', $e->getMessage());
+		}
+
+		$this->expectExceptionMessage('Skill not found.');
+		$service->diff(skillUuid: 'skill-1', fromId: 'v1', toId: 'v2');
+	}//end testDiffRefusesUnknownVersionsAndMissingSkills()
+
+	/**
+	 * Rolling back a skill that cannot be found is refused and saves nothing.
+	 *
+	 * @return void
+	 */
+	public function testRollbackOfAMissingSkillIsRefused(): void {
+		$service = $this->service();
+		$this->auditTrailMapper->method('findAll')->willReturn($this->timeline());
+		$this->objectService->method('find')->willReturn(null);
+
+		try {
+			$service->rollback(skillUuid: 'skill-1', versionId: 'v1');
+			$this->fail('A missing skill was rolled back.');
+		} catch (RuntimeException $e) {
+			$this->assertSame('Skill not found.', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->savedObjects);
+	}//end testRollbackOfAMissingSkillIsRefused()
+
+	/**
+	 * A skill without history has no current version.
+	 *
+	 * @return void
+	 */
+	public function testASkillWithoutHistoryHasNoCurrentVersion(): void {
+		$service = $this->service();
+		$this->auditTrailMapper->method('findAll')->willReturn([]);
+
+		$this->assertNull($service->currentVersionId(skillUuid: 'skill-1'));
+	}//end testASkillWithoutHistoryHasNoCurrentVersion()
 }//end class
