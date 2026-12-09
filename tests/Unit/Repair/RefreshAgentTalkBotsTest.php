@@ -189,6 +189,28 @@ class RefreshAgentTalkBotsTest extends TestCase {
 	}//end testOneFailingAgentDoesNotStopTheOthers()
 
 	/**
+	 * A full page of agents warns that the rest refresh on save; a row that is
+	 * not an object is skipped.
+	 *
+	 * @return void
+	 */
+	public function testAFullPageWarnsAndANonObjectRowIsSkipped(): void {
+		$rows = ['not an agent'];
+		for ($i = 0; $i < RefreshAgentTalkBots::MAX_AGENTS; $i++) {
+			$rows[] = $this->agent('a-' . $i, ['name' => 'Agent ' . $i, 'talkEnabled' => true]);
+		}
+
+		$this->objectService->method('findAll')->willReturn($rows);
+		$this->installer->expects(self::exactly(RefreshAgentTalkBots::MAX_AGENTS))->method('installForAgent')->willReturn(true);
+		$this->output->expects(self::once())->method('info')
+			->with('Refreshed the Talk bot of 500 of 500 Talk-enabled agents.');
+		$this->output->expects(self::once())->method('warning')
+			->with('Only the first 500 agents were read; the rest refresh when they are saved.');
+
+		$this->step()->run($this->output);
+	}//end testAFullPageWarnsAndANonObjectRowIsSkipped()
+
+	/**
 	 * With Talk absent the installer refreshes nothing and the step says so.
 	 *
 	 * @return void

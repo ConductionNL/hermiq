@@ -202,4 +202,25 @@ class BrowserClientTest extends TestCase {
 		$this->expectException(RuntimeException::class);
 		$this->client(appApi: $this->appApi(null))->perform(action: 'drop', uid: 'alice', agentId: 'a', conversationId: 'c', arguments: []);
 	}//end testAnswerMapping()
+
+	/**
+	 * A non-JSON 200 answer fails as an incomplete action; an AppAPI without
+	 * exAppRequest() reads as an absent sandbox.
+	 *
+	 * @return void
+	 */
+	public function testANonJsonAnswerFailsAndAnAppApiWithoutRequestsIsAbsent(): void {
+		try {
+			BrowserClient::answerOf(status: 200, body: 'not json');
+			$this->fail('A non-JSON answer must throw.');
+		} catch (RuntimeException $e) {
+			$this->assertSame('The browser could not complete the action (HTTP 200).', $e->getMessage());
+		}
+
+		$tokens = $this->createMock(RunTokenService::class);
+		$tokens->expects($this->never())->method('mint');
+		$this->expectException(CodeSandboxUnavailableException::class);
+		$this->expectExceptionMessage(CodeSandboxUnavailableException::NOT_INSTALLED);
+		$this->client(appApi: new \stdClass(), tokens: $tokens)->perform(action: 'read', uid: 'alice', agentId: 'a', conversationId: 'c', arguments: []);
+	}//end testANonJsonAnswerFailsAndAnAppApiWithoutRequestsIsAbsent()
 }//end class

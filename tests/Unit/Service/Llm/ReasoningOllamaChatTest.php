@@ -153,4 +153,40 @@ class ReasoningOllamaChatTest extends TestCase {
 
 		$this->assertSame("One.\n\nTwo.", $chat->lastThinking);
 	}//end testASecondThinkingFollowsABlankLine()
+
+	/**
+	 * A streamed generate request is handed on untouched and keeps no thinking.
+	 *
+	 * @return void
+	 */
+	public function testAStreamedRequestIsHandedOnUntouched(): void {
+		$chat = $this->chat(["{\"response\":\"Hel\",\"done\":false}\n{\"response\":\"lo\",\"done\":true}\n"]);
+		$chat->askForReasoning();
+
+		$stream = $chat->generateStreamOfText('Hi');
+
+		$this->assertSame('generate', basename((string)$this->history[0]['request']->getUri()->getPath()));
+		$this->assertTrue($this->sent(0)['stream']);
+		$this->assertStringContainsString('Hel', (string)$stream);
+		$this->assertSame('', $chat->lastThinking);
+	}//end testAStreamedRequestIsHandedOnUntouched()
+
+	/**
+	 * A chat answer without a message object keeps no thinking.
+	 *
+	 * @return void
+	 */
+	public function testAnAnswerWithoutAMessageKeepsNoThinking(): void {
+		$chat = $this->chat([['message' => 'not an object', 'thinking' => 'stray']]);
+		$chat->askForReasoning();
+
+		try {
+			$chat->generateChatOrReturnFunctionToCall([Message::user('a')]);
+		} catch (\Throwable $e) {
+			// LLPhant itself cannot read such an answer; only the kept thinking matters here.
+		}
+
+		$this->assertCount(1, $this->history);
+		$this->assertSame('', $chat->lastThinking);
+	}//end testAnAnswerWithoutAMessageKeepsNoThinking()
 }//end class

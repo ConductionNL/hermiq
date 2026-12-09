@@ -380,6 +380,33 @@ class AgentVersionServiceTest extends TestCase {
 	}//end testRollbackThrowsForUnknownVersionId()
 
 	/**
+	 * A known version of an agent that no longer loads cannot be diffed or rolled back.
+	 *
+	 * @return void
+	 */
+	public function testDiffAndRollbackOfAnAgentThatDoesNotLoadThrow(): void {
+		$mapper = $this->createMock(AuditTrailMapper::class);
+		$mapper->method('findAll')->willReturn($this->fourEntryHistory());
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('find')->willReturn(null);
+		$objectService->expects($this->never())->method('saveObject');
+
+		$service = new AgentVersionService($mapper, $objectService);
+
+		try {
+			$service->diff('agent-1', 'e1', 'e4');
+			$this->fail('A diff of an agent that does not load must throw.');
+		} catch (RuntimeException $e) {
+			$this->assertSame('Agent not found.', $e->getMessage());
+		}
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Agent not found.');
+		$service->rollback('agent-1', 'e2');
+
+	}//end testDiffAndRollbackOfAnAgentThatDoesNotLoadThrow()
+
+	/**
 	 * currentVersionId() returns the newest version's id.
 	 *
 	 * @return void
