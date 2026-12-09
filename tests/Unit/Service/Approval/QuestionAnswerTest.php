@@ -92,4 +92,8 @@ class QuestionAnswerTest extends TestCase {
 		$this->assertFalse(QuestionAnswer::isExpired(requestedAt: '', now: $now));
 		$this->assertFalse(QuestionAnswer::isExpired(requestedAt: 'not a date', now: $now));
 	}
+
+	public function testOptionsThatAreNotAListAcceptAnyAnswer(): void {
+		$this->assertSame('Tuesday', QuestionAnswer::validated(question: ['options' => 'Monday'], answer: ' Tuesday '));
+	}
 }//end class

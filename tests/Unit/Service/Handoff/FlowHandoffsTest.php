@@ -368,4 +368,27 @@ class FlowHandoffsTest extends TestCase {
 
 		$this->assertSame('grant_constraint_violated', $out['error']);
 	}//end testAskRemoteAgentIsExternalAndHonoursAGrantForOneAgent()
+
+	/**
+	 * A non-array result is no run, a given label names the handoff, and a
+	 * stopped run whose record cannot be read closes as failed.
+	 *
+	 * @return void
+	 */
+	public function testAScalarResultALabelAndAnUnreadableStoppedRun(): void {
+		$turn = new FlowTurn(agentId: 'agent-1', conversationId: 'conv-1', owner: 'anne');
+		$this->assertSame('queued', $this->flows()->afterRunFlow(arguments: [], result: 'queued', turn: $turn));
+
+		$this->handoffs->expects($this->once())->method('open')
+			->with($this->callback(static fn (array $h): bool => $h['label'] === 'Permit check' && $h['target'] === 'flow-1'))
+			->willReturn(['id' => 'h-2']);
+		$this->assertSame('h-2', $this->flows()->afterRunFlow(arguments: ['flowId' => 'flow-1', 'label' => ' Permit check '], result: ['runUuid' => 'run-1'], turn: $turn)['handoff']);
+
+		$this->handoffs->method('waitingFor')->willReturn('h-2');
+		$this->tools->method('invokeTool')->willReturn(['isError' => true]);
+		$this->handoffs->expects($this->once())->method('close')
+			->with('h-2', 'failed', ['status' => 'stopped', 'outcome' => null])
+			->willReturn(true);
+		$this->assertTrue($this->flows()->closeForRun(runUuid: 'run-1', status: 'stopped'));
+	}//end testAScalarResultALabelAndAnUnreadableStoppedRun()
 }//end class
