@@ -30,6 +30,7 @@ use OCA\Hermiq\Service\Engine\ReferenceAnswerRound;
 use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderCallFailedException;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -300,4 +301,25 @@ final class ReferenceAnswerRoundTest extends TestCase {
 		);
 		self::assertSame(expected: [], actual: $this->called);
 	}//end testTheMergingModel()
+
+	/**
+	 * A merging model the model policy refuses says so in its own words; an
+	 * instance whose reference list is not a list names no references.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/model-ensemble/spec.md#scenario-the-merging-model-is-outside-the-organisations-policy
+	 */
+	public function testAPolicyRefusedMergeAndANonListInstanceDefault(): void {
+		$run = self::turn();
+		$run->progress->driver = new ChatDriver(provider: 'ollama', chat: null, model: 'qwen2.5');
+		$refused = $this->round(refusals: ['anthropic' => new ModelPolicyViolationException('not in policy')]);
+
+		self::assertNull(actual: $refused->mergeDriver(run: $run, instance: ['mergeModel' => ['provider' => 'anthropic', 'model' => 'claude-opus-4-8']]));
+		self::assertContains(needle: ReferenceAnswerRound::MERGE_NOT_ALLOWED, haystack: self::steps(run: $run));
+		self::assertSame(
+			expected: [],
+			actual: ReferenceAnswerRound::referencesOf(agentData: ['ensemble' => ['enabled' => true]], instance: ['referenceModels' => 'x'])
+		);
+	}//end testAPolicyRefusedMergeAndANonListInstanceDefault()
 }//end class
