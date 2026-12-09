@@ -48,11 +48,12 @@ class PromptVariableResolverTest extends TestCase {
 	 * A resolver for Fatima el Amrani (Amsterdam, Dutch) at 2026-09-26 23:30 UTC,
 	 * which is already 27 September in her time zone.
 	 *
-	 * @param string $timezone The person's time zone setting ('' = none).
+	 * @param string      $timezone   The person's time zone setting ('' = none).
+	 * @param string|null $systemZone The instance default zone, null for the caller's default.
 	 *
 	 * @return PromptVariableResolver
 	 */
-	private function resolver(string $timezone = 'Europe/Amsterdam'): PromptVariableResolver {
+	private function resolver(string $timezone = 'Europe/Amsterdam', ?string $systemZone = null): PromptVariableResolver {
 		$user = $this->createMock(IUser::class);
 		$user->method('getDisplayName')->willReturn('Fatima el Amrani');
 		$users = $this->createMock(IUserManager::class);
@@ -69,7 +70,7 @@ class PromptVariableResolverTest extends TestCase {
 			}
 		);
 		$config->method('getSystemValueString')->willReturnCallback(
-			static fn (string $key, string $default = ''): string => $default
+			static fn (string $key, string $default = ''): string => ($key === 'default_timezone' && $systemZone !== null ? $systemZone : $default)
 		);
 
 		$time = $this->createMock(ITimeFactory::class);
@@ -251,4 +252,30 @@ class PromptVariableResolverTest extends TestCase {
 		);
 
 	}//end testUnknownPlaceholdersAreListed()
+
+	/**
+	 * Without a person the name is empty, the language is the instance default
+	 * and the date is read in the instance zone.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAPersonTheInstanceDefaultsApply(): void {
+		$values = $this->resolver()->variablesFor(userId: '', agentData: []);
+
+		$this->assertSame('', $values['user.displayName']);
+		$this->assertSame('en', $values['user.language']);
+		$this->assertSame('2026-09-26 23:30', $values['now']);
+	}//end testWithoutAPersonTheInstanceDefaultsApply()
+
+	/**
+	 * A zone PHP does not know is skipped; when no candidate is usable the date is UTC.
+	 *
+	 * @return void
+	 */
+	public function testUnknownZonesFallBackToUtc(): void {
+		$values = $this->resolver(timezone: 'Mars/Olympus_Mons', systemZone: 'Venus/Maxwell')->variablesFor(userId: 'fatima', agentData: []);
+
+		$this->assertSame('2026-09-26', $values['today']);
+		$this->assertSame('2026-09-26 23:30', $values['now']);
+	}//end testUnknownZonesFallBackToUtc()
 }//end class

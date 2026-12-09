@@ -138,6 +138,27 @@ final class WorkspaceTransferTest extends TestCase {
 		$this->transfer->pack(workspaceKey: self::KEY, paths: ['../../forge/example-app/data.csv']);
 	}//end testANamedPathOutsideTheWorkspaceIsRefused()
 
+	public function testANamedPathThatIsNoFileIsRefused(): void {
+		try {
+			$this->transfer->pack(workspaceKey: self::KEY, paths: ['missing.csv']);
+			self::fail('A missing file was packed.');
+		} catch (WorkspaceException $e) {
+			self::assertSame(WorkspaceException::INVALID_ARGUMENT, $e->getErrorCode());
+			self::assertSame('That file does not exist in the workspace: missing.csv', $e->getMessage());
+		}
+	}//end testANamedPathThatIsNoFileIsRefused()
+
+	public function testAFolderAndANonListReturnAreNotWritten(): void {
+		mkdir($this->root . '/out');
+
+		$result = $this->transfer->writeBack(workspaceKey: self::KEY, sent: [], returned: [['name' => 'out', 'content' => 'x']]);
+		self::assertSame([], $result['written']);
+		self::assertSame([['path' => 'out', 'reason' => 'That path is a folder, not a file.']], $result['refused']);
+		self::assertDirectoryExists($this->root . '/out');
+
+		self::assertSame(['written' => [], 'refused' => []], $this->transfer->writeBack(workspaceKey: self::KEY, sent: [], returned: 'not a list'));
+	}//end testAFolderAndANonListReturnAreNotWritten()
+
 	public function testOnlyTheFileTheRunChangedIsWrittenBack(): void {
 		$sent = $this->transfer->pack(workspaceKey: self::KEY);
 		touch($this->root . '/notes.md', 12345);

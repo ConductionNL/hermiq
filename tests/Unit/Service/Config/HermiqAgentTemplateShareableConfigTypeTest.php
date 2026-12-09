@@ -159,6 +159,20 @@ final class HermiqAgentTemplateShareableConfigTypeTest extends TestCase {
 	}//end testASharedBundleInstallsBackPackageForPackage()
 
 	/**
+	 * A package that is not a JSON object is still shared, under an empty name.
+	 *
+	 * @return void
+	 */
+	public function testAPackageThatIsNotAnObjectIsSharedWithoutAName(): void {
+		$this->stored = ['uuid-c' => '"just text"'];
+
+		$this->assertSame(
+			expected: [['name' => '', 'package' => '"just text"']],
+			actual: $this->type(who: 'alice')->serialise(selection: [])['templates']
+		);
+	}//end testAPackageThatIsNotAnObjectIsSharedWithoutAName()
+
+	/**
 	 * The type over a recording template service and the given session.
 	 *
 	 * @param string|null $who The signed-in uid, null for none, or `throws`.

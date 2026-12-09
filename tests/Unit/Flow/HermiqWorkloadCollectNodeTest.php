@@ -282,4 +282,34 @@ final class HermiqWorkloadCollectNodeTest extends TestCase {
 		$this->assertTrue(condition: $this->node->isAvailableForScope(\OCP\WorkflowEngine\IManager::SCOPE_USER));
 
 	}//end testTheStepIsAvailableWhereverItsDispatchStepIs()
+
+	/**
+	 * A literal job id is used as is, and a placeholder that lands on a
+	 * non-scalar renders empty and is never collected.
+	 *
+	 * @return void
+	 */
+	public function testALiteralJobIdAndANonScalarPlaceholder(): void {
+		$this->stages->expects($this->once())->method('collect')
+			->with('job-7', 'anne')
+			->willReturn(['status' => 'running']);
+
+		$out = $this->node->execute(
+			new FlowNodeCall(
+				items: $this->items([]),
+				config: ['job' => ' job-7 '],
+				context: ['triggeredBy' => 'anne']
+			)
+		);
+		$this->assertSame(expected: 'running', actual: $out[0]['json']['collected']['status']);
+
+		$json = $this->node->execute(
+			new FlowNodeCall(
+				items: $this->items(['dispatched' => ['job' => ['id' => 'x']]]),
+				config: ['job' => '{{dispatched.job}}'],
+				context: []
+			)
+		)[0]['json'];
+		$this->assertSame(expected: 'unknown', actual: $json['collected']['status']);
+	}//end testALiteralJobIdAndANonScalarPlaceholder()
 }//end class

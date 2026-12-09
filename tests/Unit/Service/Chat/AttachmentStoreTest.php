@@ -284,6 +284,30 @@ class AttachmentStoreTest extends TestCase {
 	}//end testARefusedTypeIsRefusedAndNothingIsWritten()
 
 	/**
+	 * A name that is only a path (`../`) is kept under the neutral name `attachment`.
+	 *
+	 * @return void
+	 */
+	public function testANameThatIsOnlyAPathBecomesAttachment(): void {
+		$user = $this->createMock(Folder::class);
+		$user->expects($this->never())->method('newFolder');
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getUserFolder')->willReturn($user);
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueInt')->willReturn(20);
+		$mime = $this->createMock(IMimeTypeDetector::class);
+		$mime->expects($this->once())->method('detectPath')->with('attachment')->willReturn('application/octet-stream');
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+
+		$this->expectException(AttachmentRefusedException::class);
+		(new AttachmentStore(rootFolder: $root, appConfig: $config, mimeTypeDetector: $mime, l10n: $l10n))->store(
+			uid: 'anna',
+			upload: ['name' => '../', 'tmp_name' => $this->tmp, 'size' => 16, 'error' => UPLOAD_ERR_OK]
+		);
+	}//end testANameThatIsOnlyAPathBecomesAttachment()
+
+	/**
 	 * Office documents are accepted (for the text fallback); unknown binaries are not.
 	 *
 	 * @return void

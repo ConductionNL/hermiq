@@ -121,4 +121,19 @@ class AnthropicCacheBreakpointsTest extends TestCase {
 		);
 		$this->assertSame(['system' => [], 'messages' => []], $marker->apply(['system' => [], 'messages' => []]));
 	}
+
+	public function testABlockListedPreviousMessageHasItsLastBlockMarked(): void {
+		$payload = (new AnthropicCacheBreakpoints())->apply(
+			[
+				'messages' => [
+					['role' => 'assistant', 'content' => [['type' => 'text', 'text' => 'one'], ['type' => 'text', 'text' => 'two']]],
+					['role' => 'user', 'content' => 'Next'],
+				],
+			]
+		);
+
+		$this->assertSame(1, self::breakpoints($payload));
+		$this->assertSame(self::CC, $payload['messages'][0]['content'][1]['cache_control']);
+		$this->assertArrayNotHasKey('cache_control', $payload['messages'][0]['content'][0]);
+	}
 }

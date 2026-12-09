@@ -126,4 +126,14 @@ class DraftReleaseTest extends TestCase {
 		$this->assertSame('tool', (new DraftRelease(draft: $this->mail()))->kind());
 		$this->assertSame('delivery', (new DraftRelease(draft: []))->kind());
 	}
+
+	public function testMalformedEditableAndArgumentsFallBackAndASubjectlessMessageIsItsBody(): void {
+		$this->assertSame(['subject', 'body'], (new DraftRelease(draft: ['editable' => 'body']))->editable());
+
+		$released = (new DraftRelease(draft: ['kind' => 'tool', 'arguments' => 'broken']))->released(edits: ['body' => 'Hello']);
+		$this->assertSame(['body' => 'Hello'], $released['draft']['arguments']);
+		$this->assertSame('', $released['original']);
+		$this->assertSame('Hello', $released['sent']);
+		$this->assertTrue($released['edited']);
+	}
 }//end class

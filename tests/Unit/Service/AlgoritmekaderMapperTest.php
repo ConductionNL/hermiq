@@ -201,4 +201,17 @@ class AlgoritmekaderMapperTest extends TestCase {
 		$this->assertSame('autonomous-agent-run', $mapped['source']['slug']);
 
 	}//end testMapProducesAlgoritmekaderShape()
+
+	/**
+	 * A scalar that is not text (a number, a boolean) counts as present.
+	 *
+	 * @return void
+	 */
+	public function testANonTextScalarCountsAsPresent(): void {
+		$feature = $this->readyFeature();
+		$feature['doel'] = 42;
+		$feature['humanIntervention'] = true;
+
+		$this->assertSame([], (new AlgoritmekaderMapper())->assessReadiness($feature));
+	}//end testANonTextScalarCountsAsPresent()
 }//end class

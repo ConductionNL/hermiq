@@ -52,6 +52,7 @@ class UnofferedToolCallTest extends TestCase {
 		$this->assertSame('shillinq.vat_return.submit', UnofferedToolCall::nameIn(new Exception("OpenAI tried to call shillinq.vat_return.submit which doesn't exist")));
 		$this->assertSame('x_y', UnofferedToolCall::nameIn(new RuntimeException('wrap', 0, new Exception("AI tried to call x_y which doesn't exist"))));
 		$this->assertSame('ab', UnofferedToolCall::nameIn(new Exception("AI tried to call a<b> which doesn't exist")));
+		$this->assertSame('unknown', UnofferedToolCall::nameIn(new Exception("AI tried to call <> which doesn't exist")));
 		$this->assertNull(UnofferedToolCall::nameIn(new Exception('rate limited')));
 	}//end testTheFailureIsRecognisedAndTheNameCleaned()
 

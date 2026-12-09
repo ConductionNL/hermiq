@@ -83,7 +83,10 @@ class SkillMergeServiceTest extends TestCase {
 		$entity = new ObjectEntity();
 		$entity->setUuid($uuid);
 		$entity->setObject($this->skills[$uuid]['data']);
-		$entity->setCreated(new DateTime($this->skills[$uuid]['created']));
+		if ($this->skills[$uuid]['created'] !== '') {
+			$entity->setCreated(new DateTime($this->skills[$uuid]['created']));
+		}
+
 		return $entity;
 	}//end entity()
 
@@ -293,4 +296,22 @@ class SkillMergeServiceTest extends TestCase {
 		);
 		self::assertSame([], $this->systemSaves);
 	}//end testPendingMergesListTheUndecidedProposalsNewestFirst()
+
+	/**
+	 * Malformed fields never match: a non-text name or body is no key, a
+	 * non-list installedOn counts no agents, and a skill without a creation
+	 * date is the newest, so the dated one stays.
+	 *
+	 * @return void
+	 */
+	public function testMalformedFieldsNeverMatchAndAnUndatedSkillIsTheNewest(): void {
+		$this->skill(uuid: 'r', data: ['name' => 7, 'body' => 9]);
+		$this->skill(uuid: 'p', data: ['name' => 5, 'body' => 'Same body.', 'installedOn' => 'agent-1'], created: '');
+		$this->skill(uuid: 'q', data: ['name' => ['x'], 'body' => 'same body.', 'installedOn' => 'agent-2']);
+
+		self::assertSame(['scanned' => 3, 'proposed' => 1], $this->service()->proposeMerges());
+		self::assertSame('q', $this->skills['p']['data']['mergeProposal']['survivor']);
+		self::assertSame('same-instructions', $this->skills['p']['data']['mergeProposal']['reason']);
+		self::assertArrayNotHasKey('mergeProposal', $this->skills['r']['data']);
+	}//end testMalformedFieldsNeverMatchAndAnUndatedSkillIsTheNewest()
 }//end class

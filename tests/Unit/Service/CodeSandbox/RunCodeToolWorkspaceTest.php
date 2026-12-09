@@ -209,6 +209,61 @@ final class RunCodeToolWorkspaceTest extends TestCase {
 	}//end testAnExplicitWorkspaceRequestThatCannotBeMetIsRefused()
 
 	/**
+	 * Named files together with an explicit workspace request, and an empty
+	 * entry in `paths`, are refused before anything runs.
+	 */
+	public function testNamedFilesWithTheWorkspaceAndAnEmptyPathAreRefused(): void {
+		$this->scope->enter(runId: self::RUN, agentId: 'agent-1', userId: 'alice');
+		$this->client->expects($this->never())->method('run');
+		$this->client->expects($this->never())->method('runOnWorkspace');
+		$file = $this->createMock(\OCP\Files\File::class);
+		$file->method('getSize')->willReturn(4);
+		$file->method('getContent')->willReturn('a,b\n');
+		$folder = $this->createMock(\OCP\Files\Folder::class);
+		$folder->method('nodeExists')->willReturn(true);
+		$folder->method('get')->willReturn($file);
+		$this->rootFolder->method('getUserFolder')->willReturn($folder);
+
+		self::assertSame(
+			['error' => ['code' => 'invalid_argument', 'message' => 'Name files or run on the workspace, not both. Write the file into the workspace first.']],
+			$this->tool()->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: ['language' => 'python', 'code' => 'pass', 'useWorkspace' => true, 'files' => [['path' => 'a.csv']]])
+		);
+		self::assertSame(
+			['error' => ['code' => 'invalid_argument', 'message' => 'Every path is a workspace path.']],
+			$this->tool()->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: ['language' => 'python', 'code' => 'pass', 'paths' => ['leesmij.md', '/']])
+		);
+	}//end testNamedFilesWithTheWorkspaceAndAnEmptyPathAreRefused()
+
+	/**
+	 * A failed run on the workspace answers its error and writes nothing back;
+	 * a workspace that is gone by write-back time is named in the error.
+	 */
+	public function testAFailedRunAndAVanishedWorkspaceWriteNothingBack(): void {
+		$this->scope->enter(runId: self::RUN, agentId: 'agent-1', userId: 'alice');
+		$base = $this->base;
+		$calls = 0;
+		$this->client->method('runOnWorkspace')->willReturnCallback(
+			static function () use ($base, &$calls): array {
+				$calls++;
+				if ($calls === 1) {
+					throw new \RuntimeException('sandbox down');
+				}
+
+				exec('rm -rf ' . escapeshellarg($base . '/workspaces'));
+				return ['exitCode' => 0, 'files' => [['name' => 'aanvragen.csv', 'content' => 'x']]];
+			}
+		);
+
+		self::assertSame(
+			['error' => ['code' => 'code_run_failed', 'message' => 'sandbox down']],
+			$this->tool()->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: ['language' => 'python', 'code' => 'pass'])
+		);
+		$gone = $this->tool()->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: ['language' => 'python', 'code' => 'pass']);
+		self::assertSame('workspace_absent', $gone['error']['code']);
+		self::assertStringStartsWith('The code ran, but nothing was written back: ', $gone['error']['message']);
+	}//end testAFailedRunAndAVanishedWorkspaceWriteNothingBack()
+
+	/**
 	 * The message the path guard gives for a path outside the workspace.
 	 */
 	private function outsideMessage(): string {

@@ -108,6 +108,25 @@ class SkillBundleSerializerGoldenTest extends TestCase {
 	}//end testFromBundleReadsExactEntries()
 
 	/**
+	 * A manifest that is not JSON declares nothing: no skill or agent is read,
+	 * even one whose files are present.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableManifestDeclaresNothing(): void {
+		$files = [
+			'hermiq-skills.json' => '{not json',
+			'skills/lint/SKILL.md' => "---\nname: lint\ndescription: Lints\n---\nDo it.\n",
+			'agents/triage.json' => '{"name":"Triage","prompt":"Sort"}',
+		];
+
+		$serializer = $this->serializer();
+		$this->assertSame([], $serializer->fromBundle(files: $files));
+		$this->assertSame([], $serializer->agentsFromBundle(files: $files));
+		$this->assertSame([], $this->lines);
+	}//end testAnUnreadableManifestDeclaresNothing()
+
+	/**
 	 * Compare with the recorded fixture, or record it when GOLDEN_RECORD=1.
 	 *
 	 * @param string               $fixture The fixture file name.

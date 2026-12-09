@@ -172,4 +172,14 @@ class DemoDataServiceGoldenTest extends TestCase {
 			$this->log
 		);
 	}//end testInstall()
+
+	/**
+	 * The dataset is available exactly when its descriptor is on disk.
+	 *
+	 * @return void
+	 */
+	public function testIsAvailableFollowsTheDescriptor(): void {
+		$this->assertFalse($this->service(null)->isAvailable());
+		$this->assertTrue($this->service('{}')->isAvailable());
+	}//end testIsAvailableFollowsTheDescriptor()
 }//end class

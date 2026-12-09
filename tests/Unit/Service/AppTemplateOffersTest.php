@@ -73,6 +73,13 @@ final class AppTemplateOffersTest extends TestCase {
 	private bool $throwingListener = false;
 
 	/**
+	 * The findings the content scan reports.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	private array $findings = [];
+
+	/**
 	 * The in-memory ObjectService.
 	 *
 	 * @var ObjectService
@@ -102,6 +109,28 @@ final class AppTemplateOffersTest extends TestCase {
 		self::assertSame(hash('sha256', $this->financeHelper()), $template['offerHash']);
 		self::assertTrue($this->validTemplate(payload: $template), 'the stored payload must pass the real AgentTemplate fragment');
 	}//end testAnOfferedTemplateLandsQuarantinedWithTheReasonAndTheOfferingApp()
+
+	public function testFlaggedContentIsNamedAndTheScheduleHintIsKept(): void {
+		$this->findings = [['pattern' => 'a'], ['pattern' => 'b']];
+		$package = (string)json_encode(['name' => 'Night digest', 'systemPrompt' => 'Summarise.', 'suggestedSchedule' => ['kind' => 'cron', 'cronExpr' => '0 6 * * *']]);
+		$this->offered = [['shillinq', $package]];
+
+		self::assertSame(1, $this->offers()->collect()['imported']);
+		$template = $this->saved()[0];
+		self::assertSame('Offered by the app shillinq. Review before use. The content scan flagged 2 pattern(s).', $template['quarantineReason']);
+		self::assertSame(['kind' => 'cron', 'cronExpr' => '0 6 * * *'], $template['suggestedSchedule']);
+	}//end testFlaggedContentIsNamedAndTheScheduleHintIsKept()
+
+	public function testAFailedSaveRefusesThatOffer(): void {
+		$this->objects->failSave = 'register offline';
+		$this->offered = [['shillinq', $this->financeHelper()]];
+
+		$result = $this->offers()->collect();
+
+		self::assertSame(0, $result['imported']);
+		self::assertSame(1, $result['refused']);
+		self::assertSame([], $this->saved());
+	}//end testAFailedSaveRefusesThatOffer()
 
 	public function testCollectingTwiceCreatesNoDuplicate(): void {
 		$this->offered = [['shillinq', $this->financeHelper()]];
@@ -271,7 +300,7 @@ final class AppTemplateOffersTest extends TestCase {
 
 		$scanner = $this->createMock(ContentScanService::class);
 		$scanner->method('scan')->willReturn(
-			['safe' => true, 'severity' => ContentScanService::SEVERITY_CLEAN, 'findings' => [], 'scannedBytes' => 10, 'truncated' => false]
+			['safe' => true, 'severity' => ContentScanService::SEVERITY_CLEAN, 'findings' => $this->findings, 'scannedBytes' => 10, 'truncated' => false]
 		);
 
 		return new AppTemplateOffers(
@@ -382,6 +411,13 @@ final class AppTemplateOffersTest extends TestCase {
 			 */
 			public array $savedBySchema = [];
 
+			/**
+			 * When set, saveObject() throws this message.
+			 *
+			 * @var string
+			 */
+			public string $failSave = '';
+
 			public function __construct() {
 			}
 
@@ -443,6 +479,10 @@ final class AppTemplateOffersTest extends TestCase {
 				$_unowned = $options->actor->unowned ?? false;
 				$_dedupOverride = $options->policy->dedupOverride ?? false;
 				$_owner = $options->actor->owner;
+				if ($this->failSave !== '') {
+					throw new RuntimeException($this->failSave);
+				}
+
 				$payload = is_array($object) ? $object : $object->getObject();
 				$uuid = ($uuid ?? ('uuid-' . (count($this->store) + 1)));
 				$this->savedBySchema[(string)$schema][] = $payload;

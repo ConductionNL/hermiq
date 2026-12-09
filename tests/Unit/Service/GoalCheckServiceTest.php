@@ -145,4 +145,18 @@ class GoalCheckServiceTest extends TestCase {
 		$this->assertTrue($result['reached']);
 		$this->assertSame('Every reminder went out.', $result['summary']);
 	}//end testAJudgeAnswersThroughTheRubricScorer()
+
+	/**
+	 * An unknown check kind and a judge without a question are not reached, and the judge is never asked.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownKindAndAQuestionlessJudgeAreNotReached(): void {
+		$judge = $this->createMock(EvalScoringService::class);
+		$judge->expects($this->never())->method('score');
+		$service = new GoalCheckService($this->objects(0), $judge);
+
+		$this->assertSame(['reached' => false, 'value' => null, 'summary' => 'Unknown check kind.'], $service->check(['kind' => 'vibes'], 'x', 'org-1'));
+		$this->assertSame(['reached' => false, 'value' => null, 'summary' => 'The check asks no question.'], $service->check(['kind' => 'judge', 'question' => '  '], 'x', 'org-1'));
+	}//end testAnUnknownKindAndAQuestionlessJudgeAreNotReached()
 }//end class
