@@ -305,9 +305,9 @@ class SkillMergeServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testMalformedFieldsNeverMatchAndAnUndatedSkillIsTheNewest(): void {
+		$this->skill(uuid: 'r', data: ['name' => 7, 'body' => 9]);
 		$this->skill(uuid: 'p', data: ['name' => 5, 'body' => 'Same body.', 'installedOn' => 'agent-1'], created: '');
 		$this->skill(uuid: 'q', data: ['name' => ['x'], 'body' => 'same body.', 'installedOn' => 'agent-2']);
-		$this->skill(uuid: 'r', data: ['name' => 7, 'body' => 9]);
 
 		self::assertSame(['scanned' => 3, 'proposed' => 1], $this->service()->proposeMerges());
 		self::assertSame('q', $this->skills['p']['data']['mergeProposal']['survivor']);

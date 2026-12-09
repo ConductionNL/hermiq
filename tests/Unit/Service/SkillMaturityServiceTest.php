@@ -314,6 +314,18 @@ class SkillMaturityServiceTest extends TestCase {
 	}//end testMissingEvalEvidenceCapsAtL4()
 
 	/**
+	 * Malformed L5 evidence (not an object) reads as absent: capped at 4 with the no-evidence reason.
+	 *
+	 * @return void
+	 */
+	public function testMalformedEvalEvidenceReadsAsAbsent(): void {
+		$computed = $this->service()->computeScorecard(data: $this->attestedSkill(['l5' => 'passed']));
+
+		$this->assertSame(4, $computed['maturityLevel']);
+		$this->assertContains('no eval evidence (levelEvidence.l5 empty)', $this->entry($computed, 5)['reasons']);
+	}//end testMalformedEvalEvidenceReadsAsAbsent()
+
+	/**
 	 * Externally-written complete L5 evidence is honoured on the next qualify (level 5);
 	 * incomplete evidence stays capped with the incomplete reason.
 	 *
