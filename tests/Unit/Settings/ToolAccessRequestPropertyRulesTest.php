@@ -73,6 +73,9 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 		'OCA\\OpenRegister\\Service\\Lifecycle\\StateFieldLists',
 		'OCA\\OpenRegister\\Service\\Lifecycle\\StateFieldRulesInterface',
 		'OCA\\OpenRegister\\Service\\ConditionMatcher',
+		'OCA\\OpenRegister\\Service\\Schemas\\ScopedPropertyDeclaration',
+		'OCA\\OpenRegister\\Db\\Schema\\PropertyAuthorization',
+		'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\PropertyAccessInterface',
 		'OCA\\OpenRegister\\Service\\Lifecycle\\StateFieldRuleResolver',
 		'OCA\\OpenRegister\\Service\\Lifecycle\\StateFieldRules',
 		'OCA\\OpenRegister\\Service\\Rbac\\ExplicitReveal',
@@ -186,6 +189,7 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 		}
 
 		$schema = $this->getMockBuilder(className: Schema::class)
+			->onlyMethods(methods: ['getProperties'])
 			->addMethods(methods: ['hasPropertyAuthorization', 'getPropertiesWithAuthorization', 'getPropertyAuthorization'])
 			->getMock();
 		$schema->method('hasPropertyAuthorization')->willReturn($blocks !== []);
@@ -193,6 +197,10 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 		$schema->method('getPropertyAuthorization')->willReturnCallback(
 			static fn (string $propertyName): ?array => ($blocks[$propertyName] ?? null)
 		);
+		// OpenRegister reads each property's authorization block from the
+		// property definitions themselves (PropertyAuthorization over
+		// getProperties()), so the mock answers that too.
+		$schema->method('getProperties')->willReturn($properties);
 
 		return $schema;
 
