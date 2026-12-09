@@ -32,6 +32,7 @@ use RuntimeException;
 
 /**
  * @covers \OCA\Hermiq\Service\CodeSandbox\ToolLayerKeeper
+ * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceException
  */
 final class ToolLayerKeeperTest extends TestCase {
 
