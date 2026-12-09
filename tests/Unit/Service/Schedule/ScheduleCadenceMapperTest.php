@@ -226,4 +226,33 @@ class ScheduleCadenceMapperTest extends TestCase {
 		$this->assertStringContainsString(needle: 'one-shot timer', haystack: $mapper->gapReason(data: ['kind' => 'once']));
 		$this->assertStringContainsString(needle: 'stays local', haystack: $mapper->gapReason(data: ['kind' => 'cron']));
 	}//end testTheGapReasonNamesTheTimerForAnInexpressibleInterval()
+
+	/**
+	 * An owner without a zone of their own falls back to the instance default,
+	 * which is the server's zone, so a sensitive cron still mirrors.
+	 *
+	 * @return void
+	 */
+	public function testAnOwnerWithoutAZoneUsesTheInstanceDefault(): void {
+		$this->assertSame(
+			expected: '5 * * * *',
+			actual: $this->mapper(sameZone: false, zone: '')->mappedCron($this->schedule(['kind' => 'cron', 'cronExpr' => '5 * * * *']))
+		);
+	}//end testAnOwnerWithoutAZoneUsesTheInstanceDefault()
+
+	/**
+	 * The real engine probe answers whether OpenRegister declares the
+	 * schedule trigger's timezone key.
+	 *
+	 * @return void
+	 */
+	public function testTheRealEngineProbeReadsOpenRegistersConstant(): void {
+		$probe = new \ReflectionMethod(ScheduleCadenceMapper::class, 'engineReadsTimezone');
+		$mapper = new ScheduleCadenceMapper(config: $this->createMock(IConfig::class));
+
+		$this->assertSame(
+			expected: defined('OCA\\OpenRegister\\Service\\Flow\\Nodes\\TriggerScheduleNode::CONFIG_TIMEZONE'),
+			actual: $probe->invoke($mapper)
+		);
+	}//end testTheRealEngineProbeReadsOpenRegistersConstant()
 }//end class

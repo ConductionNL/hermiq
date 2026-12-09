@@ -386,4 +386,16 @@ class WebhookTriggerControllerTest extends TestCase {
 		$failed = $this->controller(rawBody: '{}')->trigger(id: 'agent-1');
 		$this->assertSame([500, ['error' => 'Could not accept the trigger']], [$failed->getStatus(), $failed->getData()]);
 	}//end testAScalarBodyAndAFailedEnqueue()
+
+	/**
+	 * The real body reader returns php://input as read, which is empty under the CLI.
+	 *
+	 * @return void
+	 */
+	public function testTheRealBodyReaderReadsPhpInput(): void {
+		$controller = new WebhookTriggerController($this->request, $this->webhookSecretService, $this->jobList, $this->createMock(LoggerInterface::class));
+		$reader = new \ReflectionMethod(WebhookTriggerController::class, 'readRawBody');
+
+		$this->assertSame((string)file_get_contents('php://input'), $reader->invoke($controller));
+	}//end testTheRealBodyReaderReadsPhpInput()
 }//end class
