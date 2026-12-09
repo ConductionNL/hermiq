@@ -158,4 +158,52 @@ final class BackupFilesTest extends TestCase {
 		$this->assertTrue(BackupFiles::isBackupName(name: 'hermiq-backup-tilburg-2026-09-28-0200.json.gz'));
 		$this->assertFalse(BackupFiles::isBackupName(name: 'hermiq-backup-Tilburg-2026-09-28-0200.json.gz'));
 	}//end testWithoutAnOwnerThereAreNoBackups()
+
+	/**
+	 * A backup not in the folder, or not a file, is refused.
+	 *
+	 * @return void
+	 */
+	public function testAMissingOrNonFileBackupIsRefused(): void {
+		$name   = 'hermiq-backup-tilburg-2026-09-28-0200.json.gz';
+		$folder = $this->createMock(Folder::class);
+		$folder->method('nodeExists')->with($name)->willReturn(true);
+		$folder->method('get')->with($name)->willReturn($this->createMock(Folder::class));
+		$home = $this->createMock(Folder::class);
+		$home->method('nodeExists')->willReturn(true);
+		$home->method('get')->willReturn($folder);
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getUserFolder')->willReturn($home);
+
+		try {
+			(new BackupFiles(rootFolder: $root))->read(settings: new BackupSettings(ownerUid: 'admin'), name: $name);
+			$this->fail('A folder under a backup name is not read.');
+		} catch (RuntimeException $e) {
+			$this->assertSame('The backup ' . $name . ' is not a file.', $e->getMessage());
+		}
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('The backup ' . $name . ' is not in the backup folder.');
+		$this->reader([])->read(settings: new BackupSettings(ownerUid: 'admin'), name: $name);
+	}//end testAMissingOrNonFileBackupIsRefused()
+
+	/**
+	 * A backup folder that is missing, or is a file, lists nothing.
+	 *
+	 * @return void
+	 */
+	public function testAMissingOrNonFolderBackupFolderListsNothing(): void {
+		$missing = $this->createMock(Folder::class);
+		$missing->method('nodeExists')->with('Hermiq backups')->willReturn(false);
+		$missing->expects($this->never())->method('get');
+		$asFile = $this->createMock(Folder::class);
+		$asFile->method('nodeExists')->with('Hermiq backups')->willReturn(true);
+		$asFile->method('get')->with('Hermiq backups')->willReturn($this->createMock(File::class));
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getUserFolder')->willReturnOnConsecutiveCalls($missing, $asFile);
+		$files = new BackupFiles(rootFolder: $root);
+
+		$this->assertSame([], $files->list(settings: new BackupSettings(ownerUid: 'admin')));
+		$this->assertSame([], $files->list(settings: new BackupSettings(ownerUid: 'admin')));
+	}//end testAMissingOrNonFolderBackupFolderListsNothing()
 }//end class
