@@ -410,4 +410,36 @@ class AiOversightServiceTest extends TestCase {
     }//end testListForSubjectIncludesRecordsUnderTheFormerAppId()
 
 
+    /**
+     * A subject type narrows the query; stored entities are rendered to their
+     * data and a row that is neither an entity nor an array is dropped.
+     *
+     * @return void
+     */
+    public function testListForSubjectNarrowsOnTypeAndRendersEntities(): void {
+        $about = [
+            'sourceType'      => 'advisory',
+            'decidedAt'       => '2026-10-20T10:00:00+00:00',
+            'advisoryContext' => ['originApp' => 'pipelinq', 'subjectType' => 'case', 'subjectId' => 'case-1'],
+        ];
+        $entity = new ObjectEntity();
+        $entity->setUuid('ap-1');
+        $entity->setObject($about);
+
+        $this->objectService->method('setRegister')->willReturnSelf();
+        $this->objectService->method('setSchema')->willReturnSelf();
+        $this->objectService->expects($this->once())
+            ->method('searchObjectsPaginated')
+            ->with($this->callback(static fn (array $query): bool => $query['advisoryContext.subjectType'] === 'case'))
+            ->willReturn(['results' => [$entity, 'garbage'], 'total' => 2]);
+
+        $page = $this->service->listForSubject(originApp: 'pipelinq', subjectId: 'case-1', subjectType: 'case');
+
+        $this->assertCount(1, $page['results']);
+        $this->assertSame($about['advisoryContext'], $page['results'][0]['advisoryContext']);
+        $this->assertSame(1, $page['total']);
+
+    }//end testListForSubjectNarrowsOnTypeAndRendersEntities()
+
+
 }//end class

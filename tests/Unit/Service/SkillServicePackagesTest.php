@@ -254,4 +254,37 @@ class SkillServicePackagesTest extends TestCase {
 			$messages
 		);
 	}//end testAFailingAgentSyncIsLoggedNotThrown()
+
+	/**
+	 * An agent whose skillInstalls is not a list is repaired on install, left alone on
+	 * uninstall; an agent that does not load is skipped on uninstall.
+	 *
+	 * @return void
+	 */
+	public function testAnAgentWithANonListOrMissingSkillInstallsIsHandled(): void {
+		$service = $this->service();
+		$agent   = self::entity(payload: ['name' => 'Inbox', 'skillInstalls' => 'not a list'], uuid: 'agent-1');
+		$this->objects->method('find')->willReturnCallback(
+			static function (string $id, ...$rest) use (&$agent): ?ObjectEntity {
+				if (str_starts_with($id, 'agent-') === true) {
+					return $agent;
+				}
+
+				return self::entity(payload: ['installedOn' => []], uuid: 'skill-1');
+			}
+		);
+
+		$service->installOnAgent(skillId: 'skill-1', agentId: 'agent-1');
+		$this->assertCount(2, $this->saved);
+		$this->assertSame(['skill-1'], $this->saved[1][0]['skillInstalls']);
+		$this->assertSame('agent-1', $this->saved[1][3]);
+
+		$service->uninstallFromAgent(skillId: 'skill-1', agentId: 'agent-1');
+		$this->assertCount(3, $this->saved, 'A non-list skillInstalls has nothing to remove, so the agent is not written.');
+
+		$agent = null;
+		$service->uninstallFromAgent(skillId: 'skill-1', agentId: 'agent-2');
+		$this->assertCount(4, $this->saved, 'Only the skill side is written when the agent does not load.');
+		$this->assertSame('skill-1', $this->saved[3][3]);
+	}//end testAnAgentWithANonListOrMissingSkillInstallsIsHandled()
 }//end class

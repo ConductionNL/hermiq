@@ -189,4 +189,30 @@ final class DomainToolsTest extends TestCase {
 			}
 		}
 	}
+
+	public function testAFailingToolIsAToolFailedEnvelopeAndIsLogged(): void {
+		$this->agents->method('page')->willThrowException(new RuntimeException('catalogue down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('Hermiq domain tool failed: catalogue down', $this->callback(static fn (array $ctx): bool => $ctx['tool'] === DomainToolDescriptors::LIST_AGENTS));
+		$tools = new DomainTools($this->agents, $this->approvals, $this->skills, $this->objects, $logger);
+
+		$this->assertSame(
+			['error' => ['code' => 'tool_failed', 'message' => 'The tool call failed.']],
+			$tools->invoke('alice', DomainToolDescriptors::LIST_AGENTS, [])
+		);
+	}
+
+	public function testAnAgentThatFindsNothingIsNotFound(): void {
+		$this->objects->method('find')->willReturn(null);
+		$this->agents->expects($this->never())->method('row');
+
+		$this->assertSame('not_found', $this->tools()->invoke('alice', DomainToolDescriptors::AGENT_STATUS, ['agentId' => 'agent-1'])['error']['code']);
+	}
+
+	public function testANonScalarAgentIdIsInvalid(): void {
+		$this->objects->expects($this->never())->method('find');
+
+		$this->assertSame('invalid_arguments', $this->tools()->invoke('alice', DomainToolDescriptors::AGENT_STATUS, ['agentId' => ['agent-1']])['error']['code']);
+	}
 }

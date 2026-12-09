@@ -246,4 +246,41 @@ final class WorkspaceFilesControllerTest extends TestCase {
 		$this->assertSame(['error' => 'The file was not saved: it could not be marked as written by an agent.'], $response->getData());
 
 	}//end testAFailedTagFailsTheSave()
+
+	/**
+	 * A save the workspace refuses is 404 with the reason.
+	 *
+	 * @return void
+	 */
+	public function testASaveTheWorkspaceRefusesIsNotFound(): void {
+		$this->files->method('saveToFiles')->willThrowException(
+			new WorkspaceException(errorCode: WorkspaceException::INVALID_ARGUMENT, message: 'That file does not exist in the workspace.')
+		);
+
+		$response = $this->controller('alice')->save('conv-1', 'nope.txt');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame(['error' => 'That file does not exist in the workspace.'], $response->getData());
+
+	}//end testASaveTheWorkspaceRefusesIsNotFound()
+
+	/**
+	 * A session that finds nothing, or whose agent id is not a string, is 404.
+	 *
+	 * @return void
+	 */
+	public function testANullSessionOrANonStringAgentIsNotFound(): void {
+		$this->files->expects($this->never())->method('list');
+		$this->objects = $this->createMock(ObjectService::class);
+		$this->objects->method('find')->willReturn(null);
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller('alice')->index('conv-1')->getStatus());
+
+		$odd = new ObjectEntity();
+		$odd->setUuid('conv-1');
+		$odd->setObject(['userId' => 'alice', 'agentId' => ['agent-1']]);
+		$this->objects = $this->createMock(ObjectService::class);
+		$this->objects->method('find')->willReturn($odd);
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller('alice')->index('conv-1')->getStatus());
+
+	}//end testANullSessionOrANonStringAgentIsNotFound()
 }//end class

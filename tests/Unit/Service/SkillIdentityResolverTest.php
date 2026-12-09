@@ -205,4 +205,17 @@ class SkillIdentityResolverTest extends TestCase {
 
 	}//end testAnUnknownSkillMatchesNothing()
 
+	/**
+	 * Blank coordinates have no canonical URL; a URL without a host or path normalises to nothing.
+	 *
+	 * @return void
+	 */
+	public function testUnusableCoordinatesAndUrlsAreEmpty(): void {
+		self::assertSame('', $this->resolver->canonicalUrl(owner: 'OWNER', repo: ' ', bundleName: 'example-skill'));
+		self::assertSame('', $this->resolver->normaliseUrl(url: 'github.com'));
+		self::assertSame('', $this->resolver->normaliseUrl(url: 'https://github.com'));
+		self::assertSame(self::URL, $this->resolver->normaliseUrl(url: self::URL . '/'));
+
+	}//end testUnusableCoordinatesAndUrlsAreEmpty()
+
 }//end class

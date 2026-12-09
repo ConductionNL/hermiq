@@ -182,4 +182,96 @@ final class VectorSearchTest extends TestCase {
 
 		$this->assertSame(expected: 'facade-not-present', actual: $search->tier()['reason']);
 	}//end testAFacadeTheContainerCannotBuildIsNotPresent()
+
+	/**
+	 * VectorSearch over any facade object, by its own class name.
+	 *
+	 * @param object $facade The facade the container answers.
+	 *
+	 * @return VectorSearch
+	 */
+	private function overAnyFacade(object $facade): VectorSearch {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn($facade);
+
+		return new VectorSearch(container: $container, logger: $this->logger(), facadeClass: get_class($facade));
+	}//end overAnyFacade()
+
+	/**
+	 * An embedding answer with the wrong number of vectors is no answer.
+	 *
+	 * @return void
+	 */
+	public function testEmbeddingWithAMismatchedVectorCountIsNull(): void {
+		$facade = new class {
+			public function isAvailable(): bool {
+				return true;
+			}
+
+			public function embedTexts(array $texts): array {
+				return [[0.1, 0.2]];
+			}
+		};
+
+		$this->assertNull($this->overAnyFacade($facade)->embedTexts(['a', 'b']));
+		$this->assertSame([[0.1, 0.2]], $this->overAnyFacade($facade)->embedTexts(['a']));
+	}
+
+	/**
+	 * A model id that throws or is empty reads as "default".
+	 *
+	 * @return void
+	 */
+	public function testModelIdFallsBackToDefault(): void {
+		$throwing = new class {
+			public function embeddingModelId(): string {
+				throw new RuntimeException('no backend');
+			}
+		};
+		$empty = new class {
+			public function embeddingModelId(): string {
+				return '';
+			}
+		};
+		$named = new class {
+			public function embeddingModelId(): string {
+				return 'nomic-embed';
+			}
+		};
+
+		$this->assertSame('default', $this->overAnyFacade($throwing)->modelId());
+		$this->assertSame('default', $this->overAnyFacade($empty)->modelId());
+		$this->assertSame('nomic-embed', $this->overAnyFacade($named)->modelId());
+	}
+
+	/**
+	 * A facade without the search method gets no file ids and degrades to keyword search.
+	 *
+	 * @return void
+	 */
+	public function testAFacadeWithoutTheSearchMethodDegrades(): void {
+		$facade = new class {
+			/**
+			 * The arguments of the last call.
+			 *
+			 * @var array<string, mixed>
+			 */
+			public array $calls = [];
+
+			public function isAvailable(): bool {
+				return true;
+			}
+
+			public function __call(string $name, array $arguments): array {
+				$this->calls[$name] = $arguments;
+				return [['id' => 1], 'noise'];
+			}
+		};
+
+		$rows = $this->overAnyFacade($facade)->search('semantic', 'tax', 5, ['views' => ['v'], 'fileIds' => [7]]);
+
+		$this->assertSame([['id' => 1]], $rows);
+		$this->assertArrayNotHasKey('fileIds', $facade->calls['searchSemantic']);
+		$this->assertSame(['query' => 'tax', 'limit' => 5, 'views' => ['v']], $facade->calls['searchSemantic']);
+	}
 }//end class

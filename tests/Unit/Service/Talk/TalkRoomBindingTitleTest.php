@@ -152,6 +152,33 @@ class TalkRoomBindingTitleTest extends TestCase {
 		$this->assertSame('Inkoop en aanbesteding', $this->saved[0]['title'] ?? null);
 	}//end testTheListenerFollowsOnlyARename()
 
+	public function testTheListenerIgnoresARoomWithoutAReadableToken(): void {
+		$session = ['title' => 'Inkoop overleg', 'talkRoomToken' => 'room-1', 'talkRoomOrigin' => 'bound'];
+		$listener = new TalkRoomRenameListener($this->binding($session));
+		$event = new class extends Event {
+			public function getProperty(): string {
+				return 'name';
+			}
+
+			public function getRoom(): object {
+				return new class {
+					/**
+					 * A token Talk never answers: not a scalar.
+					 *
+					 * @return array<int, string>
+					 */
+					public function getToken(): array {
+						return ['room-1'];
+					}
+				};
+			}
+		};
+
+		$listener->handle($event);
+
+		$this->assertSame([], $this->saved, 'A room whose token is not a string is not followed.');
+	}//end testTheListenerIgnoresARoomWithoutAReadableToken()
+
 	public function testTheListenerIsRegisteredForTalksRoomModifiedEvent(): void {
 		$this->assertSame('OCA\\Talk\\Events\\RoomModifiedEvent', TalkRoomRenameListener::EVENT_ROOM_MODIFIED);
 		$this->assertStringContainsString(
