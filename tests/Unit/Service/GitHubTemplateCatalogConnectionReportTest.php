@@ -193,4 +193,21 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 		$this->assertSame(expected: $cached, actual: $result);
 		$this->assertSame(expected: [], actual: $this->reports);
 	}//end testACachedSearchReportsNothing()
+
+	/**
+	 * An answer met with a credential says so; a bundle fetch for an invalid
+	 * repository name asks GitHub nothing.
+	 *
+	 * @return void
+	 */
+	public function testACredentialedAnswerSaysSoAndAnInvalidBundleIsNotFetched(): void {
+		$service = $this->service(answer: $this->response(status: 200));
+
+		$result = $service->search(query: 'briefing', actingUserId: 'alice', credentialId: 'cred-1');
+
+		$this->assertSame(expected: FederatedStoreCatalog::OUTCOME_OK, actual: $result['outcome']);
+		$this->assertSame(expected: ['github-templates', 'configured', 'GitHub answered the last store search with a credential.'], actual: $this->reports[0]);
+		$this->assertNull($service->fetchBundle(owner: 'not a valid owner!', repo: 'repo', ref: null, actingUserId: 'alice'));
+		$this->assertNull($service->fetchBundle(owner: 'owner', repo: 'repo', ref: '../escape', actingUserId: 'alice'));
+	}//end testACredentialedAnswerSaysSoAndAnInvalidBundleIsNotFetched()
 }//end class

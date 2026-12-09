@@ -231,4 +231,43 @@ class ScheduleEngineNextRunSyncTest extends TestCase {
 
 		$this->assertSame(expected: 1, actual: $moved);
 	}//end testAFailedWriteDoesNotStopTheRest()
+
+	/**
+	 * An unreadable stored nextRun is replaced by the engine's; a scheduler
+	 * whose read answers no list changes nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 */
+	public function testAnUnreadableNextRunIsReplacedAndANonListReadChangesNothing(): void {
+		$engine = new DateTimeImmutable('2026-11-29T07:00:00+00:00');
+		$this->scheduler = $this->scheduler(runs: ['flow-a' => $engine]);
+		$written = [];
+		$this->scheduleService->method('markEngineNextRun')->willReturnCallback(
+			static function (ObjectEntity $schedule, DateTimeInterface $nextRun) use (&$written): void {
+				$written[(string)$schedule->getUuid()] = $nextRun->format(DATE_ATOM);
+			}
+		);
+		$schedules = [$this->schedule(uuid: 'garbled', payload: ['enabled' => true, 'engineFlowId' => 'flow-a', 'nextRun' => 'not a date'])];
+		$now = new DateTimeImmutable('2026-11-29T05:00:00+00:00');
+
+		$this->assertSame(expected: 1, actual: $this->sync()->syncSchedules(schedules: $schedules, now: $now));
+		$this->assertSame(expected: ['garbled' => '2026-11-29T07:00:00+00:00'], actual: $written);
+
+		$this->scheduler = new class {
+			/**
+			 * A read that answers no list.
+			 *
+			 * @param DateTimeInterface $now Ignored.
+			 *
+			 * @return string
+			 */
+			public function nextRuns(DateTimeInterface $now): string {
+				return 'not a list';
+			}
+		};
+		$this->assertSame(expected: 0, actual: $this->sync()->syncSchedules(schedules: $schedules, now: $now));
+		$this->assertCount(expectedCount: 1, haystack: $written);
+	}//end testAnUnreadableNextRunIsReplacedAndANonListReadChangesNothing()
 }//end class

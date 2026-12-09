@@ -186,6 +186,29 @@ class BiasCheckEvidenceTest extends TestCase {
 	}//end testTheLatestCompletedBiasRunIsTheFactsheetLine()
 
 	/**
+	 * An older run read after a newer one, and a run whose start cannot be read, do not win.
+	 *
+	 * @return void
+	 */
+	public function testAnOlderOrUndatableRunDoesNotReplaceTheLatest(): void {
+		$evidence = $this->evidence(
+			bySchema: [
+				'evaldataset' => self::datasets(),
+				'evalrun'     => [
+					self::evalRun(uuid: 'r-new', agentId: 'agent-1', datasetId: 'bias-1', startedAt: '2026-09-01T06:00:00Z', passRate: 0.95),
+					self::evalRun(uuid: 'r-garbled', agentId: 'agent-1', datasetId: 'bias-1', startedAt: 'not a timestamp', passRate: 0.1),
+					self::evalRun(uuid: 'r-old', agentId: 'agent-1', datasetId: 'bias-1', startedAt: '2026-08-01T06:00:00Z', passRate: 0.9),
+				],
+			]
+		);
+
+		$latest = $evidence->latestFor(agentId: 'agent-1');
+
+		self::assertSame(expected: 'r-new', actual: $latest['runId']);
+		self::assertSame(expected: '2026-09-01T06:00:00+00:00', actual: $latest['startedAt']);
+	}//end testAnOlderOrUndatableRunDoesNotReplaceTheLatest()
+
+	/**
 	 * An agent without a bias run has none: the factsheet says "No bias check run".
 	 *
 	 * @return void

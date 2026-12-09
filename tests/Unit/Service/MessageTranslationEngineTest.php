@@ -470,4 +470,37 @@ class MessageTranslationEngineTest extends TestCase {
 		$this->assertLessThanOrEqual(120, strlen($odd['model']));
 
 	}//end testModelLabelWithoutModelAndWithOddCharacters()
+
+	/**
+	 * No saved chat provider means Nextcloud AI served the translation, and a
+	 * glossary entry missing its term or translation is left out of the prompt.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/message-translation/spec.md#requirement-req-003-a-supplied-glossary-is-honoured-verbatim
+	 */
+	public function testNoSavedProviderIsNextcloudAndIncompleteGlossaryEntriesAreSkipped(): void {
+		$prompts = [];
+
+		$result = $this->engine(
+			feature: $this->feature(lifecycle: 'enabled'),
+			providerFactory: $this->provider(llmConfig: ['chatProvider' => '  '], translation: 'Hello', detected: 'nl', prompts: $prompts)
+		)->translate(
+			sourceText: 'Hallo klas',
+			targetLanguage: 'en',
+			glossary: [
+				['term' => 'klas', 'translation' => ''],
+				['term' => '', 'translation' => 'orphan'],
+				['term' => 'Hallo', 'translation' => 'Hello'],
+			],
+			sourceLanguage: 'nl'
+		);
+
+		$this->assertSame('nextcloud', $result['provider']);
+		$this->assertSame('nextcloud', $result['model']);
+		$this->assertStringContainsString('"Hallo" MUST be rendered as "Hello"', $prompts[0]);
+		$this->assertStringNotContainsString('"klas" MUST', $prompts[0]);
+		$this->assertStringNotContainsString('orphan', $prompts[0]);
+
+	}//end testNoSavedProviderIsNextcloudAndIncompleteGlossaryEntriesAreSkipped()
 }//end class
