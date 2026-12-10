@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Assistant;
 
 use OCA\Hermiq\Service\Assistant\AssistantPromptLibrary;
+use OCA\Hermiq\Service\Assistant\AssistantPromptRefusedException;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
@@ -373,4 +374,39 @@ class AssistantPromptLibraryTest extends TestCase {
 		$this->assertSame(0, $result['skipped']);
 		$this->assertSame('Second text', $library->all()[0]['prompt']);
 	}//end testAnUntouchedShippedPromptIsUpdatedByAReSeed()
+
+	/**
+	 * An administrator edit is refused before anything is written: an unknown prompt
+	 * (it used to answer 500 from the register's validation), an empty label or text
+	 * (it used to be stored, and the prompt then dropped out of the library), and an
+	 * order that is no whole number.
+	 *
+	 * @return void
+	 */
+	public function testARefusedEditWritesNothing(): void {
+		$prompt = ['label' => 'Samenvatten', 'prompt' => 'Tekst', 'usageScope' => 'zaak', 'order' => 0, 'enabled' => true];
+		$library = $this->library(initial: ['p1' => $prompt]);
+
+		foreach ([
+			['newman-unknown', ['label' => 'x'], 404],
+			['p1', ['label' => '  '], 400],
+			['p1', ['prompt' => ''], 400],
+			['p1', ['order' => 'abc'], 400],
+			[null, ['label' => 'Zonder tekst'], 400],
+		] as [$id, $payload, $status]) {
+			try {
+				$library->upsert(id: $id, payload: $payload);
+				$this->fail(message: 'refused: ' . json_encode(value: $payload));
+			} catch (AssistantPromptRefusedException $e) {
+				$this->assertSame(expected: $status, actual: $e->httpStatus);
+			}
+		}
+
+		$this->assertSame(expected: ['p1'], actual: array_keys($this->stored));
+		$this->assertSame(expected: 'Samenvatten', actual: $this->stored['p1']['label']);
+
+		$saved = $library->upsert(id: 'p1', payload: ['label' => 'Nieuw', 'order' => '2']);
+		$this->assertSame(expected: 'Nieuw', actual: $saved['label']);
+		$this->assertSame(expected: 2, actual: $saved['order']);
+	}//end testARefusedEditWritesNothing()
 }//end class

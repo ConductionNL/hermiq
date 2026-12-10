@@ -161,6 +161,23 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 	 * @spec openspec/specs/ai-feature-admin-surface/spec.md#scenario-the-text-that-will-be-sent-is-the-text-on-screen
 	 */
 	/**
+	 * Refuse an order that is no whole number (it was cast to 0) before anything is written.
+	 *
+	 * @param array<string, mixed> $payload The submitted fields.
+	 *
+	 * @return void
+	 *
+	 * @throws AssistantPromptRefusedException When the order is no whole number.
+	 */
+	private function refuseInvalid(array $payload): void {
+		if (array_key_exists('order', $payload) === true
+			&& filter_var($payload['order'], FILTER_VALIDATE_INT) === false
+		) {
+			throw new AssistantPromptRefusedException(message: 'The order is a whole number.', httpStatus: 400);
+		}
+	}//end refuseInvalid()
+
+	/**
 	 * Copy the fields a payload may set onto the stored prompt.
 	 *
 	 * Only the declared fields move, and each keeps its own type: the four text
@@ -251,9 +268,18 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 			if ($existing !== null) {
 				$data = $existing->getObject();
 			}
+
+			// An administrator edits a prompt that exists; the shipped seed may create one by id.
+			if ($existing === null && $administered === true) {
+				throw new AssistantPromptRefusedException(message: 'No such prompt.', httpStatus: 404);
+			}
 		}
 
+		$this->refuseInvalid(payload: $payload);
 		$data = $this->applyPayload(data: $data, payload: $payload);
+		if (trim((string)($data['label'] ?? '')) === '' || trim((string)($data['prompt'] ?? '')) === '') {
+			throw new AssistantPromptRefusedException(message: 'A prompt needs a label and a text.', httpStatus: 400);
+		}
 
 		if ($administered === true) {
 			$data['administered'] = true;
