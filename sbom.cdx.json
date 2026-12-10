@@ -9265,8 +9265,8 @@
       "type": "library",
       "name": "pluginutils",
       "group": "@rolldown",
-      "version": "1.0.1",
-      "bom-ref": "hermiq@0.1.0|@rolldown/pluginutils@1.0.1",
+      "version": "1.1.1",
+      "bom-ref": "hermiq@0.1.0|@rolldown/pluginutils@1.1.1",
       "licenses": [
         {
           "license": {
@@ -9274,15 +9274,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40rolldown/pluginutils@1.0.1",
+      "purl": "pkg:npm/%40rolldown/pluginutils@1.1.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.0.1.tgz",
+          "url": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.1.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "da3f5b1ade4987c863faf3ed8333ed97bda3d324711c0cae9a8a3a4cd7c08ec2c1d3852da52bcf6cf703701331cfb9fef42601d1cd46c501716118368e29aa1b"
+              "content": "825148243bcb343b49853f6aacc1562cf6ef4beb24c60b782f42bc122d98b6784fcac0099ec23b9f2c522712a3e000de297d0e2e30b89ed464c292cea12debc0"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
