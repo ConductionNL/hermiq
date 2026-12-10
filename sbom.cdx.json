@@ -17053,8 +17053,8 @@
     {
       "type": "library",
       "name": "enhanced-resolve",
-      "version": "5.25.1",
-      "bom-ref": "hermiq@0.1.0|enhanced-resolve@5.25.1",
+      "version": "5.27.2",
+      "bom-ref": "hermiq@0.1.0|enhanced-resolve@5.27.2",
       "licenses": [
         {
           "license": {
@@ -17062,15 +17062,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/enhanced-resolve@5.25.1",
+      "purl": "pkg:npm/enhanced-resolve@5.27.2",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.25.1.tgz",
+          "url": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.27.2.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "9c65edb39ce72739963eefa6204f62cc23b3760eb7a0971ada60f3196593b61eecaf86824e829ca32155050c0def9223e4f7faa79d74130913a958934730d5fb"
+              "content": "0a9a779ee688ed976012cbd53facf3934f2ec6b7c64d25270f08a3bfa3d97def2a1e371462fe57f5b245ef5593b791f039e69e55a9dd7fdcc008ae23716ae837"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -17220,43 +17220,6 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/es-errors"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "es-module-lexer",
-      "version": "2.3.2",
-      "bom-ref": "hermiq@0.1.0|es-module-lexer@2.3.2",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/es-module-lexer@2.3.2",
-      "externalReferences": [
-        {
-          "url": "https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-2.3.2.tgz",
-          "type": "distribution",
-          "hashes": [
-            {
-              "alg": "SHA-512",
-              "content": "a681c6a4e4400688c926e72757d29b39abc44d6f250559e98645bbec4479fc1439173ee85d2a0235e93b207def4799d18ddb04cfddba89b1585fc2ad2d099dcb"
-            }
-          ],
-          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-        }
-      ],
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        },
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/es-module-lexer"
         }
       ]
     },
@@ -23679,8 +23642,8 @@
     {
       "type": "library",
       "name": "minimizer-webpack-plugin",
-      "version": "5.8.0",
-      "bom-ref": "hermiq@0.1.0|minimizer-webpack-plugin@5.8.0",
+      "version": "5.15.0",
+      "bom-ref": "hermiq@0.1.0|minimizer-webpack-plugin@5.15.0",
       "licenses": [
         {
           "license": {
@@ -23688,15 +23651,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/minimizer-webpack-plugin@5.8.0",
+      "purl": "pkg:npm/minimizer-webpack-plugin@5.15.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/minimizer-webpack-plugin/-/minimizer-webpack-plugin-5.8.0.tgz",
+          "url": "https://registry.npmjs.org/minimizer-webpack-plugin/-/minimizer-webpack-plugin-5.15.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "d9c4fdfa0a097c186d333fa026a7a349fd3d0a58266213e171c45bfdf6f4ced55b8b1b740643bc991b88dba1683cfb94364464ea2103af2580228b9ce56f1e24"
+              "content": "1eaf5fc615c6cda2e50bd7db4e50e1bd41ebc44588bc8523448d020b51595d03a08f5be05a37dc28b5f5309e83d650b2b5f2ca20007e1f17796345489ce9fc1f"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -27328,8 +27291,8 @@
     {
       "type": "library",
       "name": "schema-utils",
-      "version": "4.5.0",
-      "bom-ref": "hermiq@0.1.0|schema-utils@4.5.0",
+      "version": "4.8.6",
+      "bom-ref": "hermiq@0.1.0|schema-utils@4.8.6",
       "licenses": [
         {
           "license": {
@@ -27337,15 +27300,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/schema-utils@4.5.0",
+      "purl": "pkg:npm/schema-utils@4.8.6",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/schema-utils/-/schema-utils-4.5.0.tgz",
+          "url": "https://registry.npmjs.org/schema-utils/-/schema-utils-4.8.6.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "cc994c099d1c011e69fd8e28569468aa2a03309706c5a5d1ad0ff8acfe16c91f38bdce73fc3a255dd6ef5de0e94f06eda1c0c5af6ae13ea1cf12b0c252dcf690"
+              "content": "a7501a92921bed46a835e8ee503c772384b3875ad1ad3bab7db1e9772794bce2d6799fb60fddf17a909659bd5b840f65fc26b49ac9c7231b510155e49c449e1c"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -28854,8 +28817,8 @@
     {
       "type": "library",
       "name": "tapable",
-      "version": "2.3.3",
-      "bom-ref": "hermiq@0.1.0|tapable@2.3.3",
+      "version": "2.3.6",
+      "bom-ref": "hermiq@0.1.0|tapable@2.3.6",
       "licenses": [
         {
           "license": {
@@ -28863,15 +28826,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/tapable@2.3.3",
+      "purl": "pkg:npm/tapable@2.3.6",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/tapable/-/tapable-2.3.3.tgz",
+          "url": "https://registry.npmjs.org/tapable/-/tapable-2.3.6.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "bb173fce9a8583ac7b0bcbce13b961e8b6dd6bc7842fdce6566fcf2de4cf051861d710a0756690f89d42522786a487e6d8776db14a51bfe1ec8626ac04c71ce8"
+              "content": "3cbbf00551ce913f88de8d37b3cf194cd7fdc62775fbb912e6a18ac485d4b02f2211fa66bd1602ce9b4b89a8c37296d2f2d56631494015093d35d805d5451058"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -31030,8 +30993,8 @@
     {
       "type": "library",
       "name": "watchpack",
-      "version": "2.5.2",
-      "bom-ref": "hermiq@0.1.0|watchpack@2.5.2",
+      "version": "2.6.4",
+      "bom-ref": "hermiq@0.1.0|watchpack@2.6.4",
       "licenses": [
         {
           "license": {
@@ -31039,15 +31002,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/watchpack@2.5.2",
+      "purl": "pkg:npm/watchpack@2.6.4",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/watchpack/-/watchpack-2.5.2.tgz",
+          "url": "https://registry.npmjs.org/watchpack/-/watchpack-2.6.4.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "ea2ff4d0d0633f8c863ecf9c68a4b245fa5317ff13a2bb2ed0c396de633321b86021215d7abf22ef16ea80794b33026b76237c9dd055dd4035fc07f33d2afe8e"
+              "content": "e47dd371ed867f359b72bf559d2ab26a4db084568e370e017662390439cc5e895de2a4a508577ae1768c404491876be40ca99d524bfaad4a35ed4bd9f5ff675f"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -31201,8 +31164,8 @@
     {
       "type": "library",
       "name": "webpack-sources",
-      "version": "3.5.1",
-      "bom-ref": "hermiq@0.1.0|webpack-sources@3.5.1",
+      "version": "3.7.1",
+      "bom-ref": "hermiq@0.1.0|webpack-sources@3.7.1",
       "licenses": [
         {
           "license": {
@@ -31210,15 +31173,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/webpack-sources@3.5.1",
+      "purl": "pkg:npm/webpack-sources@3.7.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/webpack-sources/-/webpack-sources-3.5.1.tgz",
+          "url": "https://registry.npmjs.org/webpack-sources/-/webpack-sources-3.7.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "8f2ba218976dbd8e37e33e5b519ae3cfaeefefafde3cdbc5653a7d31dcf6f48947e3e18fb20c868e2bf47ca23e33b05d914e800e3ba551c280777b542b75a513"
+              "content": "99cc6cec0d8bb04770b0da906eeaea4b84073d1d826b7346a6551a927e89e463d0be7559e280f820ce0525c4f77fc0153767b612c8ee215c4a8f8ae8ac7bf2b9"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -31271,8 +31234,8 @@
     {
       "type": "library",
       "name": "webpack",
-      "version": "5.111.1",
-      "bom-ref": "hermiq@0.1.0|webpack@5.111.1",
+      "version": "5.113.0",
+      "bom-ref": "hermiq@0.1.0|webpack@5.113.0",
       "licenses": [
         {
           "license": {
@@ -31280,15 +31243,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/webpack@5.111.1",
+      "purl": "pkg:npm/webpack@5.113.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/webpack/-/webpack-5.111.1.tgz",
+          "url": "https://registry.npmjs.org/webpack/-/webpack-5.113.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "70dca96b3d113fe4b872f4158b533fddb45492f34fd316692f44e3171f9cea383ae156f10fedb07960e063d5278d123a761660b5a8fc0d4efa18615c27bf713d"
+              "content": "ab9e221742cd68001d2c4b776a5f6a3170b6cc046f731ecb54a8c7a7e1318c24641b1d0cf1399ac061c05f2917c287d6cf184dccf4c087790b557bcd834125e0"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -31309,7 +31272,7 @@
           "type": "library",
           "name": "mime-db",
           "version": "1.54.0",
-          "bom-ref": "hermiq@0.1.0|webpack@5.111.1|mime-db@1.54.0",
+          "bom-ref": "hermiq@0.1.0|webpack@5.113.0|mime-db@1.54.0",
           "licenses": [
             {
               "license": {
