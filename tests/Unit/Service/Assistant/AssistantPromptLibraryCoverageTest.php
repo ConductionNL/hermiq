@@ -107,7 +107,7 @@ final class AssistantPromptLibraryCoverageTest extends TestCase {
 			}
 		);
 
-		$result = $this->library()->upsert(id: '', payload: ['label' => 'Summarise']);
+		$result = $this->library()->upsert(id: '', payload: ['label' => 'Summarise', 'prompt' => 'Summarise this record.']);
 
 		$this->assertSame('new-1', $result['id']);
 		$this->assertSame('Summarise', $result['label']);

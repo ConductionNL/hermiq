@@ -30,6 +30,7 @@ namespace OCA\Hermiq\Controller;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ActionAuthServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\AssistantPromptLibraryInterface;
+use OCA\Hermiq\Service\Assistant\AssistantPromptRefusedException;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
@@ -135,6 +136,8 @@ class AssistantPromptController extends Controller {
 
 		try {
 			return new JSONResponse($this->library->upsert(id: $id, payload: $payload));
+		} catch (AssistantPromptRefusedException $e) {
+			return new JSONResponse(['error' => $e->getMessage()], $e->httpStatus);
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq prompt save failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not save the prompt'], Http::STATUS_INTERNAL_SERVER_ERROR);
