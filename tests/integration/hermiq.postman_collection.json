@@ -540,7 +540,7 @@
 							"script": {
 								"exec": [
 									"if (!pm.variables.get('share_user')) { pm.collectionVariables.set('share_user', 'hermiq-newman-reader'); }",
-									"if (!pm.variables.get('share_password')) { pm.collectionVariables.set('share_password', 'Newman-reader-' + Date.now()); }"
+									"if (!pm.variables.get('share_password')) { pm.collectionVariables.set('share_password', 'Newman-reader-2026-fixed-pw'); }"
 								],
 								"type": "text/javascript"
 							}
@@ -1302,7 +1302,7 @@
 							"script": {
 								"exec": [
 									"if (!pm.variables.get('share_user')) { pm.collectionVariables.set('share_user', 'hermiq-newman-reader'); }",
-									"if (!pm.variables.get('share_password')) { pm.collectionVariables.set('share_password', 'Newman-reader-' + Date.now()); }"
+									"if (!pm.variables.get('share_password')) { pm.collectionVariables.set('share_password', 'Newman-reader-2026-fixed-pw'); }"
 								],
 								"type": "text/javascript"
 							}
@@ -2183,7 +2183,7 @@
 							"script": {
 								"exec": [
 									"if (!pm.variables.get('kb_user')) { pm.collectionVariables.set('kb_user', 'hermiq-newman-kb-reader'); }",
-									"if (!pm.variables.get('kb_password')) { pm.collectionVariables.set('kb_password', 'Newman-kb-' + Date.now()); }"
+									"if (!pm.variables.get('kb_password')) { pm.collectionVariables.set('kb_password', 'Newman-kb-2026-fixed-pw'); }"
 								],
 								"type": "text/javascript"
 							}
@@ -2987,7 +2987,7 @@
 							"script": {
 								"exec": [
 									"if (!pm.variables.get('backup_user')) { pm.collectionVariables.set('backup_user', 'hermiq-newman-nonadmin'); }",
-									"if (!pm.variables.get('backup_password')) { pm.collectionVariables.set('backup_password', 'Newman-nonadmin-' + Date.now()); }"
+									"if (!pm.variables.get('backup_password')) { pm.collectionVariables.set('backup_password', 'Newman-nonadmin-2026-fixed-pw'); }"
 								],
 								"type": "text/javascript"
 							}
@@ -4280,7 +4280,7 @@
 							"script": {
 								"exec": [
 									"if (!pm.variables.get('share_user')) { pm.collectionVariables.set('share_user', 'hermiq-newman-reader'); }",
-									"if (!pm.variables.get('share_password')) { pm.collectionVariables.set('share_password', 'Newman-reader-' + Date.now()); }"
+									"if (!pm.variables.get('share_password')) { pm.collectionVariables.set('share_password', 'Newman-reader-2026-fixed-pw'); }"
 								],
 								"type": "text/javascript"
 							}
@@ -4585,7 +4585,7 @@
 							"script": {
 								"exec": [
 									"if (!pm.variables.get('share_user')) { pm.collectionVariables.set('share_user', 'hermiq-newman-reader'); }",
-									"if (!pm.variables.get('share_password')) { pm.collectionVariables.set('share_password', 'Newman-reader-' + Date.now()); }"
+									"if (!pm.variables.get('share_password')) { pm.collectionVariables.set('share_password', 'Newman-reader-2026-fixed-pw'); }"
 								],
 								"type": "text/javascript"
 							}
@@ -4972,7 +4972,7 @@
 							"script": {
 								"exec": [
 									"if (!pm.variables.get('share_user')) { pm.collectionVariables.set('share_user', 'hermiq-newman-reader'); }",
-									"if (!pm.variables.get('share_password')) { pm.collectionVariables.set('share_password', 'Newman-reader-' + Date.now()); }"
+									"if (!pm.variables.get('share_password')) { pm.collectionVariables.set('share_password', 'Newman-reader-2026-fixed-pw'); }"
 								],
 								"type": "text/javascript"
 							}
@@ -8692,7 +8692,7 @@
 							"script": {
 								"exec": [
 									"if (!pm.variables.get('acache_user')) { pm.collectionVariables.set('acache_user', 'hermiq-newman-anders'); }",
-									"if (!pm.variables.get('acache_password')) { pm.collectionVariables.set('acache_password', 'Newman-anders-' + Date.now()); }",
+									"if (!pm.variables.get('acache_password')) { pm.collectionVariables.set('acache_password', 'Newman-anders-2026-fixed-pw'); }",
 									"if (!pm.variables.get('acache_org')) { pm.collectionVariables.set('acache_org', '7c1e4b2a-5d3f-4e8a-9b6c-0a2d4f6e8b10'); }"
 								],
 								"type": "text/javascript"

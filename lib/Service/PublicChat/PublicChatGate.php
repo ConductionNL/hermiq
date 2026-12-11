@@ -32,6 +32,7 @@ use OCA\Hermiq\Service\AiFeatureService;
 use OCA\Hermiq\Service\TenantKillSwitch;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use Psr\Log\LoggerInterface;
@@ -68,6 +69,7 @@ class PublicChatGate {
 	 * @param ICacheFactory      $caches       Holds the daily question counts.
 	 * @param ITimeFactory       $time         Today's date.
 	 * @param LoggerInterface    $logger       Records why a turn was refused.
+	 * @param IAppConfig|null    $appConfig    Holds the daily counts when no distributed cache is configured.
 	 *
 	 * @return void
 	 *
@@ -81,6 +83,7 @@ class PublicChatGate {
 		private readonly ICacheFactory $caches,
 		private readonly ITimeFactory $time,
 		private readonly LoggerInterface $logger,
+		private readonly ?IAppConfig $appConfig=null,
 	) {
 	}//end __construct()
 
@@ -131,6 +134,13 @@ class PublicChatGate {
 			$limit = self::DEFAULT_DAILY_LIMIT;
 		}
 
+		if ($this->caches->isAvailable() === false && $this->appConfig !== null) {
+			// No distributed cache (a plain install): the null cache would count
+			// nothing and the limit would never hold. Count in the app config.
+			$this->countDurably(channel: $channel, limit: $limit);
+			return;
+		}
+
 		$cache = $this->counter();
 		$key   = 'questions:' . (string)($channel['id'] ?? '') . ':' . $this->time->getDateTime()->format('Ymd');
 		$count = (int)($cache?->get($key) ?? 0);
@@ -140,6 +150,40 @@ class PublicChatGate {
 
 		$cache?->set($key, ($count + 1), 90000);
 	}//end countQuestion()
+
+	/**
+	 * Count one question in the app config, when no distributed cache is configured.
+	 *
+	 * One lazy key per channel holds `<Ymd>:<count>`; a new day starts again at
+	 * zero and overwrites it, so no keys pile up.
+	 *
+	 * @param array<string, mixed> $channel The channel.
+	 * @param int                  $limit   The daily limit, at least 1.
+	 *
+	 * @return void
+	 *
+	 * @throws PublicChatRefusedException 429 when the limit is reached.
+	 *
+	 * @spec openspec/specs/public-chat-channel/spec.md#requirement-the-public-endpoint-is-limited-and-origin-bound-req-pubchat-003
+	 */
+	private function countDurably(array $channel, int $limit): void {
+		$key   = 'public_chat_questions_' . substr(hash('sha256', (string)($channel['id'] ?? '')), 0, 32);
+		$day   = $this->time->getDateTime()->format('Ymd');
+		$count = 0;
+		if ($this->appConfig !== null) {
+			$stored = $this->appConfig->getValueString('hermiq', $key, '', lazy: true);
+			[$storedDay, $storedCount] = array_pad(explode(':', $stored, 2), 2, '0');
+			if ($storedDay === $day) {
+				$count = (int)$storedCount;
+			}
+		}
+
+		if ($count >= $limit) {
+			throw new PublicChatRefusedException(message: PublicChatRefusedException::LIMIT_REACHED, status: 429);
+		}
+
+		$this->appConfig?->setValueString('hermiq', $key, $day . ':' . ($count + 1), lazy: true);
+	}//end countDurably()
 
 	/**
 	 * Whether an agent holds any tool grant.

@@ -29,6 +29,7 @@ use OCA\Hermiq\Service\PublicChat\PublicChatRefusedException;
 use OCA\Hermiq\Service\TenantKillSwitch;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -82,9 +83,11 @@ class PublicChatGateTest extends TestCase {
 	/**
 	 * Build the gate.
 	 *
+	 * @param IAppConfig|null $appConfig The app config for the durable count, or none.
+	 *
 	 * @return PublicChatGate
 	 */
-	private function gate(): PublicChatGate {
+	private function gate(?IAppConfig $appConfig=null): PublicChatGate {
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getDateTime')->willReturn(new DateTime('2026-12-07 10:00:00'));
 		$logger = $this->createMock(LoggerInterface::class);
@@ -97,6 +100,7 @@ class PublicChatGateTest extends TestCase {
 			caches: $this->caches,
 			time: $time,
 			logger: $this->logger,
+			appConfig: $appConfig,
 		);
 	}//end gate()
 
@@ -158,4 +162,95 @@ class PublicChatGateTest extends TestCase {
 
 		$gate->countQuestion(channel: ['id' => 'c1', 'dailyQuestionLimit' => 1]);
 	}//end testWithoutACacheNothingIsCounted()
+	/**
+	 * An app config that keeps values in memory, as the real one does per request.
+	 *
+	 * @param array<string, string> $values The stored values, by key.
+	 *
+	 * @return IAppConfig&MockObject
+	 */
+	private function appConfig(array &$values): IAppConfig {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static function (string $app, string $key, string $default='') use (&$values): string {
+				return ($values[$app . '/' . $key] ?? $default);
+			}
+		);
+		$config->method('setValueString')->willReturnCallback(
+			static function (string $app, string $key, string $value) use (&$values): bool {
+				$values[$app . '/' . $key] = $value;
+				return true;
+			}
+		);
+		return $config;
+	}//end appConfig()
+
+	/**
+	 * Without a distributed cache the limit still holds: the count lives in the app config.
+	 *
+	 * @return void
+	 */
+	public function testWithoutADistributedCacheTheLimitHoldsThroughTheAppConfig(): void {
+		$values = [];
+		$this->caches->method('isAvailable')->willReturn(false);
+		$this->caches->expects($this->never())->method('createDistributed');
+		$gate = $this->gate(appConfig: $this->appConfig(values: $values));
+
+		$gate->countQuestion(channel: ['id' => 'c1', 'dailyQuestionLimit' => 2]);
+		$gate->countQuestion(channel: ['id' => 'c1', 'dailyQuestionLimit' => 2]);
+		$this->assertSame(['20261207:2'], array_values($values));
+
+		try {
+			$gate->countQuestion(channel: ['id' => 'c1', 'dailyQuestionLimit' => 2]);
+			$this->fail('the third question of the day must be refused');
+		} catch (PublicChatRefusedException $e) {
+			$this->assertSame(429, $e->getCode());
+			$this->assertSame(PublicChatRefusedException::LIMIT_REACHED, $e->getMessage());
+		}
+
+		// A refused question is not counted.
+		$this->assertSame(['20261207:2'], array_values($values));
+
+		// Another channel has a count of its own.
+		$gate->countQuestion(channel: ['id' => 'c2', 'dailyQuestionLimit' => 1]);
+		$this->assertCount(2, $values);
+	}//end testWithoutADistributedCacheTheLimitHoldsThroughTheAppConfig()
+
+	/**
+	 * Yesterday's count does not hold today: the key starts again at one.
+	 *
+	 * @return void
+	 */
+	public function testANewDayStartsTheDurableCountAgain(): void {
+		$values = [];
+		$this->caches->method('isAvailable')->willReturn(false);
+		$config = $this->appConfig(values: $values);
+		$gate   = $this->gate(appConfig: $config);
+		$gate->countQuestion(channel: ['id' => 'c1', 'dailyQuestionLimit' => 1]);
+		$key = array_key_first($values);
+		$values[$key] = '20261206:1';
+
+		$gate->countQuestion(channel: ['id' => 'c1', 'dailyQuestionLimit' => 1]);
+
+		$this->assertSame('20261207:1', $values[$key]);
+		$this->assertCount(1, $values);
+	}//end testANewDayStartsTheDurableCountAgain()
+
+	/**
+	 * With a distributed cache the app config is not touched.
+	 *
+	 * @return void
+	 */
+	public function testWithADistributedCacheTheAppConfigIsNotUsed(): void {
+		$values = [];
+		$cache  = $this->createMock(ICache::class);
+		$cache->method('get')->willReturn(0);
+		$cache->expects($this->once())->method('set')->with('questions:c1:20261207', 1, 90000);
+		$this->caches->method('isAvailable')->willReturn(true);
+		$this->caches->method('createDistributed')->willReturn($cache);
+
+		$this->gate(appConfig: $this->appConfig(values: $values))->countQuestion(channel: ['id' => 'c1', 'dailyQuestionLimit' => 1]);
+
+		$this->assertSame([], $values);
+	}//end testWithADistributedCacheTheAppConfigIsNotUsed()
 }//end class
