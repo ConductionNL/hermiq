@@ -64,6 +64,12 @@ $autoloader->addPsr4(
 // under lib/ names `OCA\Hermiq\Tests\`, so there is nothing it can shadow.
 $autoloader->addPsr4('OCA\\Hermiq\\Tests\\', __DIR__ . '/');
 
+// Namespaced pass-through shadows of file_get_contents(), class_exists() and
+// friends, so a unit test can reach the failure branch of a built-in call.
+// Loaded before any lib class runs: PHP caches where an unqualified call
+// resolves the first time it runs.
+require_once __DIR__ . '/Unit/Support/function-shadows.php';
+
 // OCP\Files\IRootFolder extends the private OC\Hooks\Emitter interface, absent from the
 // nextcloud/ocp stubs. Register it lazily so standalone runs can mock IRootFolder; the
 // real interface ships with the Nextcloud server. (Formerly an autoload-dev classmap.)
