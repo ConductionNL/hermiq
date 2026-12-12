@@ -38,7 +38,6 @@ Hermiq MUST run knowledge base retrieval as the person in the session and MUST N
 - GIVEN a knowledge base whose only source is a folder in the owner's Files that is not shared
 - WHEN a colleague asks the attached agent a question the folder answers
 - THEN the answer uses no passage from that folder, and the owner's detail page shows "Only you can read this folder. Other people who use the agent get no answers from it. Share it with them, or use a team folder."
-- @e2e exclude needs two identities and an indexed private folder; covered by PHPUnit on the scope resolution
 
 ### Requirement: Outside sources come in through integriq (REQ-KB-004)
 
