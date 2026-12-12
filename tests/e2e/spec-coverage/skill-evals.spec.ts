@@ -15,19 +15,11 @@
  *
  *     NEXTCLOUD_URL=http://localhost:8080 \
  *       NC_USER=admin NC_PASS=admin \
- *       npx playwright test tests/e2e/skill-evals.spec.ts --project chromium
+ *       npx playwright test -c tests/e2e/spec-coverage/playwright.config.ts skill-evals
  *
- * Scenario traceability (gate-19):
- *   @e2e openspec/specs/agent-evals/spec.md#linking-a-skill-is-a-plain-object-write
- *   @e2e openspec/specs/agent-evals/spec.md#linking-a-skill-from-the-dataset-detail-page
- *   @e2e openspec/specs/agent-evals/spec.md#baseline-mode-requires-linked-skills
- *   @e2e openspec/specs/agent-evals/spec.md#the-property-description-surfaces-as-an-info-affordance-where-the-value-is-changed
- *   @e2e openspec/specs/agent-evals/spec.md#a-content-bearing-skill-deterministically-changes-output
- *   @e2e openspec/specs/agent-evals/spec.md#a-paired-run-records-both-halves-and-the-per-skill-delta
- *   @e2e openspec/specs/agent-evals/spec.md#a-paired-run-renders-both-halves
- *   @e2e openspec/specs/skill-maturity/spec.md#no-evidence-shows-an-honest-empty-state
- *   @e2e openspec/specs/skill-maturity/spec.md#the-card-shows-evidence-after-a-completed-paired-run
- *   @e2e openspec/specs/skill-maturity/spec.md#run-paired-eval-triggers-the-owner-guarded-endpoint
+ * Scenario traceability (gate-19): each test carries the anchors it proves. The live
+ * paired-run test needs an LLM-backed instance (HERMIQ_E2E_LLM=1) and is skipped
+ * everywhere else, so it claims no scenario.
  *
  * The purely backend-observable scenarios (in-memory detachment/crash safety, joint
  * vs per-skill half counts and budget sums, l5 write-back timing, the widened
@@ -40,11 +32,26 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { dismissTour } from './_fixtures.ts'
 
 const NC_USER = process.env.NC_USER || 'admin'
 const NC_PASS = process.env.NC_PASS || 'admin'
 // A live paired run needs a reachable LLM provider on the instance — opt-in.
 const LLM_LIVE = process.env.HERMIQ_E2E_LLM === '1'
+
+/**
+ * Mount every widget of a detail page: the grid renders a widget only once it
+ * scrolls into view.
+ *
+ * @param page The Playwright page.
+ */
+async function revealGrid(page: Page): Promise<void> {
+	const cells = page.locator('.grid-stack-item')
+	await expect(cells.first()).toBeAttached({ timeout: 30_000 })
+	for (let i = 0; i < (await cells.count()); i++) {
+		await cells.nth(i).scrollIntoViewIfNeeded()
+	}
+}
 
 /**
  * Log the configured user in through Nextcloud's real login form (idempotent —
@@ -73,10 +80,12 @@ async function login(page: Page): Promise<void> {
  */
 async function openSeededDataset(page: Page): Promise<void> {
 	await page.goto('/apps/hermiq/evals', { waitUntil: 'domcontentloaded' })
+	await dismissTour(page)
 	await expect(page.getByText('woo-triage-paired-eval').first()).toBeVisible({
 		timeout: 30_000,
 	})
-	await page.getByText('woo-triage-paired-eval').first().click()
+	await page.getByRole('link', { name: 'woo-triage-paired-eval', exact: true }).first().click()
+	await revealGrid(page)
 	await expect(page.getByText('Linked skills').first()).toBeVisible({
 		timeout: 30_000,
 	})
@@ -135,7 +144,7 @@ test.describe('skill-scoped paired evals (skill-evals)', () => {
 		// The switch input starts DISABLED until the linked-skills fetch resolves
 		// (gating on skillRefs), so wait for enabled before toggling; the styled
 		// NcCheckboxRadioSwitch hides the native input, hence the forced check.
-		const toggle = page.getByRole('checkbox', {
+		const toggle = page.getByRole('switch', {
 			name: 'Paired baseline (with vs without skills)',
 		})
 		await expect(toggle).toBeVisible()
@@ -152,15 +161,12 @@ test.describe('skill-scoped paired evals (skill-evals)', () => {
 		page,
 	}) => {
 		await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
+		await dismissTour(page)
 		await expect(page.getByText('woo-request-triage').first()).toBeVisible({
 			timeout: 30_000,
 		})
-		await page
-			.locator('tr', { hasText: 'woo-request-triage' })
-			.first()
-			.getByText('woo-request-triage')
-			.first()
-			.click()
+		await page.getByRole('link', { name: 'woo-request-triage', exact: true }).first().click()
+		await revealGrid(page)
 
 		await expect(page.getByText('Eval evidence').first()).toBeVisible({
 			timeout: 30_000,
@@ -180,6 +186,7 @@ test.describe('skill-scoped paired evals (skill-evals)', () => {
 		page,
 	}) => {
 		await page.goto('/apps/hermiq/agents', { waitUntil: 'domcontentloaded' })
+		await dismissTour(page)
 		await expect(page.getByRole('button', { name: 'Add Agent' })).toBeVisible({
 			timeout: 30_000,
 		})
@@ -200,7 +207,8 @@ test.describe('skill-scoped paired evals (skill-evals)', () => {
 		}
 
 		await firstRow.waitFor({ state: 'visible', timeout: 30_000 })
-		await firstRow.click()
+		await firstRow.getByTestId('cn-row-link').click()
+		await revealGrid(page)
 
 		await expect(page.getByText('Eval baseline mode').first()).toBeVisible({
 			timeout: 30_000,
@@ -221,11 +229,6 @@ test.describe('skill-scoped paired evals (skill-evals)', () => {
 		).toBeVisible()
 	})
 
-	// @e2e openspec/specs/agent-evals/spec.md#a-content-bearing-skill-deterministically-changes-output
-	// @e2e openspec/specs/agent-evals/spec.md#a-paired-run-records-both-halves-and-the-per-skill-delta
-	// @e2e openspec/specs/agent-evals/spec.md#a-paired-run-renders-both-halves
-	// @e2e openspec/specs/skill-maturity/spec.md#the-card-shows-evidence-after-a-completed-paired-run
-	// @e2e openspec/specs/skill-maturity/spec.md#run-paired-eval-triggers-the-owner-guarded-endpoint
 	// Live (LLM-backed) only: a marker-token skill linked to a contains-marker
 	// dataset proves the exposure seam — WITH passes, WITHOUT fails, delta > 0 —
 	// the run renders with/without columns, and the SkillDetail card reflects the
@@ -260,12 +263,9 @@ test.describe('skill-scoped paired evals (skill-evals)', () => {
 
 		// The SkillDetail card now shows the refreshed l5 evidence.
 		await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
-		await page
-			.locator('tr', { hasText: 'woo-request-triage' })
-			.first()
-			.getByText('woo-request-triage')
-			.first()
-			.click()
+		await dismissTour(page)
+		await page.getByRole('link', { name: 'woo-request-triage', exact: true }).first().click()
+		await revealGrid(page)
 		await expect(page.getByText('Last validated').first()).toBeVisible({
 			timeout: 30_000,
 		})
