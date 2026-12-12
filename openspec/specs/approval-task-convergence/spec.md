@@ -144,14 +144,12 @@ hermiq's approval inbox (`GET /api/approvals`) SHALL take its routing from OpenR
 - **WHEN** a pending Approval has no `taskUuid` because the bridge could not mirror it
 - **THEN** it is listed for its reviewer by hermiq's own routing, after the routed approvals
 
-@e2e exclude {degraded branch, unit-covered in ApprovalInboxTest}
 
 #### Scenario: no task inbox
 
 - **WHEN** OpenRegister does not ship `TaskInboxService`, or reading it throws
 - **THEN** the inbox lists every pending Approval routed to the user by hermiq's own routing, and the failure is logged
 
-@e2e exclude {degraded-install branch, unit-covered in ApprovalTaskInboxTest}
 
 ### Requirement: the reviewer a mirror task is assigned to is notified once, by OpenRegister
 

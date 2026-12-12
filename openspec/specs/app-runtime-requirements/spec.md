@@ -64,7 +64,6 @@ Rows: `op-sso`. No board: sign-in happens on the Nextcloud sign-in page.
 - **WHEN** a person signs in through it and opens hermiq's chat page
 - **THEN** hermiq shows that person's own agents and conversations, with no hermiq sign-in step
 
-@e2e exclude sign-in through an outside identity provider is Nextcloud's flow, not a hermiq page; guarded by PlatformFoundationsTest.
 
 ### Requirement: A second factor at sign-in SHALL be Nextcloud's (REQ-PLAT-002)
 

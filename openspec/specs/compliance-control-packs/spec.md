@@ -85,7 +85,6 @@ An authorized user MUST be able to view, per organisation, each framework's cove
 - **AND** a user without the `compliance.view-dashboard` action MUST be refused access to the
   dashboard endpoint
 
-@e2e exclude dashboard aggregation covered by PHPUnit; the `ActionAuthService` gate covered by the
 controller auth-guard test; Playwright coverage of the rendered dashboard deferred to a follow-up.
 
 ### Requirement: The auditor's-pack export extends the existing Art. 12 export

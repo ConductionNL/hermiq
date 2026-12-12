@@ -28,7 +28,6 @@ The AI oversight report SHALL read `Approval` objects in the `hermiq` register w
 - **WHEN** a person opens `/ai-oversight`
 - **THEN** Accepted reads 2, Overridden reads 1 and Rejected reads 0
 - **AND** the oversight log lists the three decisions, newest first
-- @e2e exclude needs advisory records seeded through an origin app's event; the record path is covered by PHPUnit in tests/Unit/Service/AiOversightServiceTest.php, and the page's e2e is task 4.2 of ai-oversight-advisory-approvals
 
 #### Scenario: A gating approval stays out of the report
 - **GIVEN** a pending approval raised by the approval gate (`sourceType` other than `advisory`)
