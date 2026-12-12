@@ -22,6 +22,7 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { dismissTour } from './_fixtures.ts'
 
 const NC_USER = process.env.NC_USER || 'admin'
 const NC_PASS = process.env.NC_PASS || 'admin'
@@ -47,12 +48,27 @@ async function login(page: Page): Promise<void> {
 }
 
 /**
+ * Scroll every widget cell of a detail page into view: the widgets mount on
+ * intersection, so an off-screen cell has no content to assert on.
+ *
+ * @param page The Playwright page.
+ */
+async function revealGrid(page: Page): Promise<void> {
+	const cells = page.locator('.grid-stack-item')
+	await expect(cells.first()).toBeAttached({ timeout: 30_000 })
+	for (let i = 0; i < (await cells.count()); i++) {
+		await cells.nth(i).scrollIntoViewIfNeeded()
+	}
+}
+
+/**
  * Open the Hermiq skills catalog and wait for the seed rows.
  *
  * @param page The Playwright page.
  */
 async function openSkillsCatalog(page: Page): Promise<void> {
 	await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
+	await dismissTour(page)
 	await expect(page.getByText('woo-request-triage').first()).toBeVisible({
 		timeout: 30_000,
 	})
@@ -114,12 +130,9 @@ test.describe('skill maturity (skill-maturity-model)', () => {
 	}) => {
 		await openSkillsCatalog(page)
 
-		await page
-			.locator('tr', { hasText: 'tender-summary' })
-			.first()
-			.getByText('tender-summary')
-			.first()
-			.click()
+		// The row's link overlay (cn-row-link) takes the click, not the cell text.
+		await page.getByRole('link', { name: 'tender-summary', exact: true }).first().click()
+		await revealGrid(page)
 
 		await expect(page.getByLabel('Maturity level 4 of 7').first()).toBeVisible({
 			timeout: 30_000,

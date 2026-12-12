@@ -39,7 +39,6 @@ scope the list to the caller's tenant; a caller MUST NOT see another tenant's fe
   `slug`, `name`, `riskCategory`, `lifecycle` state, and any recorded `dpoAckBy`/`dpoAckAt`
 - **AND** features owned by other tenants MUST NOT appear in the list
 
-@e2e exclude backend-list read covered by the controller unit test + live verification; Playwright UI coverage deferred to a follow-up.
 
 ### Requirement: Enabling a high-risk feature is blocked until the DPO acknowledges it
 

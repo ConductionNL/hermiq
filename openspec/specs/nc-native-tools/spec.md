@@ -237,7 +237,6 @@ Rows: `dm-ai-label`. Board: `hermiq/HmOversight`.
 - **WHEN** the viewer opens the AI oversight page
 - **THEN** the label section shows 4 files and a reviewed share of 25%
 
-@e2e exclude needs agent-authored files tagged through an agent write and a review mark set up in advance; covered by AiLabelStatsServiceTest and the AiLabelSection Vitest test.
 
 #### Scenario: Marking a file someone cannot read is refused
 - **GIVEN** an agent-authored file the caller cannot read

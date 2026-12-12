@@ -58,7 +58,7 @@ const PREVIEW = {
 }
 
 test.describe('backup-restore', () => {
-	// e2e: backup-restore::an-administrator-checks-a-restore-before-running-it
+	// @e2e backup-restore::an-administrator-checks-a-restore-before-running-it
 	test('An administrator checks a restore before running it', async ({ page }) => {
 		const restores: string[] = []
 		const previews: unknown[] = []

@@ -226,7 +226,6 @@ binding rather than assuming a single result.
 - **WHEN** a message arrives in that room
 - **THEN** the system MUST resolve to the most recently bound conversation
 - **AND** MUST NOT fail or select arbitrarily
-@e2e exclude Requires deliberately corrupt state that cannot be produced through the UI; covered by a unit test on the resolver.
 
 ### Requirement: The agent responds only when addressed in a group room
 
@@ -272,7 +271,6 @@ result in no turn and MUST NOT raise an error.
 - **GIVEN** an agent whose name is more than one word
 - **WHEN** a participant types that name after an `@` in a different case and follows it with a comma
 - **THEN** the message MUST be treated as addressing the agent
-@e2e exclude Text-matching detail with several variants; asserted by unit tests on the matcher.
 
 #### Scenario: Every message is a turn in a one-to-one room
 
@@ -326,7 +324,6 @@ in a given room without inspecting the database.
 - **GIVEN** an instance without spreed
 - **WHEN** an administrator opens Hermiq's admin settings
 - **THEN** the page MUST render without error and MUST indicate Talk is unavailable
-@e2e exclude Requires a Talk-less instance the shared e2e environment does not provide; covered by a unit test on the settings controller and a documented manual check.
 
 ## User Stories
 

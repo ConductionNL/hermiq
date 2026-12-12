@@ -248,7 +248,6 @@ The system MUST record the addition or removal of a `#noapproval` waiver as its 
 - **GIVEN** an agent whose grant list contains a waived entry
 - **WHEN** its owner persists a grant list in which that entry no longer ends in `#noapproval`
 - **THEN** the system MUST write an audit event whose action token identifies a waiver being removed
-@e2e exclude Symmetric to the add case, which is covered above; asserted by unit test on the audit writer.
 
 #### Scenario: An ordinary grant change is not reported as a waiver event
 

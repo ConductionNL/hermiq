@@ -205,6 +205,26 @@ class ChatControllerTest extends TestCase {
 	}//end testSendMessageUnknownConversationIsNotFound()
 
 	/**
+	 * OpenRegister throws DoesNotExistException for an id it cannot find or the
+	 * caller may not read (a shared session's recipient): that is a 404 too, not
+	 * the 500 "Failed to process message" it used to be.
+	 *
+	 * @return void
+	 */
+	public function testSendMessageConversationLookupThatThrowsNotFoundIsNotFound(): void {
+		$this->stubParams(['conversation' => 'ghost', 'message' => 'hi']);
+		$this->objectService->method('find')
+			->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('Object with identifier ghost not found'));
+		$this->engine->expects($this->never())->method('processMessage');
+
+		$response = $this->controller()->sendMessage();
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame('Conversation not found', $response->getData()['error']);
+
+	}//end testSendMessageConversationLookupThatThrowsNotFoundIsNotFound()
+
+	/**
 	 * Gate-7 IDOR guard: another user's conversation is a 403 and the engine
 	 * is never invoked.
 	 *

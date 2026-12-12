@@ -246,7 +246,7 @@ test.describe('memory-project-scopes: the project picker and moving entries betw
 		})
 	})
 
-	// e2e: agent-memory::a-general-rule-moves-to-shared
+	// @e2e agent-memory::a-general-rule-moves-to-shared
 	test('a general rule moves to shared', async ({ page }) => {
 		const agent = await seedAgent(page.request, token, {
 			name: `${TEST_PREFIX}-Beleidsondersteuner-move`,

@@ -59,7 +59,6 @@ Every signed-in person SHALL be able to build agents of their own. Only an agent
 - **WHEN** Bas opens the agent
 - **THEN** he can read and run it
 - **AND** saving a change to it is refused
-- @e2e exclude needs two users; covered by PHPUnit in tests/Unit/Service/AgentAccessServiceTest.php and by the Playwright file of agents-sharing-and-catalog-columns
 
 ### Requirement: An administrator edits the action matrix on the tenant management page (REQ-ACTMX-001)
 
@@ -88,7 +87,6 @@ Rows: `op-rbac`. Board: `hermiq/HmTenantOps`.
 - **WHEN** they open the tenant management page
 - **THEN** the section "Rechten per actie" is not shown
 
-@e2e exclude needs a second, non-admin Nextcloud user; covered by a Vitest test of the page and the controller test of REQ-ACTMX-002.
 
 ### Requirement: The matrix endpoints are administrator-only and validate what they store (REQ-ACTMX-002)
 

@@ -98,14 +98,17 @@ async function api(
  */
 async function dismissOnboarding(page: Page): Promise<void> {
 	const modal = page.locator('[data-testid="cn-modal"]')
-	for (let attempt = 0; attempt < 5; attempt++) {
-		if ((await modal.isVisible().catch(() => false)) === false) {
+	for (let attempt = 0; attempt < 8; attempt++) {
+		if ((await modal.first().isVisible().catch(() => false)) === false) {
 			return
 		}
 
+		// The top-most dialog first: the support dialog opens over the setup
+		// wizard, and a click on the wizard's Close lands on the support dialog.
 		await modal
+			.last()
+			.getByRole('button', { name: /^Close/ })
 			.first()
-			.getByRole('button', { name: 'Close' })
 			.click({ timeout: 2_000 })
 			.catch(() => {})
 		await page.keyboard.press('Escape').catch(() => {})
@@ -152,7 +155,7 @@ test.describe('hermiq regression: the engine runs a flow from the browser', () =
 		const source = await api(
 			request,
 			'POST',
-			'/apps/openregister/api/objects/openconnector/source',
+			'/apps/openregister/api/objects/integriq/source',
 			{
 				name: `flow-e2e-src-${STAMP}`,
 				location: 'https://jsonplaceholder.typicode.com',
@@ -173,7 +176,10 @@ test.describe('hermiq regression: the engine runs a flow from the browser', () =
 			description: 'Runs from the browser and writes objects',
 			app: 'hermiq',
 			enabled: true,
-			executionMode: 'async',
+			// Run from the browser executes in the request (useFlowStore sends
+			// sync only for executionMode 'sync'); otherwise the run waits queued
+			// for a background worker this stack's idle cron never starts.
+			executionMode: 'sync',
 			nodes: [
 				{ id: 't1', type: 'openregister.trigger-manual', config: {} },
 				{
@@ -278,7 +284,7 @@ test.describe('hermiq regression: the engine runs a flow from the browser', () =
 			await api(
 				request,
 				'DELETE',
-				`/apps/openregister/api/objects/openconnector/source/${made.source}`,
+				`/apps/openregister/api/objects/integriq/source/${made.source}`,
 			)
 		}
 
@@ -306,29 +312,20 @@ test.describe('hermiq regression: the engine runs a flow from the browser', () =
 		})
 		await dismissOnboarding(page)
 
-		// Run lives on the sidebar's "Flow" TAB, and the canvas opens on the
-		// node palette — so the button is not merely hidden, it is not in the
-		// DOM until the tab is selected. Without this the locator times out
-		// against a page that is working perfectly.
-		await page.getByRole('tab', { name: 'Flow' }).click({ timeout: 30_000 })
+		// Run is a button on the canvas toolbar (CnFlowDetail, data-testid
+		// flow-run-button); the sidebar has no Flow tab and Run opens no dialog
+		// any more: the host starts the run at once (CnFlowEditorPage onRun).
+		// The button stays disabled until the editor has a flow id and a manual
+		// start node, so waiting for ENABLED (not merely visible) is what proves
+		// the editor loaded the flow rather than just painted its chrome.
+		const run = page.getByTestId('flow-run-button')
+		await expect(run).toBeEnabled({ timeout: 30_000 })
+		// The support dialog opens a moment after the editor (it fades in over
+		// the toolbar), so the first dismiss above can run before it exists.
+		await dismissOnboarding(page)
+		await run.click()
 
-		// The button stays disabled until the editor has a flow id, so waiting
-		// for ENABLED (not merely visible) is what proves the editor loaded the
-		// flow rather than just painted its chrome.
-		const runOpen = page.getByRole('button', { name: /^Run…$/ })
-		await expect(runOpen).toBeEnabled({ timeout: 30_000 })
-		await runOpen.click()
-
-		// The dialog's own Run. This flow fetches its own work, so it needs no
-		// subject object — the dialog must allow running with none.
-		const dialog = page
-			.locator('[data-testid="cn-modal"], .modal-container')
-			.last()
-		const confirm = dialog.getByRole('button', { name: /^Run$/ })
-		await expect(confirm).toBeEnabled({ timeout: 15_000 })
-		await confirm.click()
-
-		// The UI runs SYNCHRONOUSLY, so by the time the dialog settles the run
+		// The UI runs SYNCHRONOUSLY, so by the time the POST returns the run
 		// has finished and its trace exists. Asynchronously this needed a
 		// background worker driven from the test plus a polling loop — and on a
 		// stack whose cron is idle the poll never resolved, so a healthy engine
