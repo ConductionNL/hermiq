@@ -16745,17 +16745,14 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"GET /api/setup/status as non-admin answers 200\", function () {",
-									"    pm.response.to.have.status(200);",
+									"pm.test(\"GET /api/setup/status as non-admin answers 403 (setup is admin-only; nextcloud-vue then opens no wizard)\", function () {",
+									"    pm.response.to.have.status(403);",
 									"});",
-									"pm.test('body is a JSON object', function () {",
-									"    const b = pm.response.json();",
-									"    pm.expect(b).to.be.an('object');",
-									"    pm.expect(Array.isArray(b)).to.equal(false);",
-									"    pm.expect(b).to.have.property(\"version\");",
-									"    pm.expect(b).to.have.property(\"completed\");",
-									"    pm.expect(b).to.have.property(\"datasets\");",
-									"    pm.expect(b).to.have.property(\"steps\");",
+									"pm.test('body carries no setup steps', function () {",
+									"    let b = {};",
+									"    try { b = pm.response.json(); } catch (e) { b = {}; }",
+									"    pm.expect(b).to.not.have.property(\"steps\");",
+									"    pm.expect(b).to.not.have.property(\"datasets\");",
 									"});"
 								]
 							}
