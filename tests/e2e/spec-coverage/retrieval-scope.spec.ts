@@ -201,7 +201,7 @@ test.describe('memory-retrieval-scope: the validated tag and the recorded scope'
 		await page.close()
 	})
 
-	// e2e: retrieval-scope::an-administrator-sets-up-validation
+	// @e2e retrieval-scope::an-administrator-sets-up-validation
 	test('an administrator sets up validation', async ({ page }) => {
 		// The section's first read: the unset state, whatever this instance holds.
 		await page.route('**/apps/hermiq/api/settings/validated-tag', (route) =>
@@ -294,7 +294,7 @@ test.describe('memory-retrieval-scope: the validated tag and the recorded scope'
 		expect(tagging.status(), 'only the tag\'s groups may put it on a file').toBe(403)
 	})
 
-	// e2e: retrieval-scope::a-reviewer-checks-an-abstention
+	// @e2e retrieval-scope::a-reviewer-checks-an-abstention
 	test('a reviewer checks an abstention', async ({ page }) => {
 		await resolveRegisterSchema(page.request, token, 'agentsessionturn')
 		const agent = await seedAgent(page.request, token, {
