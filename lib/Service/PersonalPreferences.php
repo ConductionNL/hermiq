@@ -130,6 +130,6 @@ class PersonalPreferences {
 	 * @spec openspec/specs/personal-preferences/spec.md#requirement-a-persons-agent-preferences-are-kept-per-person-and-set-in-hermiqs-settings-dialog-req-pref-001
 	 */
 	public static function storedKey(string $key): string {
-		return 'pref_' . substr((string)preg_replace('/[^a-z0-9-]/', '', strtolower($key)), 0, 64);
+		return 'pref_' . substr((string)preg_replace('/[^a-z0-9-]/', '', strtolower($key)), 0, 59);
 	}//end storedKey()
 }//end class
