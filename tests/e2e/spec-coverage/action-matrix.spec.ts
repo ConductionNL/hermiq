@@ -12,9 +12,12 @@
  * - an administrator resets a changed action to its seeded value, and the
  *   section no longer marks it as changed.
  *
- * The scenarios for a member (the hidden section, the refused API write), an
- * unknown group and removing admin need a non-admin user or no screen, and are
- * covered by ActionMatrixControllerTest and the Vitest test of the section.
+ * - a member does not see the section: a person who is not an administrator
+ *   opens the tenant management page, which tells them it is for
+ *   administrators, and the "rights per action" section is not there.
+ *
+ * The refused API write, an unknown group and removing admin have no screen of
+ * their own and are covered by ActionMatrixControllerTest.
  *
  * The config supplies `use.storageState`, so the suite starts signed in as the
  * administrator. The test group is deleted and both actions are put back to
@@ -24,7 +27,15 @@
 import type { APIRequestContext } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { appRoot, dismissTour, harvestToken, jsonHeaders, TEST_PREFIX } from './spec-coverage/_fixtures.ts'
+import {
+	appRoot,
+	createSecondUser,
+	deleteSecondUser,
+	dismissTour,
+	harvestToken,
+	jsonHeaders,
+	TEST_PREFIX,
+} from './_fixtures.ts'
 
 const API = '/index.php/apps/hermiq/api'
 const GROUP = `${TEST_PREFIX}-dpo`
@@ -154,5 +165,30 @@ test.describe('action-matrix-screen: rights per action on the tenant management 
 		expect([...stored.groups].sort()).toEqual([...before.seeded].sort())
 		expect(stored.changed).toBe(false)
 		await expect(row.getByTestId('action-matrix-changed')).toHaveCount(0)
+	})
+
+	// @e2e action-authorization::a-member-does-not-see-the-section
+	test('a member does not see the section', async ({ page, browser }) => {
+		const member = await createSecondUser(page.request, token, 'member')
+		const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+		const own = await context.newPage()
+		try {
+			await own.goto('/login', { waitUntil: 'domcontentloaded' })
+			await own.locator('#user').fill(member.uid)
+			await own.locator('#password').fill(member.password)
+			await own.locator('button[type="submit"], input[type="submit"]').first().click()
+			await own.locator('#user').waitFor({ state: 'hidden', timeout: 30_000 })
+
+			const root = await appRoot(own)
+			await own.goto(`${root}/tenant-ops`, { waitUntil: 'domcontentloaded' })
+			// The page itself renders, and says who it is for.
+			await expect(own.getByRole('heading', { name: 'Tenant ops' })).toBeVisible({ timeout: 30_000 })
+			await expect(own.getByText('Organisation admins only')).toBeVisible()
+			await expect(own.getByTestId('action-matrix')).toHaveCount(0)
+			await expect(own.getByTestId('action-matrix-row')).toHaveCount(0)
+		} finally {
+			await context.close()
+			await deleteSecondUser(page.request, token, member.uid)
+		}
 	})
 })
