@@ -177,7 +177,7 @@ test.describe('observability-export-traces: the admin section', () => {
 		await page.close()
 	})
 
-	// e2e: trace-export::an-administrator-connects-langfuse
+	// @e2e trace-export::an-administrator-connects-langfuse
 	test('an administrator connects Langfuse', async ({ page }) => {
 		const section = await openSection(page)
 
@@ -251,7 +251,7 @@ test.describe('observability-export-traces: the admin section', () => {
 		})
 	})
 
-	// e2e: trace-export::switching-export-off-loses-no-record
+	// @e2e trace-export::switching-export-off-loses-no-record
 	test('switching export off loses no record', async ({ page }) => {
 		// Export on first, through the same route the section saves to.
 		const on = await page.request.put(`${API}/settings/trace-export`, {

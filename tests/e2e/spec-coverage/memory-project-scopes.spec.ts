@@ -185,7 +185,7 @@ test.describe('memory-project-scopes: the project picker and moving entries betw
 		await page.close()
 	})
 
-	// e2e: agent-memory::a-policy-advisor-starts-a-project-session
+	// @e2e agent-memory::a-policy-advisor-starts-a-project-session
 	test('a policy advisor starts a project session', async ({ page }) => {
 		const agent = await seedAgent(page.request, token, {
 			name: `${TEST_PREFIX}-Beleidsondersteuner`,
@@ -246,7 +246,7 @@ test.describe('memory-project-scopes: the project picker and moving entries betw
 		})
 	})
 
-	// e2e: agent-memory::a-general-rule-moves-to-shared
+	// @e2e agent-memory::a-general-rule-moves-to-shared
 	test('a general rule moves to shared', async ({ page }) => {
 		const agent = await seedAgent(page.request, token, {
 			name: `${TEST_PREFIX}-Beleidsondersteuner-move`,
