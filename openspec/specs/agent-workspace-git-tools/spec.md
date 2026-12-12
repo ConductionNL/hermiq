@@ -45,6 +45,8 @@ All tools MUST be served through the existing governed MCP dispatch path, so tha
 grant resolution, the approval gate and redaction apply to every call. The system MUST NOT
 introduce a second tool-execution path or side channel for workspace access.
 
+@e2e exclude the governed MCP tool surface of the llm-runner has no screen, a browser cannot call it; covered by PHPUnit in tests/Unit/Service/Workspace/WorkspaceToolsetReadTest.php, tests/Unit/Service/Workspace/ForgeLocatorTest.php and tests/Unit/Mcp/HermiqToolProviderWorkspaceRoutingTest.php
+
 #### Scenario: A free-form command tool is not offered
 - GIVEN an agent granted every tool in the workspace surface
 - WHEN the agent enumerates its tools
@@ -82,6 +84,8 @@ The tool-search built-in MUST remain un-denied. It is how the CLI loads deferred
 denying it makes every governed tool silently unreachable, with the tool listing still serving
 them and the model still reporting that it has none.
 
+@e2e exclude the CLI child's disallowed built-in list lives in the llm-runner ExApp container, no page shows or edits it; covered by exapp/llm-runner/test/denylist-integrity.test.js
+
 #### Scenario: The denylist is unchanged by this capability
 - GIVEN the runner's disallowed built-in tool list before this capability exists
 - WHEN the capability is delivered
@@ -116,6 +120,8 @@ subsequent tools MUST accept workspace-relative paths only.
 The workspace MUST be bounded by a size and file-count budget, and its lifetime MUST be bound to
 the run token. A tool other than workspace materialisation that is called before a workspace
 exists for the run MUST be refused.
+
+@e2e exclude a per-run server-side workspace addressed over the MCP endpoint, no screen; covered by PHPUnit in tests/Unit/Service/Workspace/ServerSideWorkspaceProviderTest.php, WorkspaceRunScopeTest.php and tests/Unit/Controller/McpRunControllerWorkspaceScopeTest.php
 
 #### Scenario: One run cannot address another run's workspace
 - GIVEN two concurrent runs each holding their own run token
@@ -154,6 +160,8 @@ A patch-application tool MUST validate every target path in the patch against th
 applying any part of it, and MUST refuse the patch in whole when any target fails. A partially
 applied patch MUST NOT be a possible outcome.
 
+@e2e exclude path confinement on MCP tool arguments, no screen takes a path; covered by PHPUnit in tests/Unit/Service/Workspace/WorkspacePathGuardTest.php
+
 #### Scenario: A traversal path is refused
 - GIVEN an agent holding a file-write grant
 - WHEN it supplies a path containing a parent-directory traversal segment
@@ -184,6 +192,8 @@ implementation's privileges and the resolved forge credential in scope.
 The system MUST NOT implement this as an allowlist of permitted metadata files: the set of
 configuration keys that cause a command to be executed grows with the version control system, so
 an allowlist would reproduce the denylist weakness this capability exists to avoid.
+
+@e2e exclude a refusal inside the git tool runner, no screen; covered by PHPUnit in tests/Unit/Service/Workspace/GitRunnerTest.php
 
 #### Scenario: A hook write is refused
 - GIVEN an agent holding a file-write grant over a materialised workspace
@@ -223,6 +233,8 @@ The workspace MUST NOT be reachable as the CLI child's home or temporary directo
 credential file written by any tooling cannot land inside the workspace and be read back through a
 file-read tool.
 
+@e2e exclude credential placement inside the runner container and the push child process, not visible in a browser; covered by PHPUnit in tests/Unit/Service/Workspace/ForgeCredentialResolverTest.php and WorkspacePusherTest.php
+
 #### Scenario: The forge credential is absent from the model's container
 - GIVEN a run whose agent holds the push grant
 - WHEN the CLI child's environment, command line and working directory are inspected
@@ -257,6 +269,8 @@ A run with no resolvable owner MUST NOT author a commit and MUST NOT push, even 
 permitted to run inference on an organisation-owned credential. An organisation-owned run MAY push
 as an explicitly declared machine identity, which MUST be recorded as such, and MUST NOT fall back
 to any person's credential.
+
+@e2e exclude commit authorship and push owner resolution happen server-side during a run with a live forge, no screen; covered by PHPUnit in tests/Unit/Service/Workspace/ForgeCredentialResolverTest.php
 
 #### Scenario: Commit identity comes from the owner, not the model
 - GIVEN an agent invoking the commit tool
@@ -307,18 +321,21 @@ in-workspace editing and pushing are three separately-conferrable capabilities.
 - AND it MUST NOT appear in the agent's tool listing
 
 #### Scenario: An argument-scoped push grant resolves and is enforced
+- @e2e exclude a refusal of an MCP push call inside a run, no screen issues it; covered by PHPUnit in tests/Unit/Service/Workspace/RepoEffectingGrantsTest.php
 - GIVEN an agent holding a push grant pinning one repository and constraining the branch
 - WHEN the agent pushes a branch outside the constraint
 - THEN the invocation MUST be refused with a stable error code indicating the argument is not permitted
 - AND the refusal MUST occur before any network operation
 
 #### Scenario: Narrowing does not downgrade classification
+- @e2e exclude tool classification resolved server-side, no screen shows it; covered by PHPUnit in tests/Unit/Service/Workspace/RepoEffectingGrantsTest.php
 - GIVEN an argument-scoped grant over a destructive tool in this surface
 - WHEN the tool's classification is resolved
 - THEN it MUST remain destructive
 - AND the approval requirement for destructive tools MUST still apply
 
 #### Scenario: Read, edit and push are separately grantable
+- @e2e exclude refusals of MCP tool calls inside a run, no screen issues them; covered by PHPUnit in tests/Unit/Service/Workspace/RepoEffectingGrantsTest.php
 - GIVEN an agent granted only the inspection and file-read tools
 - WHEN it attempts a file write or a push
 - THEN the attempt MUST be refused for want of a resolving grant
@@ -340,6 +357,8 @@ provide any other means of bypassing the gate for these tools.
 Where the dispatching system already records an accountable human decision to start an unattended
 run, that decision MAY serve as the pre-authorisation, provided it names the owner and is recorded
 in the same auditable form.
+
+@e2e exclude refusals of MCP tool calls inside a run, no screen issues the call; covered by PHPUnit in tests/Unit/Service/ApprovalServiceRunScopedTest.php, tests/Unit/Service/Workspace/WorkspaceWriteAuthoriserTest.php and WorkspaceToolsetWriteTest.php
 
 #### Scenario: An unapproved write is refused before it happens
 - GIVEN an agent holding a resolving write grant but no valid approval or pre-authorisation
@@ -373,6 +392,8 @@ Audit records MUST pass through redaction before persistence, and MUST NOT conta
 any filesystem path, or any internal host name. The workspace itself MUST NOT be attached to an
 audit record.
 
+@e2e exclude audit records written by the toolset during a live push, no screen triggers it; covered by PHPUnit in tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php
+
 #### Scenario: A push produces a complete attribution record
 - GIVEN a successful push through a governed tool
 - WHEN the run's audit trail is read
@@ -398,6 +419,8 @@ introduce a second, static allowlist inside the workspace tooling.
 The forge host MUST be reachable only for a run whose agent holds a resolving grant for a tool that
 needs it. A policy denial MUST fail fast and MUST be surfaced as a distinct, stable error code, so
 that a policy decision is never indistinguishable from the forge being unreachable.
+
+@e2e exclude a proxy CONNECT decision inside the runner, no screen; covered by PHPUnit in tests/Unit/Service/Workspace/ForgeEgressPolicyTest.php and tests/Unit/Controller/EgressAuthorizeControllerTest.php
 
 #### Scenario: The forge host is denied without the grant
 - GIVEN a run whose agent holds no resolving grant for a repo-effecting or materialising tool
@@ -431,6 +454,8 @@ Divergences between consumers MUST be stated rather than absorbed. The multi-tur
 the per-turn wall clock are security parameters and MUST NOT be raised by this capability; a
 build-shaped workload requiring a repository toolchain, a database and hundreds of turns remains
 outside this capability's execution model.
+
+@e2e exclude a conformance rule for the specification and its consumers (the llm-runner and Hydra's builder), nothing renders it
 
 #### Scenario: A consumer with its own provider is conformant
 - GIVEN a consumer implementing the contract against an in-container checkout, with no Nextcloud dependency
