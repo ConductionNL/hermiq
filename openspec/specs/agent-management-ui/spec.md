@@ -484,7 +484,6 @@ The system MUST grant read and use of a private agent to a member of any group i
 - GIVEN a private agent shared with the group "Planning desk"
 - WHEN a member of that group calls `GET /api/agents/{id}`
 - THEN the answer is HTTP 200 with the agent
-- @e2e exclude authorization contract on the endpoint, covered by PHPUnit and Newman
 
 #### Scenario: Someone outside the group cannot confirm the agent exists
 - GIVEN the same agent
