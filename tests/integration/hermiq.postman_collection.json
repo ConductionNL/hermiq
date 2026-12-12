@@ -1903,7 +1903,12 @@
 							"script": {
 								"exec": [
 									"pm.test('The send is refused', function () {",
-									"    pm.expect(pm.response.code).to.be.at.least(400);",
+									"    pm.expect(pm.response.code).to.be.oneOf([403, 404]);",
+									"});",
+									"pm.test('The refusal says why, not a server error', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.error).to.be.oneOf(['Access denied', 'Conversation not found']);",
+									"    pm.expect(b.message).to.be.a('string').and.not.empty;",
 									"});"
 								],
 								"type": "text/javascript"

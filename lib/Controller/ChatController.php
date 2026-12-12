@@ -67,6 +67,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -1159,10 +1160,19 @@ class ChatController extends Controller {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 */
 	private function findConversation(string $uuid): ObjectEntity {
-		$conversation = $this->objectService->find(
-			id: $uuid,
-			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA)
-		);
+		// OpenRegister answers an id it cannot find (or that the caller may not
+		// read) with DoesNotExistException rather than null. Uncaught, that code-0
+		// exception became a 500 "Failed to process message" for a recipient of a
+		// shared session or a stale conversation id; it is a 404.
+		try {
+			$conversation = $this->objectService->find(
+				id: $uuid,
+				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA)
+			);
+		} catch (DoesNotExistException) {
+			$conversation = null;
+		}
+
 		if ($conversation === null) {
 			throw new Exception('The conversation with UUID ' . $uuid . ' does not exist', 404);
 		}

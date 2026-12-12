@@ -30979,7 +30979,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/index.php/apps/hermiq/api/sessions/{{missing_id}}/shares/newman-missing-type/{{missing_id}}",
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/sessions/{{missing_id}}/shares/user/{{missing_id}}",
 							"host": [
 								"{{base_url}}"
 							],
@@ -30991,7 +30991,7 @@
 								"sessions",
 								"{{missing_id}}",
 								"shares",
-								"newman-missing-type",
+								"user",
 								"{{missing_id}}"
 							]
 						},
@@ -31021,8 +31021,9 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"DELETE /api/sessions/{uuid}/shares/{type}/{id} as admin answers 405\", function () {",
-									"    pm.response.to.have.status(405);",
+									"pm.test(\"DELETE /api/sessions/{uuid}/shares/user/{id} on a missing session as admin answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"    pm.expect(pm.response.json().error).to.eql(\"Session not found.\");",
 									"});"
 								]
 							}
@@ -31051,7 +31052,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/index.php/apps/hermiq/api/sessions/{{missing_id}}/shares/newman-missing-type/{{missing_id}}",
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/sessions/{{missing_id}}/shares/user/{{missing_id}}",
 							"host": [
 								"{{base_url}}"
 							],
@@ -31063,7 +31064,7 @@
 								"sessions",
 								"{{missing_id}}",
 								"shares",
-								"newman-missing-type",
+								"user",
 								"{{missing_id}}"
 							]
 						},
@@ -31093,8 +31094,9 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"DELETE /api/sessions/{uuid}/shares/{type}/{id} as non-admin answers 405\", function () {",
-									"    pm.response.to.have.status(405);",
+									"pm.test(\"DELETE /api/sessions/{uuid}/shares/user/{id} on a missing session as non-admin answers 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"    pm.expect(pm.response.json().error).to.eql(\"Session not found.\");",
 									"});"
 								]
 							}
@@ -31123,7 +31125,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/index.php/apps/hermiq/api/sessions/{{missing_id}}/shares/newman-missing-type/{{missing_id}}",
+							"raw": "{{base_url}}/index.php/apps/hermiq/api/sessions/{{missing_id}}/shares/user/{{missing_id}}",
 							"host": [
 								"{{base_url}}"
 							],
@@ -31135,7 +31137,7 @@
 								"sessions",
 								"{{missing_id}}",
 								"shares",
-								"newman-missing-type",
+								"user",
 								"{{missing_id}}"
 							]
 						},
@@ -31153,8 +31155,9 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"DELETE /api/sessions/{uuid}/shares/{type}/{id} as anonymous (public route) answers 405\", function () {",
-									"    pm.response.to.have.status(405);",
+									"pm.test(\"DELETE /api/sessions/{uuid}/shares/user/{id} on a missing session as anonymous answers 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"    pm.expect(pm.response.json().message).to.eql(\"Current user is not logged in\");",
 									"});"
 								]
 							}
