@@ -436,7 +436,7 @@
                 }
             }
         },
-        "/actions/{action}": {
+        "/actions/{actionName}": {
             "put": {
                 "operationId": "action-matrix-update",
                 "summary": "Change the groups of one action",
@@ -446,7 +446,7 @@
                 ],
                 "parameters": [
                     {
-                        "name": "action",
+                        "name": "actionName",
                         "in": "path",
                         "required": true,
                         "schema": {
