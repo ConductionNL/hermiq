@@ -24,7 +24,8 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, request, test } from '@playwright/test'
-import { BASE_URL } from './base-url.ts'
+import { BASE_URL } from '../base-url.ts'
+import { dismissTour } from './_fixtures.ts'
 
 const NC_USER = process.env.NC_USER || 'admin'
 const NC_PASS = process.env.NC_PASS || 'admin'
@@ -58,9 +59,16 @@ async function adminApi(): Promise<APIRequestContext> {
  *
  * @return The id.
  */
-async function create(api: APIRequestContext, schema: string, data: object): Promise<string> {
+async function create(
+	api: APIRequestContext,
+	schema: string,
+	data: object,
+): Promise<string> {
 	const res = await api.post(`${OBJECTS}/${schema}`, { data })
-	expect(res.ok(), `seeding ${schema} failed ${res.status()}: ${await res.text()}`).toBe(true)
+	expect(
+		res.ok(),
+		`seeding ${schema} failed ${res.status()}: ${await res.text()}`,
+	).toBe(true)
 	const body = await res.json()
 	const id = body?.['@self']?.id ?? body?.id
 	expect(id, `the seeded ${schema} must carry an id`).toBeTruthy()
@@ -77,7 +85,11 @@ async function create(api: APIRequestContext, schema: string, data: object): Pro
  *
  * @return The status and the object.
  */
-async function read(api: APIRequestContext, schema: string, id: string): Promise<{ status: number; body: Record<string, any> }> {
+async function read(
+	api: APIRequestContext,
+	schema: string,
+	id: string,
+): Promise<{ status: number; body: Record<string, any> }> {
 	const res = await api.get(`${OBJECTS}/${schema}/${id}`)
 	return { status: res.status(), body: res.ok() ? await res.json() : {} }
 }
@@ -107,17 +119,32 @@ async function login(page: Page): Promise<void> {
  *
  * @return The ids.
  */
-async function seedPair(api: APIRequestContext, label: string): Promise<{ survivor: string; duplicate: string; agent: string; name: string }> {
+async function seedPair(
+	api: APIRequestContext,
+	label: string,
+): Promise<{ survivor: string; duplicate: string; agent: string; name: string }> {
 	const name = `${RUN}-${label}`
 	const body = `Summarise the tender in five bullet points (${label}).`
-	const survivor = await create(api, 'agentskill', { name, body, state: 'active', installedOn: [] })
-	const agent = await create(api, 'agent', { name: `${name}-agent`, skillInstalls: [] })
+	const survivor = await create(api, 'agentskill', {
+		name,
+		body,
+		state: 'active',
+		installedOn: [],
+	})
+	const agent = await create(api, 'agent', {
+		name: `${name}-agent`,
+		skillInstalls: [],
+	})
 	const duplicate = await create(api, 'agentskill', {
 		name: `${name.toUpperCase()}!`,
 		body,
 		state: 'active',
 		installedOn: [agent],
-		mergeProposal: { survivor, reason: 'same-name', proposedAt: new Date().toISOString() },
+		mergeProposal: {
+			survivor,
+			reason: 'same-name',
+			proposedAt: new Date().toISOString(),
+		},
 	})
 
 	return { survivor, duplicate, agent, name }
@@ -134,9 +161,18 @@ async function seedPair(api: APIRequestContext, label: string): Promise<{ surviv
 async function proposalRow(page: Page, duplicateName: string) {
 	await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 	const section = page.getByRole('region', { name: 'Merge proposals' })
-	await expect(section, 'the Skills page must show the merge proposals to the admin').toBeVisible({ timeout: 30_000 })
-	const row = section.locator('.skill-merges__item').filter({ hasText: duplicateName })
-	await expect(row, 'the seeded proposal must be listed').toBeVisible({ timeout: 15_000 })
+	await expect(
+		section,
+		'the Skills page must show the merge proposals to the admin',
+	).toBeVisible({ timeout: 30_000 })
+	// On a fresh instance the set-up wizard opens over the page; close it first.
+	await dismissTour(page)
+	const row = section
+		.locator('.skill-merges__item')
+		.filter({ hasText: duplicateName })
+	await expect(row, 'the seeded proposal must be listed').toBeVisible({
+		timeout: 15_000,
+	})
 
 	return row
 }
@@ -161,15 +197,23 @@ test.describe('the curator merges duplicate skills', () => {
 	})
 
 	// @e2e skills-marketplace::an-approved-merge-archives-the-duplicate-and-moves-its-agents
-	test('merging archives the duplicate, keeps it, and moves its agent to the survivor', async ({ page }) => {
+	test('merging archives the duplicate, keeps it, and moves its agent to the survivor', async ({
+		page,
+	}) => {
 		test.setTimeout(120_000)
 		const pair = await seedPair(api, 'approve')
-		cleanup.push(['agentskill', pair.survivor], ['agentskill', pair.duplicate], ['agent', pair.agent])
+		cleanup.push(
+			['agentskill', pair.survivor],
+			['agentskill', pair.duplicate],
+			['agent', pair.agent],
+		)
 
 		const row = await proposalRow(page, `${pair.name.toUpperCase()}!`)
 		await expect(row).toContainText(pair.name)
 		await row.getByRole('button', { name: 'Merge', exact: true }).click()
-		await expect(row, 'a decided proposal leaves the list').toBeHidden({ timeout: 15_000 })
+		await expect(row, 'a decided proposal leaves the list').toBeHidden({
+			timeout: 15_000,
+		})
 
 		const duplicate = await read(api, 'agentskill', pair.duplicate)
 		expect(duplicate.status, 'the duplicate is archived, not deleted').toBe(200)
@@ -180,7 +224,10 @@ test.describe('the curator merges duplicate skills', () => {
 
 		const survivor = await read(api, 'agentskill', pair.survivor)
 		expect(survivor.body.state ?? 'active').toBe('active')
-		expect(survivor.body.installedOn, 'the agent now uses the surviving skill').toContain(pair.agent)
+		expect(
+			survivor.body.installedOn,
+			'the agent now uses the surviving skill',
+		).toContain(pair.agent)
 
 		const agent = await read(api, 'agent', pair.agent)
 		expect(agent.body.skillInstalls ?? []).toContain(pair.survivor)
@@ -188,10 +235,16 @@ test.describe('the curator merges duplicate skills', () => {
 	})
 
 	// @e2e skills-marketplace::a-rejected-merge-changes-nothing
-	test('keeping both leaves both skills active and remembers the pair', async ({ page }) => {
+	test('keeping both leaves both skills active and remembers the pair', async ({
+		page,
+	}) => {
 		test.setTimeout(120_000)
 		const pair = await seedPair(api, 'reject')
-		cleanup.push(['agentskill', pair.survivor], ['agentskill', pair.duplicate], ['agent', pair.agent])
+		cleanup.push(
+			['agentskill', pair.survivor],
+			['agentskill', pair.duplicate],
+			['agent', pair.agent],
+		)
 
 		const row = await proposalRow(page, `${pair.name.toUpperCase()}!`)
 		await row.getByRole('button', { name: 'Keep both', exact: true }).click()
@@ -200,7 +253,10 @@ test.describe('the curator merges duplicate skills', () => {
 		const duplicate = await read(api, 'agentskill', pair.duplicate)
 		expect(duplicate.body.state ?? 'active').toBe('active')
 		expect(duplicate.body.mergeProposal ?? null).toBeNull()
-		expect(duplicate.body.mergeRejectedWith, 'the pair is remembered so it is not proposed again').toContain(pair.survivor)
+		expect(
+			duplicate.body.mergeRejectedWith,
+			'the pair is remembered so it is not proposed again',
+		).toContain(pair.survivor)
 		expect(duplicate.body.installedOn).toContain(pair.agent)
 
 		const survivor = await read(api, 'agentskill', pair.survivor)
@@ -209,6 +265,10 @@ test.describe('the curator merges duplicate skills', () => {
 
 		// Reloaded, the proposal does not come back.
 		await page.reload({ waitUntil: 'domcontentloaded' })
-		await expect(page.locator('.skill-merges__item').filter({ hasText: `${pair.name.toUpperCase()}!` })).toHaveCount(0)
+		await expect(
+			page
+				.locator('.skill-merges__item')
+				.filter({ hasText: `${pair.name.toUpperCase()}!` }),
+		).toHaveCount(0)
 	})
 })
