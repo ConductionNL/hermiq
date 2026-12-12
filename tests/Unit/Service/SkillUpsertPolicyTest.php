@@ -27,7 +27,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md
+ * @spec openspec/specs/skills-marketplace/spec.md
  */
 
 declare(strict_types=1);
@@ -285,5 +285,50 @@ class SkillUpsertPolicyTest extends TestCase {
 		self::assertSame('2026-07-30T00:00:00+00:00', $result['payload']['lastAcceptedVersionAt']);
 
 	}//end testIdentityAndRefreshClockAreStamped()
+
+	/**
+	 * The learnings clock compares parsed dates; an unparseable clock protects local work,
+	 * learnings stored path-keyed are recognised, and stray scalar entries are not learnings.
+	 *
+	 * @return void
+	 */
+	public function testTheLearningsClockAndFileShapes(): void {
+		$existing = static fn (string $accepted, string $synced): array => [
+			'files' => ['stray', 'refs/learnings.md' => 'LOCAL'],
+			'lastAcceptedVersionAt' => $accepted,
+			'sourceUpdatedAt' => $synced,
+		];
+		$incoming = ['learnings.md' => 'UPSTREAM'];
+
+		self::assertTrue($this->policy->wouldLoseLearnings(existing: $existing('2026-07-02', '2026-07-01'), incomingFiles: $incoming));
+		self::assertFalse($this->policy->wouldLoseLearnings(existing: $existing('2026-07-01', '2026-07-02'), incomingFiles: $incoming));
+		self::assertTrue($this->policy->wouldLoseLearnings(existing: $existing('2026-07-01', 'not a date'), incomingFiles: $incoming));
+		self::assertFalse($this->policy->wouldLoseLearnings(existing: $existing('2026-07-01', 'x'), incomingFiles: ['learnings.md' => 'LOCAL']));
+
+	}//end testTheLearningsClockAndFileShapes()
+
+	/**
+	 * Keeping local learnings replaces only the learnings entry; other incoming files pass through.
+	 *
+	 * @return void
+	 */
+	public function testKeepingLearningsLeavesOtherIncomingFilesAlone(): void {
+		$result = $this->policy->merge(
+			existing: [
+				'files' => [['name' => 'learnings.md', 'contents' => 'LOCAL']],
+				'lastAcceptedVersionAt' => '2026-07-30T00:00:00+00:00',
+			],
+			incoming: ['files' => [['name' => 'a.md', 'contents' => 'A'], ['name' => 'learnings.md', 'contents' => 'UPSTREAM']]],
+			sourceUrl: self::URL,
+			now: self::NOW
+		);
+
+		self::assertTrue($result['learningsKept']);
+		self::assertSame(
+			[['name' => 'a.md', 'contents' => 'A'], ['name' => 'learnings.md', 'contents' => 'LOCAL']],
+			$result['payload']['files']
+		);
+
+	}//end testKeepingLearningsLeavesOtherIncomingFilesAlone()
 
 }//end class

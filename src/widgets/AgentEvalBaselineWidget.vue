@@ -82,6 +82,7 @@ import {
 } from '@nextcloud/vue'
 import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
 import { useAgentStore } from '../store/store.js'
+import { errorMessage } from '../utils/errorMessage.js'
 
 export default {
 	name: 'AgentEvalBaselineWidget',
@@ -127,7 +128,7 @@ export default {
 				{
 					label: this.t(
 						'hermiq',
-						'Joint (default) — one baseline, ~2x cost',
+						'Joint (default): one baseline, ~2x cost',
 					),
 
 					value: 'joint',
@@ -135,7 +136,7 @@ export default {
 				{
 					label: this.t(
 						'hermiq',
-						'Per-skill — true marginals, (N+1)x cost',
+						'Per-skill: true marginals, (N+1)x cost',
 					),
 
 					value: 'per-skill',
@@ -176,7 +177,7 @@ export default {
 		modeDescription() {
 			return this.t(
 				'hermiq',
-				"How a paired (with-skill vs without-skill) eval baseline is constructed for this agent. 'joint' (the default, also when unset): every paired run executes ONE without-skill half that detaches all of the dataset's linked skills together — each case runs exactly twice, at roughly 2x the token cost of a normal eval run, and the recorded baseline delta is the JOINT contribution of the whole linked skill set, shared by every linked skill. 'per-skill': every paired run executes one without-skill half PER linked skill (the with-set minus only that skill) — with N linked skills each case runs N+1 times, at (N+1)x the token cost per paired run, and each skill receives its own TRUE marginal baseline delta. Every half counts toward the same organisation and agent budgets.",
+				"How a paired (with-skill vs without-skill) eval baseline is constructed for this agent. 'joint' (the default, also when unset): every paired run executes ONE without-skill half that detaches all of the dataset's linked skills together. Each case runs exactly twice, at roughly 2x the token cost of a normal eval run, and the recorded baseline delta is the JOINT contribution of the whole linked skill set, shared by every linked skill. 'per-skill': every paired run executes one without-skill half PER linked skill (the with-set minus only that skill). With N linked skills each case runs N+1 times, at (N+1)x the token cost per paired run, and each skill receives its own TRUE marginal baseline delta. Every half counts toward the same organisation and agent budgets.",
 			)
 		},
 
@@ -190,12 +191,12 @@ export default {
 			if (this.storedMode === 'per-skill') {
 				return this.t(
 					'hermiq',
-					'Paired evals run one without-skill half per linked skill — true per-skill deltas at (N+1)x token cost.',
+					'Paired evals run one without-skill half per linked skill: true per-skill deltas at (N+1)x token cost.',
 				)
 			}
 			return this.t(
 				'hermiq',
-				'Paired evals run one shared without-skill half — a joint delta for the linked set at ~2x token cost.',
+				'Paired evals run one shared without-skill half: a joint delta for the linked set at ~2x token cost.',
 			)
 		},
 	},
@@ -228,10 +229,7 @@ export default {
 						(option) => option.value === this.storedMode,
 					) || this.modeOptions[0]
 			} catch (e) {
-				this.error =
-					e?.response?.data?.error
-					|| e?.message
-					|| this.t('hermiq', 'Could not load the agent.')
+				this.error = errorMessage(e, this.t('hermiq', 'Could not load the agent.'))
 			} finally {
 				this.loading = false
 			}

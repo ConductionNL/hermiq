@@ -33,11 +33,13 @@ use OCA\Hermiq\Service\AgentVersionService;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\BudgetService;
 use OCA\Hermiq\Service\FlowAgentRunService;
+use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
-use OCA\OpenRegister\Db\Agent;
-use OCA\OpenRegister\Db\AgentMapper;
+use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
+use OCA\OpenRegister\Mcp\Db\Agent;
+use OCA\OpenRegister\Mcp\Db\AgentMapper;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -106,7 +108,7 @@ class FlowAgentRunServiceTest extends TestCase {
 	private AgentVersionService $agentVersionService;
 
 	/**
-	 * Recorded createAuditTrailEntry() calls: each ['action' => ..., 'context' => ...].
+	 * Recorded recordObjectEvent() calls: each ['action' => ..., 'context' => ...].
 	 *
 	 * @var array<int, array<string, mixed>>
 	 */
@@ -137,12 +139,12 @@ class FlowAgentRunServiceTest extends TestCase {
 
 		$this->auditCalls = [];
 		$this->auditTrailMapper = $this->createMock(AuditTrailMapper::class);
-		$this->auditTrailMapper->method('createAuditTrailEntry')->willReturnCallback(
-			function (ObjectEntity $object, string $action, array $context = []): AuditTrail {
-				$this->auditCalls[] = ['action' => $action, 'context' => $context];
+		$this->auditTrailMapper->method('recordObjectEvent')->willReturnCallback(
+			function (ObjectAuditEvent $event): AuditTrail {
+				$this->auditCalls[] = ['action' => $event->action, 'context' => $event->context];
 				$entry = new AuditTrail();
-				$entry->setAction($action);
-				$entry->setChanged($context);
+				$entry->setAction($event->action);
+				$entry->setChanged($event->context);
 				return $entry;
 			}
 		);
@@ -257,6 +259,50 @@ class FlowAgentRunServiceTest extends TestCase {
 		$this->assertSame('version-1', $this->auditCalls[0]['context']['agentVersion'], 'agent-versioning: the executing agent version must be pinned.');
 
 	}//end testHappyPathWritesResultAndAudits()
+
+	/**
+	 * A finished flow run is handed to trace export once, with the audited context, and the run's result is unchanged.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/trace-export/spec.md#requirement-export-never-slows-or-changes-a-run-req-trex-003
+	 */
+	public function testAFinishedFlowRunIsEnqueuedForTraceExport(): void {
+		$this->objectService->method('find')->willReturn($this->object(['name' => 'Rex']));
+		$this->agentMapper->method('findByUuid')->willReturn($this->agent('dave'));
+		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
+		$this->scheduleService->method('runAgentAsOwner')->willReturn('Kennel');
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+
+		$enqueued = [];
+		$queue    = $this->createMock(TraceExportQueue::class);
+		$queue->expects($this->once())->method('enqueueRun')->willReturnCallback(
+			function (array $context, string $trigger, string $organisation = '') use (&$enqueued): bool {
+				$enqueued[] = [$context, $trigger, $organisation];
+				return true;
+			}
+		);
+
+		$service = new FlowAgentRunService(
+			objectService: $this->objectService,
+			agentMapper: $this->agentMapper,
+			logger: $this->createMock(LoggerInterface::class),
+			auditTrailMapper: $this->auditTrailMapper,
+			redactionService: new RedactionService($this->createMock(IConfig::class)),
+			scheduleService: $this->scheduleService,
+			approvalService: $this->approvalService,
+			budgetService: $this->budgetService,
+			agentVersionService: $this->agentVersionService,
+			skillVersionService: $this->createMock(SkillVersionService::class),
+			traceExportQueue: $queue,
+		);
+
+		$this->assertTrue($service->run($this->payload()));
+		$this->assertSame('flow', $enqueued[0][1]);
+		$this->assertSame($this->auditCalls[0]['context'], $enqueued[0][0]);
+		$this->assertSame('ok', $enqueued[0][0]['status']);
+
+	}//end testAFinishedFlowRunIsEnqueuedForTraceExport()
 
 	/**
 	 * A skill reference is prefixed onto the prompt as a directive (v1 — skills
@@ -577,4 +623,164 @@ class FlowAgentRunServiceTest extends TestCase {
 		$this->assertFalse($ran);
 
 	}//end testAgentWithNoOwnerIsSkipped()
+
+	/**
+	 * A gated run whose agent cannot be resolved asks for the approval with no
+	 * owner, and a failing approval setup is logged and still leaves the run
+	 * awaiting approval without running the agent.
+	 *
+	 * @return void
+	 */
+	public function testApprovalGateWithoutAgentAndFailingSetupStillAwaitsApproval(): void {
+		$this->objectService->method('find')->willReturn($this->object());
+		$this->agentMapper->method('findByUuid')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
+		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
+		$this->scheduleService->expects($this->never())->method('runAgentAsOwner');
+		$this->approvalService->expects($this->once())
+			->method('ensurePendingApprovalForFlowRun')
+			->with($this->anything(), '')
+			->willThrowException(new \RuntimeException('approvals register missing'));
+
+		$ran = $this->service->run($this->payload(['requiresApproval' => true]));
+
+		$this->assertFalse($ran);
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertSame('awaiting_approval', $this->auditCalls[0]['context']['status']);
+
+	}//end testApprovalGateWithoutAgentAndFailingSetupStillAwaitsApproval()
+
+	/**
+	 * GATE 1b: an agent whose department is switched off is skipped and audited, never run.
+	 *
+	 * @return void
+	 */
+	public function testAgentDepartmentOffSkipsRunAndAudits(): void {
+		$this->objectService->method('find')->willReturn($this->object());
+		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
+		$this->scheduleService->expects($this->once())->method('isAgentDepartmentOff')->with('agent-uuid-1')->willReturn(true);
+		$this->scheduleService->expects($this->never())->method('runAgentAsOwner');
+
+		$this->assertFalse($this->service->run($this->payload()));
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertSame(\OCA\Hermiq\Service\DepartmentSwitch::SKIPPED_STATUS, $this->auditCalls[0]['context']['status']);
+
+	}//end testAgentDepartmentOffSkipsRunAndAudits()
+
+	/**
+	 * Any throwable escaping the dispatch is logged and reported as a run that did not execute.
+	 *
+	 * @return void
+	 */
+	public function testThrowingDispatchIsLoggedAndReturnsFalse(): void {
+		$this->objectService->method('find')->willThrowException(new RuntimeException('db down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('Hermiq flow-agent run failed: db down', $this->arrayHasKey('exception'));
+
+		$this->assertFalse($this->serviceWith(logger: $logger)->run($this->payload()));
+
+	}//end testThrowingDispatchIsLoggedAndReturnsFalse()
+
+	/**
+	 * A payload without a resultField is skipped before the agent is resolved.
+	 *
+	 * @return void
+	 */
+	public function testMissingResultFieldIsSkipped(): void {
+		$this->objectService->method('find')->willReturn($this->object());
+		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
+		$this->agentMapper->expects($this->never())->method('findByUuid');
+		$this->scheduleService->expects($this->never())->method('runAgentAsOwner');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('Hermiq flow-agent run missing agent reference or resultField; skipping.');
+
+		$this->assertFalse($this->serviceWith(logger: $logger)->run($this->payload(['resultField' => ''])));
+		$this->assertSame([], $this->auditCalls);
+
+	}//end testMissingResultFieldIsSkipped()
+
+	/**
+	 * A gated run with no agent reference never looks an agent up and asks approval with no owner.
+	 *
+	 * @return void
+	 */
+	public function testApprovalGateWithEmptyAgentReferenceSkipsLookup(): void {
+		$this->objectService->method('find')->willReturn($this->object());
+		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
+		$this->agentMapper->expects($this->never())->method('findByUuid');
+		$this->approvalService->expects($this->once())
+			->method('ensurePendingApprovalForFlowRun')
+			->with($this->anything(), '');
+
+		$this->assertFalse($this->service->run($this->payload(['agent' => '', 'requiresApproval' => true])));
+		$this->assertSame('awaiting_approval', $this->auditCalls[0]['context']['status']);
+
+	}//end testApprovalGateWithEmptyAgentReferenceSkipsLookup()
+
+	/**
+	 * When the object vanishes between the run and the write-back, nothing is saved,
+	 * a warning is logged and the run still counts as ok.
+	 *
+	 * @return void
+	 */
+	public function testVanishedObjectSkipsResultWrite(): void {
+		$this->objectService->method('find')->willReturnOnConsecutiveCalls($this->object(), null);
+		$this->agentMapper->method('findByUuid')->willReturn($this->agent('dave'));
+		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
+		$this->scheduleService->method('runAgentAsOwner')->willReturn('Kennel');
+		$this->objectService->expects($this->never())->method('saveObject');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('Hermiq flow-agent run: object obj-1 vanished before the result could be written.');
+
+		$this->assertTrue($this->serviceWith(logger: $logger)->run($this->payload()));
+		$this->assertSame('ok', $this->auditCalls[0]['context']['status']);
+
+	}//end testVanishedObjectSkipsResultWrite()
+
+	/**
+	 * A failing audit write is logged and never fails the run.
+	 *
+	 * @return void
+	 */
+	public function testFailingAuditWriteIsLoggedAndNeverFatal(): void {
+		$this->objectService->method('find')->willReturn($this->object());
+		$this->agentMapper->method('findByUuid')->willReturn($this->agent('dave'));
+		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
+		$this->scheduleService->method('runAgentAsOwner')->willReturn('Kennel');
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+		$audit = $this->createMock(AuditTrailMapper::class);
+		$audit->method('recordObjectEvent')->willThrowException(new RuntimeException('audit down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('Hermiq could not write flow-agent run audit for object obj-1: audit down', $this->arrayHasKey('exception'));
+
+		$this->assertTrue($this->serviceWith(logger: $logger, audit: $audit)->run($this->payload()));
+
+	}//end testFailingAuditWriteIsLoggedAndNeverFatal()
+
+	/**
+	 * Build the service with a given logger and optional audit mapper.
+	 *
+	 * @param LoggerInterface       $logger The logger.
+	 * @param AuditTrailMapper|null $audit  The audit mapper, or the default capturing one.
+	 *
+	 * @return FlowAgentRunService
+	 */
+	private function serviceWith(LoggerInterface $logger, ?AuditTrailMapper $audit = null): FlowAgentRunService {
+		return new FlowAgentRunService(
+			objectService: $this->objectService,
+			agentMapper: $this->agentMapper,
+			logger: $logger,
+			auditTrailMapper: ($audit ?? $this->auditTrailMapper),
+			redactionService: new RedactionService($this->createMock(IConfig::class)),
+			scheduleService: $this->scheduleService,
+			approvalService: $this->approvalService,
+			budgetService: $this->budgetService,
+			agentVersionService: $this->agentVersionService,
+			skillVersionService: $this->createMock(SkillVersionService::class),
+		);
+
+	}//end serviceWith()
 }//end class

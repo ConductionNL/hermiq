@@ -4,15 +4,15 @@
 -->
 
 <template>
-	<NcDialog
-		:name="t('hermiq', 'Step result — {step}', { step: title })"
+	<CnDialog
+		:name="t('hermiq', 'Step result: {step}', { step: title })"
 		:open="true"
 		size="normal"
 		@update:open="$emit('close')">
 		<div class="step-result">
 			<NcNoteCard v-if="halted" type="warning">
 				{{
-					t('hermiq', 'This step halted the flow — nothing after it ran.')
+					t('hermiq', 'This step halted the flow. Nothing after it ran.')
 				}}
 			</NcNoteCard>
 
@@ -48,12 +48,13 @@
 				{{ t('hermiq', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { showSuccess } from '@nextcloud/dialogs'
-import { NcButton, NcDialog, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 
 /**
@@ -69,7 +70,7 @@ export default {
 	components: {
 		ContentCopy,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 	},
 
@@ -106,11 +107,16 @@ export default {
 			)
 		},
 
-		/** @return {string} Explanatory line for the outgoing state. */
+		/**
+		 * Explanatory line for the outgoing state.
+		 *
+		 * @return {string} The hint.
+		 * @spec openspec/specs/flow-canvas/spec.md#requirement-selecting-a-run-replays-its-path-on-the-canvas
+		 */
 		passedHint() {
 			return this.t(
 				'hermiq',
-				'The whole run state as the next node receives it — the subject object plus everything earlier steps put on it.',
+				'The whole run state as the next node receives it: the subject object plus everything earlier steps put on it.',
 			)
 		},
 

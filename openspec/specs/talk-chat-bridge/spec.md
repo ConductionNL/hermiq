@@ -146,17 +146,12 @@ the engine to that single writer rather than recorded ahead of it.
 
 ### Requirement: Turn hand-off is event-driven when possible and queued otherwise
 
-The system MUST enqueue every turn as a durable background job, and MUST additionally nudge a
-registered `ITriggerableProvider` within the originating request so that a runner able to pull
-the turn does so without waiting for a background-job tick. The queued job MUST remain the
-durable record on both paths, so a turn can never be lost between the two mechanisms. Both paths
-MUST execute the turn through the same turn service, so that turn behaviour cannot diverge
-between them. The choice of path MUST NOT change any user-visible behaviour other than latency.
-
-Note the deliberate limit of what ships: no triggerable runner for Hermiq turns exists yet, so
-in practice every turn currently takes the queued path. The nudge is the seam that activates
-when such a runner ships; it is NOT a latency improvement that is already realised. An
-`ISynchronousProvider` does not qualify — core runs those on the same cron tick as the fallback.
+The system MUST enqueue every turn as a durable background job and MUST also try to
+run it at once: through a registered `ITriggerableProvider` runner, else in-process
+after the sender's response is flushed (not an `ISynchronousProvider`). The queued job
+MUST stay the record on every path, a turn-id claim MUST let only one path run a turn,
+and every path MUST run it through the same turn service. The path MUST change nothing
+visible but latency and MUST NOT hold the sender's request.
 
 #### Scenario: A registered triggerable runner is nudged in-request
 
@@ -164,15 +159,26 @@ when such a runner ships; it is NOT a latency improvement that is already realis
 - **WHEN** an addressed message is handed off
 - **THEN** that provider MUST be nudged before the listener returns
 - **AND** the turn MUST still be durably enqueued
-@e2e exclude Requires a registered triggerable provider, which does not yet exist for Hermiq turns; asserted by unit test on the hand-off selector.
+@e2e exclude Requires a registered triggerable provider; asserted by unit test on the hand-off selector.
+
+#### Scenario: Post-flush execution answers without a cron tick
+
+- **GIVEN** no triggerable provider is registered and the runtime supports
+  post-response execution
+- **WHEN** an addressed message is handed off
+- **THEN** the turn MUST execute after the sender's response is flushed, without
+  waiting for a background-job tick
+- **AND** the turn MUST still be durably enqueued, and the queued job MUST find the
+  claim and do nothing
+@e2e Live Talk round-trip on a default install, asserting the answer arrives without an intervening cron run.
 
 #### Scenario: No triggerable runner falls back to the queue
 
-- **GIVEN** no triggerable hermiq provider is registered
+- **GIVEN** neither a triggerable provider nor post-response execution is available
 - **WHEN** an addressed message is handed off
 - **THEN** the turn MUST be enqueued as a background job
 - **AND** the answer MUST still be posted to the originating room
-@e2e Live Talk round-trip on an instance with no triggerable provider, asserting the answer still arrives.
+@e2e exclude Requires disabling the post-flush capability; asserted by unit test on the hand-off selector.
 
 #### Scenario: The turn runs as the speaker, not as nobody
 
@@ -185,9 +191,9 @@ when such a runner ships; it is NOT a latency improvement that is already realis
 #### Scenario: A failed turn does not leave the room silent
 
 - **GIVEN** a turn that fails during execution
-- **WHEN** the failure is reported on either hand-off path
+- **WHEN** the failure is reported on any hand-off path
 - **THEN** the system MUST NOT leave the acknowledging reaction as the only signal
-@e2e exclude Requires an injected turn failure; asserted by unit tests covering the task-failure event and the queued-job error path.
+@e2e exclude Requires an injected turn failure; asserted by unit tests covering the task-failure event, the post-flush error path, and the queued-job error path.
 
 ### Requirement: A room message becomes a turn on the bound session and is answered in the room
 
@@ -220,7 +226,6 @@ binding rather than assuming a single result.
 - **WHEN** a message arrives in that room
 - **THEN** the system MUST resolve to the most recently bound conversation
 - **AND** MUST NOT fail or select arbitrarily
-@e2e exclude Requires deliberately corrupt state that cannot be produced through the UI; covered by a unit test on the resolver.
 
 ### Requirement: The agent responds only when addressed in a group room
 
@@ -266,7 +271,6 @@ result in no turn and MUST NOT raise an error.
 - **GIVEN** an agent whose name is more than one word
 - **WHEN** a participant types that name after an `@` in a different case and follows it with a comma
 - **THEN** the message MUST be treated as addressing the agent
-@e2e exclude Text-matching detail with several variants; asserted by unit tests on the matcher.
 
 #### Scenario: Every message is a turn in a one-to-one room
 
@@ -320,7 +324,6 @@ in a given room without inspecting the database.
 - **GIVEN** an instance without spreed
 - **WHEN** an administrator opens Hermiq's admin settings
 - **THEN** the page MUST render without error and MUST indicate Talk is unavailable
-@e2e exclude Requires a Talk-less instance the shared e2e environment does not provide; covered by a unit test on the settings controller and a documented manual check.
 
 ## User Stories
 

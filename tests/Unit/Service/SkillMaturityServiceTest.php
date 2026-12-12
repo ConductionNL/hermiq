@@ -34,6 +34,7 @@ use OCA\Hermiq\Service\SkillMaturityService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * SkillMaturityService level-rule + persistence tests (skill-maturity).
@@ -313,6 +314,18 @@ class SkillMaturityServiceTest extends TestCase {
 	}//end testMissingEvalEvidenceCapsAtL4()
 
 	/**
+	 * Malformed L5 evidence (not an object) reads as absent: capped at 4 with the no-evidence reason.
+	 *
+	 * @return void
+	 */
+	public function testMalformedEvalEvidenceReadsAsAbsent(): void {
+		$computed = $this->service()->computeScorecard(data: $this->attestedSkill(['l5' => 'passed']));
+
+		$this->assertSame(4, $computed['maturityLevel']);
+		$this->assertContains('no eval evidence (levelEvidence.l5 empty)', $this->entry($computed, 5)['reasons']);
+	}//end testMalformedEvalEvidenceReadsAsAbsent()
+
+	/**
 	 * Externally-written complete L5 evidence is honoured on the next qualify (level 5);
 	 * incomplete evidence stays capped with the incomplete reason.
 	 *
@@ -427,7 +440,11 @@ class SkillMaturityServiceTest extends TestCase {
 		$objectService->expects($this->once())
 			->method('saveObject')
 			->willReturnCallback(
-				function (array $object, ?array $extend = [], mixed $register = null, mixed $schema = null, ?string $uuid = null) use (&$saved): ObjectEntity {
+				function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$saved): ObjectEntity {
+					$extend = $options->extend ?? [];
+					$register = $options->target->register;
+					$schema = $options->target->schema;
+					$uuid = $options->uuid;
 					$saved = $object;
 					return new ObjectEntity();
 				}
@@ -486,7 +503,11 @@ class SkillMaturityServiceTest extends TestCase {
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('saveObject')
 			->willReturnCallback(
-				function (array $object, ?array $extend = [], mixed $register = null, mixed $schema = null, ?string $uuid = null) use (&$saved): ObjectEntity {
+				function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$saved): ObjectEntity {
+					$extend = $options->extend ?? [];
+					$register = $options->target->register;
+					$schema = $options->target->schema;
+					$uuid = $options->uuid;
 					$saved = $object;
 					return new ObjectEntity();
 				}

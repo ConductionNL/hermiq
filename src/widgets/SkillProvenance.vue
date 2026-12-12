@@ -25,7 +25,7 @@
   READ-ONLY: this card reports state, it never changes it. Approval stays with the
   existing quarantine review gate.
 
-  @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
+  @spec openspec/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
 -->
 <template>
 	<div class="skill-provenance">
@@ -59,7 +59,7 @@
 				{{
 					t(
 						'hermiq',
-						'This skill has learnings accepted here since it was last updated from its source. Updating keeps them — the incoming learnings file is not applied.',
+						'This skill has learnings accepted here since it was last updated from its source. Updating keeps them: the incoming learnings file is not applied.',
 					)
 				}}
 			</NcNoteCard>
@@ -82,7 +82,7 @@
 						<span v-else>{{
 							t(
 								'hermiq',
-								'Authored here — not installed from a bundle',
+								'Authored here, not installed from a bundle',
 							)
 						}}</span>
 					</dd>
@@ -102,7 +102,7 @@
 
 <script>
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
-import { useSkillStore } from '../store/store.js'
+import { routeSkill } from './routeSkill.js'
 
 export default {
 	name: 'SkillProvenance',
@@ -112,29 +112,13 @@ export default {
 		NcNoteCard,
 	},
 
-	data() {
-		return {
-			skill: null,
-			loading: true,
-			error: '',
-		}
-	},
+	mixins: [routeSkill],
 
 	computed: {
 		/**
-		 * This skill's uuid from the route param.
-		 *
-		 * @spec exclude trivial route-param accessor (framework plumbing), no domain behaviour
-		 * @return {string} The skill uuid.
-		 */
-		skillId() {
-			return this.$route.params.id
-		},
-
-		/**
 		 * Whether this skill is awaiting review.
 		 *
-		 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-a-content-change-returns-a-skill-to-quarantine
+		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-a-content-change-returns-a-skill-to-quarantine
 		 * @return {boolean} True when quarantined.
 		 */
 		isQuarantined() {
@@ -145,7 +129,7 @@ export default {
 		 * Why this skill is quarantined — set to a content-changed reason when an
 		 * update replaced content an earlier approval was made about.
 		 *
-		 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-a-content-change-returns-a-skill-to-quarantine
+		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-a-content-change-returns-a-skill-to-quarantine
 		 * @return {string} The reason, or ''.
 		 */
 		quarantineReason() {
@@ -155,7 +139,7 @@ export default {
 		/**
 		 * The canonical origin this skill was installed from.
 		 *
-		 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
+		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
 		 * @return {string} The source url, or ''.
 		 */
 		sourceUrl() {
@@ -171,7 +155,7 @@ export default {
 		stateLabel() {
 			const state = (this.skill && this.skill.state) || ''
 			if (state === 'quarantined') {
-				return this.t('hermiq', 'Quarantined — awaiting review')
+				return this.t('hermiq', 'Quarantined: awaiting review')
 			}
 
 			return state || this.t('hermiq', 'Unknown')
@@ -186,7 +170,7 @@ export default {
 		 * publication TO a remote and stays empty on an instance that only
 		 * installs, so that comparison would never fire.
 		 *
-		 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
+		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
 		 * @return {boolean} True when local learnings are ahead of the source.
 		 */
 		learningsAheadOfSource() {
@@ -206,44 +190,7 @@ export default {
 		},
 	},
 
-	/**
-	 * Wire the skill store (agentskill object type) and self-fetch the skill.
-	 *
-	 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-local-learnings-are-never-overwritten-by-an-update
-	 * @return {void}
-	 */
-	created() {
-		this.skillStore = useSkillStore()
-		this.skillStore.registerObjectType('agentskill', 'agentskill', 'hermiq')
-		this.load()
-	},
-
 	methods: {
-		/**
-		 * Load the skill. A missing skill is an error state; a skill with no
-		 * provenance at all is a legitimate empty state (authored here), never an
-		 * error.
-		 *
-		 * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md#requirement-installing-a-skill-that-is-already-present-updates-it
-		 * @return {Promise<void>}
-		 */
-		async load() {
-			this.loading = true
-			this.error = ''
-			try {
-				this.skill =
-					(await this.skillStore.fetchObject('agentskill', this.skillId))
-					|| null
-			} catch (e) {
-				this.error =
-					e?.response?.data?.error
-					|| e?.message
-					|| this.t('hermiq', 'Could not load the skill.')
-			} finally {
-				this.loading = false
-			}
-		},
-
 		/**
 		 * Format a stored timestamp, with an honest dash when absent.
 		 *

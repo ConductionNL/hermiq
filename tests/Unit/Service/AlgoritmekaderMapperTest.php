@@ -168,6 +168,21 @@ class AlgoritmekaderMapperTest extends TestCase {
 	}//end testBlankMandatoryFieldIsMissing()
 
 	/**
+	 * Everything that is missing is named, gates first and then the mandatory fields in their order.
+	 *
+	 * @return void
+	 */
+	public function testEveryFailureIsNamedInOrder(): void {
+		$failing = (new AlgoritmekaderMapper())->assessReadiness(feature: ['riskCategory' => 'limited', 'lifecycle' => 'draft']);
+
+		$this->assertSame(
+			expected: array_merge(['riskCategory', 'lifecycle', 'dpoAcknowledgement'], AlgoritmekaderMapper::MANDATORY_FIELDS),
+			actual: $failing
+		);
+
+	}//end testEveryFailureIsNamedInOrder()
+
+	/**
 	 * The mapping produces the Algoritmekader publication shape with the metadata carried.
 	 *
 	 * @return void
@@ -186,4 +201,17 @@ class AlgoritmekaderMapperTest extends TestCase {
 		$this->assertSame('autonomous-agent-run', $mapped['source']['slug']);
 
 	}//end testMapProducesAlgoritmekaderShape()
+
+	/**
+	 * A scalar that is not text (a number, a boolean) counts as present.
+	 *
+	 * @return void
+	 */
+	public function testANonTextScalarCountsAsPresent(): void {
+		$feature = $this->readyFeature();
+		$feature['doel'] = 42;
+		$feature['humanIntervention'] = true;
+
+		$this->assertSame([], (new AlgoritmekaderMapper())->assessReadiness($feature));
+	}//end testANonTextScalarCountsAsPresent()
 }//end class

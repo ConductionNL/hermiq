@@ -12,20 +12,17 @@
   raw id is never returned) and PATCHes the change.
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
-		:name="t('hermiq', 'Web research')"
-		@close="$emit('close')">
+		:name="t('hermiq', 'Search backend')"
+		@closing="$emit('close')">
 		<div class="web-research">
-			<h2 class="web-research__title">
-				{{ t('hermiq', 'Search backend') }}
-			</h2>
 			<p class="web-research__description">
 				{{
 					t(
 						'hermiq',
-						'Choose the web-search backend hermiq.webSearch queries — a self-hosted SearXNG instance, or any JSON search API via a field mapping. Leave unconfigured and the tool reports itself unavailable rather than fabricating results.',
+						'Choose the web-search backend hermiq.webSearch queries: a self-hosted SearXNG instance, or any JSON search API via a field mapping. Leave unconfigured and the tool reports itself unavailable rather than fabricating results.',
 					)
 				}}
 			</p>
@@ -75,13 +72,13 @@
 						:options="credentialOptions"
 						:inputLabel="t('hermiq', 'API credential (optional)')"
 						:loading="loadingCredentials"
-						:placeholder="t('hermiq', 'None — no authentication')"
+						:placeholder="t('hermiq', 'None: no authentication')"
 						label="label" />
 					<p class="web-research__hint">
 						{{
 							t(
 								'hermiq',
-								'Only needed for a paid search API. The key stays in your credential vault — Hermiq only ever holds a reference to it.',
+								'Only needed for a paid search API. The key stays in your credential vault; Hermiq only ever holds a reference to it.',
 							)
 						}}
 					</p>
@@ -94,7 +91,7 @@
 					{{
 						t(
 							'hermiq',
-							'Every hermiq.webFetch target is checked against its resolved IP address — private, loopback, link-local and cloud-metadata addresses are always blocked. These lists narrow which hosts an agent may reach further.',
+							'Every hermiq.webFetch target is checked against its resolved IP address: private, loopback, link-local and cloud-metadata addresses are always blocked. These lists narrow which hosts an agent may reach further.',
 						)
 					}}
 				</p>
@@ -104,7 +101,7 @@
 					:label="
 						t(
 							'hermiq',
-							'Allowlist (one host per line — empty means any public host is reachable)',
+							'Allowlist (one host per line; empty means any public host is reachable)',
 						)
 					"
 					:placeholder="'en.wikipedia.org\nwww.rijksoverheid.nl'" />
@@ -117,7 +114,7 @@
 					{{
 						t(
 							'hermiq',
-							'Allow plain http:// (an explicit opt-in — https:// is required by default)',
+							'Allow plain http:// (an explicit opt-in; https:// is required by default)',
 						)
 					}}
 				</NcCheckboxRadioSwitch>
@@ -147,17 +144,15 @@
 				</p>
 			</template>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
-import { generateUrl } from '@nextcloud/router'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcSelect,
 	NcTextArea,
 	NcTextField,
@@ -166,7 +161,7 @@ import {
 	getWebResearchSettings,
 	patchWebResearchSettings,
 } from '../api/webResearch.js'
-
+import { brokerCredentials, reloadOnOpen } from './settingsModalMixins.js'
 export default {
 	name: 'WebResearchSettingsModal',
 
@@ -174,23 +169,13 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
-		NcModal,
+		CnDialog,
 		NcSelect,
 		NcTextArea,
 		NcTextField,
 	},
 
-	props: {
-		/**
-		 * Whether the modal is visible.
-		 *
-		 * @spec exclude Trivial visibility prop; no behavioural spec.
-		 */
-		show: {
-			type: Boolean,
-			default: false,
-		},
-	},
+	mixins: [reloadOnOpen, brokerCredentials],
 
 	emits: ['close', 'saved'],
 
@@ -259,42 +244,13 @@ export default {
 		},
 	},
 
-	watch: {
-		/**
-		 * Reload the config each time the modal is opened.
-		 *
-		 * @param {boolean} visible Whether the modal became visible.
-		 * @return {void}
-		 *
-		 * @spec exclude Trivial watch handler delegating to load(); no behavioural spec.
-		 */
-		show(visible) {
-			if (visible) {
-				this.load()
-			}
-		},
-	},
-
-	/**
-	 * Load the config when the modal mounts already open.
-	 *
-	 * @return {void}
-	 *
-	 * @spec exclude Trivial lifecycle hook delegating to load(); no behavioural spec.
-	 */
-	mounted() {
-		if (this.show) {
-			this.load()
-		}
-	},
-
 	methods: {
 		/**
 		 * Load the current (masked) config into the form.
 		 *
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/web-research-tool/tasks.md#task-8-admin-settings-ui-for-the-web-research-backend
+		 * @spec openspec/changes/archive/2026-07-14-web-research-tool/tasks.md#task-8-admin-settings-ui-for-the-web-research-backend
 		 */
 		async load() {
 			this.loading = true
@@ -354,26 +310,6 @@ export default {
 		},
 
 		/**
-		 * Load the user's broker credentials.
-		 *
-		 * @return {Promise<void>}
-		 * @spec openspec/changes/web-research-tool/tasks.md#task-8-admin-settings-ui-for-the-web-research-backend
-		 */
-		async fetchCredentials() {
-			this.loadingCredentials = true
-			try {
-				const { data } = await axios.get(
-					generateUrl('/apps/openregister/api/credentials'),
-				)
-				this.credentials = data.results || []
-			} catch (e) {
-				this.credentials = []
-			} finally {
-				this.loadingCredentials = false
-			}
-		},
-
-		/**
 		 * Parse a newline-separated textarea into a clean list of hostnames.
 		 *
 		 * @param {string} text The raw textarea value.
@@ -393,7 +329,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/web-research-tool/tasks.md#task-8-admin-settings-ui-for-the-web-research-backend
+		 * @spec openspec/changes/archive/2026-07-14-web-research-tool/tasks.md#task-8-admin-settings-ui-for-the-web-research-backend
 		 */
 		async save() {
 			this.saving = true

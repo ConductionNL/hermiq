@@ -7,23 +7,19 @@
 
   Own file per ADR-004 modal-isolation, placed under src/modals/ (not
   src/dialogs/) to mirror the existing WebhookSecretDialog.vue (the per-agent
-  INBOUND trigger secret) exactly — both are NcModal-based reveal-once secret
+  INBOUND trigger secret) exactly — both are CnDialog-based reveal-once secret
   dialogs; only the backing service/endpoints differ.
 
-  @spec openspec/changes/delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
-  @spec openspec/changes/delivery-channels/design.md
+  @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
+  @spec openspec/changes/archive/2026-07-13-delivery-channels/design.md
 -->
 <template>
-	<NcModal
-		:show="show"
+	<CnDialog
+		:open="show"
 		size="normal"
 		:name="t('hermiq', 'Webhook signing secret')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="schedule-webhook-secret-dialog">
-			<h2 class="schedule-webhook-secret-dialog__title">
-				{{ t('hermiq', 'Webhook signing secret') }}
-			</h2>
-
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
 			</NcNoteCard>
@@ -33,7 +29,7 @@
 					{{
 						t(
 							'hermiq',
-							'This secret is shown only once. Copy it now — it cannot be displayed again.',
+							'This secret is shown only once. Copy it now: it cannot be displayed again.',
 						)
 					}}
 				</NcNoteCard>
@@ -82,7 +78,7 @@
 					{{
 						t(
 							'hermiq',
-							'No signing secret is configured yet — webhook deliveries will fail until one is minted.',
+							'No signing secret is configured yet. Webhook deliveries will fail until one is minted.',
 						)
 					}}
 				</p>
@@ -109,12 +105,13 @@
 				</div>
 			</template>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { NcButton, NcModal, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { showSuccess } from '@nextcloud/dialogs'
+import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import {
 	getScheduleWebhookSecretStatus,
@@ -122,6 +119,7 @@ import {
 	revokeScheduleWebhookSecret,
 	rotateScheduleWebhookSecret,
 } from '../api/scheduleWebhookSecret.js'
+import { copySecret, selectAll } from './secretReveal.js'
 
 export default {
 	name: 'ScheduleWebhookSecretDialog',
@@ -129,7 +127,7 @@ export default {
 	components: {
 		ContentCopy,
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcTextField,
 	},
@@ -161,7 +159,7 @@ export default {
 
 	watch: {
 		/**
-		 * @spec openspec/changes/delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
+		 * @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
 		 */
 		show(open) {
 			if (open) {
@@ -173,11 +171,13 @@ export default {
 	},
 
 	methods: {
+		selectAll,
+
 		/**
 		 * Load the current webhook-secret status ({configured:false} when unconfigured).
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
+		 * @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
 		 */
 		async loadStatus() {
 			this.status = await getScheduleWebhookSecretStatus(
@@ -186,59 +186,26 @@ export default {
 		},
 
 		/**
-		 * Select the full value in the readonly field for an easy manual copy.
-		 *
-		 * @param {FocusEvent} event The focus event.
-		 * @return {void}
-		 * @spec openspec/changes/delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
-		 */
-		selectAll(event) {
-			if (event && event.target && typeof event.target.select === 'function') {
-				event.target.select()
-			}
-		},
-
-		/**
-		 * Copy the revealed secret to the clipboard, with a graceful fallback
-		 * message when the Clipboard API is unavailable.
+		 * Copy the revealed secret to the clipboard.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
+		 * @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
 		 */
-		async copy() {
-			try {
-				await navigator.clipboard.writeText(this.revealedSecret)
-				showSuccess(this.t('hermiq', 'Secret copied to clipboard.'))
-			} catch (e) {
-				showError(
-					this.t(
-						'hermiq',
-						'Could not copy automatically — select and copy the value manually.',
-					),
-				)
-			}
+		copy() {
+			return copySecret(this.revealedSecret)
 		},
 
 		/**
 		 * Mint a new webhook signing secret for this schedule.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
+		 * @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
 		 */
-		async mint() {
-			this.busy = true
-			this.error = ''
-			try {
-				const result = await mintScheduleWebhookSecret(this.scheduleId)
-				this.revealedSecret = result.secret
-				this.status = { configured: true, rotatedAt: result.rotatedAt }
-			} catch (e) {
-				this.error =
-					e?.response?.data?.error
-					|| this.t('hermiq', 'Could not mint webhook secret')
-			} finally {
-				this.busy = false
-			}
+		mint() {
+			return this.runSecretAction(
+				async () => this.reveal(await mintScheduleWebhookSecret(this.scheduleId)),
+				this.t('hermiq', 'Could not mint webhook secret'),
+			)
 		},
 
 		/**
@@ -246,41 +213,60 @@ export default {
 		 * previous one immediately.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
+		 * @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
 		 */
-		async rotate() {
-			this.busy = true
-			this.error = ''
-			try {
-				const result = await rotateScheduleWebhookSecret(this.scheduleId)
-				this.revealedSecret = result.secret
-				this.status = { configured: true, rotatedAt: result.rotatedAt }
-			} catch (e) {
-				this.error =
-					e?.response?.data?.error
-					|| this.t('hermiq', 'Could not rotate webhook secret')
-			} finally {
-				this.busy = false
-			}
+		rotate() {
+			return this.runSecretAction(
+				async () => this.reveal(await rotateScheduleWebhookSecret(this.scheduleId)),
+				this.t('hermiq', 'Could not rotate webhook secret'),
+			)
 		},
 
 		/**
 		 * Revoke this schedule's webhook signing secret.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
+		 * @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
 		 */
-		async revoke() {
+		revoke() {
+			return this.runSecretAction(
+				async () => {
+					this.status = await revokeScheduleWebhookSecret(this.scheduleId)
+					this.revealedSecret = ''
+					showSuccess(this.t('hermiq', 'Webhook secret revoked.'))
+				},
+				this.t('hermiq', 'Could not revoke webhook secret'),
+			)
+		},
+
+		/**
+		 * Show a just-minted or just-rotated secret once, and the configured status.
+		 *
+		 * @param {object} result The server's { secret, rotatedAt }.
+		 * @return {void}
+		 * @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
+		 */
+		reveal(result) {
+			this.revealedSecret = result.secret
+			this.status = { configured: true, rotatedAt: result.rotatedAt }
+		},
+
+		/**
+		 * Run one secret action with the busy flag set, showing the server's error
+		 * (or the fallback) when it fails.
+		 *
+		 * @param {function(): Promise<void>} action The action.
+		 * @param {string} failure The translated fallback error.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-7-frontend-scheduleformmodalvue-new-channels-schedulewebhooksecretdialogvue
+		 */
+		async runSecretAction(action, failure) {
 			this.busy = true
 			this.error = ''
 			try {
-				this.status = await revokeScheduleWebhookSecret(this.scheduleId)
-				this.revealedSecret = ''
-				showSuccess(this.t('hermiq', 'Webhook secret revoked.'))
+				await action()
 			} catch (e) {
-				this.error =
-					e?.response?.data?.error
-					|| this.t('hermiq', 'Could not revoke webhook secret')
+				this.error = e?.response?.data?.error || failure
 			} finally {
 				this.busy = false
 			}
@@ -295,12 +281,6 @@ export default {
 	flex-direction: column;
 	gap: 12px;
 	padding: 20px;
-}
-
-.schedule-webhook-secret-dialog__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
 }
 
 .schedule-webhook-secret-dialog__hint {

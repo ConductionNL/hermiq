@@ -20,7 +20,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/skill-install-idempotency/specs/skills-marketplace/spec.md
+ * @spec openspec/specs/skills-marketplace/spec.md
  */
 
 declare(strict_types=1);
@@ -157,6 +157,39 @@ class SkillIdentityResolverTest extends TestCase {
 	}//end testMirrorHostResolvesToTheCanonicalOne()
 
 	/**
+	 * Without a source url only the name fallback runs; a blank name matches nothing;
+	 * the first match in the list wins.
+	 *
+	 * @return void
+	 */
+	public function testTheFallbackOrderAndBlankInputs(): void {
+		$existing = [
+			['id' => 'url', 'name' => 'Lint Code', 'sourceUrl' => self::URL],
+			['id' => 'first', 'name' => ' lint code '],
+			['id' => 'second', 'name' => 'Lint Code', 'sourceUrl' => ''],
+			['id' => 'blank', 'name' => ''],
+		];
+
+		$answers = [
+			$this->resolver->resolve(sourceUrl: '', name: 'LINT CODE', existing: $existing),
+			$this->resolver->resolve(sourceUrl: '', name: '  ', existing: $existing),
+			$this->resolver->resolve(sourceUrl: 'https://elsewhere.example/x', name: 'lint-code', existing: $existing),
+			$this->resolver->resolve(sourceUrl: self::URL, name: '', existing: $existing),
+		];
+
+		self::assertSame(
+			expected: [
+				['first', SkillIdentityResolver::MATCH_NAME_FALLBACK],
+				[null, SkillIdentityResolver::MATCH_NONE],
+				['first', SkillIdentityResolver::MATCH_NAME_FALLBACK],
+				['url', SkillIdentityResolver::MATCH_SOURCE_URL],
+			],
+			actual: array_map(static fn (array $answer): array => [$answer['match']['id'] ?? null, $answer['matchedBy']], $answers)
+		);
+
+	}//end testTheFallbackOrderAndBlankInputs()
+
+	/**
 	 * A genuinely new skill matches nothing.
 	 *
 	 * @return void
@@ -171,5 +204,18 @@ class SkillIdentityResolverTest extends TestCase {
 		self::assertNull($result['match']);
 
 	}//end testAnUnknownSkillMatchesNothing()
+
+	/**
+	 * Blank coordinates have no canonical URL; a URL without a host or path normalises to nothing.
+	 *
+	 * @return void
+	 */
+	public function testUnusableCoordinatesAndUrlsAreEmpty(): void {
+		self::assertSame('', $this->resolver->canonicalUrl(owner: 'OWNER', repo: ' ', bundleName: 'example-skill'));
+		self::assertSame('', $this->resolver->normaliseUrl(url: 'github.com'));
+		self::assertSame('', $this->resolver->normaliseUrl(url: 'https://github.com'));
+		self::assertSame(self::URL, $this->resolver->normaliseUrl(url: self::URL . '/'));
+
+	}//end testUnusableCoordinatesAndUrlsAreEmpty()
 
 }//end class

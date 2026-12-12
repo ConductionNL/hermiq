@@ -68,6 +68,18 @@ webpackConfig.entry = {
 		import: path.join(__dirname, 'src', 'companion.js'),
 		filename: appId + '-companion.js',
 	},
+	// Public web chat (delivery-public-web-chat). `public-chat.js` is the embed
+	// script a WEBSITE loads, so its name is the one in the embed snippet and it
+	// must be one self-contained file. The window is the standalone page the
+	// script frames; it is loaded on a public page with no other hermiq chunk.
+	'public-chat': {
+		import: path.join(__dirname, 'src', 'public-chat', 'embed.js'),
+		filename: 'public-chat.js',
+	},
+	'public-chat-window': {
+		import: path.join(__dirname, 'src', 'public-chat', 'window.js'),
+		filename: appId + '-public-chat-window.js',
+	},
 }
 
 // Use local source when available (monorepo dev), otherwise fall back to npm package.
@@ -176,7 +188,9 @@ webpackConfig.resolve.alias = {
 		__dirname,
 		'node_modules/vue/dist/vue.runtime.esm-bundler.js',
 	),
-	pinia$: path.resolve(__dirname, 'node_modules/pinia'),
+	// pinia 4 is exports-only (exports '.' -> ./dist/pinia.js, no main/module), so a
+	// directory alias can't resolve it — point at the entry file its exports name.
+	pinia$: require.resolve('pinia', { paths: [__dirname] }),
 	// Dedupe vue-router to ONE copy (absolute file): the aliased lib worktree ships
 	// its own vue-router, and a per-importer resolve gives @nextcloud/vue's
 	// RouterLink a different router instance than app.use(router) provided.
@@ -190,11 +204,12 @@ webpackConfig.resolve.alias = {
 		__dirname,
 		'node_modules/@nextcloud/vue/dist/index.mjs',
 	),
-	// @nextcloud/dialogs ships its stylesheet at dist/style.css via the exports
-	// map; the aliased lib imports '@nextcloud/dialogs/style.css' — resolve it here.
+	// The aliased lib imports '@nextcloud/dialogs/style.css'. v8 dropped that
+	// export: its stylesheet is dist/assets/index.css, which index.mjs imports
+	// itself. Resolve the old subpath to that file so the local lib still builds.
 	'@nextcloud/dialogs/style.css$': path.resolve(
 		__dirname,
-		'node_modules/@nextcloud/dialogs/dist/style.css',
+		'node_modules/@nextcloud/dialogs/dist/assets/index.css',
 	),
 	// v7 went ESM-only, exactly like @nextcloud/vue v9 above: `exports` declares
 	// only `.` -> ./dist/index.mjs under an `import` condition, with no `main` and
@@ -219,24 +234,6 @@ webpackConfig.resolve.alias = {
 webpackConfig.module.rules.push({
 	test: /\.scss$/,
 	use: ['style-loader', 'css-loader', 'sass-loader'],
-})
-
-// PUBLISHED @conduction/nextcloud-vue dist: rollup emits each SFC as three
-// modules — `X.vue2.js` (the options object, default-exported), `X.vue3.js`
-// (the compiled render function), and a wrapper (`X.vue.js` or `X.vue2.js`,
-// naming alternates) whose ONLY job is the side-effectful glue
-// `script.render = render; script.__scopeId = ...`. The barrel index.js
-// imports that wrapper for side effects and re-exports the render-less
-// options module. The lib's package.json `sideEffects` allowlist only covers
-// `**/*.vue` — which does NOT glob-match the compiled `*.vue.js` files — so
-// webpack tree-shakes the wrapper import away and every Cn component ships
-// WITHOUT its render function. Vue 3 then silently renders a comment node for
-// the whole component tree (a template-less options component is "missing
-// render"; prod runtime emits no warning). Force side-effect evaluation for
-// the entire published dist so the render-attach glue survives.
-webpackConfig.module.rules.push({
-	test: /[\\/]node_modules[\\/]@conduction[\\/]nextcloud-vue[\\/]dist[\\/]/,
-	sideEffects: true,
 })
 
 // `@nextcloud/vue@9` declares NO `sideEffects` field, so webpack must assume every
@@ -335,7 +332,7 @@ webpackConfig.plugins = [
 //
 // `chunk.runtime` names the ENTRY a chunk belongs to and is carried by async
 // chunks too, so it covers the whole reachable graph rather than the entry file.
-const SELF_CONTAINED_RUNTIMES = ['agent-leaf', 'companion']
+const SELF_CONTAINED_RUNTIMES = ['agent-leaf', 'companion', 'public-chat', 'public-chat-window']
 
 /**
  * May this chunk take part in the shared cacheGroups?
@@ -386,4 +383,10 @@ webpackConfig.optimization = {
 	},
 }
 
-module.exports = webpackConfig
+// nextcloud-vue's stylesheet is linked by templates/index.php as css/nextcloud-vue.css
+// (LibraryStylesheetCopy) instead of inserted from the bundle as text, and
+// withLeanBundles keeps the library's async chunks out of the shared chunks.
+const { LibraryStylesheetCopy, withLeanBundles } = require('@conduction/nextcloud-vue/webpack')
+webpackConfig.plugins.push(new LibraryStylesheetCopy())
+
+module.exports = withLeanBundles(webpackConfig)

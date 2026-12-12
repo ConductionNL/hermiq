@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('hermiq', 'Saved, but this flow cannot finish')"
 		:open="true"
 		size="normal"
@@ -43,7 +43,7 @@
 				{{
 					t(
 						'hermiq',
-						'A run that reaches one of these stops there and is still recorded as completed — so it would look like it worked. Connect the node onward, give it a step that ends the flow, or mark it as an exit if stopping there is deliberate.',
+						'A run that reaches one of these stops there and is still recorded as completed, so it would look like it worked. Connect the node onward, give it a step that ends the flow, or mark it as an exit if stopping there is deliberate.',
 					)
 				}}
 			</p>
@@ -54,11 +54,12 @@
 				{{ t('hermiq', 'Got it') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard } from '@nextcloud/vue'
 
 /**
  * DeadEndWarningDialog — what the save said about the flow's connectivity.
@@ -78,7 +79,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 	},
 

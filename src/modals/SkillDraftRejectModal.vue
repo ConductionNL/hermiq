@@ -12,16 +12,12 @@
   @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
 -->
 <template>
-	<NcModal
-		:show="true"
+	<CnDialog
+		:open="true"
 		size="normal"
 		:name="t('hermiq', 'Reject draft')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="skill-draft-reject">
-			<h2 class="skill-draft-reject__title">
-				{{ t('hermiq', 'Reject draft') }}
-			</h2>
-
 			<label class="skill-draft-reject__label" for="skill-draft-reject-note">
 				{{ t('hermiq', 'Reason (optional)') }}
 			</label>
@@ -36,7 +32,7 @@
 					{{
 						t(
 							'hermiq',
-							'Mark learnings entries that led the proposal astray — marked entries will not drive the next proposal.',
+							'Mark learnings entries that led the proposal astray. Marked entries will not drive the next proposal.',
 						)
 					}}
 				</p>
@@ -50,29 +46,29 @@
 					</li>
 				</ul>
 			</template>
-
-			<div class="skill-draft-reject__actions">
-				<NcButton
-					type="error"
-					:disabled="busy"
-					:aria-label="t('hermiq', 'Confirm the rejection')"
-					@click="$emit('reject', { note, rejectedLearningRefs: marked })">
-					{{
-						busy
-							? t('hermiq', 'Rejecting…')
-							: t('hermiq', 'Reject draft')
-					}}
-				</NcButton>
-				<NcButton type="tertiary" :disabled="busy" @click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				type="error"
+				:disabled="busy"
+				:aria-label="t('hermiq', 'Confirm the rejection')"
+				@click="$emit('reject', { note, rejectedLearningRefs: marked })">
+				{{
+					busy
+						? t('hermiq', 'Rejecting…')
+						: t('hermiq', 'Reject draft')
+				}}
+			</NcButton>
+			<NcButton type="tertiary" :disabled="busy" @click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcModal } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcCheckboxRadioSwitch } from '@nextcloud/vue'
 
 export default {
 	name: 'SkillDraftRejectModal',
@@ -80,7 +76,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcModal,
+		CnDialog,
 	},
 
 	props: {
@@ -134,10 +130,6 @@ export default {
 	padding: 16px;
 }
 
-.skill-draft-reject__title {
-	margin: 0;
-}
-
 .skill-draft-reject__label,
 .skill-draft-reject__hint {
 	font-size: 13px;
@@ -153,10 +145,5 @@ export default {
 	margin: 0;
 	padding: 0;
 	list-style: none;
-}
-
-.skill-draft-reject__actions {
-	display: flex;
-	gap: 8px;
 }
 </style>

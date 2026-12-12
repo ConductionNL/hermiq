@@ -37,8 +37,10 @@
       ref development`; and the refusal rail returned
       `command not allowed: sh` as a STEP FAILURE.
 
-- [ ] 9. Live-verify `hermiq.workload-step` in OpenRegister's palette and run
+- [x] 9. Live-verify `hermiq.workload-step` in OpenRegister's palette and run
       one stage end to end from a flow.
+      - 5 Dec 2026, palette half seen (app lane hermiq; sandbox Nextcloud 34, PostgreSQL 16, OpenRegister main, hermiq development): `GET /apps/openregister/api/flow/node-catalog` lists `hermiq.workload-step` beside `hermiq.agent-step`, `hermiq.code-step`, `hermiq.schedule-dispatch` and `hermiq.workload-collect`. Still open: running one stage end to end needs the workload ExApp (AppAPI with a Docker daemon), which the sandbox cannot run.
+      - 6 Dec 2026, end to end (live lane live-2; sandbox Nextcloud 34.0.6, PostgreSQL 16, OpenRegister main 2.2.0-dev.72, hermiq development 8b2e9d89, AppAPI 34.0.0): the runner (`exapp/llm-runner`, `node src/server.js`) registered as ExApp `hermiq-llm-runner` on a manual-install daemon with its AppAPI secret, `RUNNER_STAGE_COMMANDS=git`. A manual flow `start -> hermiq.workload-step` (repo ConductionNL/hermiq, ref `development`, command `git log -1 --format=%H %s`) run through `POST /api/flows/{id}/run` and the background job: run `completed`, the stage step `completed`, and the item carries `stage: {exitCode: 0, output: "8b2e9d89... refactor(dialogs): 46 NcModal editors ...", ref: development, owner: admin, credential_owner: null}`; the runner logged `/stage ... command=git` and `finished exit=0`. The palette half: `GET /api/flow/node-catalog` lists `hermiq.workload-step` beside the other four hermiq nodes. (The full runner image could not be built in the sandbox: apt inside `docker build` cannot pass the egress proxy; the same server code ran on the host.)
 - [ ] 10. The forge credential for a PRIVATE clone. ⚠️ The brokered `github`
       credential is a HOST-LOCKED PROXY credential — `resolveInjectable()`
       refuses it on purpose, because its secret never leaving OpenRegister is
@@ -51,6 +53,22 @@
           reaches the ExApp, at the cost of losing git history, which
           `--scope-to-diff` needs.
       Public repositories work today with no credential at all.
+      DECISION (app lane hermiq, 5 Dec 2026, most conservative option): (b), the
+      tree comes through the broker, so no forge secret ever reaches the ExApp.
+      Not built in this run: it needs the broker and a private repository to
+      verify against, neither of which the sandbox has. Blocked on that.
+      - 7 Dec 2026, BUILT (helper-hermiq-1): a stage sets `targetArchive: true`;
+        `StageTargetArchive` (from `StageDispatchService::buildParams()`) fetches the TARGET's
+        `GET /repos/{owner}/{name}/tarball/{ref}` through the broker (the same
+        seam as the tool tree, ref HEAD when the stage names none) and sends it
+        as `targetTarball`; the runner (`cloneTarget()`) extracts it where the
+        clone would land, wrapper stripped. Refused before dispatch: a stage
+        with `push` (no git history), no broker credential, an archive the
+        broker could not fetch (never a silent clone). The runner refuses
+        `targetTarball` + `push` again on its side, and the route forwards the
+        field. Tests: `StageDispatchPayloadGoldenTest` (+5), `WorkloadStageRunTest` (+1),
+        `stage.test.js` (+3), `stage.route.test.js`. Left: one live stage
+        against a private repository through a broker `github` credential.
 - [ ] 11. The egress fence — the CONTROL IS DECIDED, the deployment is not.
       ⚠️ The iptables jail is NOT the answer, and hermiq#96 says why in two
       parts: it could never start (the image sets `USER node`, and NET_ADMIN

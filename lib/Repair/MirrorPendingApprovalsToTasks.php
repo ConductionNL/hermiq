@@ -31,15 +31,17 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
  */
 
 declare(strict_types=1);
 
 namespace OCA\Hermiq\Repair;
 
-use OCA\Hermiq\Service\Approval\ApprovalTaskBridge;
+use OCA\Hermiq\Kernel\Contracts\ApprovalTaskBridgeInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -49,7 +51,7 @@ use Throwable;
 /**
  * Mirrors pending Approvals that predate the convergence seam.
  *
- * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
+ * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
  */
 class MirrorPendingApprovalsToTasks implements IRepairStep {
 
@@ -71,12 +73,12 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService Reads pending Approvals and writes the backlink.
-	 * @param ApprovalTaskBridge $taskBridge Creates the mirror tasks (never throws).
+	 * @param ApprovalTaskBridgeInterface $taskBridge Creates the mirror tasks (never throws).
 	 * @param LoggerInterface $logger Diagnostics.
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
-		private readonly ApprovalTaskBridge $taskBridge,
+		private readonly ApprovalTaskBridgeInterface $taskBridge,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
@@ -86,7 +88,7 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 	 *
 	 * @return string The name shown during upgrade.
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
 	 */
 	public function getName(): string {
 		return 'Mirror in-flight hermiq approvals as OpenRegister tasks';
@@ -99,7 +101,7 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/approval-task-convergence/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
 	 */
 	public function run(IOutput $output): void {
 		try {
@@ -155,9 +157,10 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 					->setSchema(self::APPROVAL_SCHEMA)
 					->saveObject(
 						object: $data,
-						register: self::REGISTER_SLUG,
-						schema: self::APPROVAL_SCHEMA,
-						uuid: (string)$object->getUuid(),
+						options: new ObjectSaveOptions(
+							target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
+							uuid: (string)$object->getUuid()
+						),
 						_rbac: false,
 						_multitenancy: false
 					);
