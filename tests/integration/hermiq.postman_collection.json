@@ -126,6 +126,13 @@
 								"exec": [
 									"pm.test('A missing reference is refused', function () {",
 									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -157,6 +164,13 @@
 								"exec": [
 									"pm.test('The record is not found', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -192,6 +206,13 @@
 								"exec": [
 									"pm.test('The record is not found', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -301,6 +322,13 @@
 								"exec": [
 									"pm.test('The feature is off', function () {",
 									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -332,6 +360,10 @@
 								"exec": [
 									"pm.test('The record is deleted', function () {",
 									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 204) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -1120,6 +1152,14 @@
 								"exec": [
 									"pm.test('It is gone', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -1147,6 +1187,21 @@
 								"exec": [
 									"pm.test('It still opens', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"agentId\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"created\"]).to.be.a(\"string\");",
+									"    pm.expect(b).to.have.property(\"deletedAt\");",
+									"    pm.expect(b).to.have.property(\"forkedFrom\");",
+									"    pm.expect(b[\"id\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"links\"]).to.be.an('array');",
+									"    pm.expect(b[\"messageCount\"]).to.be.a(\"number\");",
+									"    pm.expect(b).to.have.property(\"metadata\");",
+									"    pm.expect(b[\"organisation\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"participants\"]).to.be.an('array');",
 									"});"
 								],
 								"type": "text/javascript"
@@ -1236,6 +1291,13 @@
 								"exec": [
 									"pm.test('The request is refused', function () {",
 									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -1432,6 +1494,18 @@
 								"exec": [
 									"pm.test('OpenRegister does not hand the session to another user', function () {",
 									"    pm.expect(pm.response.code).to.not.eql(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+									"    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"type\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -1525,6 +1599,13 @@
 								"exec": [
 									"pm.test('The share list is the owner\\'s', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -1757,6 +1838,14 @@
 								"exec": [
 									"pm.test('The rename is refused', function () {",
 									"    pm.expect(pm.response.code).to.not.eql(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -1808,6 +1897,13 @@
 									"pm.test('The fork is refused', function () {",
 									"    pm.expect(pm.response.code).to.not.eql(201);",
 									"    pm.expect(pm.response.code).to.not.eql(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -1854,6 +1950,14 @@
 								"exec": [
 									"pm.test('The delete is refused', function () {",
 									"    pm.expect([200, 204]).to.not.include(pm.response.code);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -2019,6 +2123,14 @@
 								"exec": [
 									"pm.test('Access is gone at once', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -2234,6 +2346,12 @@
 								"exec": [
 									"pm.test('The reader has this run\\'s password', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								],
 								"type": "text/javascript"
@@ -2412,6 +2530,13 @@
 								"exec": [
 									"pm.test('The non-owner gets 404', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -2454,6 +2579,13 @@
 								"exec": [
 									"pm.test('The non-owner gets 404', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -2697,6 +2829,13 @@
 								"exec": [
 									"pm.test('A user turn gives 400', function () {",
 									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -2732,6 +2871,13 @@
 								"exec": [
 									"pm.test('No turn gives 400', function () {",
 									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -2782,6 +2928,13 @@
 								"exec": [
 									"pm.test('A stranger gets 404', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -3158,6 +3311,13 @@
 								"exec": [
 									"pm.test('A regular user is refused', function () {",
 									"    pm.expect(pm.response.code).to.eql(403);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -3208,6 +3368,13 @@
 								"exec": [
 									"pm.test('A regular user is refused', function () {",
 									"    pm.expect(pm.response.code).to.eql(403);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -3258,6 +3425,13 @@
 								"exec": [
 									"pm.test('A regular user is refused', function () {",
 									"    pm.expect(pm.response.code).to.eql(403);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -3304,6 +3478,13 @@
 								"exec": [
 									"pm.test('A regular user is refused', function () {",
 									"    pm.expect(pm.response.code).to.eql(403);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -3354,6 +3535,13 @@
 								"exec": [
 									"pm.test('A regular user is refused', function () {",
 									"    pm.expect(pm.response.code).to.eql(403);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -3404,6 +3592,13 @@
 								"exec": [
 									"pm.test('A regular user is refused', function () {",
 									"    pm.expect(pm.response.code).to.eql(403);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -3523,6 +3718,13 @@
 								"exec": [
 									"pm.test('51 fields is refused', function () {",
 									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -3567,6 +3769,13 @@
 								"exec": [
 									"pm.test('10001 characters is refused', function () {",
 									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -3901,6 +4110,19 @@
 								"exec": [
 									"pm.test('A role outside the enum is refused', function () {",
 									"    pm.expect(pm.response.code).to.be.within(400, 499);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"errors\"]).to.be.an('array');",
+									"    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"status\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"type\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -3973,6 +4195,19 @@
 								"exec": [
 									"pm.test('Feedback without messageId is refused', function () {",
 									"    pm.expect(pm.response.code).to.be.within(400, 499);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"errors\"]).to.be.an('array');",
+									"    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"status\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"type\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -5825,6 +6060,13 @@
 								"exec": [
 									"pm.test('Already decided', function () {",
 									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 409) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -6152,6 +6394,13 @@
 								"exec": [
 									"pm.test('Refused with 400', function () {",
 									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -6410,6 +6659,10 @@
 									"pm.test('403 without CORS headers', function () {",
 									"    pm.response.to.have.status(403);",
 									"    pm.expect(pm.response.headers.has('Access-Control-Allow-Origin')).to.equal(false);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -6449,6 +6702,13 @@
 									"pm.test('403 without CORS headers', function () {",
 									"    pm.response.to.have.status(403);",
 									"    pm.expect(pm.response.headers.has('Access-Control-Allow-Origin')).to.equal(false);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -6597,6 +6857,13 @@
 								"exec": [
 									"pm.test('The feature is off', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"id\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"lifecycle\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -7659,6 +7926,13 @@
 								"exec": [
 									"pm.test('Path out of the workspace: 404', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -7694,6 +7968,13 @@
 								"exec": [
 									"pm.test('Missing file: 404', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -7736,6 +8017,13 @@
 								"exec": [
 									"pm.test('Outsider list: 404', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -7778,6 +8066,13 @@
 								"exec": [
 									"pm.test('Outsider download: 404', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -7828,6 +8123,13 @@
 								"exec": [
 									"pm.test('Outsider save: 404', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -7855,6 +8157,13 @@
 								"exec": [
 									"pm.test('Unknown session: 404', function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"
@@ -8744,6 +9053,12 @@
 								"exec": [
 									"pm.test('The password is set', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								],
 								"type": "text/javascript"
@@ -9204,6 +9519,18 @@
 								"exec": [
 									"pm.test('The write is refused', function () {",
 									"    pm.expect([200, 201, 401]).to.not.include(pm.response.code);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 403) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+									"    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"type\"]).to.be.a(\"string\");",
 									"});"
 								],
 								"type": "text/javascript"

@@ -278,7 +278,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('403 for a user who is not an admin', () => pm.response.to.have.status(403));"
+              "pm.test('403 for a user who is not an admin', () => pm.response.to.have.status(403));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 403) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -334,7 +341,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('403 for a user who is not an admin', () => pm.response.to.have.status(403));"
+              "pm.test('403 for a user who is not an admin', () => pm.response.to.have.status(403));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 403) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -390,7 +404,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('403 for a user who is not an admin', () => pm.response.to.have.status(403));"
+              "pm.test('403 for a user who is not an admin', () => pm.response.to.have.status(403));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 403) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -437,7 +458,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('403 for a user who is not an admin', () => pm.response.to.have.status(403));"
+              "pm.test('403 for a user who is not an admin', () => pm.response.to.have.status(403));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 403) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -484,7 +512,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('404 for an unknown target', () => pm.response.to.have.status(404));"
+              "pm.test('404 for an unknown target', () => pm.response.to.have.status(404));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -527,7 +562,13 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('user removed', () => pm.response.to.have.status(200));"
+              "pm.test('user removed', () => pm.response.to.have.status(200));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 200) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b[\"ocs\"]).to.be.an('object');",
+              "});"
             ]
           }
         }
