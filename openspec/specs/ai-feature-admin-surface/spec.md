@@ -76,7 +76,6 @@ The chat about a record MUST offer the enabled prompts the library holds for tha
 
 #### Scenario: A person picks a ready-made prompt on a record
 
-@e2e exclude The record chat is mounted by the agent leaf inside a consuming app's record page, which the hermiq e2e instance does not seed; asserted in tests/record-chat-prompts.spec.js "a person picks a ready-made prompt on a record: the scoped read, order kept, text unchanged" and "CnAgentChatTab offers the prompts for its record type and picking fills the draft only".
 - GIVEN an administrator added the prompt "Summarise this case" scoped to the record type "case"
 - WHEN a user opens the agent chat on a case and picks "Summarise this case"
 - THEN the message box holds the prompt's text and no message has been sent

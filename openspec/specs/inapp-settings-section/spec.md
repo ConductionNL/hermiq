@@ -22,8 +22,6 @@ page — none of these four areas MUST also be reachable as a separate top-level
 - **THEN** there MUST be no standalone "MCP tools" or "Compliance" nav item
 - **AND** both surfaces MUST remain reachable via Settings
 
-@e2e exclude tab presence covered by tests/manifest-v2.spec.js structural checks; Playwright tab-strip interaction deferred to test-plan.md TC-1.
-
 ### Requirement: Guardrail policy administration MUST exist in exactly one place
 The system MUST provide the per-organisation `GuardrailPolicy` administration UI (list caller-
 visible policies, inline edit, save) on the Settings page's Guardrail policy tab, and MUST NOT
