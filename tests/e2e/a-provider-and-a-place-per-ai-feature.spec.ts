@@ -18,7 +18,6 @@
  * @e2e ai-feature-governance::an-unbound-feature-keeps-todays-behaviour
  * @e2e ai-feature-governance::residency-is-a-statement-not-a-guess
  * @e2e ai-feature-governance::the-detail-an-enum-cannot-carry-is-kept
- * @e2e ai-feature-governance::what-leaves-the-building-is-readable-in-one-place
  * @e2e ai-feature-governance::the-case-system-stays-where-it-is
  * @e2e exclude ai-feature-governance::narrowing-the-policy-disables-a-stale-binding {covered by FeatureProviderResolverTest::testNarrowingThePolicyRefusesAStaleBinding — narrowing a live policy and running a turn would send a real request to a provider this instance does not have}
  * @e2e exclude ai-feature-governance::one-enforcement-point-whatever-the-trigger {the three triggers are a schedule tick, a manual run and an interactive turn; all three reach the same createChatDriver chokepoint, pinned in ProviderFactory rather than through three browser journeys}
@@ -150,7 +149,6 @@ async function putBinding(
 }
 
 test.describe('a provider and a place per AI feature', () => {
-	// @e2e ai-feature-governance::what-leaves-the-building-is-readable-in-one-place
 	// @e2e ai-feature-governance::the-case-system-stays-where-it-is
 	test('the register says, per feature, which provider it uses and where that provider runs', async ({
 		page,
