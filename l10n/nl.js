@@ -3973,7 +3973,8 @@ OC.L10N.register(
         "_One node has nowhere to send its work._::_%n nodes have nowhere to send their work._": ["Eén knooppunt kan zijn werk nergens naartoe sturen.","%n knooppunten kunnen hun werk nergens naartoe sturen."],
         "_This context also reads %n live data query, which stays as it is._::_This context also reads %n live data queries, which stay as they are._": ["Deze context leest ook %n live gegevensquery, die blijft zoals hij is.","Deze context leest ook %n live gegevensquery's, die blijven zoals ze zijn."],
         "_%n suggested skill could not be found in your organisation and was skipped._::_%n suggested skills could not be found in your organisation and were skipped._": ["%n voorgestelde skill kon niet worden gevonden in je organisatie en is overgeslagen.","%n voorgestelde skills konden niet worden gevonden in je organisatie en zijn overgeslagen."],
-        "_Exported %n record._::_Exported %n records._": ["%n record geëxporteerd.","%n records geëxporteerd."]
+        "_Exported %n record._::_Exported %n records._": ["%n record geëxporteerd.","%n records geëxporteerd."],
+        "Store": "Marktplaats"
     },
     "nplurals=2; plural=(n != 1);"
 )
