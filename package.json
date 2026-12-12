@@ -61,7 +61,7 @@
   "dependencies": {
     "@babel/core": "^7.29.13",
     "@babel/preset-env": "^7.29.14",
-    "@conduction/nextcloud-vue": "^2.312.0-dev.66",
+    "@conduction/nextcloud-vue": "^2.312.0-dev.117",
     "@nextcloud/auth": "^2.5.0",
     "@nextcloud/axios": "~2.6.0",
     "@nextcloud/dialogs": "^8.0.0",
