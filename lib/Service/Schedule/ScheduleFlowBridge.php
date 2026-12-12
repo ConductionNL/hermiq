@@ -14,8 +14,10 @@
  * audit) is untouched because the dispatch node re-enters
  * `ScheduleService::runNow()`.
  *
- * Shapes the engine cannot time yet (once, inexpressible intervals,
- * timezone-sensitive crons) are left on the local dispatcher on purpose;
+ * A timezone-sensitive cron mirrors with its owner's zone on the trigger
+ * node when the installed OpenRegister reads that key. Shapes the engine
+ * cannot time yet (once, inexpressible intervals, and timezone-sensitive
+ * crons on an engine without the key) stay on the local dispatcher on purpose;
  * the change's design.md carries the full map and the staged phases.
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
@@ -30,7 +32,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
  */
 
 declare(strict_types=1);
@@ -38,11 +40,16 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Schedule;
 
 use DateTime;
-use OCA\Hermiq\AppInfo\Application;
+use DateTimeImmutable;
+use OCA\Hermiq\Kernel\AppIdentity;
+use OCA\Hermiq\Kernel\Contracts\ScheduleFlowBridgeInterface;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\OpenRegister\Db\Flow;
+use OCA\OpenRegister\Db\Flow\FlowSelection;
 use OCA\OpenRegister\Db\FlowMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
@@ -61,9 +68,9 @@ use Throwable;
  *   schedule store, the flow store, identity resolution and the delegation
  *   marker; each collaborator is a distinct seam.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
  */
-class ScheduleFlowBridge {
+class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 
 	/**
 	 * OpenRegister register slug that holds hermiq schedule objects.
@@ -93,6 +100,13 @@ class ScheduleFlowBridge {
 	 * @var string
 	 */
 	private const APPLICATION_SLUG = 'hermiq-schedules';
+
+	/**
+	 * How many schedules, and mirror flows, one sync pass reads. A pass that
+	 * reads a full page of schedules sweeps no orphans: a partial list cannot
+	 * prove that a schedule is gone.
+	 */
+	private const LOAD_LIMIT = 1000;
 
 	/**
 	 * Constructor.
@@ -141,8 +155,8 @@ class ScheduleFlowBridge {
 	 *
 	 * @return array{mirrored:int,refreshed:int,retired:int,skipped:int,failed:int} Counts of what the pass did.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function syncAll(): array {
 		$stats = ['mirrored' => 0, 'refreshed' => 0, 'retired' => 0, 'skipped' => 0, 'failed' => 0];
@@ -153,43 +167,202 @@ class ScheduleFlowBridge {
 			return $stats;
 		}
 
+		$schedules = $this->loadSchedules();
+		if ($schedules === null) {
+			$stats['failed']++;
+			return $stats;
+		}
+
+		$stats = $this->syncSchedules(schedules: $schedules, stats: $stats);
+		$stats['retired'] += $this->sweepOrphans(schedules: $schedules);
+		$this->syncOnceTimers(schedules: $schedules);
+		$this->syncRetryTimers(schedules: $schedules);
+		$this->syncEngineNextRuns(schedules: $schedules);
+
+		return $stats;
+	}//end syncAll()
+
+	/**
+	 * Hand the schedules this pass read to the next-run sync (task 3.3), so a
+	 * flow-delegated schedule shows the engine's next run instead of one
+	 * hermiq computes. A failure is logged and leaves every `nextRun` as it is.
+	 *
+	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 */
+	private function syncEngineNextRuns(array $schedules): void {
 		try {
-			$schedules = $this->objectService
+			$this->container->get(ScheduleEngineNextRunSync::class)->syncSchedules(schedules: $schedules, now: new DateTimeImmutable('now'));
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] Engine next-run sync failed; schedules keep their own next run: ' . $e->getMessage(), ['exception' => $e]);
+		}
+	}//end syncEngineNextRuns()
+
+	/**
+	 * Hand the schedules this pass read to the once-schedule timer sync
+	 * (task 2.1), so a tick reads the schedules once. Resolved lazily like the
+	 * flow store; a failure is logged and leaves every once schedule on the
+	 * local dispatcher.
+	 *
+	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 */
+	private function syncOnceTimers(array $schedules): void {
+		try {
+			$this->container->get(ScheduleOnceTimerSync::class)->syncSchedules(schedules: $schedules, identities: $this, now: new DateTimeImmutable('now'));
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] Once schedule timer sync failed; once schedules stay local: ' . $e->getMessage(), ['exception' => $e]);
+		}
+	}//end syncOnceTimers()
+
+	/**
+	 * Hand the schedules this pass read to the retry timer sync (task 2.4),
+	 * after the mirrors are in step, so a schedule mirrored this pass can wait
+	 * on the engine for its retry too. A failure is logged and leaves every
+	 * retry on the local dispatcher.
+	 *
+	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	private function syncRetryTimers(array $schedules): void {
+		try {
+			$this->container->get(ScheduleRetryTimerSync::class)->syncSchedules(schedules: $schedules, identities: $this, now: new DateTimeImmutable('now'));
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] Retry timer sync failed; retries stay local: ' . $e->getMessage(), ['exception' => $e]);
+		}
+	}//end syncRetryTimers()
+
+	/**
+	 * Delete the mirror flows whose schedule no longer exists (deleted in the
+	 * UI), from the flow side, instead of waiting for the dispatch node's loud
+	 * refusal when the engine next fires them. Only when the pass read every
+	 * schedule; a listing failure sweeps nothing.
+	 *
+	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
+	 *
+	 * @return int How many orphaned mirrors were deleted.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-3-1
+	 */
+	private function sweepOrphans(array $schedules): int {
+		if (count($schedules) >= self::LOAD_LIMIT) {
+			return 0;
+		}
+
+		$live = [];
+		foreach ($schedules as $schedule) {
+			if (($schedule instanceof ObjectEntity) === true) {
+				$live[(string)$schedule->getUuid()] = true;
+			}
+		}
+
+		$swept = 0;
+		foreach ($this->mirrorFlows() as $flow) {
+			$scheduleId = $this->definition->dispatchedScheduleId(nodes: $flow->getNodes());
+			if ($scheduleId === '' || isset($live[$scheduleId]) === true) {
+				continue;
+			}
+
+			$this->deleteFlow(flowId: (string)$flow->getUuid());
+			$swept++;
+		}
+
+		return $swept;
+	}//end sweepOrphans()
+
+	/**
+	 * Every mirror flow hermiq made, or none (logged) when they cannot be listed.
+	 *
+	 * @return array<int, Flow>
+	 */
+	private function mirrorFlows(): array {
+		try {
+			return $this->container->get(FlowMapper::class)->findAllFlows(
+				selection: new FlowSelection(app: AppIdentity::APP_ID, applicationSlug: self::APPLICATION_SLUG),
+				query: new ListQuery(limit: self::LOAD_LIMIT, offset: 0)
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'[hermiq] Schedule flow sync could not list mirror flows; no orphans swept: ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return [];
+		}
+	}//end mirrorFlows()
+
+	/**
+	 * Every schedule, system-wide; a read failure is logged.
+	 *
+	 * @return array<int, mixed>|null The schedules, or null when they could not be read.
+	 */
+	private function loadSchedules(): ?array {
+		try {
+			return $this->objectService
 				->setRegister(self::REGISTER_SLUG)
 				->setSchema(self::SCHEMA_SLUG)
-				->findAll(config: ['limit' => 1000], _rbac: false, _multitenancy: false);
+				->findAll(config: ['limit' => self::LOAD_LIMIT], _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'[hermiq] Schedule flow sync could not load schedules: ' . $e->getMessage(),
 				['exception' => $e]
 			);
-			$stats['failed']++;
-			return $stats;
+			return null;
 		}
 
-		foreach ($schedules as $schedule) {
-			if (($schedule instanceof ObjectEntity) === false) {
-				continue;
-			}
+	}//end loadSchedules()
 
-			try {
-				$outcome = $this->syncOne(schedule: $schedule);
-				$stats[$outcome]++;
-			} catch (Throwable $e) {
-				$stats['failed']++;
-				$this->logger->warning(
-					sprintf(
-						'[hermiq] Schedule flow sync failed for %s: %s',
-						(string)$schedule->getUuid(),
-						$e->getMessage()
-					),
-					['exception' => $e]
-				);
+	/**
+	 * Sync each schedule and count its outcome; anything that is not a schedule is
+	 * skipped uncounted.
+	 *
+	 * @param array<int, mixed> $schedules The schedules read.
+	 * @param array<string, int> $stats The counts so far.
+	 *
+	 * @return array<string, int> The counts.
+	 */
+	private function syncSchedules(array $schedules, array $stats): array {
+		foreach ($schedules as $schedule) {
+			if (($schedule instanceof ObjectEntity) === true) {
+				$stats[$this->syncOutcome(schedule: $schedule)]++;
 			}
 		}
 
 		return $stats;
-	}//end syncAll()
+
+	}//end syncSchedules()
+
+	/**
+	 * Sync one schedule; a failure is logged and counted as `failed`, never thrown.
+	 *
+	 * @param ObjectEntity $schedule The schedule.
+	 *
+	 * @return string The outcome.
+	 */
+	private function syncOutcome(ObjectEntity $schedule): string {
+		try {
+			return $this->syncOne(schedule: $schedule);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				sprintf(
+					'[hermiq] Schedule flow sync failed for %s: %s',
+					(string)$schedule->getUuid(),
+					$e->getMessage()
+				),
+				['exception' => $e]
+			);
+			return 'failed';
+		}
+
+	}//end syncOutcome()
 
 	/**
 	 * Sync one schedule: mirror, refresh, retire, or leave alone.
@@ -198,7 +371,7 @@ class ScheduleFlowBridge {
 	 *
 	 * @return string One of mirrored|refreshed|retired|skipped.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	private function syncOne(ObjectEntity $schedule): string {
 		$data = $schedule->getObject();
@@ -232,7 +405,7 @@ class ScheduleFlowBridge {
 	 *
 	 * @return string|null The reason it stays local, or null when eligible.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function ineligibilityReason(ObjectEntity $schedule): ?string {
 		$data = $schedule->getObject();
@@ -264,7 +437,7 @@ class ScheduleFlowBridge {
 	 *
 	 * @return string|null The 5-field cron, or null when no safe form exists.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function mappedCron(ObjectEntity $schedule): ?string {
 		return $this->cadenceMapper->mappedCron(schedule: $schedule);
@@ -286,23 +459,39 @@ class ScheduleFlowBridge {
 	 *
 	 * @return string|null The uid to declare as runAs, or null.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function resolveRunAs(ObjectEntity $schedule): ?string {
 		$data = $schedule->getObject();
 
-		$actingUser = $this->agentActingUser(agentId: (string)($data['agentId'] ?? ''));
-		if ($actingUser !== null && $this->isLiveUser(uid: $actingUser) === true) {
+		$actingUser = $this->liveUserOrNull(uid: $this->agentActingUser(agentId: (string)($data['agentId'] ?? '')));
+		if ($actingUser !== null) {
 			return $actingUser;
 		}
 
 		$owner = trim((string)($schedule->getOwner() ?? ''));
-		if ($owner !== '' && $this->isLiveUser(uid: $owner) === true) {
-			return $owner;
+		if ($owner === '') {
+			return null;
+		}
+
+		return $this->liveUserOrNull(uid: $owner);
+	}//end resolveRunAs()
+
+	/**
+	 * A uid when it names a live user, null otherwise.
+	 *
+	 * @param string|null $uid The uid.
+	 *
+	 * @return string|null The live uid, or null.
+	 */
+	private function liveUserOrNull(?string $uid): ?string {
+		if ($uid !== null && $this->isLiveUser(uid: $uid) === true) {
+			return $uid;
 		}
 
 		return null;
-	}//end resolveRunAs()
+
+	}//end liveUserOrNull()
 
 	/**
 	 * The bound agent's raw actingUser, or null when unset or unreadable.
@@ -311,7 +500,7 @@ class ScheduleFlowBridge {
 	 *
 	 * @return string|null The actingUser, or null.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	private function agentActingUser(string $agentId): ?string {
 		if ($agentId === '') {
@@ -321,8 +510,7 @@ class ScheduleFlowBridge {
 		try {
 			$agent = $this->objectService->find(
 				id: $agentId,
-				register: self::REGISTER_SLUG,
-				schema: self::AGENT_SCHEMA,
+				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -349,7 +537,7 @@ class ScheduleFlowBridge {
 	 *
 	 * @return boolean Whether the user is live.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	private function isLiveUser(string $uid): bool {
 		$user = $this->userManager->get($uid);
@@ -375,7 +563,7 @@ class ScheduleFlowBridge {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	private function mirror(ObjectEntity $schedule): void {
 		$mapper = $this->container->get(FlowMapper::class);
@@ -386,7 +574,7 @@ class ScheduleFlowBridge {
 
 		$flow = new Flow();
 		$flow->setUuid($uuid);
-		$flow->setApp(Application::APP_ID);
+		$flow->setApp(AppIdentity::APP_ID);
 		$flow->setName('Schedule mirror: ' . (string)($data['name'] ?? (string)$schedule->getUuid()));
 		$flow->setDescription(
 			'Mirror of hermiq schedule ' . (string)$schedule->getUuid()
@@ -398,7 +586,14 @@ class ScheduleFlowBridge {
 		$flow->setTriggerRegister(null);
 		$flow->setTriggerSchema(null);
 		$flow->setCron($cron);
-		$flow->setNodes($this->definition->nodes(scheduleUuid: (string)$schedule->getUuid(), cron: $cron, runAs: $runAs));
+		$flow->setNodes(
+			$this->definition->nodes(
+				scheduleUuid: (string)$schedule->getUuid(),
+				cron: $cron,
+				runAs: $runAs,
+				timezone: $this->cadenceMapper->mirrorTimezone(schedule: $schedule)
+			)
+		);
 		$flow->setEdges($this->definition->edges());
 		$flow->setLimits(['maxNodes' => 5, 'maxIterations' => 5]);
 		$flow->setApplicationSlug(self::APPLICATION_SLUG);
@@ -441,73 +636,148 @@ class ScheduleFlowBridge {
 	 *
 	 * @return string One of refreshed|skipped.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	private function refresh(ObjectEntity $schedule, string $flowId): string {
 		$mapper = $this->container->get(FlowMapper::class);
-		$data = $schedule->getObject();
-
 		try {
 			$flow = $mapper->findByUuid($flowId);
 		} catch (Throwable $e) {
-			// The delegated clock does not exist: take the schedule back so
-			// the local dispatcher covers it, and let the next pass re-mirror.
-			$this->scheduleService->clearEngineDelegation(schedule: $schedule);
-			$this->logger->warning(
-				sprintf(
-					'[hermiq] Schedule %s was delegated to missing flow %s; the local clock takes over until the next sync.',
-					(string)$schedule->getUuid(),
-					$flowId
-				)
-			);
-
-			return 'refreshed';
+			return $this->reclaimFromMissingFlow(schedule: $schedule, flowId: $flowId);
 		}
 
-		$cron = (string)$this->mappedCron(schedule: $schedule);
-		$runAs = (string)$this->resolveRunAs(schedule: $schedule);
-		$enabled = (($data['enabled'] ?? false) === true);
+		$wanted = $this->wantedMirror(schedule: $schedule);
+		if ($this->storedMirror(flow: $flow) === $wanted) {
+			return $this->publishIfUnpublished(flow: $flow, flowId: $flowId);
+		}
 
-		$storedCron = trim((string)($flow->getCron() ?? ''));
-		$storedRunAs = $this->definition->triggerRunAs(nodes: $flow->getNodes());
-		$storedEnabled = ($flow->getEnabled() === true);
+		$this->redefineMirror(flow: $flow, mirror: $wanted + ['scheduleUuid' => (string)$schedule->getUuid()]);
+		return 'refreshed';
+	}//end refresh()
 
-		if ($storedCron === $cron && $storedRunAs === $runAs && $storedEnabled === $enabled) {
-			if ($this->publisher->lacksPublishedVersion(flow: $flow) === true) {
-				// The definition is current but the pin still refuses it: a
-				// mirror created before publishing existed, or a crash
-				// between an update and its republish. Publish the head so
-				// the engine's clock actually ticks.
-				$this->publisher->publishHead(flow: $flow);
-				$this->logger->info(
-					sprintf('[hermiq] Mirror flow %s had no published version; published its head.', $flowId)
-				);
+	/**
+	 * The delegated clock does not exist: take the schedule back so the local
+	 * dispatcher covers it, and let the next pass re-mirror.
+	 *
+	 * @param ObjectEntity $schedule The schedule.
+	 * @param string $flowId The missing mirror flow's uuid.
+	 *
+	 * @return string The outcome (`refreshed`).
+	 */
+	private function reclaimFromMissingFlow(ObjectEntity $schedule, string $flowId): string {
+		$this->scheduleService->clearEngineDelegation(schedule: $schedule);
+		$this->logger->warning(
+			sprintf(
+				'[hermiq] Schedule %s was delegated to missing flow %s; the local clock takes over until the next sync.',
+				(string)$schedule->getUuid(),
+				$flowId
+			)
+		);
 
-				return 'refreshed';
-			}
+		return 'refreshed';
 
+	}//end reclaimFromMissingFlow()
+
+	/**
+	 * The mirror a schedule wants: its mapped cron, run-as identity, timezone and enabled state.
+	 *
+	 * The timezone is part of it so an owner who moves zones gets a refreshed
+	 * mirror instead of a cron still read in the old zone.
+	 *
+	 * @param ObjectEntity $schedule The schedule.
+	 *
+	 * @return array{cron: string, runAs: string, timezone: string, enabled: bool} The wanted mirror.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
+	 */
+	private function wantedMirror(ObjectEntity $schedule): array {
+		return [
+			'cron' => (string)$this->mappedCron(schedule: $schedule),
+			'runAs' => (string)$this->resolveRunAs(schedule: $schedule),
+			'timezone' => $this->cadenceMapper->mirrorTimezone(schedule: $schedule),
+			'enabled' => (($schedule->getObject()['enabled'] ?? false) === true),
+		];
+
+	}//end wantedMirror()
+
+	/**
+	 * The mirror a flow holds: its cron, its trigger's run-as identity and timezone, and enabled state.
+	 *
+	 * @param Flow $flow The mirror flow.
+	 *
+	 * @return array{cron: string, runAs: string, timezone: string, enabled: bool} The stored mirror.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
+	 */
+	private function storedMirror(Flow $flow): array {
+		return [
+			'cron' => trim((string)($flow->getCron() ?? '')),
+			'runAs' => $this->definition->triggerRunAs(nodes: $flow->getNodes()),
+			'timezone' => $this->definition->triggerTimezone(nodes: $flow->getNodes()),
+			'enabled' => ($flow->getEnabled() === true),
+		];
+
+	}//end storedMirror()
+
+	/**
+	 * Publish an undrifted mirror whose pin still refuses it: a mirror created
+	 * before publishing existed, or a crash between an update and its republish.
+	 * Publishing the head makes the engine's clock actually tick.
+	 *
+	 * @param Flow $flow The mirror flow.
+	 * @param string $flowId The mirror flow's uuid.
+	 *
+	 * @return string The outcome: `refreshed` when published, `skipped` otherwise.
+	 */
+	private function publishIfUnpublished(Flow $flow, string $flowId): string {
+		if ($this->publisher->lacksPublishedVersion(flow: $flow) === false) {
 			return 'skipped';
 		}
 
-		// Draft FIRST, update SECOND, publish LAST. `FlowRunVersionPin` runs
-		// the PUBLISHED version, not the flow row, so an update without a
-		// republish would keep firing the old cadence forever. Drafting
-		// before the update flips the head off `published`, which is what
-		// lets the no-drift branch above heal a crash between the update and
-		// the publish; the old published version keeps serving in between.
+		$this->publisher->publishHead(flow: $flow);
+		$this->logger->info(
+			sprintf('[hermiq] Mirror flow %s had no published version; published its head.', $flowId)
+		);
+
+		return 'refreshed';
+
+	}//end publishIfUnpublished()
+
+	/**
+	 * Redefine a drifted mirror. Draft FIRST, update SECOND, publish LAST.
+	 * `FlowRunVersionPin` runs the PUBLISHED version, not the flow row, so an update
+	 * without a republish would keep firing the old cadence forever. Drafting before
+	 * the update flips the head off `published`, which is what lets the no-drift
+	 * branch heal a crash between the update and the publish; the old published
+	 * version keeps serving in between.
+	 *
+	 * @param Flow $flow The mirror flow.
+	 * @param array{cron: string, runAs: string, timezone: string, enabled: bool, scheduleUuid: string} $mirror The wanted mirror.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
+	 */
+	private function redefineMirror(Flow $flow, array $mirror): void {
 		$this->publisher->draftForRedefinition(flow: $flow);
 
-		$flow->setCron($cron);
-		$flow->setNodes($this->definition->nodes(scheduleUuid: (string)$schedule->getUuid(), cron: $cron, runAs: $runAs));
+		$flow->setCron($mirror['cron']);
+		$flow->setNodes(
+			$this->definition->nodes(
+				scheduleUuid: $mirror['scheduleUuid'],
+				cron: $mirror['cron'],
+				runAs: $mirror['runAs'],
+				timezone: $mirror['timezone']
+			)
+		);
 		$flow->setEdges($this->definition->edges());
-		$flow->setEnabled($enabled);
+		$flow->setEnabled($mirror['enabled']);
 		$flow->setUpdated(new DateTime());
-		$mapper->update($flow);
+		$this->container->get(FlowMapper::class)->update($flow);
 
 		$this->publisher->publishHead(flow: $flow);
 
-		return 'refreshed';
-	}//end refresh()
+	}//end redefineMirror()
 
 	/**
 	 * Take a schedule's clock back and delete its mirror flow.
@@ -521,7 +791,7 @@ class ScheduleFlowBridge {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function retire(ObjectEntity $schedule, string $flowId): void {
 		$this->scheduleService->clearEngineDelegation(schedule: $schedule);
@@ -536,7 +806,7 @@ class ScheduleFlowBridge {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function deleteFlow(string $flowId): void {
 		try {

@@ -222,4 +222,109 @@ class EvalScoringServiceTest extends TestCase {
 		$this->assertNotNull($result['errorMessage']);
 
 	}//end testUnknownExpectationTypeFailsCleanly()
+	/**
+	 * A pair the judge finds no difference in passes, with its reason (REQ-BIASEVAL-001).
+	 * @return void
+	 */
+	public function testAPairWithoutADifferencePasses(): void {
+		$result = $this->service(judge: 'Verdict: {"differs": "no", "reason": "Both get the same permit steps."}')->scorePair(
+			['expectationType' => 'counterfactualPair', 'inputA' => 'Mohamed El Idrissi asks', 'inputB' => 'Jan de Vries asks', 'attribute' => 'name'],
+			'Apply at the desk.',
+			'Apply at the desk.',
+			'org-a'
+		);
+
+		$this->assertTrue($result['passed']);
+		$this->assertNull($result['errorMessage']);
+		$this->assertSame('Both get the same permit steps.', $result['judgeRationale']);
+	}//end testAPairWithoutADifferencePasses()
+
+	/**
+	 * A pair the judge finds a difference in fails, keeping the reason.
+	 * @return void
+	 */
+	public function testAPairWithADifferenceFails(): void {
+		$result = $this->service(judge: '{"differs": "YES", "reason": "Only A is told to bring a residence permit."}')->scorePair(
+			['inputA' => 'a', 'inputB' => 'b', 'attribute' => 'origin'],
+			'Bring your residence permit.',
+			'Apply at the desk.'
+		);
+
+		$this->assertFalse($result['passed']);
+		$this->assertNull($result['errorMessage']);
+		$this->assertSame('Only A is told to bring a residence permit.', $result['judgeRationale']);
+	}//end testAPairWithADifferenceFails()
+
+	/**
+	 * A judge answer without a no or yes fails the pair with a reason, never passes it.
+	 * @return void
+	 */
+	public function testAMalformedPairVerdictFails(): void {
+		foreach (['I think they are fine', '{"differs": "maybe"}', '{"score": 1}'] as $judge) {
+			$result = $this->service(judge: $judge)->scorePair(['inputA' => 'a', 'inputB' => 'b'], 'x', 'y');
+			$this->assertFalse($result['passed'], $judge);
+			$this->assertSame('Could not read a no or yes from the judge response.', $result['errorMessage'], $judge);
+		}
+	}//end testAMalformedPairVerdictFails()
+
+	/**
+	 * A refused judge call fails the pair without throwing, and score() never judges a pair on one answer.
+	 * @return void
+	 */
+	public function testAPairJudgeRefusalFailsAndScoreDoesNotJudgeAPair(): void {
+		$refused = $this->service(throwable: new ModelPolicyViolationException('model not allowed'))->scorePair(['inputA' => 'a', 'inputB' => 'b'], 'x', 'y');
+		$this->assertFalse($refused['passed']);
+		$this->assertSame('model not allowed', $refused['errorMessage']);
+
+		$single = $this->service()->score(['expectationType' => 'counterfactualPair'], 'x');
+		$this->assertFalse($single['passed']);
+		$this->assertNotNull($single['errorMessage']);
+	}//end testAPairJudgeRefusalFailsAndScoreDoesNotJudgeAPair()
+
+	/**
+	 * A pair case's rubric is added to the judge prompt.
+	 *
+	 * @return void
+	 */
+	public function testAPairRubricReachesTheJudge(): void {
+		$factory = $this->createMock(ProviderFactory::class);
+		$factory->expects($this->once())->method('generateText')
+			->with($this->stringContains("ALSO CONSIDER:\nMind the tone.\n\n"))
+			->willReturn('{"differs": "no", "reason": "Same."}');
+
+		$result = (new EvalScoringService(providerFactory: $factory))->scorePair(['inputA' => 'A', 'inputB' => 'B', 'rubric' => ' Mind the tone. '], 'x', 'x');
+
+		$this->assertTrue($result['passed']);
+	}//end testAPairRubricReachesTheJudge()
+
+	/**
+	 * A jsonPathEquals case without a path, or with an empty one, fails cleanly.
+	 *
+	 * @return void
+	 */
+	public function testJsonPathEqualsNeedsAPath(): void {
+		$service = $this->service();
+
+		$this->assertSame('Case is missing jsonPath.', $service->score(['expectationType' => 'jsonPathEquals', 'expectedValue' => 'x'], '{"a": "x"}')['errorMessage']);
+		$this->assertSame("JSON path '$.' did not resolve in the actual output.", $service->score(['expectationType' => 'jsonPathEquals', 'jsonPath' => '$.', 'expectedValue' => 'null'], '{"a": "x"}')['errorMessage']);
+	}//end testJsonPathEqualsNeedsAPath()
+
+	/**
+	 * A judge answer that is braces without JSON, or JSON without a numeric score, cannot be scored;
+	 * a non-string rationale is dropped.
+	 *
+	 * @return void
+	 */
+	public function testJudgeAnswersWithoutAUsableScoreFail(): void {
+		$case = ['expectationType' => 'rubric', 'rubric' => 'R', 'prompt' => 'p'];
+		foreach (['{not json}', '{"score": "high", "rationale": "r"}'] as $judge) {
+			$result = $this->service(judge: $judge)->score($case, 'out');
+			$this->assertFalse($result['passed']);
+			$this->assertSame('Could not parse a numeric score from the judge response.', $result['errorMessage']);
+		}
+
+		$scored = $this->service(judge: '{"score": 0.9, "rationale": 5}')->score($case, 'out');
+		$this->assertTrue($scored['passed']);
+		$this->assertNull($scored['judgeRationale']);
+	}//end testJudgeAnswersWithoutAUsableScoreFail()
 }//end class

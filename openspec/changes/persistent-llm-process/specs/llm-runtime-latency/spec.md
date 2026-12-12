@@ -2,8 +2,9 @@
 
 ### Requirement: A pooled process MUST NOT be shared across users
 
-A long-lived model process MUST be keyed by BOTH the agent and the acting user, and
-MUST NOT serve a turn for any other user.
+A long-lived model process MUST be keyed by BOTH the agent and the acting user (and,
+per the requirement below, by its conversation and model), and MUST NOT serve a turn
+for any other user.
 
 A live process holds resolved credentials. Hermiq's personal-scope contract states
 that a subscription credential serves its owner and not an organisation, so a pool
@@ -23,22 +24,63 @@ a cross-user credential leak wearing the costume of a cache hit.
 - **WHEN** dispatch is attempted
 - **THEN** it MUST NOT be routed to any pooled process
 
-### Requirement: A pooled process MUST NOT carry conversation state between turns
+### Requirement: No conversation state MUST cross conversations
 
-Reuse MUST be limited to process-level warmth — runtime, module graph, resolved
-config, MCP client. Nothing derived from a previous turn's messages may influence a
-later turn.
+A pooled process MUST be keyed by (conversation, agent, user, model) and MUST NOT
+serve a turn of any other conversation. Within its own conversation it MAY keep the
+turns it has already seen, and a pooled hit MUST then be sent only the messages after
+the process's last turn. Whenever the conversation's history is not a strict
+extension of what the process has seen (an edited, regenerated or deleted message),
+the turn MUST take a fresh process.
 
-A fresh process guarantees this by construction. A pooled one must demonstrate it,
-because the failure is silent: an answer subtly shaped by an earlier, unrelated
-prompt looks exactly like a normal answer.
+A stream-json CLI process remembers its turns (measured 2026-08-17: a second turn
+recalled a canary word with no history re-sent), so a key wider than one
+conversation would carry one conversation's content into another's turn, and
+re-sending the full history to a remembering process would show the model each
+earlier turn twice. Decided 29 Nov 2026 (FINISH-ORDER.md DECISIONS, option (a)).
 
-#### Scenario: A second turn cannot see the first turn's content
+The failure is silent: an answer subtly shaped by an earlier, unrelated prompt looks
+exactly like a normal answer, so the isolation MUST be demonstrated, not assumed.
 
-- **GIVEN** a pooled process that has completed a turn containing a distinctive token
-- **WHEN** a second turn runs on the same process with an unrelated prompt
-- **THEN** the response MUST NOT contain or reference that token
+#### Scenario: A second conversation cannot see the first conversation's content
+
+- **GIVEN** a pooled process that has completed a turn of conversation `C1` containing a distinctive token
+- **WHEN** a turn of conversation `C2` runs for the same agent, user and model
+- **THEN** it MUST NOT be dispatched to `C1`'s process
+- **AND** the response MUST NOT contain or reference that token
 - **AND** the test MUST use a token that could not plausibly be generated independently
+
+#### Scenario: A pooled hit is sent only the new messages
+
+- **GIVEN** a pooled process that has seen messages `m1..m3` of its conversation
+- **WHEN** the next turn's history is `m1..m5`
+- **THEN** only `m4..m5` MUST be written to the process
+
+#### Scenario: An edited history takes a fresh process
+
+- **GIVEN** a pooled process that has seen messages `m1..m3`
+- **WHEN** the next turn's history changes `m2` (edit, regenerate or delete)
+- **THEN** the pooled process MUST be discarded and the turn MUST run on a freshly spawned process
+
+### Requirement: A pooled process MUST hold no run token between turns
+
+Every turn, pooled or cold, MUST mint a fresh run token with the default per-run
+lifetime and MUST consume it when the turn ends. A pooled process MUST present the
+CURRENT turn's token on its MCP and egress connections, and MUST hold no usable
+token between turns. No token lifetime is widened for the pool. Decided 29 Nov 2026
+(FINISH-ORDER.md DECISIONS, D0.1 option (a)).
+
+#### Scenario: A pooled process between turns has no authority
+
+- **GIVEN** a pooled process whose turn has ended
+- **WHEN** it opens an MCP or egress connection before the next turn starts
+- **THEN** the connection MUST be refused
+
+#### Scenario: The next turn's token reaches the pooled process
+
+- **GIVEN** a pooled process started by a turn whose token has been consumed
+- **WHEN** the next turn of its conversation is dispatched with a fresh token
+- **THEN** the process's tool calls in that turn MUST authenticate with the fresh token
 
 ### Requirement: A grant change MUST invalidate that agent's pooled processes
 

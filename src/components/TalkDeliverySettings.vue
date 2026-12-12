@@ -116,9 +116,9 @@ export default {
 		savedMessage() {
 			const token = this.selected && this.selected.token
 			if (!token) {
-				return this.t('hermiq', 'Saved — runs deliver to your Note to self.')
+				return this.t('hermiq', 'Saved. Runs deliver to your Note to self.')
 			}
-			return this.t('hermiq', 'Saved — runs deliver to “{room}”.', {
+			return this.t('hermiq', 'Saved. Runs deliver to “{room}”.', {
 				room: this.selected.name,
 			})
 		},

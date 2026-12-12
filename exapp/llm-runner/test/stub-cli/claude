@@ -9,6 +9,31 @@
 set -euo pipefail
 
 LOG="${RUNNER_STUB_LOG:-/tmp/llm-runner-stub.log}"
+
+# Pooled mode (persistent-llm-process): stream-json in and out. The process stays
+# alive, answers every newline-delimited user frame with a result line, and
+# records its proxy and MCP config so a test can assert it holds no run token.
+case " $* " in
+*" --input-format stream-json "*)
+    {
+        echo "INVOKED claude stream-json pid=$$"
+        echo "ARGV: $*"
+        echo "PROXY: ${HTTPS_PROXY:-}"
+    } >> "${LOG}"
+    turn=0
+    while IFS= read -r frame; do
+        [ -z "${frame}" ] && continue
+        turn=$((turn + 1))
+        if [ "${turn}" -eq 1 ]; then
+            printf '{"type":"system","subtype":"init","session_id":"stub"}\n'
+        fi
+        echo "FRAME ${turn} pid=$$: ${frame}" >> "${LOG}"
+        printf '{"type":"result","subtype":"success","is_error":false,"result":"stub pooled turn %s pid %s","usage":{"input_tokens":3,"output_tokens":2}}\n' "${turn}" "$$"
+    done
+    exit 0
+    ;;
+esac
+
 prompt="$(cat)"   # prompt is delivered on STDIN, never argv
 
 {

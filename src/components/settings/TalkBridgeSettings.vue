@@ -56,7 +56,7 @@
 							{{
 								t(
 									'hermiq',
-									'Immediate — a runner picks each turn up as it arrives.',
+									'Immediate: a runner picks each turn up as it arrives.',
 								)
 							}}
 						</span>
@@ -64,7 +64,7 @@
 							{{
 								t(
 									'hermiq',
-									'Background jobs — replies arrive on the next background-job run, so how quickly people get an answer depends on how often this instance runs them.',
+									'Background jobs: replies arrive on the next background-job run, so how quickly people get an answer depends on how often this instance runs them.',
 								)
 							}}
 						</span>
@@ -80,7 +80,7 @@
 									)
 								: t(
 										'hermiq',
-										'Unavailable — this version of Talk does not support conversation tags.',
+										'Unavailable: this version of Talk does not support conversation tags.',
 									)
 						}}
 					</dd>

@@ -15,9 +15,8 @@
   @spec openspec/specs/skills-catalog/spec.md#requirement-browse-and-install-skills-into-an-agent
 -->
 <template>
-	<NcModal @close="$emit('close')">
+	<CnDialog :name="t('hermiq', 'Install on agent')" @closing="$emit('close')">
 		<div class="skill-install-modal">
-			<h3>{{ t('hermiq', 'Install on agent') }}</h3>
 			<NcNoteCard v-if="installError" type="error">
 				{{ installError }}
 			</NcNoteCard>
@@ -47,20 +46,23 @@
 				}}
 			</NcButton>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import { installSkill } from '../api/skills.js'
 import { useAgentStore } from '../store/store.js'
+import { errorMessage } from '../utils/errorMessage.js'
+import { agentPickerOptions } from '../widgets/evalRunLabels.js'
 
 export default {
 	name: 'SkillInstallModal',
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 	},
@@ -93,10 +95,7 @@ export default {
 		 * @return {Array<object>} NcSelect options.
 		 */
 		agentOptions() {
-			return this.agents.map((agent) => ({
-				label: agent.name || agent.uuid || agent.id,
-				value: agent.uuid || agent.id,
-			}))
+			return agentPickerOptions(this.agents)
 		},
 
 		/**
@@ -154,10 +153,7 @@ export default {
 				await installSkill(this.skillId, this.selectedAgent.value)
 				this.$emit('installed')
 			} catch (e) {
-				this.installError =
-					e?.response?.data?.error
-					|| e?.message
-					|| this.t('hermiq', 'Unknown error')
+				this.installError = errorMessage(e, this.t('hermiq', 'Unknown error'))
 			} finally {
 				this.installing = false
 			}

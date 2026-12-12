@@ -56,4 +56,31 @@ class ChatManager {
 	): void {
 
 	}//end sendMessage()
+
+	/**
+	 * Read one message of a room.
+	 *
+	 * @param Room   $chat The room.
+	 * @param string $id   The message id.
+	 *
+	 * @return object
+	 */
+	public function getComment(Room $chat, string $id): object {
+		return new \stdClass();
+	}//end getComment()
+
+	/**
+	 * Replace a message's text.
+	 *
+	 * @param Room        $chat        The room.
+	 * @param object      $comment     The message.
+	 * @param Participant $participant The editing actor.
+	 * @param DateTime    $editedAt    The edit time.
+	 * @param string      $message     The new text.
+	 *
+	 * @return object
+	 */
+	public function editMessage(Room $chat, object $comment, Participant $participant, DateTime $editedAt, string $message): object {
+		return $comment;
+	}//end editMessage()
 }//end class

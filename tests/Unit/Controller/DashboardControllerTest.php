@@ -31,13 +31,18 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\DashboardController;
+use OCA\Hermiq\Kernel\Contracts\ActionAuthServiceInterface;
+use OCA\Hermiq\Service\AnswerCache\SimilarQuestionSearch;
+use OCA\Hermiq\Service\DashboardPageState;
 use OCA\Hermiq\Tenant\ManageableOrganisations;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IInitialState;
+use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -58,6 +63,13 @@ class DashboardControllerTest extends TestCase {
 	private array $state = [];
 
 	/**
+	 * The action matrix double of the last controller built.
+	 *
+	 * @var ActionAuthServiceInterface&MockObject
+	 */
+	private ActionAuthServiceInterface $actions;
+
+	/**
 	 * Build the controller, recording every initial-state key into `$this->state`.
 	 *
 	 * @param string|null $uid The caller's uid, or null for an anonymous request.
@@ -65,6 +77,7 @@ class DashboardControllerTest extends TestCase {
 	 * @param array<int, array{id: string, label: string}> $organisations The organisations
 	 *   the tenant contract resolves for the caller.
 	 * @param bool $opencatalogi Whether the publication leaf is installed.
+	 * @param bool $canSetActingUser What the action matrix answers for agent.set-acting-user.
 	 *
 	 * @return DashboardController
 	 */
@@ -73,6 +86,9 @@ class DashboardControllerTest extends TestCase {
 		bool $isAdmin = false,
 		array $organisations = [],
 		bool $opencatalogi = false,
+		bool $canSetActingUser = false,
+		?SimilarQuestionSearch $similarQuestions = null,
+		?IConfig $config = null,
 	): DashboardController {
 		$this->state = [];
 
@@ -80,6 +96,11 @@ class DashboardControllerTest extends TestCase {
 		$initialState->method('provideInitialState')->willReturnCallback(
 			function (string $key, $value): void {
 				$this->state[$key] = $value;
+			}
+		);
+		$initialState->method('provideLazyInitialState')->willReturnCallback(
+			function (string $key, \Closure $value): void {
+				$this->state[$key] = $value();
 			}
 		);
 
@@ -101,13 +122,21 @@ class DashboardControllerTest extends TestCase {
 		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('isInstalled')->willReturn($opencatalogi);
 
+		$this->actions = $this->createMock(ActionAuthServiceInterface::class);
+		$this->actions->method('can')->willReturn($canSetActingUser);
+
 		return new DashboardController(
 			$this->createMock(IRequest::class),
-			$initialState,
-			$session,
-			$groupManager,
-			$tenants,
-			$appManager
+			new DashboardPageState(
+				$initialState,
+				$session,
+				$groupManager,
+				$tenants,
+				$appManager,
+				$this->actions,
+				$similarQuestions,
+				$config
+			)
 		);
 
 	}//end controller()
@@ -241,4 +270,88 @@ class DashboardControllerTest extends TestCase {
 		$this->assertFalse($this->state['opencatalogi_available']);
 
 	}//end testPublicationSeamTracksLeafAvailability()
+	/**
+	 * The edit page learns from the action matrix whether the viewer may name an
+	 * agent's account, asked for exactly agent.set-acting-user.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-identity/spec.md#requirement-naming-a-service-account-is-a-governance-action-checked-on-every-write-req-agid-002
+	 */
+	public function testTheActingUserRightTracksTheActionMatrix(): void {
+		$controller = $this->controller('alice', false, [], false, true);
+		$this->actions->expects($this->once())
+			->method('can')
+			->with($this->callback(static fn ($user): bool => $user->getUID() === 'alice'), 'agent.set-acting-user');
+		$controller->page();
+		$this->assertTrue($this->state['can_set_acting_user']);
+
+		$this->controller('pieter', false, [], false, false)->page();
+		$this->assertFalse($this->state['can_set_acting_user']);
+
+	}//end testTheActingUserRightTracksTheActionMatrix()
+
+	/**
+	 * An anonymous request is never offered the right, and the matrix is not asked.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-identity/spec.md#requirement-naming-a-service-account-is-a-governance-action-checked-on-every-write-req-agid-002
+	 */
+	public function testAnAnonymousRequestMayNotSetTheActingUser(): void {
+		$controller = $this->controller(null, false, [], false, true);
+		$this->actions->expects($this->never())->method('can');
+		$controller->page();
+
+		$this->assertFalse($this->state['can_set_acting_user']);
+
+	}//end testAnAnonymousRequestMayNotSetTheActingUser()
+
+	/**
+	 * The agent form learns whether similar questions can be matched: only when
+	 * OpenRegister's vector search is there and can answer.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#scenario-no-vector-search-no-similarity-layer
+	 */
+	public function testVectorSearchAvailabilityTracksTheFacade(): void {
+		$available = $this->createMock(SimilarQuestionSearch::class);
+		$available->method('isAvailable')->willReturn(true);
+		$this->controller('alice', similarQuestions: $available)->page();
+		$this->assertTrue($this->state['vector_search_available']);
+
+		$unavailable = $this->createMock(SimilarQuestionSearch::class);
+		$unavailable->method('isAvailable')->willReturn(false);
+		$this->controller('alice', similarQuestions: $unavailable)->page();
+		$this->assertFalse($this->state['vector_search_available']);
+
+		$this->controller('alice')->page();
+		$this->assertFalse($this->state['vector_search_available']);
+
+	}//end testVectorSearchAvailabilityTracksTheFacade()
+
+	/**
+	 * The page carries the two walkthrough preferences, as the preferences endpoint keeps them.
+	 *
+	 * @return void
+	 */
+	public function testThePageCarriesTheWalkthroughPreferences(): void {
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserValue')->willReturnMap(
+			[
+				['alice', 'hermiq', 'pref_walkthroughcompletedversion', '', '0.9.0'],
+				['alice', 'hermiq', 'pref_walkthroughcompletedversion-progress', '', ''],
+			]
+		);
+		$this->controller('alice', config: $config)->page();
+		$this->assertSame(['seen' => '0.9.0', 'progress' => null], $this->state['walkthrough_preferences']);
+
+		// Signed out, or without the config: an empty list, so the shell asks the endpoint as before.
+		$this->controller(null, config: $config)->page();
+		$this->assertSame([], $this->state['walkthrough_preferences']);
+		$this->controller('alice')->page();
+		$this->assertSame([], $this->state['walkthrough_preferences']);
+
+	}//end testThePageCarriesTheWalkthroughPreferences()
 }//end class

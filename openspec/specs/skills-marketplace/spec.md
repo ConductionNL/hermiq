@@ -303,6 +303,207 @@ dedicated unit test yet — verified instead via the live clean-install cycle
 this requirement was built to pass; a `SkillBundleInstallerTest` is follow-up
 work, not fabricated here.
 
+### Requirement: The curator SHALL propose merging duplicate skills
+
+The curator background job SHALL find active skills that duplicate each other and propose a
+merge for each pair, naming the skill that stays and the one that goes. A merge SHALL wait for
+a person's approval. On approval the system SHALL keep the surviving skill active, archive the
+duplicate, and move every agent that used the duplicate to the survivor. It SHALL NOT
+hard-delete either skill.
+
+Rows: `sk-curator` (hermiq matrix).
+
+#### Scenario: Two duplicate skills get one merge proposal
+- **GIVEN** two active skills that do the same thing
+- **WHEN** the curator job runs
+- **THEN** one merge proposal names the skill that stays and the skill that goes
+- **AND** both skills stay active until a person decides
+
+#### Scenario: An approved merge archives the duplicate and moves its agents
+- **GIVEN** a merge proposal and an agent that uses the duplicate skill
+- **WHEN** a person approves the merge
+- **THEN** the duplicate is archived, not deleted
+- **AND** the agent now uses the surviving skill
+
+#### Scenario: A rejected merge changes nothing
+- **WHEN** a person rejects a merge proposal
+- **THEN** both skills stay active and the curator does not propose the same pair again
+
+### Requirement: An installed skill records its canonical origin
+
+A skill installed from a published bundle SHALL record the canonical location it came
+from in `sourceUrl`, in the form `https://<host>/<owner>/<repo>/skills/<bundleName>`.
+
+The recorded URL SHALL NOT include a git ref. A branch is not identity, and pinning
+one would make the same skill on two branches two different skills.
+
+#### Scenario: The schema accepts a canonical source URL
+- **WHEN** a skill object is written with `sourceUrl` set to
+  `https://github.com/ConductionNL/buildiq-hydra/skills/example-skill`
+- **THEN** the value is stored and returned unchanged
+
+#### Scenario: A skill without an origin is still valid
+- **WHEN** a skill object is written with no `sourceUrl` at all
+- **THEN** the write succeeds
+- **AND** every one of the 101 pre-existing skills remains valid
+
+### Requirement: The refresh clock is separate from the publish clock
+
+A skill SHALL record when it was last updated FROM its source in `sourceUpdatedAt`,
+distinct from the existing `publishedAt`.
+
+`publishedAt` records publication TO a remote and is empty on an instance that only
+installs. Answering "has anything changed since we last synced?" against it would
+therefore always answer no, so the install direction SHALL have its own field.
+
+#### Scenario: The two clocks are independent
+- **WHEN** a skill has `sourceUpdatedAt` set and `publishedAt` empty
+- **THEN** both values are stored as given, and neither is derived from the other
+
+### Requirement: Installing a skill that is already present updates it
+
+A bundle install SHALL match each incoming skill against the skills already on the
+instance and update the match in place. It SHALL NOT create a second object for a
+skill it already has.
+
+Matching resolves in order: an exact `sourceUrl` match; failing that, a ONE-TIME
+fallback to the normalised skill name among skills that carry no `sourceUrl`. On any
+match the resolved `sourceUrl` SHALL be stamped, so every later install matches
+exactly and the fallback is never needed twice for the same skill.
+
+#### Scenario: Re-installing a bundle does not duplicate its skills
+- **WHEN** a bundle of 94 skills is installed onto an instance that already holds
+  those 94 skills
+- **THEN** no new skill objects are created
+- **AND** the total skill count is unchanged
+
+#### Scenario: A skill installed before identity existed is matched once by name
+- **WHEN** a skill exists with no `sourceUrl` and the same normalised name as an
+  incoming skill
+- **THEN** the existing skill is updated rather than duplicated
+- **AND** its `sourceUrl` is stamped with the incoming canonical URL
+
+#### Scenario: A name collision against an already-identified skill does not match
+- **WHEN** an incoming skill shares a normalised name with an existing skill that
+  ALREADY carries a DIFFERENT `sourceUrl`
+- **THEN** the name fallback does not match it
+- **AND** the incoming skill is installed as a distinct skill
+
+### Requirement: The same skill from a mirror is the same skill
+
+Known mirror hosts SHALL be normalised to a single canonical host before `sourceUrl`
+is compared or stored, so that a skill installed from a mirror and one installed
+from the origin resolve to one object. Repositories are mirrored across hosts.
+
+#### Scenario: A mirrored origin resolves to the canonical one
+- **WHEN** a skill previously installed from `https://github.com/OWNER/REPO/skills/example`
+  is installed again from the equivalent mirrored host
+- **THEN** it matches the existing skill and updates it
+- **AND** no second object is created
+
+### Requirement: Curated state survives an update
+
+Updating a skill SHALL replace only content carried by the bundle — `body`,
+`frontmatter`, `files`, `description`. It SHALL NOT modify `maturityLevel`,
+`targetLevel`, `levelEvidence`, `installedOn`, `createdBy`, `publishedAt`,
+`archivedAt` or `lastAcceptedVersionAt`.
+
+Those record human decisions and earned history. An app shipping new content has no
+standing to reset them.
+
+#### Scenario: An update leaves curation untouched
+- **WHEN** a skill with a maturity level, evidence and two agent installations is
+  updated from its bundle
+- **THEN** its body and files reflect the bundle
+- **AND** its maturity, evidence and agent installations are unchanged
+
+### Requirement: A content change returns a skill to quarantine
+
+When the incoming content differs from what is stored, the updated skill SHALL be set
+to `quarantined` with a reason naming the change, regardless of its previous state.
+
+Preserving an approval across a content change would allow unreviewed content to run
+under a decision made about different content.
+
+#### Scenario: An approved skill whose content changed is re-quarantined
+- **WHEN** an `active` skill is updated and the incoming body differs
+- **THEN** its state becomes `quarantined`
+- **AND** the quarantine reason identifies that the content changed on update
+
+#### Scenario: An unchanged skill keeps its state
+- **WHEN** a skill is re-installed and the incoming content is identical
+- **THEN** its state is unchanged
+- **AND** it is reported as unchanged rather than updated
+
+### Requirement: Local learnings are never overwritten by an update
+
+An incoming `learnings.md` SHALL NOT replace the local one when learnings have been
+accepted locally since the last sync from source — a skill accumulates local
+learnings in `learnings.md` (ADR-068 §3). Every other part of the update
+SHALL still apply, and the outcome SHALL report that the local learnings were kept.
+
+The condition SHALL require BOTH that `lastAcceptedVersionAt` postdates
+`sourceUpdatedAt` AND that the incoming `learnings.md` actually differs, so that it
+cannot fire for a skill nobody has taught anything.
+
+This SHALL NOT be derived from `publishedAt`, which records publication TO a remote
+and is empty on an instance that only installs — a check against it would silently
+never fire.
+
+#### Scenario: Local learnings survive an update that would replace them
+- **WHEN** a skill whose `lastAcceptedVersionAt` postdates its `sourceUpdatedAt` is
+  updated from a bundle carrying a DIFFERENT `learnings.md`
+- **THEN** the stored `learnings.md` is unchanged
+- **AND** the body and other files are updated
+- **AND** the outcome reports the local learnings were kept
+
+#### Scenario: A skill with no local learnings takes the incoming ones
+- **WHEN** a skill whose `lastAcceptedVersionAt` does NOT postdate `sourceUpdatedAt`
+  is updated from a bundle carrying a different `learnings.md`
+- **THEN** the incoming `learnings.md` is stored
+- **AND** nothing is reported as kept
+
+### Requirement: Every installed skill records when it was refreshed
+
+On every successful install or update from a bundle, `sourceUpdatedAt` SHALL be
+stamped. Without it the learnings comparison has no clock and would never fire twice.
+
+#### Scenario: The refresh clock advances on update
+- **WHEN** a skill is updated from its bundle
+- **THEN** its `sourceUpdatedAt` reflects that update
+- **AND** its `lastAcceptedVersionAt` is unchanged
+
+### Requirement: A person can see why a skill needs review and where it came from
+
+The skill's detail page SHALL show everything this change decides: that a skill was
+re-quarantined, why, where it was installed from, when it was last refreshed, and
+whether local learnings are ahead of the source.
+
+Before this, all of it was reported ONLY in the install API response, which is
+nowhere a person looks. A warning that never reaches a person is not a warning.
+
+The learnings notice SHALL render only when `lastAcceptedVersionAt` postdates
+`sourceUpdatedAt`, the same condition under which an update preserves the local
+file, so a skill nobody has taught anything never shows it.
+
+The surface SHALL be read-only: it reports state and never changes it. Approval
+stays with the existing quarantine review gate.
+
+#### Scenario: A quarantined skill shows its state and the reason
+- **WHEN** a skill that was re-quarantined by a content change is opened
+- **THEN** its detail page shows that it is awaiting review
+- **AND** shows the recorded quarantine reason
+
+#### Scenario: An installed skill shows where it came from and when it was refreshed
+- **WHEN** a skill installed from a bundle is opened
+- **THEN** its detail page shows the canonical source URL it was installed from
+- **AND** shows when it was last updated from that source
+
+#### Scenario: The learnings notice appears only when learnings are ahead of the source
+- **WHEN** a skill whose `lastAcceptedVersionAt` postdates its `sourceUpdatedAt` is opened
+- **THEN** its detail page warns that local learnings are ahead of the source
+- **AND** a skill whose learnings are NOT ahead shows no such warning
+
 ## User Stories
 
 - As an org admin, I want to share skills across tenants within my organisation so that teams don't duplicate work.

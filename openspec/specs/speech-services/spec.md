@@ -6,6 +6,7 @@
 
 **OpenSpec changes:**
 - `speech-services` — the sidecar itself: Speaches serving faster-whisper (STT) and Kokoro (TTS) behind one OpenAI-compatible API on a jailed network, exposed to Nextcloud as `core:audio2text` / `core:text2speech` TaskProcessing providers — **DONE for the sidecar, was NEVER TRUE end to end until 2026-08-20**: the providers were registered and advertised while the sidecar was unreachable from the Nextcloud container, and `AudioToTextProvider::process()` rejected the `OCP\Files\File` node Nextcloud actually passes. Zero tasks of either type had ever succeeded.
+- `chat-speak-and-listen` (archived 2026-09-29): dictation and "Read aloud" on hermiq's own chat page, following the agent's speech policy.
 - `voice-composer` — ADDED delta: a composer-facing synchronous transcription/synthesis surface, per-agent engine policy (browser vs on-instance), and the dictate/converse split in `@conduction/nextcloud-vue` (kind: code) — **in-progress**
 
 ## Purpose
@@ -19,9 +20,7 @@ property of the agent rather than of the browser.
 This capability owns that choice, and owns making the honest version of it available: a private
 engine that provably works, an explicit per-agent policy, and a UI that never quietly substitutes one
 engine for the other.
-
 ## Requirements
-
 ### Requirement: No audio leaves the instance
 When an agent's speech policy selects the on-instance engine, audio and transcripts MUST reach only
 the instance's own speech sidecar, and the sidecar MUST have no route off the host.
@@ -120,3 +119,97 @@ click would perform, and MUST distinguish the two by more than colour alone.
 - WHEN the user looks at the microphone control
 - THEN it MUST read as active
 - AND it MUST NOT display a muted/struck-through microphone glyph
+
+### Requirement: The chat page offers dictation (REQ-CHVOICE-001)
+
+The chat page MUST show a microphone button beside the send button when the selected agent allows dictation and the on-instance speech service is available. Recording MUST show "Listening", waiting for the transcript MUST show "Transcribing", and the transcript MUST be placed in the message box without being sent.
+
+#### Scenario: A person dictates a question
+
+@e2e tests/e2e/spec-coverage/chat-speak-and-listen.spec.ts
+- GIVEN a user on the chat page with the agent "Permit helper", whose dictation is set to local
+- WHEN they press the microphone, say "Which permits expire this month", and press it again
+- THEN the message box holds the words they said and no message has been sent
+
+#### Scenario: A recording that cannot be transcribed
+
+@e2e tests/e2e/spec-coverage/chat-speak-and-listen.spec.ts
+- GIVEN the speech service fails while transcribing
+- WHEN the person stops recording
+- THEN the page shows "The speech service is unavailable." and the message box keeps what was typed before
+
+### Requirement: The chat page reads answers aloud (REQ-CHVOICE-002)
+
+Every answer from the agent MUST carry a "Read aloud" action when the agent allows spoken replies and the speech service is available. Pressing it MUST play the answer's text as speech; pressing it again, or starting another answer, MUST stop the playing one.
+
+#### Scenario: A person listens to an answer
+
+@e2e exclude An answer needs a completed LLM turn, which CI does not have; the player is asserted in tests/chat-speech.spec.js "a person listens to an answer; pressing again, or another answer, stops it (REQ-CHVOICE-002)".
+- GIVEN an answer from "Permit helper" on the chat page
+- WHEN the user presses "Read aloud"
+- THEN the answer is spoken and the button changes to "Stop reading"
+
+### Requirement: The chat page follows the agent's speech policy (REQ-CHVOICE-003)
+
+The chat page MUST NOT show the microphone when the agent's `voiceInputEngine` is `off`, MUST NOT show "Read aloud" when its `voiceOutputEngine` is `off`, and MUST show neither when `GET /api/speech/capabilities` answers `available: false`. The chat page MUST NOT send audio to a browser speech engine.
+
+#### Scenario: An agent with dictation switched off
+
+@e2e tests/e2e/spec-coverage/chat-speak-and-listen.spec.ts
+- GIVEN an agent whose dictation is off
+- WHEN a user opens a chat with it
+- THEN the composer shows no microphone button
+
+#### Scenario: The speech service is down
+
+@e2e tests/e2e/spec-coverage/chat-speak-and-listen.spec.ts
+- GIVEN the speech service does not answer
+- WHEN a user opens the chat page
+- THEN neither the microphone nor "Read aloud" is shown
+
+### Requirement: A person can translate a recording and hear the result (REQ-STRN-001)
+
+Hermiq MUST offer a translate action on a recording that transcribes it on the instance's speech service, translates the text into the chosen language, speaks the translation with a voice for that language, and saves the spoken result in the person's Files tagged "Agent authored". When no voice exists for the target language, hermiq MUST return the written translation and MUST say that it cannot be spoken.
+
+#### Scenario: A front office employee translates a voicemail
+- GIVEN a front office employee at Gemeente Utrecht with the voicemail `terugbelverzoek.m4a` in their Files, in Arabic
+- WHEN they choose "Translate a recording" on `/chat`, pick the file, choose "Nederlands" and start
+- THEN the chat shows the Arabic transcript, the Dutch translation and a player, and a WAV file tagged "Agent authored" is in their Files under `Hermiq/Translations`
+- e2e: `tests/e2e/spec-coverage/speech-translate.spec.ts`
+
+#### Scenario: A language without a voice gets text
+- GIVEN no voice is mapped for Dutch on the instance
+- WHEN a person translates a recording into Dutch
+- THEN the result shows the written translation and "There is no voice for Nederlands on this server. The translation is shown as text.", and no audio file is written
+- e2e: `tests/e2e/spec-coverage/speech-translate.spec.ts`
+
+### Requirement: The languages and engines used are recorded (REQ-STRN-002)
+
+Hermiq MUST record for each translation the source language given, the language detected, the target language, the transcription engine, the translation provider and model, and the speech engine and voice. The record MUST be stored on the chat turn and shown under the result.
+
+#### Scenario: A reviewer can see what was used
+- GIVEN a completed translation in a session
+- WHEN a colleague opens the session later
+- THEN the result carries the line "Arabisch (detected) to Nederlands. Transcribed and spoken on this server, translated by Qwen3 on this server."
+- e2e: `tests/e2e/spec-coverage/speech-translate.spec.ts`
+
+### Requirement: The translation step follows the feature's provider rules (REQ-STRN-003)
+
+Hermiq MUST run the translation step under the AI feature `speech-translation`, so its provider binding, the organisation's model policy and its required residency apply before any text is sent. Hermiq MUST tell the person where the translation will run before they start. Transcription and speech MUST stay on the instance's speech service.
+
+#### Scenario: An on-premise requirement stops a hosted translation
+- GIVEN `speech-translation` requires residency `on-premise` and its binding names a hosted provider
+- WHEN a person starts a translation
+- THEN the run is refused before the transcript is sent, with a message naming the feature and the required residency
+- @e2e exclude depends on a residency and binding set up per test; covered by PHPUnit on the chain
+
+### Requirement: Other apps can use the chain through TaskProcessing where Nextcloud defines it (REQ-STRN-004)
+
+Hermiq MUST register a TaskProcessing provider for `core:audio2audio:translate` when that task type exists on the instance, and MUST NOT fail to boot when it does not.
+
+#### Scenario: Nextcloud 34 boots without the provider
+- GIVEN a Nextcloud 34 instance, where `core:audio2audio:translate` does not exist
+- WHEN hermiq is enabled
+- THEN hermiq boots, and the Assistant's task list offers no audio translation from hermiq
+- @e2e exclude needs two Nextcloud versions; covered by PHPUnit on the registration guard
+

@@ -155,6 +155,33 @@ class AgentTemplateSerializerTest extends TestCase {
 	}//end testFromPackageToleratesMissingFields()
 
 	/**
+	 * A schedule hint keeps only its four known fields, cast and in a fixed order;
+	 * a null field is absent and a non-object hint is empty.
+	 *
+	 * @return void
+	 */
+	public function testTheScheduleHintKeepsItsFourFieldsCast(): void {
+		$serializer = new AgentTemplateSerializer();
+
+		$hints = [];
+		foreach (
+			[
+				'{"suggestedSchedule": {"deliver": 5, "intervalMinutes": "15", "extra": 1, "cronExpr": null, "kind": "interval"}}',
+				'{"suggestedSchedule": {"cronExpr": "* * * * *", "intervalMinutes": 2.9}}',
+				'{"suggestedSchedule": "daily"}',
+			] as $package
+		) {
+			$hints[] = $serializer->fromPackage(package: $package)['suggestedSchedule'];
+		}
+
+		$this->assertSame(
+			expected: [['kind' => 'interval', 'intervalMinutes' => 15, 'deliver' => '5'], ['cronExpr' => '* * * * *', 'intervalMinutes' => 2], []],
+			actual: $hints
+		);
+
+	}//end testTheScheduleHintKeepsItsFourFieldsCast()
+
+	/**
 	 * fromPackage() never throws on malformed JSON — it falls back to a well-shaped,
 	 * empty template instead of a fatal error.
 	 *
@@ -169,4 +196,28 @@ class AgentTemplateSerializerTest extends TestCase {
 		$this->assertSame([], $parsed['tools']);
 
 	}//end testFromPackageToleratesMalformedJson()
+	/**
+	 * Malformed list fields read as empty lists; non-array skill refs are dropped.
+	 *
+	 * @return void
+	 */
+	public function testMalformedListsReadAsEmpty(): void {
+		$serializer = new AgentTemplateSerializer();
+
+		$template = $serializer->fromPackage((string)json_encode(['tools' => 'all', 'skillRefs' => 'x']));
+		$this->assertSame([], $template['tools']);
+		$this->assertSame([], $template['skillRefs']);
+
+		$template = $serializer->fromPackage((string)json_encode(['skillRefs' => ['broken', ['skillId' => 's1', 'name' => 'S']]]));
+		$this->assertSame([['skillId' => 's1', 'name' => 'S']], $template['skillRefs']);
+	}//end testMalformedListsReadAsEmpty()
+
+	/**
+	 * A template that cannot be encoded (invalid UTF-8) packages as an empty object.
+	 *
+	 * @return void
+	 */
+	public function testAnUnencodableTemplatePackagesAsAnEmptyObject(): void {
+		$this->assertSame('{}', (new AgentTemplateSerializer())->toPackage(['name' => "\xB1"]));
+	}//end testAnUnencodableTemplatePackagesAsAnEmptyObject()
 }//end class

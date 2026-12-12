@@ -19,11 +19,8 @@
 	<!-- size="large" like the other content-heavy modals (SkillFormModal,
 	     SkillDraftEditModal): the seven-row scorecard table's Reasons column
 	     clips at the default modal width. -->
-	<NcModal size="large" @close="$emit('close')">
+	<CnDialog :name="t('hermiq', 'Maturity scorecard')" size="large" @closing="$emit('close')">
 		<div class="skill-scorecard-modal">
-			<h3 class="skill-scorecard-modal__title">
-				{{ t('hermiq', 'Maturity scorecard') }}
-			</h3>
 			<p v-if="skillName" class="skill-scorecard-modal__subtitle">
 				{{ skillName }}
 			</p>
@@ -81,18 +78,18 @@
 					</tr>
 				</tbody>
 			</table>
-
-			<div class="skill-scorecard-modal__footer">
-				<NcButton type="primary" @click="$emit('close')">
-					{{ t('hermiq', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton type="primary" @click="$emit('close')">
+				{{ t('hermiq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 import CheckBold from 'vue-material-design-icons/CheckBold.vue'
 import CloseThick from 'vue-material-design-icons/CloseThick.vue'
 import SkillMaturityDots from '../widgets/SkillMaturityDots.vue'
@@ -104,7 +101,7 @@ export default {
 		CheckBold,
 		CloseThick,
 		NcButton,
-		NcModal,
+		CnDialog,
 		SkillMaturityDots,
 	},
 
@@ -160,12 +157,6 @@ export default {
 	gap: 12px;
 }
 
-.skill-scorecard-modal__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 600;
-}
-
 .skill-scorecard-modal__subtitle {
 	margin: -8px 0 0;
 	color: var(--color-text-maxcontrast);
@@ -209,10 +200,5 @@ export default {
 /* Long canonical reason keys must wrap inside the column, never clip. */
 .skill-scorecard-modal__reasons li {
 	overflow-wrap: anywhere;
-}
-
-.skill-scorecard-modal__footer {
-	display: flex;
-	justify-content: flex-end;
 }
 </style>

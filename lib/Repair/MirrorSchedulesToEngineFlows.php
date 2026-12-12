@@ -28,14 +28,14 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
  */
 
 declare(strict_types=1);
 
 namespace OCA\Hermiq\Repair;
 
-use OCA\Hermiq\Service\Schedule\ScheduleFlowBridge;
+use OCA\Hermiq\Kernel\Contracts\ScheduleFlowBridgeInterface;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use Psr\Log\LoggerInterface;
@@ -44,18 +44,18 @@ use Throwable;
 /**
  * Mirrors eligible schedules that predate the engine delegation seam.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
  */
 class MirrorSchedulesToEngineFlows implements IRepairStep {
 
 	/**
 	 * Constructor.
 	 *
-	 * @param ScheduleFlowBridge $flowBridge The sync pass (mirror/refresh/retire).
+	 * @param ScheduleFlowBridgeInterface $flowBridge The sync pass (mirror/refresh/retire).
 	 * @param LoggerInterface $logger Diagnostics.
 	 */
 	public function __construct(
-		private readonly ScheduleFlowBridge $flowBridge,
+		private readonly ScheduleFlowBridgeInterface $flowBridge,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
@@ -65,7 +65,7 @@ class MirrorSchedulesToEngineFlows implements IRepairStep {
 	 *
 	 * @return string The name shown during upgrade.
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function getName(): string {
 		return 'Delegate eligible hermiq schedules to OpenRegister\'s schedule trigger';
@@ -78,7 +78,7 @@ class MirrorSchedulesToEngineFlows implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-in-flight-schedules-migrate-and-roll-back
 	 */
 	public function run(IOutput $output): void {
 		try {

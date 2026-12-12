@@ -74,7 +74,6 @@ without this check the approval gate would be bypassable by any bystander.
 - **GIVEN** a pending approval whose reviewer is a group
 - **WHEN** a member of that group reacts 👍
 - **THEN** the approval MUST become approved
-@e2e exclude Requires a seeded reviewer group; asserted by unit test on the authorization path.
 
 ### Requirement: A decision is confirmed in the room and is not reversible by un-reacting
 

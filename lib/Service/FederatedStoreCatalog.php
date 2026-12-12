@@ -1,0 +1,759 @@
+<?php
+
+/**
+ * Hermiq FederatedStoreCatalog.
+ *
+ * Server-side GitHub source for the unified "Store" page's discovery surface
+ * (agent-template-github-store, generalised by hermiq-github-store). Searches
+ * GitHub for repositories tagged either `topic:hermiq-agent-template` or
+ * `topic:hermiq-skill` (a `kind` seam — one call per kind, never both topics in
+ * one round trip), and fetches a hit's portable package file for install: the
+ * JSON shape `AgentTemplateSerializer::toPackage()`/`AgentTemplateService::
+ * importPackage()` produces/consumes for `KIND_AGENT_TEMPLATE`, the
+ * agentskills.io fenced shape `SkillSerializer::toPackage()`/`fromPackage()`
+ * produces/consumes for `KIND_SKILL`. Every returned card carries its `kind`.
+ * Every existing caller that omits the `$kind` parameter gets the exact
+ * agent-template-only behaviour this service had before hermiq-github-store.
+ *
+ * Every GitHub call is OpenRegister's federated config engine's
+ * (store-through-federated-config): the search through `discoverOutcome()`, every
+ * repository read through `fetchPackage()`, both naming hermiq and the acting user
+ * to the credential broker so a token stays broker-side and NEVER enters Hermiq.
+ * This class makes no outbound call of its own. `owner`/`repo`/`ref` are still
+ * pattern-validated before any read. Search results are cached short-TTL; an
+ * absent or failed engine is an unreachable store.
+
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ *
+ * @category Service
+ * @package  OCA\Hermiq\Service
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
+ * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Hermiq\Service;
+
+use OCA\Hermiq\Kernel\Contracts\GitHubTemplateCatalogServiceInterface;
+use OCA\Hermiq\Service\Connection\ConnectionReporter;
+use OCP\ICache;
+use OCP\ICacheFactory;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The store's catalogue: search, cards and package reads, all through OpenRegister's federated config engine.
+ *
+ * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
+ * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
+ */
+class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
+	/**
+	 * Per-kind discovery topic (hermiq-github-store: generalised from the single
+	 * agent-template-only `DISCOVERY_TOPIC`). Every conforming repo of a kind
+	 * carries the matching topic.
+	 *
+	 * @var array<string,string>
+	 */
+	private const DISCOVERY_TOPICS = [
+		self::KIND_AGENT_TEMPLATE => 'topic:hermiq-agent-template',
+		self::KIND_SKILL => 'topic:hermiq-skill',
+	];
+
+	/**
+	 * Per-kind repo-root package file name (hermiq-github-store: generalised from
+	 * the single agent-template-only `PACKAGE_FILE`). The agent-template file is
+	 * the JSON shape `AgentTemplateSerializer::toPackage()`/`::fromPackage()`
+	 * produces/consumes; the skill file is the agentskills.io fenced-frontmatter
+	 * shape `SkillSerializer::toPackage()`/`::fromPackage()` produces/consumes.
+	 *
+	 * @var array<string,string>
+	 */
+	public const PACKAGE_FILES = [
+		self::KIND_AGENT_TEMPLATE => 'hermiq-agent-template.json',
+		self::KIND_SKILL => 'hermiq-skill.md',
+	];
+
+	/**
+	 * Maximum auxiliary blobs fetched for one install (skill-package-multifile).
+	 *
+	 * Sized above the largest real skill observed in the hydra set (`create-pr`,
+	 * 63 files) with headroom, while still bounding a hostile repository's ability
+	 * to turn one install into an unbounded fan-out of contents-API calls.
+	 *
+	 * @var int
+	 */
+	private const MAX_AUX_FILES = 128;
+
+	/**
+	 * Maximum total auxiliary bytes fetched for one install.
+	 *
+	 * @var int
+	 */
+	private const MAX_AUX_BYTES = 4194304;
+
+	/**
+	 * The bundle manifest at a bundle repository's root (skill-bundle-publish).
+	 * Its presence is what makes a repository a bundle.
+	 *
+	 * @var string
+	 */
+	public const BUNDLE_MANIFEST_FILE = 'hermiq-skills.json';
+
+	/**
+	 * The directory bundled skills live under.
+	 *
+	 * @var string
+	 */
+	public const BUNDLE_SKILLS_PREFIX = 'skills/';
+
+	/**
+	 * The directory bundled agents live under (skill-bundle §agents extension) —
+	 * mirrors {@see \OCA\Hermiq\Service\SkillBundleSerializer::AGENTS_PREFIX}.
+	 * Without this, a bundle's `agents/*.json` files are never fetched from a
+	 * remote repo at all — only `agentsFromBundle()`'s PARSING was added
+	 * (skill-bundle-publish agents extension); the fetch-side accept filter
+	 * was never taught about this prefix, so it silently collected zero agent
+	 * files on every remote install regardless of how many the bundle declared.
+	 *
+	 * @var string
+	 */
+	public const BUNDLE_AGENTS_PREFIX = 'agents/';
+
+	/**
+	 * The credential-broker service FQCN (resolved lazily; may be absent).
+	 *
+	 * @var string
+	 */
+	private const BROKER_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\CredentialBrokerService';
+
+	/**
+	 * The broker `appId` Hermiq identifies itself with.
+	 *
+	 * @var string
+	 */
+	private const APP_ID = 'hermiq';
+
+	/**
+	 * Cache namespace for search results.
+	 *
+	 * @var string
+	 */
+	private const CACHE_NS = 'hermiq_github_template_catalog';
+
+	/**
+	 * Search-result cache TTL (seconds).
+	 *
+	 * @var int
+	 */
+	private const SEARCH_TTL = 60;
+
+	/**
+	 * Maximum number of search hits turned into cards (per-hit fetch cost).
+	 *
+	 * @var int
+	 */
+	private const MAX_HITS = 30;
+
+	/**
+	 * Safe owner/repo pattern (GitHub allows alnum, `-`, `_`, `.`).
+	 *
+	 * @var string
+	 */
+	private const OWNER_REPO_PATTERN = '/^[A-Za-z0-9._-]{1,100}$/';
+
+	/**
+	 * Safe ref pattern (branch/tag/sha; no path traversal / spaces).
+	 *
+	 * @var string
+	 */
+	private const REF_PATTERN = '/^[A-Za-z0-9._\/-]{1,255}$/';
+
+	/**
+	 * Outcome: the request succeeded.
+	 *
+	 * @var string
+	 */
+	public const OUTCOME_OK = 'ok';
+
+	/**
+	 * Outcome: GitHub rate-limited and no cached result was available.
+	 *
+	 * @var string
+	 */
+	public const OUTCOME_RATE_LIMITED = 'github_rate_limited';
+
+	/**
+	 * The distributed cache, or null when no cache backend is available.
+	 *
+	 * @var ICache|null
+	 */
+	private readonly ?ICache $cache;
+
+	/**
+	 * Reader over the GitHub response bodies (no outbound calls).
+	 *
+	 * @var GitHubCatalogPayload
+	 */
+	private readonly GitHubCatalogPayload $payload;
+
+	/**
+	 * The search through OpenRegister's shared engine, when the instance has it.
+	 *
+	 * @var FederatedCatalogSearch
+	 */
+	private readonly FederatedCatalogSearch $engineSearch;
+
+	/**
+	 * The install-time reads through OpenRegister's shared engine, when the instance has it.
+	 *
+	 * @var FederatedCatalogRead
+	 */
+	private readonly FederatedCatalogRead $engineRead;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param ICacheFactory $cacheFactory NC cache factory (short-TTL server cache).
+	 * @param LoggerInterface $logger PSR logger (secret-free diagnostics only).
+	 * @param ContainerInterface|null $container The app container the optional cross-app
+	 *                                           classes are resolved from; null when the
+	 *                                           class is built by hand in a test.
+	 * @param ConnectionReporter|null $connectionReporter Tells integriq's connection registry what a
+	 *                                                    live store search met; null when built by
+	 *                                                    hand in a test.
+	 */
+	public function __construct(
+		ICacheFactory $cacheFactory,
+		private readonly LoggerInterface $logger,
+		?ContainerInterface $container = null,
+		private readonly ?ConnectionReporter $connectionReporter = null,
+	) {
+		$cache = null;
+		if ($cacheFactory->isAvailable() === true) {
+			$cache = $cacheFactory->createDistributed(self::CACHE_NS);
+		}
+
+		$this->cache = $cache;
+		$this->payload = new GitHubCatalogPayload();
+		$locator = new FederatedEngineLocator(container: $container, appId: self::APP_ID);
+		$this->engineSearch = new FederatedCatalogSearch(locator: $locator, logger: $logger);
+		$this->engineRead = new FederatedCatalogRead(locator: $locator, logger: $logger);
+	}//end __construct()
+
+	/**
+	 * Whether the OpenRegister credential broker is present on this instance.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-never-hold-or-log-the-github-token
+	 */
+	public function isBrokerAvailable(): bool {
+		return class_exists(self::BROKER_CLASS) === true;
+	}//end isBrokerAvailable()
+
+	/**
+	 * Search GitHub for a kind's discovery-topic repos and build cards.
+	 *
+	 * Hermiq-github-store: generalised with a `$kind` seam (default
+	 * `KIND_AGENT_TEMPLATE`, unchanged from the original agent-template-only
+	 * behaviour — every existing caller that omits `$kind` gets EXACTLY the prior
+	 * result). `SkillController::githubSearch()` calls this with `KIND_SKILL`. The
+	 * unified "Store" page issues one call per active kind filter and merges the
+	 * kind-tagged cards client-side rather than this method searching both topics
+	 * in one round trip — keeping each kind's search independently regression-safe.
+	 *
+	 * @param string|null $query Optional free-text term appended to the topic query.
+	 * @param string|null $actingUserId The session UID (broker owner-guard identity), or null.
+	 * @param string|null $credentialId Optional allowed `github` credential to upgrade the call.
+	 * @param string $kind The discovery kind (`KIND_AGENT_TEMPLATE`|`KIND_SKILL`).
+	 *
+	 * @return array{outcome:string,cards:array<int,array<string,mixed>>,brokerUsed:bool,rateLimited:bool}
+	 *
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-degrade-gracefully-when-github-is-rate-limited-or-unreachable
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
+	 * @spec openspec/specs/app-connections/spec.md#requirement-hermiq-reports-what-only-it-can-observe-req-hermiq-conn-003
+	 */
+	public function search(?string $query, ?string $actingUserId, ?string $credentialId = null, string $kind = self::KIND_AGENT_TEMPLATE): array {
+		$search = new CatalogSearch(kind: $kind, caller: new CatalogCaller(actingUserId: $actingUserId, credentialId: $credentialId));
+
+		return $this->searchCatalog(term: trim((string)$query), search: $search);
+	}//end search()
+
+	/**
+	 * Answer a search from the cache, or from GitHub and cache the answer.
+	 *
+	 * @param string        $term   The trimmed free-text term, '' for none.
+	 * @param CatalogSearch $search The search.
+	 *
+	 * @return array{outcome:string,cards:array<int,array<string,mixed>>,brokerUsed:bool,rateLimited:bool}
+	 *
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-degrade-gracefully-when-github-is-rate-limited-or-unreachable
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
+	 */
+	private function searchCatalog(string $term, CatalogSearch $search): array {
+		$cacheKey = $this->searchCacheKey(term: $term, search: $search);
+		$cached = $this->cacheGet(key: $cacheKey);
+		if (is_array($cached) === true) {
+			return $cached;
+		}
+
+		// Only through OpenRegister's shared engine: hermiq's minimum OpenRegister carries it,
+		// so an engine that is absent or failed is an unreachable store, not a GitHub call of its own.
+		$result = $this->engineSearch->search(
+			topic: $this->topicFor(kind: $search->kind),
+			term: $term,
+			caller: $search->caller,
+			max: self::MAX_HITS
+		) ?? $this->engineSearch->unanswered();
+
+		// A live answer is the one moment hermiq meets GitHub; a cached one met nothing.
+		$this->reportSearchOutcome(result: $result);
+		if ($result['ok'] === false) {
+			// Rate-limited/unreachable with no fresh result — surface a generic outcome,
+			// never a 5xx (the caller — githubSearch() — always returns HTTP 200).
+			return $this->payload->searchFailure(result: $result);
+		}
+
+		$payload = $this->searchAnswer(cards: $this->searchCards(result: $result, search: $search), result: $result);
+		$this->cacheSet(key: $cacheKey, value: $payload);
+
+		return $payload;
+	}//end searchCatalog()
+
+	/**
+	 * The cache key of a search: its kind, its lower-cased term and its credential.
+	 *
+	 * @param string        $term   The trimmed free-text term.
+	 * @param CatalogSearch $search The search.
+	 *
+	 * @return string The key.
+	 */
+	private function searchCacheKey(string $term, CatalogSearch $search): string {
+		return 'search:' . $search->kind . ':' . md5(strtolower($term) . '|' . ((string)$search->caller->credentialId));
+	}//end searchCacheKey()
+
+	/**
+	 * The cards built from a search answer's hits (a hit that is not a list entry is skipped).
+	 *
+	 * @param array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool,items:array<int,mixed>} $result The engine result.
+	 * @param CatalogSearch $search The search.
+	 *
+	 * @return array<int,array<string,mixed>> The cards.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
+	 */
+	private function searchCards(array $result, CatalogSearch $search): array {
+		$cards = [];
+		foreach ($result['items'] as $item) {
+			if (is_array($item) === false) {
+				continue;
+			}
+
+			$card = $this->buildCard(item: $item, search: $search);
+			if ($card !== null) {
+				$cards[] = $card;
+			}
+		}
+
+		return $cards;
+	}//end searchCards()
+
+	/**
+	 * The answer of a search GitHub served: its cards and whether the broker carried it.
+	 *
+	 * @param array<int,array<string,mixed>> $cards The cards built from the hits.
+	 * @param array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool} $result The GET result.
+	 *
+	 * @return array{outcome:string,cards:array<int,array<string,mixed>>,brokerUsed:bool,rateLimited:bool}
+	 *
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
+	 */
+	private function searchAnswer(array $cards, array $result): array {
+		return [
+			'outcome' => self::OUTCOME_OK,
+			'cards' => $cards,
+			'brokerUsed' => $result['brokerUsed'],
+			'rateLimited' => false,
+		];
+	}//end searchAnswer()
+
+	/**
+	 * Fetch a repo's portable template package file (raw JSON string, unparsed) —
+	 * the caller (AgentTemplateController::githubInstall()) hands this verbatim to
+	 * `AgentTemplateService::importPackage(source: 'hub')`, so no parsing happens
+	 * here: the existing serializer/quarantine/scan path owns that entirely.
+	 *
+	 * @param string $owner Repo owner (pattern-validated).
+	 * @param string $repo Repo name (pattern-validated).
+	 * @param string|null $ref Optional git ref (pattern-validated).
+	 * @param string|null $actingUserId The session UID (broker identity), or null.
+	 * @param string|null $credentialId Optional allowed `github` credential.
+	 *
+	 * @return string|null The raw package JSON string, or null when missing/unreadable/invalid.
+	 *
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-template-through-the-existing-quarantine-gate
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-validate-repo-coordinates-before-any-github-call
+	 */
+	public function fetchTemplateFile(
+		string $owner,
+		string $repo,
+		?string $ref,
+		?string $actingUserId,
+		?string $credentialId = null,
+	): ?string {
+		return $this->fetchPackageFile(
+			kind: self::KIND_AGENT_TEMPLATE,
+			owner: $owner,
+			repo: $repo,
+			ref: $ref,
+			actingUserId: $actingUserId,
+			credentialId: $credentialId
+		);
+	}//end fetchTemplateFile()
+
+	/**
+	 * Fetch a repo's portable package file for the given kind (raw string,
+	 * unparsed) — the generalised form of `fetchTemplateFile()`
+	 * (hermiq-github-store). The caller hands this verbatim to the matching
+	 * quarantine/scan import path: `AgentTemplateService::importPackage(source:
+	 * 'hub')` for `KIND_AGENT_TEMPLATE`, `SkillMarketplaceService::
+	 * installFromSource(source: 'hub')` for `KIND_SKILL`. No parsing happens here
+	 * beyond that existing serializer/quarantine/scan path.
+	 *
+	 * @param string $kind The discovery kind (`KIND_AGENT_TEMPLATE`|`KIND_SKILL`).
+	 * @param string $owner Repo owner (pattern-validated).
+	 * @param string $repo Repo name (pattern-validated).
+	 * @param string|null $ref Optional git ref (pattern-validated).
+	 * @param string|null $actingUserId The session UID (broker identity), or null.
+	 * @param string|null $credentialId Optional allowed `github` credential.
+	 *
+	 * @return string|null The raw package string, or null when missing/unreadable/invalid.
+	 *
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-template-through-the-existing-quarantine-gate
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-validate-repo-coordinates-before-any-github-call
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-skill-through-the-skill-quarantine-gate
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
+	 */
+	public function fetchPackageFile(
+		string $kind,
+		string $owner,
+		string $repo,
+		?string $ref,
+		?string $actingUserId,
+		?string $credentialId = null,
+	): ?string {
+		if ($this->validRepo(owner: $owner, repo: $repo, ref: $ref) === false) {
+			return null;
+		}
+
+		$fetch = new CatalogFetch(owner: $owner, repo: $repo);
+		$fetch->ref = $ref;
+		$fetch->actingUserId = $actingUserId;
+		$fetch->credentialId = $credentialId;
+
+		// Only through OpenRegister's shared engine: the store's package file, and for a
+		// skill also the `hermiq-skill.json` envelope an engine-published repository carries.
+		return $this->engineRead->packageFile(fetch: $fetch, kind: $kind, packageFile: $this->packageFileFor(kind: $kind));
+	}//end fetchPackageFile()
+
+	/**
+	 * Fetch a published skill repo's AUXILIARY files — every blob in the repo tree
+	 * except the package file itself (skill-package-multifile).
+	 *
+	 * `publish()` commits auxiliary files as sibling blobs at their own (possibly
+	 * nested) paths, but `fetchPackageFile()` only ever retrieved the single package
+	 * file. Installing from GitHub therefore reconstructed a bare SKILL.md and
+	 * silently dropped every `references/`, `examples/` and `learnings.md` entry — a
+	 * lossy round trip through the very path the app-repo store depends on.
+	 *
+	 * Bounded on purpose: at most MAX_AUX_FILES blobs and MAX_AUX_BYTES total, so a
+	 * hostile or accidentally enormous repository cannot turn one install into an
+	 * unbounded fan-out of API calls. Truncation is logged rather than silent.
+	 *
+	 * @param string $kind The publish kind (KIND_SKILL|KIND_AGENT_TEMPLATE).
+	 * @param string $owner Repo owner.
+	 * @param string $repo Repo name.
+	 * @param string|null $ref Optional git ref.
+	 * @param string|null $actingUserId The session UID (broker identity), or null.
+	 * @param string|null $credentialId Optional allowed `github` credential.
+	 *
+	 * @return array<int, array{name: string, content: string}> The auxiliary files.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
+	 */
+	public function fetchAuxFiles(
+		string $kind,
+		string $owner,
+		string $repo,
+		?string $ref,
+		?string $actingUserId,
+		?string $credentialId = null,
+	): array {
+		$packageFile = $this->packageFileFor(kind: $kind);
+		if ($this->validRepo(owner: $owner, repo: $repo, ref: $ref) === false) {
+			return [];
+		}
+
+		$fetch = new CatalogFetch(owner: $owner, repo: $repo);
+		$fetch->ref = $ref;
+		$fetch->actingUserId = $actingUserId;
+		$fetch->credentialId = $credentialId;
+		$fetch->maxFiles = self::MAX_AUX_FILES;
+		$fetch->maxBytes = self::MAX_AUX_BYTES;
+		$read = $this->engineRead;
+		$accept = static function (string $path) use ($packageFile, $kind, $read): bool {
+			return ($path !== $packageFile && $read->isEnvelopeOf(kind: $kind, path: $path) === false);
+		};
+		// Only through OpenRegister's shared engine: an engine that is absent or read nothing leaves no files.
+		$this->engineRead->collect(fetch: $fetch, accept: $accept);
+
+		return $this->auxFilesOf(fetch: $fetch);
+	}//end fetchAuxFiles()
+
+	/**
+	 * The collected auxiliary blobs as `{name, content}` entries, logging when the
+	 * collection stopped at a bound.
+	 *
+	 * @param CatalogFetch $fetch The read, collected.
+	 *
+	 * @return array<int, array{name: string, content: string}> The auxiliary files.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
+	 */
+	private function auxFilesOf(CatalogFetch $fetch): array {
+		if ($fetch->truncated === true) {
+			$this->logger->warning(
+				'Hermiq skill install: auxiliary file set truncated — the installed skill is INCOMPLETE.',
+				['owner' => $fetch->owner, 'repo' => $fetch->repo, 'limit' => self::MAX_AUX_FILES]
+			);
+		}
+
+		return array_map(
+			static fn (string $path, string $contents): array => ['name' => $path, 'content' => $contents],
+			array_keys($fetch->files),
+			$fetch->files
+		);
+	}//end auxFilesOf()
+
+	/**
+	 * Fetch a BUNDLE repository as a `path => contents` map (skill-bundle-publish).
+	 *
+	 * A bundle is identified by `hermiq-skills.json` at the repo root. Its ABSENCE
+	 * is a definitive "not a bundle" (null), never a best-effort parse — a repo
+	 * that half-reads as a bundle is worse than one that refuses, because the
+	 * caller would install a partial skill set believing it complete.
+	 *
+	 * Only the manifest and blobs under `skills/` are fetched; anything else in
+	 * the repository is ignored, so a bundle can live alongside other content.
+	 * Bounded by the engine's package bounds, with truncation reported rather than silent.
+	 *
+	 * @param string $owner Repo owner.
+	 * @param string $repo Repo name.
+	 * @param string|null $ref Optional git ref.
+	 * @param string|null $actingUserId The session UID (broker identity), or null.
+	 * @param string|null $credentialId Optional allowed `github` credential.
+	 *
+	 * @return array{files:array<string,string>,truncated:bool}|null The bundle tree,
+	 *                                                               or null when the repo is not a bundle / unreachable.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
+	 */
+	public function fetchBundle(
+		string $owner,
+		string $repo,
+		?string $ref,
+		?string $actingUserId,
+		?string $credentialId = null,
+	): ?array {
+		if ($this->validRepo(owner: $owner, repo: $repo, ref: $ref) === false) {
+			return null;
+		}
+
+		$fetch = new CatalogFetch(owner: $owner, repo: $repo);
+		$fetch->ref = $ref;
+		$fetch->actingUserId = $actingUserId;
+		$fetch->credentialId = $credentialId;
+
+		// Only through OpenRegister's shared engine (one archive read, falling back per
+		// file, with hermiq's broker identity); an engine without the manifest is no bundle.
+		return $this->engineRead->bundle(
+			fetch: $fetch,
+			manifest: self::BUNDLE_MANIFEST_FILE,
+			prefixes: [self::BUNDLE_SKILLS_PREFIX, self::BUNDLE_AGENTS_PREFIX]
+		);
+	}//end fetchBundle()
+
+	/**
+	 * Build a card from a search hit's package file (non-installable when the
+	 * file is missing/unparseable — the hit is surfaced, never dropped). Every
+	 * card is tagged with its `kind` (hermiq-github-store).
+	 *
+	 * @param array<string,mixed> $item   A GitHub search-result item.
+	 * @param CatalogSearch       $search The search: its kind and caller.
+	 *
+	 * @return array<string,mixed>|null The card, or null when the item lacks an owner/name.
+	 */
+	private function buildCard(array $item, CatalogSearch $search): ?array {
+		$coordinates = $this->payload->hitCoordinates(item: $item);
+		if ($coordinates === null) {
+			return null;
+		}
+
+		$contents = $this->hitPackageFile(coordinates: $coordinates, search: $search);
+
+		$base = $coordinates + [
+			'stars' => (int)($item['stargazers_count'] ?? 0),
+			'kind' => $search->kind,
+		];
+
+		return $this->payload->card(base: $base, contents: $contents);
+	}//end buildCard()
+
+	/**
+	 * A search hit's package file, read for the search's caller at the default branch.
+	 *
+	 * @param array{owner:string,repo:string} $coordinates The hit's repository.
+	 * @param CatalogSearch                   $search      The search.
+	 *
+	 * @return string|null The raw package string, or null when missing/unreadable/invalid.
+	 */
+	private function hitPackageFile(array $coordinates, CatalogSearch $search): ?string {
+		return $this->fetchPackageFile(
+			kind: $search->kind,
+			owner: $coordinates['owner'],
+			repo: $coordinates['repo'],
+			ref: null,
+			actingUserId: $search->caller->actingUserId,
+			credentialId: $search->caller->credentialId
+		);
+	}//end hitPackageFile()
+
+	/**
+	 * Tell integriq what a live store search met, at most once an hour per status.
+	 *
+	 * Throttled, because a search runs whenever someone opens the store
+	 * (adopt-connection-registry design D4). A rate limit reads Limited: the
+	 * store still works from cache and with a credential.
+	 *
+	 * @param array{ok:bool,status:int,body:string,rateLimited:bool,brokerUsed:bool} $result The GET result.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/app-connections/spec.md#requirement-hermiq-reports-what-only-it-can-observe-req-hermiq-conn-003
+	 */
+	private function reportSearchOutcome(array $result): void {
+		if ($this->connectionReporter === null) {
+			return;
+		}
+
+		$status  = 'error';
+		$message = 'GitHub could not be reached on the last store search.';
+		if ($result['ok'] === true) {
+			$status  = 'configured';
+			$message = 'GitHub answered the last store search without a credential. Anonymous calls get a low rate limit.';
+			if ($result['brokerUsed'] === true) {
+				$message = 'GitHub answered the last store search with a credential.';
+			}
+		} else if ($result['rateLimited'] === true) {
+			$status  = 'limited';
+			$message = 'GitHub rate-limited the last store search. Add a GitHub credential under Organisation credentials to raise the limit.';
+		} else if ($result['status'] > 0) {
+			$message = 'GitHub answered HTTP ' . $result['status'] . ' on the last store search.';
+		}
+
+		$this->connectionReporter->reportThrottled(key: 'github-templates', status: $status, message: $message);
+	}//end reportSearchOutcome()
+
+	/**
+	 * Validate owner/repo/ref against safe patterns before path interpolation.
+	 *
+	 * @param string $owner The repo owner.
+	 * @param string $repo The repo name.
+	 * @param string|null $ref Optional git ref.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-validate-repo-coordinates-before-any-github-call
+	 */
+	public function validRepo(string $owner, string $repo, ?string $ref): bool {
+		if (preg_match(self::OWNER_REPO_PATTERN, $owner) !== 1 || preg_match(self::OWNER_REPO_PATTERN, $repo) !== 1) {
+			return false;
+		}
+
+		if ($ref !== null && $ref !== '' && preg_match(self::REF_PATTERN, $ref) !== 1) {
+			return false;
+		}
+
+		return true;
+	}//end validRepo()
+
+	/**
+	 * Resolve a kind's discovery topic (hermiq-github-store), falling back to
+	 * `KIND_AGENT_TEMPLATE`'s topic for an unrecognised kind.
+	 *
+	 * @param string $kind The discovery kind.
+	 *
+	 * @return string The `topic:…` search-qualifier string.
+	 */
+	private function topicFor(string $kind): string {
+		return self::DISCOVERY_TOPICS[$kind] ?? self::DISCOVERY_TOPICS[self::KIND_AGENT_TEMPLATE];
+	}//end topicFor()
+
+	/**
+	 * Resolve a kind's repo-root package file name (hermiq-github-store),
+	 * falling back to `KIND_AGENT_TEMPLATE`'s file name for an unrecognised kind.
+	 *
+	 * @param string $kind The discovery kind.
+	 *
+	 * @return string The repo-relative package file name.
+	 */
+	private function packageFileFor(string $kind): string {
+		return self::PACKAGE_FILES[$kind] ?? self::PACKAGE_FILES[self::KIND_AGENT_TEMPLATE];
+	}//end packageFileFor()
+
+	/**
+	 * Read a value from the short-TTL cache (no-op when no cache backend).
+	 *
+	 * @param string $key The cache key.
+	 *
+	 * @return mixed The cached value, or null on a miss / no cache.
+	 */
+	private function cacheGet(string $key): mixed {
+		if ($this->cache === null) {
+			return null;
+		}
+
+		return $this->cache->get($key);
+	}//end cacheGet()
+
+	/**
+	 * Write a search answer to the short-TTL cache for SEARCH_TTL seconds (no-op
+	 * when no cache backend).
+	 *
+	 * @param string $key The cache key.
+	 * @param mixed $value The value to cache.
+	 *
+	 * @return void
+	 */
+	private function cacheSet(string $key, mixed $value): void {
+		if ($this->cache === null) {
+			return;
+		}
+
+		$this->cache->set($key, $value, self::SEARCH_TTL);
+	}//end cacheSet()
+}//end class

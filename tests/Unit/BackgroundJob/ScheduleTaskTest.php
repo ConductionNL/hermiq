@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
  */
 
 declare(strict_types=1);
@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\BackgroundJob;
 
 use OCA\Hermiq\BackgroundJob\ScheduleTask;
+use OCA\Hermiq\Service\GoalService;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowBridge;
 use OCA\Hermiq\Service\ScheduleService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -33,7 +34,7 @@ use RuntimeException;
 /**
  * The tick arms first and never lets the bridge block the dispatch.
  *
- * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+ * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
  */
 class ScheduleTaskTest extends TestCase {
 
@@ -43,7 +44,7 @@ class ScheduleTaskTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testArmsBeforeDispatching(): void {
 		$order = [];
@@ -67,6 +68,7 @@ class ScheduleTaskTest extends TestCase {
 			time: $this->createMock(ITimeFactory::class),
 			scheduleService: $scheduleService,
 			flowBridge: $bridge,
+			goals: $this->createMock(GoalService::class),
 			logger: $this->createMock(LoggerInterface::class),
 		);
 		$task->run(argument: null);
@@ -81,7 +83,7 @@ class ScheduleTaskTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/schedules-onto-engine-triggers/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
 	public function testBridgeFailureNeverBlocksTheTick(): void {
 		$bridge = $this->createMock(ScheduleFlowBridge::class);
@@ -94,9 +96,70 @@ class ScheduleTaskTest extends TestCase {
 			time: $this->createMock(ITimeFactory::class),
 			scheduleService: $scheduleService,
 			flowBridge: $bridge,
+			goals: $this->createMock(GoalService::class),
 			logger: $this->createMock(LoggerInterface::class),
 		);
 		$task->run(argument: null);
 
 	}//end testBridgeFailureNeverBlocksTheTick()
+
+	/**
+	 * The tick takes the due goals' turns after the schedules, and a goal
+	 * failure never breaks the tick (agents-standing-goal).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/agents-standing-goal/specs/agent-schedule/spec.md#requirement-goal-turns-continue-the-same-session-through-the-scheduled-run-gates-req-aggoal-002
+	 */
+	public function testTheTickTakesGoalTurnsAfterTheSchedules(): void {
+		$order = [];
+		$scheduleService = $this->createMock(ScheduleService::class);
+		$scheduleService->method('run')->willReturnCallback(
+			function () use (&$order): void {
+				$order[] = 'dispatch';
+			}
+		);
+		$goals = $this->createMock(GoalService::class);
+		$goals->expects($this->once())->method('run')->willReturnCallback(
+			function () use (&$order): int {
+				$order[] = 'goals';
+				throw new RuntimeException('goal store down');
+			}
+		);
+
+		$task = new ScheduleTask(
+			time: $this->createMock(ITimeFactory::class),
+			scheduleService: $scheduleService,
+			flowBridge: $this->createMock(ScheduleFlowBridge::class),
+			goals: $goals,
+			logger: $this->createMock(LoggerInterface::class),
+		);
+		$task->run(argument: null);
+
+		$this->assertSame(['dispatch', 'goals'], $order);
+
+	}//end testTheTickTakesGoalTurnsAfterTheSchedules()
+	/**
+	 * The dispatcher never starts a tick while the previous one still runs, so a
+	 * schedule whose run is still going is not started a second time: parallel
+	 * runs are off, on a five-minute, time-sensitive tick (spec-coverage-built-rows).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#requirement-a-schedule-does-not-start-a-new-run-while-its-last-run-is-still-going-req-spcov-014
+	 */
+	public function testATickNeverStartsWhileTheLastOneRuns(): void {
+		$task = new ScheduleTask(
+			time: $this->createMock(ITimeFactory::class),
+			scheduleService: $this->createMock(ScheduleService::class),
+			flowBridge: $this->createMock(ScheduleFlowBridge::class),
+			goals: $this->createMock(GoalService::class),
+			logger: $this->createMock(LoggerInterface::class),
+		);
+
+		$this->assertFalse($task->getAllowParallelRuns());
+		$this->assertSame(300, $task->getInterval());
+		$this->assertTrue($task->isTimeSensitive());
+
+	}//end testATickNeverStartsWhileTheLastOneRuns()
 }//end class

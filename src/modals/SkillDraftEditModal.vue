@@ -14,16 +14,12 @@
   @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
 -->
 <template>
-	<NcModal
-		:show="true"
+	<CnDialog
+		:open="true"
 		size="large"
 		:name="t('hermiq', 'Edit draft before accepting')"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="skill-draft-edit">
-			<h2 class="skill-draft-edit__title">
-				{{ t('hermiq', 'Edit draft before accepting') }}
-			</h2>
-
 			<p class="skill-draft-edit__hint">
 				{{
 					t(
@@ -41,36 +37,36 @@
 				v-model="body"
 				class="skill-draft-edit__textarea"
 				rows="18" />
-
-			<div class="skill-draft-edit__actions">
-				<NcButton
-					type="primary"
-					:disabled="busy || body.trim() === ''"
-					:aria-label="t('hermiq', 'Save the edited draft and re-qualify')"
-					@click="$emit('save', { body })">
-					{{
-						busy
-							? t('hermiq', 'Saving…')
-							: t('hermiq', 'Save and re-qualify')
-					}}
-				</NcButton>
-				<NcButton type="tertiary" :disabled="busy" @click="$emit('close')">
-					{{ t('hermiq', 'Cancel') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				type="primary"
+				:disabled="busy || body.trim() === ''"
+				:aria-label="t('hermiq', 'Save the edited draft and re-qualify')"
+				@click="$emit('save', { body })">
+				{{
+					busy
+						? t('hermiq', 'Saving…')
+						: t('hermiq', 'Save and re-qualify')
+				}}
+			</NcButton>
+			<NcButton type="tertiary" :disabled="busy" @click="$emit('close')">
+				{{ t('hermiq', 'Cancel') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 
 export default {
 	name: 'SkillDraftEditModal',
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 	},
 
 	props: {
@@ -106,10 +102,6 @@ export default {
 	padding: 16px;
 }
 
-.skill-draft-edit__title {
-	margin: 0;
-}
-
 .skill-draft-edit__hint {
 	color: var(--color-text-maxcontrast);
 	margin: 0;
@@ -125,10 +117,5 @@ export default {
 	font-family: monospace;
 	font-size: 13px;
 	resize: vertical;
-}
-
-.skill-draft-edit__actions {
-	display: flex;
-	gap: 8px;
 }
 </style>

@@ -239,4 +239,17 @@ class SeedFreshnessServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('@self', $refreshed);
 
 	}//end testRefreshStripsEnvelopeKeysAndNormalisesDates()
+	/**
+	 * A remaining lifecycle date is re-saved in ISO-8601, and one that does not parse is cleared.
+	 *
+	 * @return void
+	 */
+	public function testRefreshNormalisesRemainingLifecycleDates(): void {
+		$readable = $this->object('__system__', ['name' => 'tender-summary', 'state' => 'active', 'archivedAt' => '2025-06-01 12:30:00']);
+		$refreshed = $this->service->refreshedPayload(skill: $readable);
+		$this->assertMatchesRegularExpression('/^2025-06-01T12:30:00[+-]\d{2}:\d{2}$/', (string)$refreshed['archivedAt']);
+
+		$garbled = $this->object('__system__', ['name' => 'tender-summary', 'state' => 'active', 'archivedAt' => 'not a date']);
+		$this->assertNull($this->service->refreshedPayload(skill: $garbled)['archivedAt']);
+	}//end testRefreshNormalisesRemainingLifecycleDates()
 }//end class

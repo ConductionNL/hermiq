@@ -97,6 +97,9 @@ test('every field the body carries reaches the workload', async () => {
 			ref: 'development',
 			toolRepo: 'https://example.test/tool',
 			toolRef: 'main',
+			// A PRIVATE target fetched by the broker (exapp-stage-workload 10b).
+			// Dropped, the runner would try to clone a tree it has no token for.
+			targetTarball: 'dGFyZ2V0',
 			command: ['scripts/run-hydra-gates.sh', '--scope-to-diff'],
 			timeoutMs: 1000,
 			// The two fields that decide whether a stage may WRITE and whether it
@@ -162,6 +165,11 @@ test('every field the body carries reaches the workload', async () => {
 		'toolRepo was dropped by the route',
 	)
 	assert.strictEqual(got.toolRef, 'main', 'toolRef was dropped by the route')
+	assert.strictEqual(
+		got.targetTarball,
+		'dGFyZ2V0',
+		'targetTarball was dropped by the route',
+	)
 	assert.deepStrictEqual(got.command, [
 		'scripts/run-hydra-gates.sh',
 		'--scope-to-diff',

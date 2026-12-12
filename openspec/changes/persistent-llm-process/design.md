@@ -86,6 +86,18 @@ leaving the security contract untouched, and it can ship before the harder quest
 is settled. Option 1 is a governance change and belongs in its own proposal with the
 security owner in the room.
 
+**Decided 29 Nov 2026 (FINISH-ORDER.md DECISIONS): option 2, as built.** Every
+turn, pooled or cold, mints a fresh run token with the default lifetime and consumes
+it when the turn ends. Because the CLI never re-reads its config, the pooled process
+is given no token at all: its MCP config and its proxy are loopback addresses of a
+relay inside the runner (`exapp/llm-runner/src/relay.js`), guarded by a secret local
+to that process. For the length of a turn the relay forwards the process's MCP
+requests with the turn's bearer and its CONNECTs to the egress proxy with the turn's
+run token; between turns it refuses both, and it closes every tunnel opened under a
+turn when that turn ends. So no token outlives its turn and the egress proxy's
+spawn-bound token problem (D0.1a) does not arise. The pool key was amended to
+(conversation, agent, user, model): see D1.
+
 ### D0.2 — ⚠️ An auth failure does not fail fast; it backs off for minutes
 
 Observed in the same probe, with a deliberately invalid key:
@@ -104,6 +116,13 @@ in D3 and is not covered by it: the process is alive and responsive, it is simpl
 never going to succeed.
 
 ### D1 — Key the pool by (agent, user), never by agent alone
+
+**Amended 29 Nov 2026 (FINISH-ORDER.md DECISIONS, option (a)):** the key is
+(conversation, agent, user, model). A stream-json process remembers its turns, so a
+key wider than one conversation carries one conversation's content into another's
+turn. A pooled hit is written only the messages after the process's last turn; a
+history that is not a strict extension of what the process saw (edit, regenerate,
+delete) takes a fresh process.
 
 A live process holds resolved credentials, and the personal-scope contract says a
 subscription credential serves its owner only. Keying by agent alone would route one

@@ -169,7 +169,7 @@ test.describe('tutorial captures', () => {
 		await expect(page.getByText('Baseline delta').first()).toBeVisible()
 		await expect(page.getByText('With skill').first()).toBeVisible()
 		await expect(
-			page.getByText('Without skills — per case').first(),
+			page.getByText('Without skills, per case').first(),
 		).toBeVisible()
 		await page.waitForTimeout(750)
 		await shoot(page.locator('.eval-run-panel-widget').first(), OUT.pairedRun)

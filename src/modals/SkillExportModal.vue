@@ -12,9 +12,8 @@
   @spec openspec/specs/skills-catalog/spec.md#requirement-bidirectional-skillserializer-round-trip-fidelity
 -->
 <template>
-	<NcModal @close="$emit('close')">
+	<CnDialog :name="t('hermiq', 'Exported package')" @closing="$emit('close')">
 		<div class="skill-export-modal">
-			<h3>{{ t('hermiq', 'Exported package') }}</h3>
 			<!--
 			  The <label> WRAPS the control: that is the canonical HTML association
 			  and needs no for/id pair. An aria-label would have satisfied gate-40
@@ -30,17 +29,17 @@
 					:value="exportedPackage" />
 			</label>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
-import { NcModal } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
 
 export default {
 	name: 'SkillExportModal',
 
 	components: {
-		NcModal,
+		CnDialog,
 	},
 
 	props: {

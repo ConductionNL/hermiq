@@ -1,8 +1,8 @@
 # agent-template-github-store Specification
 
-**Status**: active (agent-template + skill GitHub search + publish live; unified into one Store page)
+**Status**: active (agent-template + skill GitHub search + publish live; unified into one Marketplace page)
 
-**OpenSpec changes:** `agent-template-github-store` — DONE: server-backed GitHub search for `topic:hermiq-agent-template` repos (`GitHubTemplateCatalogService`) + broker-authed publish (`GitHubTemplatePushService`, the GitHub token never reaches Hermiq). `hermiq-github-store` — DONE: generalises both services to also index/push skills, and replaces `AgentTemplateGallery` with one unified Store page (agent templates + skills, per-kind filter); the `/agent-templates` route + menu item are removed.
+**OpenSpec changes:** `agent-template-github-store` — DONE: server-backed GitHub search for `topic:hermiq-agent-template` repos (`GitHubTemplateCatalogService`) + broker-authed publish (`GitHubTemplatePushService`, the GitHub token never reaches Hermiq). `hermiq-github-store` — DONE: generalises both services to also index/push skills, and replaces `AgentTemplateGallery` with one unified Marketplace page (agent templates + skills, per-kind filter); the `/agent-templates` route + menu item are removed.
 
 ## Purpose
 TBD - created by archiving change agent-template-github-store. Update Purpose after archive.
@@ -23,12 +23,12 @@ content MUST use the package filename for that card's kind (the agent-template p
   stars
 
 #### Scenario: The kind filter restricts results to one kind
-- GIVEN the Store page is open with results of both kinds
+- GIVEN the Marketplace page is open with results of both kinds
 - WHEN the user selects the "Skills" kind filter
 - THEN only `kind: "skill"` cards are shown, and template cards are hidden
 
 #### Scenario: Free-text term narrows the search
-- GIVEN the Store page is open
+- GIVEN the Marketplace page is open
 - WHEN the user types a search term into the search box
 - THEN the term is appended to the topic query and the result cards update to the narrowed set across
   the active kind(s)
@@ -153,7 +153,7 @@ organisation's visibility.
 The system MUST present one "Store" manifest page that serves discovery and publish for both agent
 templates and skills, and MUST retire the standalone `AgentTemplateGallery` page: its `/agent-templates`
 route and its "Agent templates" menu item MUST be removed, with any in-app reference to the retired
-route repointed to the Store page. The Store page MUST reuse the existing `agent-template-github-store`
+route repointed to the Marketplace page. The Marketplace page MUST reuse the existing `agent-template-github-store`
 store widget and the `agent-template-row-actions` / `skill-row-actions` widgets rather than introduce a
 new action surface.
 
@@ -166,7 +166,7 @@ new action surface.
 #### Scenario: An in-app link that used to open the gallery now opens the Store
 - GIVEN an in-app action previously navigated to the `AgentTemplateGallery` route
 - WHEN that action is triggered after this change
-- THEN it navigates to the Store page instead, with no dead route
+- THEN it navigates to the Marketplace page instead, with no dead route
 
 ### Requirement: The system MUST install a discovered skill through the skill quarantine gate
 Installing a chosen GitHub result of kind `skill` MUST fetch its agentskills.io package file and pass it
@@ -188,3 +188,105 @@ call exactly as for template installs.
 - THEN the approval is refused exactly as `SkillMarketplaceController::approve()` already refuses a
   dangerous-verdict skill, requiring the `skill.override-scan-verdict` action (ADR-023)
 
+### Requirement: The store MUST reach GitHub only through OpenRegister's federated config engine, keeping its wire behaviour
+
+The marketplace's search, install and publish SHALL run on OpenRegister's
+`FederatedConfigService` (store-through-federated-config): searches through
+`discoverOutcome()`, every repository read through `fetchPackage()`, every commit
+through `publishFiles()`. Hermiq SHALL make no GitHub search, read or commit of
+its own; it keeps only the repository creation, the refusal of an existing
+repository on a first publish, the republish existence check and the topic merge,
+all through the credential broker. An engine that is absent or fails SHALL make
+the store report GitHub unreachable, and a publish the engine did not commit SHALL
+fail with nothing committed. The behaviour below SHALL hold on that route.
+
+#### Scenario: A brokered call names hermiq and the acting user
+@e2e exclude pinned by FederatedStorePublisherWireTest::testEveryBrokerCallNamesHermiqAndTheActingUser and FederatedStoreCatalogWireTest::testAPackageReadNamesHermiqTheActingUserAndTheCredentialToTheEngine; a browser run cannot see which app id reached the broker.
+
+- GIVEN a user picks a GitHub credential whose `allowedApps` contain `hermiq`
+- WHEN the marketplace makes a brokered GitHub call with it, or asks the engine to
+- THEN the call names `hermiq` as the app and carries the user as the acting user
+
+#### Scenario: Publishing a bundle keeps the repository's other topics
+@e2e exclude pinned by FederatedStorePublisherWireTest::testBundlePublishKeepsTheRepositorysOtherTopics; an end-to-end run would write topics on a real GitHub repository.
+
+- GIVEN a repository already carries the topic `openbuild-app`
+- WHEN a skill bundle is published into it
+- THEN the repository carries both `openbuild-app` and `hermiq-skill-bundle`
+
+#### Scenario: A publish the engine did not commit fails
+@e2e exclude pinned by FederatedStorePublisherWireTest::testAFailingEngineFailsThePublish and GitHubTemplatePushEngineTest::testAFailingEngineFailsThePublish; the engine cannot be made to fail on demand in a live run.
+
+- GIVEN the engine fails or names no commit
+- WHEN a bundle, a skill or a template is published
+- THEN the publish fails saying nothing was published
+- AND hermiq uploads no blob and moves no ref of its own
+
+#### Scenario: A publish hands the engine every file and returns its commit
+@e2e exclude pinned by FederatedStorePublisherWireTest::testPushReturnsTheEnginesCommitSha, testBundlePublishHandsTheEngineEveryPathInOneCommit and testRepublishCommitsAuxiliaryFilesAtTheirOwnPaths; an end-to-end run would commit to a real GitHub repository.
+
+- GIVEN a repository the publish created or found
+- WHEN a bundle, a skill or a template is published
+- THEN every safe path is handed to the engine in one commit on the branch the repository reports
+- AND the publish returns the sha of the engine's commit
+
+#### Scenario: The chosen visibility reaches repository creation
+@e2e exclude pinned by FederatedStorePublisherWireTest::testPushCreatesTheRepositoryWithTheChosenVisibility and testBundlePublishCreatesAnAbsentRepositoryWithTheChosenVisibility; an end-to-end run would create a real GitHub repository.
+
+- GIVEN a user publishes with visibility `private`
+- WHEN the marketplace creates the repository
+- THEN the repository is created private
+- AND a marketplace publish never creates a public repository the user did not ask for
+
+#### Scenario: Install reads the whole package, not one file
+@e2e exclude pinned by FederatedStoreCatalogWireTest::testAuxiliaryFilesAreEveryBlobExceptThePackage and testABundleKeepsItsAgentDefinitions; the fake GitHub controls the tree, which a live repository cannot.
+
+- GIVEN a skill repository holds `hermiq-skill.md` and `references/steps.md`
+- AND a bundle repository holds `hermiq-skills.json`, `skills/` and `agents/`
+- WHEN either is installed
+- THEN the skill arrives with its auxiliary files
+- AND the bundle arrives with its skills and its agent definitions
+
+#### Scenario: Search sends the free-text term to the engine
+@e2e exclude pinned by FederatedStoreCatalogWireTest::testSearchSendsTheFreeTextTermToTheEngine; a browser run cannot see the query hermiq hands the engine.
+
+- GIVEN a user searches the marketplace for `meeting notes`
+- WHEN the marketplace searches
+- THEN the engine is asked for the kind's topic and the term together, as hermiq
+
+#### Scenario: Without the engine the store is unreachable, never a GitHub call of its own
+@e2e exclude pinned by GitHubTemplateCatalogEngineSearchTest::testWithoutTheEngineTheStoreIsUnreachable and GitHubTemplateCatalogEngineReadTest::testWithoutTheEngineTheStoreReadsNothing; a live instance always has the engine.
+
+- GIVEN an OpenRegister without the federated config engine
+- WHEN the marketplace searches or installs
+- THEN the search reports GitHub unreachable and the install reads nothing
+- AND hermiq makes no GitHub request itself
+
+### Requirement: An agent owner can keep an agent in a git repository (REQ-AGEXP-004)
+
+The system MUST let an agent owner publish the agent's package to a new GitHub repository, stamp the repository on the agent, and push later edits only to that stamped repository. Coordinates MUST be read from the agent, never from the request. Publishing to an existing repository MUST be refused.
+
+#### Scenario: An owner publishes an agent to GitHub
+- GIVEN the owner of an agent with a GitHub credential in the credential broker
+- WHEN they choose "Keep in git", then "Publish to GitHub", with the repository name "complaint-router-agent"
+- THEN the repository holds `agent.json` and the agent page shows the repository link
+
+#### Scenario: A push cannot be redirected to another repository
+- GIVEN an agent stamped with one repository
+- WHEN a request to push names a different owner and repository
+- THEN the push goes to the stamped repository or is refused, never to the named one
+- @e2e exclude request tampering, covered by PHPUnit
+
+### Requirement: Edits made in git come back into the same agent after a diff (REQ-AGEXP-005)
+
+The system MUST let the owner pull the package from the stamped repository and ref, content-scan it, show a diff of the fields it carries against the current agent, and on confirm save it as a new version of the same agent. A dangerous scan verdict MUST block the pull. Sharing, schedules, credentials and memory MUST NOT change.
+
+#### Scenario: A developer edits the prompt in git and the owner pulls it
+- GIVEN an agent kept in git and a commit on `main` that changes its prompt
+- WHEN the owner chooses "Pull from git"
+- THEN a diff shows the old and new prompt, and after confirming the agent has the new prompt and version history lists the pull as a new version that can be rolled back
+
+#### Scenario: A pulled prompt with an injection is blocked
+- GIVEN a commit whose prompt the content scan rates dangerous
+- WHEN the owner chooses "Pull from git"
+- THEN the pull is refused with the scan reason and the agent is unchanged

@@ -139,7 +139,6 @@ transcript continues to show the name as it was when the message was sent.
 - **GIVEN** a stored message carrying a captured `authorDisplayName`
 - **WHEN** that user's display name changes
 - **THEN** the stored message MUST still show the originally captured name
-@e2e exclude Requires a display-name change outside the app under test; asserted by unit test on the read path.
 
 ### Requirement: The model can tell speakers apart
 

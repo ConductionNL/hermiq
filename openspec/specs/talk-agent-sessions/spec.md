@@ -6,12 +6,16 @@ TBD - created by archiving change talk-agent-sessions. Update Purpose after arch
 ### Requirement: Each Talk-enabled agent has its own Talk bot identity
 
 The system MUST register one Talk bot per Talk-enabled agent, whose URL is
-`nextcloudapp://hermiq-<agentId>` and whose registered name is the agent's own name, so that a
+`nextcloudapp://hermiq/<agentId>` and whose registered name is the agent's own name, so that a
 message the agent posts is signed with that agent's name rather than a single shared bot name.
 The system MUST NOT rely on a per-message display name, because the message-send API accepts none
 and Talk resolves a bot's display name at render time from the bot record. The system MUST derive
 the bot's actor id from that per-agent URL, so that the actor id Talk stores and the actor id
-Hermiq posts under are the same value.
+Hermiq posts under are the same value. The agent id MUST sit in the URL path: Talk reads the app
+that owns a `nextcloudapp://` bot as everything before the first `/`, and refuses to set up or
+enable a bot whose app is not enabled. A bot installed under the earlier
+`nextcloudapp://hermiq-<agentId>` form MUST still be recognised, and a refresh of the agent's bot
+MUST move the rooms it is enabled in onto the path-form bot.
 
 #### Scenario: A Talk-enabled agent speaks under its own name
 
@@ -24,8 +28,9 @@ Hermiq posts under are the same value.
 #### Scenario: The bot URL identifies the agent
 
 - **WHEN** a bot is registered for an agent
-- **THEN** its URL MUST be `nextcloudapp://hermiq-<agentId>` for that agent's id
+- **THEN** its URL MUST be `nextcloudapp://hermiq/<agentId>` for that agent's id
 - **AND** its actor id MUST be derived from that same URL
+- **AND** a Talk moderator MUST be able to add it to a conversation with `occ talk:bot:setup`
 @e2e exclude Structural property of the registered bot record, asserted by unit test and read back from Talk in the live-verification task.
 
 ### Requirement: An agent's bot follows the agent's lifecycle

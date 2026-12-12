@@ -104,3 +104,110 @@ their organisation's effective policy (to populate the agent form).
   none)
 - **AND** MUST NOT require organisation-admin privileges for this read
 
+### Requirement: A model policy may name a fallback chain (REQ-MFAIL-001)
+
+A `ModelPolicy` MAY carry `fallbackChain`, an ordered list of at most four provider and model pairs. Hermiq MUST refuse to save a chain entry that the same policy does not allow.
+
+#### Scenario: An organisation admin adds a local model as fallback
+- GIVEN an organisation admin on the Tenant operations page, in the Model policy section, with a policy allowing `anthropic` and `ollama`
+- WHEN they add `ollama` with model `qwen2.5` under "Fallback when a provider fails" and save
+- THEN the policy shows the fallback, and `GET /api/model-policy/effective` returns it in `fallbackChain`
+
+#### Scenario: A fallback outside the policy is refused
+- GIVEN a policy that allows only `ollama`
+- WHEN the organisation admin adds `openai` with `gpt-4o-mini` as a fallback and saves
+- THEN the save is refused with "This fallback is not allowed by the model policy." and the stored policy is unchanged
+
+### Requirement: A temporary provider failure moves the turn to the next allowed hop (REQ-MFAIL-002)
+
+When a provider call fails with a rate limit, a server error, a timeout, a connection error or an unavailable provider, and no answer text has been shown and no tool has run in the turn, hermiq MUST retry the turn on the next hop of the effective fallback chain. Before each hop hermiq MUST run the same model policy check and, when the run names an AI feature, the same residency and redaction checks as for the first provider. A hop that fails a check MUST be skipped and recorded, and MUST NOT be called.
+
+#### Scenario: The hosted model hits its rate limit
+- GIVEN an agent in organisation "Gemeente Voorbeeld" whose policy lists `anthropic` first and `ollama` `qwen2.5` as fallback
+- WHEN a case handler sends a message in the chat and Anthropic answers HTTP 429
+- THEN the reply comes from `ollama` `qwen2.5` in the same turn, and the run's steps show "Anthropic was rate limited. Answered by ollama qwen2.5."
+- @e2e exclude needs a hosted provider that answers HTTP 429 on demand; covered by ResponseGenerationHandlerTest::testARateLimitedTurnIsAnsweredByTheNextHop and ProviderFallbackLoopTest
+
+#### Scenario: A fallback that breaks the feature's residency is skipped
+- GIVEN an agent whose AI feature requires residency `eu`, and a chain whose first hop `openai` is declared `outside-eu` and whose second hop `fireworks` is declared `eu`
+- WHEN the first provider fails with HTTP 503
+- THEN hermiq does not call `openai`, records it as skipped with step `residency`, and answers from `fireworks`
+- @e2e exclude needs a provider that fails on demand; covered by PHPUnit on the fallback loop with stubbed drivers
+
+#### Scenario: A failure after a tool call is not retried elsewhere
+- GIVEN a turn in which the model already called `hermiq.createCalendarEvent`
+- WHEN the provider then fails with HTTP 500
+- THEN the turn fails as it does today, no other provider is called, and the run says "Not retried: a tool already ran in this turn"
+- @e2e exclude needs a provider that fails on demand after a tool call; covered by PHPUnit on the fallback loop
+
+### Requirement: A refusal or a configuration error never triggers a fallback (REQ-MFAIL-003)
+
+A model policy refusal, a residency refusal, a redaction refusal, an authentication failure (HTTP 401 or 403) and a request the provider rejects as malformed (HTTP 400) MUST end the turn without trying another hop.
+
+#### Scenario: A revoked key is shown, not hidden
+- GIVEN a fallback chain and a first provider whose key was revoked in the credential broker
+- WHEN a scheduled run starts and the provider answers HTTP 401
+- THEN the run fails with the provider's authentication message, and no other provider is called
+- @e2e exclude needs a revoked provider key; covered by PHPUnit with a stubbed broker response
+
+### Requirement: A failing provider cools down per organisation (REQ-MFAIL-004)
+
+After a hop fails with a rate limit or a server error, hermiq MUST skip that provider for that organisation for the provider's `retry-after`, or 60 seconds when none was sent. A cooldown MUST NOT last longer than 600 seconds and MUST NOT affect another organisation.
+
+#### Scenario: The next turn starts at the healthy hop
+- GIVEN Anthropic answered HTTP 429 with `retry-after: 30` for "Gemeente Voorbeeld" ten seconds ago
+- WHEN another case handler in the same organisation sends a message
+- THEN hermiq does not call Anthropic, records it as cooling, and answers from the next hop
+- @e2e exclude timing across two turns against a failing provider; covered by PHPUnit with a fake cache and clock
+
+### Requirement: Every attempt is on the run record (REQ-MFAIL-005)
+
+Hermiq MUST record each attempt of a turn on the run: provider, model, outcome (`answered`, `failed`, `skipped` or `cooling`), reason and duration. The provider disclosure MUST name the provider and model that answered and MUST list in `receivedBy` every provider and model that was sent the prompt.
+
+#### Scenario: A privacy officer reads where a prompt went
+- GIVEN a scheduled run that fell back from `anthropic` to `ollama`
+- WHEN a privacy officer opens that run on the Runs page
+- THEN the run shows both attempts in order, the first marked "rate limited", and the disclosure lists both providers under "Received the prompt"
+
+### Requirement: The instance names a default fallback chain (REQ-MFAIL-006)
+
+An instance admin MAY save `modelDefaults.fallbackChain` in `hermiq.llm`: at most four provider and model pairs, each
+naming a connected provider. Hermiq MUST use that chain only for an organisation whose effective `ModelPolicy` names no
+`fallbackChain` of its own. Every hop of it MUST pass the same checks as any other hop (REQ-MFAIL-002), so a hop the
+organisation's policy does not allow is skipped and recorded, never called.
+
+#### Scenario: An organisation without a chain falls back to the instance chain
+- GIVEN an instance whose General tab names `ollama` `qwen2.5` under "Fallback and several models"
+- AND an organisation whose model policy allows `anthropic` and `ollama` and names no fallback chain
+- WHEN Anthropic answers HTTP 503 for a case handler in that organisation
+- THEN the turn is answered by `ollama` `qwen2.5` and the run records both attempts
+- @e2e exclude needs a hosted provider that fails on demand; covered by EffectiveModelPolicyTest and ProviderFallbackLoopTest
+
+#### Scenario: An organisation's own chain wins
+- GIVEN the same instance chain
+- AND an organisation whose model policy names `openai` `gpt-4o-mini` as its fallback
+- WHEN the organisation's first provider fails with a server error
+- THEN the turn moves to `openai` `gpt-4o-mini` and the instance chain is not used
+
+#### Scenario: A hop for a provider that is not connected is refused on save
+- GIVEN an instance with no Fireworks connection
+- WHEN the instance admin adds `fireworks` with a model to the fallback chain and saves
+- THEN the save is refused with "A fallback names a provider that is not connected." and the stored settings are unchanged
+
+### Requirement: The first provider may be tried more than once before the turn moves (REQ-MFAIL-007)
+
+An instance admin MAY save `modelDefaults.attemptsBeforeSwitch`, a whole number from 1 to 3, default 1. When the first
+provider of a turn fails with a server error, a timeout or a connection error, and no answer text was shown and no tool
+ran, hermiq MUST call the same provider again until it has been tried that many times, before it moves the turn to the
+next hop. A rate limit MUST move the turn at once. Every attempt MUST be on the run record (REQ-MFAIL-005).
+
+#### Scenario: A timeout is retried once before the fallback
+- GIVEN an instance with "Attempts before switching" 2 and a fallback chain naming `ollama` `qwen2.5`
+- WHEN the first provider times out twice in one turn
+- THEN the run records two failed attempts at the first provider followed by the answer from `ollama`
+- @e2e exclude needs a provider that times out on demand; covered by ProviderFallbackLoopTest
+
+#### Scenario: A rate limit is not retried
+- GIVEN the same instance
+- WHEN the first provider answers HTTP 429
+- THEN the turn moves to the fallback at once and the first provider is called only once

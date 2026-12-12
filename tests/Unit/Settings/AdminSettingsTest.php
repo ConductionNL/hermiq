@@ -78,7 +78,7 @@ class AdminSettingsTest extends TestCase {
 
 		$initialState = $this->createMock(IInitialState::class);
 		$calls = [];
-		$initialState->expects($this->exactly(2))
+		$initialState->expects($this->exactly(count: 3))
 			->method('provideInitialState')
 			->willReturnCallback(
 				function (string $key, $value) use (&$calls): void {
@@ -97,6 +97,7 @@ class AdminSettingsTest extends TestCase {
 
 		self::assertTrue($calls['is_admin']);
 		self::assertTrue($calls['opencatalogi_available']);
+		self::assertSame(expected: '0.1.60', actual: $calls['version']);
 		self::assertInstanceOf(TemplateResponse::class, $response);
 
 	}//end testGetFormProvidesIsAdminTrueAndOpencatalogiAvailableTrue()
@@ -117,7 +118,7 @@ class AdminSettingsTest extends TestCase {
 
 		$initialState = $this->createMock(IInitialState::class);
 		$calls = [];
-		$initialState->expects($this->exactly(2))
+		$initialState->expects($this->exactly(count: 3))
 			->method('provideInitialState')
 			->willReturnCallback(
 				function (string $key, $value) use (&$calls): void {
@@ -136,6 +137,7 @@ class AdminSettingsTest extends TestCase {
 
 		self::assertFalse($calls['is_admin']);
 		self::assertFalse($calls['opencatalogi_available']);
+		self::assertSame(expected: '0.1.60', actual: $calls['version']);
 
 	}//end testGetFormProvidesFalseFlagsWhenOpencatalogiAbsentAndNoUser()
 

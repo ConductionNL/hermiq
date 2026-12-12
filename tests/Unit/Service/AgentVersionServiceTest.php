@@ -37,6 +37,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the agent-versioning AgentVersionService.
@@ -336,7 +337,11 @@ class AgentVersionServiceTest extends TestCase {
 		$objectService->expects($this->once())
 			->method('saveObject')
 			->willReturnCallback(
-				function (array $object, ?array $extend = [], mixed $register = null, mixed $schema = null, ?string $uuid = null, bool $rbac = true, bool $multitenancy = true) use (&$savedPayload): ObjectEntity {
+				function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $rbac = true, bool $multitenancy = true) use (&$savedPayload): ObjectEntity {
+					$extend = $options->extend ?? [];
+					$register = $options->target->register;
+					$schema = $options->target->schema;
+					$uuid = $options->uuid;
 					$savedPayload = $object;
 					$this->assertSame('hermiq', $register);
 					$this->assertSame('agent', $schema);
@@ -373,6 +378,33 @@ class AgentVersionServiceTest extends TestCase {
 		$service->rollback('agent-1', 'does-not-exist');
 
 	}//end testRollbackThrowsForUnknownVersionId()
+
+	/**
+	 * A known version of an agent that no longer loads cannot be diffed or rolled back.
+	 *
+	 * @return void
+	 */
+	public function testDiffAndRollbackOfAnAgentThatDoesNotLoadThrow(): void {
+		$mapper = $this->createMock(AuditTrailMapper::class);
+		$mapper->method('findAll')->willReturn($this->fourEntryHistory());
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('find')->willReturn(null);
+		$objectService->expects($this->never())->method('saveObject');
+
+		$service = new AgentVersionService($mapper, $objectService);
+
+		try {
+			$service->diff('agent-1', 'e1', 'e4');
+			$this->fail('A diff of an agent that does not load must throw.');
+		} catch (RuntimeException $e) {
+			$this->assertSame('Agent not found.', $e->getMessage());
+		}
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Agent not found.');
+		$service->rollback('agent-1', 'e2');
+
+	}//end testDiffAndRollbackOfAnAgentThatDoesNotLoadThrow()
 
 	/**
 	 * currentVersionId() returns the newest version's id.
