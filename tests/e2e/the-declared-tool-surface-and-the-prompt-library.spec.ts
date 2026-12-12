@@ -12,8 +12,6 @@
  *
  * @e2e agent-tool-governance::the-owning-app-declares-hermiq-publishes
  * @e2e ai-feature-admin-surface::the-text-that-will-be-sent-is-the-text-on-screen
- * @e2e ai-feature-admin-surface::order-is-the-administrators
- * @e2e ai-feature-admin-surface::coming-back-is-deliberate
  * @e2e exclude agent-tool-governance::a-write-tool-is-denied-unless-granted {needs a registration granting nothing and a declared write tool on the instance; pinned in OutsideAgentGatewayTest::testAWriteToolIsDeniedUnlessGranted}
  * @e2e exclude agent-tool-governance::an-agent-cannot-exceed-its-principal {needs a case the principal may not read, which would mean seeding another tenant's data on the instance under test; pinned in OutsideAgentGatewayTest::testAGrantedAgentWithoutTheRightIsRefused}
  * @e2e exclude agent-tool-governance::revocation-reaches-the-agent-without-an-edit {revoking a real person's access mid-suite edits the instance; the no-impersonation half is pinned in OutsideAgentGatewayTest::testTheGatewayNeverImpersonates}
@@ -163,8 +161,6 @@ test.describe('the declared tool surface and the prompt library', () => {
 	})
 
 	// @e2e ai-feature-admin-surface::the-text-that-will-be-sent-is-the-text-on-screen
-	// @e2e ai-feature-admin-surface::order-is-the-administrators
-	// @e2e ai-feature-admin-surface::coming-back-is-deliberate
 	test('the prompt library shows the exact text, in the administrator order', async ({
 		page,
 	}) => {
