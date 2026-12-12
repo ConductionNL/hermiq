@@ -4422,6 +4422,10 @@
 								"exec": [
 									"pm.test(\"GET /public/{channelToken} as admin answers 404\", function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
 									"});"
 								]
 							}
@@ -4482,6 +4486,10 @@
 								"exec": [
 									"pm.test(\"GET /public/{channelToken} as non-admin answers 404\", function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
 									"});"
 								]
 							}
@@ -4530,6 +4538,10 @@
 								"exec": [
 									"pm.test(\"GET /public/{channelToken} as anonymous (public route) answers 404\", function () {",
 									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
 									"});"
 								]
 							}
@@ -16274,6 +16286,10 @@
 								"exec": [
 									"pm.test(\"GET /api/literacy/overview.csv as admin answers 200\", function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/csv\");",
 									"});"
 								]
 							}
@@ -23392,6 +23408,10 @@
 								"exec": [
 									"pm.test(\"GET /api/mcp/run as admin answers 405\", function () {",
 									"    pm.response.to.have.status(405);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 405) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
 									"});"
 								]
 							}
@@ -23453,6 +23473,10 @@
 								"exec": [
 									"pm.test(\"GET /api/mcp/run as non-admin answers 405\", function () {",
 									"    pm.response.to.have.status(405);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 405) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
 									"});"
 								]
 							}
@@ -23502,6 +23526,10 @@
 								"exec": [
 									"pm.test(\"GET /api/mcp/run as anonymous (public route) answers 405\", function () {",
 									"    pm.response.to.have.status(405);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 405) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
 									"});"
 								]
 							}
@@ -23572,6 +23600,12 @@
 								"exec": [
 									"pm.test('the app password is revoked', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
@@ -23637,6 +23671,12 @@
 								"exec": [
 									"pm.test('the app password is revoked', function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b[\"ocs\"]).to.be.an('object');",
 									"});"
 								]
 							}
