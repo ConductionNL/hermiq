@@ -117,7 +117,6 @@ Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 - **WHEN** the edit page opens
 - **THEN** the service account option is disabled and says an administrator sets it
 
-@e2e exclude needs a second, non-admin Nextcloud user; covered by a Vitest test of the edit page.
 
 ### Requirement: The edit page shows a declared account that no longer resolves (REQ-AGID-003)
 
@@ -133,4 +132,3 @@ Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 - **WHEN** an administrator opens the agent's edit page
 - **THEN** "Als eigen serviceaccount: oud-account" is selected with a warning that runs are refused
 
-@e2e exclude needs a disabled Nextcloud user; covered by a Vitest test of the edit page.

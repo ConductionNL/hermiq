@@ -494,7 +494,6 @@ Rows: `tl-register`, `dm-builtin-table`. Board: `hermiq/HmEditAgent`.
 - **GIVEN** the same agent with a write grant on "permit application" added by its owner
 - **WHEN** the case handler asks it to set application 2026-0412 to "Waiting for documents"
 - **THEN** the record shows the status "Waiting for documents", and the audit trail names the agent and the case handler
-@e2e exclude Needs a real model to choose the update tool; the write grant check is covered by ToolLoopTest.
 
 #### Scenario: An update without a write grant is refused
 - **GIVEN** an agent with only the read tools of "permit application"
