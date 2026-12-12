@@ -41,9 +41,9 @@ on:
     # none of which run on a pull_request event.
     branches:
       - main
-      - development
+      - 'stable*'
   pull_request:
-    branches: [main, master, development, beta]
+    branches: [main, 'stable*']
   workflow_dispatch:
 
 # EVERY push run on `development` was being CANCELLED before it created a single
@@ -122,7 +122,7 @@ permissions:
 
 jobs:
   quality:
-    if: (github.event_name != 'pull_request' || github.head_ref != 'development')
+    if: (github.event_name != 'pull_request')
     # Permissions for the called quality pipeline. A reusable workflow can never
     # hold MORE than its caller grants, so this block is a CEILING, not a request:
     # any job in ConductionNL/.github's quality.yml that declares a permission

@@ -4,7 +4,6 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    target-branch: "development"
     open-pull-requests-limit: 10
     # typescript 7.x is held back deliberately, not out of caution.
     # typescript-eslint hard-throws on TS >= 7 ("typescript-eslint does not
@@ -58,7 +57,6 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    target-branch: "development"
     open-pull-requests-limit: 10
     cooldown:
       default-days: 2
