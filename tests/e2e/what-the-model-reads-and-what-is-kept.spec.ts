@@ -17,7 +17,6 @@
  *
  * @e2e run-audit-log::a-run-knows-its-own-expiry
  * @e2e run-audit-log::the-last-cleanup-is-an-answerable-question
- * @e2e run-audit-log::a-job-that-has-never-run-is-visible-as-such
  * @e2e exclude run-audit-log::changing-the-default-does-not-move-an-old-promise {needs two runs recorded under two different defaults; pinned in RunRetentionPolicyTest::testChangingTheDefaultDoesNotMoveAnOldPromise}
  * @e2e exclude run-audit-log::a-feature-may-keep-less {a per-feature override read on a run entry, pinned in RunRetentionPolicyTest::testAFeatureMayKeepLess}
  * @e2e exclude run-audit-log::expired-runs-lose-their-payload {needs a run older than its retention, which a browser run cannot age; pinned in RunRetentionCleanerTest::testExpiredRunsLoseTheirPayload}
@@ -135,7 +134,6 @@ async function writeRetention(
 test.describe('what the model reads and what is kept', () => {
 	// @e2e run-audit-log::a-run-knows-its-own-expiry
 	// @e2e run-audit-log::the-last-cleanup-is-an-answerable-question
-	// @e2e run-audit-log::a-job-that-has-never-run-is-visible-as-such
 	test('the instance always has a retention, and says whether anything enforces it', async ({
 		page,
 	}) => {
