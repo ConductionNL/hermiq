@@ -946,6 +946,11 @@
             "registerMiddleware",
             "OCA\\Hermiq\\Middleware\\ApiVersionMiddleware",
             false
+        ],
+        [
+            "registerMiddleware",
+            "OCA\\Hermiq\\Middleware\\ParameterRangeMiddleware",
+            false
         ]
     ]
 }
