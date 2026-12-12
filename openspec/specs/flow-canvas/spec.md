@@ -101,8 +101,6 @@ still on screen.
 
 #### Scenario: Removing a rule leaves its edge visible and named
 
-@e2e exclude requires editing a routing node's config and re-rendering, which is a save round-trip; the derivation is unit-level
-
 - **GIVEN** an edge leaving the `work` branch of a routing node
 - **WHEN** the author removes the rule that produced `work`
 - **THEN** the edge MUST still exist

@@ -116,5 +116,3 @@ Rows: `op-rbac`. Board: `hermiq/HmTenantOps`.
 #### Scenario: Removing admin keeps admin
 - **WHEN** an administrator saves `tenantops.update-retention` with only the group `beheer`
 - **THEN** the stored entry is `["admin", "beheer"]`
-
-@e2e exclude covered by ActionMatrixControllerTest.
