@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
  * (a 500 page) on a key over 64 characters: a long key must be cut so the stored key fits.
  *
  * @covers \OCA\Hermiq\Controller\PreferencesController
+ * @covers \OCA\Hermiq\Service\PersonalPreferences
  */
 class PreferenceKeyLengthTest extends TestCase {
 	public function testALongKeyIsCutSoTheStoredKeyFitsNextcloudsLimit(): void {

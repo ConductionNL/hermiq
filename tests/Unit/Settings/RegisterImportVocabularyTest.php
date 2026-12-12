@@ -43,6 +43,7 @@ class RegisterImportVocabularyTest extends TestCase {
 		'OCA\\OpenRegister\\Search\\Service\\Search\\',
 		'OCA\\OpenRegister\\Kernel\\Contracts\\PropertySearchProfileInterface',
 		'OCA\\OpenRegister\\Kernel\\Contracts\\PortalPropertyPolicyInterface',
+		'OCA\\OpenRegister\\Kernel\\Contracts\\PropertyAuthorization',
 		'OCA\\OpenRegister\\Service\\Vocabulary\\',
 		'OCA\\OpenRegister\\Exception\\',
 		'OCA\\OpenRegister\\Service\\Object\\ReferenceKey',
