@@ -358,15 +358,17 @@ so it SHALL never back SSE chat or embeddings.
 
 ### Requirement: Agent CRUD moves onto the generic objects path
 
-The frontend `src/api/agents.js` SHALL read and write `Agent` objects through the generic
-`createObjectStore` path (`/apps/hermiq/api/objects/hermiq/agent`), not a bespoke
-`/apps/openregister/api/agents` resource.
+The frontend SHALL read and write `Agent` objects through the generic `createObjectStore` store
+(`useAgentStore`) on OpenRegister's objects path (`/apps/openregister/api/objects/hermiq/agent`, the
+default every hermiq schema object uses; the archived change named a hermiq-side
+`/apps/hermiq/api/objects` proxy, which was not added), not a bespoke `/apps/openregister/api/agents`
+resource. `src/api/agents.js` keeps only stateless helpers such as the tool catalogue.
 
 #### Scenario: Listing agents uses the objects path
 - **WHEN** the agent catalogue lists agents
 - **THEN** the request goes through the generic objects endpoint
 - **AND** no bespoke `/api/agents` route is called for the list
-@e2e exclude Request routing; the catalogue e2e specs (tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts) read agents through `/api/objects/hermiq/agent`.
+@e2e exclude Request routing; the catalogue e2e specs (tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts) read agents through `/apps/openregister/api/objects/hermiq/agent`.
 
 ### Requirement: Kill-switch and approval-gate enforcement is unaffected by the engine swap
 
