@@ -24,6 +24,26 @@ separate analytics database.
 - THEN the system MUST compute success rate, cost/token, and latency metrics from the existing `AuditTrail`/`SearchTrail` records
 - AND the system MUST NOT require a separate analytics data store to render the dashboard
 
+### Requirement: Token usage is reported as unavailable when no run recorded it
+
+Token usage SHALL be summed only from the `usage` that OpenRegister's run-cost recording copied
+into the run audit entries. When none of the runs in scope recorded usage, the analytics response
+SHALL report `tokens.available: false` with `tokens.total` null, never a fabricated zero, and the
+analytics page SHALL show its recorded-token line only when `tokens.available` is true.
+Tool-usage counts are not recorded yet and SHALL NOT be shown as zero.
+
+Source: `openspec/changes/archive/2026-09-06-run-analytics/` ("Cost/token/tool-usage surfaced
+honestly"), later narrowed by run-cost recording. Code: `lib/Service/AnalyticsService.php`
+(`tokens()`), `src/widgets/AnalyticsBreakdownWidget.vue`.
+
+#### Scenario: No run in scope recorded token usage
+- **GIVEN** an agent whose runs carry no recorded usage
+- **WHEN** the analytics for that agent are requested
+- **THEN** the response reports `tokens.available` false and `tokens.total` null
+- **AND** the analytics page shows no token line for it
+
+@e2e exclude whether a run records usage depends on the model provider reporting it; covered by AnalyticsServiceTest::testAggregatesAndScopesToCallersSchedules (unavailable) and testARunRowCarriesTheRecordedTokenCounts (recorded).
+
 ### Requirement: Per-agent and per-tenant breakdown
 The system MUST let a user view metrics scoped either to a single agent or aggregated across all
 agents within their organisation, and MUST NOT show data belonging to a different organisation.
