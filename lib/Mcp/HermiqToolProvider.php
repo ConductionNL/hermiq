@@ -1030,8 +1030,17 @@ class HermiqToolProvider implements IMcpToolProvider {
 
 		$call = new NativeToolCall(user: $user, arguments: $arguments);
 
-		return $this->routed(toolId: $toolId, call: $call)
-			?? $this->runNative(toolId: $toolId, call: $call);
+		// The routed services (user-scoped, workspace) are resolved from the
+		// container and run here, outside runNative()'s catch: a failing
+		// resolution or service must still answer with the error envelope.
+		try {
+			$routed = $this->routed(toolId: $toolId, call: $call);
+		} catch (Throwable $e) {
+			$this->logger->warning('Hermiq routed tool failed: ' . $e->getMessage(), ['exception' => $e, 'tool' => $toolId]);
+			return $this->error(code: 'tool_failed', message: 'The tool call failed.');
+		}
+
+		return $routed ?? $this->runNative(toolId: $toolId, call: $call);
 	}//end invokeTool()
 
 	/**
