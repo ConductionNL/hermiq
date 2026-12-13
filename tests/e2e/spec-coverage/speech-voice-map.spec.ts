@@ -124,7 +124,7 @@ test.describe('chat-translate-a-recording: the voice map in admin settings', () 
 		await page.close()
 	})
 
-	// @e2e speech-translate::an-administrator-maps-fr-to-a-voice
+	// @e2e speech-services::an-administrator-maps-fr-to-a-voice
 	test('an administrator maps fr to a voice', async ({ page }) => {
 		const section = await openSection(page)
 		await section.getByTestId('speech-voice-edit').click()
@@ -146,7 +146,7 @@ test.describe('chat-translate-a-recording: the voice map in admin settings', () 
 		await expect(section.locator('li', { hasText: /^\s*fr: ff_siwis\s*$/ })).toBeVisible()
 	})
 
-	// @e2e speech-translate::removing-a-language-drops-its-voice
+	// @e2e speech-services::removing-a-language-drops-its-voice
 	test('removing a language drops its voice', async ({ page }) => {
 		await writeVoices(page.request, token, { ...(await readVoices(page.request, token)), fr: 'ff_siwis' })
 		const section = await openSection(page)
