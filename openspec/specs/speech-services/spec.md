@@ -20,6 +20,18 @@ property of the agent rather than of the browser.
 This capability owns that choice, and owns making the honest version of it available: a private
 engine that provably works, an explicit per-agent policy, and a UI that never quietly substitutes one
 engine for the other.
+## Not built
+
+From the archived `speech-services` change (2026-09-06), synced 2026-12-13: the provider surface,
+the language slot and the content-free log line are built and are requirements below. These parts
+of that change were never built and are not requirements of this spec: a per-language support
+declaration from measured word error rates pinned to a model version, language coverage declared
+separately per direction (synthesis takes any voice id and does not refuse an uncovered language),
+an explicit below-threshold marking on a transcript, a dedicated AI-feature switch for plain
+transcription and synthesis (only `speech-translation` is a registered AI feature), duration and
+outcome on the invocation record, and an agent-authored tag on a transcript written as a file
+(hermiq writes no transcript files; the translated recording of REQ-STRN-001 is tagged).
+
 ## Requirements
 ### Requirement: No audio leaves the instance
 When an agent's speech policy selects the on-instance engine, audio and transcripts MUST reach only
@@ -227,3 +239,36 @@ Hermiq MUST register a TaskProcessing provider for `core:audio2audio:translate` 
 - THEN hermiq boots, and the Assistant's task list offers no audio translation from hermiq
 - @e2e exclude needs two Nextcloud versions; covered by PHPUnit on the registration guard
 
+### Requirement: Speech is exposed through Nextcloud TaskProcessing task types
+Hermiq MUST register its transcription as a `core:audio2text` TaskProcessing provider and its
+synthesis as a `core:text2speech` provider, so every TaskProcessing consumer can use them, and MUST
+NOT offer speech only through an app-private interface.
+
+#### Scenario: Another app requests transcription
+- GIVEN an application other than hermiq uses the TaskProcessing API
+- WHEN it schedules a `core:audio2text` task
+- THEN the task MUST be served by hermiq's provider (`hermiq:audio2text`)
+- @e2e exclude TaskProcessing registration has no UI; asserted by SpeechProvidersTest::testProvidersBindToCoreTaskTypes and the application-registrations golden.
+
+### Requirement: The transcription language is selectable and always recorded
+The `core:audio2text` provider MUST accept an optional stated language and MUST leave detection to
+the speech service only when none is stated. The language actually used MUST be returned on the
+result.
+
+#### Scenario: A caller states the language
+- GIVEN a transcription task with `language` set to `nl`
+- WHEN it is processed
+- THEN `nl` MUST be passed to the speech service
+- AND the result's `language` output MUST name the language the model used
+- @e2e exclude Provider shape and output; asserted by SpeechProvidersTest::testTranscriptionReportsTheLanguageActuallyUsed and testShapeAccessorsDeclareOnlyTheLanguageAndVoiceSlots.
+
+### Requirement: Neither audio nor transcript content enters the log
+The record hermiq writes of a transcription or synthesis MUST name the engine (and for
+transcription the language) and MUST NOT carry audio bytes, the transcript or the synthesised text.
+
+#### Scenario: An operator reviews speech activity
+- GIVEN a transcription and a synthesis have completed
+- WHEN the log lines hermiq wrote for them are read
+- THEN each names the engine used
+- AND none contains the words that were spoken or synthesised
+- @e2e exclude Log content; asserted by SpeechProvidersTest::testNeitherProviderLogsContent.
