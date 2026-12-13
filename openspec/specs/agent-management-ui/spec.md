@@ -173,7 +173,6 @@ memory can be reviewed and updated without leaving the detail page.
 - WHEN the user submits a new fact via the add-fact input
 - THEN the system MUST persist the fact to the agent's `Memory` object
 - AND the fact MUST appear in the entry list without a full page navigation
-@e2e exclude the Memory section reuses the unchanged MemoryController write path via the shared AgentMemoryPanel; the section was live-verified rendering (budget bar + add-fact input + entry list) on the detail page. Playwright write coverage deferred (live write was blocked by an unrelated needsDbUpgrade state on the shared instance).
 
 ### Requirement: Agent detail manages the webhook trigger in place [MVP]
 
