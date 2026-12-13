@@ -366,7 +366,7 @@ The frontend `src/api/agents.js` SHALL read and write `Agent` objects through th
 - **WHEN** the agent catalogue lists agents
 - **THEN** the request goes through the generic objects endpoint
 - **AND** no bespoke `/api/agents` route is called for the list
-@e2e exclude Request routing; asserted by the vitest agent-form loader specs.
+@e2e exclude Request routing; the catalogue e2e specs (tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts) read agents through `/api/objects/hermiq/agent`.
 
 ### Requirement: Kill-switch and approval-gate enforcement is unaffected by the engine swap
 
