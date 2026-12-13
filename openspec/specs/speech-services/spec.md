@@ -183,6 +183,20 @@ Hermiq MUST offer a translate action on a recording that transcribes it on the i
 - THEN the result shows the written translation and "There is no voice for Nederlands on this server. The translation is shown as text.", and no audio file is written
 - e2e: `tests/e2e/spec-coverage/speech-translate.spec.ts`
 
+### Requirement: An administrator maps languages to voices (REQ-STRN-005)
+
+An administrator MUST be able to map a language code to a voice of the speech service under "Voices for translated recordings" in hermiq's admin settings, and to remove a mapping. The map is the one REQ-STRN-001 speaks translations with; only an administrator may change it.
+
+#### Scenario: An administrator maps fr to a voice
+- GIVEN an administrator in hermiq's admin settings
+- WHEN they press "Edit voices", add a language, enter `fr` with the voice `ff_siwis` and press "Save voices"
+- THEN the stored voice map holds `fr: ff_siwis` and the section lists "fr: ff_siwis"
+
+#### Scenario: Removing a language drops its voice
+- GIVEN the voice map holds `fr`
+- WHEN the administrator removes that language in "Edit voices" and saves
+- THEN `fr` is no longer in the stored map or in the section's list
+
 ### Requirement: The languages and engines used are recorded (REQ-STRN-002)
 
 Hermiq MUST record for each translation the source language given, the language detected, the target language, the transcription engine, the translation provider and model, and the speech engine and voice. The record MUST be stored on the chat turn and shown under the result.

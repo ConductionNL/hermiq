@@ -384,7 +384,7 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 		expect(tried[0].body).toEqual({ arguments: { adres: 'Markt 3', activiteit: 'terras' } })
 	})
 
-	// @e2e flows-hand-off-and-wait::the-n8n-preset-fills-in-a-waiting-webhook-call
+	// @e2e agent-handoffs::the-n8n-preset-fills-in-a-waiting-webhook-call
 	// flows-hand-off-and-wait Task 2 (REQ-HANDOFF-004): "Fill in for an n8n
 	// workflow" sets POST to /webhook/<slug> and switches on waiting, which shows
 	// the deadline and the steps to add in n8n. Nothing is saved.
