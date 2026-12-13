@@ -293,3 +293,95 @@ Rows: `me-compression`. Board: `hermiq/HmChat`.
 - **THEN** the model receives a summary of the older turns and the most recent turns in full
 - **AND** the answer arrives in the same session
 @e2e exclude Needs a real model to write the summary and a long conversation; the summary trigger is covered by ConversationSummaryDueGoldenTest.
+
+### Requirement: Hermiq owns a feature-flagged agent execution engine
+
+Synced 2026-12-13 from the archived change `agent-engine-port` (2026-09-06).
+
+Hermiq SHALL provide an in-app agent execution engine (`lib/Service/Engine/*`) that runs a chat and
+tool-loop turn against the `Agent`, `Conversation`, `Message` and `Feedback` objects of the `hermiq`
+register, behind the `hermiq`.`engine.enabled` app-config flag. When the flag is unset or `false`,
+`ScheduleService::runAgentAsOwner()` SHALL call OpenRegister's `ChatService` as before. When it is
+`true`, it SHALL call the in-app engine and SHALL NOT call `ChatService`, and the result SHALL carry
+a `usage` shape so per-run cost recording keeps its data. A new install turns the flag on when it is
+unset (`EnableEngineOnInstall`); an existing install keeps its stored value.
+
+#### Scenario: The flag routes a scheduled run
+- **GIVEN** `engine.enabled` is `true`
+- **WHEN** a schedule fires
+- **THEN** the run goes through the in-app `Engine` against a `hermiq` register `Conversation`
+- **AND** OpenRegister's `ChatService` is not called
+@e2e exclude Backend dispatch with no UI difference; the install default is pinned by EnableEngineOnInstallTest.
+
+### Requirement: The tool loop consumes the OR tool-registry facade only
+
+The in-app `ToolLoop` SHALL discover and invoke tools only through OpenRegister's public
+`ToolRegistryFacade` (`listTools()` / `invokeTool()`). It SHALL NOT construct or depend on
+OpenRegister's internal `ToolRegistry` or `McpProviderBridge`.
+
+#### Scenario: Tool discovery goes through the facade
+- **GIVEN** an agent with a `tools` whitelist
+- **WHEN** the engine runs a turn for it
+- **THEN** `ToolLoop` asks the facade's `listTools()` and offers only the whitelisted tools
+@e2e exclude Internal dependency boundary; asserted by the ToolLoop constructor taking only the facade.
+
+### Requirement: The SSE streaming contract is unchanged
+
+`/apps/hermiq/api/chat/stream` SHALL emit the six-event envelope `token`, `tool_call`,
+`tool_result`, `heartbeat` (every 15 s without another event) and exactly one terminal `final` or
+`error` per request. A non-streaming provider SHALL degrade to zero `token` events and one `final`
+carrying the full text.
+
+#### Scenario: A successful streamed turn ends once
+- **WHEN** a chat turn streams successfully
+- **THEN** the response contains exactly one `final` event and no `error` event
+- **AND** every `tool_call` is followed by its `tool_result` before `final`
+
+#### Scenario: A failed turn ends once
+- **WHEN** a chat turn fails
+- **THEN** the response contains exactly one `error` event and no `final` event
+@e2e exclude Wire format; asserted by ChatStreamControllerTest (testSuccessfulTurnEmitsExactlyOneFinal, testUnauthenticatedEmitsSingleTerminalError, testMissingMessageEmitsSingleTerminalError) and ChatStreamControllerHeartbeatTest.
+
+### Requirement: A `nextcloud` TaskProcessing driver is available for non-interactive work
+
+`ProviderFactory` SHALL support the `nextcloud` chat provider, backed by
+`OCP\TaskProcessing\IManager`, and SHALL check `hasProviders()` before using it, failing with a
+clear "no provider installed" response instead of a fatal error. The driver SHALL serve only
+blocking, non-embedding work such as titles and summaries; TaskProcessing has no streaming surface,
+so it SHALL never back SSE chat or embeddings.
+
+#### Scenario: No TaskProcessing provider is installed
+- **GIVEN** `hasProviders()` returns false
+- **WHEN** the `nextcloud` driver is requested
+- **THEN** the call fails with a clear unavailable response
+@e2e exclude Driver selection; asserted by the ProviderFactory unit tests.
+
+### Requirement: Agent CRUD moves onto the generic objects path
+
+The frontend SHALL read and write `Agent` objects through the generic `createObjectStore` store
+(`useAgentStore`) on OpenRegister's objects path (`/apps/openregister/api/objects/hermiq/agent`, the
+default every hermiq schema object uses; the archived change named a hermiq-side
+`/apps/hermiq/api/objects` proxy, which was not added), not a bespoke `/apps/openregister/api/agents`
+resource. `src/api/agents.js` keeps only stateless helpers such as the tool catalogue.
+
+#### Scenario: Listing agents uses the objects path
+- **WHEN** the agent catalogue lists agents
+- **THEN** the request goes through the generic objects endpoint
+- **AND** no bespoke `/api/agents` route is called for the list
+@e2e exclude Request routing; the catalogue e2e specs (tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts) read agents through `/apps/openregister/api/objects/hermiq/agent`.
+
+### Requirement: Kill-switch and approval-gate enforcement is unaffected by the engine swap
+
+The kill-switch (`TenantControl.engaged`) and the approval gate (`Schedule.requiresApproval`) checks
+in `ScheduleService` SHALL run, with the same decision, before either engine path is called.
+
+#### Scenario: The kill-switch halts runs with the engine on
+- **GIVEN** an organisation's kill-switch is engaged and `engine.enabled` is `true`
+- **WHEN** its schedules are due
+- **THEN** neither engine is called for them
+
+#### Scenario: The approval gate holds a run with the engine on
+- **GIVEN** a schedule with `requiresApproval` `true` and `engine.enabled` `true`
+- **WHEN** it fires
+- **THEN** a pending `Approval` is created and no engine is called
+@e2e exclude Backend gate order; asserted by the ScheduleService and FlowAgentRunService unit tests.
