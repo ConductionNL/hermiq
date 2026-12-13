@@ -23,6 +23,23 @@ organisation, rejecting creation attempts that would exceed the quota.
 - THEN the system MUST reject the creation request
 - AND the system MUST inform the user that the organisation's agent quota has been reached
 
+### Requirement: Per-organisation quota reporting
+Synced 2026-12-13 from the archived change `multi-tenant-ops` (2026-09-06).
+
+The system MUST report the caller's organisation usage (schedules, and agents in use across its
+schedules) against the per-organisation limits, with an at-limit flag per kind, at
+`GET /api/tenant-ops/quota`. The schedule limit MUST be the cap OpenRegister enforces when one is
+set, and otherwise the `scheduleQuota` app setting; the agent limit is the `agentQuota` app setting.
+The authoritative create-time reject stays with OpenRegister (creation goes through its object API).
+
+#### Scenario: An organisation views its quota usage
+- GIVEN an organisation with schedules and agents
+- WHEN the quota endpoint is called
+- THEN the schedule and agent counts, their limits and an `atLimit` flag for each MUST be returned
+  for the caller's organisation only
+- AND an unauthenticated call MUST be refused
+- @e2e exclude Backend report; asserted by OrganisationOpsServiceTest (testQuotaStatus, testQuotaStatusReadsTheCapOpenRegisterEnforces, testQuotaStatusFallsBackToTheAppSetting) and OrganisationOpsControllerTest (testQuotaReturnsStatus, testQuotaUnauthenticated).
+
 ### Requirement: Strict per-tenant isolation across all object types
 The system MUST ensure every object type Hermiq introduces (agents, schedules, memory, skills,
 approvals, runs, budgets) carries `organisation`/`owner`/`groups` fields, and MUST NOT include
