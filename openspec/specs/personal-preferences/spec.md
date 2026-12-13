@@ -23,7 +23,6 @@ Rows: `op-preferences`. Board: `hermiq/HmMySettings`.
 - **THEN** reading the preference as Pieter returns "Nederlands, B1"
 - **AND** reading the same preference as Anouk returns her own value, or none
 
-@e2e exclude needs a second Nextcloud user; covered by a unit test of PreferencesController.
 
 #### Scenario: The preferences open in the settings dialog
 - **GIVEN** a signed-in user in hermiq
