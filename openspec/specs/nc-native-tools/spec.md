@@ -54,6 +54,24 @@ another user's objects by ID.
 - THEN the system MUST deny the tool call
 - AND the system MUST NOT return any content from the inaccessible object
 
+### Requirement: A tool call never throws; it answers with an error envelope (REQ-NCNAT-001)
+`HermiqToolProvider::invokeTool` MUST NOT let an exception escape to OpenRegister's tool registry. Every
+failure, including a tool whose service is resolved from the container (user-scoped tools such as
+`hermiq.sendTalkMessage`, the workspace tools) and fails to resolve or throws while running, MUST be
+answered as `{"error": {"code", "message"}}`: `unauthenticated` without an acting user, `unknown_tool`
+for an id the provider does not know, and `tool_failed` with the generic message "The tool call
+failed." for a thrown failure, whose detail goes to the server log only.
+
+#### Scenario: A routed tool's service throws
+- **GIVEN** an agent acting for a signed-in user calls `hermiq.sendTalkMessage`
+- **WHEN** the Talk tool service cannot be resolved or throws
+- **THEN** the call answers `{"error": {"code": "tool_failed", "message": "The tool call failed."}}`
+- **AND** the exception message is logged as a warning, not returned to the agent
+
+#### Scenario: No acting user or an unknown tool
+- **WHEN** a tool is invoked without a signed-in user, or with an id the provider does not offer
+- **THEN** the call answers the `unauthenticated` or `unknown_tool` error envelope instead of throwing
+
 ### Requirement: Remote systems route through OpenConnector
 The system MUST NOT implement direct HTTP/API calls to third-party or remote systems
 inside Hermiq's tool providers; such calls MUST route through OpenConnector's
