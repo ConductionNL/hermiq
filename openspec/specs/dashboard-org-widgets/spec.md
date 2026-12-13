@@ -86,10 +86,6 @@ Tenant-ops section (cost guardrails, model policy, guardrail policy, access revi
 incidents, retention, EU AI Act audit export) MUST continue to render exactly as before.
 
 #### Scenario: An org owner opens Tenant ops after the change
-@e2e exclude no existing Playwright fixture navigates to `/tenant-ops`; regression coverage
-for the unaffected sections is the pre-existing `tests/Unit/Controller/TenantOpsControllerTest.php`
-+ `tests/Unit/Service/TenantOpsServiceTest.php` suites (unchanged by this frontend-only
-change). Flagged in DEFERRED_DECISIONS.md as a candidate for future Playwright coverage.
 - GIVEN an organisation owner opens Tenant ops (`/tenant-ops`)
 - WHEN the page renders
 - THEN the system MUST NOT display a "Quota usage" heading or Schedules/Agents-in-use cards

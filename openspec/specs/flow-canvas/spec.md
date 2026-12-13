@@ -406,7 +406,6 @@ MUST still be placed somewhere visible, never dropped or stacked out of view.
 - **GIVEN** a flow containing a node no connection reaches
 - **WHEN** auto-sort runs
 - **THEN** that node MUST be placed somewhere visible
-- @e2e exclude covered by the layout function's tests
 
 ### Requirement: A link into another app opens in a new tab
 
