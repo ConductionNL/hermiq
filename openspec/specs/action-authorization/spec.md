@@ -47,7 +47,6 @@ The kill switch for an organisation's agents SHALL be available to a Nextcloud a
 - **GIVEN** a person who is a member, not the owner, of organisation A
 - **WHEN** they try to switch off organisation A's agents
 - **THEN** the request is refused and the agents keep running
-- @e2e exclude needs an organisation with a non-owner member; covered by PHPUnit in tests/Unit/Controller/TenantControlControllerTest.php
 
 ### Requirement: The builder of an agent changes it, the people it is shared with use it
 
