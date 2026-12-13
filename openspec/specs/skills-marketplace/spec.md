@@ -34,6 +34,13 @@ testInstallRecordsDangerousScanReport.
 - THEN the system MUST place the installed skill in a quarantine state
 - AND the skill MUST NOT become usable by an agent until OR's `SecurityService` scan completes and passes
 
+#### Scenario: A dangerous payload hidden in an auxiliary file is caught
+- GIVEN a package whose body is benign but whose `references/steps.md` carries a dangerous pattern
+- WHEN a user installs that package
+- THEN the scan report MUST reflect the dangerous verdict
+- AND the skill MUST land quarantined
+- AND one-click approval MUST remain blocked until the stricter override is used
+
 ### Requirement: Curator manages lifecycle without hard-delete
 The system MUST run a background Curator job that transitions skills through active → stale →
 archived based on usage/age, and MUST NOT hard-delete a skill at any point in that lifecycle.
@@ -503,6 +510,113 @@ stays with the existing quarantine review gate.
 - **WHEN** a skill whose `lastAcceptedVersionAt` postdates its `sourceUpdatedAt` is opened
 - **THEN** its detail page warns that local learnings are ahead of the source
 - **AND** a skill whose learnings are NOT ahead shows no such warning
+
+### Requirement: Many skills publish to a single repository
+The system MUST be able to publish a set of skills to one repository, laying each skill out under `skills/<name>/` with its `SKILL.md` and its auxiliary files at their own relative paths, and MUST write a root `hermiq-skills.json` manifest describing the set.
+
+#### Scenario: A set of skills publishes as one artefact
+- GIVEN three skills, one of which carries auxiliary files
+- WHEN the set is published to a bundle repository
+- THEN the repository MUST contain `hermiq-skills.json` at its root
+- AND each skill MUST appear under `skills/<name>/SKILL.md`
+- AND the auxiliary files MUST appear under that same skill's directory at their original relative paths
+
+#### Scenario: An existing bundle repository is updated, not refused
+- GIVEN a bundle repository that already exists
+- WHEN the same set is published again with a changed skill
+- THEN the publish MUST succeed
+- AND the response MUST report `created: false`
+- AND paths outside `skills/` and `hermiq-skills.json` MUST be preserved
+
+#### Scenario: A bundle repo is not mistaken for a single-skill repo
+- GIVEN a published bundle repository
+- WHEN the single-skill catalogue searches its own discovery topic
+- THEN the bundle repository MUST NOT be returned as an installable single skill
+
+### Requirement: A bundle installs as many individually-quarantined skills
+The system MUST install every skill in a bundle through the same per-skill path an individual install uses: each skill MUST be content-scanned individually, and each MUST land in the quarantine state. The system MUST NOT offer a bulk approval that clears a bundle's skills without individual review.
+
+#### Scenario: Installing a bundle quarantines every skill
+- GIVEN a bundle containing three skills
+- WHEN the bundle is installed
+- THEN three skills MUST be persisted
+- AND every one of them MUST be in the quarantine state
+- AND each MUST carry its own scan report
+
+#### Scenario: One dangerous skill does not contaminate or block the others
+- GIVEN a bundle where exactly one skill carries a dangerous payload in an auxiliary file
+- WHEN the bundle is installed
+- THEN that skill MUST be recorded with a dangerous verdict
+- AND the remaining skills MUST still install
+- AND the response MUST identify which skill was flagged
+
+#### Scenario: A partial failure is reported, not hidden
+- GIVEN a bundle in which one entry cannot be parsed
+- WHEN the bundle is installed
+- THEN the response MUST report a non-zero `failed` count
+- AND MUST list the per-skill outcome for every entry
+- AND MUST NOT report overall success
+
+### Requirement: Bundle entries are validated before use as paths
+The system MUST validate each skill name from the bundle manifest as a kebab-case slug before using it as a directory component, and MUST reject any entry whose resolved path escapes its own `skills/<name>/` prefix. Rejection MUST drop the entry rather than rewrite it to a safe form.
+
+#### Scenario: A crafted skill name cannot escape the bundle
+- GIVEN a bundle manifest declaring a skill named `../../etc`
+- WHEN the bundle is installed
+- THEN that entry MUST be rejected
+- AND the rejection MUST be logged
+- AND no file MUST be written outside the skill objects
+
+#### Scenario: A bundle bounded by size reports truncation
+- GIVEN a bundle exceeding the per-bundle skill or byte bound
+- WHEN it is installed
+- THEN the response MUST report `truncated: true`
+- AND MUST NOT silently present a partial install as complete
+
+### Requirement: A multi-file skill survives the install round trip intact
+The system MUST persist auxiliary files supplied with an installed skill into the Skill's `files[]`, so that a skill published with auxiliary files installs with those same files. The system MUST NOT report a successful install while silently discarding auxiliary content.
+
+#### Scenario: A skill published with reference files installs with them
+- GIVEN a skill whose package carries `references/local-checks.md` and `learnings.md`
+- WHEN a user installs that package
+- THEN the persisted Skill MUST have exactly two `files[]` entries
+- AND the entry named `references/local-checks.md` MUST have byte-identical content to the supplied file
+- AND the entry named `learnings.md` MUST be present
+
+#### Scenario: A single-file package still installs unchanged
+- GIVEN a package consisting only of a `---` fenced frontmatter block and a body
+- WHEN a user installs that package
+- THEN the install MUST succeed
+- AND the persisted Skill MUST have an empty `files[]`
+- AND the frontmatter MUST round-trip byte-for-byte as it does today
+
+#### Scenario: Frontmatter fidelity is preserved through the directory form
+- GIVEN a skill package in directory form whose `SKILL.md` carries a frontmatter block with comments and non-canonical key ordering
+- WHEN the package is parsed and then re-serialised
+- THEN the emitted `SKILL.md` frontmatter MUST be byte-identical to the input
+- AND the auxiliary file set MUST be unchanged in both names and contents
+
+### Requirement: Auxiliary file paths are validated on install
+The system MUST reject an auxiliary file whose name is absolute, contains a `.` or `..` or empty path segment, contains a backslash, or exceeds 200 characters. The system MUST reject the offending entry rather than rewriting it to a safe form, and MUST record that the entry was rejected.
+
+#### Scenario: A traversal path is rejected, not sanitised
+- GIVEN a package carrying an auxiliary file named `../../etc/passwd`
+- WHEN a user installs that package
+- THEN that entry MUST NOT appear in the persisted `files[]`
+- AND the rejection MUST be logged
+- AND no file MUST be written outside the Skill object
+
+#### Scenario: A package of entirely unsafe paths still installs its body
+- GIVEN a package whose every auxiliary entry has an unsafe name
+- WHEN a user installs that package
+- THEN the install MUST succeed
+- AND the persisted Skill MUST have an empty `files[]`
+- AND the Skill's body and frontmatter MUST be persisted unchanged
+
+#### Scenario: A nested path within bounds is accepted
+- GIVEN a package carrying an auxiliary file named `references/persona.md`
+- WHEN a user installs that package
+- THEN the entry MUST be persisted with its name preserved exactly, including the `/` separator
 
 ## User Stories
 
