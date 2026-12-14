@@ -115,8 +115,12 @@ describe('AgentVersionHistoryDialog', () => {
 		w.vm.toggleSelected('v2')
 		expect(w.vm.selected).toEqual(['v1', 'v2'])
 		expect(w.vm.isSelected('v3')).toBe(false)
+		expect(w.vm.showDiff).toBe(false)
 		w.vm.compare()
 		expect(w.emitted('compare')).toEqual([[{ from: 'v1', to: 'v2' }]])
+		// The diff opens inside this dialog: a header action has no host listening to `compare`.
+		expect(w.vm.showDiff).toBe(true)
+		expect([w.vm.diffFromId, w.vm.diffToId]).toEqual(['v1', 'v2'])
 		w.vm.toggleSelected('v1')
 		expect(w.vm.selected).toEqual(['v2'])
 	})
