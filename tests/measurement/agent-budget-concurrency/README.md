@@ -23,8 +23,13 @@ Done:
     `effectiveReachFor()` reports the max reach of the target's grants. Whether a parent's grant set P limits
     the target is not visible in `gate()`; question B needs the run, not this reading.
 
+Where the stub plugs in: `ProviderFactory::createChatDriver()` resolves `chatProvider`; the `ollama` driver
+(`createOllamaDriver()`, lib/Service/Llm/ProviderFactory.php ~2412) needs only `ollamaConfig.url` and no key, and calls
+`<url>/api/`. A `php -S 127.0.0.1:11434 stub.php` that answers `/api/chat` with a fixed message and fixed
+`prompt_eval_count` / `eval_count` gives every model call a fixed token cost through the real driver.
+
 To do (next run):
-1. A stub model provider that answers a fixed text at a fixed, configurable token cost (no network, no keys).
+1. That stub (`stub-ollama.php`), with the token cost per call read from an environment variable.
 2. Fixtures: an organisation budget with hard cap C, a parent agent with `hermiq.delegateAgent`, N target agents.
 3. Drive `delegateMany()` with N = 1, 2, 4, 8 parts, five repetitions; run the queued `DelegatedRunJob`s in
    separate `php cron.php` processes started together; read the recorded spend from the AuditTrail.
