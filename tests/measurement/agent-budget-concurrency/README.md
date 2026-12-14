@@ -1,6 +1,6 @@
 # Measurement: agent budget under concurrency, tool grants under delegation
 
-Not wired into any test suite. Work in progress: no numbers yet. Nothing here is a result.
+Not wired into any test suite. Question A measured on 14 Dec 2026 (results-a-2026-12-14.jsonl); question B and the fail-open probe not yet.
 
 ## Status (14 Dec 2026, first run)
 
@@ -35,3 +35,16 @@ To do (next run):
    separate `php cron.php` processes started together; read the recorded spend from the AuditTrail.
 4. Once with `matchingBudgetsSystemWide()` forced to throw (fail-open path).
 5. Question B: parent grants P, target grants S = P + T; let the target call T, inline and via the job.
+
+## Run it (question A)
+
+1. Nextcloud 34 on PostgreSQL 16 (SQLite cannot take the concurrent cron processes: the driver's own bootstrap
+   exits silently while they run), OpenRegister and hermiq enabled, `occ background:cron`.
+2. `STUB_LOG=/tmp/stub.log php -S 127.0.0.1:11434 stub-ollama.php`
+3. `occ config:app:set hermiq llm --value='{"chatProvider":"ollama","ollamaConfig":{"url":"http://127.0.0.1:11434","chatModel":"stub"}}'`
+   and `occ config:system:set allow_local_remote_servers --value=true --type=boolean`
+4. `STUB_LOG=/tmp/stub.log ./run-a.sh <nextcloud root> 150 5`; `php measure-a.php <root> 1 150 control` for the positive control.
+
+`measure-a.php` creates fresh agents per repetition, a parent Schedule as the anchor, moves the organisation budget's
+`tokenLimit` to current usage + C, pushes a delegation frame and calls `DelegationService::delegateMany()`.
+Actual spend = stub calls x cost; recorded spend = `BudgetService::status()` before and after.
