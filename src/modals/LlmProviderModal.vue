@@ -91,7 +91,9 @@
 						label="label"
 						trackBy="value"
 						data-testid="llm-openai-api-mode"
-						@update:modelValue="(option) => (form.openaiConfig.apiMode = option.value)" />
+						@update:modelValue="
+							(option) => (form.openaiConfig.apiMode = option.value)
+						" />
 				</template>
 
 				<!-- OpenAI-compatible endpoint (models-provider-connections) -->
@@ -116,14 +118,21 @@
 						:inputLabel="t('hermiq', 'API credential (optional)')"
 						:loading="loadingCredentials"
 						:disabled="!compatibleKeyAvailable"
-						:placeholder="t('hermiq', 'No key: call the base URL directly')"
+						:placeholder="
+							t('hermiq', 'No key: call the base URL directly')
+						"
 						label="label"
 						data-testid="llm-compatible-credential" />
-					<p class="llm-provider-modal__hint" data-testid="llm-compatible-credential-hint">
+					<p
+						class="llm-provider-modal__hint"
+						data-testid="llm-compatible-credential-hint">
 						{{
 							compatibleKeyAvailable
 								? credentialHint('openai-compatible')
-								: t('hermiq', 'A key needs OpenRegister\'s OpenAI-compatible credential type.')
+								: t(
+										'hermiq',
+										"A key needs OpenRegister's OpenAI-compatible credential type.",
+									)
 						}}
 					</p>
 					<NcCheckboxRadioSwitch
@@ -133,14 +142,19 @@
 						{{ t('hermiq', 'This is a server on our own network') }}
 					</NcCheckboxRadioSwitch>
 					<NcSelect
-						:modelValue="apiModeOption(form.openaiCompatibleConfig.apiMode)"
+						:modelValue="
+							apiModeOption(form.openaiCompatibleConfig.apiMode)
+						"
 						:options="apiModeOptions"
 						:inputLabel="t('hermiq', 'API mode')"
 						:clearable="false"
 						label="label"
 						trackBy="value"
 						data-testid="llm-compatible-api-mode"
-						@update:modelValue="(option) => (form.openaiCompatibleConfig.apiMode = option.value)" />
+						@update:modelValue="
+							(option) =>
+								(form.openaiCompatibleConfig.apiMode = option.value)
+						" />
 				</template>
 
 				<!-- Ollama -->
@@ -160,7 +174,12 @@
 					<NcTextField
 						:modelValue="fireworksHost"
 						:label="t('hermiq', 'Host')"
-						:helperText="t('hermiq', 'Calls go to the host locked to the credential.')"
+						:helperText="
+							t(
+								'hermiq',
+								'Calls go to the host locked to the credential.',
+							)
+						"
 						readonly
 						data-testid="llm-fireworks-host" />
 					<NcTextField
@@ -309,7 +328,12 @@
 						type="number"
 						min="1"
 						:label="t('hermiq', 'Context window (tokens)')"
-						:helperText="t('hermiq', 'How many tokens the model can read at once. Leave empty when you do not know; the chat then shows the tokens used only.')" />
+						:helperText="
+							t(
+								'hermiq',
+								'How many tokens the model can read at once. Leave empty when you do not know; the chat then shows the tokens used only.',
+							)
+						" />
 				</fieldset>
 
 				<!-- models-no-training-guarantee: where the provider runs and what it
@@ -359,7 +383,12 @@ import {
 } from '@nextcloud/vue'
 import ProviderDeclarations from '../components/ProviderDeclarations.vue'
 import { getLlmSettings, patchLlmSettings } from '../api/llm.js'
-import { apiPathOf, applyStoredConfig, configKeyOf, optionWithValue } from './llmProviderForm.js'
+import {
+	apiPathOf,
+	applyStoredConfig,
+	configKeyOf,
+	optionWithValue,
+} from './llmProviderForm.js'
 
 /** The host the broker locks Fireworks credentials to. */
 const FIREWORKS_HOST = 'api.fireworks.ai'
@@ -422,7 +451,10 @@ export default {
 
 			// models-provider-connections D4: which OpenAI API a turn is sent to.
 			apiModeOptions: [
-				{ value: 'chat_completions', label: this.t('hermiq', 'Chat completions') },
+				{
+					value: 'chat_completions',
+					label: this.t('hermiq', 'Chat completions'),
+				},
 				{ value: 'responses', label: this.t('hermiq', 'Responses API') },
 			],
 
@@ -441,8 +473,21 @@ export default {
 			modelContextWindows: {},
 
 			form: {
-				openaiConfig: { chatModel: '', credentialId: '', baseUrl: '', ownNetwork: false, apiMode: 'chat_completions' },
-				openaiCompatibleConfig: { label: '', baseUrl: '', chatModel: '', credentialId: '', ownNetwork: false, apiMode: 'chat_completions' },
+				openaiConfig: {
+					chatModel: '',
+					credentialId: '',
+					baseUrl: '',
+					ownNetwork: false,
+					apiMode: 'chat_completions',
+				},
+				openaiCompatibleConfig: {
+					label: '',
+					baseUrl: '',
+					chatModel: '',
+					credentialId: '',
+					ownNetwork: false,
+					apiMode: 'chat_completions',
+				},
 				ollamaConfig: { url: '', chatModel: '' },
 				fireworksConfig: { baseUrl: '', chatModel: '', credentialId: '' },
 				anthropicConfig: {
@@ -514,7 +559,9 @@ export default {
 		 * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md#requirement-a-chosen-host-is-reached-without-hermiq-holding-a-key-req-pconn-002
 		 */
 		fireworksHost() {
-			const credential = this.credentials.find((c) => c.id === this.fireworksCredential?.value)
+			const credential = this.credentials.find(
+				(c) => c.id === this.fireworksCredential?.value,
+			)
 			return credential?.host || FIREWORKS_HOST
 		},
 
@@ -632,7 +679,8 @@ export default {
 				const tokens = Number(value)
 				this.modelContextWindows = {
 					...this.modelContextWindows,
-					[this.capabilityKey]: Number.isInteger(tokens) && tokens > 0 ? tokens : null,
+					[this.capabilityKey]:
+						Number.isInteger(tokens) && tokens > 0 ? tokens : null,
 				}
 			},
 		},
@@ -754,15 +802,35 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
 		 */
 		reflectPickers(chatProvider) {
-			this.openaiCredential = optionWithValue(this.credentialsFor('openai'), this.form.openaiConfig.credentialId)
-			this.fireworksCredential = optionWithValue(this.credentialsFor('fireworks'), this.form.fireworksConfig.credentialId)
-			this.compatibleCredential = optionWithValue(this.credentialsFor('openai-compatible'), this.form.openaiCompatibleConfig.credentialId)
-			this.form.fireworksConfig.baseUrl = apiPathOf(this.form.fireworksConfig.baseUrl)
-			this.anthropicCredential = optionWithValue(this.credentialsFor('anthropic'), this.form.anthropicConfig.credentialId)
-			this.anthropicAuthMode = optionWithValue(this.authModeOptions, this.form.anthropicConfig.authMode)
-				|| this.authModeOptions[0]
+			this.openaiCredential = optionWithValue(
+				this.credentialsFor('openai'),
+				this.form.openaiConfig.credentialId,
+			)
+			this.fireworksCredential = optionWithValue(
+				this.credentialsFor('fireworks'),
+				this.form.fireworksConfig.credentialId,
+			)
+			this.compatibleCredential = optionWithValue(
+				this.credentialsFor('openai-compatible'),
+				this.form.openaiCompatibleConfig.credentialId,
+			)
+			this.form.fireworksConfig.baseUrl = apiPathOf(
+				this.form.fireworksConfig.baseUrl,
+			)
+			this.anthropicCredential = optionWithValue(
+				this.credentialsFor('anthropic'),
+				this.form.anthropicConfig.credentialId,
+			)
+			this.anthropicAuthMode =
+				optionWithValue(
+					this.authModeOptions,
+					this.form.anthropicConfig.authMode,
+				) || this.authModeOptions[0]
 			this.storedProvider = chatProvider || 'nextcloud'
-			this.selectedProvider = optionWithValue(this.providerOptions, this.provider || this.storedProvider)
+			this.selectedProvider = optionWithValue(
+				this.providerOptions,
+				this.provider || this.storedProvider,
+			)
 			// Add provider makes the new one the default, as "Use another provider" did;
 			// editing another connected provider's row leaves the default alone.
 			this.makeDefault = this.provider === ''
@@ -851,14 +919,22 @@ export default {
 		openaiSection() {
 			const baseUrl = String(this.form.openaiConfig.baseUrl || '').trim()
 			if (!this.openaiCredential && baseUrl === '') {
-				return this.refuse(this.t('hermiq', 'Pick an OpenAI credential first.'))
+				return this.refuse(
+					this.t('hermiq', 'Pick an OpenAI credential first.'),
+				)
 			}
 			return {
 				chatModel: this.form.openaiConfig.chatModel,
-				credentialId: this.openaiCredential ? this.openaiCredential.value : '',
+				credentialId: this.openaiCredential
+					? this.openaiCredential.value
+					: '',
 				baseUrl,
-				ownNetwork: baseUrl !== '' && this.form.openaiConfig.ownNetwork === true,
-				apiMode: this.form.openaiConfig.apiMode === 'responses' ? 'responses' : 'chat_completions',
+				ownNetwork:
+					baseUrl !== '' && this.form.openaiConfig.ownNetwork === true,
+				apiMode:
+					this.form.openaiConfig.apiMode === 'responses'
+						? 'responses'
+						: 'chat_completions',
 			}
 		},
 
@@ -872,19 +948,26 @@ export default {
 			const block = this.form.openaiCompatibleConfig
 			const baseUrl = String(block.baseUrl || '').trim()
 			if (baseUrl === '') {
-				return this.refuse(this.t('hermiq', 'Enter the base URL of the endpoint first.'))
+				return this.refuse(
+					this.t('hermiq', 'Enter the base URL of the endpoint first.'),
+				)
 			}
 			if (String(block.chatModel || '').trim() === '') {
-				return this.refuse(this.t('hermiq', 'Enter the model the endpoint serves first.'))
+				return this.refuse(
+					this.t('hermiq', 'Enter the model the endpoint serves first.'),
+				)
 			}
-			const credentialId = this.compatibleCredential ? this.compatibleCredential.value : ''
+			const credentialId = this.compatibleCredential
+				? this.compatibleCredential.value
+				: ''
 			return {
 				label: String(block.label || '').trim(),
 				baseUrl,
 				chatModel: String(block.chatModel).trim(),
 				credentialId,
 				ownNetwork: credentialId === '' && block.ownNetwork === true,
-				apiMode: block.apiMode === 'responses' ? 'responses' : 'chat_completions',
+				apiMode:
+					block.apiMode === 'responses' ? 'responses' : 'chat_completions',
 			}
 		},
 
@@ -911,7 +994,9 @@ export default {
 		 */
 		fireworksSection() {
 			if (!this.fireworksCredential) {
-				return this.refuse(this.t('hermiq', 'Pick a Fireworks AI credential first.'))
+				return this.refuse(
+					this.t('hermiq', 'Pick a Fireworks AI credential first.'),
+				)
 			}
 			return {
 				baseUrl: apiPathOf(this.form.fireworksConfig.baseUrl),
@@ -933,13 +1018,17 @@ export default {
 		 */
 		anthropicSection() {
 			if (this.anthropicAuthModeValue === 'oauth') {
-				return this.refuse(this.t(
-					'hermiq',
-					'A Claude Max subscription (OAuth) may only be set as a personal token in your personal settings, per the Anthropic Terms of Service. Use an API key here.',
-				))
+				return this.refuse(
+					this.t(
+						'hermiq',
+						'A Claude Max subscription (OAuth) may only be set as a personal token in your personal settings, per the Anthropic Terms of Service. Use an API key here.',
+					),
+				)
 			}
 			if (!this.anthropicCredential) {
-				return this.refuse(this.t('hermiq', 'Pick an Anthropic credential first.'))
+				return this.refuse(
+					this.t('hermiq', 'Pick an Anthropic credential first.'),
+				)
 			}
 			return {
 				chatModel: this.form.anthropicConfig.chatModel,
@@ -959,7 +1048,9 @@ export default {
 		 * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md#requirement-a-provider-can-run-in-responses-api-mode-with-governed-tools-req-pconn-004
 		 */
 		apiModeOption(value) {
-			return optionWithValue(this.apiModeOptions, value) || this.apiModeOptions[0]
+			return (
+				optionWithValue(this.apiModeOptions, value) || this.apiModeOptions[0]
+			)
 		},
 
 		/**
@@ -989,12 +1080,14 @@ export default {
 				return
 			}
 			payload.modelCapabilities = {
-				[this.capabilityKey]: this.modelCapabilities[this.capabilityKey] || [],
+				[this.capabilityKey]:
+					this.modelCapabilities[this.capabilityKey] || [],
 			}
 			// A blank window is sent as null, which removes the declaration.
 			const window = this.modelContextWindows[this.capabilityKey]
 			payload.modelContextWindows = {
-				[this.capabilityKey]: Number.isInteger(window) && window > 0 ? window : null,
+				[this.capabilityKey]:
+					Number.isInteger(window) && window > 0 ? window : null,
 			}
 		},
 
@@ -1023,7 +1116,11 @@ export default {
 				await patchLlmSettings(payload)
 				// The residency and data-use statements are saved with the provider.
 				await this.$refs.declarations?.save()
-				this.$emit('saved', this.providerValue, payload.openaiCompatibleConfig?.label || '')
+				this.$emit(
+					'saved',
+					this.providerValue,
+					payload.openaiCompatibleConfig?.label || '',
+				)
 				this.$emit('close')
 			} catch (e) {
 				this.error = this.t(

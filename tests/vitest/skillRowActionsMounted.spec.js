@@ -32,7 +32,8 @@ vi.mock('../../src/api/skills.js', () => ({
 }))
 
 const skillsApi = await import('../../src/api/skills.js')
-const { default: SkillRowActions } = await import('../../src/widgets/SkillRowActions.vue')
+const { default: SkillRowActions } =
+	await import('../../src/widgets/SkillRowActions.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -42,7 +43,8 @@ const { default: SkillRowActions } = await import('../../src/widgets/SkillRowAct
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+const t = (app, text, vars = {}) =>
+	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 
 /**
  * Mount the actions for one row.
@@ -51,7 +53,10 @@ const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in v
  * @return {object} The wrapper.
  */
 function mountRow(row) {
-	return shallowMount(SkillRowActions, { props: { row }, global: { mocks: { t } } })
+	return shallowMount(SkillRowActions, {
+		props: { row },
+		global: { mocks: { t } },
+	})
 }
 
 beforeEach(() => {
@@ -69,16 +74,45 @@ describe('SkillRowActions behind-badge', () => {
 		})
 
 		expect(w.vm.publishedCopyBehind).toBe(true)
-		expect(w.find('.skill-row-actions__behind-badge').text()).toBe('Published copy is behind')
+		expect(w.find('.skill-row-actions__behind-badge').text()).toBe(
+			'Published copy is behind',
+		)
 	})
 
 	it.each([
-		['no repository', { publishedAt: '2026-01-01', lastAcceptedVersionAt: '2026-02-01' }],
-		['never published', { githubRepo: 'org/skill', lastAcceptedVersionAt: '2026-02-01' }],
+		[
+			'no repository',
+			{ publishedAt: '2026-01-01', lastAcceptedVersionAt: '2026-02-01' },
+		],
+		[
+			'never published',
+			{ githubRepo: 'org/skill', lastAcceptedVersionAt: '2026-02-01' },
+		],
 		['never accepted', { githubRepo: 'org/skill', publishedAt: '2026-01-01' }],
-		['published after acceptance', { githubRepo: 'org/skill', publishedAt: '2026-03-01', lastAcceptedVersionAt: '2026-02-01' }],
-		['published at acceptance', { githubRepo: 'org/skill', publishedAt: '2026-02-01', lastAcceptedVersionAt: '2026-02-01' }],
-		['unparseable moment', { githubRepo: 'org/skill', publishedAt: 'soon', lastAcceptedVersionAt: '2026-02-01' }],
+		[
+			'published after acceptance',
+			{
+				githubRepo: 'org/skill',
+				publishedAt: '2026-03-01',
+				lastAcceptedVersionAt: '2026-02-01',
+			},
+		],
+		[
+			'published at acceptance',
+			{
+				githubRepo: 'org/skill',
+				publishedAt: '2026-02-01',
+				lastAcceptedVersionAt: '2026-02-01',
+			},
+		],
+		[
+			'unparseable moment',
+			{
+				githubRepo: 'org/skill',
+				publishedAt: 'soon',
+				lastAcceptedVersionAt: '2026-02-01',
+			},
+		],
 	])('stays hidden with %s', (label, extra) => {
 		const w = mountRow({ uuid: 'sk-1', ...extra })
 
@@ -104,7 +138,9 @@ describe('SkillRowActions export', () => {
 	it('shows the server message, the thrown message or the fallback on failure', async () => {
 		const w = mountRow({ uuid: 'sk-1', id: 'ignored' })
 
-		skillsApi.exportSkill.mockRejectedValueOnce({ response: { data: { error: 'No such skill' } } })
+		skillsApi.exportSkill.mockRejectedValueOnce({
+			response: { data: { error: 'No such skill' } },
+		})
 		await w.vm.doExport()
 		expect(skillsApi.exportSkill).toHaveBeenLastCalledWith('sk-1')
 		expect(w.vm.error).toBe('No such skill')
@@ -132,7 +168,9 @@ describe('SkillRowActions modals', () => {
 		w.vm.onGithubPublished('https://github.com/org/skill')
 		await flushPromises()
 		expect(w.vm.showGithubPublish).toBe(false)
-		expect(w.vm.githubPublishNotice).toBe('Published to https://github.com/org/skill')
+		expect(w.vm.githubPublishNotice).toBe(
+			'Published to https://github.com/org/skill',
+		)
 		expect(emitted).toEqual([['cn:page:refresh', {}]])
 	})
 
@@ -160,7 +198,16 @@ describe('SkillRowActions template', () => {
 		await w.vm.$nextTick()
 
 		const text = w.text()
-		for (const label of ['Approve', 'Qualify', 'Export', 'Publish', 'Publish to GitHub', 'Install', 'Something failed', 'Published to x']) {
+		for (const label of [
+			'Approve',
+			'Qualify',
+			'Export',
+			'Publish',
+			'Publish to GitHub',
+			'Install',
+			'Something failed',
+			'Published to x',
+		]) {
 			expect(text).toContain(label)
 		}
 	})

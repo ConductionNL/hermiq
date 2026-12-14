@@ -10,13 +10,30 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, createObjectStore: () => () => ({}) }))
-vi.mock('@nextcloud/event-bus', () => ({ emit: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn() }))
-vi.mock('../../src/store/store.js', () => ({
-	useScheduleStore: () => ({ registerObjectType: () => {}, fetchCollection: async () => [], saveObject: async () => ({}) }),
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
+	createObjectStore: () => () => ({}),
 }))
-vi.mock('../../src/api/agents.js', () => ({ dryRunSchedule: vi.fn(), runScheduleNow: vi.fn() }))
-vi.mock('../../src/api/budgets.js', () => ({ getBudgetEstimate: async () => null, getBudgetStatus: async () => null }))
+vi.mock('@nextcloud/event-bus', () => ({
+	emit: vi.fn(),
+	subscribe: vi.fn(),
+	unsubscribe: vi.fn(),
+}))
+vi.mock('../../src/store/store.js', () => ({
+	useScheduleStore: () => ({
+		registerObjectType: () => {},
+		fetchCollection: async () => [],
+		saveObject: async () => ({}),
+	}),
+}))
+vi.mock('../../src/api/agents.js', () => ({
+	dryRunSchedule: vi.fn(),
+	runScheduleNow: vi.fn(),
+}))
+vi.mock('../../src/api/budgets.js', () => ({
+	getBudgetEstimate: async () => null,
+	getBudgetStatus: async () => null,
+}))
 vi.mock('../../src/api/webhooks.js', () => ({
 	createWebhookSecret: vi.fn(),
 	getWebhookStatus: async () => null,
@@ -30,8 +47,10 @@ vi.mock('../../src/api/scheduleWebhookSecret.js', () => ({
 	rotateScheduleWebhookSecret: vi.fn(),
 }))
 
-const { default: ScheduleFormModal } = await import('../../src/modals/ScheduleFormModal.vue')
-const { default: AgentRunOperationsWidget } = await import('../../src/widgets/AgentRunOperationsWidget.vue')
+const { default: ScheduleFormModal } =
+	await import('../../src/modals/ScheduleFormModal.vue')
+const { default: AgentRunOperationsWidget } =
+	await import('../../src/widgets/AgentRunOperationsWidget.vue')
 
 /**
  * A t() that fills placeholders, like the real one.
@@ -42,12 +61,24 @@ const { default: AgentRunOperationsWidget } = await import('../../src/widgets/Ag
  * @return {string} The text.
  */
 function t(app, text, vars = {}) {
-	return text.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match))
+	return text.replace(/\{(\w+)\}/g, (match, key) =>
+		key in vars ? String(vars[key]) : match,
+	)
 }
 
 describe.each([
-	['ScheduleFormModal', ScheduleFormModal, { agentId: 'a-1', show: false }, '.schedule-form__estimate'],
-	['AgentRunOperationsWidget', AgentRunOperationsWidget, {}, '.agent-run-ops-widget__estimate'],
+	[
+		'ScheduleFormModal',
+		ScheduleFormModal,
+		{ agentId: 'a-1', show: false },
+		'.schedule-form__estimate',
+	],
+	[
+		'AgentRunOperationsWidget',
+		AgentRunOperationsWidget,
+		{},
+		'.agent-run-ops-widget__estimate',
+	],
 ])('%s', (name, component, props, selector) => {
 	it.each([
 		['no estimate', null],

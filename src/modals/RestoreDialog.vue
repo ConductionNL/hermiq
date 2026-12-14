@@ -20,10 +20,18 @@
 		@closing="$emit('close')">
 		<div class="restore-dialog">
 			<NcNoteCard type="warning">
-				{{ t('hermiq', 'While a restore runs, the organisation\'s agents are stopped with the kill switch. Every object written back is on the audit trail, so a later state can still be brought back.') }}
+				{{
+					t(
+						'hermiq',
+						"While a restore runs, the organisation's agents are stopped with the kill switch. Every object written back is on the audit trail, so a later state can still be brought back.",
+					)
+				}}
 			</NcNoteCard>
 
-			<div class="restore-dialog__kind" role="radiogroup" :aria-label="t('hermiq', 'Restore to')">
+			<div
+				class="restore-dialog__kind"
+				role="radiogroup"
+				:aria-label="t('hermiq', 'Restore to')">
 				<NcCheckboxRadioSwitch
 					v-model="form.kind"
 					type="radio"
@@ -76,7 +84,10 @@
 			</template>
 
 			<div class="restore-dialog__actions">
-				<NcButton :disabled="!canPreview || previewing" data-testid="restore-preview" @click="runPreview">
+				<NcButton
+					:disabled="!canPreview || previewing"
+					data-testid="restore-preview"
+					@click="runPreview">
 					<template v-if="previewing" #icon>
 						<NcLoadingIcon :size="20" />
 					</template>
@@ -84,16 +95,34 @@
 				</NcButton>
 			</div>
 
-			<NcNoteCard v-if="preview && preview.refused" type="error" data-testid="restore-refused">
+			<NcNoteCard
+				v-if="preview && preview.refused"
+				type="error"
+				data-testid="restore-refused">
 				{{ preview.refused }}
 			</NcNoteCard>
 
 			<template v-if="preview && !preview.refused">
 				<p v-if="rows.length === 0" data-testid="restore-nothing">
-					{{ t('hermiq', 'Nothing would change: every object is as it was at this point.') }}
+					{{
+						t(
+							'hermiq',
+							'Nothing would change: every object is as it was at this point.',
+						)
+					}}
 				</p>
-				<table v-else class="restore-dialog__preview" data-testid="restore-preview-table">
-					<caption>{{ t('hermiq', 'What the restore will change, per kind of object') }}</caption>
+				<table
+					v-else
+					class="restore-dialog__preview"
+					data-testid="restore-preview-table">
+					<caption>
+						{{
+							t(
+								'hermiq',
+								'What the restore will change, per kind of object',
+							)
+						}}
+					</caption>
 					<thead>
 						<tr>
 							<th scope="col">
@@ -139,12 +168,22 @@
 					type="switch"
 					:disabled="preview.createdAfter === 0"
 					data-testid="restore-remove-later">
-					{{ t('hermiq', 'Move objects created after this point to the deleted objects (they can still be recovered there)') }}
+					{{
+						t(
+							'hermiq',
+							'Move objects created after this point to the deleted objects (they can still be recovered there)',
+						)
+					}}
 				</NcCheckboxRadioSwitch>
 			</template>
 
 			<NcNoteCard v-if="queued" type="success" data-testid="restore-queued">
-				{{ t('hermiq', 'The restore is queued. You get a notification when it has finished.') }}
+				{{
+					t(
+						'hermiq',
+						'The restore is queued. You get a notification when it has finished.',
+					)
+				}}
 			</NcNoteCard>
 
 			<p v-if="error" class="restore-dialog__error" role="alert">
@@ -208,7 +247,13 @@ export default {
 
 	data() {
 		return {
-			form: { kind: 'backup', file: '', organisation: '', at: '', removeCreatedAfter: false },
+			form: {
+				kind: 'backup',
+				file: '',
+				organisation: '',
+				at: '',
+				removeCreatedAfter: false,
+			},
 			backups: [],
 			loadingBackups: false,
 			backupOption: null,
@@ -246,7 +291,10 @@ export default {
 		 * @spec openspec/specs/backup-restore/spec.md#requirement-a-restore-starts-with-a-preview-of-what-will-change-req-bkup-002
 		 */
 		organisationOptions() {
-			return backupOrganisations(this.backups).map((name) => ({ value: name, label: name }))
+			return backupOrganisations(this.backups).map((name) => ({
+				value: name,
+				label: name,
+			}))
 		},
 
 		/**
@@ -260,7 +308,10 @@ export default {
 			return restorePoint({
 				...this.form,
 				file: this.backupOption?.value || '',
-				organisation: this.organisationOption?.value || this.organisationOption?.label || '',
+				organisation:
+					this.organisationOption?.value
+					|| this.organisationOption?.label
+					|| '',
 			})
 		},
 
@@ -337,7 +388,13 @@ export default {
 		 * @spec openspec/specs/backup-restore/spec.md#requirement-a-restore-starts-with-a-preview-of-what-will-change-req-bkup-002
 		 */
 		reset() {
-			this.form = { kind: 'backup', file: '', organisation: '', at: '', removeCreatedAfter: false }
+			this.form = {
+				kind: 'backup',
+				file: '',
+				organisation: '',
+				at: '',
+				removeCreatedAfter: false,
+			}
 			this.backupOption = null
 			this.organisationOption = null
 			this.queued = false
@@ -387,7 +444,9 @@ export default {
 				this.preview = await previewRestore(this.point)
 			} catch (e) {
 				this.preview = null
-				this.error = e?.response?.data?.error || this.t('hermiq', 'The preview could not be made.')
+				this.error =
+					e?.response?.data?.error
+					|| this.t('hermiq', 'The preview could not be made.')
 			} finally {
 				this.previewing = false
 			}
@@ -406,7 +465,10 @@ export default {
 				await startRestore(this.point)
 				this.queued = true
 			} catch (e) {
-				this.error = e?.response?.data?.refused || e?.response?.data?.error || this.t('hermiq', 'The restore could not be started.')
+				this.error =
+					e?.response?.data?.refused
+					|| e?.response?.data?.error
+					|| this.t('hermiq', 'The restore could not be started.')
 			} finally {
 				this.restoring = false
 			}
@@ -427,7 +489,6 @@ export default {
 	display: flex;
 	gap: calc(var(--default-grid-baseline, 4px) * 4);
 }
-
 
 .restore-dialog__preview {
 	border-collapse: collapse;

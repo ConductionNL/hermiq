@@ -14,18 +14,26 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../src/api/chat.js', () => ({ renameSession: vi.fn(), deleteSessionPermanent: vi.fn() }))
+vi.mock('../../src/api/chat.js', () => ({
+	renameSession: vi.fn(),
+	deleteSessionPermanent: vi.fn(),
+}))
 vi.mock('../../src/api/approvals.js', () => ({ denyApproval: vi.fn() }))
 vi.mock('../../src/api/agentTemplates.js', () => ({ collectAppTemplates: vi.fn() }))
 
 const chat = await import('../../src/api/chat.js')
 const approvals = await import('../../src/api/approvals.js')
 const templates = await import('../../src/api/agentTemplates.js')
-const { default: SessionRenameModal } = await import('../../src/modals/SessionRenameModal.vue')
-const { default: SessionDeleteModal } = await import('../../src/modals/SessionDeleteModal.vue')
-const { default: ApprovalDenyModal } = await import('../../src/modals/ApprovalDenyModal.vue')
-const { default: ApprovalPreviewModal } = await import('../../src/modals/ApprovalPreviewModal.vue')
-const { default: AppTemplateCollectModal } = await import('../../src/modals/AppTemplateCollectModal.vue')
+const { default: SessionRenameModal } =
+	await import('../../src/modals/SessionRenameModal.vue')
+const { default: SessionDeleteModal } =
+	await import('../../src/modals/SessionDeleteModal.vue')
+const { default: ApprovalDenyModal } =
+	await import('../../src/modals/ApprovalDenyModal.vue')
+const { default: ApprovalPreviewModal } =
+	await import('../../src/modals/ApprovalPreviewModal.vue')
+const { default: AppTemplateCollectModal } =
+	await import('../../src/modals/AppTemplateCollectModal.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -35,7 +43,8 @@ const { default: AppTemplateCollectModal } = await import('../../src/modals/AppT
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+const t = (app, text, vars = {}) =>
+	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 globalThis.t = t
 
 /**
@@ -57,7 +66,9 @@ function mountIt(component, props = {}) {
  * @return {object} The button stand-in.
  */
 function button(w, text) {
-	const found = w.findAllComponents({ name: 'NcButton' }).find((b) => b.text().trim() === text)
+	const found = w
+		.findAllComponents({ name: 'NcButton' })
+		.find((b) => b.text().trim() === text)
 	if (!found) {
 		throw new Error(`no button ${text}`)
 	}
@@ -111,7 +122,9 @@ describe('SessionRenameModal controls', () => {
 	})
 
 	it('shows the refusal in a note card', async () => {
-		chat.renameSession.mockRejectedValue({ response: { data: { message: 'Not yours' } } })
+		chat.renameSession.mockRejectedValue({
+			response: { data: { message: 'Not yours' } },
+		})
 		const w = mountIt(SessionRenameModal, { show: true, session })
 		w.findComponent({ name: 'NcTextField' }).vm.pick('New')
 		await flushPromises()
@@ -124,9 +137,24 @@ describe('SessionRenameModal controls', () => {
 
 describe('SessionDeleteModal controls', () => {
 	it('names the session, or "New session" for an untitled one', () => {
-		expect(mountIt(SessionDeleteModal, { show: true, session: { uuid: 's', title: 'Budget' } }).find('.session-delete__name').text()).toBe('Budget')
-		expect(mountIt(SessionDeleteModal, { show: true, session: { uuid: 's' } }).find('.session-delete__name').text()).toBe('New session')
-		expect(mountIt(SessionDeleteModal, { show: true }).find('.session-delete__name').exists()).toBe(false)
+		expect(
+			mountIt(SessionDeleteModal, {
+				show: true,
+				session: { uuid: 's', title: 'Budget' },
+			})
+				.find('.session-delete__name')
+				.text(),
+		).toBe('Budget')
+		expect(
+			mountIt(SessionDeleteModal, { show: true, session: { uuid: 's' } })
+				.find('.session-delete__name')
+				.text(),
+		).toBe('New session')
+		expect(
+			mountIt(SessionDeleteModal, { show: true })
+				.find('.session-delete__name')
+				.exists(),
+		).toBe(false)
 	})
 
 	it('deletes from the button and reports it; cancel and the modal close', async () => {
@@ -145,7 +173,10 @@ describe('SessionDeleteModal controls', () => {
 
 	it('shows a refused delete, and clears it when reopened', async () => {
 		chat.deleteSessionPermanent.mockRejectedValue(new Error('Locked'))
-		const w = mountIt(SessionDeleteModal, { show: true, session: { uuid: 's-3' } })
+		const w = mountIt(SessionDeleteModal, {
+			show: true,
+			session: { uuid: 's-3' },
+		})
 
 		await click(w, 'Delete permanently')
 		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Locked')
@@ -159,7 +190,10 @@ describe('SessionDeleteModal controls', () => {
 describe('ApprovalDenyModal controls', () => {
 	it('denies with the reason typed in the area', async () => {
 		approvals.denyApproval.mockResolvedValue(undefined)
-		const w = mountIt(ApprovalDenyModal, { show: true, approval: { id: 'a-1', scheduleName: 'Nightly' } })
+		const w = mountIt(ApprovalDenyModal, {
+			show: true,
+			approval: { id: 'a-1', scheduleName: 'Nightly' },
+		})
 
 		expect(w.find('.approval-deny__subtitle').text()).toBe('Nightly')
 		w.findComponent({ name: 'NcTextArea' }).vm.pick('Too costly')
@@ -171,7 +205,10 @@ describe('ApprovalDenyModal controls', () => {
 	})
 
 	it('reopening clears the reason, and cancel and the modal close', async () => {
-		const w = mountIt(ApprovalDenyModal, { show: true, approval: { id: 'a-1', prompt: 'Summarise' } })
+		const w = mountIt(ApprovalDenyModal, {
+			show: true,
+			approval: { id: 'a-1', prompt: 'Summarise' },
+		})
 		w.findComponent({ name: 'NcTextArea' }).vm.pick('draft')
 		await w.setProps({ show: false })
 		await w.setProps({ show: true })
@@ -191,32 +228,56 @@ describe('ApprovalPreviewModal rendering', () => {
 			preview: {
 				kind: 'toolcall',
 				tools: [
-					{ id: 't1', name: 'Delete file', effect: 'deletes', reach: 'user', arguments: { path: '/a' } },
+					{
+						id: 't1',
+						name: 'Delete file',
+						effect: 'deletes',
+						reach: 'user',
+						arguments: { path: '/a' },
+					},
 					{ id: 't2', name: 'Ping', effect: 'pings', reach: 'moon' },
 				],
 			},
 		}
 		const w = mountIt(ApprovalPreviewModal, { approval })
 
-		expect(w.find('.approval-preview__held').text()).toBe('This tool needs a reviewer before the agent may call it.')
+		expect(w.find('.approval-preview__held').text()).toBe(
+			'This tool needs a reviewer before the agent may call it.',
+		)
 		expect(w.find('.approval-preview__prompt').text()).toBe('Prompt: Clean up')
-		expect(w.findAll('.approval-preview__effect').map((e) => e.text())).toEqual(['Deletes', 'pings'])
-		expect(w.findAll('.approval-preview__effect')[0].classes()).toContain('approval-preview__effect--deletes')
-		expect(w.findAll('.approval-preview__reach').map((e) => e.text())).toEqual(['Your own files and data', 'Reach unknown'])
-		expect(JSON.parse(w.find('.approval-preview__arguments').text())).toEqual({ path: '/a' })
+		expect(w.findAll('.approval-preview__effect').map((e) => e.text())).toEqual([
+			'Deletes',
+			'pings',
+		])
+		expect(w.findAll('.approval-preview__effect')[0].classes()).toContain(
+			'approval-preview__effect--deletes',
+		)
+		expect(w.findAll('.approval-preview__reach').map((e) => e.text())).toEqual([
+			'Your own files and data',
+			'Reach unknown',
+		])
+		expect(JSON.parse(w.find('.approval-preview__arguments').text())).toEqual({
+			path: '/a',
+		})
 		expect(w.findAll('.approval-preview__arguments')).toHaveLength(1)
 	})
 
 	it('says when no tools are named, for a held run', () => {
-		const w = mountIt(ApprovalPreviewModal, { approval: { preview: { tools: 'none' } } })
+		const w = mountIt(ApprovalPreviewModal, {
+			approval: { preview: { tools: 'none' } },
+		})
 
-		expect(w.find('.approval-preview__held').text()).toBe('This run needs a reviewer before it starts.')
+		expect(w.find('.approval-preview__held').text()).toBe(
+			'This run needs a reviewer before it starts.',
+		)
 		expect(w.find('.approval-preview__none').exists()).toBe(true)
 		expect(w.find('.approval-preview__prompt').exists()).toBe(false)
 	})
 
 	it('approve, deny and dismiss each emit their event', async () => {
-		const w = mountIt(ApprovalPreviewModal, { approval: { preview: { tools: [] } } })
+		const w = mountIt(ApprovalPreviewModal, {
+			approval: { preview: { tools: [] } },
+		})
 
 		await click(w, 'Approve')
 		await click(w, 'Deny')
@@ -230,15 +291,24 @@ describe('ApprovalPreviewModal rendering', () => {
 
 describe('AppTemplateCollectModal controls', () => {
 	it('checks the apps from its button and shows the summary', async () => {
-		templates.collectAppTemplates.mockResolvedValue({ imported: 0, updated: 0, unchanged: 3, refused: 1 })
+		templates.collectAppTemplates.mockResolvedValue({
+			imported: 0,
+			updated: 0,
+			unchanged: 3,
+			refused: 1,
+		})
 		const w = mountIt(AppTemplateCollectModal)
 
-		const run = w.findAllComponents({ name: 'NcButton' }).find((b) => b.vm.$attrs.variant === 'primary')
+		const run = w
+			.findAllComponents({ name: 'NcButton' })
+			.find((b) => b.vm.$attrs.variant === 'primary')
 		run.vm.$emit('click')
 		await flushPromises()
 
 		expect(templates.collectAppTemplates).toHaveBeenCalledTimes(1)
-		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('0 new, 0 updated, 3 unchanged, 1 refused.')
+		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe(
+			'0 new, 0 updated, 3 unchanged, 1 refused.',
+		)
 		expect(w.emitted('imported')).toBeUndefined()
 	})
 

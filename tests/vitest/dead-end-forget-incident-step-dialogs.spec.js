@@ -13,10 +13,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../../src/api/tenantOps.js', () => ({ createIncident: vi.fn() }))
 
 const tenantOps = await import('../../src/api/tenantOps.js')
-const { default: DeadEndWarningDialog } = await import('../../src/dialogs/DeadEndWarningDialog.vue')
-const { default: ForgetMemoryDialog } = await import('../../src/dialogs/ForgetMemoryDialog.vue')
-const { default: CreateIncidentDialog } = await import('../../src/dialogs/CreateIncidentDialog.vue')
-const { default: StepResultDialog } = await import('../../src/dialogs/StepResultDialog.vue')
+const { default: DeadEndWarningDialog } =
+	await import('../../src/dialogs/DeadEndWarningDialog.vue')
+const { default: ForgetMemoryDialog } =
+	await import('../../src/dialogs/ForgetMemoryDialog.vue')
+const { default: CreateIncidentDialog } =
+	await import('../../src/dialogs/CreateIncidentDialog.vue')
+const { default: StepResultDialog } =
+	await import('../../src/dialogs/StepResultDialog.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -26,7 +30,8 @@ const { default: StepResultDialog } = await import('../../src/dialogs/StepResult
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+const t = (app, text, vars = {}) =>
+	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 
 /**
  * Pluralise as English, filling %n.
@@ -37,7 +42,8 @@ const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in v
  * @param {number} count The count.
  * @return {string} The text.
  */
-const n = (app, one, many, count) => (count === 1 ? one : many).replace('%n', String(count))
+const n = (app, one, many, count) =>
+	(count === 1 ? one : many).replace('%n', String(count))
 
 /**
  * Mount with the translation helpers.
@@ -73,15 +79,24 @@ describe('DeadEndWarningDialog', () => {
 	it('lists the dead-end nodes and counts them', () => {
 		const w = mountIt(DeadEndWarningDialog, { nodeIds: ['n-2', 'n-5'] })
 
-		expect(w.find('nc-notecard').text()).toBe('2 nodes have nowhere to send their work.')
-		expect(w.findAll('.dead-end__item').map((li) => li.text())).toEqual(['n-2', 'n-5'])
-		expect(w.find('.dead-end__intro').text()).toBe('Your changes are saved. This is about what will happen when the flow RUNS.')
+		expect(w.find('nc-notecard').text()).toBe(
+			'2 nodes have nowhere to send their work.',
+		)
+		expect(w.findAll('.dead-end__item').map((li) => li.text())).toEqual([
+			'n-2',
+			'n-5',
+		])
+		expect(w.find('.dead-end__intro').text()).toBe(
+			'Your changes are saved. This is about what will happen when the flow RUNS.',
+		)
 	})
 
 	it('says one node in the singular, and closes from the button and the dialog', async () => {
 		const w = mountIt(DeadEndWarningDialog, { nodeIds: ['n-1'] })
 
-		expect(w.find('nc-notecard').text()).toBe('One node has nowhere to send its work.')
+		expect(w.find('nc-notecard').text()).toBe(
+			'One node has nowhere to send its work.',
+		)
 		await buttons(w)[0].vm.$emit('click')
 		await w.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', false)
 		expect(w.emitted('close')).toEqual([[], []])
@@ -105,7 +120,10 @@ describe('ForgetMemoryDialog', () => {
 	it('disables both buttons while busy', () => {
 		const w = mountIt(ForgetMemoryDialog, { text: 'x', busy: true })
 
-		expect(buttons(w).map((b) => b.attributes('data-disabled'))).toEqual(['true', 'true'])
+		expect(buttons(w).map((b) => b.attributes('data-disabled'))).toEqual([
+			'true',
+			'true',
+		])
 	})
 })
 
@@ -146,10 +164,16 @@ describe('CreateIncidentDialog', () => {
 
 	it('prefills the agent and runs when it opens, and sends the cleaned run list', async () => {
 		tenantOps.createIncident.mockResolvedValue({ id: 'inc-1' })
-		const w = await openFilled({ defaultAgentId: 'a-1', defaultRunIds: ['r1', 'r2'] })
+		const w = await openFilled({
+			defaultAgentId: 'a-1',
+			defaultRunIds: ['r1', 'r2'],
+		})
 
 		const fields = w.findAllComponents({ name: 'NcTextField' })
-		expect(fields.map((f) => f.attributes('data-modelvalue'))).toEqual(['a-1', 'r1, r2'])
+		expect(fields.map((f) => f.attributes('data-modelvalue'))).toEqual([
+			'a-1',
+			'r1, r2',
+		])
 		fields[1].vm.pick(' r1 , , r3,')
 		await flushPromises()
 		await buttons(w)[1].vm.$emit('click')
@@ -173,18 +197,26 @@ describe('CreateIncidentDialog', () => {
 		await buttons(w)[1].vm.$emit('click')
 		await flushPromises()
 
-		expect(tenantOps.createIncident.mock.calls[0][0]).toMatchObject({ linkedAgentId: null, linkedRunIds: [] })
+		expect(tenantOps.createIncident.mock.calls[0][0]).toMatchObject({
+			linkedAgentId: null,
+			linkedRunIds: [],
+		})
 	})
 
 	it('shows why it could not be created and stays open', async () => {
-		tenantOps.createIncident.mockRejectedValue({ response: { data: { error: 'Not allowed' } } })
+		tenantOps.createIncident.mockRejectedValue({
+			response: { data: { error: 'Not allowed' } },
+		})
 		const w = await openFilled()
 
 		await buttons(w)[1].vm.$emit('click')
 		await flushPromises()
 
 		const note = w.find('nc-notecard')
-		expect([note.attributes('data-heading'), note.text()]).toEqual(['Could not create incident', 'Not allowed'])
+		expect([note.attributes('data-heading'), note.text()]).toEqual([
+			'Could not create incident',
+			'Not allowed',
+		])
 		expect(w.emitted('close')).toBeUndefined()
 		expect(buttons(w)[1].attributes('data-disabled')).toBe('false')
 	})
@@ -200,7 +232,11 @@ describe('CreateIncidentDialog', () => {
 		await w.setProps({ show: true })
 
 		expect(w.find('nc-notecard').exists()).toBe(false)
-		expect(w.findAllComponents({ name: 'NcTextArea' }).map((a) => a.attributes('data-modelvalue'))).toEqual(['', '', ''])
+		expect(
+			w
+				.findAllComponents({ name: 'NcTextArea' })
+				.map((a) => a.attributes('data-modelvalue')),
+		).toEqual(['', '', ''])
 	})
 })
 
@@ -208,24 +244,43 @@ describe('StepResultDialog', () => {
 	it('shows what the step produced and passed on, with its warnings', () => {
 		const w = mountIt(StepResultDialog, {
 			title: 'Classify',
-			result: { produced: { label: 'urgent' }, passed: { id: 1, label: 'urgent' }, continue: false, error: 'Timed out' },
+			result: {
+				produced: { label: 'urgent' },
+				passed: { id: 1, label: 'urgent' },
+				continue: false,
+				error: 'Timed out',
+			},
 		})
 
-		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe('Step result: Classify')
-		expect(w.findAll('nc-notecard').map((c) => [c.attributes('data-type'), c.text()])).toEqual([
+		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe(
+			'Step result: Classify',
+		)
+		expect(
+			w
+				.findAll('nc-notecard')
+				.map((c) => [c.attributes('data-type'), c.text()]),
+		).toEqual([
 			['warning', 'This step halted the flow. Nothing after it ran.'],
 			['error', 'Timed out'],
 		])
 		const json = w.findAll('.step-result__json').map((p) => p.text())
-		expect(json.map((text) => JSON.parse(text))).toEqual([{ label: 'urgent' }, { id: 1, label: 'urgent' }])
-		expect(w.findAll('.step-result__hint')[0].text()).toBe('Only what this step added to the run state. Later nodes read these values via {{key}} placeholders.')
+		expect(json.map((text) => JSON.parse(text))).toEqual([
+			{ label: 'urgent' },
+			{ id: 1, label: 'urgent' },
+		])
+		expect(w.findAll('.step-result__hint')[0].text()).toBe(
+			'Only what this step added to the run state. Later nodes read these values via {{key}} placeholders.',
+		)
 	})
 
 	it('says nothing was produced or passed, without warnings for a step that continued', () => {
 		const w = mountIt(StepResultDialog, { result: { continue: true } })
 
 		expect(w.findAll('nc-notecard')).toHaveLength(0)
-		expect(w.findAll('.step-result__json').map((p) => p.text())).toEqual(['(nothing)', '(nothing)'])
+		expect(w.findAll('.step-result__json').map((p) => p.text())).toEqual([
+			'(nothing)',
+			'(nothing)',
+		])
 	})
 
 	it('shows a value that cannot be written as JSON as text, and no halt without an explicit stop', () => {

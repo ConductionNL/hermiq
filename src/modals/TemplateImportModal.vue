@@ -15,7 +15,15 @@
   @spec openspec/changes/archive/2026-07-13-agent-template-gallery/tasks.md#task-8-templateimportmodalvue-agentcatalogvue-entry-point
 -->
 <template>
-	<CnDialog :name="agentMode ? t('hermiq', 'Import an agent') : t('hermiq', 'Import an agent template')" size="normal" :noClose="busy" @closing="$emit('close')">
+	<CnDialog
+		:name="
+			agentMode
+				? t('hermiq', 'Import an agent')
+				: t('hermiq', 'Import an agent template')
+		"
+		size="normal"
+		:noClose="busy"
+		@closing="$emit('close')">
 		<div class="template-import">
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
@@ -63,10 +71,7 @@
 			</p>
 		</div>
 		<template #actions>
-			<NcButton
-				variant="tertiary"
-				:disabled="busy"
-				@click="$emit('close')">
+			<NcButton variant="tertiary" :disabled="busy" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -81,9 +86,7 @@
 				variant="secondary"
 				:disabled="busy || importText.trim() === ''"
 				@click="run('org')">
-				{{
-					t('hermiq', 'Import from another organisation (quarantine)')
-				}}
+				{{ t('hermiq', 'Import from another organisation (quarantine)') }}
 			</NcButton>
 			<NcButton
 				v-if="!agentMode"
@@ -196,7 +199,10 @@ export default {
 				this.$emit('imported')
 				this.$emit('close')
 			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'Could not import the template'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'Could not import the template'),
+				)
 			} finally {
 				this.busy = false
 			}

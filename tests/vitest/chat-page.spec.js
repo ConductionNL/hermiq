@@ -19,7 +19,10 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	fromOpenGemeenten: () => [],
 	createObjectStore: () => () => ({}),
 }))
-vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'me', displayName: 'Me' }), getRequestToken: () => 't' }))
+vi.mock('@nextcloud/auth', () => ({
+	getCurrentUser: () => ({ uid: 'me', displayName: 'Me' }),
+	getRequestToken: () => 't',
+}))
 
 const toasts = []
 const picker = { nodes: [], fail: false }
@@ -31,7 +34,10 @@ vi.mock('@nextcloud/dialogs', () => ({
 		const builder = {
 			setMultiSelect: () => builder,
 			allowDirectories: () => builder,
-			addButton: (b) => { button = b; return builder },
+			addButton: (b) => {
+				button = b
+				return builder
+			},
 			build: () => ({
 				pick: async () => {
 					if (picker.fail) {
@@ -48,12 +54,19 @@ vi.mock('@nextcloud/dialogs', () => ({
 const store = {
 	registerObjectType: vi.fn(),
 	fetchCollection: vi.fn(async () => [{ uuid: 'a1', name: 'Helper' }]),
-	fetchObject: vi.fn(async () => ({ uuid: 'a1', name: 'Helper', views: ['v1'], tools: ['t1'] })),
+	fetchObject: vi.fn(async () => ({
+		uuid: 'a1',
+		name: 'Helper',
+		views: ['v1'],
+		tools: ['t1'],
+	})),
 	errors: {},
 }
 vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => store }))
 vi.mock('../../src/api/agents.js', () => ({ checkAgentDraft: vi.fn() }))
-vi.mock('../../src/api/speech.js', () => ({ speechCapabilities: vi.fn(async () => ({ available: true })) }))
+vi.mock('../../src/api/speech.js', () => ({
+	speechCapabilities: vi.fn(async () => ({ available: true })),
+}))
 vi.mock('../../src/api/chat.js', async (orig) => {
 	const real = await orig()
 	return {
@@ -66,7 +79,10 @@ vi.mock('../../src/api/chat.js', async (orig) => {
 		getSession: vi.fn(async (uuid) => ({ uuid, title: 'Fresh' })),
 		getSessionGoal: vi.fn(async () => null),
 		listMessages: vi.fn(async () => ({ results: [], total: 0 })),
-		listSessions: vi.fn(async ({ archived }) => ({ results: archived ? [{ uuid: 'old' }] : [{ uuid: 's1' }], total: 1 })),
+		listSessions: vi.fn(async ({ archived }) => ({
+			results: archived ? [{ uuid: 'old' }] : [{ uuid: 's1' }],
+			total: 1,
+		})),
 		restoreSession: vi.fn(async () => ({})),
 		sendChatMessage: vi.fn(async () => ({})),
 		sendMessageFeedback: vi.fn(async () => ({})),
@@ -89,7 +105,8 @@ const { default: Chat } = await import('../../src/views/Chat.vue')
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+const t = (app, text, vars = {}) =>
+	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 
 /**
  * Mount the page and let its opening loads settle.
@@ -120,7 +137,11 @@ describe('opening the page', () => {
 		const cnAiContext = { pageKind: '' }
 		const w = await mountChat({ cnAiContext })
 		expect(cnAiContext.pageKind).toBe('chat')
-		expect(store.registerObjectType).toHaveBeenCalledWith('agent', 'agent', 'hermiq')
+		expect(store.registerObjectType).toHaveBeenCalledWith(
+			'agent',
+			'agent',
+			'hermiq',
+		)
 		expect(w.vm.sessions).toEqual([{ uuid: 's1' }])
 		expect(w.vm.sessionsLoading).toBe(false)
 		expect(w.vm.agents).toEqual([{ uuid: 'a1', name: 'Helper' }])
@@ -156,10 +177,15 @@ describe('session list', () => {
 		await w.vm.setArchiveTab(true)
 		expect(w.vm.archivedSessions).toEqual([{ uuid: 'old' }])
 		expect(w.vm.visibleSessions).toEqual([{ uuid: 'old' }])
-		expect(w.vm.sessionGroups).toEqual([{ key: 'archive', heading: '', sessions: [{ uuid: 'old' }] }])
+		expect(w.vm.sessionGroups).toEqual([
+			{ key: 'archive', heading: '', sessions: [{ uuid: 'old' }] },
+		])
 		api.listSessions.mockClear()
 		await w.vm.loadSessions(true)
-		expect(api.listSessions.mock.calls.map((c) => c[0])).toEqual([{ archived: false }, { archived: true }])
+		expect(api.listSessions.mock.calls.map((c) => c[0])).toEqual([
+			{ archived: false },
+			{ archived: true },
+		])
 		await w.vm.setArchiveTab(false)
 		expect(w.vm.visibleSessions).toEqual([{ uuid: 's1' }])
 	})
@@ -208,12 +234,26 @@ describe('starting and selecting', () => {
 	it('starts a session with an agent and takes over its settings', async () => {
 		api.createSession.mockResolvedValueOnce({ uuid: 'new' })
 		const w = await mountChat()
-		await w.vm.startWithAgent({ id: 'a2', name: '', views: [{ uuid: 'v' }], tools: ['x.t'], searchFiles: false, ragNumSources: 2 })
+		await w.vm.startWithAgent({
+			id: 'a2',
+			name: '',
+			views: [{ uuid: 'v' }],
+			tools: ['x.t'],
+			searchFiles: false,
+			ragNumSources: 2,
+		})
 		expect(api.createSession).toHaveBeenCalledWith('a2')
 		// The new session's CLI process starts before its first question.
 		expect(api.warmChat).toHaveBeenCalledWith('a2', 'new')
 		expect(w.vm.activeSession).toEqual({ uuid: 'new' })
-		expect(w.vm.settings).toEqual({ views: ['v'], tools: ['x.t'], includeObjects: true, includeFiles: false, numSourcesObjects: 2, numSourcesFiles: 2 })
+		expect(w.vm.settings).toEqual({
+			views: ['v'],
+			tools: ['x.t'],
+			includeObjects: true,
+			includeFiles: false,
+			numSourcesObjects: 2,
+			numSourcesFiles: 2,
+		})
 		expect(w.vm.startingId).toBe('')
 		expect(toasts).toContainEqual(['success', 'Session started with a2'])
 	})
@@ -222,7 +262,9 @@ describe('starting and selecting', () => {
 		api.createSession.mockRejectedValueOnce({ response: { status: 403 } })
 		const w = await mountChat()
 		await w.vm.startWithAgent({ uuid: 'a1' })
-		expect(w.vm.startError).toBe('You do not have permission to start a session with this agent.')
+		expect(w.vm.startError).toBe(
+			'You do not have permission to start a session with this agent.',
+		)
 		expect(toasts.at(-1)).toEqual(['error', w.vm.startError])
 	})
 
@@ -277,7 +319,12 @@ describe('starting and selecting', () => {
 		w.vm.messages = [{ id: 1 }]
 		w.vm.sendError = 'x'
 		w.vm.newSession()
-		expect([w.vm.activeSession, w.vm.messages, w.vm.currentAgent, w.vm.sendError]).toEqual([null, [], null, ''])
+		expect([
+			w.vm.activeSession,
+			w.vm.messages,
+			w.vm.currentAgent,
+			w.vm.sendError,
+		]).toEqual([null, [], null, ''])
 		expect(w.vm.settingsCustomised).toBe(false)
 	})
 })
@@ -310,7 +357,11 @@ describe('goals', () => {
 })
 
 describe('start fields', () => {
-	const agent = { startFields: [{ key: 'topic', label: 'Topic', required: true, default: 'x' }] }
+	const agent = {
+		startFields: [
+			{ key: 'topic', label: 'Topic', required: true, default: 'x' },
+		],
+	}
 
 	it('asks the start fields of a fresh session and stores the answers', async () => {
 		const w = await mountChat()
@@ -335,7 +386,9 @@ describe('start fields', () => {
 		expect(await w.vm.saveStartAnswers()).toBe(false)
 		expect(api.answerStartFields).not.toHaveBeenCalled()
 		w.vm.startAnswers = { topic: 'y' }
-		api.answerStartFields.mockRejectedValueOnce({ response: { data: { problems: { topic: 'too long' } } } })
+		api.answerStartFields.mockRejectedValueOnce({
+			response: { data: { problems: { topic: 'too long' } } },
+		})
 		expect(await w.vm.saveStartAnswers()).toBe(false)
 		expect(w.vm.startProblems).toEqual({ topic: 'too long' })
 		expect(w.vm.sendError).toBe('Check the fields above before you start.')
@@ -365,16 +418,29 @@ describe('sending', () => {
 			handlers.onToolCall({})
 			handlers.onToolResult({ toolId: 'search' })
 			handlers.onToolResult({ toolId: 'missing' })
-			seen.push([w.vm.streamingText, JSON.parse(JSON.stringify(w.vm.streamingTools))])
+			seen.push([
+				w.vm.streamingText,
+				JSON.parse(JSON.stringify(w.vm.streamingTools)),
+			])
 			seen.push(w.vm.streamingSteps.map((step) => step.label))
 			return { attachmentNotices: ['skipped a.zip'], messageId: 'm9' }
 		})
 		await w.vm.handleSend()
-		expect(api.streamChatMessage.mock.calls[0][0]).toEqual({ message: 'Hello', sessionUuid: 's1', attachments: [] })
-		expect(seen).toEqual([['Hi there', [
-			{ toolId: 'search', arguments: {}, result: null, done: true },
-			{ toolId: 'tool', arguments: {}, result: null, done: false },
-		]], ['Used tool: search', 'Using tool: tool…']])
+		expect(api.streamChatMessage.mock.calls[0][0]).toEqual({
+			message: 'Hello',
+			sessionUuid: 's1',
+			attachments: [],
+		})
+		expect(seen).toEqual([
+			[
+				'Hi there',
+				[
+					{ toolId: 'search', arguments: {}, result: null, done: true },
+					{ toolId: 'tool', arguments: {}, result: null, done: false },
+				],
+			],
+			['Used tool: search', 'Using tool: tool…'],
+		])
 		expect(w.vm.attachmentNotices).toEqual(['skipped a.zip'])
 		expect(w.vm.attachmentNoticesFor).toBe('m9')
 		expect(api.getSession).toHaveBeenCalledWith('s1')
@@ -384,13 +450,21 @@ describe('sending', () => {
 
 	it('falls back to a post when the stream cannot open, but not on a server-side failure', async () => {
 		const w = await ready()
-		api.streamChatMessage.mockRejectedValueOnce(new api.ChatStreamError('down', { transport: true }))
+		api.streamChatMessage.mockRejectedValueOnce(
+			new api.ChatStreamError('down', { transport: true }),
+		)
 		await w.vm.handleSend()
 		expect(api.sendChatMessage).toHaveBeenCalledTimes(1)
-		expect(api.sendChatMessage.mock.calls[0][0]).toMatchObject({ message: 'Hello', sessionUuid: 's1', ragSettings: { includeObjects: true, numSourcesFiles: 5 } })
+		expect(api.sendChatMessage.mock.calls[0][0]).toMatchObject({
+			message: 'Hello',
+			sessionUuid: 's1',
+			ragSettings: { includeObjects: true, numSourcesFiles: 5 },
+		})
 
 		w.vm.currentMessage = 'Again'
-		api.streamChatMessage.mockRejectedValueOnce(new api.ChatStreamError('No access', { transport: false }))
+		api.streamChatMessage.mockRejectedValueOnce(
+			new api.ChatStreamError('No access', { transport: false }),
+		)
 		await w.vm.handleSend()
 		expect(api.sendChatMessage).toHaveBeenCalledTimes(1)
 		expect(w.vm.sendError).toBe('No access')
@@ -398,7 +472,10 @@ describe('sending', () => {
 
 	it('asks the model again: resends the question a cached answer replied to, with the cache bypassed', async () => {
 		const w = await ready()
-		const question = { role: 'user', content: 'Wanneer wordt het oud papier opgehaald?' }
+		const question = {
+			role: 'user',
+			content: 'Wanneer wordt het oud papier opgehaald?',
+		}
 		const answer = { role: 'assistant', content: 'Op maandag.', fromCache: true }
 		w.vm.messages = [question, answer]
 		w.vm.currentMessage = 'a draft the person is still typing'
@@ -406,7 +483,12 @@ describe('sending', () => {
 
 		await w.vm.askModelAgain(answer)
 
-		expect(api.streamChatMessage.mock.calls[0][0]).toEqual({ message: 'Wanneer wordt het oud papier opgehaald?', sessionUuid: 's1', attachments: [], answerCacheBypass: true })
+		expect(api.streamChatMessage.mock.calls[0][0]).toEqual({
+			message: 'Wanneer wordt het oud papier opgehaald?',
+			sessionUuid: 's1',
+			attachments: [],
+			answerCacheBypass: true,
+		})
 		expect(w.vm.currentMessage).toBe('a draft the person is still typing')
 		expect(w.vm.sending).toBe(false)
 
@@ -414,7 +496,10 @@ describe('sending', () => {
 		w.vm.messages = [question, answer]
 		w.vm.settings = { ...w.vm.settings, includeFiles: false }
 		await w.vm.askModelAgain(answer)
-		expect(api.sendChatMessage.mock.calls[0][0]).toMatchObject({ message: 'Wanneer wordt het oud papier opgehaald?', answerCacheBypass: true })
+		expect(api.sendChatMessage.mock.calls[0][0]).toMatchObject({
+			message: 'Wanneer wordt het oud papier opgehaald?',
+			answerCacheBypass: true,
+		})
 	})
 
 	it('does not ask again without a question before the answer or while a turn runs', async () => {
@@ -435,7 +520,9 @@ describe('sending', () => {
 		expect(w.vm.settingsCustomised).toBe(true)
 		await w.vm.handleSend()
 		expect(api.streamChatMessage).not.toHaveBeenCalled()
-		expect(api.sendChatMessage.mock.calls[0][0].ragSettings.includeFiles).toBe(false)
+		expect(api.sendChatMessage.mock.calls[0][0].ragSettings.includeFiles).toBe(
+			false,
+		)
 	})
 
 	it('keeps the thread as it is when refreshing fails, and ignores a refresh for another session', async () => {
@@ -452,11 +539,19 @@ describe('sending', () => {
 	it('adds a created image as two turns', async () => {
 		const w = await mountChat()
 		w.vm.showImageForm = true
-		await w.vm.onImageCreated({ userTurn: { id: 'u' }, assistantTurn: { id: 'a' } })
+		await w.vm.onImageCreated({
+			userTurn: { id: 'u' },
+			assistantTurn: { id: 'a' },
+		})
 		expect(w.vm.messages).toEqual([])
 		w.vm.activeSession = { uuid: 's1' }
-		api.listMessages.mockResolvedValueOnce({ results: [{ id: 'u' }, { id: 'a' }] })
-		await w.vm.onImageCreated({ userTurn: { id: 'u' }, assistantTurn: { id: 'a' } })
+		api.listMessages.mockResolvedValueOnce({
+			results: [{ id: 'u' }, { id: 'a' }],
+		})
+		await w.vm.onImageCreated({
+			userTurn: { id: 'u' },
+			assistantTurn: { id: 'a' },
+		})
 		expect(w.vm.showImageForm).toBe(false)
 		expect(w.vm.messages).toEqual([{ id: 'u' }, { id: 'a' }])
 	})
@@ -473,13 +568,19 @@ describe('sending', () => {
 
 describe('attachments', () => {
 	it('uploads a device file and queues it once', async () => {
-		api.uploadChatAttachment.mockResolvedValue({ fileId: 5, name: 'a.png', mimeType: 'image/png' })
+		api.uploadChatAttachment.mockResolvedValue({
+			fileId: 5,
+			name: 'a.png',
+			mimeType: 'image/png',
+		})
 		const w = await mountChat()
 		const target = { files: [new Blob(['x'])], value: 'C:/a.png' }
 		await w.vm.onDeviceFileChosen({ target })
 		await w.vm.onDeviceFileChosen({ target: { files: [new Blob(['x'])] } })
 		expect(target.value).toBe('')
-		expect(w.vm.pendingAttachments).toEqual([{ fileId: 5, name: 'a.png', mimeType: 'image/png', origin: 'upload' }])
+		expect(w.vm.pendingAttachments).toEqual([
+			{ fileId: 5, name: 'a.png', mimeType: 'image/png', origin: 'upload' },
+		])
 		expect(w.vm.attaching).toBe(false)
 		w.vm.removeAttachment({ fileId: 5 })
 		expect(w.vm.pendingAttachments).toEqual([])
@@ -490,7 +591,9 @@ describe('attachments', () => {
 		await w.vm.onDeviceFileChosen({ target: { files: [] } })
 		await w.vm.onDeviceFileChosen(null)
 		expect(api.uploadChatAttachment).not.toHaveBeenCalled()
-		api.uploadChatAttachment.mockRejectedValueOnce({ response: { data: { error: 'Too large' } } })
+		api.uploadChatAttachment.mockRejectedValueOnce({
+			response: { data: { error: 'Too large' } },
+		})
 		await w.vm.onDeviceFileChosen({ target: { files: [new Blob(['x'])] } })
 		expect(w.vm.sendError).toBe('Too large')
 		api.uploadChatAttachment.mockRejectedValueOnce(new Error('x'))
@@ -500,9 +603,19 @@ describe('attachments', () => {
 
 	it('queues the files picked from Files, skipping one without an id, and survives a closed picker', async () => {
 		const w = await mountChat()
-		picker.nodes = [{ fileid: 1, basename: 'a.pdf', mime: 'application/pdf' }, { basename: 'none' }]
+		picker.nodes = [
+			{ fileid: 1, basename: 'a.pdf', mime: 'application/pdf' },
+			{ basename: 'none' },
+		]
 		await w.vm.chooseFromFiles()
-		expect(w.vm.pendingAttachments).toEqual([{ fileId: 1, name: 'a.pdf', mimeType: 'application/pdf', origin: 'files' }])
+		expect(w.vm.pendingAttachments).toEqual([
+			{
+				fileId: 1,
+				name: 'a.pdf',
+				mimeType: 'application/pdf',
+				origin: 'files',
+			},
+		])
 		picker.fail = true
 		await expect(w.vm.chooseFromFiles()).resolves.toBeUndefined()
 	})
@@ -523,8 +636,13 @@ describe('feedback', () => {
 		w.vm.activeSession = { uuid: 's1' }
 		const message = { id: 'm1' }
 		await w.vm.sendFeedback(message, 'positive')
-		expect(api.sendMessageFeedback).toHaveBeenCalledWith('s1', 'm1', { type: 'positive' })
-		expect([message.feedback, message.showFeedbackInput]).toEqual(['positive', true])
+		expect(api.sendMessageFeedback).toHaveBeenCalledWith('s1', 'm1', {
+			type: 'positive',
+		})
+		expect([message.feedback, message.showFeedbackInput]).toEqual([
+			'positive',
+			true,
+		])
 		await w.vm.sendFeedback(message, 'positive')
 		expect([message.feedback, message.showFeedbackInput]).toEqual([null, false])
 		expect(api.sendMessageFeedback).toHaveBeenCalledTimes(1)
@@ -545,13 +663,24 @@ describe('feedback', () => {
 		w.vm.activeSession = { uuid: 's1' }
 		await w.vm.saveFeedbackComment({ id: 'm1', feedbackComment: '  ' })
 		expect(api.sendMessageFeedback).not.toHaveBeenCalled()
-		const message = { id: 'm1', feedback: 'negative', feedbackComment: ' wrong date ', showFeedbackInput: true }
+		const message = {
+			id: 'm1',
+			feedback: 'negative',
+			feedbackComment: ' wrong date ',
+			showFeedbackInput: true,
+		}
 		await w.vm.saveFeedbackComment(message)
-		expect(api.sendMessageFeedback).toHaveBeenCalledWith('s1', 'm1', { type: 'negative', comment: 'wrong date' })
+		expect(api.sendMessageFeedback).toHaveBeenCalledWith('s1', 'm1', {
+			type: 'negative',
+			comment: 'wrong date',
+		})
 		expect(message.showFeedbackInput).toBe(false)
 		api.sendMessageFeedback.mockRejectedValueOnce(new Error('x'))
 		await w.vm.saveFeedbackComment(message)
-		expect(toasts).toContainEqual(['error', 'Could not save the feedback comment.'])
+		expect(toasts).toContainEqual([
+			'error',
+			'Could not save the feedback comment.',
+		])
 	})
 })
 
@@ -562,17 +691,24 @@ describe('agent drafts and skills', () => {
 		const w = await mountChat()
 		expect(w.vm.hasAgentDraft({ role: 'assistant', content })).toBe(true)
 		expect(w.vm.hasAgentDraft({ role: 'user', content })).toBe(false)
-		expect(w.vm.hasAgentDraft({ role: 'assistant', content: 'plain' })).toBe(false)
+		expect(w.vm.hasAgentDraft({ role: 'assistant', content: 'plain' })).toBe(
+			false,
+		)
 	})
 
 	it('checks a draft and opens it as an agent with its schedule and findings', async () => {
-		agentsApi.checkAgentDraft.mockResolvedValueOnce({ draft: { name: 'Bot', schedule: { kind: 'once' } }, findings: [{ field: 'name', message: 'short' }] })
+		agentsApi.checkAgentDraft.mockResolvedValueOnce({
+			draft: { name: 'Bot', schedule: { kind: 'once' } },
+			findings: [{ field: 'name', message: 'short' }],
+		})
 		const w = await mountChat()
 		await w.vm.openAgentDraft({ content })
 		expect(agentsApi.checkAgentDraft).toHaveBeenCalledWith('{"name":"Bot"}')
 		expect(w.vm.draftAgent.name).toBe('Bot')
 		expect(w.vm.draftSchedule.kind).toBe('once')
-		expect(w.vm.draftFindings).toEqual({ name: [{ message: 'short', suggestion: '' }] })
+		expect(w.vm.draftFindings).toEqual({
+			name: [{ message: 'short', suggestion: '' }],
+		})
 		w.vm.onDraftAgentSaved({ '@self': { id: 'new-agent' } })
 		expect(w.vm.draftScheduleAgentId).toBe('new-agent')
 		w.vm.closeAgentDraft()
@@ -581,11 +717,16 @@ describe('agent drafts and skills', () => {
 
 	it('names an unreadable draft apart from a failed check', async () => {
 		const w = await mountChat()
-		agentsApi.checkAgentDraft.mockRejectedValueOnce({ response: { status: 422 } })
+		agentsApi.checkAgentDraft.mockRejectedValueOnce({
+			response: { status: 422 },
+		})
 		await w.vm.openAgentDraft({ content })
 		agentsApi.checkAgentDraft.mockRejectedValueOnce(new Error('x'))
 		await w.vm.openAgentDraft({ content })
-		expect(toasts).toEqual([['error', 'This draft could not be read.'], ['error', 'Could not check the draft.']])
+		expect(toasts).toEqual([
+			['error', 'This draft could not be read.'],
+			['error', 'Could not check the draft.'],
+		])
 		expect(w.vm.checkingDraft).toBe(false)
 	})
 
@@ -654,7 +795,9 @@ describe('presentation', () => {
 		const w = await mountChat()
 		expect(w.vm.authorName({})).toBe('You')
 		expect(w.vm.authorName({ authorId: 'me' })).toBe('You')
-		expect(w.vm.authorName({ authorId: 'bob', authorDisplayName: 'Bob' })).toBe('Bob')
+		expect(w.vm.authorName({ authorId: 'bob', authorDisplayName: 'Bob' })).toBe(
+			'Bob',
+		)
 		expect(w.vm.authorName({ authorId: 'bob' })).toBe('bob')
 	})
 
@@ -673,13 +816,21 @@ describe('presentation', () => {
 		expect(w.vm.formatTime('garbage')).toBe('')
 		expect(w.vm.formatTime('2026-05-05T11:59:30Z')).toBe('Just now')
 		expect(w.vm.formatTime('2026-05-05T10:00:00Z')).toMatch(/\d{2}.\d{2}/)
-		expect(w.vm.formatTime('2026-01-01T10:00:00Z')).toBe(new Date('2026-01-01T10:00:00Z').toLocaleDateString())
+		expect(w.vm.formatTime('2026-01-01T10:00:00Z')).toBe(
+			new Date('2026-01-01T10:00:00Z').toLocaleDateString(),
+		)
 	})
 
 	it('names tools by their readable label, keeping object tools as given', async () => {
 		const w = await mountChat()
-		w.vm.currentAgent = { tools: ['openregister.search_objects', { uuid: 'x', name: 'X' }], views: [{ uuid: 'v', name: 'V' }] }
-		expect(w.vm.availableTools).toEqual([{ uuid: 'openregister.search_objects', name: 'Search objects' }, { uuid: 'x', name: 'X' }])
+		w.vm.currentAgent = {
+			tools: ['openregister.search_objects', { uuid: 'x', name: 'X' }],
+			views: [{ uuid: 'v', name: 'V' }],
+		}
+		expect(w.vm.availableTools).toEqual([
+			{ uuid: 'openregister.search_objects', name: 'Search objects' },
+			{ uuid: 'x', name: 'X' },
+		])
 		expect(w.vm.availableViews).toEqual([{ uuid: 'v', name: 'V' }])
 	})
 
@@ -693,33 +844,49 @@ describe('presentation', () => {
 const axios = (await import('@nextcloud/axios')).default
 
 describe('starting in a project (memory-project-scopes)', () => {
-	const projects = [{ projectKey: 'omgevingsvisie-2040', projectName: 'Omgevingsvisie 2040' }]
+	const projects = [
+		{ projectKey: 'omgevingsvisie-2040', projectName: 'Omgevingsvisie 2040' },
+	]
 
 	afterEach(() => {
 		vi.restoreAllMocks()
 	})
 
 	it('asks which project when the agent already has some, and starts nothing yet', async () => {
-		vi.spyOn(axios, 'get').mockImplementation(async (url) => ({ data: url.endsWith('/memory/projects') ? { projects } : {} }))
+		vi.spyOn(axios, 'get').mockImplementation(async (url) => ({
+			data: url.endsWith('/memory/projects') ? { projects } : {},
+		}))
 		const w = await mountChat()
 		await w.vm.startWithAgent({ uuid: 'a1', name: 'Beleidsondersteuner' })
 		expect(api.createSession).not.toHaveBeenCalled()
-		expect(w.vm.projectPicker).toEqual({ agent: { uuid: 'a1', name: 'Beleidsondersteuner' }, projects })
+		expect(w.vm.projectPicker).toEqual({
+			agent: { uuid: 'a1', name: 'Beleidsondersteuner' },
+			projects,
+		})
 	})
 
 	it('starts in the chosen project and shows it in the header', async () => {
-		vi.spyOn(axios, 'get').mockImplementation(async (url) => ({ data: url.endsWith('/memory/projects') ? { projects } : {} }))
-		api.createSession.mockResolvedValueOnce({ uuid: 'new', projectKey: 'omgevingsvisie-2040' })
+		vi.spyOn(axios, 'get').mockImplementation(async (url) => ({
+			data: url.endsWith('/memory/projects') ? { projects } : {},
+		}))
+		api.createSession.mockResolvedValueOnce({
+			uuid: 'new',
+			projectKey: 'omgevingsvisie-2040',
+		})
 		const w = await mountChat()
 		await w.vm.startWithAgent({ uuid: 'a1' })
 		await w.vm.onProjectChosen({ projectKey: 'omgevingsvisie-2040' })
-		expect(api.createSession).toHaveBeenCalledWith('a1', undefined, { projectKey: 'omgevingsvisie-2040' })
+		expect(api.createSession).toHaveBeenCalledWith('a1', undefined, {
+			projectKey: 'omgevingsvisie-2040',
+		})
 		expect(w.vm.projectPicker).toBeNull()
 		expect(w.vm.sessionProjectName).toBe('Omgevingsvisie 2040')
 	})
 
 	it('starts without a project when the person chooses none', async () => {
-		vi.spyOn(axios, 'get').mockImplementation(async (url) => ({ data: url.endsWith('/memory/projects') ? { projects } : {} }))
+		vi.spyOn(axios, 'get').mockImplementation(async (url) => ({
+			data: url.endsWith('/memory/projects') ? { projects } : {},
+		}))
 		api.createSession.mockResolvedValueOnce({ uuid: 'new' })
 		const w = await mountChat()
 		await w.vm.startWithAgent({ uuid: 'a1' })
@@ -729,19 +896,28 @@ describe('starting in a project (memory-project-scopes)', () => {
 	})
 
 	it('starts a named new project directly, for an agent without projects too', async () => {
-		api.createSession.mockResolvedValueOnce({ uuid: 'new', projectKey: 'begroting-wijk-oost' })
+		api.createSession.mockResolvedValueOnce({
+			uuid: 'new',
+			projectKey: 'begroting-wijk-oost',
+		})
 		const w = await mountChat()
 		w.vm.newProjectName = '  Begroting 2027 '
 		await w.vm.startWithAgent({ uuid: 'a1' })
-		expect(api.createSession).toHaveBeenCalledWith('a1', undefined, { projectName: 'Begroting 2027' })
+		expect(api.createSession).toHaveBeenCalledWith('a1', undefined, {
+			projectName: 'Begroting 2027',
+		})
 		expect(w.vm.newProjectName).toBe('')
 		expect(w.vm.sessionProjectName).toBe('Begroting 2027')
 	})
 
-	it('names a reopened project session from the agent\'s projects, else by its key', async () => {
+	it("names a reopened project session from the agent's projects, else by its key", async () => {
 		const get = vi.spyOn(axios, 'get').mockResolvedValue({ data: { projects } })
 		const w = await mountChat()
-		w.vm.activeSession = { uuid: 's1', agentId: 'a1', projectKey: 'omgevingsvisie-2040' }
+		w.vm.activeSession = {
+			uuid: 's1',
+			agentId: 'a1',
+			projectKey: 'omgevingsvisie-2040',
+		}
 		await w.vm.loadSessionProjects(w.vm.activeSession)
 		expect(w.vm.sessionProjectName).toBe('Omgevingsvisie 2040')
 

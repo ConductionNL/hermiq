@@ -26,7 +26,9 @@ export const OBJECT_TRIGGER = 'openregister.trigger-object'
  */
 export function runsAgent(flow, agentId) {
 	const nodes = Array.isArray(flow?.nodes) ? flow.nodes : []
-	return nodes.some((node) => node?.type === AGENT_STEP && node?.config?.agentId === agentId)
+	return nodes.some(
+		(node) => node?.type === AGENT_STEP && node?.config?.agentId === agentId,
+	)
 }
 
 /**

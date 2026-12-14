@@ -15,7 +15,9 @@ import { generateUrl } from '@nextcloud/router'
  * @return {string} The URL.
  */
 function buildsUrl(agentId) {
-	return generateUrl(`/apps/hermiq/api/agents/${encodeURIComponent(agentId)}/builds`)
+	return generateUrl(
+		`/apps/hermiq/api/agents/${encodeURIComponent(agentId)}/builds`,
+	)
 }
 
 /**

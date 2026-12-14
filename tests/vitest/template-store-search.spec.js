@@ -10,12 +10,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/event-bus', () => ({ emit: vi.fn() }))
-vi.mock('../../src/api/agentTemplates.js', () => ({ searchGithubTemplates: vi.fn(), installGithubTemplate: vi.fn() }))
-vi.mock('../../src/api/skills.js', () => ({ searchGithubSkills: vi.fn(), installGithubSkill: vi.fn() }))
+vi.mock('../../src/api/agentTemplates.js', () => ({
+	searchGithubTemplates: vi.fn(),
+	installGithubTemplate: vi.fn(),
+}))
+vi.mock('../../src/api/skills.js', () => ({
+	searchGithubSkills: vi.fn(),
+	installGithubSkill: vi.fn(),
+}))
 
 const templates = await import('../../src/api/agentTemplates.js')
 const skills = await import('../../src/api/skills.js')
-const { default: Store } = await import('../../src/widgets/AgentTemplateGithubStore.vue')
+const { default: Store } =
+	await import('../../src/widgets/AgentTemplateGithubStore.vue')
 
 /**
  * A store context with its methods bound.
@@ -24,7 +31,14 @@ const { default: Store } = await import('../../src/widgets/AgentTemplateGithubSt
  * @return {object} The context.
  */
 function store(state) {
-	return { ...Store.methods, t: (app, text) => text, query: 'q', selectedCredential: null, kindFilter: null, ...state }
+	return {
+		...Store.methods,
+		t: (app, text) => text,
+		query: 'q',
+		selectedCredential: null,
+		kindFilter: null,
+		...state,
+	}
 }
 
 beforeEach(() => {
@@ -34,8 +48,17 @@ beforeEach(() => {
 
 describe('AgentTemplateGithubStore doSearch', () => {
 	it('searches both kinds and merges their cards', async () => {
-		vi.mocked(templates.searchGithubTemplates).mockResolvedValue({ outcome: 'ok', cards: [{ kind: 'agent-template', repo: 'a' }], brokerCredentialAvailable: false })
-		vi.mocked(skills.searchGithubSkills).mockResolvedValue({ outcome: 'github_rate_limited', cards: [{ kind: 'skill', repo: 's' }], rateLimited: true, brokerCredentialAvailable: true })
+		vi.mocked(templates.searchGithubTemplates).mockResolvedValue({
+			outcome: 'ok',
+			cards: [{ kind: 'agent-template', repo: 'a' }],
+			brokerCredentialAvailable: false,
+		})
+		vi.mocked(skills.searchGithubSkills).mockResolvedValue({
+			outcome: 'github_rate_limited',
+			cards: [{ kind: 'skill', repo: 's' }],
+			rateLimited: true,
+			brokerCredentialAvailable: true,
+		})
 		const ctx = store({ selectedCredential: { value: 'cred-1' } })
 		await ctx.doSearch()
 
@@ -62,7 +85,14 @@ describe('AgentTemplateGithubStore doSearch', () => {
 	})
 
 	it.each([
-		[[{ outcome: 'github_rate_limited', rateLimited: true }, { outcome: 'x' }], 'github_rate_limited', true],
+		[
+			[
+				{ outcome: 'github_rate_limited', rateLimited: true },
+				{ outcome: 'x' },
+			],
+			'github_rate_limited',
+			true,
+		],
 		[[{ outcome: 'first' }, { outcome: 'second' }], 'first', false],
 		[[{}, {}], 'ok', false],
 	])('picks the outcome %#', async (answers, outcome, rateLimited) => {
@@ -86,7 +116,10 @@ describe('AgentTemplateGithubStore doSearch', () => {
 
 	it('reports an unreachable search when merging fails', async () => {
 		vi.mocked(templates.searchGithubTemplates).mockResolvedValue(null)
-		const ctx = store({ kindFilter: { value: 'agent-template' }, cards: [{ old: true }] })
+		const ctx = store({
+			kindFilter: { value: 'agent-template' },
+			cards: [{ old: true }],
+		})
 		await ctx.doSearch()
 		expect(ctx.cards).toEqual([])
 		expect(ctx.outcome).toBe('github_unreachable')

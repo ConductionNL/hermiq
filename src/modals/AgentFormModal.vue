@@ -161,7 +161,9 @@
 			     agent.set-acting-user; the server refuses the write without it, the
 			     page only says so up front. -->
 				<fieldset class="agent-form__field" data-testid="agent-form-acting">
-					<legend>{{ t('hermiq', 'On whose behalf the agent works') }}</legend>
+					<legend>
+						{{ t('hermiq', 'On whose behalf the agent works') }}
+					</legend>
 					<NcCheckboxRadioSwitch
 						v-model="form.actingChoice"
 						type="radio"
@@ -181,13 +183,23 @@
 						{{ t('hermiq', 'As its own service account') }}
 					</NcCheckboxRadioSwitch>
 					<p class="agent-form__hint">
-						{{ t('hermiq', 'For schedules with nobody behind the screen.') }}
+						{{
+							t(
+								'hermiq',
+								'For schedules with nobody behind the screen.',
+							)
+						}}
 					</p>
 					<p
 						v-if="!canSetActingUser"
 						class="agent-form__hint"
 						data-testid="agent-form-acting-admin-only">
-						{{ t('hermiq', 'An administrator sets the account an agent works with.') }}
+						{{
+							t(
+								'hermiq',
+								'An administrator sets the account an agent works with.',
+							)
+						}}
 					</p>
 					<template v-if="form.actingChoice === 'service-account'">
 						<NcSelect
@@ -206,7 +218,13 @@
 							class="agent-form__finding"
 							role="alert"
 							data-testid="agent-form-acting-unresolved">
-							{{ t('hermiq', 'The account {user} no longer exists or is disabled. Runs are refused until you choose another account or let the agent work on behalf of the person who uses it.', { user: actingUserStatus.actingUser }) }}
+							{{
+								t(
+									'hermiq',
+									'The account {user} no longer exists or is disabled. Runs are refused until you choose another account or let the agent work on behalf of the person who uses it.',
+									{ user: actingUserStatus.actingUser },
+								)
+							}}
 						</p>
 					</template>
 				</fieldset>
@@ -349,7 +367,14 @@
 						step="0.1"
 						:label="t('hermiq', 'Temperature (0–2)')"
 						:error="!temperatureValid"
-						:helperText="temperatureValid ? '' : t('hermiq', 'The temperature must be between 0 and 2.')"
+						:helperText="
+							temperatureValid
+								? ''
+								: t(
+										'hermiq',
+										'The temperature must be between 0 and 2.',
+									)
+						"
 						placeholder="0.7" />
 					<NcTextField
 						v-model="form.maxTokens"
@@ -421,13 +446,21 @@
 						type="switch"
 						data-testid="agent-form-show-reasoning"
 						:disabled="!reasoningAvailable">
-						{{ t('hermiq', 'Show the model\'s reasoning') }}
+						{{ t('hermiq', "Show the model's reasoning") }}
 					</NcCheckboxRadioSwitch>
-					<p class="agent-form__hint" data-testid="agent-form-show-reasoning-hint">
+					<p
+						class="agent-form__hint"
+						data-testid="agent-form-show-reasoning-hint">
 						{{
 							reasoningAvailable
-								? t('hermiq', 'The answer shows the model\'s own reasoning next to it. Reasoning costs tokens.')
-								: t('hermiq', 'This provider does not return reasoning')
+								? t(
+										'hermiq',
+										"The answer shows the model's own reasoning next to it. Reasoning costs tokens.",
+									)
+								: t(
+										'hermiq',
+										'This provider does not return reasoning',
+									)
 						}}
 					</p>
 				</div>
@@ -498,7 +531,9 @@
 						:keepOpen="true"
 						label="label"
 						trackBy="value"
-						:placeholder="t('hermiq', 'Select knowledge bases this agent searches')" />
+						:placeholder="
+							t('hermiq', 'Select knowledge bases this agent searches')
+						" />
 					<p class="agent-form__hint">
 						{{
 							t(
@@ -538,7 +573,9 @@
 						v-if="form.searchFiles"
 						class="agent-form__field"
 						data-testid="agent-form-file-filters">
-						<legend>{{ t('hermiq', 'Which files the agent searches') }}</legend>
+						<legend>
+							{{ t('hermiq', 'Which files the agent searches') }}
+						</legend>
 						<NcSelect
 							v-model="form.fileOwnerUsers"
 							data-testid="agent-form-file-owner-users"
@@ -554,7 +591,9 @@
 							v-model="form.fileOwnerGroups"
 							data-testid="agent-form-file-owner-groups"
 							:appendToBody="false"
-							:inputLabel="t('hermiq', 'Files owned by members of these groups')"
+							:inputLabel="
+								t('hermiq', 'Files owned by members of these groups')
+							"
 							:options="groupOptions"
 							:multiple="true"
 							:filterable="false"
@@ -565,7 +604,12 @@
 							v-model="form.fileNamePattern"
 							data-testid="agent-form-file-name-pattern"
 							:label="t('hermiq', 'File name contains')"
-							:helperText="t('hermiq', 'Use * for any text, for example besluit*.pdf.')" />
+							:helperText="
+								t(
+									'hermiq',
+									'Use * for any text, for example besluit*.pdf.',
+								)
+							" />
 						<div class="agent-form__row">
 							<NcTextField
 								v-model="form.fileModifiedAfter"
@@ -615,7 +659,12 @@
 						<NcTextArea
 							v-model="form.abstentionMessage"
 							data-testid="agent-form-abstention-message"
-							:label="t('hermiq', 'Answer when no validated document matches')"
+							:label="
+								t(
+									'hermiq',
+									'Answer when no validated document matches',
+								)
+							"
 							:placeholder="
 								t(
 									'hermiq',
@@ -655,10 +704,20 @@
 							label="label"
 							:inputLabel="t('hermiq', 'Similar questions')" />
 						<p v-if="!vectorSearchAvailable" class="agent-form__hint">
-							{{ t('hermiq', 'Similar questions are not matched: OpenRegister has no vector search here.') }}
+							{{
+								t(
+									'hermiq',
+									'Similar questions are not matched: OpenRegister has no vector search here.',
+								)
+							}}
 						</p>
 						<p v-else-if="form.enableRag" class="agent-form__hint">
-							{{ t('hermiq', 'Questions of anyone in the organisation can only be matched while the agent does not search your data.') }}
+							{{
+								t(
+									'hermiq',
+									'Questions of anyone in the organisation can only be matched while the agent does not search your data.',
+								)
+							}}
 						</p>
 					</div>
 				</template>
@@ -773,17 +832,29 @@ import { flattenGrants } from '../api/toolTaxonomy.js'
 import { OPEN_GEMEENTEN_ICONS } from '../icons/openGemeentenIcons.js'
 import { KNOWN_MODELS, knownModelsFor } from '../llm/knownModels.js'
 import { useAgentStore, useKnowledgeBaseStore } from '../store/store.js'
-import { actingChoiceOf, actingUserField, actingUserOf } from '../utils/agentActingUser.js'
+import {
+	actingChoiceOf,
+	actingUserField,
+	actingUserOf,
+} from '../utils/agentActingUser.js'
 import { answersInItsApp, appOptions, appSlugOf } from '../utils/agentApp.js'
 import {
 	credentialOptions,
 	PINNABLE_PROVIDERS,
 	setPin,
 } from '../utils/agentCredentials.js'
-import { ensembleOf, ensemblePayload, sendsEnsemble } from '../utils/agentEnsemble.js'
+import {
+	ensembleOf,
+	ensemblePayload,
+	sendsEnsemble,
+} from '../utils/agentEnsemble.js'
 import { sharingFields, sharingOf } from '../utils/agentSharing.js'
 import { temperatureInRange } from '../utils/agentTemperature.js'
-import { answerCacheFields, answerCachePayload, organisationScopeAllowed } from '../utils/answerCache.js'
+import {
+	answerCacheFields,
+	answerCachePayload,
+	organisationScopeAllowed,
+} from '../utils/answerCache.js'
 import { providerReturnsReasoning } from '../utils/contextUsage.js'
 import { insertPlaceholder, startFieldsOf } from '../utils/instructionVariables.js'
 import {
@@ -911,7 +982,10 @@ function limitFields(form) {
  */
 function describingFields(source) {
 	const text = Object.fromEntries(
-		['name', 'description', 'icon', 'provider', 'model', 'prompt'].map((key) => [key, source[key] || '']),
+		['name', 'description', 'icon', 'provider', 'model', 'prompt'].map((key) => [
+			key,
+			source[key] || '',
+		]),
 	)
 	return {
 		...text,
@@ -949,7 +1023,8 @@ function accessFields(source) {
 		invitedUsers: idOptions(source.invitedUsers),
 		groups: idOptions(source.groups),
 		actingChoice: actingChoiceOf(source),
-		actingUser: idOptions(actingUserOf(source) ? [actingUserOf(source)] : [])[0] || null,
+		actingUser:
+			idOptions(actingUserOf(source) ? [actingUserOf(source)] : [])[0] || null,
 	}
 }
 
@@ -1092,7 +1167,8 @@ export default {
 			// account (initial state from the action matrix; the server guard
 			// decides either way), the account picker's search results, and the
 			// server's answer on whether the stored account still resolves.
-			canSetActingUser: loadState('hermiq', 'can_set_acting_user', false) === true,
+			canSetActingUser:
+				loadState('hermiq', 'can_set_acting_user', false) === true,
 			actingUserOptions: [],
 			actingUserStatus: null,
 			saving: false,
@@ -1142,7 +1218,9 @@ export default {
 		 * @spec openspec/specs/answer-transparency/spec.md#requirement-the-models-reasoning-is-shown-only-when-the-owner-allows-it-and-the-provider-returns-it-req-atrn-003
 		 */
 		reasoningAvailable() {
-			return !this.form.provider || providerReturnsReasoning(this.form.provider)
+			return (
+				!this.form.provider || providerReturnsReasoning(this.form.provider)
+			)
 		},
 
 		/**
@@ -1166,10 +1244,16 @@ export default {
 		answerCacheSimilarityOptions() {
 			return [
 				{ value: 'off', label: t('hermiq', 'Exact repeats only') },
-				{ value: 'user', label: t('hermiq', 'Similar questions of the same person') },
+				{
+					value: 'user',
+					label: t('hermiq', 'Similar questions of the same person'),
+				},
 				{
 					value: 'organisation',
-					label: t('hermiq', 'Similar questions of anyone in the organisation'),
+					label: t(
+						'hermiq',
+						'Similar questions of anyone in the organisation',
+					),
 					$isDisabled: !organisationScopeAllowed(this.form),
 				},
 			]
@@ -1186,8 +1270,11 @@ export default {
 			 * @spec openspec/changes/models-prompt-and-answer-cache/tasks.md#task-4
 			 */
 			get() {
-				return this.answerCacheSimilarityOptions.find((option) => option.value === this.form.answerCacheSimilarity)
-					|| this.answerCacheSimilarityOptions[0]
+				return (
+					this.answerCacheSimilarityOptions.find(
+						(option) => option.value === this.form.answerCacheSimilarity,
+					) || this.answerCacheSimilarityOptions[0]
+				)
 			},
 
 			/**
@@ -1209,10 +1296,17 @@ export default {
 		 */
 		actingUserUnresolved() {
 			const status = this.actingUserStatus
-			if (!status || status.resolves !== false || this.form.actingChoice !== 'service-account') {
+			if (
+				!status
+				|| status.resolves !== false
+				|| this.form.actingChoice !== 'service-account'
+			) {
 				return false
 			}
-			return actingUserField(this.form.actingChoice, this.form.actingUser).actingUser === status.actingUser
+			return (
+				actingUserField(this.form.actingChoice, this.form.actingUser)
+					.actingUser === status.actingUser
+			)
 		},
 
 		/**
@@ -1536,7 +1630,9 @@ export default {
 		 */
 		knowledgeBaseOptions() {
 			return this.mapKnowledgeBaseRefsToOptions(
-				this.knowledgeBases.map((knowledgeBase) => knowledgeBase.uuid || knowledgeBase.id),
+				this.knowledgeBases.map(
+					(knowledgeBase) => knowledgeBase.uuid || knowledgeBase.id,
+				),
 			)
 		},
 
@@ -1888,7 +1984,9 @@ export default {
 					this.mapDelegationAllowlistToOptions(delegationAllowlist),
 
 				knowledgeBaseRefs: this.mapKnowledgeBaseRefsToOptions(
-					Array.isArray(source.knowledgeBaseRefs) ? source.knowledgeBaseRefs : [],
+					Array.isArray(source.knowledgeBaseRefs)
+						? source.knowledgeBaseRefs
+						: [],
 				),
 
 				...searchAndVoiceFields(source),
@@ -1997,7 +2095,11 @@ export default {
 			this.knowledgeBasesLoading = true
 			try {
 				const store = useKnowledgeBaseStore()
-				store.registerObjectType('agentknowledgebase', 'agentknowledgebase', 'hermiq')
+				store.registerObjectType(
+					'agentknowledgebase',
+					'agentknowledgebase',
+					'hermiq',
+				)
 				const found = await store.fetchCollection('agentknowledgebase')
 				this.knowledgeBases = Array.isArray(found) ? found : []
 			} catch {
@@ -2007,7 +2109,9 @@ export default {
 			}
 			if (this.show) {
 				this.form.knowledgeBaseRefs = this.mapKnowledgeBaseRefsToOptions(
-					(this.form.knowledgeBaseRefs || []).map((option) => option.value),
+					(this.form.knowledgeBaseRefs || []).map(
+						(option) => option.value,
+					),
 				)
 			}
 		},
@@ -2251,7 +2355,10 @@ export default {
 				payload,
 				retrievalScopePayload(this.form, editableCopy(this.effectiveAgent)),
 			)
-			Object.assign(payload, actingUserField(this.form.actingChoice, this.form.actingUser))
+			Object.assign(
+				payload,
+				actingUserField(this.form.actingChoice, this.form.actingUser),
+			)
 			// chat-how-an-answer-came-about D3: always sent, so switching it off is saved.
 			payload.showReasoning = this.form.showReasoning === true
 		},
@@ -2343,7 +2450,10 @@ export default {
 		 */
 		async save() {
 			if (!this.temperatureValid) {
-				this.error = this.t('hermiq', 'The temperature must be between 0 and 2.')
+				this.error = this.t(
+					'hermiq',
+					'The temperature must be between 0 and 2.',
+				)
 				return
 			}
 			if (this.violatesPolicy()) {

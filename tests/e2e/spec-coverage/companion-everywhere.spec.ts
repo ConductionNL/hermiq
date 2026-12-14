@@ -24,7 +24,12 @@
  */
 
 import { expect, test } from '@playwright/test'
-import { appRoot, collectHermiqConsoleErrors, dismissTour, harvestToken } from './_fixtures.ts'
+import {
+	appRoot,
+	collectHermiqConsoleErrors,
+	dismissTour,
+	harvestToken,
+} from './_fixtures.ts'
 
 const COMPANION = '[data-testid="cn-ai-companion"]'
 const GLOBAL_ROOT = '#hermiq-companion-root'
@@ -34,17 +39,26 @@ test.describe('The companion on every page', () => {
 		await harvestToken(page)
 	})
 
-	test("Hermiq's own pages get exactly one companion, from CnAppRoot", async ({ page }) => {
+	test("Hermiq's own pages get exactly one companion, from CnAppRoot", async ({
+		page,
+	}) => {
 		await page.goto(`${await appRoot(page)}/`, { waitUntil: 'domcontentloaded' })
 		await dismissTour(page)
-		await expect(page.locator(COMPANION).first()).toBeAttached({ timeout: 30_000 })
+		await expect(page.locator(COMPANION).first()).toBeAttached({
+			timeout: 30_000,
+		})
 		// Give the global bundle time to have mounted, if it wrongly would.
 		await page.waitForTimeout(3_000)
 		await expect(page.locator(COMPANION)).toHaveCount(1)
-		await expect(page.locator(GLOBAL_ROOT), 'the global bundle declines on Hermiq pages').toHaveCount(0)
+		await expect(
+			page.locator(GLOBAL_ROOT),
+			'the global bundle declines on Hermiq pages',
+		).toHaveCount(0)
 	})
 
-	test('a page Hermiq does not own gets exactly one, in its own container, without an error', async ({ page }) => {
+	test('a page Hermiq does not own gets exactly one, in its own container, without an error', async ({
+		page,
+	}) => {
 		const errors = collectHermiqConsoleErrors(page)
 		await page.goto('/index.php/apps/files/', { waitUntil: 'domcontentloaded' })
 
@@ -55,14 +69,24 @@ test.describe('The companion on every page', () => {
 			const root = document.querySelector(selector)
 			return {
 				parentIsBody: root?.parentElement === document.body,
-				companionInside: root?.querySelector('[data-testid="cn-ai-companion"]') !== null,
+				companionInside:
+					root?.querySelector('[data-testid="cn-ai-companion"]') !== null,
 			}
 		}, GLOBAL_ROOT)
-		expect(placement.parentIsBody, 'the container is appended to body, not to a host element').toBe(true)
-		expect(placement.companionInside, 'the companion renders inside its own container').toBe(true)
+		expect(
+			placement.parentIsBody,
+			'the container is appended to body, not to a host element',
+		).toBe(true)
+		expect(
+			placement.companionInside,
+			'the companion renders inside its own container',
+		).toBe(true)
 
 		await page.waitForTimeout(2_000)
-		await expect(page.locator(COMPANION), 'a later evaluation does not stack a second one').toHaveCount(1)
+		await expect(
+			page.locator(COMPANION),
+			'a later evaluation does not stack a second one',
+		).toHaveCount(1)
 		expect(errors, 'no file on the page is normal and silent').toEqual([])
 	})
 })

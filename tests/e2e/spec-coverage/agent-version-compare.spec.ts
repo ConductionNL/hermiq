@@ -38,10 +38,13 @@ test.describe('comparing two versions of an agent', () => {
 			name: `${TEST_PREFIX}-versions`,
 			description: BEFORE,
 		})
-		const res = await page.request.put(`${OR_API}/objects/hermiq/agent/${agent.id}`, {
-			headers: jsonHeaders(token),
-			data: { name: agent.name, description: AFTER },
-		})
+		const res = await page.request.put(
+			`${OR_API}/objects/hermiq/agent/${agent.id}`,
+			{
+				headers: jsonHeaders(token),
+				data: { name: agent.name, description: AFTER },
+			},
+		)
 		expect(res.ok(), `update agent HTTP ${res.status()}`).toBeTruthy()
 		await page.close()
 	})
@@ -55,9 +58,13 @@ test.describe('comparing two versions of an agent', () => {
 	})
 
 	// @e2e manifest-driven-pages::version-historys-compare-flow-is-self-contained
-	test('Compare selected opens the diff from within the version-history dialog', async ({ page }) => {
+	test('Compare selected opens the diff from within the version-history dialog', async ({
+		page,
+	}) => {
 		const root = await appRoot(page)
-		await page.goto(`${root}/agents/${agent.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/agents/${agent.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 
 		await runHeaderAction(page, 'version-history')
@@ -82,7 +89,9 @@ test.describe('comparing two versions of an agent', () => {
 		// never the error note. (What an update's audit entry records as changed is the diff
 		// endpoint's business, not this scenario's.)
 		await expect(
-			diff.locator('.agent-version-diff-dialog__list, .agent-version-diff-dialog__empty'),
+			diff.locator(
+				'.agent-version-diff-dialog__list, .agent-version-diff-dialog__empty',
+			),
 		).toBeVisible({ timeout: 20_000 })
 	})
 })

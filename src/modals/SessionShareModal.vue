@@ -17,7 +17,12 @@
 		@closing="$emit('close')">
 		<div class="session-share" data-testid="session-share-modal">
 			<p class="session-share__hint">
-				{{ t('hermiq', 'People you share with can read this session. They cannot add to it or change it.') }}
+				{{
+					t(
+						'hermiq',
+						'People you share with can read this session. They cannot add to it or change it.',
+					)
+				}}
 			</p>
 
 			<NcNoteCard v-if="error" type="error">
@@ -52,8 +57,12 @@
 					data-testid="session-share-row">
 					<span class="session-share__who">
 						<span>{{ share.displayName }}</span>
-						<span v-if="share.type === 'group'" class="session-share__hint">
-							{{ t('hermiq', 'Everyone in this group, now and later') }}
+						<span
+							v-if="share.type === 'group'"
+							class="session-share__hint">
+							{{
+								t('hermiq', 'Everyone in this group, now and later')
+							}}
 						</span>
 					</span>
 					<NcButton
@@ -76,7 +85,12 @@
 					{{ t('hermiq', 'Copy link') }}
 				</NcButton>
 				<p class="session-share__hint">
-					{{ t('hermiq', 'The link opens the session only for the people it is shared with, after they sign in.') }}
+					{{
+						t(
+							'hermiq',
+							'The link opens the session only for the people it is shared with, after they sign in.',
+						)
+					}}
 				</p>
 			</div>
 		</div>
@@ -89,7 +103,11 @@ import { showError, showSuccess } from '@nextcloud/dialogs'
 import { NcButton, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import { addShare, listShares, removeShare, searchSharees } from '../api/chat.js'
-import { openShareOptions, sharedSessionLink, shareKey } from '../utils/sessionShare.js'
+import {
+	openShareOptions,
+	sharedSessionLink,
+	shareKey,
+} from '../utils/sessionShare.js'
 
 export default {
 	name: 'SessionShareModal',
@@ -175,7 +193,9 @@ export default {
 			this.searching = true
 			try {
 				const found = await searchSharees(text)
-				this.options = this.keyed(openShareOptions(found, this.shares, this.session.userId))
+				this.options = this.keyed(
+					openShareOptions(found, this.shares, this.session.userId),
+				)
 			} catch {
 				this.options = []
 			} finally {
@@ -203,7 +223,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-can-revoke-a-share-at-once-req-sshare-003
 		 */
 		async remove(share) {
-			await this.change(() => removeShare(this.session.uuid, share.type, share.id))
+			await this.change(() =>
+				removeShare(this.session.uuid, share.type, share.id),
+			)
 		},
 
 		/**
@@ -233,7 +255,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-can-copy-a-link-to-a-shared-session-req-sshare-004
 		 */
 		async copyLink() {
-			const link = sharedSessionLink(window.location.origin, window.OC?.webroot || '', this.session.uuid)
+			const link = sharedSessionLink(
+				window.location.origin,
+				window.OC?.webroot || '',
+				this.session.uuid,
+			)
 			try {
 				await navigator.clipboard.writeText(link)
 				showSuccess(this.t('hermiq', 'Link copied'))
@@ -261,12 +287,30 @@ export default {
 		 */
 		messageFor(e) {
 			const known = {
-				'You can only share with members of your groups.': this.t('hermiq', 'You can only share with members of your groups.'),
-				'You can only share with groups you are a member of.': this.t('hermiq', 'You can only share with groups you are a member of.'),
-				'Sharing with groups is switched off.': this.t('hermiq', 'Sharing with groups is switched off.'),
-				'Sharing is switched off for your account.': this.t('hermiq', 'Sharing is switched off for your account.'),
-				'There is no user with that name.': this.t('hermiq', 'There is no user with that name.'),
-				'There is no group with that name.': this.t('hermiq', 'There is no group with that name.'),
+				'You can only share with members of your groups.': this.t(
+					'hermiq',
+					'You can only share with members of your groups.',
+				),
+				'You can only share with groups you are a member of.': this.t(
+					'hermiq',
+					'You can only share with groups you are a member of.',
+				),
+				'Sharing with groups is switched off.': this.t(
+					'hermiq',
+					'Sharing with groups is switched off.',
+				),
+				'Sharing is switched off for your account.': this.t(
+					'hermiq',
+					'Sharing is switched off for your account.',
+				),
+				'There is no user with that name.': this.t(
+					'hermiq',
+					'There is no user with that name.',
+				),
+				'There is no group with that name.': this.t(
+					'hermiq',
+					'There is no group with that name.',
+				),
 			}
 			const message = e?.response?.data?.error
 			if (message && known[message]) {

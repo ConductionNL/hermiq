@@ -61,7 +61,11 @@ let secondUser: SecondUser | null = null
  * @param tool      The tool id.
  * @param arguments_ The tool arguments.
  */
-async function callTool(request: APIRequestContext, tool: string, arguments_: Record<string, unknown>): Promise<void> {
+async function callTool(
+	request: APIRequestContext,
+	tool: string,
+	arguments_: Record<string, unknown>,
+): Promise<void> {
 	const headers = {
 		Authorization: `Basic ${Buffer.from(`${NC_USER}:${NC_PASS}`).toString('base64')}`,
 		'OCS-APIRequest': 'true',
@@ -74,7 +78,11 @@ async function callTool(request: APIRequestContext, tool: string, arguments_: Re
 			jsonrpc: '2.0',
 			id: 1,
 			method: 'initialize',
-			params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'hermiq-e2e', version: '1' } },
+			params: {
+				protocolVersion: '2025-03-26',
+				capabilities: {},
+				clientInfo: { name: 'hermiq-e2e', version: '1' },
+			},
 		},
 	})
 	expect(init.ok(), `MCP initialize HTTP ${init.status()}`).toBeTruthy()
@@ -82,10 +90,18 @@ async function callTool(request: APIRequestContext, tool: string, arguments_: Re
 	expect(session, 'MCP initialize must hand out a session id').toBeTruthy()
 	const call = await request.post(`${OR_API}/mcp`, {
 		headers: { ...headers, 'Mcp-Session-Id': session },
-		data: { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: tool, arguments: arguments_ } },
+		data: {
+			jsonrpc: '2.0',
+			id: 2,
+			method: 'tools/call',
+			params: { name: tool, arguments: arguments_ },
+		},
 	})
 	const body = await call.json()
-	expect(body.error, `tools/call ${tool}: ${JSON.stringify(body.error)}`).toBeUndefined()
+	expect(
+		body.error,
+		`tools/call ${tool}: ${JSON.stringify(body.error)}`,
+	).toBeUndefined()
 }
 
 /**
@@ -96,7 +112,9 @@ async function callTool(request: APIRequestContext, tool: string, arguments_: Re
  * @return The widget's section.
  */
 async function openToolActivity(page: Page, uuid: string) {
-	await page.goto(`${await appRoot(page)}/agents/${uuid}`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${await appRoot(page)}/agents/${uuid}`, {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissTour(page)
 	// The widgets mount on intersection: scroll every cell into view.
 	const cells = page.locator('.grid-stack-item')
@@ -107,7 +125,9 @@ async function openToolActivity(page: Page, uuid: string) {
 	const section = page.locator('section.tool-oversight')
 	await section.scrollIntoViewIfNeeded().catch(() => undefined)
 	await expect(section).toBeVisible({ timeout: 30_000 })
-	await expect(section.locator('.tool-oversight__loading')).toHaveCount(0, { timeout: 30_000 })
+	await expect(section.locator('.tool-oversight__loading')).toHaveCount(0, {
+		timeout: 30_000,
+	})
 	return section
 }
 
@@ -118,8 +138,13 @@ async function openToolActivity(page: Page, uuid: string) {
  * @param uuid  The agent uuid.
  * @return The endpoint's body.
  */
-async function invocations(page: Page, uuid: string): Promise<{ rows: Array<{ at: string, callId: string }> }> {
-	const response = await page.request.get(`/index.php/apps/hermiq/api/agents/${uuid}/tool-invocations`)
+async function invocations(
+	page: Page,
+	uuid: string,
+): Promise<{ rows: Array<{ at: string; callId: string }> }> {
+	const response = await page.request.get(
+		`/index.php/apps/hermiq/api/agents/${uuid}/tool-invocations`,
+	)
 	expect(response.ok(), `tool-invocations HTTP ${response.status()}`).toBeTruthy()
 	return response.json()
 }
@@ -131,16 +156,27 @@ test.describe('agent tool activity (agent-tool-governance)', () => {
 		const context = await browser.newContext()
 		const page = await context.newPage()
 		const token = await harvestToken(page)
-		agentId = (await seedAgent(page.request, token, { name: `${TEST_PREFIX}-tool-activity` })).id
+		agentId = (
+			await seedAgent(page.request, token, {
+				name: `${TEST_PREFIX}-tool-activity`,
+			})
+		).id
 		// Two real derived-tool calls, the second one newest.
-		await callTool(page.request, 'hermiq.agent.search', { _search: `${TEST_PREFIX}-first` })
-		await callTool(page.request, 'hermiq.agent.search', { _search: `${TEST_PREFIX}-second` })
+		await callTool(page.request, 'hermiq.agent.search', {
+			_search: `${TEST_PREFIX}-first`,
+		})
+		await callTool(page.request, 'hermiq.agent.search', {
+			_search: `${TEST_PREFIX}-second`,
+		})
 
 		// An agent owned by a user who never called a tool.
 		secondUser = await createSecondUser(page.request, token, 'quiet-owner')
 		// Created by that user, so it is theirs: an owner in the payload is not honoured.
 		// A context of its own: the admin's session cookie would win over the basic auth.
-		const asSecond = await playwright.request.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } })
+		const asSecond = await playwright.request.newContext({
+			baseURL: BASE_URL,
+			storageState: { cookies: [], origins: [] },
+		})
 		const quiet = await asSecond.post(`${OR_API}/objects/hermiq/agent`, {
 			headers: {
 				Authorization: `Basic ${Buffer.from(`${secondUser.uid}:${secondUser.password}`).toString('base64')}`,
@@ -153,7 +189,9 @@ test.describe('agent tool activity (agent-tool-governance)', () => {
 				description: 'Seeded by tests/e2e/spec-coverage (safe to delete)',
 			},
 		})
-		expect([200, 201], `create quiet agent HTTP ${quiet.status()}`).toContain(quiet.status())
+		expect([200, 201], `create quiet agent HTTP ${quiet.status()}`).toContain(
+			quiet.status(),
+		)
 		const quietBody = await quiet.json()
 		quietAgentId = String(quietBody.id ?? quietBody['@self']?.id ?? '')
 		await asSecond.dispose()
@@ -172,11 +210,23 @@ test.describe('agent tool activity (agent-tool-governance)', () => {
 	})
 
 	// @e2e agent-tool-governance::an-operator-reviews-an-agents-tool-activity
-	test('the tool activity lists the recorded calls newest first, with their detail and an export', async ({ page }) => {
+	test('the tool activity lists the recorded calls newest first, with their detail and an export', async ({
+		page,
+	}) => {
 		const section = await openToolActivity(page, agentId)
 
-		const headers = (await section.locator('thead th').allTextContents()).map((h) => h.trim())
-		expect(headers).toEqual(['When', 'Tool', 'Acting identity', 'Arguments (digest)', 'Result', 'Data touched', 'Oversight'])
+		const headers = (await section.locator('thead th').allTextContents()).map(
+			(h) => h.trim(),
+		)
+		expect(headers).toEqual([
+			'When',
+			'Tool',
+			'Acting identity',
+			'Arguments (digest)',
+			'Result',
+			'Data touched',
+			'Oversight',
+		])
 
 		const rows = section.locator('tbody tr')
 		expect(await rows.count()).toBeGreaterThanOrEqual(2)
@@ -191,7 +241,9 @@ test.describe('agent tool activity (agent-tool-governance)', () => {
 
 		// Each row's moment is not later than the row above it.
 		const data = await invocations(page, agentId)
-		const moments = (data.rows as Array<{ at: string }>).map((r) => Date.parse(r.at))
+		const moments = (data.rows as Array<{ at: string }>).map((r) =>
+			Date.parse(r.at),
+		)
 		expect(moments.length).toEqual(await rows.count())
 		for (let i = 1; i < moments.length; i++) {
 			expect(moments[i]).toBeLessThanOrEqual(moments[i - 1])
@@ -200,35 +252,52 @@ test.describe('agent tool activity (agent-tool-governance)', () => {
 		// The export is offered and hands over the same rows.
 		const csv = section.getByRole('button', { name: 'Export CSV' })
 		await expect(csv).toBeEnabled()
-		await expect(section.getByRole('button', { name: 'Export JSON' })).toBeEnabled()
+		await expect(
+			section.getByRole('button', { name: 'Export JSON' }),
+		).toBeEnabled()
 		// What the button downloads (ToolInvocationTable.exportAs): the same rows as CSV.
 		// The click itself is not driven: see the note on the misuse mark in the header.
-		const exported = await page.request.get(`/index.php/apps/hermiq/api/agents/${agentId}/tool-invocations?format=csv`)
+		const exported = await page.request.get(
+			`/index.php/apps/hermiq/api/agents/${agentId}/tool-invocations?format=csv`,
+		)
 		expect(exported.headers()['content-disposition']).toContain('attachment')
 		const lines = (await exported.text()).trim().split('\n')
-		expect(lines[0]).toBe('at,toolId,actingUser,paramsDigest,resultSummary,dataTouched')
+		expect(lines[0]).toBe(
+			'at,toolId,actingUser,paramsDigest,resultSummary,dataTouched',
+		)
 		expect(lines.length - 1).toEqual(moments.length)
 		expect(lines[1]).toContain('hermiq.agent.search')
 	})
 
 	// @e2e agent-tool-governance::an-agent-has-no-recorded-invocations
-	test('an agent that never called a tool shows the empty state and no rows', async ({ browser }) => {
+	test('an agent that never called a tool shows the empty state and no rows', async ({
+		browser,
+	}) => {
 		// The agent is private to its owner, who opens it in a session of their own.
-		const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+		const context = await browser.newContext({
+			storageState: { cookies: [], origins: [] },
+		})
 		const page = await context.newPage()
 		try {
 			await page.goto('/login', { waitUntil: 'domcontentloaded' })
 			await page.locator('#user').fill(secondUser!.uid)
 			await page.locator('#password').fill(secondUser!.password)
-			await page.locator('button[type="submit"], input[type="submit"]').first().click()
+			await page
+				.locator('button[type="submit"], input[type="submit"]')
+				.first()
+				.click()
 			await page.locator('#user').waitFor({ state: 'hidden', timeout: 30_000 })
 
 			// The endpoint has nothing for this agent, and the view invents nothing.
 			expect((await invocations(page, quietAgentId)).rows).toEqual([])
 			const section = await openToolActivity(page, quietAgentId)
-			await expect(section.getByText('No invocations recorded yet')).toBeVisible()
+			await expect(
+				section.getByText('No invocations recorded yet'),
+			).toBeVisible()
 			await expect(section.locator('tbody tr')).toHaveCount(0)
-			await expect(section.getByRole('button', { name: 'Export CSV' })).toBeDisabled()
+			await expect(
+				section.getByRole('button', { name: 'Export CSV' }),
+			).toBeDisabled()
 		} finally {
 			await context.close()
 		}

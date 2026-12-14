@@ -81,7 +81,9 @@ function chunkVersions(text) {
 	}
 	for (const m of text.matchAll(SEMVER_REF_RE)) {
 		const ident = m[1].replace(/\$/g, '\\$')
-		const decl = new RegExp(`(?:^|[^\\w$])${ident}\\s*=\\s*["']([0-9][0-9A-Za-z.+-]*)["']`)
+		const decl = new RegExp(
+			`(?:^|[^\\w$])${ident}\\s*=\\s*["']([0-9][0-9A-Za-z.+-]*)["']`,
+		)
 		const hit = text.match(decl)
 		if (hit) {
 			versions.add(hit[1])

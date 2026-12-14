@@ -20,9 +20,21 @@ vi.mock('@nextcloud/dialogs', () => ({
 }))
 vi.mock('@nextcloud/event-bus', () => ({ emit: vi.fn() }))
 vi.mock('../../src/api/evals.js', () => ({ runEval: vi.fn() }))
-vi.mock('../../src/api/skills.js', () => ({ listSkills: vi.fn(), searchGithubSkills: vi.fn(), installGithubSkill: vi.fn() }))
-vi.mock('../../src/api/agentTemplates.js', () => ({ searchGithubTemplates: vi.fn(), installGithubTemplate: vi.fn() }))
-vi.mock('../../src/api/tenantOps.js', () => ({ getAuditExport: vi.fn(), getIncidents: vi.fn(), getRetention: vi.fn(), setRetention: vi.fn() }))
+vi.mock('../../src/api/skills.js', () => ({
+	listSkills: vi.fn(),
+	searchGithubSkills: vi.fn(),
+	installGithubSkill: vi.fn(),
+}))
+vi.mock('../../src/api/agentTemplates.js', () => ({
+	searchGithubTemplates: vi.fn(),
+	installGithubTemplate: vi.fn(),
+}))
+vi.mock('../../src/api/tenantOps.js', () => ({
+	getAuditExport: vi.fn(),
+	getIncidents: vi.fn(),
+	getRetention: vi.fn(),
+	setRetention: vi.fn(),
+}))
 const agentStore = { registerObjectType: vi.fn(), fetchCollection: vi.fn() }
 const runStore = { registerObjectType: vi.fn(), fetchCollection: vi.fn() }
 const datasetStore = { registerObjectType: vi.fn(), fetchObject: vi.fn() }
@@ -36,9 +48,12 @@ const evals = await import('../../src/api/evals.js')
 const skills = await import('../../src/api/skills.js')
 const templates = await import('../../src/api/agentTemplates.js')
 const ops = await import('../../src/api/tenantOps.js')
-const { default: EvalRunPanelWidget } = await import('../../src/widgets/EvalRunPanelWidget.vue')
-const { default: ComplianceOperations } = await import('../../src/widgets/ComplianceOperations.vue')
-const { default: Store } = await import('../../src/widgets/AgentTemplateGithubStore.vue')
+const { default: EvalRunPanelWidget } =
+	await import('../../src/widgets/EvalRunPanelWidget.vue')
+const { default: ComplianceOperations } =
+	await import('../../src/widgets/ComplianceOperations.vue')
+const { default: Store } =
+	await import('../../src/widgets/AgentTemplateGithubStore.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -48,7 +63,8 @@ const { default: Store } = await import('../../src/widgets/AgentTemplateGithubSt
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+const t = (app, text, vars = {}) =>
+	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 
 /**
  * Pluralise with the singular for one and the plural otherwise.
@@ -59,7 +75,8 @@ const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in v
  * @param {number} count The count.
  * @return {string} The text.
  */
-const n = (app, one, many, count) => (count === 1 ? one : many).replace('%n', String(count))
+const n = (app, one, many, count) =>
+	(count === 1 ? one : many).replace('%n', String(count))
 
 /**
  * Fully mount a component on the route of object x1 and let it load.
@@ -107,12 +124,33 @@ describe('EvalRunPanelWidget, rendered', () => {
 		skills.listSkills.mockResolvedValue([{ uuid: 'k1', name: 'Summarise' }])
 		runStore.fetchCollection.mockResolvedValue([
 			{
-				id: 'r1', datasetId: 'x1', startedAt: '2026-02-01', passRate: 0.5, baselineMode: true, attributionMode: 'per-skill',
-				regressionGateResult: 'failed', status: 'completed',
-				skillResults: [{ skillId: 'k1', passRateWith: 0.5, passRateWithout: 0.25, baselineDelta: 0.25, baselineResults: [{ caseIndex: 0, passed: false, prompt: 'Without' }] }],
+				id: 'r1',
+				datasetId: 'x1',
+				startedAt: '2026-02-01',
+				passRate: 0.5,
+				baselineMode: true,
+				attributionMode: 'per-skill',
+				regressionGateResult: 'failed',
+				status: 'completed',
+				skillResults: [
+					{
+						skillId: 'k1',
+						passRateWith: 0.5,
+						passRateWithout: 0.25,
+						baselineDelta: 0.25,
+						baselineResults: [
+							{ caseIndex: 0, passed: false, prompt: 'Without' },
+						],
+					},
+				],
 				results: [{ caseIndex: 0, passed: true, prompt: 'With' }],
 			},
-			{ uuid: 'r2', datasetId: 'x1', startedAt: '2026-01-01', status: 'failed' },
+			{
+				uuid: 'r2',
+				datasetId: 'x1',
+				startedAt: '2026-01-01',
+				status: 'failed',
+			},
 			{ id: 'r3', datasetId: 'other' },
 		])
 	})
@@ -122,7 +160,9 @@ describe('EvalRunPanelWidget, rendered', () => {
 			throw new Error('Store offline')
 		})
 		const w = await mountIt(EvalRunPanelWidget)
-		expect(find(w, 'NcNoteCard', 'Store offline').attributes('data-type')).toBe('error')
+		expect(find(w, 'NcNoteCard', 'Store offline').attributes('data-type')).toBe(
+			'error',
+		)
 	})
 
 	it('treats every failed read as empty', async () => {
@@ -131,27 +171,51 @@ describe('EvalRunPanelWidget, rendered', () => {
 		datasetStore.fetchObject.mockRejectedValueOnce(new Error('x'))
 		skills.listSkills.mockRejectedValueOnce(new Error('x'))
 		const w = await mountIt(EvalRunPanelWidget)
-		expect([w.vm.agents, w.vm.runs, w.vm.dataset, w.vm.skills, w.vm.error]).toEqual([[], [], null, [], ''])
-		expect(w.text()).toContain('Link a skill to this dataset to enable paired baseline runs.')
-		expect(w.text()).toContain('No runs yet. Pick an agent and run this dataset.')
+		expect([
+			w.vm.agents,
+			w.vm.runs,
+			w.vm.dataset,
+			w.vm.skills,
+			w.vm.error,
+		]).toEqual([[], [], null, [], ''])
+		expect(w.text()).toContain(
+			'Link a skill to this dataset to enable paired baseline runs.',
+		)
+		expect(w.text()).toContain(
+			'No runs yet. Pick an agent and run this dataset.',
+		)
 	})
 
-	it('lists only this dataset\'s runs and expands a paired run into its halves', async () => {
+	it("lists only this dataset's runs and expands a paired run into its halves", async () => {
 		const w = await mountIt(EvalRunPanelWidget)
-		expect(w.findAll('.eval-run-panel-widget__table > tbody > tr')).toHaveLength(2)
+		expect(w.findAll('.eval-run-panel-widget__table > tbody > tr')).toHaveLength(
+			2,
+		)
 		find(w, 'NcButton', 'Details').vm.$emit('click')
 		await flushPromises()
 		expect(w.vm.expandedRunId).toBe('r1')
 		const details = w.find('.eval-run-panel-widget__details')
-		expect(details.find('h4').text()).toBe('Paired baseline: per-skill marginals')
-		expect(details.find('.eval-run-panel-widget__skill-table tbody').text()).toContain('Summarise')
-		expect(details.findAll('.eval-run-panel-widget__case-list li').map((li) => li.text())).toEqual(['passed — With', 'failed — Without'])
+		expect(details.find('h4').text()).toBe(
+			'Paired baseline: per-skill marginals',
+		)
+		expect(
+			details.find('.eval-run-panel-widget__skill-table tbody').text(),
+		).toContain('Summarise')
+		expect(
+			details
+				.findAll('.eval-run-panel-widget__case-list li')
+				.map((li) => li.text()),
+		).toEqual(['passed — With', 'failed — Without'])
 		expect(find(w, 'NcButton', 'Hide details').exists()).toBe(true)
 	})
 
 	it('picks an agent, switches on the baseline and runs it with a spinner', async () => {
 		let resolve
-		evals.runEval.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+		evals.runEval.mockReturnValueOnce(
+			new Promise((r) => {
+				resolve = r
+			}),
+		)
 		const w = await mountIt(EvalRunPanelWidget)
 		w.findComponent({ name: 'NcSelect' }).vm.pick({ label: 'Bot', value: 'a1' })
 		w.findComponent({ name: 'NcCheckboxRadioSwitch' }).vm.pick(true)
@@ -163,7 +227,11 @@ describe('EvalRunPanelWidget, rendered', () => {
 		const run = find(w, 'NcButton', 'Run')
 		run.vm.$emit('click')
 		await w.vm.$nextTick()
-		expect(find(w, 'NcButton', 'Run').findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(true)
+		expect(
+			find(w, 'NcButton', 'Run')
+				.findComponent({ name: 'NcLoadingIcon' })
+				.exists(),
+		).toBe(true)
 		resolve({ passRate: 1 })
 		await flushPromises()
 		expect(evals.runEval).toHaveBeenCalledWith('x1', 'a1', { baseline: true })
@@ -174,20 +242,34 @@ describe('EvalRunPanelWidget, rendered', () => {
 describe('ComplianceOperations, rendered', () => {
 	beforeEach(() => {
 		state.can_manage_killswitch = true
-		ops.getIncidents.mockResolvedValue({ incidents: [{ uuid: 'i1', description: 'Leak', impact: 'Low', actionsTaken: 'Rotated', createdBy: 'ann' }] })
+		ops.getIncidents.mockResolvedValue({
+			incidents: [
+				{
+					uuid: 'i1',
+					description: 'Leak',
+					impact: 'Low',
+					actionsTaken: 'Rotated',
+					createdBy: 'ann',
+				},
+			],
+		})
 		ops.getRetention.mockResolvedValue({ retentionMonths: 12 })
 	})
 
 	it('shows the admins-only notice to a viewer', async () => {
 		state.can_manage_killswitch = false
 		const w = await mountIt(ComplianceOperations)
-		expect(w.findComponent({ name: 'NcEmptyContent' }).attributes('data-name')).toBe('Organisation admins only')
+		expect(
+			w.findComponent({ name: 'NcEmptyContent' }).attributes('data-name'),
+		).toBe('Organisation admins only')
 		expect(ops.getIncidents).not.toHaveBeenCalled()
 	})
 
 	it('lists incidents and opens the incident dialog from its button', async () => {
 		const w = await mountIt(ComplianceOperations)
-		expect(w.find('.compliance-operations__incident-description').text()).toBe('Leak')
+		expect(w.find('.compliance-operations__incident-description').text()).toBe(
+			'Leak',
+		)
 		find(w, 'NcButton', 'Open incident').vm.$emit('click')
 		await flushPromises()
 		const dialog = w.findComponent({ name: 'CreateIncidentDialog' })
@@ -205,23 +287,37 @@ describe('ComplianceOperations, rendered', () => {
 		const w = await mountIt(ComplianceOperations)
 		find(w, 'NcButton', 'Export AI Act audit trail').vm.$emit('click')
 		await flushPromises()
-		const errors = w.findAllComponents({ name: 'NcNoteCard' }).map((c) => c.text())
+		const errors = w
+			.findAllComponents({ name: 'NcNoteCard' })
+			.map((c) => c.text())
 		expect(errors).toEqual(['Incidents down', 'Too big', 'Retention down'])
 	})
 
 	it('shows a spinner while exporting and the exported count after', async () => {
 		URL.createObjectURL = vi.fn(() => 'blob:x')
 		URL.revokeObjectURL = vi.fn()
-		const anchor = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+		const anchor = vi
+			.spyOn(HTMLAnchorElement.prototype, 'click')
+			.mockImplementation(() => {})
 		let resolve
-		ops.getAuditExport.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+		ops.getAuditExport.mockReturnValueOnce(
+			new Promise((r) => {
+				resolve = r
+			}),
+		)
 		const w = await mountIt(ComplianceOperations)
 		find(w, 'NcButton', 'Export AI Act audit trail').vm.$emit('click')
 		await w.vm.$nextTick()
-		expect(find(w, 'NcButton', 'Export AI Act audit trail').findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(true)
+		expect(
+			find(w, 'NcButton', 'Export AI Act audit trail')
+				.findComponent({ name: 'NcLoadingIcon' })
+				.exists(),
+		).toBe(true)
 		resolve({ recordCount: 1 })
 		await flushPromises()
-		expect(w.find('.compliance-operations__export-result').text()).toBe('Exported 1 record.')
+		expect(w.find('.compliance-operations__export-result').text()).toBe(
+			'Exported 1 record.',
+		)
 		anchor.mockRestore()
 	})
 
@@ -244,9 +340,17 @@ describe('AgentTemplateGithubStore, rendered', () => {
 	]
 
 	beforeEach(() => {
-		templates.searchGithubTemplates.mockResolvedValue({ outcome: 'ok', cards: [CARDS[1]] })
-		skills.searchGithubSkills.mockResolvedValue({ outcome: 'ok', cards: [CARDS[0]] })
-		vi.spyOn(axios, 'get').mockResolvedValue({ data: { results: [{ id: 'c1', name: 'Mine', provider: 'github' }] } })
+		templates.searchGithubTemplates.mockResolvedValue({
+			outcome: 'ok',
+			cards: [CARDS[1]],
+		})
+		skills.searchGithubSkills.mockResolvedValue({
+			outcome: 'ok',
+			cards: [CARDS[0]],
+		})
+		vi.spyOn(axios, 'get').mockResolvedValue({
+			data: { results: [{ id: 'c1', name: 'Mine', provider: 'github' }] },
+		})
 	})
 
 	afterEach(() => {
@@ -258,37 +362,57 @@ describe('AgentTemplateGithubStore, rendered', () => {
 		const w = await mountIt(Store)
 		const cards = w.findAll('.agent-template-github-store__card')
 		expect(cards).toHaveLength(2)
-		expect(cards[1].text()).toContain('This repo does not carry a readable hermiq-skill.md, so it cannot be installed.')
+		expect(cards[1].text()).toContain(
+			'This repo does not carry a readable hermiq-skill.md, so it cannot be installed.',
+		)
 		expect(cards[1].findComponent({ name: 'NcButton' }).exists()).toBe(false)
 		expect(cards[0].findComponent({ name: 'NcButton' }).text()).toBe('Install')
 	})
 
 	it('installs a card from its button, showing progress then the notice', async () => {
 		let resolve
-		templates.installGithubTemplate.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+		templates.installGithubTemplate.mockReturnValueOnce(
+			new Promise((r) => {
+				resolve = r
+			}),
+		)
 		const w = await mountIt(Store)
 		find(w, 'NcButton', 'Install').vm.$emit('click')
 		await w.vm.$nextTick()
 		expect(find(w, 'NcButton', 'Installing…').exists()).toBe(true)
 		resolve({})
 		await flushPromises()
-		expect(templates.installGithubTemplate).toHaveBeenCalledWith({ owner: 'o', repo: 'bot', credentialId: null })
-		expect(find(w, 'NcNoteCard', 'Installed "Bot"').attributes('data-type')).toBe('success')
+		expect(templates.installGithubTemplate).toHaveBeenCalledWith({
+			owner: 'o',
+			repo: 'bot',
+			credentialId: null,
+		})
+		expect(
+			find(w, 'NcNoteCard', 'Installed "Bot"').attributes('data-type'),
+		).toBe('success')
 	})
 
 	it('shows a failed install as an error card', async () => {
-		templates.installGithubTemplate.mockRejectedValueOnce(new Error('Quarantine full'))
+		templates.installGithubTemplate.mockRejectedValueOnce(
+			new Error('Quarantine full'),
+		)
 		const w = await mountIt(Store)
 		find(w, 'NcButton', 'Install').vm.$emit('click')
 		await flushPromises()
-		expect(find(w, 'NcNoteCard', 'Quarantine full').attributes('data-type')).toBe('error')
+		expect(
+			find(w, 'NcNoteCard', 'Quarantine full').attributes('data-type'),
+		).toBe('error')
 	})
 
 	it('says GitHub is unreachable when every search fails', async () => {
 		templates.searchGithubTemplates.mockRejectedValue(new Error('x'))
 		skills.searchGithubSkills.mockRejectedValue(new Error('x'))
 		const w = await mountIt(Store)
-		expect(find(w, 'NcNoteCard', 'Could not reach GitHub right now.').attributes('data-type')).toBe('warning')
+		expect(
+			find(w, 'NcNoteCard', 'Could not reach GitHub right now.').attributes(
+				'data-type',
+			),
+		).toBe('warning')
 	})
 
 	it('shows a spinner while searching and searches again from each control', async () => {

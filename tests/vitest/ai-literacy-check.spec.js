@@ -25,7 +25,8 @@ const { default: AiLiteracy } = await import('../../src/views/AiLiteracy.vue')
  * @return {object} The context.
  */
 function page() {
-	const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, key) => (key in vars ? vars[key] : m))
+	const t = (app, text, vars = {}) =>
+		text.replace(/\{(\w+)\}/g, (m, key) => (key in vars ? vars[key] : m))
 	return { ...AiLiteracy.data(), ...AiLiteracy.methods, t }
 }
 
@@ -34,7 +35,11 @@ describe('AiLiteracy check', () => {
 		const ctx = page()
 		ctx.choice = '2'
 		let resolve
-		literacy.answerLesson.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+		literacy.answerLesson.mockReturnValueOnce(
+			new Promise((r) => {
+				resolve = r
+			}),
+		)
 		const done = ctx.check({ slug: 'bias', done: false })
 		expect(ctx.checking).toBe(true)
 		expect(literacy.answerLesson).toHaveBeenLastCalledWith('bias', 2)
@@ -49,7 +54,10 @@ describe('AiLiteracy check', () => {
 		const lesson = { slug: 'bias', done: false }
 		literacy.answerLesson.mockResolvedValue({ correct: true })
 		await ctx.check(lesson)
-		expect(ctx.feedback).toEqual({ correct: true, text: 'Right. This lesson is done.' })
+		expect(ctx.feedback).toEqual({
+			correct: true,
+			text: 'Right. This lesson is done.',
+		})
 		expect([lesson.done, ctx.done]).toEqual([true, 4])
 		await ctx.check(lesson)
 		expect(ctx.done).toBe(4)
@@ -57,12 +65,21 @@ describe('AiLiteracy check', () => {
 
 	it('explains a wrong answer, with or without an explanation', async () => {
 		const ctx = page()
-		literacy.answerLesson.mockResolvedValueOnce({ correct: false, explanation: 'Models guess.' })
+		literacy.answerLesson.mockResolvedValueOnce({
+			correct: false,
+			explanation: 'Models guess.',
+		})
 		await ctx.check({ slug: 'bias', done: false })
-		expect(ctx.feedback).toEqual({ correct: false, text: 'Not quite. Models guess. Try again.' })
+		expect(ctx.feedback).toEqual({
+			correct: false,
+			text: 'Not quite. Models guess. Try again.',
+		})
 		literacy.answerLesson.mockResolvedValueOnce({ correct: false })
 		await ctx.check({ slug: 'bias', done: false })
-		expect(ctx.feedback).toEqual({ correct: false, text: 'Not quite.  Try again.' })
+		expect(ctx.feedback).toEqual({
+			correct: false,
+			text: 'Not quite.  Try again.',
+		})
 		expect(ctx.done).toBe(0)
 	})
 
@@ -70,7 +87,10 @@ describe('AiLiteracy check', () => {
 		const ctx = page()
 		literacy.answerLesson.mockRejectedValueOnce(new Error('down'))
 		await ctx.check({ slug: 'bias', done: false })
-		expect(ctx.feedback).toEqual({ correct: false, text: 'Your answer could not be checked.' })
+		expect(ctx.feedback).toEqual({
+			correct: false,
+			text: 'Your answer could not be checked.',
+		})
 		expect(ctx.checking).toBe(false)
 	})
 })

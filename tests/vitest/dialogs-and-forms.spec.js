@@ -18,11 +18,27 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showError: (m) => toasts.push(['error', m]),
 	showSuccess: (m) => toasts.push(['success', m]),
 }))
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnMarkdownEditor: { name: 'CnMarkdownEditor', render: () => null } }))
-vi.mock('../../src/api/agents.js', () => ({ listAgentVersions: vi.fn(), rollbackAgentVersion: vi.fn() }))
-vi.mock('../../src/api/webResearch.js', () => ({ getWebResearchSettings: vi.fn(), patchWebResearchSettings: vi.fn() }))
-vi.mock('../../src/api/approvals.js', () => ({ approveApproval: vi.fn(), listPendingApprovals: vi.fn() }))
-const agentStore = { registerObjectType: vi.fn(), fetchObject: vi.fn(), fetchCollection: vi.fn() }
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
+	CnMarkdownEditor: { name: 'CnMarkdownEditor', render: () => null },
+}))
+vi.mock('../../src/api/agents.js', () => ({
+	listAgentVersions: vi.fn(),
+	rollbackAgentVersion: vi.fn(),
+}))
+vi.mock('../../src/api/webResearch.js', () => ({
+	getWebResearchSettings: vi.fn(),
+	patchWebResearchSettings: vi.fn(),
+}))
+vi.mock('../../src/api/approvals.js', () => ({
+	approveApproval: vi.fn(),
+	listPendingApprovals: vi.fn(),
+}))
+const agentStore = {
+	registerObjectType: vi.fn(),
+	fetchObject: vi.fn(),
+	fetchCollection: vi.fn(),
+}
 const datasetStore = { registerObjectType: vi.fn(), saveObject: vi.fn(), errors: {} }
 const contextStore = { registerObjectType: vi.fn(), saveObject: vi.fn() }
 const scheduleStore = { registerObjectType: vi.fn(), fetchCollection: vi.fn() }
@@ -36,10 +52,14 @@ vi.mock('../../src/store/store.js', () => ({
 const agents = await import('../../src/api/agents.js')
 const web = await import('../../src/api/webResearch.js')
 const approvals = await import('../../src/api/approvals.js')
-const { default: VersionHistory } = await import('../../src/dialogs/agents/AgentVersionHistoryDialog.vue')
-const { default: EvalDatasetFormModal } = await import('../../src/modals/EvalDatasetFormModal.vue')
-const { default: ContextFormModal } = await import('../../src/modals/ContextFormModal.vue')
-const { default: WebResearchSettingsModal } = await import('../../src/modals/WebResearchSettingsModal.vue')
+const { default: VersionHistory } =
+	await import('../../src/dialogs/agents/AgentVersionHistoryDialog.vue')
+const { default: EvalDatasetFormModal } =
+	await import('../../src/modals/EvalDatasetFormModal.vue')
+const { default: ContextFormModal } =
+	await import('../../src/modals/ContextFormModal.vue')
+const { default: WebResearchSettingsModal } =
+	await import('../../src/modals/WebResearchSettingsModal.vue')
 const { default: ApprovalInbox } = await import('../../src/views/ApprovalInbox.vue')
 
 /**
@@ -50,7 +70,8 @@ const { default: ApprovalInbox } = await import('../../src/views/ApprovalInbox.v
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+const t = (app, text, vars = {}) =>
+	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 
 /**
  * Mount a component and let its loads settle.
@@ -60,7 +81,10 @@ const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in v
  * @return {Promise<object>} The wrapper.
  */
 async function mountIt(component, props = {}) {
-	const w = shallowMount(component, { props, global: { mocks: { t, $route: { params: { id: 'route-agent' } } } } })
+	const w = shallowMount(component, {
+		props,
+		global: { mocks: { t, $route: { params: { id: 'route-agent' } } } },
+	})
 	await flushPromises()
 	return w
 }
@@ -73,7 +97,11 @@ beforeEach(() => {
 })
 
 describe('AgentVersionHistoryDialog', () => {
-	const versions = [{ id: 'v3', action: 'update' }, { id: 'v2', action: 'update' }, { id: 'v1', action: 'create' }]
+	const versions = [
+		{ id: 'v3', action: 'update' },
+		{ id: 'v2', action: 'update' },
+		{ id: 'v1', action: 'create' },
+	]
 
 	beforeEach(() => {
 		agents.listAgentVersions.mockResolvedValue(versions)
@@ -92,7 +120,11 @@ describe('AgentVersionHistoryDialog', () => {
 	})
 
 	it('takes an explicit rollback permission without asking the store', async () => {
-		const w = await mountIt(VersionHistory, { show: true, agentId: 'a1', canRollback: false })
+		const w = await mountIt(VersionHistory, {
+			show: true,
+			agentId: 'a1',
+			canRollback: false,
+		})
 		expect(agents.listAgentVersions).toHaveBeenCalledWith('a1')
 		expect(agentStore.fetchObject).not.toHaveBeenCalled()
 		expect(w.vm.resolvedCanRollback).toBe(false)
@@ -100,7 +132,9 @@ describe('AgentVersionHistoryDialog', () => {
 
 	it('denies rollback when the agent cannot be read, and shows a failed load', async () => {
 		agentStore.fetchObject.mockRejectedValueOnce(new Error('x'))
-		agents.listAgentVersions.mockRejectedValueOnce({ response: { data: { error: 'No access' } } })
+		agents.listAgentVersions.mockRejectedValueOnce({
+			response: { data: { error: 'No access' } },
+		})
 		const w = await mountIt(VersionHistory, { show: true })
 		expect([w.vm.agent, w.vm.resolvedCanRollback]).toEqual([null, false])
 		expect([w.vm.error, w.vm.versions]).toEqual(['No access', []])
@@ -141,7 +175,10 @@ describe('AgentVersionHistoryDialog', () => {
 	it('labels actions and dates and closes when the dialog closes', async () => {
 		const w = await mountIt(VersionHistory, { show: false })
 		expect(agents.listAgentVersions).not.toHaveBeenCalled()
-		expect([w.vm.actionLabel('create'), w.vm.actionLabel('update')]).toEqual(['Created', 'Updated'])
+		expect([w.vm.actionLabel('create'), w.vm.actionLabel('update')]).toEqual([
+			'Created',
+			'Updated',
+		])
 		expect([w.vm.formatDate(''), w.vm.formatDate('nope')]).toEqual(['—', '—'])
 		w.vm.onUpdateOpen(true)
 		expect(w.emitted('close')).toBeUndefined()
@@ -158,7 +195,10 @@ describe('EvalDatasetFormModal', () => {
 	 * @return {Promise<object>} The wrapper.
 	 */
 	async function openForm(dataset = null) {
-		const w = shallowMount(EvalDatasetFormModal, { props: { show: false, dataset }, global: { mocks: { t } } })
+		const w = shallowMount(EvalDatasetFormModal, {
+			props: { show: false, dataset },
+			global: { mocks: { t } },
+		})
 		await w.setProps({ show: true })
 		return w
 	}
@@ -167,9 +207,18 @@ describe('EvalDatasetFormModal', () => {
 		const blank = await openForm()
 		expect(blank.vm.heading).toBe('Create dataset')
 		expect(blank.vm.form.cases).toHaveLength(1)
-		const edit = await openForm({ id: 'd1', name: 'Set', cases: [{ prompt: 'P', expectationType: 'rubric', rubric: 'R' }] })
+		const edit = await openForm({
+			id: 'd1',
+			name: 'Set',
+			cases: [{ prompt: 'P', expectationType: 'rubric', rubric: 'R' }],
+		})
 		expect(edit.vm.heading).toBe('Edit dataset')
-		expect(edit.vm.form.cases[0]).toMatchObject({ prompt: 'P', expectationType: 'rubric', rubric: 'R', jsonPath: '' })
+		expect(edit.vm.form.cases[0]).toMatchObject({
+			prompt: 'P',
+			expectationType: 'rubric',
+			rubric: 'R',
+			jsonPath: '',
+		})
 		const empty = await openForm({ name: 'Empty', cases: [] })
 		expect(empty.vm.form.cases).toHaveLength(1)
 	})
@@ -198,19 +247,44 @@ describe('EvalDatasetFormModal', () => {
 		w.vm.form = {
 			name: 'Set',
 			cases: [
-				{ prompt: 'a', expectationType: 'contains', expectedSubstring: 'x', rubric: 'ignored' },
-				{ prompt: 'b', expectationType: 'notContains', expectedSubstring: 'y' },
-				{ prompt: 'c', expectationType: 'jsonPathEquals', jsonPath: '$.a', expectedValue: '1' },
+				{
+					prompt: 'a',
+					expectationType: 'contains',
+					expectedSubstring: 'x',
+					rubric: 'ignored',
+				},
+				{
+					prompt: 'b',
+					expectationType: 'notContains',
+					expectedSubstring: 'y',
+				},
+				{
+					prompt: 'c',
+					expectationType: 'jsonPathEquals',
+					jsonPath: '$.a',
+					expectedValue: '1',
+				},
 				{ prompt: 'd', expectationType: 'rubric', rubric: 'R' },
 				{ prompt: 'e', expectationType: 'other' },
 			],
 		}
 		expect(w.vm.buildPayload()).toEqual({
-			id: 'd1', owner: 'o', name: 'Set',
+			id: 'd1',
+			owner: 'o',
+			name: 'Set',
 			cases: [
 				{ prompt: 'a', expectationType: 'contains', expectedSubstring: 'x' },
-				{ prompt: 'b', expectationType: 'notContains', expectedSubstring: 'y' },
-				{ prompt: 'c', expectationType: 'jsonPathEquals', jsonPath: '$.a', expectedValue: '1' },
+				{
+					prompt: 'b',
+					expectationType: 'notContains',
+					expectedSubstring: 'y',
+				},
+				{
+					prompt: 'c',
+					expectationType: 'jsonPathEquals',
+					jsonPath: '$.a',
+					expectedValue: '1',
+				},
 				{ prompt: 'd', expectationType: 'rubric', rubric: 'R' },
 				{ prompt: 'e', expectationType: 'other' },
 			],
@@ -239,18 +313,32 @@ describe('EvalDatasetFormModal', () => {
 })
 
 describe('ContextFormModal', () => {
-	const item = { id: 'c1', '@self': {}, name: 'Ctx', documents: [{ name: 'Doc', body: 'B' }, {}], files: [{ path: ' /a.pdf ' }, { path: '' }], objectQueries: [1, 2] }
+	const item = {
+		id: 'c1',
+		'@self': {},
+		name: 'Ctx',
+		documents: [{ name: 'Doc', body: 'B' }, {}],
+		files: [{ path: ' /a.pdf ' }, { path: '' }],
+		objectQueries: [1, 2],
+	}
 
 	it('opens the form from the item, keyed per row', async () => {
 		const w = await mountIt(ContextFormModal, { item })
 		expect(w.vm.heading).toBe('Edit context')
 		expect(w.vm.queryCount).toBe(2)
 		expect(w.vm.form.name).toBe('Ctx')
-		expect(w.vm.form.documents.map((d) => [d.name, d.body])).toEqual([['Doc', 'B'], ['', '']])
+		expect(w.vm.form.documents.map((d) => [d.name, d.body])).toEqual([
+			['Doc', 'B'],
+			['', ''],
+		])
 		const keys = [...w.vm.form.documents, ...w.vm.form.files].map((r) => r.key)
 		expect(new Set(keys).size).toBe(4)
 		const blank = await mountIt(ContextFormModal)
-		expect([blank.vm.heading, blank.vm.queryCount, blank.vm.form.documents]).toEqual(['New context', 0, []])
+		expect([
+			blank.vm.heading,
+			blank.vm.queryCount,
+			blank.vm.form.documents,
+		]).toEqual(['New context', 0, []])
 	})
 
 	it('drops empty documents and files from the payload, without the row keys', async () => {
@@ -258,9 +346,15 @@ describe('ContextFormModal', () => {
 		w.vm.addDocument()
 		w.vm.form.name = ' Named '
 		const payload = w.vm.buildPayload()
-		expect(payload).toMatchObject({ id: 'c1', name: 'Named', objectQueries: [1, 2] })
+		expect(payload).toMatchObject({
+			id: 'c1',
+			name: 'Named',
+			objectQueries: [1, 2],
+		})
 		expect(payload).not.toHaveProperty('@self')
-		expect(payload.documents).toEqual([{ format: 'markdown', name: 'Doc', body: 'B' }])
+		expect(payload.documents).toEqual([
+			{ format: 'markdown', name: 'Doc', body: 'B' },
+		])
 		expect(payload.files).toEqual([{ path: '/a.pdf' }])
 		w.vm.removeDocument(0)
 		expect(w.vm.form.documents).toHaveLength(2)
@@ -295,20 +389,44 @@ describe('ContextFormModal', () => {
 
 describe('WebResearchSettingsModal', () => {
 	beforeEach(() => {
-		vi.spyOn(axios, 'get').mockResolvedValue({ data: { results: [{ id: 'c1', name: 'Search key' }, { id: 'c2' }] } })
+		vi.spyOn(axios, 'get').mockResolvedValue({
+			data: { results: [{ id: 'c1', name: 'Search key' }, { id: 'c2' }] },
+		})
 	})
 
 	it('loads the configuration and the broker credentials when shown', async () => {
 		web.getWebResearchSettings.mockResolvedValueOnce({
-			searchProvider: 'searxng', searchEndpoint: 'https://s', allowInsecureHttp: true,
-			searchFieldMapping: { resultsPath: 'hits' }, fetchAllowlist: ['a.nl', 'b.nl'], maxResponseBytes: 1000, searchCredentialConfigured: true,
+			searchProvider: 'searxng',
+			searchEndpoint: 'https://s',
+			allowInsecureHttp: true,
+			searchFieldMapping: { resultsPath: 'hits' },
+			fetchAllowlist: ['a.nl', 'b.nl'],
+			maxResponseBytes: 1000,
+			searchCredentialConfigured: true,
 		})
 		const w = await mountIt(WebResearchSettingsModal, { show: true })
 		expect(w.vm.selectedProvider.value).toBe('searxng')
 		expect(w.vm.providerValue).toBe('searxng')
-		expect(w.vm.form).toEqual({ searchEndpoint: 'https://s', allowInsecureHttp: true, searchFieldMapping: { resultsPath: 'hits', titleField: 'title', urlField: 'url', snippetField: 'content' } })
-		expect([w.vm.allowlistText, w.vm.denylistText, w.vm.maxResponseBytesText, w.vm.timeoutSecondsText]).toEqual(['a.nl\nb.nl', '', '1000', '10'])
-		expect(w.vm.credentialOptions).toEqual([{ label: 'Search key', value: 'c1' }, { label: 'c2', value: 'c2' }])
+		expect(w.vm.form).toEqual({
+			searchEndpoint: 'https://s',
+			allowInsecureHttp: true,
+			searchFieldMapping: {
+				resultsPath: 'hits',
+				titleField: 'title',
+				urlField: 'url',
+				snippetField: 'content',
+			},
+		})
+		expect([
+			w.vm.allowlistText,
+			w.vm.denylistText,
+			w.vm.maxResponseBytesText,
+			w.vm.timeoutSecondsText,
+		]).toEqual(['a.nl\nb.nl', '', '1000', '10'])
+		expect(w.vm.credentialOptions).toEqual([
+			{ label: 'Search key', value: 'c1' },
+			{ label: 'c2', value: 'c2' },
+		])
 	})
 
 	it('falls back to no provider, no credentials, and shows a failed load', async () => {
@@ -320,7 +438,9 @@ describe('WebResearchSettingsModal', () => {
 		await w.setProps({ show: false })
 		await w.setProps({ show: true })
 		await flushPromises()
-		expect(w.vm.error).toBe('Could not load the current web-research configuration.')
+		expect(w.vm.error).toBe(
+			'Could not load the current web-research configuration.',
+		)
 		w.vm.selectedProvider = null
 		expect(w.vm.providerValue).toBeNull()
 	})
@@ -334,23 +454,38 @@ describe('WebResearchSettingsModal', () => {
 		w.vm.timeoutSecondsText = '30'
 		w.vm.searchCredential = { value: 'c1' }
 		await w.vm.save()
-		expect(web.patchWebResearchSettings).toHaveBeenCalledWith(expect.objectContaining({
-			searchProvider: 'generic-json', fetchAllowlist: ['a.nl', 'b.nl'], fetchDenylist: [], maxResponseBytes: 500000, timeoutSeconds: 30, searchCredentialId: 'c1',
-		}))
+		expect(web.patchWebResearchSettings).toHaveBeenCalledWith(
+			expect.objectContaining({
+				searchProvider: 'generic-json',
+				fetchAllowlist: ['a.nl', 'b.nl'],
+				fetchDenylist: [],
+				maxResponseBytes: 500000,
+				timeoutSeconds: 30,
+				searchCredentialId: 'c1',
+			}),
+		)
 		expect(w.emitted('saved')).toEqual([['generic-json']])
 		expect(w.emitted('close')).toHaveLength(1)
 		web.patchWebResearchSettings.mockRejectedValueOnce(new Error('x'))
 		w.vm.searchCredential = null
 		await w.vm.save()
 		expect(w.vm.error).toBe('Could not save the web-research configuration.')
-		expect(web.patchWebResearchSettings.mock.calls[1][0]).not.toHaveProperty('searchCredentialId')
+		expect(web.patchWebResearchSettings.mock.calls[1][0]).not.toHaveProperty(
+			'searchCredentialId',
+		)
 	})
 })
 
 describe('ApprovalInbox', () => {
 	beforeEach(() => {
-		approvals.listPendingApprovals.mockResolvedValue([{ id: 'p1', scheduleId: 's1', agentId: 'a1' }, { id: 'p2', scheduleId: 'gone', agentId: '' }])
-		scheduleStore.fetchCollection.mockResolvedValue([{ uuid: 's1', name: 'Daily' }, {}])
+		approvals.listPendingApprovals.mockResolvedValue([
+			{ id: 'p1', scheduleId: 's1', agentId: 'a1' },
+			{ id: 'p2', scheduleId: 'gone', agentId: '' },
+		])
+		scheduleStore.fetchCollection.mockResolvedValue([
+			{ uuid: 's1', name: 'Daily' },
+			{},
+		])
 		agentStore.fetchCollection.mockResolvedValue([{ id: 'a1', name: 'Bot' }])
 	})
 
@@ -359,7 +494,10 @@ describe('ApprovalInbox', () => {
 		expect(w.vm.approvals).toHaveLength(2)
 		expect(Object.keys(w.vm.scheduleMap)).toEqual(['s1'])
 		const [one, two] = w.vm.approvals
-		expect([w.vm.scheduleName(one), w.vm.agentName(one)]).toEqual(['Daily', 'Bot'])
+		expect([w.vm.scheduleName(one), w.vm.agentName(one)]).toEqual([
+			'Daily',
+			'Bot',
+		])
 		expect([w.vm.scheduleName(two), w.vm.agentName(two)]).toEqual(['gone', '—'])
 	})
 
@@ -368,7 +506,11 @@ describe('ApprovalInbox', () => {
 		scheduleStore.fetchCollection.mockResolvedValueOnce(null)
 		agentStore.fetchCollection.mockResolvedValueOnce(null)
 		const w = await mountIt(ApprovalInbox)
-		expect([w.vm.approvals, w.vm.scheduleMap, w.vm.agentMap]).toEqual([[], {}, {}])
+		expect([w.vm.approvals, w.vm.scheduleMap, w.vm.agentMap]).toEqual([
+			[],
+			{},
+			{},
+		])
 		approvals.listPendingApprovals.mockRejectedValueOnce(new Error('Inbox down'))
 		await w.vm.load()
 		expect(w.vm.error).toBe('Inbox down')
@@ -380,7 +522,9 @@ describe('ApprovalInbox', () => {
 		await w.vm.approveFromPreview()
 		expect(approvals.approveApproval).toHaveBeenCalledWith('p1')
 		expect([w.vm.previewTarget, w.vm.actioningId]).toEqual([null, ''])
-		approvals.approveApproval.mockRejectedValueOnce({ response: { data: { error: 'Expired' } } })
+		approvals.approveApproval.mockRejectedValueOnce({
+			response: { data: { error: 'Expired' } },
+		})
 		await w.vm.approve({ id: 'p2' })
 		expect(w.vm.error).toBe('Expired')
 	})
@@ -389,7 +533,11 @@ describe('ApprovalInbox', () => {
 		const w = await mountIt(ApprovalInbox)
 		w.vm.previewTarget = { id: 'p1' }
 		w.vm.denyFromPreview()
-		expect([w.vm.previewTarget, w.vm.denyTarget, w.vm.showDeny]).toEqual([null, { id: 'p1' }, true])
+		expect([w.vm.previewTarget, w.vm.denyTarget, w.vm.showDeny]).toEqual([
+			null,
+			{ id: 'p1' },
+			true,
+		])
 		approvals.listPendingApprovals.mockClear()
 		await w.vm.onDecided()
 		expect(approvals.listPendingApprovals).toHaveBeenCalledTimes(1)

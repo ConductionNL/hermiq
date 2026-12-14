@@ -374,7 +374,12 @@ export async function searchSharees(search) {
  */
 export function shareeOptions(items) {
 	return items
-		.filter((item) => item && item.id && (item.source === 'users' || item.source === 'groups'))
+		.filter(
+			(item) =>
+				item
+				&& item.id
+				&& (item.source === 'users' || item.source === 'groups'),
+		)
 		.map((item) => ({
 			type: item.source === 'groups' ? 'group' : 'user',
 			id: item.id,
@@ -511,7 +516,10 @@ export async function sendChatMessage({
  * @param {string} sessionKey The wire key the endpoint reads the session from.
  * @return {object} The request body.
  */
-function turnBody({ message, sessionUuid, agentUuid, attachments, answerCacheBypass }, sessionKey) {
+function turnBody(
+	{ message, sessionUuid, agentUuid, attachments, answerCacheBypass },
+	sessionKey,
+) {
 	const body = { message }
 	// "Ask the model again" (models-prompt-and-answer-cache): sent only when true.
 	if (answerCacheBypass === true) {
@@ -955,9 +963,12 @@ export async function warmChat(agentUuid, sessionUuid) {
  * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-work-an-agent-starts-and-waits-for-is-recorded-as-a-handoff-req-handoff-001
  */
 export async function listHandoffs(sessionUuid) {
-	const response = await axios.get(generateUrl('/apps/openregister/api/objects/hermiq/agenthandoff'), {
-		params: { conversationId: sessionUuid, _limit: 100 },
-	})
+	const response = await axios.get(
+		generateUrl('/apps/openregister/api/objects/hermiq/agenthandoff'),
+		{
+			params: { conversationId: sessionUuid, _limit: 100 },
+		},
+	)
 	const rows = Array.isArray(response.data?.results) ? response.data.results : []
 	return rows.filter((row) => row && row.conversationId === sessionUuid)
 }

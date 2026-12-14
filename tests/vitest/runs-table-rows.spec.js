@@ -19,14 +19,24 @@ vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => store }))
 const analytics = await import('../../src/api/analytics.js')
 const { default: Runs } = await import('../../src/views/Runs.vue')
 
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+const t = (app, text, vars = {}) =>
+	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 // The row formatters call the Nextcloud global, not the component's mixin.
 globalThis.t = t
 
 const NcButton = {
 	emits: ['click'],
 	setup(props, { slots, emit, attrs }) {
-		return () => h('button', { class: attrs.class, disabled: attrs.disabled, onClick: () => emit('click') }, slots.default?.())
+		return () =>
+			h(
+				'button',
+				{
+					class: attrs.class,
+					disabled: attrs.disabled,
+					onClick: () => emit('click'),
+				},
+				slots.default?.(),
+			)
 	},
 }
 
@@ -61,10 +71,28 @@ const RUNS = [
 		trigger: 'schedule',
 		durationMs: 1500,
 		summary: 'Week samengevat',
-		providerDisclosure: { provider: 'Mistral', dataUse: 'zero-retention', termsReference: 'https://example.org/terms' },
+		providerDisclosure: {
+			provider: 'Mistral',
+			dataUse: 'zero-retention',
+			termsReference: 'https://example.org/terms',
+		},
 	},
-	{ id: 'r2', status: 'dead_letter', objectId: 's2', agentName: 'Verwijderde agent', trigger: 'flow', durationMs: null, summary: '' },
-	{ id: 'r3', status: 'running', objectId: 's1', agentName: 'Samenvatter', providerDisclosure: { provider: 'Ollama', dataUse: 'may-train' } },
+	{
+		id: 'r2',
+		status: 'dead_letter',
+		objectId: 's2',
+		agentName: 'Verwijderde agent',
+		trigger: 'flow',
+		durationMs: null,
+		summary: '',
+	},
+	{
+		id: 'r3',
+		status: 'running',
+		objectId: 's1',
+		agentName: 'Samenvatter',
+		providerDisclosure: { provider: 'Ollama', dataUse: 'may-train' },
+	},
 ]
 
 /**
@@ -106,7 +134,9 @@ describe('the Runs table', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
 		analytics.listRuns.mockResolvedValue({ results: RUNS, total: 120 })
-		store.fetchCollection.mockResolvedValue([{ uuid: 'a1', name: 'Samenvatter' }])
+		store.fetchCollection.mockResolvedValue([
+			{ uuid: 'a1', name: 'Samenvatter' },
+		])
 	})
 
 	it('says per row who ran, how it went, and what the provider keeps', async () => {
@@ -122,19 +152,25 @@ describe('the Runs table', () => {
 		expect(first[4].text()).toBe('Schedule')
 		expect(first[5].text()).toBe('1.5s')
 		expect(first[6].text()).toBe('Mistral Keeps nothing it is sent')
-		expect(first[6].find('.hermiq-runs__data-use').attributes('title')).toBe('https://example.org/terms')
+		expect(first[6].find('.hermiq-runs__data-use').attributes('title')).toBe(
+			'https://example.org/terms',
+		)
 		expect(first[7].text()).toBe('Week samengevat')
 
 		const second = rows[1].findAll('td')
 		expect(second[2].find('a').exists()).toBe(false)
 		expect(second[2].text()).toBe('Verwijderde agent')
-		expect(second[3].find('span').classes()).toContain('hermiq-runs__status--error')
+		expect(second[3].find('span').classes()).toContain(
+			'hermiq-runs__status--error',
+		)
 		expect(second[4].text()).toBe('Flow')
 		expect(second[5].text()).toBe('—')
 		expect(second[6].text()).toBe('—')
 		expect(second[7].text()).toBe('—')
 
-		expect(rows[2].findAll('td')[3].find('span').classes()).toContain('hermiq-runs__status--neutral')
+		expect(rows[2].findAll('td')[3].find('span').classes()).toContain(
+			'hermiq-runs__status--neutral',
+		)
 		expect(rows[2].findAll('td')[6].text()).toBe('Ollama May train on your data')
 	})
 
@@ -147,10 +183,15 @@ describe('the Runs table', () => {
 		await boxes[1].trigger('change')
 		expect(boxes[0].element.checked).toBe(true)
 		await button(w, 'Compare').trigger('click')
-		expect(router.push).toHaveBeenCalledWith({ path: '/runs/compare', query: { left: 'r1', right: 'r2' } })
+		expect(router.push).toHaveBeenCalledWith({
+			path: '/runs/compare',
+			query: { left: 'r1', right: 'r2' },
+		})
 
 		await boxes[2].trigger('change')
-		expect(w.find('aside.note-warning').text()).toBe('Choose two runs to compare.')
+		expect(w.find('aside.note-warning').text()).toBe(
+			'Choose two runs to compare.',
+		)
 	})
 
 	it('opens the flow run comparison', async () => {
@@ -176,13 +217,26 @@ describe('the Runs table', () => {
 		const { w } = await page()
 		const [agentSelect, statusSelect] = w.findAllComponents({ name: 'NcSelect' })
 
-		agentSelect.vm.$emit('update:modelValue', { value: 'a1', label: 'Samenvatter' })
+		agentSelect.vm.$emit('update:modelValue', {
+			value: 'a1',
+			label: 'Samenvatter',
+		})
 		await flushPromises()
-		expect(analytics.listRuns).toHaveBeenLastCalledWith({ agentId: 'a1', status: '', limit: 50, offset: 0 })
+		expect(analytics.listRuns).toHaveBeenLastCalledWith({
+			agentId: 'a1',
+			status: '',
+			limit: 50,
+			offset: 0,
+		})
 
 		statusSelect.vm.$emit('update:modelValue', { value: 'ok', label: 'ok' })
 		await flushPromises()
-		expect(analytics.listRuns).toHaveBeenLastCalledWith({ agentId: 'a1', status: 'ok', limit: 50, offset: 0 })
+		expect(analytics.listRuns).toHaveBeenLastCalledWith({
+			agentId: 'a1',
+			status: 'ok',
+			limit: 50,
+			offset: 0,
+		})
 
 		await button(w, 'Refresh').trigger('click')
 		await flushPromises()
@@ -195,63 +249,104 @@ describe('the Runs table', () => {
 
 		await button(w, 'Next').trigger('click')
 		await flushPromises()
-		expect(analytics.listRuns).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 50 }))
+		expect(analytics.listRuns).toHaveBeenLastCalledWith(
+			expect.objectContaining({ offset: 50 }),
+		)
 		expect(button(w, 'Previous').attributes('disabled')).toBeUndefined()
 
 		await button(w, 'Previous').trigger('click')
 		await flushPromises()
-		expect(analytics.listRuns).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 0 }))
+		expect(analytics.listRuns).toHaveBeenLastCalledWith(
+			expect.objectContaining({ offset: 0 }),
+		)
 	})
 
 	it('names why the runs could not be loaded', async () => {
-		analytics.listRuns.mockRejectedValueOnce({ response: { data: { error: 'Forbidden' } } })
+		analytics.listRuns.mockRejectedValueOnce({
+			response: { data: { error: 'Forbidden' } },
+		})
 		const { w } = await page()
 
 		expect(w.find('aside.note-error').text()).toBe('Forbidden')
 	})
 
-	it('lists the computer actions a run recorded, with the approval and the screen\'s hash, never an image', async () => {
+	it("lists the computer actions a run recorded, with the approval and the screen's hash, never an image", async () => {
 		analytics.listRuns.mockResolvedValue({
-			results: [{
-				id: 'r9',
-				agentId: 'a1',
-				agentName: 'Samenvatter',
-				status: 'ok',
-				summary: 'Formulier opgeslagen',
-				computerActions: [
-					{ target: 'Werkplek 03', action: 'screenshot', screenshot: { sha256: 'abcdef0123456789', bytes: 2048 } },
-					{ target: 'Werkplek 03', action: 'click', x: 412, y: 230, approvalId: 'ap-1' },
-					{ target: 'Werkplek 03', action: 'type', text: '[redacted]' },
-					{ target: 'Werkplek 03', action: 'key', keys: 'ctrl+s' },
-				],
-			}],
+			results: [
+				{
+					id: 'r9',
+					agentId: 'a1',
+					agentName: 'Samenvatter',
+					status: 'ok',
+					summary: 'Formulier opgeslagen',
+					computerActions: [
+						{
+							target: 'Werkplek 03',
+							action: 'screenshot',
+							screenshot: { sha256: 'abcdef0123456789', bytes: 2048 },
+						},
+						{
+							target: 'Werkplek 03',
+							action: 'click',
+							x: 412,
+							y: 230,
+							approvalId: 'ap-1',
+						},
+						{
+							target: 'Werkplek 03',
+							action: 'type',
+							text: '[redacted]',
+						},
+						{ target: 'Werkplek 03', action: 'key', keys: 'ctrl+s' },
+					],
+				},
+			],
 			total: 1,
 		})
 		const { w } = await page()
 
-		const items = w.findAll('[data-testid="run-computer-actions"] li').map((li) => li.text().replace(/\s+/g, ' '))
+		const items = w
+			.findAll('[data-testid="run-computer-actions"] li')
+			.map((li) => li.text().replace(/\s+/g, ' '))
 		expect(items).toEqual([
 			'Screenshot of Werkplek 03 Screen abcdef012345, 2048 bytes, not kept',
 			'Clicked at 412, 230 on Werkplek 03 Approval ap-1',
 			'Typed "[redacted]" on Werkplek 03',
 			'Pressed ctrl+s on Werkplek 03',
 		])
-		expect(w.find('[data-testid="run-computer-actions"] img').exists()).toBe(false)
+		expect(w.find('[data-testid="run-computer-actions"] img').exists()).toBe(
+			false,
+		)
 	})
 
 	it('shows the code a run ran and its recorded outputs, as the record kept them', async () => {
 		analytics.listRuns.mockResolvedValue({
-			results: [{
-				id: 'r10',
-				agentId: 'a1',
-				agentName: 'Rekenaar',
-				status: 'ok',
-				summary: 'Berekend',
-				codeRuns: [
-					{ language: 'python', code: 'print(1 + 1)', exitCode: 0, stdout: 'mail *** 2', stdoutTruncated: true, stderr: '', stderrTruncated: false },
-					{ language: 'python', code: 'while True: pass', timedOut: true, outputWithheld: true },
-				],
-			}],
+			results: [
+				{
+					id: 'r10',
+					agentId: 'a1',
+					agentName: 'Rekenaar',
+					status: 'ok',
+					summary: 'Berekend',
+					codeRuns: [
+						{
+							language: 'python',
+							code: 'print(1 + 1)',
+							exitCode: 0,
+							stdout: 'mail *** 2',
+							stdoutTruncated: true,
+							stderr: '',
+							stderrTruncated: false,
+						},
+						{
+							language: 'python',
+							code: 'while True: pass',
+							timedOut: true,
+							outputWithheld: true,
+						},
+					],
+				},
+			],
 			total: 1,
 		})
 		const { w } = await page()
@@ -259,12 +354,18 @@ describe('the Runs table', () => {
 		const items = w.findAll('[data-testid="run-code-runs"] > li')
 		expect(items).toHaveLength(2)
 		expect(items[0].text()).toContain('Ran python: exit code 0')
-		expect(items[0].find('[data-testid="run-code-source"]').text()).toBe('print(1 + 1)')
-		expect(items[0].find('[data-testid="run-code-stdout"]').text()).toBe('mail *** 2')
+		expect(items[0].find('[data-testid="run-code-source"]').text()).toBe(
+			'print(1 + 1)',
+		)
+		expect(items[0].find('[data-testid="run-code-stdout"]').text()).toBe(
+			'mail *** 2',
+		)
 		expect(items[0].find('[data-testid="run-code-stderr"]').exists()).toBe(false)
 		expect(items[0].text()).toContain('Cut to the first 4 KB')
 		expect(items[1].text()).toContain('Ran python: timed out')
-		expect(items[1].text()).toContain('Output not kept: no redaction was available')
+		expect(items[1].text()).toContain(
+			'Output not kept: no redaction was available',
+		)
 		expect(items[1].find('[data-testid="run-code-stdout"]').exists()).toBe(false)
 	})
 

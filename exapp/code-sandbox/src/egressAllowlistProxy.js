@@ -27,9 +27,13 @@ const DEFAULT_HOSTS = 'pypi.org,files.pythonhosted.org,registry.npmjs.org'
  */
 function allowlist(env = process.env) {
 	const hosts = String(env.EGRESS_ALLOWED_HOSTS || DEFAULT_HOSTS)
-		.split(/[,\s]+/).map((h) => h.trim().toLowerCase()).filter((h) => h !== '')
+		.split(/[,\s]+/)
+		.map((h) => h.trim().toLowerCase())
+		.filter((h) => h !== '')
 	const ports = String(env.EGRESS_ALLOWED_PORTS || '443')
-		.split(/[,\s]+/).map((p) => parseInt(p, 10)).filter((p) => Number.isInteger(p) && p > 0 && p < 65536)
+		.split(/[,\s]+/)
+		.map((p) => parseInt(p, 10))
+		.filter((p) => Number.isInteger(p) && p > 0 && p < 65536)
 	return { hosts, ports }
 }
 
@@ -47,7 +51,11 @@ function decide(target, allowed) {
 	}
 	const host = match[1].toLowerCase().replace(/\.$/, '')
 	const port = parseInt(match[2], 10)
-	if (net.isIP(host) !== 0 || !allowed.hosts.includes(host) || !allowed.ports.includes(port)) {
+	if (
+		net.isIP(host) !== 0
+		|| !allowed.hosts.includes(host)
+		|| !allowed.ports.includes(port)
+	) {
 		return null
 	}
 	return { host, port }
@@ -60,7 +68,10 @@ function decide(target, allowed) {
  * @return {void}
  */
 function log(message) {
-	process.stdout.write(JSON.stringify({ level: 'info', message, time: new Date().toISOString() }) + '\n')
+	process.stdout.write(
+		JSON.stringify({ level: 'info', message, time: new Date().toISOString() })
+			+ '\n',
+	)
 }
 
 /**
@@ -92,7 +103,9 @@ function createProxy(env = process.env) {
 			upstream.pipe(socket)
 			socket.pipe(upstream)
 		})
-		upstream.on('error', () => socket.end('HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n'))
+		upstream.on('error', () =>
+			socket.end('HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n'),
+		)
 		socket.on('error', () => upstream.destroy())
 		log('tunnel ' + target.host + ':' + target.port)
 	})
@@ -102,7 +115,9 @@ function createProxy(env = process.env) {
 
 if (require.main === module) {
 	const port = parseInt(process.env.PROXY_PORT || '3128', 10)
-	createProxy().listen(port, '0.0.0.0', () => log('installer egress proxy listening on ' + port))
+	createProxy().listen(port, '0.0.0.0', () =>
+		log('installer egress proxy listening on ' + port),
+	)
 }
 
 module.exports = { allowlist, decide, createProxy }

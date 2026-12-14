@@ -144,9 +144,7 @@ export function latestDatasetRuns(runs, datasetId) {
 	return runs
 		.filter((runRow) => runRow.datasetId === datasetId)
 		.sort((a, b) =>
-			String(b.startedAt || '').localeCompare(
-				String(a.startedAt || ''),
-			),
+			String(b.startedAt || '').localeCompare(String(a.startedAt || '')),
 		)
 		.slice(0, 10)
 }

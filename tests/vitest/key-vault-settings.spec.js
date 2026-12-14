@@ -15,31 +15,62 @@ vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), put: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
-	CnCredentials: { name: 'CnCredentials', props: ['scope', 'appId', 'appName', 'appCredentials'], render: () => null },
+	CnCredentials: {
+		name: 'CnCredentials',
+		props: ['scope', 'appId', 'appName', 'appCredentials'],
+		render: () => null,
+	},
 }))
 
 const { default: axios } = await import('@nextcloud/axios')
-const { vaultRows, usedByText, providerTitle, lastChanged, loadVaultRows, rotateSecret } = await import('../../src/components/settings/keyVault.js')
-const { default: KeyVaultSettings } = await import('../../src/components/settings/KeyVaultSettings.vue')
+const {
+	vaultRows,
+	usedByText,
+	providerTitle,
+	lastChanged,
+	loadVaultRows,
+	rotateSecret,
+} = await import('../../src/components/settings/keyVault.js')
+const { default: KeyVaultSettings } =
+	await import('../../src/components/settings/KeyVaultSettings.vue')
 
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, key) => (key in vars ? vars[key] : `{${key}}`))
-const n = (app, one, many, count) => (count === 1 ? one : many).replace('%n', String(count))
+const t = (app, text, vars = {}) =>
+	text.replace(/\{(\w+)\}/g, (_, key) => (key in vars ? vars[key] : `{${key}}`))
+const n = (app, one, many, count) =>
+	(count === 1 ? one : many).replace('%n', String(count))
 
 const NcButton = defineComponent({
 	name: 'NcButton',
-	props: { disabled: { type: Boolean, default: false }, variant: { type: String, default: '' } },
+	props: {
+		disabled: { type: Boolean, default: false },
+		variant: { type: String, default: '' },
+	},
 	emits: ['click'],
 	setup(props, { slots, emit, attrs }) {
-		return () => h('button', { ...attrs, disabled: props.disabled, onClick: () => emit('click') }, slots.default?.())
+		return () =>
+			h(
+				'button',
+				{ ...attrs, disabled: props.disabled, onClick: () => emit('click') },
+				slots.default?.(),
+			)
 	},
 })
 
 const CnDialog = defineComponent({
 	name: 'CnDialog',
-	props: { open: { type: Boolean, default: false }, name: { type: String, default: '' } },
+	props: {
+		open: { type: Boolean, default: false },
+		name: { type: String, default: '' },
+	},
 	emits: ['closing'],
 	setup(props, { slots }) {
-		return () => (props.open ? h('div', { class: 'modal', 'data-name': props.name }, [slots.default?.(), slots.actions?.()]) : null)
+		return () =>
+			props.open
+				? h('div', { class: 'modal', 'data-name': props.name }, [
+						slots.default?.(),
+						slots.actions?.(),
+					])
+				: null
 	},
 })
 
@@ -48,11 +79,23 @@ const NcPasswordField = defineComponent({
 	props: { modelValue: { type: String, default: '' } },
 	emits: ['update:modelValue'],
 	setup(props, { emit, attrs }) {
-		return () => h('input', { ...attrs, value: props.modelValue, onInput: (e) => emit('update:modelValue', e.target.value) })
+		return () =>
+			h('input', {
+				...attrs,
+				value: props.modelValue,
+				onInput: (e) => emit('update:modelValue', e.target.value),
+			})
 	},
 })
 
-const passthrough = (name) => defineComponent({ name, setup: (props, { slots }) => () => h('div', { class: name }, slots.default?.()) })
+const passthrough = (name) =>
+	defineComponent({
+		name,
+		setup:
+			(props, { slots }) =>
+			() =>
+				h('div', { class: name }, slots.default?.()),
+	})
 
 const STUBS = {
 	NcButton,
@@ -63,12 +106,32 @@ const STUBS = {
 }
 
 const CREDENTIALS = [
-	{ id: 'k-org', name: 'vllm-regio', provider: 'openai', scope: 'organisation', '@self': { updated: '2026-09-30T10:00:00+00:00' } },
-	{ id: 'k-inst', name: 'mistral-zuiddrecht', provider: 'mistral', scope: 'organisation', '@self': { updated: '2026-09-01T10:00:00+00:00' } },
-	{ id: 'k-org', name: 'vllm-regio (again)', provider: 'openai', scope: 'organisation' },
+	{
+		id: 'k-org',
+		name: 'vllm-regio',
+		provider: 'openai',
+		scope: 'organisation',
+		'@self': { updated: '2026-09-30T10:00:00+00:00' },
+	},
+	{
+		id: 'k-inst',
+		name: 'mistral-zuiddrecht',
+		provider: 'mistral',
+		scope: 'organisation',
+		'@self': { updated: '2026-09-01T10:00:00+00:00' },
+	},
+	{
+		id: 'k-org',
+		name: 'vllm-regio (again)',
+		provider: 'openai',
+		scope: 'organisation',
+	},
 	{ id: '', name: 'no id' },
 ]
-const USAGE = { 'k-inst': { instance: ['openai'], agents: 14 }, 'k-org': { instance: [], agents: 2 } }
+const USAGE = {
+	'k-inst': { instance: ['openai'], agents: 14 },
+	'k-org': { instance: [], agents: 2 },
+}
 
 /**
  * Answer the two reads the card makes.
@@ -79,7 +142,9 @@ const USAGE = { 'k-inst': { instance: ['openai'], agents: 14 }, 'k-org': { insta
 function answer(usage = { usage: USAGE }) {
 	axios.get.mockImplementation((url) => {
 		if (url.includes('/key-vault/usage')) {
-			return usage instanceof Error ? Promise.reject(usage) : Promise.resolve({ data: usage })
+			return usage instanceof Error
+				? Promise.reject(usage)
+				: Promise.resolve({ data: usage })
 		}
 		return Promise.resolve({ data: { results: CREDENTIALS } })
 	})
@@ -116,13 +181,23 @@ describe('keyVault rows', () => {
 
 	it('reads a credential without usage as unused and a non-organisation one as personal', () => {
 		expect(vaultRows([{ id: 'x', provider: 'github' }], null)).toEqual([
-			{ id: 'x', name: 'x', provider: 'github', appliesTo: 'personal', instance: [], agents: 0, changed: '' },
+			{
+				id: 'x',
+				name: 'x',
+				provider: 'github',
+				appliesTo: 'personal',
+				instance: [],
+				agents: 0,
+				changed: '',
+			},
 		])
 		expect(vaultRows(null, {})).toEqual([])
 	})
 
 	it('says what uses a key', () => {
-		expect(usedByText({ instance: ['openai'], agents: 14 }, t, n)).toBe('the instance\'s provider, 14 agents')
+		expect(usedByText({ instance: ['openai'], agents: 14 }, t, n)).toBe(
+			"the instance's provider, 14 agents",
+		)
 		expect(usedByText({ instance: [], agents: 1 }, t, n)).toBe('1 agent')
 		expect(usedByText({ instance: [], agents: 0 }, t, n)).toBe('not used')
 	})
@@ -142,27 +217,53 @@ describe('keyVault rows', () => {
 	it('reads the organisation list only, and keeps the rows when the usage read fails', async () => {
 		answer(new Error('500'))
 		const rows = await loadVaultRows()
-		expect(axios.get).toHaveBeenCalledWith('/apps/openregister/api/credentials', { params: { scope: 'organisation' } })
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/credentials',
+			{ params: { scope: 'organisation' } },
+		)
 		expect(axios.get).toHaveBeenCalledTimes(2)
-		expect(rows.map((r) => [r.id, r.agents])).toEqual([['k-inst', 0], ['k-org', 0]])
+		expect(rows.map((r) => [r.id, r.agents])).toEqual([
+			['k-inst', 0],
+			['k-org', 0],
+		])
 	})
 
 	it('rotates through OpenRegister with the secret only', async () => {
 		axios.put.mockResolvedValue({ data: {} })
 		await rotateSecret('k/1', 'sk-new')
-		expect(axios.put).toHaveBeenCalledWith('/apps/openregister/api/credentials/k%2F1', { secret: 'sk-new' })
+		expect(axios.put).toHaveBeenCalledWith(
+			'/apps/openregister/api/credentials/k%2F1',
+			{ secret: 'sk-new' },
+		)
 	})
 })
 
 describe('KeyVaultSettings', () => {
-	it('draws the board\'s table', async () => {
+	it("draws the board's table", async () => {
 		answer()
 		const w = await mountCard()
 		const headers = w.findAll('th').map((th) => th.text())
-		expect(headers).toEqual(['Key', 'Provider', 'Applies to', 'Used by', 'Last rotated', 'Actions'])
-		const cells = w.findAll('[data-testid="key-vault-row"]').map((tr) => tr.findAll('td').slice(0, 4).map((td) => td.text()))
+		expect(headers).toEqual([
+			'Key',
+			'Provider',
+			'Applies to',
+			'Used by',
+			'Last rotated',
+			'Actions',
+		])
+		const cells = w.findAll('[data-testid="key-vault-row"]').map((tr) =>
+			tr
+				.findAll('td')
+				.slice(0, 4)
+				.map((td) => td.text()),
+		)
 		expect(cells).toEqual([
-			['mistral-zuiddrecht', 'Mistral AI', 'Instance', 'the instance\'s provider, 14 agents'],
+			[
+				'mistral-zuiddrecht',
+				'Mistral AI',
+				'Instance',
+				"the instance's provider, 14 agents",
+			],
 			['vllm-regio', 'OpenAI', 'Organisation', '2 agents'],
 		])
 		expect(w.find('[data-testid="key-vault-add"]').exists()).toBe(true)
@@ -185,7 +286,9 @@ describe('KeyVaultSettings', () => {
 		const w = await mountCard()
 
 		await w.findAll('[data-testid="key-vault-rotate"]')[1].trigger('click')
-		expect(w.find('.modal').attributes('data-name')).toContain('Rotate vllm-regio')
+		expect(w.find('.modal').attributes('data-name')).toContain(
+			'Rotate vllm-regio',
+		)
 		const save = () => w.find('[data-testid="key-rotate-save"]')
 		expect(save().attributes('disabled')).toBeDefined()
 
@@ -193,13 +296,16 @@ describe('KeyVaultSettings', () => {
 		await save().trigger('click')
 		await flushPromises()
 
-		expect(axios.put).toHaveBeenCalledWith('/apps/openregister/api/credentials/k-org', { secret: 'sk-new' })
+		expect(axios.put).toHaveBeenCalledWith(
+			'/apps/openregister/api/credentials/k-org',
+			{ secret: 'sk-new' },
+		)
 		expect(w.find('.modal').exists()).toBe(false)
 		// Two reads on mount, two after the rotation.
 		expect(axios.get).toHaveBeenCalledTimes(4)
 	})
 
-	it('shows OpenRegister\'s refusal and keeps the dialog open', async () => {
+	it("shows OpenRegister's refusal and keeps the dialog open", async () => {
 		answer()
 		axios.put.mockRejectedValue({ response: { data: { message: 'Forbidden' } } })
 		const w = await mountCard()
@@ -219,7 +325,12 @@ describe('KeyVaultSettings', () => {
 
 		await w.find('[data-testid="key-vault-add"]').trigger('click')
 		const manager = w.findComponent({ name: 'CnCredentials' })
-		expect(manager.props()).toEqual({ scope: 'organisation', appId: 'hermiq', appName: 'Hermiq', appCredentials: [{ provider: 'openai' }] })
+		expect(manager.props()).toEqual({
+			scope: 'organisation',
+			appId: 'hermiq',
+			appName: 'Hermiq',
+			appCredentials: [{ provider: 'openai' }],
+		})
 
 		w.findComponent({ name: 'KeyVaultManageModal' }).vm.$emit('close')
 		await flushPromises()

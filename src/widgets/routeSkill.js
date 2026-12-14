@@ -64,7 +64,10 @@ export const routeSkill = {
 				)
 				this.skill = skill || null
 			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'Could not load the skill.'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'Could not load the skill.'),
+				)
 			} finally {
 				this.loading = false
 			}

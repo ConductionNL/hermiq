@@ -22,7 +22,9 @@ export const FREQUENCY_CRONS = {
  */
 export function frequencyOf(cronExpr) {
 	const expression = String(cronExpr || '').trim() || FREQUENCY_CRONS.monthly
-	const found = Object.keys(FREQUENCY_CRONS).find((key) => FREQUENCY_CRONS[key] === expression)
+	const found = Object.keys(FREQUENCY_CRONS).find(
+		(key) => FREQUENCY_CRONS[key] === expression,
+	)
 	return found || 'custom'
 }
 
@@ -40,7 +42,10 @@ export function frequencyLabel(t, cronExpr) {
 		weekly: t('hermiq', 'Weekly, on Monday at 06:00 UTC'),
 		daily: t('hermiq', 'Daily at 06:00 UTC'),
 	}
-	return labels[frequencyOf(cronExpr)] || t('hermiq', 'Custom: {cron}', { cron: cronExpr })
+	return (
+		labels[frequencyOf(cronExpr)]
+		|| t('hermiq', 'Custom: {cron}', { cron: cronExpr })
+	)
 }
 
 /**
@@ -52,10 +57,18 @@ export function frequencyLabel(t, cronExpr) {
  * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-dataset-can-run-against-an-agent-on-a-schedule-req-biaseval-003
  */
 export function scheduleBody(values, currentCron = '') {
-	const threshold = values.threshold === '' || values.threshold === null || values.threshold === undefined ? null : Number(values.threshold)
+	const threshold =
+		values.threshold === ''
+		|| values.threshold === null
+		|| values.threshold === undefined
+			? null
+			: Number(values.threshold)
 	return {
 		agentId: values.agentId,
-		cronExpr: FREQUENCY_CRONS[values.frequency] || currentCron || FREQUENCY_CRONS.monthly,
+		cronExpr:
+			FREQUENCY_CRONS[values.frequency]
+			|| currentCron
+			|| FREQUENCY_CRONS.monthly,
 		enabled: values.enabled !== false,
 		regressionThresholdPercent: threshold,
 	}

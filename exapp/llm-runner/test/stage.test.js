@@ -517,10 +517,23 @@ test('a corrupt tool archive fails loudly rather than running the wrong command'
  */
 function targetArchiveOf(remote, staging) {
 	const checkout = path.join(staging, 'ConductionNL-private-def5678')
-	execFileSync('git', ['clone', '--quiet', '--branch', 'development', remote, checkout])
+	execFileSync('git', [
+		'clone',
+		'--quiet',
+		'--branch',
+		'development',
+		remote,
+		checkout,
+	])
 	fs.rmSync(path.join(checkout, '.git'), { recursive: true, force: true })
 	const tarball = path.join(staging, 'target.tar.gz')
-	execFileSync('tar', ['-czf', tarball, '-C', staging, 'ConductionNL-private-def5678'])
+	execFileSync('tar', [
+		'-czf',
+		tarball,
+		'-C',
+		staging,
+		'ConductionNL-private-def5678',
+	])
 	return fs.readFileSync(tarball).toString('base64')
 }
 

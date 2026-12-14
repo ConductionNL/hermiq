@@ -84,7 +84,10 @@ async function openSeededDataset(page: Page): Promise<void> {
 	await expect(page.getByText('woo-triage-paired-eval').first()).toBeVisible({
 		timeout: 30_000,
 	})
-	await page.getByRole('link', { name: 'woo-triage-paired-eval', exact: true }).first().click()
+	await page
+		.getByRole('link', { name: 'woo-triage-paired-eval', exact: true })
+		.first()
+		.click()
 	await revealGrid(page)
 	await expect(page.getByText('Linked skills').first()).toBeVisible({
 		timeout: 30_000,
@@ -165,7 +168,10 @@ test.describe('skill-scoped paired evals (skill-evals)', () => {
 		await expect(page.getByText('woo-request-triage').first()).toBeVisible({
 			timeout: 30_000,
 		})
-		await page.getByRole('link', { name: 'woo-request-triage', exact: true }).first().click()
+		await page
+			.getByRole('link', { name: 'woo-request-triage', exact: true })
+			.first()
+			.click()
 		await revealGrid(page)
 
 		await expect(page.getByText('Eval evidence').first()).toBeVisible({
@@ -264,7 +270,10 @@ test.describe('skill-scoped paired evals (skill-evals)', () => {
 		// The SkillDetail card now shows the refreshed l5 evidence.
 		await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 		await dismissTour(page)
-		await page.getByRole('link', { name: 'woo-request-triage', exact: true }).first().click()
+		await page
+			.getByRole('link', { name: 'woo-request-triage', exact: true })
+			.first()
+			.click()
 		await revealGrid(page)
 		await expect(page.getByText('Last validated').first()).toBeVisible({
 			timeout: 30_000,

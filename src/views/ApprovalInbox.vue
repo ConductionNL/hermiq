@@ -77,9 +77,16 @@
 		<NcEmptyContent
 			v-if="!loading && approvals.length > 0 && visibleApprovals.length === 0"
 			:name="t('hermiq', 'No drafts waiting')"
-			:description="t('hermiq', 'Text an agent wants to send is held here when its owner asked to check it first.')" />
+			:description="
+				t(
+					'hermiq',
+					'Text an agent wants to send is held here when its owner asked to check it first.',
+				)
+			" />
 
-		<table v-else-if="!loading && visibleApprovals.length > 0" class="approval-inbox__table">
+		<table
+			v-else-if="!loading && visibleApprovals.length > 0"
+			class="approval-inbox__table">
 			<thead>
 				<tr>
 					<th scope="col">
@@ -111,11 +118,16 @@
 						<!-- Oversight-ask-and-hold: a question is answered right here; the
 						     run continues with the answer. -->
 						<AgentQuestionCard
-							v-if="approval.sourceType === 'question' && approval.question"
+							v-if="
+								approval.sourceType === 'question'
+								&& approval.question
+							"
 							:question="approval.question"
 							:disabled="actioningId === approval.id"
 							@answer="answer(approval, $event)" />
-						<span v-else-if="approval.sourceType === 'draft'" class="approval-inbox__draft">
+						<span
+							v-else-if="approval.sourceType === 'draft'"
+							class="approval-inbox__draft">
 							{{ draftExcerpt(approval) }}
 						</span>
 						<template v-else>
@@ -125,11 +137,17 @@
 							v-if="computerAction(approval)"
 							class="approval-inbox__computer"
 							data-testid="approval-computer-action">
-							<span>{{ t('hermiq', 'Machine: {target}', { target: computerAction(approval).target }) }}</span>
+							<span>{{
+								t('hermiq', 'Machine: {target}', {
+									target: computerAction(approval).target,
+								})
+							}}</span>
 							<span>{{ computerAction(approval).label }}</span>
 							<NcButton
 								variant="tertiary"
-								:aria-label="t('hermiq', 'Show the screen of this machine')"
+								:aria-label="
+									t('hermiq', 'Show the screen of this machine')
+								"
 								data-testid="approval-show-screen"
 								@click="showScreen(approval)">
 								{{ t('hermiq', 'Show the screen') }}
@@ -140,7 +158,11 @@
 								data-testid="approval-screen">
 								<img
 									:src="`data:${screens[approval.id].mimeType};base64,${screens[approval.id].image}`"
-									:alt="t('hermiq', 'Screen of {target}', { target: computerAction(approval).target })">
+									:alt="
+										t('hermiq', 'Screen of {target}', {
+											target: computerAction(approval).target,
+										})
+									" />
 								<span
 									v-if="pointStyle(screens[approval.id])"
 									class="approval-inbox__point"
@@ -180,7 +202,12 @@
 							v-if="computerAction(approval)"
 							variant="secondary"
 							:disabled="actioningId === approval.id"
-							:aria-label="t('hermiq', 'Approve the actions on this machine in this run for 15 minutes')"
+							:aria-label="
+								t(
+									'hermiq',
+									'Approve the actions on this machine in this run for 15 minutes',
+								)
+							"
 							data-testid="approval-machine-run"
 							@click="approve(approval, 'machine-run')">
 							{{ t('hermiq', 'Approve for 15 minutes') }}
@@ -188,9 +215,17 @@
 						<NcButton
 							variant="error"
 							:disabled="actioningId === approval.id"
-							:aria-label="approval.sourceType === 'draft' ? t('hermiq', 'Discard draft') : t('hermiq', 'Deny run')"
+							:aria-label="
+								approval.sourceType === 'draft'
+									? t('hermiq', 'Discard draft')
+									: t('hermiq', 'Deny run')
+							"
 							@click="openDeny(approval)">
-							{{ approval.sourceType === 'draft' ? t('hermiq', 'Discard') : t('hermiq', 'Deny') }}
+							{{
+								approval.sourceType === 'draft'
+									? t('hermiq', 'Discard')
+									: t('hermiq', 'Deny')
+							}}
 						</NcButton>
 					</td>
 				</tr>
@@ -226,7 +261,12 @@ import KillSwitchToggle from '../components/KillSwitchToggle.vue'
 import ApprovalDenyModal from '../modals/ApprovalDenyModal.vue'
 import ApprovalPreviewModal from '../modals/ApprovalPreviewModal.vue'
 import DraftReviewModal, { draftFields } from '../modals/DraftReviewModal.vue'
-import { answerApproval, approvalScreenshot, approveApproval, listPendingApprovals } from '../api/approvals.js'
+import {
+	answerApproval,
+	approvalScreenshot,
+	approveApproval,
+	listPendingApprovals,
+} from '../api/approvals.js'
 import { useAgentStore, useScheduleStore } from '../store/store.js'
 import { dateOrText } from '../utils/displayDate.js'
 import { errorMessage } from '../utils/errorMessage.js'
@@ -276,7 +316,9 @@ export default {
 		 */
 		visibleApprovals() {
 			if (this.filter === 'drafts') {
-				return this.approvals.filter((approval) => approval.sourceType === 'draft')
+				return this.approvals.filter(
+					(approval) => approval.sourceType === 'draft',
+				)
 			}
 			return this.approvals
 		},
@@ -288,7 +330,9 @@ export default {
 		 * @spec openspec/specs/human-approval-gate/spec.md#requirement-written-output-can-be-held-until-a-reviewer-releases-it-req-askhold-003
 		 */
 		draftCount() {
-			return this.approvals.filter((approval) => approval.sourceType === 'draft').length
+			return this.approvals.filter(
+				(approval) => approval.sourceType === 'draft',
+			).length
 		},
 	},
 
@@ -418,7 +462,9 @@ export default {
 			this.actioningId = approval.id
 			this.error = ''
 			try {
-				await (scope ? approveApproval(approval.id, scope) : approveApproval(approval.id))
+				await (scope
+					? approveApproval(approval.id, scope)
+					: approveApproval(approval.id))
 				await this.load()
 			} catch (e) {
 				this.error = errorMessage(e, this.t('hermiq', 'Unknown error'))
@@ -438,7 +484,11 @@ export default {
 		computerAction(approval) {
 			const args = approval?.toolArguments || {}
 			const labels = {
-				'hermiq.computerClick': () => this.t('hermiq', 'Click at {x}, {y}', { x: String(args.x ?? ''), y: String(args.y ?? '') }),
+				'hermiq.computerClick': () =>
+					this.t('hermiq', 'Click at {x}, {y}', {
+						x: String(args.x ?? ''),
+						y: String(args.y ?? ''),
+					}),
 				'hermiq.computerType': () => this.t('hermiq', 'Type text'),
 				'hermiq.computerKey': () => this.t('hermiq', 'Press keys'),
 			}
@@ -459,7 +509,10 @@ export default {
 		async showScreen(approval) {
 			this.error = ''
 			try {
-				this.screens = { ...this.screens, [approval.id]: await approvalScreenshot(approval.id) }
+				this.screens = {
+					...this.screens,
+					[approval.id]: await approvalScreenshot(approval.id),
+				}
 			} catch (e) {
 				this.error = errorMessage(e, this.t('hermiq', 'Unknown error'))
 			}
@@ -473,10 +526,20 @@ export default {
 		 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-every-computer-action-passes-the-approval-gate-req-computer-003
 		 */
 		pointStyle(screen) {
-			if (!screen?.width || !screen?.height || screen.x === null || screen.y === null || screen.x === undefined || screen.y === undefined) {
+			if (
+				!screen?.width
+				|| !screen?.height
+				|| screen.x === null
+				|| screen.y === null
+				|| screen.x === undefined
+				|| screen.y === undefined
+			) {
 				return null
 			}
-			return { left: `${(screen.x / screen.width) * 100}%`, top: `${(screen.y / screen.height) * 100}%` }
+			return {
+				left: `${(screen.x / screen.width) * 100}%`,
+				top: `${(screen.y / screen.height) * 100}%`,
+			}
 		},
 
 		/**
@@ -517,7 +580,7 @@ export default {
 		draftExcerpt(approval) {
 			const fields = draftFields(approval.draft)
 			const line = (fields.subject || fields.text).split('\n')[0].trim()
-			return line.length > 120 ? `${line.slice(0, 119)}…` : (line || '—')
+			return line.length > 120 ? `${line.slice(0, 119)}…` : line || '—'
 		},
 
 		/**

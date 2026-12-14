@@ -117,11 +117,9 @@ export default {
 	padding: 20px;
 }
 
-
 .webhook-secret-dialog__hint {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
 }
-
 </style>

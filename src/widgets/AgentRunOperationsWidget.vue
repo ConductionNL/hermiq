@@ -34,10 +34,13 @@
 			data-testid="agent-starts">
 			<h4>{{ t('hermiq', 'How this agent starts') }}</h4>
 
-			<div class="agent-run-ops-widget__start" data-testid="agent-start-manual">
+			<div
+				class="agent-run-ops-widget__start"
+				data-testid="agent-start-manual">
 				<div class="agent-run-ops-widget__section-head">
 					<h5>{{ t('hermiq', 'By hand') }}</h5>
-					<span class="agent-run-ops-widget__badge agent-run-ops-widget__badge--ok">
+					<span
+						class="agent-run-ops-widget__badge agent-run-ops-widget__badge--ok">
 						{{ t('hermiq', 'Active') }}
 					</span>
 				</div>
@@ -66,22 +69,37 @@
 				</p>
 			</div>
 
-			<div class="agent-run-ops-widget__start" data-testid="agent-start-schedule">
+			<div
+				class="agent-run-ops-widget__start"
+				data-testid="agent-start-schedule">
 				<div class="agent-run-ops-widget__section-head">
 					<h5>{{ t('hermiq', 'On a schedule') }}</h5>
 					<span
 						class="agent-run-ops-widget__badge"
-						:class="activeSchedules.length > 0 ? 'agent-run-ops-widget__badge--ok' : 'agent-run-ops-widget__badge--off'">
-						{{ activeSchedules.length > 0 ? t('hermiq', 'Active') : t('hermiq', 'Not active') }}
+						:class="
+							activeSchedules.length > 0
+								? 'agent-run-ops-widget__badge--ok'
+								: 'agent-run-ops-widget__badge--off'
+						">
+						{{
+							activeSchedules.length > 0
+								? t('hermiq', 'Active')
+								: t('hermiq', 'Not active')
+						}}
 					</span>
 				</div>
-				<ul v-if="agentSchedules.length > 0" class="agent-run-ops-widget__start-list">
+				<ul
+					v-if="agentSchedules.length > 0"
+					class="agent-run-ops-widget__start-list">
 					<li v-for="row in agentSchedules" :key="row.id">
-						{{ row.name || t('hermiq', 'Unnamed schedule') }}<template v-if="row.when">
-							— {{ row.when }}
-						</template>
+						{{ row.name || t('hermiq', 'Unnamed schedule')
+						}}<template v-if="row.when"> — {{ row.when }} </template>
 						<span class="agent-run-ops-widget__start-state">
-							{{ row.enabled ? t('hermiq', 'On') : t('hermiq', 'Paused') }}
+							{{
+								row.enabled
+									? t('hermiq', 'On')
+									: t('hermiq', 'Paused')
+							}}
 						</span>
 					</li>
 				</ul>
@@ -97,21 +115,41 @@
 					<h5>{{ t('hermiq', 'On an event') }}</h5>
 					<span
 						class="agent-run-ops-widget__badge"
-						:class="eventActive ? 'agent-run-ops-widget__badge--ok' : 'agent-run-ops-widget__badge--off'">
-						{{ eventActive ? t('hermiq', 'Active') : t('hermiq', 'Not active') }}
+						:class="
+							eventActive
+								? 'agent-run-ops-widget__badge--ok'
+								: 'agent-run-ops-widget__badge--off'
+						">
+						{{
+							eventActive
+								? t('hermiq', 'Active')
+								: t('hermiq', 'Not active')
+						}}
 					</span>
 				</div>
-				<ul v-if="agentFlows.length > 0 || webhookConfigured" class="agent-run-ops-widget__start-list">
+				<ul
+					v-if="agentFlows.length > 0 || webhookConfigured"
+					class="agent-run-ops-widget__start-list">
 					<li v-for="flow in agentFlows" :key="flow.uuid || flow.id">
-						<a href="#" @click.prevent="openFlow(flow)">{{ flow.name }}</a>
+						<a href="#" @click.prevent="openFlow(flow)">{{
+							flow.name
+						}}</a>
 						<span class="agent-run-ops-widget__start-state">
-							{{ flow.enabled ? t('hermiq', 'On') : t('hermiq', 'Draft, not on yet') }}
+							{{
+								flow.enabled
+									? t('hermiq', 'On')
+									: t('hermiq', 'Draft, not on yet')
+							}}
 						</span>
 					</li>
 					<li v-if="webhookConfigured">
 						{{ t('hermiq', 'When another system calls a webhook') }}
 						<span class="agent-run-ops-widget__start-state">
-							{{ webhookStatus.enabled ? t('hermiq', 'On') : t('hermiq', 'Revoked') }}
+							{{
+								webhookStatus.enabled
+									? t('hermiq', 'On')
+									: t('hermiq', 'Revoked')
+							}}
 						</span>
 					</li>
 				</ul>
@@ -519,8 +557,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-an-agents-page-offers-one-choice-of-how-it-starts-req-sched-002
 		 */
 		eventActive() {
-			return this.agentFlows.some((flow) => flow.enabled === true)
+			return (
+				this.agentFlows.some((flow) => flow.enabled === true)
 				|| (this.webhookConfigured && this.webhookStatus.enabled === true)
+			)
 		},
 
 		triggerLabel() {
@@ -607,10 +647,14 @@ export default {
 			this.manualMessage = ''
 			try {
 				await runAgentByHand(this.agentId, prompt)
-				this.manualMessage = this.t('hermiq', 'The run finished. It is in the run history.')
+				this.manualMessage = this.t(
+					'hermiq',
+					'The run finished. It is in the run history.',
+				)
 				emit('cn:page:refresh')
 			} catch (e) {
-				this.manualMessage = this.heldMessage(e?.response?.data?.status)
+				this.manualMessage =
+					this.heldMessage(e?.response?.data?.status)
 					|| e?.response?.data?.error
 					|| this.t('hermiq', 'The run failed.')
 			} finally {
@@ -627,9 +671,18 @@ export default {
 		 */
 		heldMessage(status) {
 			const messages = {
-				skipped_agent_off: this.t('hermiq', 'This agent is switched off, so it did not run.'),
-				skipped_killswitch: this.t('hermiq', 'The emergency stop is on for this organisation, so the agent did not run.'),
-				skipped_budget: this.t('hermiq', 'The budget for this period is used up, so the agent did not run.'),
+				skipped_agent_off: this.t(
+					'hermiq',
+					'This agent is switched off, so it did not run.',
+				),
+				skipped_killswitch: this.t(
+					'hermiq',
+					'The emergency stop is on for this organisation, so the agent did not run.',
+				),
+				skipped_budget: this.t(
+					'hermiq',
+					'The budget for this period is used up, so the agent did not run.',
+				),
 			}
 			return messages[status] || ''
 		},
@@ -672,7 +725,10 @@ export default {
 				)
 				this.openFlow(flow)
 			} catch (e) {
-				showError(e?.response?.data?.error || this.t('hermiq', 'Could not create the draft flow.'))
+				showError(
+					e?.response?.data?.error
+						|| this.t('hermiq', 'Could not create the draft flow.'),
+				)
 			} finally {
 				this.draftBusy = false
 			}
@@ -699,7 +755,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-an-agents-page-offers-one-choice-of-how-it-starts-req-sched-002
 		 */
 		showWebhookPanel() {
-			this.$refs.webhookPanel?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+			this.$refs.webhookPanel?.scrollIntoView?.({
+				behavior: 'smooth',
+				block: 'start',
+			})
 		},
 
 		/**

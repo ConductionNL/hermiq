@@ -33,7 +33,12 @@ const FIELDS = [
 	{ key: 'naam', label: 'Naam', type: 'text', options: [] },
 	{ key: 'adres', label: 'Adres', type: 'text', options: [] },
 	{ key: 'telefoon', label: 'Telefoon', type: 'text', options: [] },
-	{ key: 'soort', label: 'Soort', type: 'choice', options: ['particulier', 'zakelijk'] },
+	{
+		key: 'soort',
+		label: 'Soort',
+		type: 'choice',
+		options: ['particulier', 'zakelijk'],
+	},
 ]
 
 test.describe('Form fill route', () => {
@@ -42,19 +47,30 @@ test.describe('Form fill route', () => {
 
 	test.beforeEach(async ({ page }) => {
 		token = await harvestToken(page)
-		const answer = await page.request.get(`${FILL}/available`, { headers: jsonHeaders(token) })
+		const answer = await page.request.get(`${FILL}/available`, {
+			headers: jsonHeaders(token),
+		})
 		expect(answer.status(), await answer.text()).toBe(200)
 		const body = await answer.json()
 		expect(typeof body.available).toBe('boolean')
 		available = body.available === true
 	})
 
-	test('a built app hides Paste to fill while the feature is off', async ({ page }) => {
-		test.skip(available, 'form-fill is switched on in this instance; the off state is pinned by FormFillEngineTest')
+	test('a built app hides Paste to fill while the feature is off', async ({
+		page,
+	}) => {
+		test.skip(
+			available,
+			'form-fill is switched on in this instance; the off state is pinned by FormFillEngineTest',
+		)
 
 		const answer = await page.request.post(FILL, {
 			headers: jsonHeaders(token),
-			data: { text: 'Jansen BV, Kerkstraat 1, 3511 AB Utrecht, 030 123 4567', fields: FIELDS, language: 'nl' },
+			data: {
+				text: 'Jansen BV, Kerkstraat 1, 3511 AB Utrecht, 030 123 4567',
+				fields: FIELDS,
+				language: 'nl',
+			},
 		})
 		expect(answer.status(), await answer.text()).toBe(200)
 		const body = await answer.json()
@@ -72,11 +88,18 @@ test.describe('Form fill route', () => {
 	})
 
 	test('an email signature fills three fields', async ({ page }) => {
-		test.skip(!available, 'form-fill is off in this instance (the fresh-install default); the fill needs an administrator to switch it on')
+		test.skip(
+			!available,
+			'form-fill is off in this instance (the fresh-install default); the fill needs an administrator to switch it on',
+		)
 
 		const answer = await page.request.post(FILL, {
 			headers: jsonHeaders(token),
-			data: { text: 'Jansen BV, Kerkstraat 1, 3511 AB Utrecht, 030 123 4567', fields: FIELDS, language: 'nl' },
+			data: {
+				text: 'Jansen BV, Kerkstraat 1, 3511 AB Utrecht, 030 123 4567',
+				fields: FIELDS,
+				language: 'nl',
+			},
 		})
 		expect(answer.status(), await answer.text()).toBe(200)
 		const body = await answer.json()
@@ -86,7 +109,9 @@ test.describe('Form fill route', () => {
 		for (const key of Object.keys(values)) {
 			expect(FIELDS.map((field) => field.key)).toContain(key)
 		}
-		expect(Object.keys(values)).toEqual(expect.arrayContaining(['naam', 'adres', 'telefoon']))
+		expect(Object.keys(values)).toEqual(
+			expect.arrayContaining(['naam', 'adres', 'telefoon']),
+		)
 		if (values.soort !== undefined) {
 			expect(['particulier', 'zakelijk']).toContain(values.soort)
 		}

@@ -562,10 +562,13 @@ export default {
 		 * @spec openspec/specs/algoritmeregister-publication/spec.md#requirement-publication-is-delegated-to-the-fleet-publication-path-not-re-implemented
 		 */
 		async doWithdraw(feature) {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				await withdrawAiFeature(feature.uuid)
-				await this.load()
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					await withdrawAiFeature(feature.uuid)
+					await this.load()
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**
@@ -576,10 +579,13 @@ export default {
 		 * @spec openspec/specs/algoritmeregister-publication/spec.md#requirement-publication-is-delegated-to-the-fleet-publication-path-not-re-implemented
 		 */
 		async doAcknowledge(feature) {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				await acknowledgeAiFeature(feature.slug)
-				await this.load()
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					await acknowledgeAiFeature(feature.slug)
+					await this.load()
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**
@@ -590,10 +596,13 @@ export default {
 		 * @spec openspec/specs/algoritmeregister-publication/spec.md#requirement-publication-is-delegated-to-the-fleet-publication-path-not-re-implemented
 		 */
 		async doEnable(feature) {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				await enableAiFeature(feature.uuid)
-				await this.load()
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					await enableAiFeature(feature.uuid)
+					await this.load()
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**
@@ -604,10 +613,13 @@ export default {
 		 * @spec openspec/specs/algoritmeregister-publication/spec.md#requirement-publication-is-delegated-to-the-fleet-publication-path-not-re-implemented
 		 */
 		async doDisable(feature) {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				await disableAiFeature(feature.uuid)
-				await this.load()
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					await disableAiFeature(feature.uuid)
+					await this.load()
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 	},
 }

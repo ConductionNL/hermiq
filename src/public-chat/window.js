@@ -87,7 +87,11 @@ export function mountWindow(root, state, post) {
 	root.appendChild(log)
 
 	if (!state.available) {
-		appendMessage(log, 'assistant', t('hermiq', 'This assistant is not available right now.'))
+		appendMessage(
+			log,
+			'assistant',
+			t('hermiq', 'This assistant is not available right now.'),
+		)
 		return
 	}
 
@@ -119,8 +123,15 @@ export function mountWindow(root, state, post) {
 		send.disabled = true
 		let reply
 		try {
-			const { status, data } = await post(state.endpoint, questionBody(question, token, getLanguage()))
-			reply = replyOf(status, data, t('hermiq', 'Something went wrong. Try again.'))
+			const { status, data } = await post(
+				state.endpoint,
+				questionBody(question, token, getLanguage()),
+			)
+			reply = replyOf(
+				status,
+				data,
+				t('hermiq', 'Something went wrong. Try again.'),
+			)
 		} catch {
 			reply = replyOf(0, null, t('hermiq', 'Something went wrong. Try again.'))
 		}
@@ -161,6 +172,15 @@ export async function postQuestion(url, body) {
 if (typeof document !== 'undefined') {
 	const root = document.getElementById('hermiq-public-chat')
 	if (root) {
-		mountWindow(root, loadState('hermiq', 'public-chat', { available: false, disclosure: '', endpoint: '', title: '' }), postQuestion)
+		mountWindow(
+			root,
+			loadState('hermiq', 'public-chat', {
+				available: false,
+				disclosure: '',
+				endpoint: '',
+				title: '',
+			}),
+			postQuestion,
+		)
 	}
 }
