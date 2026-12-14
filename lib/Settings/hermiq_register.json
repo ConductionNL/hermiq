@@ -2407,18 +2407,21 @@
 						"properties": {
 							"sessionId": {
 								"type": "string",
-								"format": "uuid",
-								"description": "UUID of the source session."
+								"title": "Source session",
+								"description": "UUID of the source session.",
+								"format": "uuid"
 							},
 							"turnId": {
 								"type": "string",
-								"format": "uuid",
-								"description": "UUID of the assistant turn the fork was made at."
+								"title": "Source turn",
+								"description": "UUID of the assistant turn the fork was made at.",
+								"format": "uuid"
 							},
 							"forkedAt": {
 								"type": "string",
-								"format": "date-time",
-								"description": "When the fork was made."
+								"title": "Forked at",
+								"description": "When the fork was made.",
+								"format": "date-time"
 							}
 						}
 					},
@@ -2432,24 +2435,28 @@
 							"properties": {
 								"type": {
 									"type": "string",
+									"title": "Share type",
+									"description": "Whether id names a user or a group.",
 									"enum": [
 										"user",
 										"group"
-									],
-									"description": "Whether id names a user or a group."
+									]
 								},
 								"id": {
 									"type": "string",
+									"title": "Shared with id",
 									"description": "The Nextcloud user id or group id."
 								},
 								"sharedBy": {
 									"type": "string",
+									"title": "Shared by",
 									"description": "The user id of the owner who made the share."
 								},
 								"sharedAt": {
 									"type": "string",
-									"format": "date-time",
-									"description": "When the share was made."
+									"title": "Shared at",
+									"description": "When the share was made.",
+									"format": "date-time"
 								}
 							}
 						}
@@ -2692,16 +2699,22 @@
 						"properties": {
 							"model": {
 								"type": "object",
+								"title": "Model",
+								"description": "The provider model that served the answer, with its residency and location.",
 								"nullable": true
 							},
 							"sources": {
 								"type": "array",
+								"title": "Sources",
+								"description": "The sources the answer used, by id, type and name.",
 								"items": {
 									"type": "object"
 								}
 							},
 							"steps": {
 								"type": "array",
+								"title": "Steps",
+								"description": "The type, name and outcome of each tool and guardrail step behind the answer.",
 								"items": {
 									"type": "object"
 								}
@@ -4026,27 +4039,32 @@
 							"properties": {
 								"callId": {
 									"type": "string",
-									"title": "Call"
+									"title": "Call",
+									"description": "The id of the tool call that was marked."
 								},
 								"label": {
 									"type": "string",
 									"title": "Label",
+									"description": "The kind of mark; misuse is the only label.",
 									"enum": [
 										"misuse"
 									]
 								},
 								"reason": {
 									"type": "string",
-									"title": "Reason"
+									"title": "Reason",
+									"description": "Why the operator marked the call."
 								},
 								"markedBy": {
 									"type": "string",
-									"title": "Marked by"
+									"title": "Marked by",
+									"description": "The user id of the operator who marked the call."
 								},
 								"markedAt": {
 									"type": "string",
-									"format": "date-time",
-									"title": "Marked at"
+									"title": "Marked at",
+									"description": "When the call was marked.",
+									"format": "date-time"
 								}
 							}
 						}
