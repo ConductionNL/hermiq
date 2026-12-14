@@ -28,8 +28,9 @@ const { agentIdOf, defaultAgentOf, switchIsOn, switchValue } =
 const { default: PersonalPreferences } =
 	await import('../../src/components/PersonalPreferences.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 const STORED = {
 	'answer-language': 'nl-B1',

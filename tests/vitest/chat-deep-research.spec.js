@@ -54,8 +54,9 @@ const { deepResearchControls } = await import('../../src/views/chatDeepResearch.
  * @param {object} vars The variables.
  * @return {string} The text.
  */
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (_, key) => String(vars[key]))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (_, key) => String(vars[key]))
+}
 
 afterEach(() => {
 	posted.length = 0

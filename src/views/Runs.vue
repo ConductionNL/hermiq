@@ -498,11 +498,13 @@ export default {
 				__proto__: null,
 				screenshot: () =>
 					this.t('hermiq', 'Screenshot of {target}', { target }),
+
 				type: () =>
 					this.t('hermiq', 'Typed "{text}" on {target}', {
 						text: String(entry.text || ''),
 						target,
 					}),
+
 				key: () =>
 					this.t('hermiq', 'Pressed {keys} on {target}', {
 						keys: String(entry.keys || ''),
@@ -534,11 +536,13 @@ export default {
 				__proto__: null,
 				timedOut: () =>
 					this.t('hermiq', 'Ran {language}: timed out', { language }),
+
 				exit: () =>
 					this.t('hermiq', 'Ran {language}: exit code {code}', {
 						language,
 						code: String(outcome.exitCode),
 					}),
+
 				error: () =>
 					this.t('hermiq', 'Ran {language}: failed ({error})', {
 						language,

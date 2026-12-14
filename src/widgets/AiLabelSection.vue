@@ -113,6 +113,7 @@ export default {
 				calendarItems: 0,
 				objectsTruncated: false,
 			},
+
 			loading: true,
 			error: '',
 		}

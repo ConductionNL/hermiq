@@ -41,8 +41,11 @@ vi.mock('../../src/api/chat.js', async (importOriginal) => ({
 const { shareeOptions } = await import('../../src/api/chat.js')
 const { default: SharedSession } = await import('../../src/views/SharedSession.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/{(\w+)}/g, (m, key) => (key in vars ? String(vars[key]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/{(\w+)}/g, (m, key) =>
+		key in vars ? String(vars[key]) : m,
+	)
+}
 
 describe('canShareSession', () => {
 	it('offers the dialog to the owner of an open session only', () => {

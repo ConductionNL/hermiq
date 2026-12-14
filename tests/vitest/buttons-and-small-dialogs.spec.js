@@ -84,10 +84,12 @@ const { default: AgentAvailabilityDialog } =
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
-const n = (app, one, many, count, vars = {}) =>
-	t(app, count === 1 ? one : many, vars)
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
+function n(app, one, many, count, vars = {}) {
+	return t(app, count === 1 ? one : many, vars)
+}
 globalThis.t = t
 
 /**
@@ -153,10 +155,12 @@ describe('DictateButton', () => {
 				constructor() {
 					this.mimeType = ''
 				}
+
 				start() {
 					this.ondataavailable({ data: new Blob(['a']) })
 					this.ondataavailable({ data: { size: 0 } })
 				}
+
 				stop() {
 					this.onstop()
 				}
@@ -218,9 +222,11 @@ describe('ReadAloudButton', () => {
 					this.url = url
 					this.listeners = {}
 				}
+
 				addEventListener(name, fn) {
 					this.listeners[name] = fn
 				}
+
 				async play() {}
 				pause() {
 					this.listeners.pause?.()

@@ -20,8 +20,9 @@ const api = await import('../../src/api/codeSandbox.js')
 const { default: CodeSandboxSettings } =
 	await import('../../src/components/settings/CodeSandboxSettings.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (all, key) => (key in vars ? vars[key] : all))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (all, key) => (key in vars ? vars[key] : all))
+}
 
 const NcButton = defineComponent({
 	name: 'NcButton',

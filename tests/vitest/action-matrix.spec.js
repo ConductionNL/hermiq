@@ -64,8 +64,9 @@ const { default: ActionMatrixSection } =
 	await import('../../src/components/ActionMatrixSection.vue')
 const { default: TenantOps } = await import('../../src/views/TenantOps.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 globalThis.t = t
 
 const rows = [
@@ -117,8 +118,9 @@ async function mountSection() {
  * @param {string} action The action.
  * @return {object} The row wrapper.
  */
-const rowOf = (w, action) =>
-	w.find(`[data-testid="action-matrix-row"][data-action="${action}"]`)
+function rowOf(w, action) {
+	return w.find(`[data-testid="action-matrix-row"][data-action="${action}"]`)
+}
 
 describe('ActionMatrixSection', () => {
 	it('lists every action with its label, description, groups and changed mark, and says it is instance-wide', async () => {

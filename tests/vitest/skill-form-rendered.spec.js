@@ -25,8 +25,9 @@ vi.mock('../../src/api/skills.js', () => ({
 	updateSkill: vi.fn(),
 }))
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 globalThis.t = t
 
 const { default: SkillFormModal } =

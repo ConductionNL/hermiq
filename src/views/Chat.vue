@@ -1818,6 +1818,7 @@ export default {
 						heading: this.t('hermiq', 'Results for "{term}"', {
 							term: this.appliedSearch,
 						}),
+
 						sessions: this.visibleSessions,
 					},
 				]

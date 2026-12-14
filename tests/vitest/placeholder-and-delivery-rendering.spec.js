@@ -35,8 +35,9 @@ const { default: TalkDeliverySettings } =
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /** Stubs that render their slots, so the component's own template content shows. */
 const stubs = {

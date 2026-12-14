@@ -79,8 +79,9 @@ function modal(name, emits) {
 	}
 }
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Mount the page and let its load settle.
@@ -136,8 +137,9 @@ async function page() {
  * @param {string} label The aria-label.
  * @return {object} The button.
  */
-const button = (wrapper, label) =>
-	wrapper.find(`tbody tr button[aria-label="${label}"]`)
+function button(wrapper, label) {
+	return wrapper.find(`tbody tr button[aria-label="${label}"]`)
+}
 
 describe('the Approvals page rows', () => {
 	beforeEach(() => {

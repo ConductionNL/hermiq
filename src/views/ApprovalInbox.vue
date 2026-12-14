@@ -489,6 +489,7 @@ export default {
 						x: String(args.x ?? ''),
 						y: String(args.y ?? ''),
 					}),
+
 				'hermiq.computerType': () => this.t('hermiq', 'Type text'),
 				'hermiq.computerKey': () => this.t('hermiq', 'Press keys'),
 			}

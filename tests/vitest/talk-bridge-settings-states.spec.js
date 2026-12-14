@@ -69,8 +69,11 @@ async function panel(status) {
  * @param {object} w The wrapper.
  * @return {Array<Array<string>>} The notes.
  */
-const notes = (w) =>
-	w.findAll('.note').map((note) => [note.attributes('data-type'), note.text()])
+function notes(w) {
+	return w
+		.findAll('.note')
+		.map((note) => [note.attributes('data-type'), note.text()])
+}
 
 beforeEach(() => {
 	bridge.getTalkBridgeStatus.mockReset()

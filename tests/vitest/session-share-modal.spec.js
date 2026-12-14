@@ -24,8 +24,11 @@ vi.mock('../../src/api/chat.js', () => api)
 const { default: SessionShareModal } =
 	await import('../../src/modals/SessionShareModal.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/{(\w+)}/g, (m, key) => (key in vars ? String(vars[key]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/{(\w+)}/g, (m, key) =>
+		key in vars ? String(vars[key]) : m,
+	)
+}
 const session = {
 	uuid: 's-1',
 	userId: 'anne',

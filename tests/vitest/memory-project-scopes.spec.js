@@ -28,10 +28,12 @@ const { default: AgentMemoryPanel } =
 	await import('../../src/components/AgentMemoryPanel.vue')
 const { default: AgentMemory } = await import('../../src/views/AgentMemory.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
-const mount = (component, props = {}) =>
-	shallowMount(component, { props, global: { mocks: { t, n: t } } })
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
+function mount(component, props = {}) {
+	return shallowMount(component, { props, global: { mocks: { t, n: t } } })
+}
 
 const PROJECTS = [
 	{ projectKey: 'aanbesteding-wagenpark', projectName: 'Aanbesteding wagenpark' },

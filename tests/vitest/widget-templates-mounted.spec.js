@@ -74,20 +74,23 @@ const t = (app, text) => text
  * @param {number} count The count.
  * @return {string} The filled form.
  */
-const n = (app, one, many, count) =>
-	(count === 1 ? one : many).replace('%n', String(count))
+function n(app, one, many, count) {
+	return (count === 1 ? one : many).replace('%n', String(count))
+}
 
 /** A stand-in that renders every slot, for components the shared stub module lacks. */
-const SlotsOnly = (name) => ({
-	name,
-	render() {
-		return h(
-			'div',
-			{ class: name },
-			Object.values(this.$slots).map((slot) => slot()),
-		)
-	},
-})
+function SlotsOnly(name) {
+	return {
+		name,
+		render() {
+			return h(
+				'div',
+				{ class: name },
+				Object.values(this.$slots).map((slot) => slot()),
+			)
+		},
+	}
+}
 
 /**
  * Fully mount a component on the route of object x1 and let it load.

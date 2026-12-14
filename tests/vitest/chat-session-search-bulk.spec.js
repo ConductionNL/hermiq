@@ -108,8 +108,9 @@ const { default: Chat } = await import('../../src/views/Chat.vue')
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Pick the singular or plural form, filling %n.
@@ -120,8 +121,9 @@ const t = (app, text, vars = {}) =>
  * @param {number} count The count.
  * @return {string} The filled text.
  */
-const n = (app, singular, plural, count) =>
-	(count === 1 ? singular : plural).replace('%n', String(count))
+function n(app, singular, plural, count) {
+	return (count === 1 ? singular : plural).replace('%n', String(count))
+}
 
 const ACTIVE = [
 	{ uuid: 's1', title: 'WOZ' },

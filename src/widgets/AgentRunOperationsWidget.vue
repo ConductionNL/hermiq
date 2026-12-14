@@ -675,10 +675,12 @@ export default {
 					'hermiq',
 					'This agent is switched off, so it did not run.',
 				),
+
 				skipped_killswitch: this.t(
 					'hermiq',
 					'The emergency stop is on for this organisation, so the agent did not run.',
 				),
+
 				skipped_budget: this.t(
 					'hermiq',
 					'The budget for this period is used up, so the agent did not run.',

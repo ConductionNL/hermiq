@@ -101,8 +101,9 @@ const api = await import('../../src/api/chat.js')
 const preferences = await import('../../src/api/preferences.js')
 const { default: Chat } = await import('../../src/views/Chat.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Mount the page with a stored default agent and let its loads settle.

@@ -20,8 +20,9 @@ const { default: ModelDefaultsSettings } =
 const { modelDefaultsPayload, modelDefaultsValues, modelOptions, pairId, pairOf } =
 	await import('../../src/components/settings/modelDefaults.js')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 const NcButton = defineComponent({
 	name: 'NcButton',
@@ -136,8 +137,11 @@ function card(llmConfig) {
 	})
 }
 
-const select = (w, id) =>
-	w.findAllComponents(NcSelect).find((s) => s.attributes('data-testid') === id)
+function select(w, id) {
+	return w
+		.findAllComponents(NcSelect)
+		.find((s) => s.attributes('data-testid') === id)
+}
 const attempts = (w) => w.findComponent(NcTextField)
 const save = (w) => w.find('button')
 

@@ -15,8 +15,9 @@ import {
 	handoffsByMessage,
 } from '../../src/utils/handoffLines.js'
 
-const t = (app, text, vars = {}) =>
-	text.replace(/{(\w+)}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/{(\w+)}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 const messages = [
 	{ id: 'm1', role: 'user', created: '2026-11-14T14:01:00Z' },

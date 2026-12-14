@@ -26,8 +26,9 @@ const { default: RemoteAgents } =
 const { default: RemoteAgentFormModal } =
 	await import('../../src/modals/RemoteAgentFormModal.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/{(\w+)}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/{(\w+)}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 const KVK = {
 	id: 'ra-1',

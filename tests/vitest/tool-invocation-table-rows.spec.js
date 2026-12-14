@@ -60,10 +60,12 @@ const oversight = await import('../../src/api/toolOversight.js')
 const { default: ToolInvocationTable } =
 	await import('../../src/components/ToolInvocationTable.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
-const n = (app, one, many, count, vars = {}) =>
-	t(app, count === 1 ? one : many, vars)
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
+function n(app, one, many, count, vars = {}) {
+	return t(app, count === 1 ? one : many, vars)
+}
 globalThis.t = t
 
 /**

@@ -480,6 +480,7 @@ export default {
 					ownNetwork: false,
 					apiMode: 'chat_completions',
 				},
+
 				openaiCompatibleConfig: {
 					label: '',
 					baseUrl: '',
@@ -488,6 +489,7 @@ export default {
 					ownNetwork: false,
 					apiMode: 'chat_completions',
 				},
+
 				ollamaConfig: { url: '', chatModel: '' },
 				fireworksConfig: { baseUrl: '', chatModel: '', credentialId: '' },
 				anthropicConfig: {
@@ -928,9 +930,11 @@ export default {
 				credentialId: this.openaiCredential
 					? this.openaiCredential.value
 					: '',
+
 				baseUrl,
 				ownNetwork:
 					baseUrl !== '' && this.form.openaiConfig.ownNetwork === true,
+
 				apiMode:
 					this.form.openaiConfig.apiMode === 'responses'
 						? 'responses'

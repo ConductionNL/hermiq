@@ -17,8 +17,9 @@ const { default: AgentAnswerCacheClearDialog } =
 	await import('../../src/dialogs/AgentAnswerCacheClearDialog.vue')
 
 const t = (app, text) => text
-const n = (app, one, many, count) =>
-	(count === 1 ? one : many).replace('%n', String(count))
+function n(app, one, many, count) {
+	return (count === 1 ? one : many).replace('%n', String(count))
+}
 
 /**
  * Mount the dialog open, on the agent routed as `a/1`.

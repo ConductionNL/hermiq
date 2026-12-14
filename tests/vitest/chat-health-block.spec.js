@@ -38,8 +38,9 @@ const { default: ChatHealthBlock } =
 const { buildChatHealth, connectionState, defaultModel } =
 	await import('../../src/services/chatHealth.js')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 const HEALTH = '/index.php/apps/hermiq/api/chat/health'
 const CONNECTIONS =

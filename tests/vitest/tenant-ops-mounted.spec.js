@@ -109,8 +109,9 @@ const policy = await import('../../src/api/modelPolicy.js')
 const ops = await import('../../src/api/tenantOps.js')
 const { default: TenantOps } = await import('../../src/views/TenantOps.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 globalThis.t = t
 
 /**

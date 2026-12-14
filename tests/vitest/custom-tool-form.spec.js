@@ -32,8 +32,9 @@ vi.mock('../../src/api/flowRuns.js', () => ({
 const { default: CustomToolFormModal } =
 	await import('../../src/modals/CustomToolFormModal.vue')
 
-const t = (app, text, vars) =>
-	vars ? text.replace(/{(\w+)}/g, (match, key) => vars[key] ?? match) : text
+function t(app, text, vars) {
+	return vars ? text.replace(/{(\w+)}/g, (match, key) => vars[key] ?? match) : text
+}
 
 const STORED = {
 	id: 'tool-1',

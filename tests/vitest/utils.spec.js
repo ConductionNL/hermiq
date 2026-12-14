@@ -43,8 +43,11 @@ vi.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'tok' }))
  * @param {object} values The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, values = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m))
+function t(app, text, values = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) =>
+		k in values ? String(values[k]) : m,
+	)
+}
 
 describe('runCompare', () => {
 	it('toggles a run in and out of a selection of at most two', () => {

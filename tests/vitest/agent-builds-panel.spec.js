@@ -98,10 +98,12 @@ const NcNoteCard = defineComponent({
 	},
 })
 
-const translate = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => String(vars[k] ?? m))
-const pluralize = (app, one, many, count) =>
-	(count === 1 ? one : many).replace('%n', String(count))
+function translate(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => String(vars[k] ?? m))
+}
+function pluralize(app, one, many, count) {
+	return (count === 1 ? one : many).replace('%n', String(count))
+}
 
 const BUILD_3 = {
 	id: 'build-3',

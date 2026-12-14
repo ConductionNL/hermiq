@@ -74,10 +74,12 @@ const memoryApi = await import('../../src/api/memory.js')
 const { default: AgentMemoryPanel } =
 	await import('../../src/components/AgentMemoryPanel.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
-const n = (app, one, many, count) =>
-	(count === 1 ? one : many).replace('%n', String(count))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
+function n(app, one, many, count) {
+	return (count === 1 ? one : many).replace('%n', String(count))
+}
 
 /**
  * Mount the panel for agent a1 over a stored memory.

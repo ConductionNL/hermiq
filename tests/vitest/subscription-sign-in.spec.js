@@ -25,8 +25,9 @@ const { default: SubscriptionSignIn } =
 const { default: SubscriptionSignInModal } =
 	await import('../../src/modals/SubscriptionSignInModal.vue')
 
-const mountWith = (component, props = {}) =>
-	mount(component, { props, global: { mocks: { t } } })
+function mountWith(component, props = {}) {
+	return mount(component, { props, global: { mocks: { t } } })
+}
 
 beforeEach(() => {
 	vi.clearAllMocks()

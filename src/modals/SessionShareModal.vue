@@ -291,22 +291,27 @@ export default {
 					'hermiq',
 					'You can only share with members of your groups.',
 				),
+
 				'You can only share with groups you are a member of.': this.t(
 					'hermiq',
 					'You can only share with groups you are a member of.',
 				),
+
 				'Sharing with groups is switched off.': this.t(
 					'hermiq',
 					'Sharing with groups is switched off.',
 				),
+
 				'Sharing is switched off for your account.': this.t(
 					'hermiq',
 					'Sharing is switched off for your account.',
 				),
+
 				'There is no user with that name.': this.t(
 					'hermiq',
 					'There is no user with that name.',
 				),
+
 				'There is no group with that name.': this.t(
 					'hermiq',
 					'There is no group with that name.',

@@ -34,10 +34,14 @@ const {
 const { default: KeyVaultSettings } =
 	await import('../../src/components/settings/KeyVaultSettings.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (_, key) => (key in vars ? vars[key] : `{${key}}`))
-const n = (app, one, many, count) =>
-	(count === 1 ? one : many).replace('%n', String(count))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (_, key) =>
+		key in vars ? vars[key] : `{${key}}`,
+	)
+}
+function n(app, one, many, count) {
+	return (count === 1 ? one : many).replace('%n', String(count))
+}
 
 const NcButton = defineComponent({
 	name: 'NcButton',
@@ -88,14 +92,15 @@ const NcPasswordField = defineComponent({
 	},
 })
 
-const passthrough = (name) =>
-	defineComponent({
+function passthrough(name) {
+	return defineComponent({
 		name,
 		setup:
 			(props, { slots }) =>
 			() =>
 				h('div', { class: name }, slots.default?.()),
 	})
+}
 
 const STUBS = {
 	NcButton,

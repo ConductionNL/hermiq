@@ -63,8 +63,9 @@ const { default: Store } =
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Pluralise with the singular for one and the plural otherwise.
@@ -75,8 +76,9 @@ const t = (app, text, vars = {}) =>
  * @param {number} count The count.
  * @return {string} The text.
  */
-const n = (app, one, many, count) =>
-	(count === 1 ? one : many).replace('%n', String(count))
+function n(app, one, many, count) {
+	return (count === 1 ? one : many).replace('%n', String(count))
+}
 
 /**
  * Fully mount a component on the route of object x1 and let it load.

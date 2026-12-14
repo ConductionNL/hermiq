@@ -70,8 +70,9 @@ const { default: AiFeatureRegister } =
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 const READY = {
 	uuid: 'f1',
@@ -151,8 +152,9 @@ async function mountRegister({
  * @param {string} column The column key.
  * @return {object} The cell wrapper.
  */
-const cell = (w, row, column) =>
-	w.find(`tr[data-row="${row}"] td[data-column="${column}"]`)
+function cell(w, row, column) {
+	return w.find(`tr[data-row="${row}"] td[data-column="${column}"]`)
+}
 
 /**
  * The action buttons of one row, keyed by their label.

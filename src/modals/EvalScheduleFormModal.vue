@@ -119,6 +119,7 @@ export default {
 			agent:
 				this.agentOptions.find((option) => option.value === schedule.agentId)
 				|| null,
+
 			frequency: frequencyOf(schedule.cronExpr),
 			threshold: schedule.regressionThresholdPercent ?? '',
 			enabled: schedule.enabled !== false,

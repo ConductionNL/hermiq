@@ -19,8 +19,9 @@ vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => store }))
 const analytics = await import('../../src/api/analytics.js')
 const { default: Runs } = await import('../../src/views/Runs.vue')
 
-const t = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 // The row formatters call the Nextcloud global, not the component's mixin.
 globalThis.t = t
 

@@ -67,10 +67,12 @@ const { default: EnsembleEditor } =
 const { default: AgentFormModal } =
 	await import('../../src/modals/AgentFormModal.vue')
 
-const translate = (app, text, vars = {}) =>
-	text.replace(/\{(\w+)\}/g, (m, k) => String(vars[k] ?? m))
-const plural = (app, one, many, count, vars) =>
-	translate(app, count === 1 ? one : many, vars)
+function translate(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => String(vars[k] ?? m))
+}
+function plural(app, one, many, count, vars) {
+	return translate(app, count === 1 ? one : many, vars)
+}
 
 /**
  * A stub for a Nextcloud component that renders its slots and carries its label.

@@ -1169,6 +1169,7 @@ export default {
 			// server's answer on whether the stored account still resolves.
 			canSetActingUser:
 				loadState('hermiq', 'can_set_acting_user', false) === true,
+
 			actingUserOptions: [],
 			actingUserStatus: null,
 			saving: false,
@@ -1254,6 +1255,7 @@ export default {
 						'hermiq',
 						'Similar questions of anyone in the organisation',
 					),
+
 					$isDisabled: !organisationScopeAllowed(this.form),
 				},
 			]

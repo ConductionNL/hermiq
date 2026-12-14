@@ -546,6 +546,7 @@ export default {
 					...input,
 					key: this.nextKey(),
 				})),
+
 				changesData: source?.changesData || 'no',
 				...targetFormFrom(source?.target || {}),
 				enabled: source?.enabled !== false,
