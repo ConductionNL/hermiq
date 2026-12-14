@@ -1,6 +1,6 @@
 # Measurement: agent budget under concurrency, tool grants under delegation
 
-Not wired into any test suite. Question A measured on 14 Dec 2026 (results-a-2026-12-14.jsonl); question B and the fail-open probe not yet.
+Not wired into any test suite. Question A measured on 14 Dec 2026 (results-a-2026-12-14.jsonl); question B measured the same day (results-b-2026-12-14.md, measure-b.php, stub-ollama-tool.php); the fail-open probe (measure-failopen.php) could not reach the fail-open path without a code hook.
 
 ## Status (14 Dec 2026, first run)
 
