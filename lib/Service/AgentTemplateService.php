@@ -116,7 +116,7 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 	 *
 	 * @return array<int, ObjectEntity> The AgentTemplate objects.
 	 *
-	 * @spec openspec/specs/agent-template-gallery/spec.md#non-functional-requirements
+	 * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agenttemplate-carries-no-secrets-and-no-tenant-data
 	 */
 	public function list(): array {
 		$objects = $this->objectService

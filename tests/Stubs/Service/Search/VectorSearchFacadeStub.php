@@ -20,8 +20,6 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://conduction.nl
- *
- * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-1-1
  */
 
 declare(strict_types=1);
