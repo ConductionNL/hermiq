@@ -86,6 +86,7 @@
     <UnusedMethod>
       <code><![CDATA[changedSince]]></code>
       <code><![CDATA[findBuild]]></code>
+      <code><![CDATA[restoreTools]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/AgentFeedbackStats.php">
@@ -752,6 +753,7 @@
     <UnusedMethod>
       <code><![CDATA[agentRefusal]]></code>
       <code><![CDATA[channelRefusal]]></code>
+      <code><![CDATA[countDurably]]></code>
       <code><![CDATA[counter]]></code>
       <code><![CDATA[featureEnabled]]></code>
     </UnusedMethod>
