@@ -2408,12 +2408,14 @@
 							"sessionId": {
 								"type": "string",
 								"format": "uuid",
-								"description": "UUID of the source session."
+								"description": "UUID of the source session.",
+								"$ref": "agentsession"
 							},
 							"turnId": {
 								"type": "string",
 								"format": "uuid",
-								"description": "UUID of the assistant turn the fork was made at."
+								"description": "UUID of the assistant turn the fork was made at.",
+								"$ref": "agentsessionturn"
 							},
 							"forkedAt": {
 								"type": "string",
