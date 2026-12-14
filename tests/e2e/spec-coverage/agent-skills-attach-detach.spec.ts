@@ -87,6 +87,7 @@ test.describe('attaching and detaching a skill on the agent page', () => {
 	})
 
 	// @e2e manifest-driven-pages::attaching-a-catalogue-skill
+	// @e2e agent-management-ui::attach-a-skill-from-the-detail-page
 	test('a catalogue skill is attached from the picker and listed as installed', async ({ page }) => {
 		const root = await appRoot(page)
 		await page.goto(`${root}/agents/${agent.id}`, { waitUntil: 'domcontentloaded' })
@@ -110,6 +111,7 @@ test.describe('attaching and detaching a skill on the agent page', () => {
 	})
 
 	// @e2e manifest-driven-pages::detaching-an-installed-skill
+	// @e2e agent-management-ui::detach-a-skill-from-the-detail-page
 	test('detaching the installed skill removes it from the list and from the agent', async ({ page }) => {
 		// Installed through the API, so this test does not lean on the attach test.
 		if (!(await storedInstalls(page.request, token, agent.id)).includes(skill.id)) {

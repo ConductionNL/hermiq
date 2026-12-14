@@ -92,6 +92,7 @@ test.describe('the agent detail page', () => {
 	})
 
 	// @e2e manifest-driven-pages::editing-a-scalar-field-in-place
+	// @e2e agent-management-ui::edit-a-config-field-inline-from-the-detail-view
 	test('a scalar field edited in place is saved on the agent and tools is not in that widget', async ({ page }) => {
 		const root = await appRoot(page)
 		await page.goto(`${root}/agents/${agent.id}`, { waitUntil: 'domcontentloaded' })
