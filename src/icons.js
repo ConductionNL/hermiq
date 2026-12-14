@@ -17,10 +17,13 @@ import AccountGroup from 'vue-material-design-icons/AccountGroup.vue'
 import AccountGroupOutline from 'vue-material-design-icons/AccountGroupOutline.vue'
 import AlertOctagonOutline from 'vue-material-design-icons/AlertOctagonOutline.vue'
 import BookOpenVariantOutline from 'vue-material-design-icons/BookOpenVariantOutline.vue'
+import Bookshelf from 'vue-material-design-icons/Bookshelf.vue'
 import Brain from 'vue-material-design-icons/Brain.vue'
+import Cached from 'vue-material-design-icons/Cached.vue'
 import CalculatorVariantOutline from 'vue-material-design-icons/CalculatorVariantOutline.vue'
 import Calendar from 'vue-material-design-icons/Calendar.vue'
 import CalendarClock from 'vue-material-design-icons/CalendarClock.vue'
+import CallSplit from 'vue-material-design-icons/CallSplit.vue'
 import CashMultiple from 'vue-material-design-icons/CashMultiple.vue'
 import ChartBar from 'vue-material-design-icons/ChartBar.vue'
 import ChartBoxOutline from 'vue-material-design-icons/ChartBoxOutline.vue'
@@ -55,6 +58,7 @@ import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import MapMarkerPath from 'vue-material-design-icons/MapMarkerPath.vue'
 import MessageOutline from 'vue-material-design-icons/MessageOutline.vue'
 import MessageTextOutline from 'vue-material-design-icons/MessageTextOutline.vue'
+import MonitorScreenshot from 'vue-material-design-icons/MonitorScreenshot.vue'
 import OfficeBuilding from 'vue-material-design-icons/OfficeBuilding.vue'
 import Package from 'vue-material-design-icons/Package.vue'
 import PackageVariant from 'vue-material-design-icons/PackageVariant.vue'
@@ -79,6 +83,8 @@ import StoreOutline from 'vue-material-design-icons/StoreOutline.vue'
 import TextBoxOutline from 'vue-material-design-icons/TextBoxOutline.vue'
 import ThumbUpOutline from 'vue-material-design-icons/ThumbUpOutline.vue'
 import Timeline from 'vue-material-design-icons/Timeline.vue'
+import TimerSandComplete from 'vue-material-design-icons/TimerSandComplete.vue'
+import ToolboxOutline from 'vue-material-design-icons/ToolboxOutline.vue'
 import TrayArrowDown from 'vue-material-design-icons/TrayArrowDown.vue'
 import Tune from 'vue-material-design-icons/Tune.vue'
 import VectorLine from 'vue-material-design-icons/VectorLine.vue'
@@ -92,9 +98,12 @@ export default {
 	AccountGroupOutline,
 	AlertOctagonOutline,
 	BookOpenVariantOutline,
+	Bookshelf,
 	Brain,
+	Cached,
 	CalculatorVariantOutline,
 	Calendar,
+	CallSplit,
 	CashMultiple,
 	ChartBar,
 	ChartBoxOutline,
@@ -129,6 +138,7 @@ export default {
 	MapMarkerPath,
 	MessageOutline,
 	MessageTextOutline,
+	MonitorScreenshot,
 	OfficeBuilding,
 	Package,
 	PackageVariant,
@@ -159,6 +169,8 @@ export default {
 	ThumbUpOutline,
 	TextBoxOutline,
 	Timeline,
+	TimerSandComplete,
+	ToolboxOutline,
 	TrayArrowDown,
 	Tune,
 	VectorLine,

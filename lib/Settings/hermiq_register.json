@@ -3528,7 +3528,7 @@
 			},
 			"KnowledgeBase": {
 				"slug": "agentknowledgebase",
-				"icon": "BookshelfOutline",
+				"icon": "Bookshelf",
 				"version": "0.1.0",
 				"title": "Knowledge base",
 				"description": "A set of documents an agent searches per question through OpenRegister's vector search, scoped to its sources: files and folders in Files, or an OpenRegister register and schema. Not prepended like a Context: a knowledge base can hold hundreds of documents. It references documents and never copies them; removing a source does not delete the file. Slug namespaced (agentknowledgebase) to avoid a cross-app slug collision.",

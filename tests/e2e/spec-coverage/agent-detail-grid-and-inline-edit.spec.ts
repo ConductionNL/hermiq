@@ -12,9 +12,9 @@
  */
 import type { SeededObject } from './_fixtures.ts'
 
+import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
 import {
 	appRoot,
 	deleteObject,
