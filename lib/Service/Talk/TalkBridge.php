@@ -388,12 +388,18 @@ class TalkBridge {
 	 * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
 	 */
 	public function supportsEditing(): bool {
-		return $this->isAvailable() === true
-			// The analysis stub of ChatManager declares editMessage; a real Talk may predate it.
-			// @phpstan-ignore function.alreadyNarrowedType
-			&& method_exists(self::TALK_CHAT_MANAGER, 'editMessage') === true
-			&& method_exists(self::TALK_CHAT_MANAGER, 'getComment') === true
-			&& class_exists(self::TALK_PARTICIPANT) === true
+		if ($this->isAvailable() === false) {
+			return false;
+		}
+
+		// Older Talk releases lack these; the analysers know only the newest one.
+		foreach (['editMessage', 'getComment'] as $method) {
+			if (method_exists(self::TALK_CHAT_MANAGER, $method) === false) {
+				return false;
+			}
+		}
+
+		return class_exists(self::TALK_PARTICIPANT) === true
 			&& class_exists(self::TALK_ATTENDEE) === true;
 	}//end supportsEditing()
 
