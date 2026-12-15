@@ -255,13 +255,7 @@ async function runInstalled(request) {
 			stdin: request.stdin || '',
 			env,
 		})
-		const changed = runner.changedFiles(work, before)
-		return {
-			...outcome,
-			files: changed.files,
-			filesTruncated: changed.truncated,
-			limits,
-		}
+		return runner.workspaceResult(outcome, work, before, limits)
 	} finally {
 		await runner.removeRunDir(dir)
 	}

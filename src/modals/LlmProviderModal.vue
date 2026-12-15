@@ -392,6 +392,20 @@ import {
 
 /** The host the broker locks Fireworks credentials to. */
 const FIREWORKS_HOST = 'api.fireworks.ai'
+/** How Hermiq signs in to Anthropic. */
+const AUTH_MODE_OPTIONS = [
+	{ value: 'api_key', label: 'API key' },
+	{ value: 'oauth', label: 'Claude Max subscription (OAuth)' },
+]
+/** The providers an admin can configure; the labels are product names. */
+const PROVIDER_OPTIONS = [
+	{ value: 'openai', label: 'OpenAI' },
+	{ value: 'anthropic', label: 'Anthropic (Claude)' },
+	{ value: 'ollama', label: 'Ollama (local)' },
+	{ value: 'fireworks', label: 'Fireworks AI' },
+	{ value: 'openai-compatible', label: 'OpenAI-compatible endpoint' },
+	{ value: 'nextcloud', label: 'Nextcloud AI (default)' },
+]
 import { brokerCredentials, reloadOnOpen } from './settingsModalMixins.js'
 export default {
 	name: 'LlmProviderModal',
@@ -444,10 +458,7 @@ export default {
 			compatibleCredential: null,
 			anthropicCredential: null,
 			anthropicAuthMode: { value: 'api_key', label: 'API key' },
-			authModeOptions: [
-				{ value: 'api_key', label: 'API key' },
-				{ value: 'oauth', label: 'Claude Max subscription (OAuth)' },
-			],
+			authModeOptions: [...AUTH_MODE_OPTIONS],
 
 			// models-provider-connections D4: which OpenAI API a turn is sent to.
 			apiModeOptions: [
@@ -458,14 +469,7 @@ export default {
 				{ value: 'responses', label: this.t('hermiq', 'Responses API') },
 			],
 
-			providerOptions: [
-				{ value: 'openai', label: 'OpenAI' },
-				{ value: 'anthropic', label: 'Anthropic (Claude)' },
-				{ value: 'ollama', label: 'Ollama (local)' },
-				{ value: 'fireworks', label: 'Fireworks AI' },
-				{ value: 'openai-compatible', label: 'OpenAI-compatible endpoint' },
-				{ value: 'nextcloud', label: 'Nextcloud AI (default)' },
-			],
+			providerOptions: [...PROVIDER_OPTIONS],
 
 			// Declared native inputs per `provider/model` (hermiq.modelCapabilities).
 			modelCapabilities: {},
