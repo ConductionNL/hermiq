@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/agent-approval/spec.md
+ * @spec openspec/specs/human-approval-gate/spec.md#requirement-human-notified-via-talknotifications
  */
 
 declare(strict_types=1);
@@ -52,7 +52,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Tests for ApprovalService's best-effort side effects.
  *
- * @spec openspec/specs/agent-approval/spec.md
+ * @spec openspec/specs/human-approval-gate/spec.md#requirement-human-notified-via-talknotifications
  */
 #[CoversClass(ApprovalService::class)]
 #[UsesClass(ApprovalTarget::class)]

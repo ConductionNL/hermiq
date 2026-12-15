@@ -17,14 +17,22 @@
 <template>
 	<div class="kb-sources">
 		<NcNoteCard v-if="!loading && !searchAvailable" type="warning">
-			{{ t('hermiq', 'Search is not available on this server. Ask your administrator to set up vector search in OpenRegister.') }}
+			{{
+				t(
+					'hermiq',
+					'Search is not available on this server. Ask your administrator to set up vector search in OpenRegister.',
+				)
+			}}
 		</NcNoteCard>
 		<NcNoteCard v-if="error" type="error">
 			{{ error }}
 		</NcNoteCard>
 
 		<div class="kb-sources__actions">
-			<NcButton variant="primary" :disabled="busy" @click="$refs.upload.click()">
+			<NcButton
+				variant="primary"
+				:disabled="busy"
+				@click="$refs.upload.click()">
 				<template #icon>
 					<NcLoadingIcon v-if="busy" :size="20" />
 					<Upload v-else :size="20" />
@@ -37,14 +45,20 @@
 				type="file"
 				multiple
 				:aria-label="t('hermiq', 'Upload documents')"
-				@change="onUpload">
-			<NcButton variant="secondary" :disabled="busy" @click="addFromFiles(false)">
+				@change="onUpload" />
+			<NcButton
+				variant="secondary"
+				:disabled="busy"
+				@click="addFromFiles(false)">
 				<template #icon>
 					<FileDocumentOutline :size="20" />
 				</template>
 				{{ t('hermiq', 'Add from Files') }}
 			</NcButton>
-			<NcButton variant="secondary" :disabled="busy" @click="addFromFiles(true)">
+			<NcButton
+				variant="secondary"
+				:disabled="busy"
+				@click="addFromFiles(true)">
 				<template #icon>
 					<FolderOutline :size="20" />
 				</template>
@@ -54,18 +68,36 @@
 
 		<NcLoadingIcon v-if="loading" :size="32" />
 		<p v-else-if="sources.length === 0" class="kb-sources__empty">
-			{{ t('hermiq', 'No documents yet. Upload documents, or add files or a folder from Files.') }}
+			{{
+				t(
+					'hermiq',
+					'No documents yet. Upload documents, or add files or a folder from Files.',
+				)
+			}}
 		</p>
 		<ul v-else class="kb-sources__list">
-			<li v-for="(source, index) in sources" :key="sourceKey(source, index)" class="kb-sources__item">
+			<li
+				v-for="(source, index) in sources"
+				:key="sourceKey(source, index)"
+				class="kb-sources__item">
 				<div class="kb-sources__main">
 					<span class="kb-sources__name">{{ sourceName(source) }}</span>
-					<span v-if="source.label" class="kb-sources__label">{{ source.label }}</span>
+					<span v-if="source.label" class="kb-sources__label">{{
+						source.label
+					}}</span>
 					<span class="kb-sources__state">{{ stateLabel(source) }}</span>
 					<p v-if="source.onlyYou" class="kb-sources__notice">
-						{{ source.type === 'folder'
-							? t('hermiq', 'Only you can read this folder. Other people who use the agent get no answers from it. Share it with them, or use a team folder.')
-							: t('hermiq', 'Only you can read this file. Other people who use the agent get no answers from it. Share it with them, or use a team folder.') }}
+						{{
+							source.type === 'folder'
+								? t(
+										'hermiq',
+										'Only you can read this folder. Other people who use the agent get no answers from it. Share it with them, or use a team folder.',
+									)
+								: t(
+										'hermiq',
+										'Only you can read this file. Other people who use the agent get no answers from it. Share it with them, or use a team folder.',
+									)
+						}}
 					</p>
 				</div>
 				<NcButton
@@ -123,7 +155,11 @@ export function withPicked(sources, nodes, folders) {
 		if (!fileId || next.some((source) => Number(source.fileId) === fileId)) {
 			continue
 		}
-		next.push({ type: folders ? 'folder' : 'file', fileId, path: String(node.path || '').replace(/^\/+/, '') })
+		next.push({
+			type: folders ? 'folder' : 'file',
+			fileId,
+			path: String(node.path || '').replace(/^\/+/, ''),
+		})
 	}
 	return next
 }
@@ -194,7 +230,10 @@ export default {
 				this.sources = state.sources
 				this.searchAvailable = state.searchAvailable
 			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'Could not load the knowledge base.'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'Could not load the knowledge base.'),
+				)
 			} finally {
 				this.loading = false
 			}
@@ -214,7 +253,15 @@ export default {
 			}
 			await this.run(async () => {
 				await uploadDocuments(this.knowledgeBaseId, files)
-				showSuccess(this.n('hermiq', '{count} document uploaded', '{count} documents uploaded', files.length, { count: files.length }))
+				showSuccess(
+					this.n(
+						'hermiq',
+						'{count} document uploaded',
+						'{count} documents uploaded',
+						files.length,
+						{ count: files.length },
+					),
+				)
 			})
 			if (event?.target) {
 				event.target.value = ''
@@ -230,7 +277,11 @@ export default {
 		 */
 		async addFromFiles(folders) {
 			let picked = []
-			const builder = getFilePickerBuilder(folders ? this.t('hermiq', 'Add a folder') : this.t('hermiq', 'Add from Files'))
+			const builder = getFilePickerBuilder(
+				folders
+					? this.t('hermiq', 'Add a folder')
+					: this.t('hermiq', 'Add from Files'),
+			)
 				.setMultiSelect(!folders)
 				.allowDirectories(folders)
 			if (folders) {
@@ -251,7 +302,9 @@ export default {
 				// Closing the picker without choosing is not an error.
 			}
 			if (picked.length > 0) {
-				await this.saveSources(withPicked(this.sources.map(storedSource), picked, folders))
+				await this.saveSources(
+					withPicked(this.sources.map(storedSource), picked, folders),
+				)
 			}
 		},
 
@@ -263,7 +316,9 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async remove(index) {
-			await this.saveSources(this.sources.filter((_, i) => i !== index).map(storedSource))
+			await this.saveSources(
+				this.sources.filter((_, i) => i !== index).map(storedSource),
+			)
 		},
 
 		/**
@@ -274,7 +329,9 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async saveSources(sources) {
-			await this.run(() => this.store.saveObject(SCHEMA, { ...this.knowledgeBase, sources }))
+			await this.run(() =>
+				this.store.saveObject(SCHEMA, { ...this.knowledgeBase, sources }),
+			)
 		},
 
 		/**
@@ -290,7 +347,10 @@ export default {
 			try {
 				await work()
 			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'The knowledge base could not be saved.'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'The knowledge base could not be saved.'),
+				)
 			} finally {
 				this.busy = false
 			}
@@ -306,7 +366,10 @@ export default {
 		 */
 		sourceName(source) {
 			if (source.type === 'objects') {
-				return this.t('hermiq', 'Objects: {register} / {schema}', { register: source.register || '', schema: source.schema || '' })
+				return this.t('hermiq', 'Objects: {register} / {schema}', {
+					register: source.register || '',
+					schema: source.schema || '',
+				})
 			}
 			return source.path || String(source.fileId || '')
 		},
@@ -322,12 +385,17 @@ export default {
 			if (source.missing) {
 				return this.t('hermiq', 'No longer in Files')
 			}
-			return {
-				indexed: this.t('hermiq', 'Indexed'),
-				pending: this.t('hermiq', 'Waiting to be indexed'),
-				failed: this.t('hermiq', 'Could not be indexed'),
-				unsupported: this.t('hermiq', 'This file type cannot be searched'),
-			}[source.indexState] || ''
+			return (
+				{
+					indexed: this.t('hermiq', 'Indexed'),
+					pending: this.t('hermiq', 'Waiting to be indexed'),
+					failed: this.t('hermiq', 'Could not be indexed'),
+					unsupported: this.t(
+						'hermiq',
+						'This file type cannot be searched',
+					),
+				}[source.indexState] || ''
+			)
 		},
 
 		/**

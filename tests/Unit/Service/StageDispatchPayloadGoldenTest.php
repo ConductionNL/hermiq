@@ -3,7 +3,7 @@
 /**
  * Golden tests for the stage dispatch transport, sync and async.
  *
- * Pins, through the public `dispatch()` and `dispatchAsync()`, the exact payload
+ * Pins, through the public `dispatch()` and `dispatchStageAsync()`, the exact payload
  * each sends, the exact AppAPI call (ExApp, route, user, method, timeout), the order
  * in which broker credentials are spent, and the logged and thrown outcome of an
  * unreachable ExApp and of a refused stage.
@@ -448,21 +448,23 @@ class StageDispatchPayloadGoldenTest extends TestCase {
 		$service = new RecordingAsyncStageDispatchService($this->logger(), $this->runTokens());
 		$service->nextResponse = $this->response(202, (string)json_encode(['jobId' => 'j-1']));
 
-		$handle = $service->dispatchAsync(
+		$handle = $service->dispatchStageAsync(new StageRequest(
 			repo: 'r',
 			ref: 'f',
 			command: ['x'],
 			uid: 'carol',
-			credentialId: 'broker',
-			timeoutMs: 5000,
-			toolRepo: 't',
-			toolRef: '',
-			push: ['branch' => 'b'],
-			pushCredentialId: '',
-			llmCredentialId: 'model',
-			jobKey: ' key-1 ',
-			collect: ['c'],
-		);
+			options: new StageOptions(
+				credentialId: 'broker',
+				timeoutMs: 5000,
+				toolRepo: 't',
+				toolRef: '',
+				push: ['branch' => 'b'],
+				pushCredentialId: '',
+				llmCredentialId: 'model',
+				jobKey: ' key-1 ',
+				collect: ['c'],
+			)
+		));
 
 		$this->assertSame(['job' => ['id' => 'j-1', 'status' => 'running']], $handle);
 		$this->assertSame(
@@ -506,7 +508,7 @@ class StageDispatchPayloadGoldenTest extends TestCase {
 		$service->nextResponse = ['error' => 'down'];
 
 		try {
-			$service->dispatchAsync(repo: 'r', ref: 'f', command: ['x']);
+			$service->dispatchStageAsync(new StageRequest(repo: 'r', ref: 'f', command: ['x']));
 			$this->fail('expected a RuntimeException');
 		} catch (RuntimeException $e) {
 			$this->assertSame(

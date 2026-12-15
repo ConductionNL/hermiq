@@ -50,7 +50,13 @@ const FORWARDED_REQUEST_HEADERS = [
 ]
 
 // Hop-by-hop headers never copied onto the CLI's response.
-const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'proxy-authenticate', 'upgrade']
+const HOP_BY_HOP = [
+	'connection',
+	'keep-alive',
+	'transfer-encoding',
+	'proxy-authenticate',
+	'upgrade',
+]
 
 /**
  * Create a relay.
@@ -207,7 +213,9 @@ function createRelay(options = {}) {
 	function handleConnect(req, socket, head) {
 		const entry = tunnelEntry(req)
 		if (entry === null) {
-			socket.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic\r\nContent-Length: 0\r\n\r\n')
+			socket.end(
+				'HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic\r\nContent-Length: 0\r\n\r\n',
+			)
 			return
 		}
 		track(entry, socket)
@@ -218,7 +226,9 @@ function createRelay(options = {}) {
 				splice(socket, upstream, head)
 			})
 			.catch((err) => {
-				socket.end(`HTTP/1.1 ${err.status || 502} Bad Gateway\r\nContent-Length: 0\r\n\r\n`)
+				socket.end(
+					`HTTP/1.1 ${err.status || 502} Bad Gateway\r\nContent-Length: 0\r\n\r\n`,
+				)
 			})
 	}
 
@@ -293,7 +303,9 @@ function createRelay(options = {}) {
 			.then((upstreamReq) => {
 				upstreamReq.on('response', (upstreamRes) => {
 					const out = {}
-					for (const [name, value] of Object.entries(upstreamRes.headers)) {
+					for (const [name, value] of Object.entries(
+						upstreamRes.headers,
+					)) {
 						if (!HOP_BY_HOP.includes(name)) {
 							out[name] = value
 						}
@@ -330,22 +342,31 @@ function createRelay(options = {}) {
 		if (!secure) {
 			// Plain HTTP through a forward proxy: absolute-form, identity in Proxy-Authorization.
 			const [proxyHost, proxyPort] = splitAuthority(egressAuthority)
-			return Promise.resolve(http.request({
-				...base,
-				hostname: proxyHost,
-				port: proxyPort,
-				path: target.href,
-				headers: { ...base.headers, 'proxy-authorization': proxyAuthorization(runToken) },
-			}))
+			return Promise.resolve(
+				http.request({
+					...base,
+					hostname: proxyHost,
+					port: proxyPort,
+					path: target.href,
+					headers: {
+						...base.headers,
+						'proxy-authorization': proxyAuthorization(runToken),
+					},
+				}),
+			)
 		}
 
-		return openTunnel(`${target.hostname}:${targetPort}`, runToken).then((socket) => https.request({
-			...base,
-			hostname: target.hostname,
-			port: targetPort,
-			path: target.pathname + target.search,
-			createConnection: () => tls.connect({ socket, servername: target.hostname }),
-		}))
+		return openTunnel(`${target.hostname}:${targetPort}`, runToken).then(
+			(socket) =>
+				https.request({
+					...base,
+					hostname: target.hostname,
+					port: targetPort,
+					path: target.pathname + target.search,
+					createConnection: () =>
+						tls.connect({ socket, servername: target.hostname }),
+				}),
+		)
 	}
 
 	/**
@@ -361,37 +382,58 @@ function createRelay(options = {}) {
 			return connectSocket(host, destPort)
 		}
 		const [proxyHost, proxyPort] = splitAuthority(egressAuthority)
-		return connectSocket(proxyHost, proxyPort).then((socket) => new Promise((resolve, reject) => {
-			let buffered = Buffer.alloc(0)
-			const onData = (chunk) => {
-				buffered = Buffer.concat([buffered, chunk])
-				const end = buffered.indexOf('\r\n\r\n')
-				if (end === -1) {
-					return
-				}
-				socket.removeListener('data', onData)
-				const status = Number((/^HTTP\/1\.[01] (\d{3})/.exec(buffered.toString('latin1')) || [])[1] || 502)
-				if (status !== 200) {
-					socket.destroy()
-					reject(Object.assign(new Error(`egress proxy answered ${status}`), { status }))
-					return
-				}
-				const rest = buffered.subarray(end + 4)
-				if (rest.length > 0) {
-					socket.unshift(rest)
-				}
-				resolve(socket)
-			}
-			socket.on('data', onData)
-			socket.once('error', reject)
-			socket.write(
-				`CONNECT ${host}:${destPort} HTTP/1.1\r\nHost: ${host}:${destPort}\r\n`
-					+ `Proxy-Authorization: ${proxyAuthorization(runToken)}\r\n\r\n`,
-			)
-		}))
+		return connectSocket(proxyHost, proxyPort).then(
+			(socket) =>
+				new Promise((resolve, reject) => {
+					let buffered = Buffer.alloc(0)
+					const onData = (chunk) => {
+						buffered = Buffer.concat([buffered, chunk])
+						const end = buffered.indexOf('\r\n\r\n')
+						if (end === -1) {
+							return
+						}
+						socket.removeListener('data', onData)
+						const status = Number(
+							(/^HTTP\/1\.[01] (\d{3})/.exec(
+								buffered.toString('latin1'),
+							) || [])[1] || 502,
+						)
+						if (status !== 200) {
+							socket.destroy()
+							reject(
+								Object.assign(
+									new Error(`egress proxy answered ${status}`),
+									{ status },
+								),
+							)
+							return
+						}
+						const rest = buffered.subarray(end + 4)
+						if (rest.length > 0) {
+							socket.unshift(rest)
+						}
+						resolve(socket)
+					}
+					socket.on('data', onData)
+					socket.once('error', reject)
+					socket.write(
+						`CONNECT ${host}:${destPort} HTTP/1.1\r\nHost: ${host}:${destPort}\r\n`
+							+ `Proxy-Authorization: ${proxyAuthorization(runToken)}\r\n\r\n`,
+					)
+				}),
+		)
 	}
 
-	return { start, register, beginTurn, endTurn, unregister, hasTurn, stop, port: () => port }
+	return {
+		start,
+		register,
+		beginTurn,
+		endTurn,
+		unregister,
+		hasTurn,
+		stop,
+		port: () => port,
+	}
 }
 
 /**
@@ -419,7 +461,9 @@ function splice(client, upstream, head) {
  * @returns {string|null} The id.
  */
 function mcpProcessId(url) {
-	const match = /^(?:http:\/\/[^/]+)?\/mcp\/([0-9a-f]+)(?:[/?].*)?$/.exec(url || '')
+	const match = /^(?:http:\/\/[^/]+)?\/mcp\/([0-9a-f]+)(?:[/?].*)?$/.exec(
+		url || '',
+	)
 	return match === null ? null : match[1]
 }
 
@@ -454,7 +498,12 @@ function defaultPort(secure) {
  */
 function directRequest(target, port, base) {
 	const client = target.protocol === 'https:' ? https : http
-	return client.request({ ...base, hostname: target.hostname, port, path: target.pathname + target.search })
+	return client.request({
+		...base,
+		hostname: target.hostname,
+		port,
+		path: target.pathname + target.search,
+	})
 }
 
 /**

@@ -167,10 +167,7 @@ function lintPageV2(page, i) {
 	}
 
 	// 5. type: "custom" requires _note
-	if (
-		page.type === 'custom'
-		&& (!page._note || typeof page._note !== 'string')
-	) {
+	if (page.type === 'custom' && (!page._note || typeof page._note !== 'string')) {
 		errors.push(
 			`pages[${i}] (id="${page.id}"): type: "custom" requires a non-empty _note field (ADR-036)`,
 		)
@@ -179,7 +176,9 @@ function lintPageV2(page, i) {
 	// 6. widgets[] entries (when present) must have required fields
 	if (Array.isArray(page.widgets)) {
 		for (let w = 0; w < page.widgets.length; w++) {
-			errors.push(...lintWidgetV2(page.widgets[w], `pages[${i}].widgets[${w}]`))
+			errors.push(
+				...lintWidgetV2(page.widgets[w], `pages[${i}].widgets[${w}]`),
+			)
 		}
 	}
 

@@ -203,7 +203,8 @@ export default {
 		 */
 		mint() {
 			return this.runSecretAction(
-				async () => this.reveal(await mintScheduleWebhookSecret(this.scheduleId)),
+				async () =>
+					this.reveal(await mintScheduleWebhookSecret(this.scheduleId)),
 				this.t('hermiq', 'Could not mint webhook secret'),
 			)
 		},
@@ -217,7 +218,8 @@ export default {
 		 */
 		rotate() {
 			return this.runSecretAction(
-				async () => this.reveal(await rotateScheduleWebhookSecret(this.scheduleId)),
+				async () =>
+					this.reveal(await rotateScheduleWebhookSecret(this.scheduleId)),
 				this.t('hermiq', 'Could not rotate webhook secret'),
 			)
 		},

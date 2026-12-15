@@ -21,7 +21,10 @@ vi.mock('../../src/components/CnAgentChatTab/CnAgentChatTab.vue', () => ({
 		name: 'CnAgentChatTab',
 		inheritAttrs: false,
 		render() {
-			return h('div', { class: 'chat', 'data-props': JSON.stringify(this.$attrs) })
+			return h('div', {
+				class: 'chat',
+				'data-props': JSON.stringify(this.$attrs),
+			})
 		},
 	},
 }))
@@ -31,7 +34,10 @@ vi.mock('../../src/components/CnAgentRunsWidget/CnAgentRunsWidget.vue', () => ({
 		name: 'CnAgentRunsWidget',
 		inheritAttrs: false,
 		render() {
-			return h('div', { class: 'runs', 'data-props': JSON.stringify(this.$attrs) })
+			return h('div', {
+				class: 'runs',
+				'data-props': JSON.stringify(this.$attrs),
+			})
 		},
 	},
 }))
@@ -66,7 +72,12 @@ describe('agent integration leaf', () => {
 			order: 60,
 			group: 'workflow',
 			referenceType: 'hermiq-agent',
-			surfaces: ['user-dashboard', 'app-dashboard', 'detail-page', 'single-entity'],
+			surfaces: [
+				'user-dashboard',
+				'app-dashboard',
+				'detail-page',
+				'single-entity',
+			],
 			renderMode: 'mount',
 			defaultSize: { w: 4, h: 4 },
 		})
@@ -79,7 +90,12 @@ describe('agent integration leaf', () => {
 	it('renders the chat on the single-entity surface with the forwarded props', () => {
 		const el = hostElement()
 
-		leaf.mount(el, { surface: 'single-entity', register: 'r1', schema: 's1', objectId: 'o1' })
+		leaf.mount(el, {
+			surface: 'single-entity',
+			register: 'r1',
+			schema: 's1',
+			objectId: 'o1',
+		})
 
 		const chat = el.querySelector('.chat')
 		expect(chat).not.toBeNull()
@@ -93,22 +109,27 @@ describe('agent integration leaf', () => {
 		leaf.unmount(el)
 	})
 
-	it.each(['detail-page', 'app-dashboard', 'user-dashboard'])('renders the run widget on %s', (surface) => {
-		const el = hostElement()
+	it.each(['detail-page', 'app-dashboard', 'user-dashboard'])(
+		'renders the run widget on %s',
+		(surface) => {
+			const el = hostElement()
 
-		leaf.mount(el, { surface, objectId: 'o2' })
+			leaf.mount(el, { surface, objectId: 'o2' })
 
-		expect(el.querySelector('.runs')).not.toBeNull()
-		expect(el.querySelector('.chat')).toBeNull()
-		leaf.unmount(el)
-	})
+			expect(el.querySelector('.runs')).not.toBeNull()
+			expect(el.querySelector('.chat')).toBeNull()
+			leaf.unmount(el)
+		},
+	)
 
 	it('falls back to the chat without props', () => {
 		const el = hostElement()
 
 		leaf.mount(el)
 
-		expect(JSON.parse(el.querySelector('.chat').getAttribute('data-props'))).toEqual({})
+		expect(
+			JSON.parse(el.querySelector('.chat').getAttribute('data-props')),
+		).toEqual({})
 		leaf.unmount(el)
 	})
 
@@ -120,7 +141,10 @@ describe('agent integration leaf', () => {
 
 		expect(el.querySelectorAll('.chat')).toHaveLength(1)
 		expect(el.querySelector('.runs')).toBeNull()
-		expect(JSON.parse(el.querySelector('.chat').getAttribute('data-props')).objectId).toBe('first')
+		expect(
+			JSON.parse(el.querySelector('.chat').getAttribute('data-props'))
+				.objectId,
+		).toBe('first')
 		expect(() => leaf.mount(null, {})).not.toThrow()
 		expect(() => leaf.mount(undefined, {})).not.toThrow()
 		leaf.unmount(el)

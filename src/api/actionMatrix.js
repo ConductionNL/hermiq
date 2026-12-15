@@ -30,6 +30,9 @@ export async function listActions() {
  * @return {Promise<object>} The stored row.
  */
 export async function saveActionGroups(action, groups) {
-	const response = await axios.put(generateUrl(`${ACTIONS_BASE}/{action}`, { action }), { groups })
+	const response = await axios.put(
+		generateUrl(`${ACTIONS_BASE}/{action}`, { action }),
+		{ groups },
+	)
 	return response.data
 }

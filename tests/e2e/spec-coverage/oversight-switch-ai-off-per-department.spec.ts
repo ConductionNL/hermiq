@@ -70,14 +70,21 @@ const ON_LABEL = `${TEST_PREFIX} Burgerzaken`
  * @param token The CSRF request-token.
  * @param gid   The group id.
  */
-async function createGroup(req: APIRequestContext, token: string, gid: string): Promise<void> {
+async function createGroup(
+	req: APIRequestContext,
+	token: string,
+	gid: string,
+): Promise<void> {
 	const res = await req.post('/ocs/v1.php/cloud/groups?format=json', {
 		headers: { ...jsonHeaders(token), 'OCS-APIRequest': 'true' },
 		data: { groupid: gid },
 	})
 	const body = await res.json().catch(() => null)
 	const code = Number(body?.ocs?.meta?.statuscode)
-	expect([100, 102].includes(code), `create group ${gid}: HTTP ${res.status()} / OCS ${code}`).toBeTruthy()
+	expect(
+		[100, 102].includes(code),
+		`create group ${gid}: HTTP ${res.status()} / OCS ${code}`,
+	).toBeTruthy()
 }
 
 /**
@@ -87,7 +94,11 @@ async function createGroup(req: APIRequestContext, token: string, gid: string): 
  * @param token The CSRF request-token.
  * @param gid   The group id.
  */
-async function deleteGroup(req: APIRequestContext, token: string, gid: string): Promise<void> {
+async function deleteGroup(
+	req: APIRequestContext,
+	token: string,
+	gid: string,
+): Promise<void> {
 	await req
 		.delete(`/ocs/v1.php/cloud/groups/${encodeURIComponent(gid)}`, {
 			headers: { ...jsonHeaders(token), 'OCS-APIRequest': 'true' },
@@ -104,11 +115,22 @@ async function deleteGroup(req: APIRequestContext, token: string, gid: string): 
  * @param off   True to switch AI off.
  * @return The response.
  */
-async function toggleDepartment(req: APIRequestContext, token: string, group: string, off: boolean) {
-	return req.post(`${API}/department-control/${encodeURIComponent(group)}/toggle`, {
-		headers: jsonHeaders(token),
-		data: { off: off ? 'true' : 'false', reason: off ? 'e2e: switched off for the test' : '' },
-	})
+async function toggleDepartment(
+	req: APIRequestContext,
+	token: string,
+	group: string,
+	off: boolean,
+) {
+	return req.post(
+		`${API}/department-control/${encodeURIComponent(group)}/toggle`,
+		{
+			headers: jsonHeaders(token),
+			data: {
+				off: off ? 'true' : 'false',
+				reason: off ? 'e2e: switched off for the test' : '',
+			},
+		},
+	)
 }
 
 /**
@@ -119,11 +141,19 @@ async function toggleDepartment(req: APIRequestContext, token: string, group: st
  * @param group The department's group id.
  * @return The row, or undefined when the department is not listed.
  */
-async function departmentRow(req: APIRequestContext, token: string, group: string): Promise<Record<string, unknown> | undefined> {
-	const res = await req.get(`${API}/department-control`, { headers: jsonHeaders(token) })
+async function departmentRow(
+	req: APIRequestContext,
+	token: string,
+	group: string,
+): Promise<Record<string, unknown> | undefined> {
+	const res = await req.get(`${API}/department-control`, {
+		headers: jsonHeaders(token),
+	})
 	expect(res.ok(), `department overview HTTP ${res.status()}`).toBeTruthy()
 	const body = await res.json()
-	return (body.results ?? []).find((row: Record<string, unknown>) => row.group === group)
+	return (body.results ?? []).find(
+		(row: Record<string, unknown>) => row.group === group,
+	)
 }
 
 /**
@@ -134,8 +164,14 @@ async function departmentRow(req: APIRequestContext, token: string, group: strin
  * @param scheduleId The schedule uuid.
  * @return The `status` the run-now route answers with.
  */
-async function runNow(req: APIRequestContext, token: string, scheduleId: string): Promise<string> {
-	const res = await req.post(`${API}/schedules/${scheduleId}/run`, { headers: jsonHeaders(token) })
+async function runNow(
+	req: APIRequestContext,
+	token: string,
+	scheduleId: string,
+): Promise<string> {
+	const res = await req.post(`${API}/schedules/${scheduleId}/run`, {
+		headers: jsonHeaders(token),
+	})
 	const body = await res.json().catch(() => ({}))
 	return String(body.status ?? '')
 }
@@ -152,27 +188,50 @@ test.describe('oversight-switch-ai-off-per-department: one department off, the o
 		token = await harvestToken(page)
 		const req = page.request
 
-		for (const [group, label] of [[OFF_GROUP, OFF_LABEL], [ON_GROUP, ON_LABEL]]) {
+		for (const [group, label] of [
+			[OFF_GROUP, OFF_LABEL],
+			[ON_GROUP, ON_LABEL],
+		]) {
 			await createGroup(req, token, group)
-			await seedObject(req, token, 'departmentcontrol', { name: label, group, label, aiOff: false })
+			await seedObject(req, token, 'departmentcontrol', {
+				name: label,
+				group,
+				label,
+				aiOff: false,
+			})
 		}
 
-		const offAgent = await seedAgent(req, token, { name: `${TEST_PREFIX}-sociaal-agent`, department: OFF_GROUP })
-		const onAgent = await seedAgent(req, token, { name: `${TEST_PREFIX}-burgerzaken-agent`, department: ON_GROUP })
-
-		const schedule = (agentId: string, name: string) => seedObject(req, token, 'schedule', {
-			name,
-			agentId,
-			kind: 'interval',
-			intervalMinutes: 1440,
-			prompt: 'Say hello.',
-			deliver: 'none',
-			enabled: true,
+		const offAgent = await seedAgent(req, token, {
+			name: `${TEST_PREFIX}-sociaal-agent`,
+			department: OFF_GROUP,
 		})
-		offSchedule = (await schedule(offAgent.id, `${TEST_PREFIX}-sociaal-schedule`)).id
-		onSchedule = (await schedule(onAgent.id, `${TEST_PREFIX}-burgerzaken-schedule`)).id
+		const onAgent = await seedAgent(req, token, {
+			name: `${TEST_PREFIX}-burgerzaken-agent`,
+			department: ON_GROUP,
+		})
 
-		const stored = await (await req.get(`${OR_API}/objects/hermiq/schedule/${onSchedule}`, { headers: jsonHeaders(token) })).json()
+		const schedule = (agentId: string, name: string) =>
+			seedObject(req, token, 'schedule', {
+				name,
+				agentId,
+				kind: 'interval',
+				intervalMinutes: 1440,
+				prompt: 'Say hello.',
+				deliver: 'none',
+				enabled: true,
+			})
+		offSchedule = (
+			await schedule(offAgent.id, `${TEST_PREFIX}-sociaal-schedule`)
+		).id
+		onSchedule = (
+			await schedule(onAgent.id, `${TEST_PREFIX}-burgerzaken-schedule`)
+		).id
+
+		const stored = await (
+			await req.get(`${OR_API}/objects/hermiq/schedule/${onSchedule}`, {
+				headers: jsonHeaders(token),
+			})
+		).json()
 		organisation = String(stored['@self']?.organisation ?? '')
 
 		await page.close()
@@ -181,10 +240,15 @@ test.describe('oversight-switch-ai-off-per-department: one department off, the o
 	test.afterAll(async ({ browser }) => {
 		const page = await browser.newPage()
 		if (organisation !== '') {
-			await page.request.post(`${API}/tenant-control/${encodeURIComponent(organisation)}/toggle`, {
-				headers: jsonHeaders(token),
-				data: { engaged: 'false', reason: '' },
-			}).catch(() => null)
+			await page.request
+				.post(
+					`${API}/tenant-control/${encodeURIComponent(organisation)}/toggle`,
+					{
+						headers: jsonHeaders(token),
+						data: { engaged: 'false', reason: '' },
+					},
+				)
+				.catch(() => null)
 		}
 		await cleanupFamily(page.request, token)
 		await deleteGroup(page.request, token, OFF_GROUP)
@@ -196,67 +260,120 @@ test.describe('oversight-switch-ai-off-per-department: one department off, the o
 	})
 
 	// @e2e human-approval-gate::a-department-that-is-off-refuses-its-agents-runs
-	test('a department that is off refuses its agent\'s run and the other department\'s agent runs', async ({ page }) => {
+	test("a department that is off refuses its agent's run and the other department's agent runs", async ({
+		page,
+	}) => {
 		const off = await toggleDepartment(page.request, token, OFF_GROUP, true)
 		expect(off.ok(), `switch off HTTP ${off.status()}`).toBeTruthy()
 		expect((await off.json()).aiOff).toBe(true)
 
-		expect(await runNow(page.request, token, offSchedule), 'the switched-off department\'s run is refused').toBe(REFUSED)
-		expect(await runNow(page.request, token, onSchedule), 'the other department\'s run is not refused by the switch').not.toBe(REFUSED)
+		expect(
+			await runNow(page.request, token, offSchedule),
+			"the switched-off department's run is refused",
+		).toBe(REFUSED)
+		expect(
+			await runNow(page.request, token, onSchedule),
+			"the other department's run is not refused by the switch",
+		).not.toBe(REFUSED)
 
 		const row = await departmentRow(page.request, token, OFF_GROUP)
 		expect(row?.aiOff).toBe(true)
-		expect(Number(row?.refusedRuns), 'the refusal is recorded and counted').toBeGreaterThanOrEqual(1)
+		expect(
+			Number(row?.refusedRuns),
+			'the refusal is recorded and counted',
+		).toBeGreaterThanOrEqual(1)
 	})
 
 	// @e2e human-approval-gate::the-evidence-file-lists-the-switch-and-the-refused-runs
-	test('the evidence file names the admin, the switch time and the refused run', async ({ page }) => {
-		const res = await page.request.get(`${API}/department-control/${encodeURIComponent(OFF_GROUP)}/evidence`, {
-			headers: jsonHeaders(token),
-		})
+	test('the evidence file names the admin, the switch time and the refused run', async ({
+		page,
+	}) => {
+		const res = await page.request.get(
+			`${API}/department-control/${encodeURIComponent(OFF_GROUP)}/evidence`,
+			{
+				headers: jsonHeaders(token),
+			},
+		)
 		expect(res.ok(), `evidence HTTP ${res.status()}`).toBeTruthy()
-		expect(res.headers()['content-disposition'] ?? '', 'the evidence is sent as a download').toContain('attachment')
+		expect(
+			res.headers()['content-disposition'] ?? '',
+			'the evidence is sent as a download',
+		).toContain('attachment')
 
 		const evidence = await res.json()
 		expect(evidence.department.group).toBe(OFF_GROUP)
-		const switchOff = (evidence.switches ?? []).find((event: Record<string, unknown>) => event.aiOff === true)
+		const switchOff = (evidence.switches ?? []).find(
+			(event: Record<string, unknown>) => event.aiOff === true,
+		)
 		expect(switchOff, 'the switch-off event is listed').toBeTruthy()
 		expect(String(switchOff.by), 'the event names who switched it').not.toBe('')
 		expect(String(switchOff.at), 'the event carries when').not.toBe('')
 
 		const refused = evidence.refusedRuns ?? []
 		expect(refused.length, 'the refused run is listed').toBeGreaterThanOrEqual(1)
-		expect(refused.every((run: Record<string, unknown>) => String(run.at) >= String(switchOff.at)), 'each refused run is after the switch-off').toBeTruthy()
+		expect(
+			refused.every(
+				(run: Record<string, unknown>) =>
+					String(run.at) >= String(switchOff.at),
+			),
+			'each refused run is after the switch-off',
+		).toBeTruthy()
 	})
 
 	// @e2e human-approval-gate::the-department-list-shows-who-switched-it-off
-	test('the approvals page shows the department off, who switched it, when and the refused runs', async ({ page }) => {
-		await page.goto(`${await appRoot(page)}/approvals`, { waitUntil: 'domcontentloaded' })
+	test('the approvals page shows the department off, who switched it, when and the refused runs', async ({
+		page,
+	}) => {
+		await page.goto(`${await appRoot(page)}/approvals`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 
 		const list = page.getByRole('region', { name: 'Per department' })
-		await expect(list, 'the per-department list is on the approvals page').toBeVisible({ timeout: 30_000 })
+		await expect(
+			list,
+			'the per-department list is on the approvals page',
+		).toBeVisible({ timeout: 30_000 })
 		const row = list.getByRole('row').filter({ hasText: OFF_LABEL })
-		await expect(row.getByRole('button', { name: `AI for ${OFF_LABEL}` })).toContainText('Off')
+		await expect(
+			row.getByRole('button', { name: `AI for ${OFF_LABEL}` }),
+		).toContainText('Off')
 		await expect(row, 'who switched it and when').toContainText(' at ')
-		await expect(row.getByRole('button', { name: `Download evidence for ${OFF_LABEL}` })).toBeVisible()
+		await expect(
+			row.getByRole('button', { name: `Download evidence for ${OFF_LABEL}` }),
+		).toBeVisible()
 
 		const stored = await departmentRow(page.request, token, OFF_GROUP)
-		await expect(row, 'the refused-run count').toContainText(String(stored?.refusedRuns))
+		await expect(row, 'the refused-run count').toContainText(
+			String(stored?.refusedRuns),
+		)
 		await expect(row, 'the switcher').toContainText(String(stored?.switchedBy))
 	})
 
 	// @e2e human-approval-gate::only-an-admin-switches-a-department
-	test('a user who is not an admin cannot switch a department and its state stays', async ({ browser, page }) => {
+	test('a user who is not an admin cannot switch a department and its state stays', async ({
+		browser,
+		page,
+	}) => {
 		member = await createSecondUser(page.request, token, 'dept-member')
 		const context = await browser.newContext({
 			storageState: { cookies: [], origins: [] },
-			httpCredentials: { username: member.uid, password: member.password, send: 'always' },
+			httpCredentials: {
+				username: member.uid,
+				password: member.password,
+				send: 'always',
+			},
 		})
-		const res = await context.request.post(`${API}/department-control/${encodeURIComponent(ON_GROUP)}/toggle`, {
-			headers: { 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' },
-			data: { off: 'true', reason: 'not allowed' },
-		})
+		const res = await context.request.post(
+			`${API}/department-control/${encodeURIComponent(ON_GROUP)}/toggle`,
+			{
+				headers: {
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+				},
+				data: { off: 'true', reason: 'not allowed' },
+			},
+		)
 		expect(res.status(), 'a non-admin is refused').toBe(403)
 		await context.close()
 
@@ -265,16 +382,33 @@ test.describe('oversight-switch-ai-off-per-department: one department off, the o
 	})
 
 	// @e2e human-approval-gate::the-organisation-kill-switch-wins-over-a-department-that-is-on
-	test('the organisation kill-switch stops an agent whose department is on', async ({ page }) => {
-		test.skip(organisation === '', 'the seeded schedule carries no organisation, so the kill-switch cannot be engaged for it')
+	test('the organisation kill-switch stops an agent whose department is on', async ({
+		page,
+	}) => {
+		test.skip(
+			organisation === '',
+			'the seeded schedule carries no organisation, so the kill-switch cannot be engaged for it',
+		)
 
-		const engage = await page.request.post(`${API}/tenant-control/${encodeURIComponent(organisation)}/toggle`, {
-			headers: jsonHeaders(token),
-			data: { engaged: 'true', reason: 'e2e: kill-switch over a department that is on' },
-		})
+		const engage = await page.request.post(
+			`${API}/tenant-control/${encodeURIComponent(organisation)}/toggle`,
+			{
+				headers: jsonHeaders(token),
+				data: {
+					engaged: 'true',
+					reason: 'e2e: kill-switch over a department that is on',
+				},
+			},
+		)
 		expect(engage.ok(), `kill-switch HTTP ${engage.status()}`).toBeTruthy()
 
-		expect((await departmentRow(page.request, token, ON_GROUP))?.aiOff, 'the department is on').toBe(false)
-		expect(await runNow(page.request, token, onSchedule), 'the kill-switch refuses the run').toBe(KILLSWITCH)
+		expect(
+			(await departmentRow(page.request, token, ON_GROUP))?.aiOff,
+			'the department is on',
+		).toBe(false)
+		expect(
+			await runNow(page.request, token, onSchedule),
+			'the kill-switch refuses the run',
+		).toBe(KILLSWITCH)
 	})
 })

@@ -161,7 +161,9 @@ test.describe('what the model reads and what is kept', () => {
 			expect(typeof lastCleanup.removed).toBe('number')
 		}
 
-		await page.goto('/settings/admin/hermiq#runs', { waitUntil: 'domcontentloaded' })
+		await page.goto('/settings/admin/hermiq#runs', {
+			waitUntil: 'domcontentloaded',
+		})
 		await expect(page.locator('.run-retention').first()).toBeVisible({
 			timeout: 30_000,
 		})

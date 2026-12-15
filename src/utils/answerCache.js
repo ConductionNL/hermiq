@@ -31,12 +31,18 @@ export const SIMILARITY = ['off', 'user', 'organisation']
  * @spec openspec/changes/models-prompt-and-answer-cache/tasks.md#task-4
  */
 export function answerCacheFields(source) {
-	const stored = (source && typeof source.answerCache === 'object' && source.answerCache) || {}
-	const minutes = Number.isInteger(stored.ttlMinutes) ? stored.ttlMinutes : DEFAULT_TTL_MINUTES
+	const stored =
+		(source && typeof source.answerCache === 'object' && source.answerCache)
+		|| {}
+	const minutes = Number.isInteger(stored.ttlMinutes)
+		? stored.ttlMinutes
+		: DEFAULT_TTL_MINUTES
 	return {
 		answerCacheEnabled: stored.enabled === true,
 		answerCacheDays: Math.max(1, Math.round(minutes / DAY)),
-		answerCacheSimilarity: SIMILARITY.includes(stored.similarity) ? stored.similarity : 'off',
+		answerCacheSimilarity: SIMILARITY.includes(stored.similarity)
+			? stored.similarity
+			: 'off',
 	}
 }
 
@@ -54,8 +60,11 @@ export function answerCacheFields(source) {
  */
 export function answerCachePayload(form) {
 	const days = Number.parseInt(form.answerCacheDays, 10)
-	const minutes = Number.isInteger(days) && days > 0 ? days * DAY : DEFAULT_TTL_MINUTES
-	let similarity = SIMILARITY.includes(form.answerCacheSimilarity) ? form.answerCacheSimilarity : 'off'
+	const minutes =
+		Number.isInteger(days) && days > 0 ? days * DAY : DEFAULT_TTL_MINUTES
+	let similarity = SIMILARITY.includes(form.answerCacheSimilarity)
+		? form.answerCacheSimilarity
+		: 'off'
 	if (similarity === 'organisation' && form.enableRag === true) {
 		similarity = 'user'
 	}
@@ -116,5 +125,11 @@ export function answerCacheSummary(answerCache, n, t) {
 		return t('hermiq', 'Off')
 	}
 	const count = fields.answerCacheDays
-	return n('hermiq', 'Answer cache: on, {count} day', 'Answer cache: on, {count} days', count, { count })
+	return n(
+		'hermiq',
+		'Answer cache: on, {count} day',
+		'Answer cache: on, {count} days',
+		count,
+		{ count },
+	)
 }

@@ -103,10 +103,11 @@ const FLOW_NAME = 'Vergunningcheck'
 const WARNING = 'This really runs the flow or calls the system.'
 
 /** The rule the stubbed flow answers with. */
-const RULE = 'APV artikel 2:10: een terras op de openbare weg heeft een vergunning nodig'
+const RULE =
+	'APV artikel 2:10: een terras op de openbare weg heeft een vergunning nodig'
 
 /** Tools this run stored, with the payload to switch each one off again. */
-const created: Array<{ id: string, payload: Record<string, unknown> }> = []
+const created: Array<{ id: string; payload: Record<string, unknown> }> = []
 
 /**
  * The permit check as the API stores it.
@@ -119,7 +120,8 @@ function permitCheck(slug: string, name: string): Record<string, unknown> {
 	return {
 		name,
 		slug,
-		description: 'Checks whether an activity at an address needs a permit, and names the rule.',
+		description:
+			'Checks whether an activity at an address needs a permit, and names the rule.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -220,7 +222,10 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 		token = await harvestToken(page)
 		const present = await appEnabled(page.request, token, 'openregister')
 		await page.close()
-		test.skip(!present, 'openregister is not enabled: custom tools, flows and the tool registry live there')
+		test.skip(
+			!present,
+			'openregister is not enabled: custom tools, flows and the tool registry live there',
+		)
 	})
 
 	test.afterAll(async ({ browser }) => {
@@ -235,7 +240,9 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 				.catch(() => null)
 			await deleteObject(page.request, cleanupToken, 'customtool', tool.id)
 		}
-		await cleanupFamily(page.request, cleanupToken, 'customtool').catch(() => undefined)
+		await cleanupFamily(page.request, cleanupToken, 'customtool').catch(
+			() => undefined,
+		)
 		await page.close()
 	})
 
@@ -250,11 +257,18 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 		const root = await appRoot(page)
 		await page.goto(`${root}/mcp-tools`, { waitUntil: 'domcontentloaded' })
 		await dismissTour(page)
-		await page.getByRole('button', { name: 'Add a custom tool', exact: true }).click()
+		await page
+			.getByRole('button', { name: 'Add a custom tool', exact: true })
+			.click()
 		await expect(page).toHaveURL(new RegExp(`${root}/custom-tools$`))
-		await expect(page.locator('[data-testid-page-id="CustomTools"]')).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.locator('[data-testid-page-id="CustomTools"]'),
+		).toBeVisible({ timeout: 30_000 })
 
-		await page.getByRole('button', { name: /^Add\b/ }).first().click()
+		await page
+			.getByRole('button', { name: /^Add\b/ })
+			.first()
+			.click()
 		const dialog = page.getByRole('dialog', { name: 'Add a custom tool' })
 		await expect(dialog).toBeVisible({ timeout: 15_000 })
 
@@ -263,7 +277,9 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 		await dialog
 			.getByLabel('Description')
 			.first()
-			.fill('Checks whether an activity at an address needs a permit, and names the rule.')
+			.fill(
+				'Checks whether an activity at an address needs a permit, and names the rule.',
+			)
 
 		// Two inputs: adres (required text) and activiteit (text with three choices).
 		await dialog.getByRole('button', { name: 'Add input', exact: true }).click()
@@ -276,22 +292,39 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 		await inputs.nth(1).getByLabel('Choices').fill('terras, evenement, kap')
 
 		// Every NcSelect is a combobox named by its inputLabel.
-		await expect(inputs.nth(0).getByRole('combobox', { name: 'Type', exact: true })).toBeVisible()
-		await expect(dialog.getByRole('combobox', { name: 'What does this tool change?', exact: true })).toBeVisible()
-		await expect(dialog.getByRole('combobox', { name: 'Target type', exact: true })).toBeVisible()
+		await expect(
+			inputs.nth(0).getByRole('combobox', { name: 'Type', exact: true }),
+		).toBeVisible()
+		await expect(
+			dialog.getByRole('combobox', {
+				name: 'What does this tool change?',
+				exact: true,
+			}),
+		).toBeVisible()
+		await expect(
+			dialog.getByRole('combobox', { name: 'Target type', exact: true }),
+		).toBeVisible()
 
 		await choose(page, dialog, 'What does this tool change?', 'Changes nothing')
 
 		// The integriq target names its method select too; then back to a flow.
-		await choose(page, dialog, 'Target type', 'A system connected through integriq')
-		await expect(dialog.getByRole('combobox', { name: 'Method', exact: true })).toBeVisible()
+		await choose(
+			page,
+			dialog,
+			'Target type',
+			'A system connected through integriq',
+		)
+		await expect(
+			dialog.getByRole('combobox', { name: 'Method', exact: true }),
+		).toBeVisible()
 		await choose(page, dialog, 'Target type', 'An OpenRegister flow')
 		await choose(page, dialog, 'Flow', FLOW_NAME)
 
 		const saved = page.waitForResponse(
 			(res) =>
-				/\/apps\/hermiq\/api\/custom-tools$/.test(new URL(res.url()).pathname)
-				&& res.request().method() === 'POST',
+				/\/apps\/hermiq\/api\/custom-tools$/.test(
+					new URL(res.url()).pathname,
+				) && res.request().method() === 'POST',
 		)
 		await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 		const response = await saved
@@ -303,12 +336,16 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 		expect(sent).toEqual({
 			name,
 			slug,
-			description: 'Checks whether an activity at an address needs a permit, and names the rule.',
+			description:
+				'Checks whether an activity at an address needs a permit, and names the rule.',
 			inputSchema: {
 				type: 'object',
 				properties: {
 					adres: { type: 'string' },
-					activiteit: { type: 'string', enum: ['terras', 'evenement', 'kap'] },
+					activiteit: {
+						type: 'string',
+						enum: ['terras', 'evenement', 'kap'],
+					},
 				},
 				required: ['adres'],
 			},
@@ -329,7 +366,9 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 
 		// And the MCP tools catalogue offers it as hermiq.custom_<slug>, under its name.
 		const catalogue = page.waitForResponse(
-			(res) => res.url().includes('/apps/hermiq/api/agents/tools') && res.request().method() === 'GET',
+			(res) =>
+				res.url().includes('/apps/hermiq/api/agents/tools')
+				&& res.request().method() === 'GET',
 		)
 		await page.goto(`${root}/mcp-tools`, { waitUntil: 'domcontentloaded' })
 		await dismissTour(page)
@@ -338,29 +377,44 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 		const results = (await listed.json()).results ?? []
 		const tools: Array<Record<string, any>> = Array.isArray(results)
 			? results
-			: Object.entries(results).map(([id, tool]) => ({ id, ...(tool as Record<string, any>) }))
+			: Object.entries(results).map(([id, tool]) => ({
+					id,
+					...(tool as Record<string, any>),
+				}))
 		const descriptor = tools.find((tool) => tool.id === toolId)
 		expect(descriptor, `the catalogue must offer ${toolId}`).toBeTruthy()
 		expect(descriptor?.name).toBe(name)
-		await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible({
+			timeout: 20_000,
+		})
 	})
 
 	// @e2e custom-tools::try-it-runs-the-saved-tool-once
-	test('Try it warns, sends the sample inputs and shows the answer', async ({ page }) => {
+	test('Try it warns, sends the sample inputs and shows the answer', async ({
+		page,
+	}) => {
 		const name = `${TEST_PREFIX}-Vergunningcheck-try`
 		const slug = `vergunningcheck_try_${RUN}`
 		const tool = await createTool(page.request, token, permitCheck(slug, name))
 		await stubFlows(page)
 
-		const tried: Array<{ url: string, body: any }> = []
-		await page.route(/\/apps\/hermiq\/api\/custom-tools\/[^/]+\/try$/, (route) => {
-			tried.push({ url: route.request().url(), body: route.request().postDataJSON() })
-			return route.fulfill({
-				status: 200,
-				contentType: 'application/json',
-				body: JSON.stringify({ result: { vergunningNodig: true, regel: RULE } }),
-			})
-		})
+		const tried: Array<{ url: string; body: any }> = []
+		await page.route(
+			/\/apps\/hermiq\/api\/custom-tools\/[^/]+\/try$/,
+			(route) => {
+				tried.push({
+					url: route.request().url(),
+					body: route.request().postDataJSON(),
+				})
+				return route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify({
+						result: { vergunningNodig: true, regel: RULE },
+					}),
+				})
+			},
+		)
 
 		const index = await openCustomTools(page)
 		await index.getByText(name, { exact: true }).click()
@@ -381,7 +435,9 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 
 		expect(tried, 'the editor must call the try route once').toHaveLength(1)
 		expect(tried[0].url).toContain(`/custom-tools/${tool.id}/try`)
-		expect(tried[0].body).toEqual({ arguments: { adres: 'Markt 3', activiteit: 'terras' } })
+		expect(tried[0].body).toEqual({
+			arguments: { adres: 'Markt 3', activiteit: 'terras' },
+		})
 	})
 
 	// @e2e agent-handoffs::the-n8n-preset-fills-in-a-waiting-webhook-call
@@ -391,21 +447,45 @@ test.describe('tools-custom-tools-without-code: the Custom tools page and editor
 	test('the n8n preset fills in a waiting webhook call', async ({ page }) => {
 		const slug = `permit_flow_${RUN}`
 		const index = await openCustomTools(page)
-		await index.getByRole('button', { name: /^Add\b/ }).first().click()
+		await index
+			.getByRole('button', { name: /^Add\b/ })
+			.first()
+			.click()
 		const dialog = page.getByRole('dialog', { name: 'Add a custom tool' })
 		await expect(dialog).toBeVisible({ timeout: 15_000 })
 
 		await dialog.getByLabel('Slug').first().fill(slug)
-		await choose(page, dialog, 'Target type', 'A system connected through integriq')
-		const wait = dialog.getByText('Wait for the workflow to post its result back', { exact: true })
+		await choose(
+			page,
+			dialog,
+			'Target type',
+			'A system connected through integriq',
+		)
+		const wait = dialog.getByText(
+			'Wait for the workflow to post its result back',
+			{ exact: true },
+		)
 		await expect(wait).toBeVisible()
 		await expect(dialog.getByLabel('Deadline in hours')).toHaveCount(0)
 
-		await dialog.getByRole('button', { name: 'Fill in for an n8n workflow', exact: true }).click()
+		await dialog
+			.getByRole('button', {
+				name: 'Fill in for an n8n workflow',
+				exact: true,
+			})
+			.click()
 
-		await expect(dialog.getByLabel('Path', { exact: true })).toHaveValue(`/webhook/${slug}`)
-		await expect(dialog.locator('.vs__selected', { hasText: /^\s*POST\s*$/ })).toBeVisible()
-		await expect(dialog.getByRole('checkbox', { name: 'Wait for the workflow to post its result back' })).toBeChecked()
+		await expect(dialog.getByLabel('Path', { exact: true })).toHaveValue(
+			`/webhook/${slug}`,
+		)
+		await expect(
+			dialog.locator('.vs__selected', { hasText: /^\s*POST\s*$/ }),
+		).toBeVisible()
+		await expect(
+			dialog.getByRole('checkbox', {
+				name: 'Wait for the workflow to post its result back',
+			}),
+		).toBeChecked()
 		await expect(dialog.getByLabel('Deadline in hours')).toBeVisible()
 		const help = dialog.locator('.custom-tool-form__callback-help')
 		await expect(help).toContainText('hermiqResultUrl and hermiqResultToken')

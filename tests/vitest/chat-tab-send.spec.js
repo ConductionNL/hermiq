@@ -9,9 +9,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'token-1' }))
-vi.mock('../../src/utils/readyMadePrompts.js', () => ({ loadReadyMadePrompts: async () => [], withPrompt: (draft) => draft }))
+vi.mock('../../src/utils/readyMadePrompts.js', () => ({
+	loadReadyMadePrompts: async () => [],
+	withPrompt: (draft) => draft,
+}))
 
-const { default: CnAgentChatTab } = await import('../../src/components/CnAgentChatTab/CnAgentChatTab.vue')
+const { default: CnAgentChatTab } =
+	await import('../../src/components/CnAgentChatTab/CnAgentChatTab.vue')
 
 /**
  * A tab context with its methods bound.
@@ -45,7 +49,11 @@ function tab(state) {
  * @return {Function} The fetch double.
  */
 function answering(status, body) {
-	return vi.fn(async () => ({ status, ok: status >= 200 && status < 300, json: async () => body }))
+	return vi.fn(async () => ({
+		status,
+		ok: status >= 200 && status < 300,
+		json: async () => body,
+	}))
 }
 
 afterEach(() => {
@@ -54,7 +62,10 @@ afterEach(() => {
 
 describe('CnAgentChatTab send', () => {
 	beforeEach(() => {
-		vi.stubGlobal('fetch', answering(200, { sessionId: 'sess-1', reply: 'Hi there' }))
+		vi.stubGlobal(
+			'fetch',
+			answering(200, { sessionId: 'sess-1', reply: 'Hi there' }),
+		)
 	})
 
 	it('ignores an empty draft and a send in flight', async () => {
@@ -70,12 +81,29 @@ describe('CnAgentChatTab send', () => {
 		const ctx = tab({})
 		await ctx.send()
 
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/hermiq/api/assistant/converse', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json', requesttoken: 'token-1' },
-			body: JSON.stringify({ message: 'Hello', context: { app: 'hermiq', objectType: 'case', objectRef: 'obj-1', contextData: { title: 'T' } } }),
-		})
-		expect(ctx.messages).toEqual([{ role: 'user', text: 'Hello' }, { role: 'agent', text: 'Hi there', grounded: true }])
+		expect(fetch).toHaveBeenCalledWith(
+			'/index.php/apps/hermiq/api/assistant/converse',
+			{
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					requesttoken: 'token-1',
+				},
+				body: JSON.stringify({
+					message: 'Hello',
+					context: {
+						app: 'hermiq',
+						objectType: 'case',
+						objectRef: 'obj-1',
+						contextData: { title: 'T' },
+					},
+				}),
+			},
+		)
+		expect(ctx.messages).toEqual([
+			{ role: 'user', text: 'Hello' },
+			{ role: 'agent', text: 'Hi there', grounded: true },
+		])
 		expect(ctx.sessionId).toBe('sess-1')
 		expect(ctx.draft).toBe('')
 		expect(ctx.error).toBe('')
@@ -84,7 +112,11 @@ describe('CnAgentChatTab send', () => {
 
 	it('continues a session and falls back to the schema as the object type', async () => {
 		vi.stubGlobal('fetch', answering(200, {}))
-		const ctx = tab({ sessionId: 'sess-0', objectType: '', hasBoundedContext: false })
+		const ctx = tab({
+			sessionId: 'sess-0',
+			objectType: '',
+			hasBoundedContext: false,
+		})
 		await ctx.send()
 
 		const sent = JSON.parse(fetch.mock.calls[0][1].body)
@@ -115,12 +147,26 @@ describe('CnAgentChatTab send', () => {
 	})
 
 	it('says the service is unreachable when the request or its body fails', async () => {
-		vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				throw new Error('offline')
+			}),
+		)
 		const ctx = tab({})
 		await ctx.send()
 		expect(ctx.error).toBe('The agent service is unreachable.')
 
-		vi.stubGlobal('fetch', vi.fn(async () => ({ status: 200, ok: true, json: async () => { throw new Error('bad json') } })))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({
+				status: 200,
+				ok: true,
+				json: async () => {
+					throw new Error('bad json')
+				},
+			})),
+		)
 		const again = tab({})
 		await again.send()
 		expect(again.error).toBe('The agent service is unreachable.')

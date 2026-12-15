@@ -79,8 +79,11 @@ export function buildChatHealth({ health, llm, connections }) {
 		chatStatus = 'unconfigured'
 	}
 
-	const providerId = llm && typeof llm.chatProvider === 'string' ? llm.chatProvider : ''
-	const provider = Object.hasOwn(PROVIDER_NAMES, providerId) ? PROVIDER_NAMES[providerId] : providerId
+	const providerId =
+		llm && typeof llm.chatProvider === 'string' ? llm.chatProvider : ''
+	const provider = Object.hasOwn(PROVIDER_NAMES, providerId)
+		? PROVIDER_NAMES[providerId]
+		: providerId
 
 	const rows = (Array.isArray(connections) ? connections : [])
 		.filter((row) => row && typeof row === 'object')

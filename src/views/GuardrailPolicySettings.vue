@@ -176,7 +176,12 @@ import {
 } from '../api/guardrailPolicy.js'
 import { errorMessage } from '../utils/errorMessage.js'
 import { organisationLabel } from '../utils/organisationLabel.js'
-import { draftFromPolicy, filtersFromDraft, parseToolPolicy, policySummary } from './guardrailPolicyForm.js'
+import {
+	draftFromPolicy,
+	filtersFromDraft,
+	parseToolPolicy,
+	policySummary,
+} from './guardrailPolicyForm.js'
 
 export default {
 	name: 'GuardrailPolicySettings',
@@ -319,7 +324,10 @@ export default {
 			try {
 				this.guardrailPolicies = await listGuardrailPolicies()
 			} catch (e) {
-				this.guardrailPolicyError = errorMessage(e, this.t('hermiq', 'Unknown error'))
+				this.guardrailPolicyError = errorMessage(
+					e,
+					this.t('hermiq', 'Unknown error'),
+				)
 			}
 		},
 

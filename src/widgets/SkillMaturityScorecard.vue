@@ -206,14 +206,14 @@ const EVIDENCE_LINES = {
 			: '',
 	6: (vm, { l6 }) =>
 		l6?.lastConsolidatedAt
-			? (Number(l6.learningsCount) === 1
+			? Number(l6.learningsCount) === 1
 				? vm.t('hermiq', '1 learning, consolidated {date}', {
-					date: vm.formatDate(l6.lastConsolidatedAt),
-				})
+						date: vm.formatDate(l6.lastConsolidatedAt),
+					})
 				: vm.t('hermiq', '{count} learnings, consolidated {date}', {
-					count: String(l6.learningsCount ?? 0),
-					date: vm.formatDate(l6.lastConsolidatedAt),
-				}))
+						count: String(l6.learningsCount ?? 0),
+						date: vm.formatDate(l6.lastConsolidatedAt),
+					})
 			: '',
 	7: (vm, { l7 }) =>
 		l7?.lastExecutedAt
@@ -426,11 +426,14 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async doQualify() {
-			await busyAction(this, QUALIFY_FIELDS)(async () => {
-				const result = await qualifySkill(this.skillId)
-				this.scorecard = result.scorecard || []
-				await this.fetchSkill()
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, QUALIFY_FIELDS)(
+				async () => {
+					const result = await qualifySkill(this.skillId)
+					this.scorecard = result.scorecard || []
+					await this.fetchSkill()
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**
@@ -441,15 +444,18 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async doAttest() {
-			await busyAction(this, ATTEST_FIELDS)(async () => {
-				const result = await attestSkillL4(
-					this.skillId,
-					this.attestNote.trim(),
-				)
-				this.scorecard = result.scorecard || []
-				this.attestNote = ''
-				await this.fetchSkill()
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, ATTEST_FIELDS)(
+				async () => {
+					const result = await attestSkillL4(
+						this.skillId,
+						this.attestNote.trim(),
+					)
+					this.scorecard = result.scorecard || []
+					this.attestNote = ''
+					await this.fetchSkill()
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 	},
 }

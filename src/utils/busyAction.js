@@ -13,7 +13,6 @@ import { errorMessage } from './errorMessage.js'
  * The two data fields through which a component reports a running action.
  */
 export class BusyFields {
-
 	/**
 	 * @param {string} busy The data field that is true while the action runs.
 	 * @param {string} error The data field that holds the failure message.
@@ -23,7 +22,6 @@ export class BusyFields {
 		this.error = error
 		Object.freeze(this)
 	}
-
 }
 
 /** The `busy` flag and `error` message most components use. */

@@ -57,25 +57,49 @@
 					:loading="loadingAgents"
 					:placeholder="t('hermiq', 'Pick an agent without tools')"
 					label="label" />
-				<p v-if="!loadingAgents && agentOptions.length === 0" class="public-channel-form__hint">
-					{{ t('hermiq', 'No agent without tools exists yet. A public assistant cannot use tools.') }}
+				<p
+					v-if="!loadingAgents && agentOptions.length === 0"
+					class="public-channel-form__hint">
+					{{
+						t(
+							'hermiq',
+							'No agent without tools exists yet. A public assistant cannot use tools.',
+						)
+					}}
 				</p>
 
 				<NcTextArea
 					v-if="form.kind === 'website'"
 					v-model="form.origins"
 					:label="t('hermiq', 'Allowed origins, one per line')"
-					:helperText="t('hermiq', 'Only these websites may show the chat, for example https://www.example.nl.')" />
+					:helperText="
+						t(
+							'hermiq',
+							'Only these websites may show the chat, for example https://www.example.nl.',
+						)
+					" />
 				<NcTextField
 					v-else
 					v-model="form.channelKey"
 					:label="t('hermiq', 'Channel key')"
-					:helperText="t('hermiq', 'The key the app asks by, for example app:portaliq:wonen.')" />
+					:helperText="
+						t(
+							'hermiq',
+							'The key the app asks by, for example app:portaliq:wonen.',
+						)
+					" />
 
 				<NcTextArea
 					v-model="form.scope"
-					:label="t('hermiq', 'Public sources, one register/schema per line')"
-					:helperText="t('hermiq', 'Answers come only from what these registers show to visitors who are not signed in.')" />
+					:label="
+						t('hermiq', 'Public sources, one register/schema per line')
+					"
+					:helperText="
+						t(
+							'hermiq',
+							'Answers come only from what these registers show to visitors who are not signed in.',
+						)
+					" />
 
 				<NcTextArea
 					v-model="form.disclosureText"
@@ -109,16 +133,29 @@
 					{{ t('hermiq', 'Put the chat on the website') }}
 				</h3>
 				<p class="public-channel-form__hint">
-					{{ t('hermiq', 'Paste one of these into the website. The script adds a chat button; the iframe shows the chat in the page.') }}
+					{{
+						t(
+							'hermiq',
+							'Paste one of these into the website. The script adds a chat button; the iframe shows the chat in the page.',
+						)
+					}}
 				</p>
-				<label class="public-channel-form__snippet-label" for="public-channel-script">{{ t('hermiq', 'Script') }}</label>
+				<label
+					class="public-channel-form__snippet-label"
+					for="public-channel-script"
+					>{{ t('hermiq', 'Script') }}</label
+				>
 				<textarea
 					id="public-channel-script"
 					class="public-channel-form__snippet"
 					readonly
 					rows="2"
 					:value="snippets.script" />
-				<label class="public-channel-form__snippet-label" for="public-channel-iframe">{{ t('hermiq', 'Iframe') }}</label>
+				<label
+					class="public-channel-form__snippet-label"
+					for="public-channel-iframe"
+					>{{ t('hermiq', 'Iframe') }}</label
+				>
 				<textarea
 					id="public-channel-iframe"
 					class="public-channel-form__snippet"
@@ -201,7 +238,9 @@ export default {
 		 * @spec openspec/changes/delivery-public-web-chat/specs/public-chat-channel/spec.md#requirement-an-organisation-admin-declares-a-public-chat-channel-req-pubchat-001
 		 */
 		heading() {
-			return this.item ? this.t('hermiq', 'Edit public chat channel') : this.t('hermiq', 'New public chat channel')
+			return this.item
+				? this.t('hermiq', 'Edit public chat channel')
+				: this.t('hermiq', 'New public chat channel')
 		},
 
 		/**
@@ -226,7 +265,11 @@ export default {
 			 * @spec openspec/changes/delivery-public-web-chat/specs/public-chat-channel/spec.md#requirement-an-organisation-admin-declares-a-public-chat-channel-req-pubchat-001
 			 */
 			get() {
-				return this.agentOptions.find((option) => option.id === this.form.agentId) || null
+				return (
+					this.agentOptions.find(
+						(option) => option.id === this.form.agentId,
+					) || null
+				)
 			},
 
 			/**
@@ -325,11 +368,25 @@ export default {
 			this.saving = true
 			try {
 				const store = usePublicChannelStore()
-				store.registerObjectType('agentpublicchannel', 'agentpublicchannel', 'hermiq')
-				const saved = await store.saveObject('agentpublicchannel', channelPayload(this.form, this.item))
+				store.registerObjectType(
+					'agentpublicchannel',
+					'agentpublicchannel',
+					'hermiq',
+				)
+				const saved = await store.saveObject(
+					'agentpublicchannel',
+					channelPayload(this.form, this.item),
+				)
 				if (!saved) {
 					const error = store.errors?.agentpublicchannel
-					this.problems = [error?.message || String(error || '') || this.t('hermiq', 'The server did not accept the channel.')]
+					this.problems = [
+						error?.message
+							|| String(error || '')
+							|| this.t(
+								'hermiq',
+								'The server did not accept the channel.',
+							),
+					]
 					return
 				}
 				this.announceSaved(saved)

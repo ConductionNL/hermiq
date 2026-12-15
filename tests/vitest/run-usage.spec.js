@@ -12,7 +12,13 @@ import { cacheShare } from '../../src/utils/runUsage.js'
 
 describe('cacheShare', () => {
 	it('gives the cached and total input tokens of a run that read from the cache', () => {
-		expect(cacheShare({ promptTokens: 2300, completionTokens: 120, cacheReadTokens: 1840 })).toEqual({ cached: 1840, total: 2300 })
+		expect(
+			cacheShare({
+				promptTokens: 2300,
+				completionTokens: 120,
+				cacheReadTokens: 1840,
+			}),
+		).toEqual({ cached: 1840, total: 2300 })
 	})
 
 	it('shows no line for a run that read nothing from the cache', () => {
@@ -27,10 +33,15 @@ describe('cacheShare', () => {
 		expect(cacheShare([])).toBeNull()
 		expect(cacheShare(null)).toBeNull()
 		expect(cacheShare(undefined)).toBeNull()
-		expect(cacheShare({ promptTokens: '2300', cacheReadTokens: 1840 })).toBeNull()
+		expect(
+			cacheShare({ promptTokens: '2300', cacheReadTokens: 1840 }),
+		).toBeNull()
 	})
 
 	it('never reports more cached tokens than the input total', () => {
-		expect(cacheShare({ promptTokens: 100, cacheReadTokens: 150 })).toEqual({ cached: 100, total: 100 })
+		expect(cacheShare({ promptTokens: 100, cacheReadTokens: 150 })).toEqual({
+			cached: 100,
+			total: 100,
+		})
 	})
 })

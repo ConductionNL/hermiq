@@ -4018,7 +4018,22 @@
         "_One node has nowhere to send its work._::_%n nodes have nowhere to send their work._": ["One node has nowhere to send its work.", "%n nodes have nowhere to send their work."],
         "_This context also reads %n live data query, which stays as it is._::_This context also reads %n live data queries, which stay as they are._": ["This context also reads %n live data query, which stays as it is.", "This context also reads %n live data queries, which stay as they are."],
         "_%n suggested skill could not be found in your organisation and was skipped._::_%n suggested skills could not be found in your organisation and were skipped._": ["%n suggested skill could not be found in your organisation and was skipped.", "%n suggested skills could not be found in your organisation and were skipped."],
-        "_Exported %n record._::_Exported %n records._": ["Exported %n record.", "Exported %n records."]
+        "_Exported %n record._::_Exported %n records._": ["Exported %n record.", "Exported %n records."],
+        "Source session": "Source session",
+        "Source turn": "Source turn",
+        "Forked at": "Forked at",
+        "Share type": "Share type",
+        "Shared with id": "Shared with id",
+        "Shared by": "Shared by",
+        "Shared at": "Shared at",
+        "The provider model that served the answer, with its residency and location.": "The provider model that served the answer, with its residency and location.",
+        "The sources the answer used, by id, type and name.": "The sources the answer used, by id, type and name.",
+        "The type, name and outcome of each tool and guardrail step behind the answer.": "The type, name and outcome of each tool and guardrail step behind the answer.",
+        "The id of the tool call that was marked.": "The id of the tool call that was marked.",
+        "The kind of mark; misuse is the only label.": "The kind of mark; misuse is the only label.",
+        "Why the operator marked the call.": "Why the operator marked the call.",
+        "The user id of the operator who marked the call.": "The user id of the operator who marked the call.",
+        "When the call was marked.": "When the call was marked."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

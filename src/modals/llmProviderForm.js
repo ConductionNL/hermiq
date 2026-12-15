@@ -43,10 +43,13 @@ const STORED_FIELDS = [
  */
 export function applyStoredConfig(form, config) {
 	for (const [section, field, fallback] of STORED_FIELDS) {
-		form[section][field] = (config[section] && config[section][field]) || fallback
+		form[section][field] =
+			(config[section] && config[section][field]) || fallback
 	}
 	// On unless switched off: a boolean, so `|| fallback` above would turn false into true.
-	form.anthropicConfig.promptCaching = !(config.anthropicConfig && config.anthropicConfig.promptCaching === false)
+	form.anthropicConfig.promptCaching = !(
+		config.anthropicConfig && config.anthropicConfig.promptCaching === false
+	)
 }
 
 /**

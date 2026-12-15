@@ -63,7 +63,9 @@
 					<span
 						v-if="build.id === pinnedBuildId"
 						class="agent-builds__pinned"
-						data-testid="agent-builds-pinned">{{ t('hermiq', 'Pinned') }}</span>
+						data-testid="agent-builds-pinned"
+						>{{ t('hermiq', 'Pinned') }}</span
+					>
 					<span class="agent-builds__meta">{{
 						t('hermiq', 'published by {name} on {date}', {
 							name: build.createdByName || build.createdBy,
@@ -162,7 +164,10 @@ export default {
 				this.unpublishedChanges = overview.unpublishedChanges
 				this.canPublish = overview.canPublish
 			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'The builds could not be loaded.'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'The builds could not be loaded.'),
+				)
 			} finally {
 				this.loading = false
 			}
@@ -189,9 +194,11 @@ export default {
 		countsText(build) {
 			const files = Array.isArray(build.files) ? build.files.length : 0
 			const tools = Array.isArray(build.tools) ? build.tools.length : 0
-			return this.n('hermiq', '%n file', '%n files', files)
+			return (
+				this.n('hermiq', '%n file', '%n files', files)
 				+ ', '
 				+ this.n('hermiq', '%n tool', '%n tools', tools)
+			)
 		},
 
 		/**

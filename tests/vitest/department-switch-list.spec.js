@@ -24,9 +24,12 @@ vi.mock('../../src/api/departments.js', () => ({
 }))
 
 const api = await import('../../src/api/departments.js')
-const { default: DepartmentSwitchList } = await import('../../src/components/DepartmentSwitchList.vue')
+const { default: DepartmentSwitchList } =
+	await import('../../src/components/DepartmentSwitchList.vue')
 
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * A switch stub that shows its label and emits the flipped value.
@@ -35,12 +38,17 @@ const NcCheckboxRadioSwitch = {
 	props: ['modelValue', 'disabled'],
 	emits: ['update:modelValue'],
 	setup(props, { slots, emit, attrs }) {
-		return () => h('button', {
-			class: 'switch',
-			'aria-label': attrs['aria-label'],
-			'data-on': String(props.modelValue),
-			onClick: () => emit('update:modelValue', !props.modelValue),
-		}, slots.default?.())
+		return () =>
+			h(
+				'button',
+				{
+					class: 'switch',
+					'aria-label': attrs['aria-label'],
+					'data-on': String(props.modelValue),
+					onClick: () => emit('update:modelValue', !props.modelValue),
+				},
+				slots.default?.(),
+			)
 	},
 }
 
@@ -67,7 +75,11 @@ async function list() {
 				NcButton,
 				NcCheckboxRadioSwitch,
 				NcLoadingIcon: true,
-				NcNoteCard: { setup(props, { slots }) { return () => h('aside', slots.default?.()) } },
+				NcNoteCard: {
+					setup(props, { slots }) {
+						return () => h('aside', slots.default?.())
+					},
+				},
 			},
 		},
 	})
@@ -82,8 +94,26 @@ async function list() {
  */
 function rows() {
 	return [
-	{ group: 'burgerzaken', label: 'Burgerzaken', aiOff: false, switchedBy: '', switchedAt: '', agentCount: 1, lastRun: null, refusedRuns: 0 },
-	{ group: 'sociaal-domein', label: 'Sociaal domein', aiOff: true, switchedBy: 'admin', switchedAt: '2026-11-14T14:00:00+00:00', agentCount: 2, lastRun: '2026-11-14T15:10:00+00:00', refusedRuns: 3 },
+		{
+			group: 'burgerzaken',
+			label: 'Burgerzaken',
+			aiOff: false,
+			switchedBy: '',
+			switchedAt: '',
+			agentCount: 1,
+			lastRun: null,
+			refusedRuns: 0,
+		},
+		{
+			group: 'sociaal-domein',
+			label: 'Sociaal domein',
+			aiOff: true,
+			switchedBy: 'admin',
+			switchedAt: '2026-11-14T14:00:00+00:00',
+			agentCount: 2,
+			lastRun: '2026-11-14T15:10:00+00:00',
+			refusedRuns: 3,
+		},
 	]
 }
 
@@ -97,20 +127,27 @@ describe('the Per department list', () => {
 
 	it('shows a department that is off with who switched it, the refused runs and the evidence link', async () => {
 		const wrapper = await list()
-		const cells = wrapper.findAll('tbody tr')[1].findAll('td').map((cell) => cell.text())
+		const cells = wrapper
+			.findAll('tbody tr')[1]
+			.findAll('td')
+			.map((cell) => cell.text())
 
 		expect(cells[0]).toBe('Sociaal domein')
 		expect(cells[1]).toBe('Off')
 		expect(cells[2]).toMatch(/^admin at /)
 		expect(cells[3]).toBe('2')
 		expect(cells[5]).toBe('3')
-		expect(wrapper.findAll('tbody tr')[1].find('a').attributes('href')).toBe('/evidence/sociaal-domein')
+		expect(wrapper.findAll('tbody tr')[1].find('a').attributes('href')).toBe(
+			'/evidence/sociaal-domein',
+		)
 		expect(wrapper.findAll('tbody tr')[0].findAll('td')[2].text()).toBe('—')
 	})
 
 	it('switches a department off and reloads the stored state', async () => {
 		const wrapper = await list()
-		api.listDepartments.mockResolvedValue(rows().map((row) => ({ ...row, aiOff: true })))
+		api.listDepartments.mockResolvedValue(
+			rows().map((row) => ({ ...row, aiOff: true })),
+		)
 
 		await wrapper.findAll('.switch')[0].trigger('click')
 		await flushPromises()
@@ -121,13 +158,17 @@ describe('the Per department list', () => {
 	})
 
 	it('shows the error of a switch that fails and the state the server kept', async () => {
-		api.toggleDepartment.mockRejectedValue(new Error('Only an administrator can switch a department.'))
+		api.toggleDepartment.mockRejectedValue(
+			new Error('Only an administrator can switch a department.'),
+		)
 		const wrapper = await list()
 
 		await wrapper.findAll('.switch')[1].trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('aside').text()).toContain('Only an administrator can switch a department.')
+		expect(wrapper.find('aside').text()).toContain(
+			'Only an administrator can switch a department.',
+		)
 		expect(wrapper.findAll('.switch')[1].text()).toBe('Off')
 	})
 
