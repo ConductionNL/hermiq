@@ -9,7 +9,7 @@
  * Run against a running Nextcloud with Hermiq + OpenRegister installed:
  *
  *     NEXTCLOUD_URL=http://localhost:8080 npx playwright test \
- *       tests/e2e/skill-canonical-origin.spec.ts --project chromium
+ *       -c tests/e2e/spec-coverage/playwright.config.ts skill-canonical-origin
  *
  * Scenario traceability (gate-19):
  * @e2e skills-marketplace::the-schema-accepts-a-canonical-source-url
