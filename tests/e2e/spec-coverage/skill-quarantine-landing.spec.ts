@@ -10,7 +10,7 @@
  * Run against a running Nextcloud with Hermiq + OpenRegister installed:
  *
  *     NEXTCLOUD_URL=http://localhost:8080 npx playwright test \
- *       tests/e2e/skill-quarantine-landing.spec.ts --project chromium
+ *       -c tests/e2e/spec-coverage/playwright.config.ts skill-quarantine-landing
  *
  * Scenario traceability (gate-19):
  * @e2e skills-marketplace::a-chat-authored-skill-lands-quarantined-with-local-provenance
@@ -82,6 +82,7 @@ async function landSkill(page: Page, name: string, source: string): Promise<void
 	await dismissOnboarding(page)
 }
 
+// @e2e skills-marketplace::a-chat-authored-skill-lands-quarantined-with-local-provenance
 test('a locally authored skill lands quarantined with local provenance', async ({ page }) => {
 	const name = `e2e-chatsaved-${Date.now()}`
 	await landSkill(page, name, 'local')
@@ -97,6 +98,7 @@ test('a locally authored skill lands quarantined with local provenance', async (
 	await expect(page.getByText('Awaiting review', { exact: true })).toBeVisible()
 })
 
+// @e2e skills-marketplace::an-unknown-source-value-still-defaults-safely
 test('an unknown source value falls back to hub and still lands quarantined', async ({ page }) => {
 	const name = `e2e-unknown-${Date.now()}`
 	await landSkill(page, name, 'somewhere-else')
