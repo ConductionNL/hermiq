@@ -55,73 +55,8 @@ use RuntimeException;
  */
 class AsyncStageDispatchService extends StageDispatchService implements AsyncStageDispatchServiceInterface {
 
-	/**
-	 * Start a stage and return a handle to collect it with.
-	 *
-	 * @param string $repo Clone URL of the tree the command runs OVER.
-	 * @param string $ref The ref to check out.
-	 * @param array $command The command and its arguments.
-	 * @param string|null $uid The acting user's UID.
-	 * @param string $credentialId Broker credential, or '' for a public repo.
-	 * @param int $timeoutMs Ceiling for the stage; 0 for the default.
-	 * @param string $toolRepo Tool tree URL, or ''.
-	 * @param string $toolRef Tool tree ref, or ''.
-	 * @param array $push Push declaration, or [] for a read-only stage.
-	 * @param string $pushCredentialId The injectable forge credential, or ''.
-	 * @param string $llmCredentialId The injectable model credential, or ''.
-	 * @param string $jobKey A caller-derived handle, or '' for a generated uuid.
-	 * @param array $collect Artefacts to read back out of the clone, or [].
-	 *
-	 * @return array{job: array{id: string, status: string}} The handle.
-	 *
-	 * @throws RuntimeException When the stage could not be started.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess)           Mirrors `dispatch()`; AppAPI is resolved
-	 *   through the injected container.
-	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Mirrors `dispatch()` exactly, deliberately:
-	 *   the two must accept the same stage, and a bundled array is the shape in which a field
-	 *   has already been silently dropped at this boundary once.
-	 *
-	 * @spec openspec/changes/exapp-stage-workload/specs/exapp-stage-workload/spec.md
-	 */
-	public function dispatchAsync(
-		string $repo,
-		string $ref,
-		array $command,
-		?string $uid = null,
-		string $credentialId = '',
-		int $timeoutMs = 0,
-		string $toolRepo = '',
-		string $toolRef = '',
-		array $push = [],
-		string $pushCredentialId = '',
-		string $llmCredentialId = '',
-		string $jobKey = '',
-		array $collect = [],
-	): array {
-		return $this->dispatchStageAsync(
-			request: new StageRequest(
-				repo: $repo,
-				ref: $ref,
-				command: $command,
-				uid: $uid,
-				options: new StageOptions(
-					credentialId: $credentialId,
-					timeoutMs: $timeoutMs,
-					toolRepo: $toolRepo,
-					toolRef: $toolRef,
-					push: $push,
-					pushCredentialId: $pushCredentialId,
-					llmCredentialId: $llmCredentialId,
-					collect: $collect,
-					jobKey: $jobKey,
-				)
-			)
-		);
-	}//end dispatchAsync()
-
-	/**
-	 * Start one stage, as `dispatchAsync()` describes, from one request.
+		/**
+	 * Start one stage, from one request.
 	 *
 	 * @param StageRequest $request The stage, with its job key when the caller has one.
 	 *
@@ -166,7 +101,7 @@ class AsyncStageDispatchService extends StageDispatchService implements AsyncSta
 	 *            out. TERMINAL, never "still running": a poller that cannot tell
 	 *            those apart waits forever.
 	 *
-	 * @param string $jobId The handle from `dispatchAsync()`.
+	 * @param string $jobId The handle from `dispatchStageAsync()`.
 	 * @param string|null $uid The acting user's UID.
 	 *
 	 * @return array{status: string, result?: array, error?: string, code?: string} The job state.

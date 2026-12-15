@@ -65,6 +65,8 @@ class AgentAvailabilityController extends Controller {
 	 *
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-deleting-an-agent-removes-its-schedules-req-agoff-004
+	 *
+	 * @no-admin-idor-exempt AgentAvailabilityService::readableAgent answers null (404) unless the caller may read or modify the agent.
 	 */
 	#[NoAdminRequired]
 	public function show(string $id): JSONResponse {
