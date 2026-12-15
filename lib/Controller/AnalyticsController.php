@@ -78,7 +78,8 @@ class AnalyticsController extends Controller {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-run-analytics/tasks.md#task-2-1
 	 *
-	 * @no-admin-idor-exempt AnalyticsService::computeAnalytics counts only agents from loadVisibleAgents (RBAC and multitenancy on), so a supplied agentId grants nothing.
+	 * @no-admin-idor-exempt AnalyticsService::computeAnalytics counts only agents from loadVisibleAgents (RBAC and multitenancy on), so a
+	 *   supplied agentId grants nothing.
 	 */
 	public function index(string $agentId = ''): JSONResponse {
 		if ($this->userSession->getUser() === null) {

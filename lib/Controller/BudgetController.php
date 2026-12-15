@@ -97,7 +97,8 @@ class BudgetController extends Controller {
 	 *
 	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
 	 *
-	 * @no-admin-idor-exempt BudgetService::listForCaller reads through OpenRegister with RBAC and multitenancy on, so only the caller's tenant budgets come back.
+	 * @no-admin-idor-exempt BudgetService::listForCaller reads through OpenRegister with RBAC and multitenancy on, so only the caller's
+	 *   tenant budgets come back.
 	 */
 	public function index(string $organisation = ''): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -126,7 +127,8 @@ class BudgetController extends Controller {
 	 *
 	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
 	 *
-	 * @no-admin-idor-exempt BudgetService::statusForScope resolves the budget tenant-scoped (findBudgetTenantScoped); a supplied organisation or agentId grants no visibility.
+	 * @no-admin-idor-exempt BudgetService::statusForScope resolves the budget tenant-scoped (findBudgetTenantScoped); a supplied organisation
+	 *   or agentId grants no visibility.
 	 */
 	public function status(string $organisation = '', string $agentId = ''): JSONResponse {
 		if ($this->userSession->getUser() === null) {
