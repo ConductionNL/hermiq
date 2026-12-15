@@ -367,8 +367,13 @@ test.describe('models-several-models-per-turn: the ensemble on the agent', () =>
 		// so the policy the form is shown below must also exist there: a clean
 		// instance allows none of these models (seen live, 25 Nov 2026).
 		const headers = { ...jsonHeaders(token), 'OCS-APIRequest': 'true' }
-		const active = await page.request.get('/index.php/apps/openregister/api/organisations/active', { headers })
-		const organisation = String((await active.json())?.activeOrganisation?.uuid ?? '')
+		const active = await page.request.get(
+			'/index.php/apps/openregister/api/organisations/active',
+			{ headers },
+		)
+		const organisation = String(
+			(await active.json())?.activeOrganisation?.uuid ?? '',
+		)
 		const created = await page.request.post(`${API}/model-policy`, {
 			headers,
 			data: {
@@ -381,7 +386,10 @@ test.describe('models-several-models-per-turn: the ensemble on the agent', () =>
 				defaultModel: { provider: 'ollama', model: 'qwen2.5' },
 			},
 		})
-		expect(created.ok(), `seed the model policy: HTTP ${created.status()}`).toBeTruthy()
+		expect(
+			created.ok(),
+			`seed the model policy: HTTP ${created.status()}`,
+		).toBeTruthy()
 		seededPolicy = String((await created.json())?.id ?? '')
 		await page.close()
 	})
@@ -437,7 +445,9 @@ test.describe('models-several-models-per-turn: the ensemble on the agent', () =>
 		await page.getByRole('option', { name: provider, exact: true }).click()
 		// The model field is taggable: type the model and take it with Enter, as a
 		// person does; its open list is not reachable by role inside the dialog.
-		const modelField = row.getByLabel(`Reference model ${index + 1}`, { exact: true })
+		const modelField = row.getByLabel(`Reference model ${index + 1}`, {
+			exact: true,
+		})
 		await modelField.click()
 		await modelField.fill(model)
 		await modelField.press('Enter')

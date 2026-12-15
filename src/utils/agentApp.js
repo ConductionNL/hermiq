@@ -35,7 +35,10 @@ export function appOptions(webroots, current) {
  */
 export function appSlugOf(choice) {
 	// A typed (taggable) choice carries only its label, a listed one has a value too.
-	const value = choice && typeof choice === 'object' ? (choice.value ?? choice.label) : choice
+	const value =
+		choice && typeof choice === 'object'
+			? (choice.value ?? choice.label)
+			: choice
 	return String(value || '')
 		.trim()
 		.toLowerCase()

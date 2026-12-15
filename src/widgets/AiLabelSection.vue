@@ -22,7 +22,13 @@
 		</NcNoteCard>
 		<template v-else>
 			<p class="ai-label-section__intro">
-				{{ t('hermiq', 'Everything an agent writes carries the label {label}.', { label: labelText }) }}
+				{{
+					t(
+						'hermiq',
+						'Everything an agent writes carries the label {label}.',
+						{ label: labelText },
+					)
+				}}
 			</p>
 			<dl class="ai-label-section__counts">
 				<div class="ai-label-section__count">
@@ -51,17 +57,33 @@
 				</div>
 			</dl>
 			<p v-if="stats.truncated" class="ai-label-section__note">
-				{{ t('hermiq', 'Counted over the first {count} labelled files.', { count: stats.files }) }}
+				{{
+					t('hermiq', 'Counted over the first {count} labelled files.', {
+						count: stats.files,
+					})
+				}}
 			</p>
-			<p v-if="stats.objectsTruncated" class="ai-label-section__note" data-testid="ai-label-objects-truncated">
-				{{ t('hermiq', 'More contacts or calendar items exist than were counted.') }}
+			<p
+				v-if="stats.objectsTruncated"
+				class="ai-label-section__note"
+				data-testid="ai-label-objects-truncated">
+				{{
+					t(
+						'hermiq',
+						'More contacts or calendar items exist than were counted.',
+					)
+				}}
 			</p>
 			<a
 				v-if="filesUrl"
 				class="ai-label-section__link"
 				data-testid="ai-label-files-link"
 				:href="filesUrl">
-				{{ t('hermiq', 'Show the files labelled {label} in Files', { label: labelText }) }}
+				{{
+					t('hermiq', 'Show the files labelled {label} in Files', {
+						label: labelText,
+					})
+				}}
 			</a>
 		</template>
 	</div>
@@ -81,7 +103,17 @@ export default {
 
 	data() {
 		return {
-			stats: { files: 0, reviewed: 0, reviewedShare: 0, tagId: null, truncated: false, contacts: 0, calendarItems: 0, objectsTruncated: false },
+			stats: {
+				files: 0,
+				reviewed: 0,
+				reviewedShare: 0,
+				tagId: null,
+				truncated: false,
+				contacts: 0,
+				calendarItems: 0,
+				objectsTruncated: false,
+			},
+
 			loading: true,
 			error: '',
 		}
@@ -126,7 +158,10 @@ export default {
 			try {
 				this.stats = await getAiLabelStats()
 			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'Could not load the AI label counts.'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'Could not load the AI label counts.'),
+				)
 			} finally {
 				this.loading = false
 			}

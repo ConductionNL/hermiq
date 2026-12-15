@@ -30,7 +30,9 @@ export async function getAiLabelStats() {
  * @spec openspec/specs/nc-native-tools/spec.md#requirement-a-person-can-mark-a-labelled-file-as-reviewed-and-the-oversight-page-counts-the-labels-req-ailbl-002
  */
 export async function markAiLabelReviewed(fileId) {
-	const response = await axios.post(generateUrl(`${AI_LABEL_BASE}/files/${fileId}/reviewed`))
+	const response = await axios.post(
+		generateUrl(`${AI_LABEL_BASE}/files/${fileId}/reviewed`),
+	)
 	return response.data
 }
 

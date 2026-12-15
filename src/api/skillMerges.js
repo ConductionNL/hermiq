@@ -35,7 +35,9 @@ export async function listMergeProposals() {
  * @spec openspec/specs/skills-marketplace/spec.md#scenario-an-approved-merge-archives-the-duplicate-and-moves-its-agents
  */
 export async function approveMerge(duplicateId) {
-	const response = await axios.post(generateUrl(`${MERGES_BASE}/${duplicateId}/approve`))
+	const response = await axios.post(
+		generateUrl(`${MERGES_BASE}/${duplicateId}/approve`),
+	)
 	return response.data
 }
 
@@ -47,6 +49,8 @@ export async function approveMerge(duplicateId) {
  * @spec openspec/specs/skills-marketplace/spec.md#scenario-a-rejected-merge-changes-nothing
  */
 export async function rejectMerge(duplicateId) {
-	const response = await axios.post(generateUrl(`${MERGES_BASE}/${duplicateId}/reject`))
+	const response = await axios.post(
+		generateUrl(`${MERGES_BASE}/${duplicateId}/reject`),
+	)
 	return response.data
 }

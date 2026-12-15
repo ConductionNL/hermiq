@@ -21,7 +21,8 @@ vi.mock('../../src/api/skills.js', () => ({
 }))
 
 const api = await import('../../src/api/skills.js')
-const { default: SkillFormModal } = await import('../../src/modals/SkillFormModal.vue')
+const { default: SkillFormModal } =
+	await import('../../src/modals/SkillFormModal.vue')
 
 /**
  * A modal context: its methods bound, a recording $emit, and the given state.
@@ -31,7 +32,10 @@ const { default: SkillFormModal } = await import('../../src/modals/SkillFormModa
  */
 function modal(state) {
 	const ctx = {
-		...Object.assign({}, ...(SkillFormModal.mixins || []).map((mixin) => mixin.methods || {})),
+		...Object.assign(
+			{},
+			...(SkillFormModal.mixins || []).map((mixin) => mixin.methods || {}),
+		),
 		...SkillFormModal.methods,
 		t: (app, text) => text,
 		emitted: [],
@@ -71,9 +75,18 @@ describe('SkillFormModal save', () => {
 		await ctx.save()
 
 		expect(api.updateSkill).toHaveBeenCalledWith('s1', {
-			kept: 1, id: 's1', name: 'N', description: 'D', frontmatter: 'F', body: 'B', files: [{ name: 'a.md', content: 'A' }],
+			kept: 1,
+			id: 's1',
+			name: 'N',
+			description: 'D',
+			frontmatter: 'F',
+			body: 'B',
+			files: [{ name: 'a.md', content: 'A' }],
 		})
-		expect(ctx.emitted).toEqual([['saved', { id: 's1', name: 'N' }], ['close', undefined]])
+		expect(ctx.emitted).toEqual([
+			['saved', { id: 's1', name: 'N' }],
+			['close', undefined],
+		])
 		expect(ctx.error).toBe('')
 		expect(ctx.saving).toBe(false)
 	})
@@ -90,23 +103,47 @@ describe('SkillFormModal save', () => {
 
 	it('creates locally, then writes the files and keeps the result', async () => {
 		vi.mocked(api.importSkill).mockResolvedValue({ uuid: 'u1', name: 'N' })
-		vi.mocked(api.updateSkill).mockResolvedValue({ uuid: 'u1', name: 'N', files: ['x'] })
-		const ctx = modal({ form: { name: 'N', body: 'Body' }, files: [{ name: 'a.md', content: 'A' }] })
+		vi.mocked(api.updateSkill).mockResolvedValue({
+			uuid: 'u1',
+			name: 'N',
+			files: ['x'],
+		})
+		const ctx = modal({
+			form: { name: 'N', body: 'Body' },
+			files: [{ name: 'a.md', content: 'A' }],
+		})
 		await ctx.save()
 
 		expect(api.importSkill).toHaveBeenCalledWith('---\nname: x\n---\nBody')
-		expect(api.updateSkill).toHaveBeenCalledWith('u1', { uuid: 'u1', name: 'N', files: [{ name: 'a.md', content: 'A' }] })
-		expect(ctx.emitted[0]).toEqual(['saved', { uuid: 'u1', name: 'N', files: ['x'] }])
+		expect(api.updateSkill).toHaveBeenCalledWith('u1', {
+			uuid: 'u1',
+			name: 'N',
+			files: [{ name: 'a.md', content: 'A' }],
+		})
+		expect(ctx.emitted[0]).toEqual([
+			'saved',
+			{ uuid: 'u1', name: 'N', files: ['x'] },
+		])
 	})
 
 	it('creates into quarantine and keeps the created skill when the files write answers nothing', async () => {
 		vi.mocked(api.installFromSource).mockResolvedValue({ id: 'i1' })
 		vi.mocked(api.updateSkill).mockResolvedValue(null)
-		const ctx = modal({ form: { name: 'N' }, saveTarget: 'quarantine', files: [{ name: 'a.md', content: 'A' }] })
+		const ctx = modal({
+			form: { name: 'N' },
+			saveTarget: 'quarantine',
+			files: [{ name: 'a.md', content: 'A' }],
+		})
 		await ctx.save()
 
-		expect(api.installFromSource).toHaveBeenCalledWith('---\nname: x\n---\n', 'local')
-		expect(api.updateSkill).toHaveBeenCalledWith('i1', { id: 'i1', files: [{ name: 'a.md', content: 'A' }] })
+		expect(api.installFromSource).toHaveBeenCalledWith(
+			'---\nname: x\n---\n',
+			'local',
+		)
+		expect(api.updateSkill).toHaveBeenCalledWith('i1', {
+			id: 'i1',
+			files: [{ name: 'a.md', content: 'A' }],
+		})
 		expect(ctx.emitted[0]).toEqual(['saved', { id: 'i1' }])
 	})
 
@@ -129,7 +166,12 @@ describe('SkillFormModal save', () => {
 	})
 
 	it.each([
-		[Object.assign(new Error('x'), { response: { data: { error: 'Server' } } }), 'Server'],
+		[
+			Object.assign(new Error('x'), {
+				response: { data: { error: 'Server' } },
+			}),
+			'Server',
+		],
 		[new Error('Plain'), 'Plain'],
 		[{}, 'Unknown error'],
 	])('reports a failed save', async (thrown, message) => {
@@ -151,20 +193,34 @@ describe('SkillFormModal importPastedPackage', () => {
 
 		ctx.pasteText = 'name: x'
 		await ctx.importPastedPackage()
-		expect(ctx.pasteError).toBe('This does not look like a fenced agentskills.io package (it must start with "---").')
+		expect(ctx.pasteError).toBe(
+			'This does not look like a fenced agentskills.io package (it must start with "---").',
+		)
 		expect(api.importSkill).not.toHaveBeenCalled()
 	})
 
 	it('imports the package into the form and the files', async () => {
-		const result = { name: 'N', body: 'B', files: [{ name: 'a.md' }, { content: 'C' }] }
+		const result = {
+			name: 'N',
+			body: 'B',
+			files: [{ name: 'a.md' }, { content: 'C' }],
+		}
 		vi.mocked(api.importSkill).mockResolvedValue(result)
 		const ctx = modal({ pasteText: '  ---\nname: N\n---\nB  ' })
 		await ctx.importPastedPackage()
 
 		expect(api.importSkill).toHaveBeenCalledWith('---\nname: N\n---\nB')
 		expect(ctx.importedSkill).toBe(result)
-		expect(ctx.form).toEqual({ name: 'N', description: '', frontmatter: '', body: 'B' })
-		expect(ctx.files).toEqual([{ name: 'a.md', content: '' }, { name: '', content: 'C' }])
+		expect(ctx.form).toEqual({
+			name: 'N',
+			description: '',
+			frontmatter: '',
+			body: 'B',
+		})
+		expect(ctx.files).toEqual([
+			{ name: 'a.md', content: '' },
+			{ name: '', content: 'C' },
+		])
 		expect(ctx.pasteText).toBe('')
 		expect(ctx.pasteError).toBe('')
 		expect(ctx.pasteBusy).toBe(false)

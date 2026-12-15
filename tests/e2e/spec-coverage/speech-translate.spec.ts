@@ -78,8 +78,10 @@ const SESSION_TITLE = `${TEST_PREFIX} Terugbelverzoeken`
 const REVIEW_TITLE = `${TEST_PREFIX} Vertaalde voicemail`
 
 const TRANSCRIPT = 'مرحبا، أنا أتصل بخصوص طلب جواز السفر. أرجو أن تتصلوا بي.'
-const TRANSLATION = 'Hallo, ik bel over de aanvraag van mijn paspoort. Wilt u mij terugbellen?'
-const NO_VOICE = 'There is no voice for Nederlands on this server. The translation is shown as text.'
+const TRANSLATION =
+	'Hallo, ik bel over de aanvraag van mijn paspoort. Wilt u mij terugbellen?'
+const NO_VOICE =
+	'There is no voice for Nederlands on this server. The translation is shown as text.'
 const SAVED_PATH = `Hermiq/Translations/${TEST_PREFIX}-terugbelverzoek-nl.wav`
 
 /** The record the chain stores on the answer turn (SessionTurn.translation). */
@@ -96,7 +98,8 @@ const RECORD = {
 }
 
 /** The languages-and-engines line, the language names in the reader's language. */
-const LINE = /^(Arabic|Arabisch) \(detected\) to (Dutch|Nederlands)\. Transcribed and spoken on this server, translated by Qwen3 on this server\.$/
+const LINE =
+	/^(Arabic|Arabisch) \(detected\) to (Dutch|Nederlands)\. Transcribed and spoken on this server, translated by Qwen3 on this server\.$/
 
 /**
  * Answer the browser-facing ends of the speech chain.
@@ -113,21 +116,24 @@ async function stubSpeechService(page: Page, voices: string[]): Promise<void> {
 			body: JSON.stringify({ available: true, reason: '' }),
 		})
 	})
-	await page.route('**/apps/hermiq/api/speech/translations/where', async (route) => {
-		await route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify({
-				enabled: true,
-				provider: 'ollama',
-				model: 'qwen3:8b',
-				residency: 'on-premise',
-				location: '',
-				refusal: '',
-				voices,
-			}),
-		})
-	})
+	await page.route(
+		'**/apps/hermiq/api/speech/translations/where',
+		async (route) => {
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					enabled: true,
+					provider: 'ollama',
+					model: 'qwen3:8b',
+					residency: 'on-premise',
+					location: '',
+					refusal: '',
+					voices,
+				}),
+			})
+		},
+	)
 }
 
 /**
@@ -176,28 +182,38 @@ async function stubTranslation(
 	}
 	let translated = false
 
-	await page.route('**/apps/hermiq/api/speech/translations', async (route: Route) => {
-		if (route.request().method() !== 'POST') {
-			await route.continue()
-			return
-		}
-		sent.body = route.request().postData() ?? ''
-		translated = true
-		await route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify({
-				transcript: TRANSCRIPT,
-				translation: TRANSLATION,
-				spoken,
-				notice: spoken ? '' : NO_VOICE,
-				file: spoken ? { fileId: 99001, name: SAVED_PATH.split('/').pop(), path: SAVED_PATH, size: 48_000 } : null,
-				record: assistantTurn.translation,
-				userTurn,
-				assistantTurn,
-			}),
-		})
-	})
+	await page.route(
+		'**/apps/hermiq/api/speech/translations',
+		async (route: Route) => {
+			if (route.request().method() !== 'POST') {
+				await route.continue()
+				return
+			}
+			sent.body = route.request().postData() ?? ''
+			translated = true
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					transcript: TRANSCRIPT,
+					translation: TRANSLATION,
+					spoken,
+					notice: spoken ? '' : NO_VOICE,
+					file: spoken
+						? {
+								fileId: 99001,
+								name: SAVED_PATH.split('/').pop(),
+								path: SAVED_PATH,
+								size: 48_000,
+							}
+						: null,
+					record: assistantTurn.translation,
+					userTurn,
+					assistantTurn,
+				}),
+			})
+		},
+	)
 	await page.route('**/apps/hermiq/api/sessions/*/messages**', async (route) => {
 		if (!translated) {
 			await route.continue()
@@ -228,10 +244,7 @@ async function stubTranslation(
 async function openTranslateForm(page: Page, title: string): Promise<Locator> {
 	await page.goto(`${await appRoot(page)}/chat`)
 	await dismissTour(page)
-	await page
-		.getByText(title, { exact: true })
-		.first()
-		.click({ timeout: 20_000 })
+	await page.getByText(title, { exact: true }).first().click({ timeout: 20_000 })
 	await page.getByTestId('chat-attach').getByRole('button').first().click()
 	const action = page.getByTestId('chat-translate-recording')
 	await expect(action).toContainText('Translate a recording')
@@ -264,11 +277,17 @@ async function chooseVoicemail(page: Page, form: Locator): Promise<void> {
  * @param label The option's label.
  * @return Nothing.
  */
-async function chooseTarget(page: Page, form: Locator, label: RegExp): Promise<void> {
+async function chooseTarget(
+	page: Page,
+	form: Locator,
+	label: RegExp,
+): Promise<void> {
 	await form.getByRole('combobox', { name: /Translate into/ }).click()
 	// NcSelect appends its listbox to <body>, outside the dialog.
 	await page.locator('li[role="option"]', { hasText: label }).first().click()
-	await expect(form.getByTestId('translate-target')).toContainText(/Dutch|Nederlands/)
+	await expect(form.getByTestId('translate-target')).toContainText(
+		/Dutch|Nederlands/,
+	)
 }
 
 test.describe.configure({ mode: 'serial' })
@@ -290,11 +309,15 @@ test.describe('chat-translate-a-recording: translate a recording and hear the re
 		})
 		expect([201, 204]).toContain(put.status())
 		voicemailId = parseInt(put.headers()['oc-fileid'] ?? '', 10)
-		expect(voicemailId, 'the PUT must answer with an OC-FileId').toBeGreaterThan(0)
+		expect(voicemailId, 'the PUT must answer with an OC-FileId').toBeGreaterThan(
+			0,
+		)
 
-		const agentId = (await seedAgent(page.request, token, {
-			name: `${TEST_PREFIX}-frontoffice`,
-		})).id
+		const agentId = (
+			await seedAgent(page.request, token, {
+				name: `${TEST_PREFIX}-frontoffice`,
+			})
+		).id
 		for (const title of [SESSION_TITLE, REVIEW_TITLE]) {
 			const created = await page.request.post(`${API}/sessions`, {
 				headers,
@@ -306,25 +329,33 @@ test.describe('chat-translate-a-recording: translate a recording and hear the re
 
 		// A completed translation, stored as SpeechTranslationController stores it.
 		const review = sessions[1]
-		turnIds.push((await seedObject(page.request, token, TURN_SCHEMA, {
-			sessionId: review,
-			agentId,
-			role: 'user',
-			content: `Translate ${VOICEMAIL} into Nederlands`,
-			authorId: USER,
-		})).id)
-		turnIds.push((await seedObject(page.request, token, TURN_SCHEMA, {
-			sessionId: review,
-			agentId,
-			role: 'assistant',
-			content: `${TRANSCRIPT}\n\n${TRANSLATION}`,
-			translation: {
-				...RECORD,
-				transcript: TRANSCRIPT,
-				translation: TRANSLATION,
-				audioPath: '',
-			},
-		})).id)
+		turnIds.push(
+			(
+				await seedObject(page.request, token, TURN_SCHEMA, {
+					sessionId: review,
+					agentId,
+					role: 'user',
+					content: `Translate ${VOICEMAIL} into Nederlands`,
+					authorId: USER,
+				})
+			).id,
+		)
+		turnIds.push(
+			(
+				await seedObject(page.request, token, TURN_SCHEMA, {
+					sessionId: review,
+					agentId,
+					role: 'assistant',
+					content: `${TRANSCRIPT}\n\n${TRANSLATION}`,
+					translation: {
+						...RECORD,
+						transcript: TRANSCRIPT,
+						translation: TRANSLATION,
+						audioPath: '',
+					},
+				})
+			).id,
+		)
 		await page.close()
 	})
 
@@ -344,7 +375,9 @@ test.describe('chat-translate-a-recording: translate a recording and hear the re
 				.catch(() => undefined)
 		}
 		await page.request
-			.delete(`${DAV}/${VOICEMAIL}`, { headers: { requesttoken: cleanupToken } })
+			.delete(`${DAV}/${VOICEMAIL}`, {
+				headers: { requesttoken: cleanupToken },
+			})
 			.catch(() => undefined)
 		await cleanupFamily(page.request, cleanupToken, 'agent')
 		await page.close()
@@ -370,12 +403,16 @@ test.describe('chat-translate-a-recording: translate a recording and hear the re
 		await expect(form).toBeHidden({ timeout: 20_000 })
 
 		// Sent by file id, so no copy of the recording is made.
-		expect(sent.body).toMatch(new RegExp(`name="fileId"\\r?\\n\\r?\\n${voicemailId}\\b`))
+		expect(sent.body).toMatch(
+			new RegExp(`name="fileId"\\r?\\n\\r?\\n${voicemailId}\\b`),
+		)
 		expect(sent.body).toMatch(/name="targetLanguage"\r?\n\r?\nnl\b/)
 		expect(sent.body).toMatch(/name="sessionId"\r?\n\r?\n[0-9a-f-]{36}/)
 
 		await expect(
-			page.locator('.chat-page__message--user').filter({ hasText: `Translate ${VOICEMAIL} into Nederlands` }),
+			page
+				.locator('.chat-page__message--user')
+				.filter({ hasText: `Translate ${VOICEMAIL} into Nederlands` }),
 		).toBeVisible({ timeout: 20_000 })
 		const result = page
 			.locator('.chat-page__message--assistant')
@@ -429,7 +466,9 @@ test.describe('chat-translate-a-recording: translate a recording and hear the re
 
 		const translation = page.getByTestId('chat-message-translation')
 		await expect(translation).toBeVisible({ timeout: 20_000 })
-		await expect(translation.locator('.chat-page__translation-line')).toHaveText(LINE)
+		await expect(translation.locator('.chat-page__translation-line')).toHaveText(
+			LINE,
+		)
 
 		// Still there for whoever opens it later: the record is on the stored turn.
 		await page.reload()
@@ -439,7 +478,9 @@ test.describe('chat-translate-a-recording: translate a recording and hear the re
 			.first()
 			.click({ timeout: 20_000 })
 		await expect(
-			page.getByTestId('chat-message-translation').locator('.chat-page__translation-line'),
+			page
+				.getByTestId('chat-message-translation')
+				.locator('.chat-page__translation-line'),
 		).toHaveText(LINE, { timeout: 20_000 })
 	})
 })

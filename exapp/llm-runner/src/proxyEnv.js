@@ -29,11 +29,7 @@
  * @returns {object} Env map to merge into the child's environment.
  */
 function proxyEnvFor(authority, runToken) {
-	if (
-		authority === ''
-		|| typeof runToken !== 'string'
-		|| runToken === ''
-	) {
+	if (authority === '' || typeof runToken !== 'string' || runToken === '') {
 		return {}
 	}
 

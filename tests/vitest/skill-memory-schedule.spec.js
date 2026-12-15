@@ -26,12 +26,22 @@ vi.mock('../../src/api/skills.js', () => ({
 	rejectSkillDraft: vi.fn(),
 	updateSkillDraftContent: vi.fn(),
 }))
-vi.mock('../../src/api/memory.js', () => ({ addMemory: vi.fn(), consolidateMemory: vi.fn(), correctMemoryEntry: vi.fn(), forgetMemoryEntry: vi.fn(), getMemory: vi.fn() }))
+vi.mock('../../src/api/memory.js', () => ({
+	addMemory: vi.fn(),
+	consolidateMemory: vi.fn(),
+	correctMemoryEntry: vi.fn(),
+	forgetMemoryEntry: vi.fn(),
+	getMemory: vi.fn(),
+}))
 vi.mock('../../src/api/budgets.js', () => ({ getBudgetEstimate: vi.fn() }))
 const skillStore = { registerObjectType: vi.fn(), fetchObject: vi.fn() }
 const datasetStore = { registerObjectType: vi.fn(), fetchCollection: vi.fn() }
 const runStore = { registerObjectType: vi.fn(), fetchCollection: vi.fn() }
-const scheduleStore = { registerObjectType: vi.fn(), saveObject: vi.fn(), errors: {} }
+const scheduleStore = {
+	registerObjectType: vi.fn(),
+	saveObject: vi.fn(),
+	errors: {},
+}
 vi.mock('../../src/store/store.js', () => ({
 	useSkillStore: () => skillStore,
 	useEvalDatasetStore: () => datasetStore,
@@ -42,10 +52,14 @@ vi.mock('../../src/store/store.js', () => ({
 const skills = await import('../../src/api/skills.js')
 const memoryApi = await import('../../src/api/memory.js')
 const budgets = await import('../../src/api/budgets.js')
-const { default: SkillVersionHistory } = await import('../../src/widgets/SkillVersionHistory.vue')
-const { default: SkillDraftReview } = await import('../../src/widgets/SkillDraftReview.vue')
-const { default: AgentMemoryPanel } = await import('../../src/components/AgentMemoryPanel.vue')
-const { default: ScheduleFormModal } = await import('../../src/modals/ScheduleFormModal.vue')
+const { default: SkillVersionHistory } =
+	await import('../../src/widgets/SkillVersionHistory.vue')
+const { default: SkillDraftReview } =
+	await import('../../src/widgets/SkillDraftReview.vue')
+const { default: AgentMemoryPanel } =
+	await import('../../src/components/AgentMemoryPanel.vue')
+const { default: ScheduleFormModal } =
+	await import('../../src/modals/ScheduleFormModal.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -55,7 +69,9 @@ const { default: ScheduleFormModal } = await import('../../src/modals/ScheduleFo
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Mount a component with the route of skill k1.
@@ -65,7 +81,10 @@ const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in v
  * @return {Promise<object>} The wrapper.
  */
 async function mountIt(component, props = {}) {
-	const w = shallowMount(component, { props, global: { mocks: { t, $route: { params: { id: 'k1' } } } } })
+	const w = shallowMount(component, {
+		props,
+		global: { mocks: { t, $route: { params: { id: 'k1' } } } },
+	})
 	await flushPromises()
 	return w
 }
@@ -78,12 +97,30 @@ beforeEach(() => {
 
 describe('SkillVersionHistory', () => {
 	beforeEach(() => {
-		skillStore.fetchObject.mockResolvedValue({ id: 'k1', githubRepo: 'r', publishedAt: '2026-01-01', lastAcceptedVersionAt: '2026-02-01' })
+		skillStore.fetchObject.mockResolvedValue({
+			id: 'k1',
+			githubRepo: 'r',
+			publishedAt: '2026-01-01',
+			lastAcceptedVersionAt: '2026-02-01',
+		})
 		skills.listSkillVersions.mockResolvedValue([{ id: 'v2' }, { id: 'v1' }])
-		datasetStore.fetchCollection.mockResolvedValue({ results: [{ uuid: 'd1', skillRefs: ['k1'] }, { uuid: 'd2', skillRefs: ['other'] }] })
+		datasetStore.fetchCollection.mockResolvedValue({
+			results: [
+				{ uuid: 'd1', skillRefs: ['k1'] },
+				{ uuid: 'd2', skillRefs: ['other'] },
+			],
+		})
 		runStore.fetchCollection.mockResolvedValue([
-			{ datasetId: 'd2', regressionGateResult: 'failed', endedAt: '2026-03-01' },
-			{ datasetId: 'd1', regressionGateResult: 'failed', endedAt: '2026-01-15' },
+			{
+				datasetId: 'd2',
+				regressionGateResult: 'failed',
+				endedAt: '2026-03-01',
+			},
+			{
+				datasetId: 'd1',
+				regressionGateResult: 'failed',
+				endedAt: '2026-01-15',
+			},
 		])
 	})
 
@@ -97,7 +134,15 @@ describe('SkillVersionHistory', () => {
 	})
 
 	it('suggests a rollback only after a failed regression gate on a linked dataset since the last accept', async () => {
-		runStore.fetchCollection.mockResolvedValueOnce({ results: [{ datasetId: 'd1', regressionGateResult: 'failed', endedAt: '2026-03-01' }] })
+		runStore.fetchCollection.mockResolvedValueOnce({
+			results: [
+				{
+					datasetId: 'd1',
+					regressionGateResult: 'failed',
+					endedAt: '2026-03-01',
+				},
+			],
+		})
 		const w = await mountIt(SkillVersionHistory)
 		expect(w.vm.rollbackSuggestion).toBe(true)
 		w.vm.skill = { lastAcceptedVersionAt: '' }
@@ -116,11 +161,16 @@ describe('SkillVersionHistory', () => {
 	})
 
 	it('diffs a version against the newest one', async () => {
-		skills.diffSkillVersions.mockResolvedValueOnce({ body: { from: 'a', to: 'b' } })
+		skills.diffSkillVersions.mockResolvedValueOnce({
+			body: { from: 'a', to: 'b' },
+		})
 		const w = await mountIt(SkillVersionHistory)
 		await w.vm.showDiff('v1')
 		expect(skills.diffSkillVersions).toHaveBeenCalledWith('k1', 'v1', 'v2')
-		expect([w.vm.diffVersionId, w.vm.diff]).toEqual(['v1', { body: { from: 'a', to: 'b' } }])
+		expect([w.vm.diffVersionId, w.vm.diff]).toEqual([
+			'v1',
+			{ body: { from: 'a', to: 'b' } },
+		])
 		skills.diffSkillVersions.mockRejectedValueOnce(new Error('Diff down'))
 		await w.vm.showDiff('v1')
 		expect(w.vm.error).toBe('Diff down')
@@ -146,7 +196,11 @@ describe('SkillVersionHistory', () => {
 
 	it('formats values and dates for the diff table', async () => {
 		const w = await mountIt(SkillVersionHistory)
-		expect([null, 'a', { b: 1 }].map(w.vm.stringify)).toEqual(['—', 'a', '{\n  "b": 1\n}'])
+		expect([null, 'a', { b: 1 }].map(w.vm.stringify)).toEqual([
+			'—',
+			'a',
+			'{\n  "b": 1\n}',
+		])
 		expect([w.vm.formatDate(''), w.vm.formatDate('nope')]).toEqual(['—', 'nope'])
 		w.unmount()
 		expect(bus.at(-1)[0]).toBe('unsubscribe')
@@ -155,14 +209,19 @@ describe('SkillVersionHistory', () => {
 
 describe('SkillDraftReview', () => {
 	const pending = {
-		uuid: 'd1', status: 'awaiting-approval', proposedBody: 'keep\nnew line\n',
+		uuid: 'd1',
+		status: 'awaiting-approval',
+		proposedBody: 'keep\nnew line\n',
 		provenance: { learningRefs: ['l1', '', 3] },
 		evalEvidence: { delta: -0.05, draftPassRate: 0.7, activePassRate: 0.75 },
 	}
 
 	beforeEach(() => {
 		skillStore.fetchObject.mockResolvedValue({ body: 'keep\nold line' })
-		skills.listSkillDrafts.mockResolvedValue([{ status: 'proposed', uuid: 'q' }, pending])
+		skills.listSkillDrafts.mockResolvedValue([
+			{ status: 'proposed', uuid: 'q' },
+			pending,
+		])
 	})
 
 	it('shows the pending draft as a line diff with its evidence and learnings', async () => {
@@ -170,7 +229,10 @@ describe('SkillDraftReview', () => {
 		expect(w.vm.pendingDraft.uuid).toBe('d1')
 		expect(w.vm.qualifyingDraft.uuid).toBe('q')
 		expect(w.vm.learningRefs).toEqual(['l1'])
-		expect(w.vm.diffLines).toEqual([{ kind: 'removed', text: 'old line' }, { kind: 'added', text: 'new line' }])
+		expect(w.vm.diffLines).toEqual([
+			{ kind: 'removed', text: 'old line' },
+			{ kind: 'added', text: 'new line' },
+		])
 		expect(w.vm.evalDeltaLabel).toBe('Eval: draft 70% vs active 75% (delta -5%)')
 		w.vm.drafts = [{ ...pending, evalEvidence: { delta: 0.1 } }]
 		expect(w.vm.evalDeltaLabel).toBe('Eval: draft 0% vs active 0% (delta +10%)')
@@ -180,8 +242,15 @@ describe('SkillDraftReview', () => {
 		skills.listSkillDrafts.mockResolvedValueOnce([])
 		skillStore.fetchObject.mockResolvedValueOnce(null)
 		const w = await mountIt(SkillDraftReview)
-		expect([w.vm.pendingDraft, w.vm.qualifyingDraft, w.vm.activeBody, w.vm.proposedBody, w.vm.learningRefs, w.vm.evalDeltaLabel, w.vm.diffLines])
-			.toEqual([null, null, '', '', [], '', []])
+		expect([
+			w.vm.pendingDraft,
+			w.vm.qualifyingDraft,
+			w.vm.activeBody,
+			w.vm.proposedBody,
+			w.vm.learningRefs,
+			w.vm.evalDeltaLabel,
+			w.vm.diffLines,
+		]).toEqual([null, null, '', '', [], '', []])
 	})
 
 	it('proposes, accepts, edits and rejects, refreshing the page after a decision', async () => {
@@ -193,7 +262,9 @@ describe('SkillDraftReview', () => {
 		w.vm.openEditor()
 		expect(w.vm.showEditor).toBe(true)
 		await w.vm.doEditContent({ body: 'x' })
-		expect(skills.updateSkillDraftContent).toHaveBeenCalledWith('d1', { body: 'x' })
+		expect(skills.updateSkillDraftContent).toHaveBeenCalledWith('d1', {
+			body: 'x',
+		})
 		expect(w.vm.showEditor).toBe(false)
 		w.vm.showReject = true
 		await w.vm.doReject({ note: 'no', rejectedLearningRefs: ['l1'] })
@@ -216,14 +287,22 @@ describe('SkillDraftReview', () => {
 	})
 
 	it('shows a failed load', async () => {
-		skills.listSkillDrafts.mockRejectedValueOnce({ response: { data: { error: 'Gone' } } })
+		skills.listSkillDrafts.mockRejectedValueOnce({
+			response: { data: { error: 'Gone' } },
+		})
 		const w = await mountIt(SkillDraftReview)
 		expect(w.vm.error).toBe('Gone')
 	})
 })
 
 describe('AgentMemoryPanel', () => {
-	const memory = { entries: [{ id: 'e1', text: 'abcd' }, { id: 'e2', text: 'xy', deletedAt: '2026-01-01' }], charBudget: 8 }
+	const memory = {
+		entries: [
+			{ id: 'e1', text: 'abcd' },
+			{ id: 'e2', text: 'xy', deletedAt: '2026-01-01' },
+		],
+		charBudget: 8,
+	}
 
 	beforeEach(() => {
 		memoryApi.getMemory.mockResolvedValue(memory)
@@ -259,7 +338,9 @@ describe('AgentMemoryPanel', () => {
 	})
 
 	it('adds a trimmed fact, and nothing blank', async () => {
-		memoryApi.addMemory.mockResolvedValueOnce({ entries: [{ id: 'n', text: 'fact' }] })
+		memoryApi.addMemory.mockResolvedValueOnce({
+			entries: [{ id: 'n', text: 'fact' }],
+		})
 		const w = await mountIt(AgentMemoryPanel, { agentId: 'a1' })
 		w.vm.newEntry = '  '
 		await w.vm.addFact()
@@ -267,12 +348,17 @@ describe('AgentMemoryPanel', () => {
 		w.vm.newEntry = ' fact '
 		await w.vm.addFact()
 		expect(memoryApi.addMemory).toHaveBeenCalledWith('a1', 'fact')
-		expect([w.vm.newEntry, w.vm.entries]).toEqual(['', [{ id: 'n', text: 'fact' }]])
+		expect([w.vm.newEntry, w.vm.entries]).toEqual([
+			'',
+			[{ id: 'n', text: 'fact' }],
+		])
 	})
 
 	it('consolidates, corrects and forgets entries', async () => {
 		memoryApi.consolidateMemory.mockResolvedValueOnce({ entries: [] })
-		memoryApi.correctMemoryEntry.mockResolvedValueOnce({ entries: [{ id: 'e1', text: 'new' }] })
+		memoryApi.correctMemoryEntry.mockResolvedValueOnce({
+			entries: [{ id: 'e1', text: 'new' }],
+		})
 		memoryApi.forgetMemoryEntry.mockResolvedValueOnce({ entries: [] })
 		const w = await mountIt(AgentMemoryPanel, { agentId: 'a1' })
 		await w.vm.consolidate()
@@ -298,10 +384,28 @@ describe('AgentMemoryPanel', () => {
 		await w.vm.saveCorrection({ id: 'e1' })
 		expect(memoryApi.correctMemoryEntry).not.toHaveBeenCalled()
 		for (const [call, run] of [
-			['addMemory', () => { w.vm.newEntry = 'x'; return w.vm.addFact() }],
+			[
+				'addMemory',
+				() => {
+					w.vm.newEntry = 'x'
+					return w.vm.addFact()
+				},
+			],
 			['consolidateMemory', () => w.vm.consolidate()],
-			['correctMemoryEntry', () => { w.vm.editText = 'x'; return w.vm.saveCorrection({ id: 'e1' }) }],
-			['forgetMemoryEntry', () => { w.vm.forgetTarget = { id: 'e1' }; return w.vm.confirmForget() }],
+			[
+				'correctMemoryEntry',
+				() => {
+					w.vm.editText = 'x'
+					return w.vm.saveCorrection({ id: 'e1' })
+				},
+			],
+			[
+				'forgetMemoryEntry',
+				() => {
+					w.vm.forgetTarget = { id: 'e1' }
+					return w.vm.confirmForget()
+				},
+			],
 		]) {
 			memoryApi[call].mockRejectedValueOnce(new Error(`${call} failed`))
 			await run()
@@ -335,7 +439,10 @@ describe('ScheduleFormModal', () => {
 	 */
 	async function openForm(schedule = null) {
 		budgets.getBudgetEstimate.mockResolvedValue({ tokens: 100 })
-		const w = shallowMount(ScheduleFormModal, { props: { show: false, agentId: 'a1', schedule }, global: { mocks: { t } } })
+		const w = shallowMount(ScheduleFormModal, {
+			props: { show: false, agentId: 'a1', schedule },
+			global: { mocks: { t } },
+		})
 		await w.setProps({ show: true })
 		await flushPromises()
 		return w
@@ -344,7 +451,12 @@ describe('ScheduleFormModal', () => {
 	it('opens blank for a new schedule with the run estimate', async () => {
 		const w = await openForm()
 		expect(w.vm.heading).toBe('Attach schedule')
-		expect(w.vm.form).toMatchObject({ kind: 'cron', cronExpr: '0 8 * * *', deliver: 'none', enabled: true })
+		expect(w.vm.form).toMatchObject({
+			kind: 'cron',
+			cronExpr: '0 8 * * *',
+			deliver: 'none',
+			enabled: true,
+		})
 		expect(w.vm.estimate).toEqual({ tokens: 100 })
 		expect(w.vm.kindOption.value).toBe('cron')
 		expect(w.vm.deliverOption.value).toBe('none')
@@ -352,9 +464,30 @@ describe('ScheduleFormModal', () => {
 	})
 
 	it('opens an existing schedule with its values and defaults', async () => {
-		const w = await openForm({ id: 's1', name: 'Daily', kind: 'interval', intervalMinutes: 30, enabled: false, repeat: { times: 4 }, requiresApproval: true, reviewer: 'boss', reviewerType: 'group', retryEnabled: true })
+		const w = await openForm({
+			id: 's1',
+			name: 'Daily',
+			kind: 'interval',
+			intervalMinutes: 30,
+			enabled: false,
+			repeat: { times: 4 },
+			requiresApproval: true,
+			reviewer: 'boss',
+			reviewerType: 'group',
+			retryEnabled: true,
+		})
 		expect(w.vm.heading).toBe('Edit schedule')
-		expect(w.vm.form).toMatchObject({ name: 'Daily', kind: 'interval', intervalMinutes: 30, enabled: false, repeatTimes: 4, requiresApproval: true, reviewerType: 'group', retryEnabled: true, retryMaxAttempts: 3 })
+		expect(w.vm.form).toMatchObject({
+			name: 'Daily',
+			kind: 'interval',
+			intervalMinutes: 30,
+			enabled: false,
+			repeatTimes: 4,
+			requiresApproval: true,
+			reviewerType: 'group',
+			retryEnabled: true,
+			retryMaxAttempts: 3,
+		})
 	})
 
 	it('maps the select options onto the form, with fallbacks for a cleared select', async () => {
@@ -362,25 +495,66 @@ describe('ScheduleFormModal', () => {
 		w.vm.kindOption = { value: 'once' }
 		w.vm.deliverOption = { value: 'talk' }
 		w.vm.reviewerTypeOption = { value: 'group' }
-		expect([w.vm.form.kind, w.vm.form.deliver, w.vm.form.reviewerType]).toEqual(['once', 'talk', 'group'])
+		expect([w.vm.form.kind, w.vm.form.deliver, w.vm.form.reviewerType]).toEqual([
+			'once',
+			'talk',
+			'group',
+		])
 		w.vm.kindOption = null
 		w.vm.deliverOption = null
 		w.vm.reviewerTypeOption = null
-		expect([w.vm.form.kind, w.vm.form.deliver, w.vm.form.reviewerType]).toEqual(['once', 'none', 'user'])
+		expect([w.vm.form.kind, w.vm.form.deliver, w.vm.form.reviewerType]).toEqual([
+			'once',
+			'none',
+			'user',
+		])
 		w.vm.form.kind = 'unknown'
 		expect(w.vm.kindOption.value).toBe('once')
 	})
 
 	it('builds the payload per trigger kind with only the options that apply', async () => {
 		const w = await openForm({ id: 's1' })
-		Object.assign(w.vm.form, { name: 'N', kind: 'interval', intervalMinutes: '0', deliver: 'webhook', deliverTarget: 'https://x', repeatTimes: '2', requiresApproval: true, reviewer: '', retryEnabled: true, retryMaxAttempts: 'x', retryBackoffBaseSeconds: 5, circuitBreakerThreshold: 0 })
-		expect(w.vm.buildPayload()).toEqual({
-			name: 'N', agentId: 'a1', kind: 'interval', prompt: '', deliver: 'webhook', enabled: true,
-			intervalMinutes: 1, deliverTarget: 'https://x', repeat: { times: 2, completed: 0 },
-			requiresApproval: true, reviewer: '', reviewerType: 'user',
-			retryEnabled: true, retryMaxAttempts: 3, retryBackoffBaseSeconds: 5, circuitBreakerThreshold: 3, id: 's1',
+		Object.assign(w.vm.form, {
+			name: 'N',
+			kind: 'interval',
+			intervalMinutes: '0',
+			deliver: 'webhook',
+			deliverTarget: 'https://x',
+			repeatTimes: '2',
+			requiresApproval: true,
+			reviewer: '',
+			retryEnabled: true,
+			retryMaxAttempts: 'x',
+			retryBackoffBaseSeconds: 5,
+			circuitBreakerThreshold: 0,
 		})
-		Object.assign(w.vm.form, { kind: 'once', runAt: '2026-05-01T10:00:00Z', deliver: 'notification', requiresApproval: false, retryEnabled: false, repeatTimes: '' })
+		expect(w.vm.buildPayload()).toEqual({
+			name: 'N',
+			agentId: 'a1',
+			kind: 'interval',
+			prompt: '',
+			deliver: 'webhook',
+			enabled: true,
+			intervalMinutes: 1,
+			deliverTarget: 'https://x',
+			repeat: { times: 2, completed: 0 },
+			requiresApproval: true,
+			reviewer: '',
+			reviewerType: 'user',
+			retryEnabled: true,
+			retryMaxAttempts: 3,
+			retryBackoffBaseSeconds: 5,
+			circuitBreakerThreshold: 3,
+			id: 's1',
+		})
+		Object.assign(w.vm.form, {
+			kind: 'once',
+			runAt: '2026-05-01T10:00:00Z',
+			deliver: 'notification',
+			requiresApproval: false,
+			retryEnabled: false,
+			repeatTimes: '',
+		})
 		const once = w.vm.buildPayload()
 		expect(once.runAt).toBe('2026-05-01T10:00:00.000Z')
 		expect(once).not.toHaveProperty('deliverTarget')
@@ -415,7 +589,10 @@ describe('ScheduleFormModal', () => {
 	})
 
 	it('has no estimate when it cannot be fetched', async () => {
-		const w = shallowMount(ScheduleFormModal, { props: { show: false, agentId: 'a1' }, global: { mocks: { t } } })
+		const w = shallowMount(ScheduleFormModal, {
+			props: { show: false, agentId: 'a1' },
+			global: { mocks: { t } },
+		})
 		budgets.getBudgetEstimate.mockRejectedValueOnce(new Error('x'))
 		await w.setProps({ show: true })
 		await flushPromises()

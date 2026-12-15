@@ -34,7 +34,10 @@ export function scheduleListFormatters(t) {
 			if (date === null || Number.isNaN(date.getTime())) {
 				return '—'
 			}
-			return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+			return date.toLocaleString([], {
+				dateStyle: 'medium',
+				timeStyle: 'short',
+			})
 		},
 		scheduleEnabled: (value) =>
 			value === false ? t('hermiq', 'Paused') : t('hermiq', 'On'),

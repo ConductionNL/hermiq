@@ -82,9 +82,11 @@ const CREDENTIAL_REF = '7c1e2f9a-3b4d-4e5f-8a6b-0c1d2e3f4a5b'
 /** The Langfuse public key, sent as the basic username. */
 const PUBLIC_KEY = 'pk-lf-e2e-placeholder'
 
-const DESTINATION = 'Traces go to langfuse.example.invalid. With metadata only, no prompt or answer text leaves this server.'
+const DESTINATION =
+	'Traces go to langfuse.example.invalid. With metadata only, no prompt or answer text leaves this server.'
 
-const COPY_NOTICE = 'The audit trail stays the record. Exported traces are a copy for your own tools.'
+const COPY_NOTICE =
+	'The audit trail stays the record. Exported traces are a copy for your own tools.'
 
 /**
  * Read the stored trace export settings.
@@ -187,11 +189,18 @@ test.describe('observability-export-traces: the admin section', () => {
 			.fill(CREDENTIAL_REF)
 		await section.getByRole('combobox', { name: 'Credential type' }).click()
 		await page
-			.getByRole('option', { name: 'Basic (username and password, such as Langfuse)' })
+			.getByRole('option', {
+				name: 'Basic (username and password, such as Langfuse)',
+			})
 			.click()
-		await section.getByLabel('Username (for Langfuse, the public key)').fill(PUBLIC_KEY)
 		await section
-			.getByText('Metadata only: names, timings, outcomes, model and token counts', { exact: true })
+			.getByLabel('Username (for Langfuse, the public key)')
+			.fill(PUBLIC_KEY)
+		await section
+			.getByText(
+				'Metadata only: names, timings, outcomes, model and token counts',
+				{ exact: true },
+			)
 			.click()
 
 		// Switch export on, unless this instance already had it on.
@@ -237,7 +246,8 @@ test.describe('observability-export-traces: the admin section', () => {
 		if (!(await appEnabled(page.request, token, 'integriq'))) {
 			test.info().annotations.push({
 				type: 'skipped-assertion',
-				description: 'integriq is not enabled: the Integrations page does not exist on this instance',
+				description:
+					'integriq is not enabled: the Integrations page does not exist on this instance',
 			})
 			return
 		}
@@ -246,7 +256,9 @@ test.describe('observability-export-traces: the admin section', () => {
 			waitUntil: 'domcontentloaded',
 		})
 		await dismissTour(page)
-		await expect(page.getByText('Trace export', { exact: true }).first()).toBeVisible({
+		await expect(
+			page.getByText('Trace export', { exact: true }).first(),
+		).toBeVisible({
 			timeout: 30_000,
 		})
 	})
@@ -275,7 +287,9 @@ test.describe('observability-export-traces: the admin section', () => {
 		await section.getByText('Export traces', { exact: true }).click()
 		const { sent } = await save(page, section)
 		expect(sent.enabled).toBe(false)
-		expect((await readTraceExport(page.request, token)).settings.enabled).toBe(false)
+		expect((await readTraceExport(page.request, token)).settings.enabled).toBe(
+			false,
+		)
 
 		// The settings page still says the audit trail is the record.
 		await expect(section.getByText(COPY_NOTICE, { exact: true })).toBeVisible()

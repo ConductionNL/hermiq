@@ -21,7 +21,12 @@ import { generateUrl } from '@nextcloud/router'
  * @return {Promise<object>} The run: `{id, status, question, depth, plan, progress, caps, stopRequested}`.
  * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
  */
-export async function startResearch({ agentId, conversationId, question, depth = 'thorough' }) {
+export async function startResearch({
+	agentId,
+	conversationId,
+	question,
+	depth = 'thorough',
+}) {
 	const { data } = await axios.post(generateUrl('/apps/hermiq/api/research'), {
 		agentId,
 		conversationId,

@@ -211,7 +211,9 @@ test.describe('tools-code-sandbox: every code run is on the run record', () => {
 		const codeRuns = page.getByTestId('run-code-runs')
 		await expect(codeRuns).toBeVisible({ timeout: 20_000 })
 		await expect(codeRuns.getByText('Ran python: exit code 0')).toBeVisible()
-		await expect(codeRuns.getByTestId('run-code-source')).toHaveText('print(1 + 1)')
+		await expect(codeRuns.getByTestId('run-code-source')).toHaveText(
+			'print(1 + 1)',
+		)
 		const stdout = codeRuns.getByTestId('run-code-stdout')
 		await expect(stdout).toHaveText('mailed *** the result 2')
 		await expect(stdout).not.toContainText('@')

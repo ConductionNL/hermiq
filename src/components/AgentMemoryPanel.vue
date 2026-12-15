@@ -447,10 +447,13 @@ export default {
 			if (!text || !this.agentId) {
 				return
 			}
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				this.memory = await addMemory(this.agentId, text)
-				this.newEntry = ''
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					this.memory = await addMemory(this.agentId, text)
+					this.newEntry = ''
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**
@@ -463,9 +466,12 @@ export default {
 			if (!this.agentId) {
 				return
 			}
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				this.memory = await consolidateMemory(this.agentId)
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					this.memory = await consolidateMemory(this.agentId)
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**
@@ -503,15 +509,18 @@ export default {
 			if (!text || !this.agentId) {
 				return
 			}
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				this.memory = await correctMemoryEntry(
-					this.agentId,
-					entry.id,
-					text,
-					...this.layerArgs(),
-				)
-				this.cancelCorrection()
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					this.memory = await correctMemoryEntry(
+						this.agentId,
+						entry.id,
+						text,
+						...this.layerArgs(),
+					)
+					this.cancelCorrection()
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**
@@ -524,14 +533,17 @@ export default {
 			if (!this.forgetTarget || !this.agentId) {
 				return
 			}
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				this.memory = await forgetMemoryEntry(
-					this.agentId,
-					this.forgetTarget.id,
-					...this.layerArgs(),
-				)
-				this.forgetTarget = null
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					this.memory = await forgetMemoryEntry(
+						this.agentId,
+						this.forgetTarget.id,
+						...this.layerArgs(),
+					)
+					this.forgetTarget = null
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**
@@ -558,12 +570,20 @@ export default {
 			if (!entry?.id || !this.agentId || (to || '') === this.project) {
 				return
 			}
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				await moveMemoryEntry(this.agentId, entry.id, this.project, to || '')
-				this.moveTarget = null
-				this.memory = await getMemory(this.agentId, ...this.layerArgs())
-				this.$emit('moved', { entryId: entry.id, to: to || '' })
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					await moveMemoryEntry(
+						this.agentId,
+						entry.id,
+						this.project,
+						to || '',
+					)
+					this.moveTarget = null
+					this.memory = await getMemory(this.agentId, ...this.layerArgs())
+					this.$emit('moved', { entryId: entry.id, to: to || '' })
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**

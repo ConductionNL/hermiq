@@ -119,7 +119,9 @@ function askPdp(host, port, token) {
 						raw += c
 					}
 				})
-				res.on('end', () => resolve(verdictFromPdpAnswer(res.statusCode, raw)))
+				res.on('end', () =>
+					resolve(verdictFromPdpAnswer(res.statusCode, raw)),
+				)
 			},
 		)
 
@@ -184,13 +186,21 @@ function pdpRequestOptions(target, headers) {
  */
 function verdictFromPdpAnswer(statusCode, raw) {
 	if (statusCode !== 200) {
-		return { allowed: false, code: 'pdp_rejected', message: `the PDP answered ${statusCode}` }
+		return {
+			allowed: false,
+			code: 'pdp_rejected',
+			message: `the PDP answered ${statusCode}`,
+		}
 	}
 	let parsed
 	try {
 		parsed = JSON.parse(raw)
 	} catch (e) {
-		return { allowed: false, code: 'pdp_unparseable', message: 'the PDP answer was not JSON' }
+		return {
+			allowed: false,
+			code: 'pdp_unparseable',
+			message: 'the PDP answer was not JSON',
+		}
 	}
 	if (parsed.allowed === true) {
 		return { allowed: true, code: 'allowed', message: '' }

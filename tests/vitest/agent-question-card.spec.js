@@ -21,12 +21,16 @@ vi.mock('@nextcloud/vue', async () => {
 			props: ['variant', 'disabled', 'type'],
 			emits: ['click'],
 			render() {
-				return h('button', {
-					class: 'NcButton',
-					type: this.type || 'button',
-					disabled: this.disabled || undefined,
-					onClick: () => this.$emit('click'),
-				}, this.$slots.default?.())
+				return h(
+					'button',
+					{
+						class: 'NcButton',
+						type: this.type || 'button',
+						disabled: this.disabled || undefined,
+						onClick: () => this.$emit('click'),
+					},
+					this.$slots.default?.(),
+				)
 			},
 		}),
 		NcTextField: defineComponent({
@@ -45,7 +49,8 @@ vi.mock('@nextcloud/vue', async () => {
 	}
 })
 
-const { default: AgentQuestionCard, questionOptions } = await import('../../src/components/AgentQuestionCard.vue')
+const { default: AgentQuestionCard, questionOptions } =
+	await import('../../src/components/AgentQuestionCard.vue')
 
 /**
  * Mount the card.
@@ -71,16 +76,26 @@ describe('AgentQuestionCard', () => {
 	it('shows the question, one button per suggested answer and a text box', () => {
 		const wrapper = card(municipality)
 
-		expect(wrapper.find('.agent-question__text').text()).toBe('Which municipality is this for?')
+		expect(wrapper.find('.agent-question__text').text()).toBe(
+			'Which municipality is this for?',
+		)
 		const buttons = wrapper.findAll('.agent-question__options button')
-		expect(buttons.map((b) => b.text())).toEqual(['Utrecht', 'Nieuwegein', 'Houten'])
-		expect(wrapper.find('[data-testid="chat-agent-question-other"]').exists()).toBe(true)
+		expect(buttons.map((b) => b.text())).toEqual([
+			'Utrecht',
+			'Nieuwegein',
+			'Houten',
+		])
+		expect(
+			wrapper.find('[data-testid="chat-agent-question-other"]').exists(),
+		).toBe(true)
 	})
 
 	it('emits the chosen suggested answer', async () => {
 		const wrapper = card(municipality)
 
-		await wrapper.find('[data-testid="chat-agent-question-option-2"]').trigger('click')
+		await wrapper
+			.find('[data-testid="chat-agent-question-option-2"]')
+			.trigger('click')
 
 		expect(wrapper.emitted('answer')).toEqual([['Houten']])
 	})
@@ -97,10 +112,16 @@ describe('AgentQuestionCard', () => {
 		expect(wrapper.emitted('answer')).toEqual([['IJsselstein']])
 	})
 
-	it('has no text box when the agent does not allow an answer of the person\'s own', () => {
-		const wrapper = card({ text: 'Close them?', options: ['Yes', 'No'], allowOther: false })
+	it("has no text box when the agent does not allow an answer of the person's own", () => {
+		const wrapper = card({
+			text: 'Close them?',
+			options: ['Yes', 'No'],
+			allowOther: false,
+		})
 
-		expect(wrapper.find('[data-testid="chat-agent-question-other"]').exists()).toBe(false)
+		expect(
+			wrapper.find('[data-testid="chat-agent-question-other"]').exists(),
+		).toBe(false)
 		expect(wrapper.findAll('.agent-question__options button')).toHaveLength(2)
 	})
 
@@ -115,7 +136,9 @@ describe('AgentQuestionCard', () => {
 	})
 
 	it('keeps at most four non-empty string options', () => {
-		expect(questionOptions({ options: ['a', '', 'b', 7, 'c', 'd', 'e'] })).toEqual(['a', 'b', 'c', 'd'])
+		expect(
+			questionOptions({ options: ['a', '', 'b', 7, 'c', 'd', 'e'] }),
+		).toEqual(['a', 'b', 'c', 'd'])
 		expect(questionOptions({})).toEqual([])
 		expect(questionOptions(null)).toEqual([])
 	})

@@ -96,18 +96,38 @@ async function openMenu(page: Page, testId: string): Promise<void> {
  */
 async function serveSessionsAbout(page: Page, fileId: number): Promise<string[]> {
 	const link = { type: 'file', id: String(fileId), label: FILE_NAME }
-	const session = { uuid: SESSION_UUID, title: SESSION_TITLE, links: [link], updatedAt: new Date().toISOString() }
+	const session = {
+		uuid: SESSION_UUID,
+		title: SESSION_TITLE,
+		links: [link],
+		updatedAt: new Date().toISOString(),
+	}
 	const removals: string[] = []
-	await page.route(/\/apps\/hermiq\/api\/conversations\?.*linkedType=/, (route) => route.fulfill({
-		json: { results: [session], total: 1, limit: 50, offset: 0, scope: { type: 'file', id: String(fileId), label: FILE_NAME } },
-	}))
-	await page.route(new RegExp(`/apps/hermiq/api/conversations/${SESSION_UUID}/messages`), (route) => route.fulfill({
-		json: { results: [], messages: [] },
-	}))
-	await page.route(new RegExp(`/apps/hermiq/api/sessions/${SESSION_UUID}/links`), (route) => {
-		removals.push(route.request().url())
-		return route.fulfill({ json: { ...session, links: [] } })
-	})
+	await page.route(/\/apps\/hermiq\/api\/conversations\?.*linkedType=/, (route) =>
+		route.fulfill({
+			json: {
+				results: [session],
+				total: 1,
+				limit: 50,
+				offset: 0,
+				scope: { type: 'file', id: String(fileId), label: FILE_NAME },
+			},
+		}),
+	)
+	await page.route(
+		new RegExp(`/apps/hermiq/api/conversations/${SESSION_UUID}/messages`),
+		(route) =>
+			route.fulfill({
+				json: { results: [], messages: [] },
+			}),
+	)
+	await page.route(
+		new RegExp(`/apps/hermiq/api/sessions/${SESSION_UUID}/links`),
+		(route) => {
+			removals.push(route.request().url())
+			return route.fulfill({ json: { ...session, links: [] } })
+		},
+	)
 	return removals
 }
 
@@ -124,24 +144,42 @@ test.describe('What a session is about', () => {
 	test.afterAll(async ({ browser }) => {
 		const page = await browser.newPage()
 		const token = await harvestToken(page)
-		await page.request.delete(`${DAV}/${encodeURIComponent(FILE_NAME)}`, { headers: { requesttoken: token } })
+		await page.request.delete(`${DAV}/${encodeURIComponent(FILE_NAME)}`, {
+			headers: { requesttoken: token },
+		})
 		await page.close()
 	})
 
-	test('the scoped list names its scope and keeps the way to all sessions', async ({ page }) => {
+	test('the scoped list names its scope and keeps the way to all sessions', async ({
+		page,
+	}) => {
 		await serveSessionsAbout(page, fileId)
-		const scoped = page.waitForRequest((req) => req.url().includes('linkedType=file') && req.url().includes(`linkedId=${fileId}`))
+		const scoped = page.waitForRequest(
+			(req) =>
+				req.url().includes('linkedType=file')
+				&& req.url().includes(`linkedId=${fileId}`),
+		)
 		await page.goto(`/index.php/apps/files/files/${fileId}?dir=/`)
 		await openCompanion(page)
 		await scoped
 
 		await openMenu(page, SESSIONS_MENU)
-		await expect(page.getByText(new RegExp(`(Sessions about|Sessies over) ${FILE_NAME}`))).toBeVisible({ timeout: 10_000 })
-		await expect(page.getByRole('menuitem', { name: SESSION_TITLE })).toBeVisible()
-		await expect(page.getByRole('menuitem', { name: /View all conversations|Alle gesprekken bekijken/ })).toBeVisible()
+		await expect(
+			page.getByText(new RegExp(`(Sessions about|Sessies over) ${FILE_NAME}`)),
+		).toBeVisible({ timeout: 10_000 })
+		await expect(
+			page.getByRole('menuitem', { name: SESSION_TITLE }),
+		).toBeVisible()
+		await expect(
+			page.getByRole('menuitem', {
+				name: /View all conversations|Alle gesprekken bekijken/,
+			}),
+		).toBeVisible()
 	})
 
-	test('a page with no file keeps the unscoped list, and asks for no scope', async ({ page }) => {
+	test('a page with no file keeps the unscoped list, and asks for no scope', async ({
+		page,
+	}) => {
 		const scopedRequests: string[] = []
 		page.on('request', (req) => {
 			if (req.url().includes('linkedType=')) {
@@ -152,12 +190,16 @@ test.describe('What a session is about', () => {
 		await openCompanion(page)
 
 		await openMenu(page, SESSIONS_MENU)
-		await expect(page.getByText(/Recent conversations|Recente gesprekken/)).toBeVisible({ timeout: 10_000 })
+		await expect(
+			page.getByText(/Recent conversations|Recente gesprekken/),
+		).toBeVisible({ timeout: 10_000 })
 		await expect(page.getByText(/Sessions about|Sessies over/)).toHaveCount(0)
 		expect(scopedRequests).toEqual([])
 	})
 
-	test('a user removes a link from the session settings, and the session leaves the scoped list', async ({ page }) => {
+	test('a user removes a link from the session settings, and the session leaves the scoped list', async ({
+		page,
+	}) => {
 		const removals = await serveSessionsAbout(page, fileId)
 		await page.goto(`/index.php/apps/files/files/${fileId}?dir=/`)
 		await openCompanion(page)
@@ -174,25 +216,46 @@ test.describe('What a session is about', () => {
 		const url = new URL(removals[0], 'http://x')
 		expect(url.searchParams.get('type')).toBe('file')
 		expect(url.searchParams.get('id')).toBe(String(fileId))
-		await expect(page.getByText(/This session is not linked to anything|Deze sessie is nergens aan gekoppeld/)).toBeVisible()
+		await expect(
+			page.getByText(
+				/This session is not linked to anything|Deze sessie is nergens aan gekoppeld/,
+			),
+		).toBeVisible()
 
 		await page.keyboard.press('Escape')
 		await openMenu(page, SESSIONS_MENU)
-		await expect(page.getByText(/Recent conversations|Recente gesprekken/)).toBeVisible()
+		await expect(
+			page.getByText(/Recent conversations|Recente gesprekken/),
+		).toBeVisible()
 	})
 
-	test('the speech control sits left of the attachment control', async ({ page }) => {
+	test('the speech control sits left of the attachment control', async ({
+		page,
+	}) => {
 		await page.goto('/index.php/apps/files/')
 		await openCompanion(page)
 
 		const mic = page.locator('[data-testid="cn-ai-input-mic"]')
-		test.skip(await mic.count() === 0, 'This browser offers no speech input, so no microphone is rendered.')
+		test.skip(
+			(await mic.count()) === 0,
+			'This browser offers no speech input, so no microphone is rendered.',
+		)
 		const precedes = await page.evaluate(() => {
 			const micEl = document.querySelector('[data-testid="cn-ai-input-mic"]')
-			const attachEl = document.querySelector('[data-testid="cn-ai-input-attach"]')
-			return micEl !== null && attachEl !== null
-				&& (micEl.compareDocumentPosition(attachEl) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+			const attachEl = document.querySelector(
+				'[data-testid="cn-ai-input-attach"]',
+			)
+			return (
+				micEl !== null
+				&& attachEl !== null
+				&& (micEl.compareDocumentPosition(attachEl)
+					& Node.DOCUMENT_POSITION_FOLLOWING)
+					!== 0
+			)
 		})
-		expect(precedes, 'the microphone precedes the paperclip in the composer row').toBe(true)
+		expect(
+			precedes,
+			'the microphone precedes the paperclip in the composer row',
+		).toBe(true)
 	})
 })

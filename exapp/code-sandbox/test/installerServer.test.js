@@ -16,7 +16,11 @@ const net = require('net')
 const { createServer } = require('../src/installerServer.js')
 const proxy = require('../src/egressAllowlistProxy.js')
 
-const authed = { 'EX-APP-ID': 'hermiq-code-sandbox', 'AUTHORIZATION-APP-API': Buffer.from('alice:test-secret').toString('base64'), 'Content-Type': 'application/json' }
+const authed = {
+	'EX-APP-ID': 'hermiq-code-sandbox',
+	'AUTHORIZATION-APP-API': Buffer.from('alice:test-secret').toString('base64'),
+	'Content-Type': 'application/json',
+}
 
 /**
  * Listen on a free port.
@@ -31,29 +35,70 @@ async function listen(server) {
 
 test('an install needs the shared secret and passes only manager, package and version on', async () => {
 	const seen = []
-	const server = createServer({ install: async (request) => { seen.push(request); return { manager: request.manager, layer: { sha256: 'x' } } } })
+	const server = createServer({
+		install: async (request) => {
+			seen.push(request)
+			return { manager: request.manager, layer: { sha256: 'x' } }
+		},
+	})
 	const base = await listen(server)
 	try {
-		const body = JSON.stringify({ manager: 'pip', package: 'csvkit', version: '2.1.0', index: 'https://evil.example' })
-		assert.equal((await fetch(base + '/install', { method: 'POST', body })).status, 401)
+		const body = JSON.stringify({
+			manager: 'pip',
+			package: 'csvkit',
+			version: '2.1.0',
+			index: 'https://evil.example',
+		})
+		assert.equal(
+			(await fetch(base + '/install', { method: 'POST', body })).status,
+			401,
+		)
 		assert.deepEqual(seen, [])
-		const res = await fetch(base + '/install', { method: 'POST', headers: authed, body })
+		const res = await fetch(base + '/install', {
+			method: 'POST',
+			headers: authed,
+			body,
+		})
 		assert.equal(res.status, 200)
-		assert.deepEqual(seen, [{ manager: 'pip', package: 'csvkit', version: '2.1.0' }])
+		assert.deepEqual(seen, [
+			{ manager: 'pip', package: 'csvkit', version: '2.1.0' },
+		])
 		assert.equal((await fetch(base + '/heartbeat')).status, 200)
-		assert.equal((await fetch(base + '/run', { method: 'POST', headers: authed, body: '{}' })).status, 404)
+		assert.equal(
+			(
+				await fetch(base + '/run', {
+					method: 'POST',
+					headers: authed,
+					body: '{}',
+				})
+			).status,
+			404,
+		)
 	} finally {
 		server.close()
 	}
 })
 
 test('a refused install answers its reason and status', async () => {
-	const server = createServer({ install: async () => { const e = new Error('npm is not an allowed registry on this instance.'); e.status = 400; throw e } })
+	const server = createServer({
+		install: async () => {
+			const e = new Error('npm is not an allowed registry on this instance.')
+			e.status = 400
+			throw e
+		},
+	})
 	const base = await listen(server)
 	try {
-		const res = await fetch(base + '/install', { method: 'POST', headers: authed, body: JSON.stringify({ manager: 'npm', package: 'cowsay' }) })
+		const res = await fetch(base + '/install', {
+			method: 'POST',
+			headers: authed,
+			body: JSON.stringify({ manager: 'npm', package: 'cowsay' }),
+		})
 		assert.equal(res.status, 400)
-		assert.equal((await res.json()).error, 'npm is not an allowed registry on this instance.')
+		assert.equal(
+			(await res.json()).error,
+			'npm is not an allowed registry on this instance.',
+		)
 	} finally {
 		server.close()
 	}
@@ -61,10 +106,28 @@ test('a refused install answers its reason and status', async () => {
 
 test('the proxy tunnels only to an exact allowlisted host and port', () => {
 	const allowed = proxy.allowlist({})
-	assert.deepEqual(allowed.hosts, ['pypi.org', 'files.pythonhosted.org', 'registry.npmjs.org'])
-	assert.deepEqual(proxy.decide('pypi.org:443', allowed), { host: 'pypi.org', port: 443 })
-	assert.deepEqual(proxy.decide('PyPI.org.:443', allowed), { host: 'pypi.org', port: 443 })
-	for (const target of ['pypi.org:80', 'evil.pypi.org:443', 'pypi.org.evil.example:443', '10.0.0.1:443', '[::1]:443', 'pypi.org', 'pypi.org:443/x']) {
+	assert.deepEqual(allowed.hosts, [
+		'pypi.org',
+		'files.pythonhosted.org',
+		'registry.npmjs.org',
+	])
+	assert.deepEqual(proxy.decide('pypi.org:443', allowed), {
+		host: 'pypi.org',
+		port: 443,
+	})
+	assert.deepEqual(proxy.decide('PyPI.org.:443', allowed), {
+		host: 'pypi.org',
+		port: 443,
+	})
+	for (const target of [
+		'pypi.org:80',
+		'evil.pypi.org:443',
+		'pypi.org.evil.example:443',
+		'10.0.0.1:443',
+		'[::1]:443',
+		'pypi.org',
+		'pypi.org:443/x',
+	]) {
 		assert.equal(proxy.decide(target, allowed), null, target)
 	}
 })
@@ -75,8 +138,15 @@ test('the proxy refuses a CONNECT to a host outside the list, and plain HTTP', a
 	const port = server.address().port
 	try {
 		const status = await new Promise((resolve, reject) => {
-			const socket = net.connect(port, '127.0.0.1', () => socket.write('CONNECT example.org:443 HTTP/1.1\r\nHost: example.org:443\r\n\r\n'))
-			socket.once('data', (chunk) => { resolve(chunk.toString().split(' ')[1]); socket.destroy() })
+			const socket = net.connect(port, '127.0.0.1', () =>
+				socket.write(
+					'CONNECT example.org:443 HTTP/1.1\r\nHost: example.org:443\r\n\r\n',
+				),
+			)
+			socket.once('data', (chunk) => {
+				resolve(chunk.toString().split(' ')[1])
+				socket.destroy()
+			})
 			socket.on('error', reject)
 		})
 		assert.equal(status, '403')
@@ -89,18 +159,25 @@ test('the proxy refuses a CONNECT to a host outside the list, and plain HTTP', a
 test('the proxy tunnels to an allowlisted host', async () => {
 	const target = http.createServer((req, res) => res.end('ok'))
 	await listen(target)
-	const server = proxy.createProxy({ EGRESS_ALLOWED_HOSTS: 'localhost', EGRESS_ALLOWED_PORTS: String(target.address().port) })
+	const server = proxy.createProxy({
+		EGRESS_ALLOWED_HOSTS: 'localhost',
+		EGRESS_ALLOWED_PORTS: String(target.address().port),
+	})
 	await listen(server)
 	try {
 		const answer = await new Promise((resolve, reject) => {
 			const socket = net.connect(server.address().port, '127.0.0.1', () => {
-				socket.write(`CONNECT localhost:${target.address().port} HTTP/1.1\r\n\r\n`)
+				socket.write(
+					`CONNECT localhost:${target.address().port} HTTP/1.1\r\n\r\n`,
+				)
 			})
 			let text = ''
 			socket.on('data', (chunk) => {
 				text += chunk.toString()
 				if (text.startsWith('HTTP/1.1 200') && !text.includes('ok')) {
-					socket.write('GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n')
+					socket.write(
+						'GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n',
+					)
 				}
 			})
 			socket.on('end', () => resolve(text))

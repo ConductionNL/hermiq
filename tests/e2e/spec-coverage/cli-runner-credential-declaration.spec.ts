@@ -48,19 +48,29 @@ test.describe('anthropic-cli: offered, saved without its secret, never proxied',
 		const page = await browser.newPage()
 		const cleanupToken = await harvestToken(page)
 		await page.request
-			.delete(`${CREDENTIALS}/${credentialId}`, { headers: jsonHeaders(cleanupToken) })
+			.delete(`${CREDENTIALS}/${credentialId}`, {
+				headers: jsonHeaders(cleanupToken),
+			})
 			.catch(() => undefined)
 		await page.close()
 	})
 
-	test('the broker offers anthropic-cli as a provider a user can add', async ({ page }) => {
-		const answer = await page.request.get(`${CREDENTIALS}/providers`, { headers: jsonHeaders(token) })
+	test('the broker offers anthropic-cli as a provider a user can add', async ({
+		page,
+	}) => {
+		const answer = await page.request.get(`${CREDENTIALS}/providers`, {
+			headers: jsonHeaders(token),
+		})
 		expect(answer.status(), await answer.text()).toBe(200)
-		const identifiers = ((await answer.json()).results ?? []).map((row: { identifier?: string }) => row.identifier)
+		const identifiers = ((await answer.json()).results ?? []).map(
+			(row: { identifier?: string }) => row.identifier,
+		)
 		expect(identifiers).toContain(PROVIDER)
 	})
 
-	test('a personal anthropic-cli credential allowing hermiq saves, and its secret never comes back', async ({ page }) => {
+	test('a personal anthropic-cli credential allowing hermiq saves, and its secret never comes back', async ({
+		page,
+	}) => {
 		const created = await page.request.post(CREDENTIALS, {
 			headers: jsonHeaders(token),
 			data: {
@@ -73,26 +83,41 @@ test.describe('anthropic-cli: offered, saved without its secret, never proxied',
 		})
 		const createdText = await created.text()
 		expect(created.status(), createdText).toBe(201)
-		expect(createdText, 'the create answer never echoes the secret').not.toContain(DUMMY_SECRET)
+		expect(
+			createdText,
+			'the create answer never echoes the secret',
+		).not.toContain(DUMMY_SECRET)
 		const body = JSON.parse(createdText)
 		credentialId = String(body.id ?? body.uuid ?? body['@self']?.id ?? '')
 		expect(credentialId).not.toEqual('')
 
-		const listed = await page.request.get(CREDENTIALS, { headers: jsonHeaders(token) })
+		const listed = await page.request.get(CREDENTIALS, {
+			headers: jsonHeaders(token),
+		})
 		const listedText = await listed.text()
 		expect(listed.status(), listedText).toBe(200)
 		expect(listedText).toContain(credentialId)
-		expect(listedText, 'no list shows the secret again').not.toContain(DUMMY_SECRET)
+		expect(listedText, 'no list shows the secret again').not.toContain(
+			DUMMY_SECRET,
+		)
 	})
 
-	test('the broker refuses to proxy a request with it, for any method', async ({ page }) => {
-		test.skip(credentialId === '', 'the credential was not created in the previous test')
+	test('the broker refuses to proxy a request with it, for any method', async ({
+		page,
+	}) => {
+		test.skip(
+			credentialId === '',
+			'the credential was not created in the previous test',
+		)
 
 		for (const method of ['GET', 'POST']) {
-			const proxied = await page.request.post(`${CREDENTIALS}/${credentialId}/request`, {
-				headers: jsonHeaders(token),
-				data: { method, path: '/v1/messages' },
-			})
+			const proxied = await page.request.post(
+				`${CREDENTIALS}/${credentialId}/request`,
+				{
+					headers: jsonHeaders(token),
+					data: { method, path: '/v1/messages' },
+				},
+			)
 			const text = await proxied.text()
 			expect(proxied.status(), text).toBe(403)
 			expect(text).not.toContain(DUMMY_SECRET)

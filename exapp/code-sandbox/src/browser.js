@@ -41,13 +41,47 @@ const IDLE_MS = 10 * 60 * 1000
 const PASSWORD_REFUSAL = 'The agent does not type passwords.'
 
 /** The `autocomplete` tokens that name a credential. */
-const CREDENTIAL_AUTOCOMPLETE = ['current-password', 'new-password', 'one-time-code', 'webauthn', 'cc-number', 'cc-csc', 'cc-exp']
+const CREDENTIAL_AUTOCOMPLETE = [
+	'current-password',
+	'new-password',
+	'one-time-code',
+	'webauthn',
+	'cc-number',
+	'cc-csc',
+	'cc-exp',
+]
 
 /** Roles an agent can act on; they get a reference in the snapshot. */
-const ACTIONABLE_ROLES = ['button', 'link', 'textbox', 'searchbox', 'combobox', 'checkbox', 'radio', 'switch', 'menuitem', 'option', 'tab', 'slider', 'spinbutton', 'listbox']
+const ACTIONABLE_ROLES = [
+	'button',
+	'link',
+	'textbox',
+	'searchbox',
+	'combobox',
+	'checkbox',
+	'radio',
+	'switch',
+	'menuitem',
+	'option',
+	'tab',
+	'slider',
+	'spinbutton',
+	'listbox',
+]
 
 /** Roles whose text is shown without a reference. */
-const TEXT_ROLES = ['heading', 'StaticText', 'paragraph', 'label', 'cell', 'columnheader', 'rowheader', 'listitem', 'alert', 'status']
+const TEXT_ROLES = [
+	'heading',
+	'StaticText',
+	'paragraph',
+	'label',
+	'cell',
+	'columnheader',
+	'rowheader',
+	'listitem',
+	'alert',
+	'status',
+]
 
 /**
  * A refusal answered to Hermiq; `code` is machine-readable.
@@ -76,7 +110,10 @@ function isCredentialField(field) {
 	if (type === 'password') {
 		return true
 	}
-	const tokens = String(field.autocomplete || '').toLowerCase().split(/\s+/).filter(Boolean)
+	const tokens = String(field.autocomplete || '')
+		.toLowerCase()
+		.split(/\s+/)
+		.filter(Boolean)
 	return tokens.some((token) => CREDENTIAL_AUTOCOMPLETE.includes(token))
 }
 
@@ -87,7 +124,12 @@ function isCredentialField(field) {
  * @return {string}
  */
 function axValue(prop) {
-	if (prop === undefined || prop === null || prop.value === undefined || prop.value === null) {
+	if (
+		prop === undefined
+		|| prop === null
+		|| prop.value === undefined
+		|| prop.value === null
+	) {
 		return ''
 	}
 	return String(prop.value)
@@ -191,7 +233,8 @@ function destinationOf(raw) {
 		return null
 	}
 	const host = url.hostname.replace(/^\[|\]$/g, '')
-	const port = url.port !== '' ? Number(url.port) : (url.protocol === 'https:' ? 443 : 80)
+	const port =
+		url.port !== '' ? Number(url.port) : url.protocol === 'https:' ? 443 : 80
 	return { host, port }
 }
 
@@ -204,11 +247,19 @@ function destinationOf(raw) {
  */
 function pdpVerdictOf(status, raw) {
 	if (status !== 200) {
-		return { allowed: false, code: 'pdp_refused', message: 'The egress policy refused the run.' }
+		return {
+			allowed: false,
+			code: 'pdp_refused',
+			message: 'The egress policy refused the run.',
+		}
 	}
 	const verdict = parsedOrUndefined(raw)
 	if (verdict === undefined) {
-		return { allowed: false, code: 'pdp_malformed', message: 'The egress policy answered unreadably.' }
+		return {
+			allowed: false,
+			code: 'pdp_malformed',
+			message: 'The egress policy answered unreadably.',
+		}
 	}
 	return answerOf(verdict || {})
 }
@@ -237,7 +288,11 @@ function answerOf(answer) {
 	if (answer.allowed === true) {
 		return { allowed: true, code: 'allowed', message: '' }
 	}
-	return { allowed: false, code: String(answer.code || 'denied'), message: String(answer.message || 'The address is not allowed.') }
+	return {
+		allowed: false,
+		code: String(answer.code || 'denied'),
+		message: String(answer.message || 'The address is not allowed.'),
+	}
 }
 
 /**
@@ -251,51 +306,77 @@ function answerOf(answer) {
  */
 function pdpEgress(options) {
 	const timeoutMs = options.timeoutMs || 15000
-	return (rawUrl, token) => new Promise((resolve) => {
-		const deny = (code, message) => resolve({ allowed: false, code, message })
-		const destination = destinationOf(rawUrl)
-		if (destination === null) {
-			deny('scheme_not_allowed', 'The browser opens http and https addresses only.')
-			return
-		}
-		if (typeof token !== 'string' || token === '') {
-			deny('no_run_token', 'No run token was presented.')
-			return
-		}
-		let target
-		try {
-			target = new URL(options.pdpUrl)
-		} catch (e) {
-			deny('pdp_misconfigured', 'The egress policy decision point is not configured.')
-			return
-		}
-		const body = JSON.stringify(destination)
-		const transport = options.request || (target.protocol === 'https:' ? require('https').request : http.request)
-		const req = transport({
-			method: 'POST',
-			hostname: target.hostname,
-			port: target.port || (target.protocol === 'https:' ? 443 : 80),
-			path: target.pathname + target.search,
-			headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body), authorization: `Bearer ${token}` },
-			timeout: timeoutMs,
-		}, (res) => {
-			let raw = ''
-			res.setEncoding('utf8')
-			res.on('data', (chunk) => {
-				if (raw.length < 64 * 1024) {
-					raw += chunk
-				}
+	return (rawUrl, token) =>
+		new Promise((resolve) => {
+			const deny = (code, message) =>
+				resolve({ allowed: false, code, message })
+			const destination = destinationOf(rawUrl)
+			if (destination === null) {
+				deny(
+					'scheme_not_allowed',
+					'The browser opens http and https addresses only.',
+				)
+				return
+			}
+			if (typeof token !== 'string' || token === '') {
+				deny('no_run_token', 'No run token was presented.')
+				return
+			}
+			let target
+			try {
+				target = new URL(options.pdpUrl)
+			} catch (e) {
+				deny(
+					'pdp_misconfigured',
+					'The egress policy decision point is not configured.',
+				)
+				return
+			}
+			const body = JSON.stringify(destination)
+			const transport =
+				options.request
+				|| (target.protocol === 'https:'
+					? require('https').request
+					: http.request)
+			const req = transport(
+				{
+					method: 'POST',
+					hostname: target.hostname,
+					port: target.port || (target.protocol === 'https:' ? 443 : 80),
+					path: target.pathname + target.search,
+					headers: {
+						'content-type': 'application/json',
+						'content-length': Buffer.byteLength(body),
+						authorization: `Bearer ${token}`,
+					},
+					timeout: timeoutMs,
+				},
+				(res) => {
+					let raw = ''
+					res.setEncoding('utf8')
+					res.on('data', (chunk) => {
+						if (raw.length < 64 * 1024) {
+							raw += chunk
+						}
+					})
+					res.on('end', () => resolve(pdpVerdictOf(res.statusCode, raw)))
+					res.on('error', () =>
+						deny(
+							'pdp_unreachable',
+							'The egress policy could not be reached.',
+						),
+					)
+				},
+			)
+			req.on('timeout', () => {
+				req.destroy()
+				deny('pdp_timeout', 'The egress policy did not answer in time.')
 			})
-			res.on('end', () => resolve(pdpVerdictOf(res.statusCode, raw)))
-			res.on('error', () => deny('pdp_unreachable', 'The egress policy could not be reached.'))
+			req.on('error', () =>
+				deny('pdp_unreachable', 'The egress policy could not be reached.'),
+			)
+			req.end(body)
 		})
-		req.on('timeout', () => {
-			req.destroy()
-			deny('pdp_timeout', 'The egress policy did not answer in time.')
-		})
-		req.on('error', () => deny('pdp_unreachable', 'The egress policy could not be reached.'))
-		req.end(body)
-	})
 }
 
 /**
@@ -327,14 +408,21 @@ class BrowserSessions {
 	 */
 	async session(conversationId, token) {
 		if (typeof conversationId !== 'string' || conversationId === '') {
-			throw new BrowserRefusal('invalid_argument', 'A conversation is required.', 400)
+			throw new BrowserRefusal(
+				'invalid_argument',
+				'A conversation is required.',
+				400,
+			)
 		}
 		let session = this.sessions.get(conversationId)
 		if (session === undefined) {
 			session = { page: null, refs: {}, token, lastUsed: this.now() }
 			// The gate reads the token of the call in progress, so a page never
 			// keeps connecting on a token that has since expired.
-			session.page = await this.driver.openPage({ gate: (url) => this.egress(url, session.token), proxyToken: () => session.token })
+			session.page = await this.driver.openPage({
+				gate: (url) => this.egress(url, session.token),
+				proxyToken: () => session.token,
+			})
 			this.sessions.set(conversationId, session)
 		}
 		session.token = token
@@ -353,7 +441,11 @@ class BrowserSessions {
 	async open(conversationId, url, token) {
 		const verdict = await this.egress(url, token)
 		if (verdict.allowed !== true) {
-			throw new BrowserRefusal(verdict.code, `The address is not allowed: ${verdict.message}`, 403)
+			throw new BrowserRefusal(
+				verdict.code,
+				`The address is not allowed: ${verdict.message}`,
+				403,
+			)
 		}
 		const session = await this.session(conversationId, token)
 		await session.page.navigate(url)
@@ -428,7 +520,9 @@ class BrowserSessions {
 	 */
 	async sweep() {
 		const cutoff = this.now() - this.idleMs
-		const idle = [...this.sessions.entries()].filter(([, session]) => session.lastUsed <= cutoff).map(([id]) => id)
+		const idle = [...this.sessions.entries()]
+			.filter(([, session]) => session.lastUsed <= cutoff)
+			.map(([id]) => id)
 		for (const id of idle) {
 			await this.close(id)
 		}
@@ -444,7 +538,11 @@ class BrowserSessions {
 	 */
 	async opened(conversationId, token) {
 		if (!this.sessions.has(conversationId)) {
-			throw new BrowserRefusal('no_page', 'No page is open. Open one with hermiq.browserOpen first.', 409)
+			throw new BrowserRefusal(
+				'no_page',
+				'No page is open. Open one with hermiq.browserOpen first.',
+				409,
+			)
 		}
 		return this.session(conversationId, token)
 	}
@@ -459,7 +557,11 @@ class BrowserSessions {
 	nodeOf(session, ref) {
 		const node = session.refs[String(ref)]
 		if (node === undefined) {
-			throw new BrowserRefusal('unknown_ref', `No element ${ref} on the page. Read the page again for current references.`, 422)
+			throw new BrowserRefusal(
+				'unknown_ref',
+				`No element ${ref} on the page. Read the page again for current references.`,
+				422,
+			)
 		}
 		return node
 	}
@@ -473,7 +575,12 @@ class BrowserSessions {
 	async snapshot(session) {
 		const snapshot = snapshotOf(await session.page.axTree())
 		session.refs = snapshot.refs
-		return { url: await session.page.url(), title: await session.page.title(), snapshot: snapshot.text, truncated: snapshot.truncated }
+		return {
+			url: await session.page.url(),
+			title: await session.page.title(),
+			snapshot: snapshot.text,
+			truncated: snapshot.truncated,
+		}
 	}
 }
 

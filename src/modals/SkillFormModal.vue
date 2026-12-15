@@ -533,10 +533,13 @@ export default {
 				return
 			}
 
-			await busyAction(this, PASTE_FIELDS)(async () => {
-				this.applyImportedSkill(await importSkill(text))
-				this.pasteText = ''
-			}, () => this.t('hermiq', 'Could not import the pasted package.'))
+			await busyAction(this, PASTE_FIELDS)(
+				async () => {
+					this.applyImportedSkill(await importSkill(text))
+					this.pasteText = ''
+				},
+				() => this.t('hermiq', 'Could not import the pasted package.'),
+			)
 		},
 
 		/**
@@ -583,9 +586,10 @@ export default {
 		 */
 		async saveNew() {
 			const pkg = this.buildPackage()
-			const saved = this.saveTarget === 'quarantine'
-				? await installFromSource(pkg, 'local')
-				: await importSkill(pkg)
+			const saved =
+				this.saveTarget === 'quarantine'
+					? await installFromSource(pkg, 'local')
+					: await importSkill(pkg)
 			if (this.files.length === 0) {
 				return saved
 			}
@@ -617,21 +621,24 @@ export default {
 				return
 			}
 
-			await busyAction(this, SAVING_FIELDS)(async () => {
-				let saved
-				if (this.effectiveSkill && this.effectiveSkill.id) {
-					saved = await this.saveEdit()
-					if (saved === null) {
-						this.error = this.t('hermiq', 'Could not save skill')
-						return
+			await busyAction(this, SAVING_FIELDS)(
+				async () => {
+					let saved
+					if (this.effectiveSkill && this.effectiveSkill.id) {
+						saved = await this.saveEdit()
+						if (saved === null) {
+							this.error = this.t('hermiq', 'Could not save skill')
+							return
+						}
+					} else {
+						saved = await this.saveNew()
 					}
-				} else {
-					saved = await this.saveNew()
-				}
 
-				this.announceSaved(saved)
-				this.handleClose()
-			}, () => this.t('hermiq', 'Unknown error'))
+					this.announceSaved(saved)
+					this.handleClose()
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 	},
 }

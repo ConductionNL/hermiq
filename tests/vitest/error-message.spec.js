@@ -17,9 +17,7 @@ import { errorMessage } from '../../src/utils/errorMessage.js'
  * @return {string} The message.
  */
 function inline(e, fallback) {
-	return e?.response?.data?.error
-		|| e?.message
-		|| fallback
+	return e?.response?.data?.error || e?.message || fallback
 }
 
 const shapes = [
@@ -40,12 +38,22 @@ const shapes = [
 ]
 
 describe('errorMessage', () => {
-	it.each(shapes.map((shape, index) => [index, shape]))('matches the inline pick for shape %i', (index, shape) => {
-		expect(errorMessage(shape, 'Fallback')).toEqual(inline(shape, 'Fallback'))
-	})
+	it.each(shapes.map((shape, index) => [index, shape]))(
+		'matches the inline pick for shape %i',
+		(index, shape) => {
+			expect(errorMessage(shape, 'Fallback')).toEqual(
+				inline(shape, 'Fallback'),
+			)
+		},
+	)
 
 	it('falls back last', () => {
 		expect(errorMessage({}, 'Unknown error')).toBe('Unknown error')
-		expect(errorMessage({ response: { data: { error: 'Denied' } }, message: 'x' }, 'Unknown error')).toBe('Denied')
+		expect(
+			errorMessage(
+				{ response: { data: { error: 'Denied' } }, message: 'x' },
+				'Unknown error',
+			),
+		).toBe('Denied')
 	})
 })

@@ -172,7 +172,9 @@ test.describe('memory-project-scopes: the project picker and moving entries betw
 		const cleanupToken = await harvestToken(page)
 		for (const uuid of sessions) {
 			await page.request
-				.delete(`${API}/sessions/${uuid}`, { headers: jsonHeaders(cleanupToken) })
+				.delete(`${API}/sessions/${uuid}`, {
+					headers: jsonHeaders(cleanupToken),
+				})
 				.catch(() => null)
 			await page.request
 				.delete(`${API}/sessions/${uuid}/permanent`, {
@@ -296,13 +298,17 @@ test.describe('memory-project-scopes: the project picker and moving entries betw
 		await sharedTab.click()
 		await expect(sharedTab).toHaveAttribute('aria-selected', 'true')
 		await expect(
-			panel.locator('.agent-memory-panel__entry').filter({ hasText: GENERAL_RULE }),
+			panel
+				.locator('.agent-memory-panel__entry')
+				.filter({ hasText: GENERAL_RULE }),
 		).toBeVisible({ timeout: 15_000 })
 
 		// The page shows what the server holds.
-		expect(await liveTexts(page.request, token, agent.id, PROJECT_KEY)).not.toContain(
+		expect(
+			await liveTexts(page.request, token, agent.id, PROJECT_KEY),
+		).not.toContain(GENERAL_RULE)
+		expect(await liveTexts(page.request, token, agent.id, '')).toContain(
 			GENERAL_RULE,
 		)
-		expect(await liveTexts(page.request, token, agent.id, '')).toContain(GENERAL_RULE)
 	})
 })

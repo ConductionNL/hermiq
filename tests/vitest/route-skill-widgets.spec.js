@@ -20,7 +20,8 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 }))
 vi.mock('../../src/store/store.js', () => ({
 	useSkillStore: () => ({
-		registerObjectType: (...args) => store.calls.push(['registerObjectType', ...args]),
+		registerObjectType: (...args) =>
+			store.calls.push(['registerObjectType', ...args]),
 		fetchObject: (...args) => {
 			store.calls.push(['fetchObject', ...args])
 			return store.fetchObject()
@@ -50,7 +51,9 @@ const skill = {
  */
 function open(component) {
 	return mount(component, {
-		global: { mocks: { t: (app, text) => text, $route: { params: { id: 'sk-1' } } } },
+		global: {
+			mocks: { t: (app, text) => text, $route: { params: { id: 'sk-1' } } },
+		},
 	})
 }
 
@@ -68,9 +71,10 @@ afterEach(() => {
 describe.each(Object.entries(widgets))('%s', (name, component) => {
 	it('registers the skill type and loads the route skill', async () => {
 		let resolve
-		store.fetchObject = () => new Promise((done) => {
-			resolve = done
-		})
+		store.fetchObject = () =>
+			new Promise((done) => {
+				resolve = done
+			})
 		const wrapper = open(component)
 		expect(wrapper.vm.loading).toBe(true)
 		expect(wrapper.vm.skillId).toBe('sk-1')
@@ -96,7 +100,13 @@ describe.each(Object.entries(widgets))('%s', (name, component) => {
 	})
 
 	it.each([
-		[{ response: { data: { error: 'Not allowed' } }, message: 'Request failed' }, 'Not allowed'],
+		[
+			{
+				response: { data: { error: 'Not allowed' } },
+				message: 'Request failed',
+			},
+			'Not allowed',
+		],
 		[new Error('Network down'), 'Network down'],
 		[{}, 'Could not load the skill.'],
 	])('reports a failed fetch (%j)', async (failure, message) => {
