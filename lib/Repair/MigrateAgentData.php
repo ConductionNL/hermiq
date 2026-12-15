@@ -731,7 +731,7 @@ class MigrateAgentData implements IRepairStep {
 	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
 	 */
 	private function saveInOrganisation(ObjectService $objectService, ?string $organisation, callable $save, string $label): void {
-		if ($organisation === null || method_exists($objectService, 'runForOrganisation') === false) {
+		if ($organisation === null) {
 			$save();
 			return;
 		}
