@@ -77,6 +77,8 @@ class AssistantPromptController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/ai-feature-admin-surface/spec.md#scenario-order-is-the-administrators
+	 *
+	 * @no-admin-idor-exempt The prompt library is a shared, caller-independent list read through OpenRegister (RBAC on); the scope parameter only filters it and no per-user object is reached.
 	 */
 	public function index(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
