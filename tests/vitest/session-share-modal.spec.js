@@ -21,11 +21,26 @@ const api = vi.hoisted(() => ({
 
 vi.mock('../../src/api/chat.js', () => api)
 
-const { default: SessionShareModal } = await import('../../src/modals/SessionShareModal.vue')
+const { default: SessionShareModal } =
+	await import('../../src/modals/SessionShareModal.vue')
 
-const t = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, key) => (key in vars ? String(vars[key]) : m))
-const session = { uuid: 's-1', userId: 'anne', title: 'Offerte dakrenovatie Stadskantoor' }
-const group = { type: 'group', id: 'team-inkoop', displayName: 'Team inkoop', sharedBy: 'anne', sharedAt: '2026-09-12T10:04:00+02:00' }
+function t(app, text, vars = {}) {
+	return text.replace(/{(\w+)}/g, (m, key) =>
+		key in vars ? String(vars[key]) : m,
+	)
+}
+const session = {
+	uuid: 's-1',
+	userId: 'anne',
+	title: 'Offerte dakrenovatie Stadskantoor',
+}
+const group = {
+	type: 'group',
+	id: 'team-inkoop',
+	displayName: 'Team inkoop',
+	sharedBy: 'anne',
+	sharedAt: '2026-09-12T10:04:00+02:00',
+}
 
 /**
  * Mount the dialog closed and open it.
@@ -33,7 +48,10 @@ const group = { type: 'group', id: 'team-inkoop', displayName: 'Team inkoop', sh
  * @return {Promise<object>} The wrapper.
  */
 async function opened() {
-	const wrapper = mount(SessionShareModal, { props: { show: false, session }, global: { mocks: { t } } })
+	const wrapper = mount(SessionShareModal, {
+		props: { show: false, session },
+		global: { mocks: { t } },
+	})
 	await wrapper.setProps({ show: true })
 	await flushPromises()
 	return wrapper
@@ -62,11 +80,18 @@ describe('SessionShareModal', () => {
 		api.addShare.mockResolvedValue([group])
 		const wrapper = await opened()
 
-		wrapper.vm.selected = { type: 'group', id: 'team-inkoop', displayName: 'Team inkoop', key: 'group:team-inkoop' }
+		wrapper.vm.selected = {
+			type: 'group',
+			id: 'team-inkoop',
+			displayName: 'Team inkoop',
+			key: 'group:team-inkoop',
+		}
 		await wrapper.vm.add()
 
 		expect(api.addShare).toHaveBeenCalledWith('s-1', 'group', 'team-inkoop')
-		expect(wrapper.emitted('changed')[0][0].map((s) => s.key)).toEqual(['group:team-inkoop'])
+		expect(wrapper.emitted('changed')[0][0].map((s) => s.key)).toEqual([
+			'group:team-inkoop',
+		])
 		expect(wrapper.vm.selected).toBeNull()
 	})
 
@@ -85,12 +110,21 @@ describe('SessionShareModal', () => {
 		api.listShares.mockResolvedValue([])
 		const wrapper = await opened()
 
-		api.addShare.mockRejectedValueOnce({ response: { status: 403, data: { error: 'You can only share with members of your groups.' } } })
+		api.addShare.mockRejectedValueOnce({
+			response: {
+				status: 403,
+				data: { error: 'You can only share with members of your groups.' },
+			},
+		})
 		wrapper.vm.selected = { type: 'user', id: 'dirk', key: 'user:dirk' }
 		await wrapper.vm.add()
-		expect(wrapper.vm.error).toBe('You can only share with members of your groups.')
+		expect(wrapper.vm.error).toBe(
+			'You can only share with members of your groups.',
+		)
 
-		api.addShare.mockRejectedValueOnce({ response: { status: 500, data: { error: 'database gone' } } })
+		api.addShare.mockRejectedValueOnce({
+			response: { status: 500, data: { error: 'database gone' } },
+		})
 		wrapper.vm.selected = { type: 'user', id: 'dirk', key: 'user:dirk' }
 		await wrapper.vm.add()
 		expect(wrapper.vm.error).toBe('The change could not be saved.')
@@ -114,11 +148,16 @@ describe('SessionShareModal', () => {
 	it('copies the link to the read-only page', async () => {
 		api.listShares.mockResolvedValue([group])
 		const writeText = vi.fn().mockResolvedValue(undefined)
-		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+		Object.defineProperty(navigator, 'clipboard', {
+			value: { writeText },
+			configurable: true,
+		})
 		const wrapper = await opened()
 
 		await wrapper.vm.copyLink()
 
-		expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/apps/hermiq/chat/shared/s-1`)
+		expect(writeText).toHaveBeenCalledWith(
+			`${window.location.origin}/apps/hermiq/chat/shared/s-1`,
+		)
 	})
 })

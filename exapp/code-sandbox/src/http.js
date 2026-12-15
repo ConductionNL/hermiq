@@ -19,7 +19,10 @@
  */
 function sendJson(res, status, body) {
 	const text = JSON.stringify(body)
-	res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text) })
+	res.writeHead(status, {
+		'Content-Type': 'application/json',
+		'Content-Length': Buffer.byteLength(text),
+	})
 	res.end(text)
 }
 
@@ -31,7 +34,9 @@ function sendJson(res, status, body) {
  * @return {void}
  */
 function log(level, message) {
-	process.stdout.write(JSON.stringify({ level, message, time: new Date().toISOString() }) + '\n')
+	process.stdout.write(
+		JSON.stringify({ level, message, time: new Date().toISOString() }) + '\n',
+	)
 }
 
 /**

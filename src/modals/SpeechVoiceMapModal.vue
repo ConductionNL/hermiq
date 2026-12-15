@@ -18,7 +18,12 @@
 		@closing="$emit('close')">
 		<div class="voice-map" data-testid="voice-map-form">
 			<p class="voice-map__help">
-				{{ t('hermiq', 'Enter a language code, such as fr, and the id of a voice of the speech model installed on this server, such as ff_siwis.') }}
+				{{
+					t(
+						'hermiq',
+						'Enter a language code, such as fr, and the id of a voice of the speech model installed on this server, such as ff_siwis.',
+					)
+				}}
 			</p>
 
 			<NcNoteCard v-if="error" type="error">
@@ -82,12 +87,7 @@
 
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
-import {
-	NcButton,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 
@@ -147,7 +147,9 @@ export default {
 		 */
 		show(open) {
 			if (open) {
-				this.rows = Object.entries(this.voices || {}).map(([language, voice]) => ({ language, voice }))
+				this.rows = Object.entries(this.voices || {}).map(
+					([language, voice]) => ({ language, voice }),
+				)
 				if (this.rows.length === 0) {
 					this.rows.push({ language: '', voice: '' })
 				}
@@ -184,7 +186,6 @@ export default {
 	gap: 12px;
 	padding: 20px;
 }
-
 
 .voice-map__help {
 	margin: 0;

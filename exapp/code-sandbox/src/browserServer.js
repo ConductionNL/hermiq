@@ -42,7 +42,10 @@ const SWEEP_MS = 60 * 1000
  */
 function sendJson(res, status, body) {
 	const text = JSON.stringify(body)
-	res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text) })
+	res.writeHead(status, {
+		'Content-Type': 'application/json',
+		'Content-Length': Buffer.byteLength(text),
+	})
 	res.end(text)
 }
 
@@ -59,7 +62,13 @@ function readJson(req) {
 		req.on('data', (chunk) => {
 			raw += chunk
 			if (raw.length > MAX_BODY_BYTES) {
-				reject(new BrowserRefusal('too_large', 'The request is too large.', 413))
+				reject(
+					new BrowserRefusal(
+						'too_large',
+						'The request is too large.',
+						413,
+					),
+				)
 				req.destroy()
 			}
 		})
@@ -67,7 +76,13 @@ function readJson(req) {
 			try {
 				resolve(JSON.parse(raw || '{}'))
 			} catch (e) {
-				reject(new BrowserRefusal('invalid_json', 'The request is not JSON.', 400))
+				reject(
+					new BrowserRefusal(
+						'invalid_json',
+						'The request is not JSON.',
+						400,
+					),
+				)
 			}
 		})
 		req.on('error', reject)
@@ -87,10 +102,13 @@ function field(body, key) {
 
 /** Every action: (sessions, conversationId, body, token) => result. */
 const ACTIONS = {
-	open: (sessions, id, body, token) => sessions.open(id, field(body, 'url'), token),
+	open: (sessions, id, body, token) =>
+		sessions.open(id, field(body, 'url'), token),
 	read: (sessions, id, body, token) => sessions.read(id, token),
-	click: (sessions, id, body, token) => sessions.click(id, field(body, 'ref'), token),
-	fill: (sessions, id, body, token) => sessions.fill(id, field(body, 'ref'), field(body, 'text'), token),
+	click: (sessions, id, body, token) =>
+		sessions.click(id, field(body, 'ref'), token),
+	fill: (sessions, id, body, token) =>
+		sessions.fill(id, field(body, 'ref'), field(body, 'text'), token),
 	close: async (sessions, id) => ({ closed: await sessions.close(id) }),
 }
 
@@ -107,7 +125,12 @@ async function perform(sessions, action, body) {
 	if (handler === null) {
 		throw new BrowserRefusal('not_found', 'not found', 404)
 	}
-	return handler(sessions, String(body.conversationId || ''), body, String(body.runToken || ''))
+	return handler(
+		sessions,
+		String(body.conversationId || ''),
+		body,
+		String(body.runToken || ''),
+	)
 }
 
 /**
@@ -129,28 +152,49 @@ function createBrowserServer(sessions) {
 			sendJson(res, 404, { error: 'not found' })
 			return
 		}
-		const verdict = auth.verify(Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k.toLowerCase(), v])), '')
+		const verdict = auth.verify(
+			Object.fromEntries(
+				Object.entries(req.headers).map(([k, v]) => [k.toLowerCase(), v]),
+			),
+			'',
+		)
 		if (!verdict.ok) {
 			req.resume()
 			sendJson(res, verdict.status, { error: 'unauthorised' })
 			return
 		}
 		try {
-			sendJson(res, 200, await perform(sessions, match[1], await readJson(req)))
+			sendJson(
+				res,
+				200,
+				await perform(sessions, match[1], await readJson(req)),
+			)
 		} catch (error) {
 			if (error instanceof BrowserRefusal) {
-				sendJson(res, error.status, { error: error.message, code: error.code })
+				sendJson(res, error.status, {
+					error: error.message,
+					code: error.code,
+				})
 				return
 			}
-			sendJson(res, 502, { error: 'The browser could not complete the action.', code: 'browser_failed' })
+			sendJson(res, 502, {
+				error: 'The browser could not complete the action.',
+				code: 'browser_failed',
+			})
 		}
 	})
 }
 
 if (require.main === module) {
 	const { cdpDriver, launch } = require('./cdp.js')
-	launch({ chromium: process.env.BROWSER_CHROMIUM, proxy: process.env.BROWSER_EGRESS_PROXY }).then((browser) => {
-		const sessions = new BrowserSessions({ driver: cdpDriver(browser), egress: pdpEgress({ pdpUrl: process.env.EGRESS_PDP_URL || '' }) })
+	launch({
+		chromium: process.env.BROWSER_CHROMIUM,
+		proxy: process.env.BROWSER_EGRESS_PROXY,
+	}).then((browser) => {
+		const sessions = new BrowserSessions({
+			driver: cdpDriver(browser),
+			egress: pdpEgress({ pdpUrl: process.env.EGRESS_PDP_URL || '' }),
+		})
 		setInterval(() => sessions.sweep().catch(() => {}), SWEEP_MS).unref()
 		const port = parseInt(process.env.BROWSER_PORT || '9100', 10)
 		createBrowserServer(sessions).listen(port, '0.0.0.0')

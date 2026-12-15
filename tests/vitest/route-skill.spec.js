@@ -27,7 +27,9 @@ function host(id) {
 		t: (app, text) => text,
 		skillStore: store,
 	}
-	Object.defineProperty(vm, 'skillId', { get: () => routeSkill.computed.skillId.call(vm) })
+	Object.defineProperty(vm, 'skillId', {
+		get: () => routeSkill.computed.skillId.call(vm),
+	})
 	vm.load = routeSkill.methods.load.bind(vm)
 	return vm
 }
@@ -49,7 +51,11 @@ describe('routeSkill', () => {
 		routeSkill.created.call(vm)
 		await vi.waitFor(() => expect(vm.loading).toBe(false))
 
-		expect(store.registerObjectType).toHaveBeenCalledWith('agentskill', 'agentskill', 'hermiq')
+		expect(store.registerObjectType).toHaveBeenCalledWith(
+			'agentskill',
+			'agentskill',
+			'hermiq',
+		)
 		expect(store.fetchObject).toHaveBeenCalledWith('agentskill', 's-1')
 		expect(vm.skill).toEqual({ id: 's-1' })
 		expect(vm.error).toBe('')
@@ -67,7 +73,9 @@ describe('routeSkill', () => {
 	})
 
 	it('reports the server error of a failed load', async () => {
-		store.fetchObject.mockRejectedValue({ response: { data: { error: 'Forbidden' } } })
+		store.fetchObject.mockRejectedValue({
+			response: { data: { error: 'Forbidden' } },
+		})
 		const vm = host('s-3')
 
 		await vm.load()
@@ -77,7 +85,9 @@ describe('routeSkill', () => {
 	})
 
 	it('falls back to a generic message and clears it on the next load', async () => {
-		store.fetchObject.mockRejectedValueOnce({}).mockResolvedValueOnce({ id: 's-4' })
+		store.fetchObject
+			.mockRejectedValueOnce({})
+			.mockResolvedValueOnce({ id: 's-4' })
 		const vm = host('s-4')
 
 		await vm.load()

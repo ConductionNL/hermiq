@@ -242,7 +242,8 @@ const ABOVE_HEADER = '2001'
  */
 export function keepAboveTheViewer(root) {
 	const place = () => {
-		root.style.zIndex = document.getElementById('viewer') !== null ? ABOVE_VIEWER : ABOVE_HEADER
+		root.style.zIndex =
+			document.getElementById('viewer') !== null ? ABOVE_VIEWER : ABOVE_HEADER
 	}
 	place()
 	const observer = new MutationObserver(place)

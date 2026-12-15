@@ -61,7 +61,10 @@ export async function runEval(datasetId, agentId, options = {}) {
  * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-ready-made-bias-test-set-can-be-used-for-an-agent-req-biaseval-002
  */
 export async function useEvalTemplate(datasetId, agentId) {
-	const response = await axios.post(generateUrl(`${EVALS_BASE}/${datasetId}/use`), { agentId })
+	const response = await axios.post(
+		generateUrl(`${EVALS_BASE}/${datasetId}/use`),
+		{ agentId },
+	)
 	return response.data
 }
 
@@ -73,7 +76,9 @@ export async function useEvalTemplate(datasetId, agentId) {
  * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-dataset-can-run-against-an-agent-on-a-schedule-req-biaseval-003
  */
 export async function listEvalSchedules(datasetId) {
-	const response = await axios.get(generateUrl(`${EVALS_BASE}/${datasetId}/schedules`))
+	const response = await axios.get(
+		generateUrl(`${EVALS_BASE}/${datasetId}/schedules`),
+	)
 	return response.data?.results || []
 }
 

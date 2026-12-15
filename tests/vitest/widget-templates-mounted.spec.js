@@ -19,18 +19,42 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showError: (m) => toasts.push(['error', m]),
 	showSuccess: (m) => toasts.push(['success', m]),
 }))
-vi.mock('../../src/api/skills.js', () => ({ listSkills: vi.fn(), installSkill: vi.fn(), uninstallSkill: vi.fn() }))
-vi.mock('../../src/api/tenantOps.js', () => ({ getAuditExport: vi.fn(), getIncidents: vi.fn(), getRetention: vi.fn(), setRetention: vi.fn() }))
-const datasetStore = { registerObjectType: vi.fn(), fetchObject: vi.fn(), saveObject: vi.fn() }
-const agentStore = { registerObjectType: vi.fn(), fetchObject: vi.fn(), saveObject: vi.fn() }
-vi.mock('../../src/store/store.js', () => ({ useEvalDatasetStore: () => datasetStore, useAgentStore: () => agentStore }))
+vi.mock('../../src/api/skills.js', () => ({
+	listSkills: vi.fn(),
+	installSkill: vi.fn(),
+	uninstallSkill: vi.fn(),
+}))
+vi.mock('../../src/api/tenantOps.js', () => ({
+	getAuditExport: vi.fn(),
+	getIncidents: vi.fn(),
+	getRetention: vi.fn(),
+	setRetention: vi.fn(),
+}))
+const datasetStore = {
+	registerObjectType: vi.fn(),
+	fetchObject: vi.fn(),
+	saveObject: vi.fn(),
+}
+const agentStore = {
+	registerObjectType: vi.fn(),
+	fetchObject: vi.fn(),
+	saveObject: vi.fn(),
+}
+vi.mock('../../src/store/store.js', () => ({
+	useEvalDatasetStore: () => datasetStore,
+	useAgentStore: () => agentStore,
+}))
 
 const skillsApi = await import('../../src/api/skills.js')
 const ops = await import('../../src/api/tenantOps.js')
-const { default: ComplianceOperations } = await import('../../src/widgets/ComplianceOperations.vue')
-const { default: AgentEvalBaselineWidget } = await import('../../src/widgets/AgentEvalBaselineWidget.vue')
-const { default: SkillLinkPanel } = await import('../../src/widgets/SkillLinkPanel.vue')
-const { default: AgentSkillsWidget } = await import('../../src/widgets/AgentSkillsWidget.vue')
+const { default: ComplianceOperations } =
+	await import('../../src/widgets/ComplianceOperations.vue')
+const { default: AgentEvalBaselineWidget } =
+	await import('../../src/widgets/AgentEvalBaselineWidget.vue')
+const { default: SkillLinkPanel } =
+	await import('../../src/widgets/SkillLinkPanel.vue')
+const { default: AgentSkillsWidget } =
+	await import('../../src/widgets/AgentSkillsWidget.vue')
 
 /**
  * Translate as the identity.
@@ -50,10 +74,23 @@ const t = (app, text) => text
  * @param {number} count The count.
  * @return {string} The filled form.
  */
-const n = (app, one, many, count) => (count === 1 ? one : many).replace('%n', String(count))
+function n(app, one, many, count) {
+	return (count === 1 ? one : many).replace('%n', String(count))
+}
 
 /** A stand-in that renders every slot, for components the shared stub module lacks. */
-const SlotsOnly = (name) => ({ name, render() { return h('div', { class: name }, Object.values(this.$slots).map((slot) => slot())) } })
+function SlotsOnly(name) {
+	return {
+		name,
+		render() {
+			return h(
+				'div',
+				{ class: name },
+				Object.values(this.$slots).map((slot) => slot()),
+			)
+		},
+	}
+}
 
 /**
  * Fully mount a component on the route of object x1 and let it load.
@@ -65,7 +102,15 @@ async function mountIt(component) {
 	const w = mount(component, {
 		global: {
 			mocks: { t, n, $route: { params: { id: 'x1' } } },
-			stubs: { NcPopover: SlotsOnly('nc-popover'), CreateIncidentDialog: { name: 'CreateIncidentDialog', props: ['show'], emits: ['close', 'created'], render: () => h('div') } },
+			stubs: {
+				NcPopover: SlotsOnly('nc-popover'),
+				CreateIncidentDialog: {
+					name: 'CreateIncidentDialog',
+					props: ['show'],
+					emits: ['close', 'created'],
+					render: () => h('div'),
+				},
+			},
 		},
 	})
 	await flushPromises()
@@ -80,7 +125,13 @@ async function mountIt(component) {
  * @return {object} The button wrapper.
  */
 function button(w, label) {
-	const match = w.findAllComponents({ name: 'NcButton' }).find((b) => b.attributes('data-aria-label') === label || b.text().trim() === label)
+	const match = w
+		.findAllComponents({ name: 'NcButton' })
+		.find(
+			(b) =>
+				b.attributes('data-aria-label') === label
+				|| b.text().trim() === label,
+		)
 	if (!match) {
 		throw new Error('No button ' + label)
 	}
@@ -112,13 +163,22 @@ describe('ComplianceOperations, rendered', () => {
 	it('renders each load error in its own card and the export count', async () => {
 		state.can_manage_killswitch = true
 		ops.getIncidents.mockRejectedValueOnce(new Error('Incidents down'))
-		ops.getRetention.mockRejectedValueOnce({ response: { data: { error: 'Retention down' } } })
+		ops.getRetention.mockRejectedValueOnce({
+			response: { data: { error: 'Retention down' } },
+		})
 		const w = await mountIt(ComplianceOperations)
-		const cards = w.findAll('nc-notecard').map((c) => [c.attributes('data-heading'), c.text()])
-		expect(cards).toEqual([['Incident error', 'Incidents down'], ['Retention error', 'Retention down']])
+		const cards = w
+			.findAll('nc-notecard')
+			.map((c) => [c.attributes('data-heading'), c.text()])
+		expect(cards).toEqual([
+			['Incident error', 'Incidents down'],
+			['Retention error', 'Retention down'],
+		])
 		expect(w.text()).not.toContain('No incidents recorded yet.')
 
-		ops.getAuditExport.mockRejectedValueOnce({ response: { data: { error: 'Too big' } } })
+		ops.getAuditExport.mockRejectedValueOnce({
+			response: { data: { error: 'Too big' } },
+		})
 		await button(w, 'Export AI Act audit trail').vm.$emit('click')
 		await flushPromises()
 		expect(w.findAll('nc-notecard').map((c) => c.text())).toContain('Too big')
@@ -139,14 +199,22 @@ describe('ComplianceOperations, rendered', () => {
 	it('shows the busy icon while exporting', async () => {
 		state.can_manage_killswitch = true
 		let finish
-		ops.getAuditExport.mockReturnValueOnce(new Promise((resolve, reject) => { finish = reject }))
+		ops.getAuditExport.mockReturnValueOnce(
+			new Promise((resolve, reject) => {
+				finish = reject
+			}),
+		)
 		const w = await mountIt(ComplianceOperations)
 		const exportButton = button(w, 'Export AI Act audit trail')
 		await exportButton.vm.$emit('click')
-		expect(exportButton.findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(true)
+		expect(exportButton.findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(
+			true,
+		)
 		finish(new Error('Stopped'))
 		await flushPromises()
-		expect(exportButton.findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(false)
+		expect(exportButton.findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(
+			false,
+		)
 	})
 
 	it('saves the period typed in the retention field', async () => {
@@ -166,11 +234,17 @@ describe('AgentEvalBaselineWidget, rendered', () => {
 		agentStore.fetchObject.mockRejectedValueOnce(new Error('Agent gone'))
 		const w = await mountIt(AgentEvalBaselineWidget)
 		const card = w.find('nc-notecard')
-		expect([card.attributes('data-heading'), card.text()]).toEqual(['Eval baseline error', 'Agent gone'])
+		expect([card.attributes('data-heading'), card.text()]).toEqual([
+			'Eval baseline error',
+			'Agent gone',
+		])
 	})
 
 	it('saves the mode picked in the select, with a busy icon on the button meanwhile', async () => {
-		agentStore.fetchObject.mockResolvedValue({ id: 'x1', evalBaselineMode: 'joint' })
+		agentStore.fetchObject.mockResolvedValue({
+			id: 'x1',
+			evalBaselineMode: 'joint',
+		})
 		const w = await mountIt(AgentEvalBaselineWidget)
 		expect(w.find('.nc-popover svg').exists()).toBe(true)
 		const select = w.findComponent({ name: 'NcSelect' })
@@ -179,13 +253,20 @@ describe('AgentEvalBaselineWidget, rendered', () => {
 		await select.vm.pick(w.vm.modeOptions[1])
 		expect(w.vm.isDirty).toBe(true)
 		let finish
-		agentStore.saveObject.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+		agentStore.saveObject.mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = resolve
+			}),
+		)
 		const save = button(w, 'Save')
 		await save.vm.$emit('click')
 		expect(save.findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(true)
 		finish()
 		await flushPromises()
-		expect(agentStore.saveObject).toHaveBeenCalledWith('agent', { id: 'x1', evalBaselineMode: 'per-skill' })
+		expect(agentStore.saveObject).toHaveBeenCalledWith('agent', {
+			id: 'x1',
+			evalBaselineMode: 'per-skill',
+		})
 		expect(toasts).toContainEqual(['success', 'Eval baseline mode saved.'])
 		expect(save.findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(false)
 	})
@@ -193,35 +274,58 @@ describe('AgentEvalBaselineWidget, rendered', () => {
 
 describe('SkillLinkPanel, rendered', () => {
 	it('renders a load failure as an error card', async () => {
-		datasetStore.fetchObject.mockRejectedValueOnce({ response: { data: { error: 'Dataset gone' } } })
+		datasetStore.fetchObject.mockRejectedValueOnce({
+			response: { data: { error: 'Dataset gone' } },
+		})
 		skillsApi.listSkills.mockResolvedValueOnce([])
 		const w = await mountIt(SkillLinkPanel)
 		const card = w.find('nc-notecard')
-		expect([card.attributes('data-heading'), card.text()]).toEqual(['Skill link error', 'Dataset gone'])
+		expect([card.attributes('data-heading'), card.text()]).toEqual([
+			'Skill link error',
+			'Dataset gone',
+		])
 	})
 
 	it('links the picked skill and unlinks one from its row button', async () => {
 		datasetStore.fetchObject.mockResolvedValue({ id: 'x1', skillRefs: ['s1'] })
-		skillsApi.listSkills.mockResolvedValue([{ uuid: 's1', name: 'Summarise' }, { uuid: 's2', name: 'Translate' }])
+		skillsApi.listSkills.mockResolvedValue([
+			{ uuid: 's1', name: 'Summarise' },
+			{ uuid: 's2', name: 'Translate' },
+		])
 		datasetStore.saveObject.mockResolvedValue({})
 		const w = await mountIt(SkillLinkPanel)
 		const unlink = button(w, 'Unlink skill')
 		expect(unlink.find('svg').exists()).toBe(true)
 
-		await w.findComponent({ name: 'NcSelect' }).vm.pick({ label: 'Translate', value: 's2' })
+		await w
+			.findComponent({ name: 'NcSelect' })
+			.vm.pick({ label: 'Translate', value: 's2' })
 		let finish
-		datasetStore.saveObject.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+		datasetStore.saveObject.mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = resolve
+			}),
+		)
 		const link = button(w, 'Link')
 		await link.vm.$emit('click')
 		expect(link.findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(true)
 		finish()
 		await flushPromises()
-		expect(datasetStore.saveObject).toHaveBeenLastCalledWith('evaldataset', { id: 'x1', skillRefs: ['s1', 's2'] })
+		expect(datasetStore.saveObject).toHaveBeenLastCalledWith('evaldataset', {
+			id: 'x1',
+			skillRefs: ['s1', 's2'],
+		})
 
 		await button(w, 'Unlink skill').vm.$emit('click')
 		await flushPromises()
-		expect(datasetStore.saveObject).toHaveBeenLastCalledWith('evaldataset', { id: 'x1', skillRefs: [] })
-		expect(toasts).toEqual([['success', 'Skill linked.'], ['success', 'Skill unlinked.']])
+		expect(datasetStore.saveObject).toHaveBeenLastCalledWith('evaldataset', {
+			id: 'x1',
+			skillRefs: [],
+		})
+		expect(toasts).toEqual([
+			['success', 'Skill linked.'],
+			['success', 'Skill unlinked.'],
+		])
 	})
 })
 
@@ -236,16 +340,25 @@ describe('AgentSkillsWidget, rendered', () => {
 
 	it('attaches the picked skill and detaches one from its row button', async () => {
 		agentStore.fetchObject.mockResolvedValue({ id: 'x1', skillInstalls: ['s1'] })
-		skillsApi.listSkills.mockResolvedValue([{ uuid: 's1', name: 'Summarise' }, { uuid: 's2', name: 'Translate' }])
+		skillsApi.listSkills.mockResolvedValue([
+			{ uuid: 's1', name: 'Summarise' },
+			{ uuid: 's2', name: 'Translate' },
+		])
 		skillsApi.uninstallSkill.mockResolvedValue({})
 		const w = await mountIt(AgentSkillsWidget)
 		const detach = button(w, 'Detach skill')
 		expect(detach.find('svg').exists()).toBe(true)
 		expect(w.find('.agent-skills-widget__name').text()).toBe('Summarise')
 
-		await w.findComponent({ name: 'NcSelect' }).vm.pick({ label: 'Translate', value: 's2' })
+		await w
+			.findComponent({ name: 'NcSelect' })
+			.vm.pick({ label: 'Translate', value: 's2' })
 		let finish
-		skillsApi.installSkill.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+		skillsApi.installSkill.mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = resolve
+			}),
+		)
 		const attach = button(w, 'Attach')
 		await attach.vm.$emit('click')
 		expect(attach.findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(true)
@@ -256,6 +369,9 @@ describe('AgentSkillsWidget, rendered', () => {
 		await button(w, 'Detach skill').vm.$emit('click')
 		await flushPromises()
 		expect(skillsApi.uninstallSkill).toHaveBeenCalledWith('s1', 'x1')
-		expect(toasts).toEqual([['success', 'Skill attached.'], ['success', 'Skill detached.']])
+		expect(toasts).toEqual([
+			['success', 'Skill attached.'],
+			['success', 'Skill detached.'],
+		])
 	})
 })

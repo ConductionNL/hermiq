@@ -305,7 +305,6 @@ export default {
 	padding: 20px;
 }
 
-
 .goal-form__help {
 	margin: 0;
 	color: var(--color-text-maxcontrast);

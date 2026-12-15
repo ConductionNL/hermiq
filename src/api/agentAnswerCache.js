@@ -15,7 +15,9 @@ import { generateUrl } from '@nextcloud/router'
  */
 export async function clearAnswerCache(agentId) {
 	const { data } = await axios.delete(
-		generateUrl(`/apps/hermiq/api/agents/${encodeURIComponent(agentId)}/answer-cache`),
+		generateUrl(
+			`/apps/hermiq/api/agents/${encodeURIComponent(agentId)}/answer-cache`,
+		),
 	)
 	return Number(data?.removed ?? 0)
 }

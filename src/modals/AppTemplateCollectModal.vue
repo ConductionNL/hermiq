@@ -13,7 +13,11 @@
   @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-installed-app-can-offer-an-agent-template-for-itself-req-appag-005
 -->
 <template>
-	<CnDialog :name="t('hermiq', 'Check apps for templates')" size="normal" :noClose="busy" @closing="$emit('close')">
+	<CnDialog
+		:name="t('hermiq', 'Check apps for templates')"
+		size="normal"
+		:noClose="busy"
+		@closing="$emit('close')">
 		<div class="app-template-collect">
 			<p>
 				{{
@@ -33,10 +37,7 @@
 			</NcNoteCard>
 		</div>
 		<template #actions>
-			<NcButton
-				variant="tertiary"
-				:disabled="busy"
-				@click="$emit('close')">
+			<NcButton variant="tertiary" :disabled="busy" @click="$emit('close')">
 				{{ t('hermiq', 'Close') }}
 			</NcButton>
 			<NcButton variant="primary" :disabled="busy" @click="run">

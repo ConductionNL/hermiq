@@ -234,7 +234,14 @@ const PROVIDERS = {
 		streamArgs: (model, options) => {
 			const oneShot = PROVIDERS.anthropic.args(model, options)
 			const rest = oneShot.slice(3)
-			return ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'].concat(rest)
+			return [
+				'-p',
+				'--input-format',
+				'stream-json',
+				'--output-format',
+				'stream-json',
+				'--verbose',
+			].concat(rest)
 		},
 		credentialKeys: ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY'],
 		apiHost: 'api.anthropic.com',

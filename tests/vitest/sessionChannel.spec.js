@@ -13,7 +13,9 @@ import { isTypedInTalk, talkRoomUrl } from '../../src/services/sessionChannel.js
 
 describe('session channel', () => {
 	it('points a session with a room at that room', () => {
-		expect(talkRoomUrl({ talkRoomToken: ' abc123 ' })).toBe('/index.php/call/abc123')
+		expect(talkRoomUrl({ talkRoomToken: ' abc123 ' })).toBe(
+			'/index.php/call/abc123',
+		)
 	})
 
 	it('has no room for a session without one', () => {

@@ -11,10 +11,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'token-1' }))
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (url, params = {}) => '/index.php' + url.replace(/\{(\w+)\}/g, (match, key) => params[key] ?? match),
+	generateUrl: (url, params = {}) =>
+		'/index.php'
+		+ url.replace(/\{(\w+)\}/g, (match, key) => params[key] ?? match),
 }))
 
-const { default: Widget } = await import('../../src/components/CnAgentRunsWidget/CnAgentRunsWidget.vue')
+const { default: Widget } =
+	await import('../../src/components/CnAgentRunsWidget/CnAgentRunsWidget.vue')
 const { summaryRefusal } = await import('../../src/utils/recordSummary.js')
 
 /**
@@ -76,8 +79,14 @@ describe('writeSummary', () => {
 		vi.stubGlobal('fetch', answering(200, { text: 'Short.' }))
 		const ctx = widget({})
 		await ctx.writeSummary()
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/hermiq/api/assistant/summarise', objectPost)
-		expect(ctx.summaryStatus).toEqual({ available: true, summary: { text: 'Short.' } })
+		expect(fetch).toHaveBeenCalledWith(
+			'/index.php/apps/hermiq/api/assistant/summarise',
+			objectPost,
+		)
+		expect(ctx.summaryStatus).toEqual({
+			available: true,
+			summary: { text: 'Short.' },
+		})
 		expect(ctx.summaryError).toBe('')
 		expect(ctx.summaryWriting).toBe(false)
 	})
@@ -86,9 +95,16 @@ describe('writeSummary', () => {
 		vi.stubGlobal('fetch', answering(403, new Error('no json')))
 		const refused = widget({})
 		await refused.writeSummary()
-		expect(refused.summaryError).toBe(Widget.methods.refusalText(summaryRefusal(403)))
+		expect(refused.summaryError).toBe(
+			Widget.methods.refusalText(summaryRefusal(403)),
+		)
 
-		vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				throw new Error('offline')
+			}),
+		)
 		const failed = widget({})
 		await failed.writeSummary()
 		expect(failed.summaryError).toBe(Widget.methods.refusalText('failed'))
@@ -104,16 +120,35 @@ describe('writeSummary', () => {
 
 describe('loadHistory', () => {
 	it('keeps the agent-run entries of this object', async () => {
-		vi.stubGlobal('fetch', answering(200, { results: [
-			{ action: 'agent-run', context: { status: 'failed', summary: 'Oops', endedAt: '2026-01-02T03:04:05Z' } },
-			{ action: 'update' },
-			{ action: 'agent-run', created: '' },
-		] }))
+		vi.stubGlobal(
+			'fetch',
+			answering(200, {
+				results: [
+					{
+						action: 'agent-run',
+						context: {
+							status: 'failed',
+							summary: 'Oops',
+							endedAt: '2026-01-02T03:04:05Z',
+						},
+					},
+					{ action: 'update' },
+					{ action: 'agent-run', created: '' },
+				],
+			}),
+		)
 		const ctx = widget({})
 		await ctx.loadHistory()
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/reg/case/obj-1/audit-trails', { headers: { requesttoken: 'token-1' } })
+		expect(fetch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/reg/case/obj-1/audit-trails',
+			{ headers: { requesttoken: 'token-1' } },
+		)
 		expect(ctx.runs).toEqual([
-			{ status: 'failed', summary: 'Oops', when: new Date('2026-01-02T03:04:05Z').toLocaleString() },
+			{
+				status: 'failed',
+				summary: 'Oops',
+				when: new Date('2026-01-02T03:04:05Z').toLocaleString(),
+			},
 			{ status: 'ok', summary: '', when: '' },
 		])
 		expect(ctx.loadingHistory).toBe(false)
@@ -122,7 +157,11 @@ describe('loadHistory', () => {
 	it.each([
 		[answering(500, {})],
 		[answering(200, [null])],
-		[vi.fn(async () => { throw new Error('offline') })],
+		[
+			vi.fn(async () => {
+				throw new Error('offline')
+			}),
+		],
 	])('shows no runs when the history cannot be read (%#)', async (fake) => {
 		vi.stubGlobal('fetch', fake)
 		const ctx = widget({})
@@ -138,8 +177,14 @@ describe('runAgent', () => {
 		const ctx = widget({})
 		ctx.loadHistory = vi.fn(async () => {})
 		await ctx.runAgent()
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/hermiq/api/agents/agent-1/run-on-object', objectPost)
-		expect([ctx.noticeType, ctx.notice]).toEqual(['success', 'Run queued. It will appear in the history shortly.'])
+		expect(fetch).toHaveBeenCalledWith(
+			'/index.php/apps/hermiq/api/agents/agent-1/run-on-object',
+			objectPost,
+		)
+		expect([ctx.noticeType, ctx.notice]).toEqual([
+			'success',
+			'Run queued. It will appear in the history shortly.',
+		])
 		expect(ctx.loadHistory).toHaveBeenCalled()
 		expect(ctx.dispatching).toBe(false)
 	})
@@ -158,10 +203,18 @@ describe('runAgent', () => {
 	})
 
 	it('says the service is unreachable, and does nothing without an agent or while dispatching', async () => {
-		vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				throw new Error('offline')
+			}),
+		)
 		const ctx = widget({})
 		await ctx.runAgent()
-		expect([ctx.noticeType, ctx.notice]).toEqual(['error', 'The agent service is unreachable.'])
+		expect([ctx.noticeType, ctx.notice]).toEqual([
+			'error',
+			'The agent service is unreachable.',
+		])
 
 		vi.mocked(fetch).mockClear()
 		await widget({ selectedAgent: null }).runAgent()

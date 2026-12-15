@@ -35,7 +35,9 @@ class CdpConnection {
 		this.nextId = 1
 		this.pending = new Map()
 		this.listeners = []
-		socket.addEventListener('message', (event) => this.dispatch(JSON.parse(String(event.data))))
+		socket.addEventListener('message', (event) =>
+			this.dispatch(JSON.parse(String(event.data))),
+		)
 	}
 
 	/**
@@ -116,9 +118,14 @@ async function launch(options) {
 	]
 	if (options.proxy) {
 		// Chromium's only route out: the proxy asks the same PDP again.
-		args.push(`--proxy-server=${options.proxy}`, '--proxy-bypass-list=<-loopback>')
+		args.push(
+			`--proxy-server=${options.proxy}`,
+			'--proxy-bypass-list=<-loopback>',
+		)
 	}
-	const child = spawn(options.chromium || 'chromium', args, { stdio: ['ignore', 'ignore', 'pipe'] })
+	const child = spawn(options.chromium || 'chromium', args, {
+		stdio: ['ignore', 'ignore', 'pipe'],
+	})
 	const endpoint = await new Promise((resolve, reject) => {
 		let seen = ''
 		child.stderr.on('data', (chunk) => {
@@ -128,7 +135,9 @@ async function launch(options) {
 				resolve(match[1])
 			}
 		})
-		child.on('exit', () => reject(new Error('Chromium exited before it listened.')))
+		child.on('exit', () =>
+			reject(new Error('Chromium exited before it listened.')),
+		)
 	})
 	const socket = new WebSocket(endpoint)
 	await new Promise((resolve, reject) => {
@@ -154,9 +163,25 @@ function cdpDriver(browser) {
 			// Credentials go to the egress proxy only, and they are the run token:
 			// the browser never answers a site's own login challenge.
 			const token = tokens.get(event.sessionId)
-			const fromProxy = event.params.authChallenge && event.params.authChallenge.source === 'Proxy'
-			const response = fromProxy && token ? { response: 'ProvideCredentials', username: 'run', password: token() } : { response: 'CancelAuth' }
-			cdp.send('Fetch.continueWithAuth', { requestId: event.params.requestId, authChallengeResponse: response }, event.sessionId).catch(() => {})
+			const fromProxy =
+				event.params.authChallenge
+				&& event.params.authChallenge.source === 'Proxy'
+			const response =
+				fromProxy && token
+					? {
+							response: 'ProvideCredentials',
+							username: 'run',
+							password: token(),
+						}
+					: { response: 'CancelAuth' }
+			cdp.send(
+				'Fetch.continueWithAuth',
+				{
+					requestId: event.params.requestId,
+					authChallengeResponse: response,
+				},
+				event.sessionId,
+			).catch(() => {})
 			return
 		}
 		if (event.method !== 'Fetch.requestPaused') {
@@ -164,14 +189,25 @@ function cdpDriver(browser) {
 		}
 		const gate = gates.get(event.sessionId)
 		const requestId = event.params.requestId
-		const refuse = () => cdp.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, event.sessionId).catch(() => {})
+		const refuse = () =>
+			cdp
+				.send(
+					'Fetch.failRequest',
+					{ requestId, errorReason: 'BlockedByClient' },
+					event.sessionId,
+				)
+				.catch(() => {})
 		if (gate === undefined) {
 			refuse()
 			return
 		}
 		Promise.resolve(gate(event.params.request.url)).then((verdict) => {
 			if (verdict && verdict.allowed === true) {
-				cdp.send('Fetch.continueRequest', { requestId }, event.sessionId).catch(() => {})
+				cdp.send(
+					'Fetch.continueRequest',
+					{ requestId },
+					event.sessionId,
+				).catch(() => {})
 				return
 			}
 			refuse()
@@ -180,24 +216,47 @@ function cdpDriver(browser) {
 
 	return {
 		async openPage({ gate, proxyToken }) {
-			const { browserContextId } = await cdp.send('Target.createBrowserContext', { disposeOnDetach: true })
-			await cdp.send('Browser.setDownloadBehavior', { behavior: 'deny', browserContextId })
-			const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', browserContextId })
-			const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true })
+			const { browserContextId } = await cdp.send(
+				'Target.createBrowserContext',
+				{ disposeOnDetach: true },
+			)
+			await cdp.send('Browser.setDownloadBehavior', {
+				behavior: 'deny',
+				browserContextId,
+			})
+			const { targetId } = await cdp.send('Target.createTarget', {
+				url: 'about:blank',
+				browserContextId,
+			})
+			const { sessionId } = await cdp.send('Target.attachToTarget', {
+				targetId,
+				flatten: true,
+			})
 			gates.set(sessionId, gate)
 			tokens.set(sessionId, proxyToken)
 			const send = (method, params = {}) => cdp.send(method, params, sessionId)
-			await send('Fetch.enable', { patterns: [{ urlPattern: '*' }], handleAuthRequests: true })
+			await send('Fetch.enable', {
+				patterns: [{ urlPattern: '*' }],
+				handleAuthRequests: true,
+			})
 			await send('Page.enable')
 			await send('DOM.enable')
 			await send('Accessibility.enable')
 
 			const call = async (backendNodeId, fn, args = []) => {
 				const { object } = await send('DOM.resolveNode', { backendNodeId })
-				const { result } = await send('Runtime.callFunctionOn', { objectId: object.objectId, functionDeclaration: fn, arguments: args.map((value) => ({ value })), returnByValue: true, awaitPromise: true })
+				const { result } = await send('Runtime.callFunctionOn', {
+					objectId: object.objectId,
+					functionDeclaration: fn,
+					arguments: args.map((value) => ({ value })),
+					returnByValue: true,
+					awaitPromise: true,
+				})
 				return result.value
 			}
-			const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value
+			const evaluate = async (expression) =>
+				(await send('Runtime.evaluate', { expression, returnByValue: true }))
+					.result.value
 
 			return {
 				async navigate(url) {
@@ -208,7 +267,10 @@ function cdpDriver(browser) {
 							resolve()
 						}, NAVIGATION_MS)
 						stop = cdp.on((event) => {
-							if (event.sessionId === sessionId && event.method === 'Page.loadEventFired') {
+							if (
+								event.sessionId === sessionId
+								&& event.method === 'Page.loadEventFired'
+							) {
 								clearTimeout(timer)
 								stop()
 								resolve()
@@ -222,13 +284,23 @@ function cdpDriver(browser) {
 					return (await send('Accessibility.getFullAXTree')).nodes || []
 				},
 				async click(backendNodeId) {
-					await call(backendNodeId, 'function () { this.scrollIntoView({block: "center"}); this.click() }')
+					await call(
+						backendNodeId,
+						'function () { this.scrollIntoView({block: "center"}); this.click() }',
+					)
 				},
 				async field(backendNodeId) {
-					return call(backendNodeId, 'function () { return { type: String(this.type || ""), autocomplete: String(this.getAttribute && this.getAttribute("autocomplete") || "") } }')
+					return call(
+						backendNodeId,
+						'function () { return { type: String(this.type || ""), autocomplete: String(this.getAttribute && this.getAttribute("autocomplete") || "") } }',
+					)
 				},
 				async fill(backendNodeId, text) {
-					await call(backendNodeId, 'function (text) { this.focus(); this.value = text; this.dispatchEvent(new Event("input", {bubbles: true})); this.dispatchEvent(new Event("change", {bubbles: true})) }', [text])
+					await call(
+						backendNodeId,
+						'function (text) { this.focus(); this.value = text; this.dispatchEvent(new Event("input", {bubbles: true})); this.dispatchEvent(new Event("change", {bubbles: true})) }',
+						[text],
+					)
 				},
 				async url() {
 					return String(await evaluate('location.href'))
@@ -239,7 +311,9 @@ function cdpDriver(browser) {
 				async close() {
 					gates.delete(sessionId)
 					tokens.delete(sessionId)
-					await cdp.send('Target.disposeBrowserContext', { browserContextId }).catch(() => {})
+					await cdp
+						.send('Target.disposeBrowserContext', { browserContextId })
+						.catch(() => {})
 				},
 			}
 		},

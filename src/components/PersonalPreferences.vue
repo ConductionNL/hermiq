@@ -47,7 +47,12 @@
 			:modelValue="askBeforeSend"
 			:disabled="loading"
 			@update:modelValue="onSwitch('askBeforeSend', $event)">
-			{{ t('hermiq', 'Ask before an agent mails or sends something on my behalf') }}
+			{{
+				t(
+					'hermiq',
+					'Ask before an agent mails or sends something on my behalf',
+				)
+			}}
 		</NcCheckboxRadioSwitch>
 		<NcCheckboxRadioSwitch
 			data-testid="pref-notify-run-done"
@@ -116,7 +121,11 @@ export default {
 		 * @spec openspec/specs/personal-preferences/spec.md#requirement-the-voorkeuren-section-offers-the-drawn-preferences-req-pref-002
 		 */
 		selectedLanguage() {
-			return this.languageOptions.find((option) => option.value === this.answerLanguage) || null
+			return (
+				this.languageOptions.find(
+					(option) => option.value === this.answerLanguage,
+				) || null
+			)
 		},
 
 		/**
@@ -127,7 +136,10 @@ export default {
 		 */
 		agentOptions() {
 			return this.agents
-				.map((agent) => ({ value: agentIdOf(agent), label: agent.name || agentIdOf(agent) }))
+				.map((agent) => ({
+					value: agentIdOf(agent),
+					label: agent.name || agentIdOf(agent),
+				}))
 				.filter((option) => option.value !== '')
 		},
 
@@ -138,7 +150,11 @@ export default {
 		 * @spec openspec/specs/personal-preferences/spec.md#requirement-the-voorkeuren-section-offers-the-drawn-preferences-req-pref-002
 		 */
 		selectedAgent() {
-			return this.agentOptions.find((option) => option.value === this.defaultAgent) || null
+			return (
+				this.agentOptions.find(
+					(option) => option.value === this.defaultAgent,
+				) || null
+			)
 		},
 	},
 
@@ -168,7 +184,10 @@ export default {
 				this.askBeforeSend = switchIsOn(ask)
 				this.notifyRunDone = switchIsOn(notify)
 			} catch {
-				this.error = this.t('hermiq', 'Your preferences could not be loaded.')
+				this.error = this.t(
+					'hermiq',
+					'Your preferences could not be loaded.',
+				)
 			}
 			try {
 				const store = useAgentStore()

@@ -31,20 +31,32 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 }))
 
 vi.mock('../../src/store/store.js', () => ({
-	useAgentStore: () => Object.assign(api.store, {
-		registerObjectType: () => {},
-		saveObject: api.saveObject,
-		fetchObject: api.fetchObject,
-		fetchCollection: api.fetchCollection,
-	}),
+	useAgentStore: () =>
+		Object.assign(api.store, {
+			registerObjectType: () => {},
+			saveObject: api.saveObject,
+			fetchObject: api.fetchObject,
+			fetchCollection: api.fetchCollection,
+		}),
 }))
 
-vi.mock('../../src/api/toolOversight.js', () => ({ updateToolGrants: api.updateToolGrants }))
-vi.mock('../../src/api/agents.js', () => ({ listTools: async () => [], setAppAssistant: api.setAppAssistant }))
-vi.mock('../../src/api/chat.js', () => ({ searchGroups: api.searchGroups, searchUsers: api.searchUsers }))
-vi.mock('../../src/api/modelPolicy.js', () => ({ getEffectiveModelPolicy: async () => null }))
+vi.mock('../../src/api/toolOversight.js', () => ({
+	updateToolGrants: api.updateToolGrants,
+}))
+vi.mock('../../src/api/agents.js', () => ({
+	listTools: async () => [],
+	setAppAssistant: api.setAppAssistant,
+}))
+vi.mock('../../src/api/chat.js', () => ({
+	searchGroups: api.searchGroups,
+	searchUsers: api.searchUsers,
+}))
+vi.mock('../../src/api/modelPolicy.js', () => ({
+	getEffectiveModelPolicy: async () => null,
+}))
 
-const { default: AgentFormModal } = await import('../../src/modals/AgentFormModal.vue')
+const { default: AgentFormModal } =
+	await import('../../src/modals/AgentFormModal.vue')
 
 /**
  * Mount the modal (template not rendered) and let it settle.
@@ -58,7 +70,13 @@ async function modal(agent = null) {
 		{ ...AgentFormModal, render: () => null },
 		{
 			props: { show: true, agent },
-			global: { mocks: { t: (app, text, vars) => (vars ? `${text}|${JSON.stringify(vars)}` : text), $route: { params: {} } } },
+			global: {
+				mocks: {
+					t: (app, text, vars) =>
+						vars ? `${text}|${JSON.stringify(vars)}` : text,
+					$route: { params: {} },
+				},
+			},
 		},
 	)
 	await flushPromises()
@@ -84,19 +102,27 @@ describe('AgentFormModal credential pins', () => {
 			{ id: 'c-3', provider: 'anthropic' },
 		]
 
-		expect(wrapper.vm.pinOptions('openai')).toEqual([{ label: 'Team key', value: 'c-1' }])
+		expect(wrapper.vm.pinOptions('openai')).toEqual([
+			{ label: 'Team key', value: 'c-1' },
+		])
 		expect(wrapper.vm.pinOption('openai')).toBeNull()
 
 		wrapper.vm.pin('openai', { label: 'Team key', value: 'c-1' })
 		expect(wrapper.vm.form.credentialIds).toEqual({ openai: 'c-1' })
-		expect(wrapper.vm.pinOption('openai')).toEqual({ label: 'Team key', value: 'c-1' })
+		expect(wrapper.vm.pinOption('openai')).toEqual({
+			label: 'Team key',
+			value: 'c-1',
+		})
 	})
 
 	it('shows a pinned id it cannot list by the id itself, and clears a pin', async () => {
 		const wrapper = await modal()
 		wrapper.vm.pin('anthropic', { value: 'gone-key' })
 
-		expect(wrapper.vm.pinOption('anthropic')).toEqual({ label: 'gone-key', value: 'gone-key' })
+		expect(wrapper.vm.pinOption('anthropic')).toEqual({
+			label: 'gone-key',
+			value: 'gone-key',
+		})
 
 		wrapper.vm.pin('anthropic', null)
 		expect(wrapper.vm.form.credentialIds).toEqual({})
@@ -117,7 +143,9 @@ describe('AgentFormModal sharing searches', () => {
 		await wrapper.vm.onSearchPeople('ali')
 		await wrapper.vm.onSearchGroups('sta')
 		expect(api.searchUsers).toHaveBeenCalledWith('ali')
-		expect(wrapper.vm.peopleOptions).toEqual([{ label: 'Alice', value: 'alice' }])
+		expect(wrapper.vm.peopleOptions).toEqual([
+			{ label: 'Alice', value: 'alice' },
+		])
 		expect(wrapper.vm.groupOptions).toEqual([{ label: 'Staff', value: 'staff' }])
 
 		api.searchUsers.mockRejectedValue(new Error('down'))
@@ -134,9 +162,17 @@ describe('AgentFormModal instruction findings', () => {
 		const wrapper = await modal()
 
 		expect(wrapper.vm.draftFindingsFor('prompt')).toEqual([])
-		expect(wrapper.vm.findingText({ message: 'Unknown variable.' })).toBe('Unknown variable.')
-		expect(wrapper.vm.findingText({ message: 'Unknown variable.', suggestion: '{user}' }))
-			.toBe('{message} Try {suggestion}.|{"message":"Unknown variable.","suggestion":"{user}"}')
+		expect(wrapper.vm.findingText({ message: 'Unknown variable.' })).toBe(
+			'Unknown variable.',
+		)
+		expect(
+			wrapper.vm.findingText({
+				message: 'Unknown variable.',
+				suggestion: '{user}',
+			}),
+		).toBe(
+			'{message} Try {suggestion}.|{"message":"Unknown variable.","suggestion":"{user}"}',
+		)
 	})
 })
 
@@ -167,9 +203,14 @@ describe('AgentFormModal save refusals', () => {
 	it('refuses a provider or model outside the organisation policy without writing', async () => {
 		const wrapper = await modal()
 		wrapper.vm.policy = { allowed: [{ provider: 'openai', models: ['gpt-4o'] }] }
-		const refusal = "The chosen provider/model is not allowed by your organisation's model policy."
+		const refusal =
+			"The chosen provider/model is not allowed by your organisation's model policy."
 
-		Object.assign(wrapper.vm.form, { name: 'Digest', provider: 'anthropic', model: 'claude' })
+		Object.assign(wrapper.vm.form, {
+			name: 'Digest',
+			provider: 'anthropic',
+			model: 'claude',
+		})
 		await wrapper.vm.save()
 		expect(wrapper.vm.error).toBe(refusal)
 
@@ -228,18 +269,24 @@ describe('AgentFormModal save refusals', () => {
 		api.updateToolGrants.mockRejectedValue(new Error('403'))
 
 		await wrapper.vm.save()
-		expect(wrapper.vm.error).toBe("The agent was saved, but its tool grants were not updated. Only the agent's owner may change them.")
+		expect(wrapper.vm.error).toBe(
+			"The agent was saved, but its tool grants were not updated. Only the agent's owner may change them.",
+		)
 
 		const again = await modal(agent)
 		again.vm.form.appAssistant = true
-		api.setAppAssistant.mockRejectedValue({ response: { data: { error: 'Only an admin may decide this.' } } })
+		api.setAppAssistant.mockRejectedValue({
+			response: { data: { error: 'Only an admin may decide this.' } },
+		})
 		await again.vm.save()
 		expect(api.setAppAssistant).toHaveBeenCalledWith('agent-1', true)
 		expect(again.vm.error).toBe('Only an admin may decide this.')
 
 		api.setAppAssistant.mockRejectedValue(new Error('down'))
 		await again.vm.save()
-		expect(again.vm.error).toBe("The agent was saved, but it was not made this app's assistant.")
+		expect(again.vm.error).toBe(
+			"The agent was saved, but it was not made this app's assistant.",
+		)
 		expect(again.emitted('saved')).toBeUndefined()
 	})
 })

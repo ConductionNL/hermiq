@@ -18,10 +18,7 @@
 -->
 <template>
 	<div class="prompt-cache">
-		<NcNoteCard
-			v-if="error"
-			type="error"
-			:heading="t('hermiq', 'Cache error')">
+		<NcNoteCard v-if="error" type="error" :heading="t('hermiq', 'Cache error')">
 			{{ error }}
 		</NcNoteCard>
 
@@ -32,8 +29,16 @@
 			data-testid="prompt-cache-switch">
 			<!-- Board HmAdmin draws the hint under the switch's own label. -->
 			<span class="prompt-cache__switch-text">
-				<span class="prompt-cache__switch-label">{{ t('hermiq', 'Cache prompt parts at the provider automatically') }}</span>
-				<span class="prompt-cache__switch-hint" data-testid="prompt-cache-switch-hint">{{ t('hermiq', 'At providers that support it: Anthropic.') }}</span>
+				<span class="prompt-cache__switch-label">{{
+					t('hermiq', 'Cache prompt parts at the provider automatically')
+				}}</span>
+				<span
+					class="prompt-cache__switch-hint"
+					data-testid="prompt-cache-switch-hint"
+					>{{
+						t('hermiq', 'At providers that support it: Anthropic.')
+					}}</span
+				>
 			</span>
 		</NcCheckboxRadioSwitch>
 
@@ -53,7 +58,7 @@
 			{{
 				t(
 					'hermiq',
-					'The answer cache for identical questions is switched on per agent, in the agent\'s settings, and only for agents without personal data in their context.',
+					"The answer cache for identical questions is switched on per agent, in the agent's settings, and only for agents without personal data in their context.",
 				)
 			}}
 		</p>
@@ -72,7 +77,12 @@
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcNoteCard,
+	NcSelect,
+} from '@nextcloud/vue'
 import { patchLlmSettings } from '../../api/llm.js'
 
 /** The retention windows the provider offers; the server accepts exactly these. */
@@ -88,7 +98,9 @@ export const PROMPT_CACHE_TTLS = ['5m', '1h']
  */
 export function promptCacheValues(anthropicConfig) {
 	const config = anthropicConfig || {}
-	const ttl = PROMPT_CACHE_TTLS.includes(config.promptCacheTtl) ? config.promptCacheTtl : '5m'
+	const ttl = PROMPT_CACHE_TTLS.includes(config.promptCacheTtl)
+		? config.promptCacheTtl
+		: '5m'
 	return { promptCaching: config.promptCaching !== false, ttl }
 }
 
@@ -144,7 +156,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.4
 		 */
 		changed() {
-			return this.promptCaching !== this.stored.promptCaching || this.ttl !== this.stored.ttl
+			return (
+				this.promptCaching !== this.stored.promptCaching
+				|| this.ttl !== this.stored.ttl
+			)
 		},
 	},
 
@@ -188,13 +203,18 @@ export default {
 			this.error = ''
 			try {
 				const result = await patchLlmSettings({
-					anthropicConfig: { promptCaching: this.promptCaching, promptCacheTtl: this.ttl },
+					anthropicConfig: {
+						promptCaching: this.promptCaching,
+						promptCacheTtl: this.ttl,
+					},
 				})
 				const values = promptCacheValues(result?.config?.anthropicConfig)
 				this.apply(values)
 				this.$emit('saved', values)
 			} catch (e) {
-				this.error = e?.response?.data?.error || this.t('hermiq', 'The cache settings could not be saved.')
+				this.error =
+					e?.response?.data?.error
+					|| this.t('hermiq', 'The cache settings could not be saved.')
 			} finally {
 				this.busy = false
 			}

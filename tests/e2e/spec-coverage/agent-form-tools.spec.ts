@@ -39,18 +39,26 @@ let agent: SeededObject
  * @param id    The agent id.
  * @return The stored `tools` value serialised.
  */
-async function storedTools(req: APIRequestContext, token: string, id: string): Promise<string> {
-	const res = await req.get(`${OR_API}/objects/hermiq/agent/${id}`, { headers: jsonHeaders(token) })
+async function storedTools(
+	req: APIRequestContext,
+	token: string,
+	id: string,
+): Promise<string> {
+	const res = await req.get(`${OR_API}/objects/hermiq/agent/${id}`, {
+		headers: jsonHeaders(token),
+	})
 	expect(res.ok(), `read agent HTTP ${res.status()}`).toBeTruthy()
 	const body = await res.json()
 	return JSON.stringify(body.tools ?? body.object?.tools ?? [])
 }
 
-test.describe('editing an agent\'s tools', () => {
+test.describe("editing an agent's tools", () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await browser.newPage()
 		token = await harvestToken(page)
-		agent = await seedAgent(page.request, token, { name: `${TEST_PREFIX}-tools-form` })
+		agent = await seedAgent(page.request, token, {
+			name: `${TEST_PREFIX}-tools-form`,
+		})
 		await page.close()
 	})
 
@@ -63,17 +71,23 @@ test.describe('editing an agent\'s tools', () => {
 	})
 
 	// @e2e manifest-driven-pages::editing-tools-uses-the-existing-edit-agent-modal
-	test('a tool picked from the live catalogue in Edit agent is saved on the agent', async ({ page }) => {
+	test('a tool picked from the live catalogue in Edit agent is saved on the agent', async ({
+		page,
+	}) => {
 		expect(await storedTools(page.request, token, agent.id)).not.toContain(TOOL)
 		const root = await appRoot(page)
-		await page.goto(`${root}/agents/${agent.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/agents/${agent.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 
 		const form = await openAgentForm(page)
 		const picker = form.getByRole('combobox', { name: 'Enabled tools' })
 		await picker.click()
 		await picker.fill(TOOL)
-		const option = page.locator('.vs__dropdown-option', { hasText: `openregister | ${TOOL} | read` })
+		const option = page.locator('.vs__dropdown-option', {
+			hasText: `openregister | ${TOOL} | read`,
+		})
 		await expect(option).toBeVisible({ timeout: 20_000 })
 		await option.click()
 		await page.keyboard.press('Escape')
@@ -85,12 +99,16 @@ test.describe('editing an agent\'s tools', () => {
 		await expect(page.locator('.agent-form')).toHaveCount(0, { timeout: 20_000 })
 
 		await expect
-			.poll(() => storedTools(page.request, token, agent.id), { timeout: 15_000 })
+			.poll(() => storedTools(page.request, token, agent.id), {
+				timeout: 15_000,
+			})
 			.toContain(TOOL)
 
 		await page.reload()
 		await dismissTour(page)
 		const reopened = await openAgentForm(page)
-		await expect(reopened.locator('.vs__selected', { hasText: TOOL })).toBeVisible({ timeout: 20_000 })
+		await expect(
+			reopened.locator('.vs__selected', { hasText: TOOL }),
+		).toBeVisible({ timeout: 20_000 })
 	})
 })

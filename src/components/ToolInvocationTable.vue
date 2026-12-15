@@ -161,10 +161,13 @@
 							</td>
 							<td>
 								<template v-if="row.mark">
-									<span class="tool-oversight__badge tool-oversight__badge--misuse">{{
-										t('hermiq', 'Misuse')
+									<span
+										class="tool-oversight__badge tool-oversight__badge--misuse"
+										>{{ t('hermiq', 'Misuse') }}</span
+									>
+									<span class="tool-oversight__mark-by">{{
+										markedByLabel(row.mark)
 									}}</span>
-									<span class="tool-oversight__mark-by">{{ markedByLabel(row.mark) }}</span>
 								</template>
 								<NcButton
 									v-else-if="row.callId"
@@ -210,7 +213,10 @@ const RESULT_LABELS = [
 	[(summary) => Boolean(summary.status), (summary) => String(summary.status)],
 	[
 		(summary) => typeof summary.count === 'number',
-		(summary, t, n) => n('hermiq', '{count} result', '{count} results', summary.count, { count: summary.count }),
+		(summary, t, n) =>
+			n('hermiq', '{count} result', '{count} results', summary.count, {
+				count: summary.count,
+			}),
 	],
 	[
 		(summary) => Boolean(summary.id),
@@ -394,7 +400,11 @@ export default {
 		 * @spec openspec/changes/verify-row-scenarios/specs/agent-tool-governance/spec.md#scenario-an-operator-marks-a-tool-call-as-misuse
 		 */
 		applyMark(mark) {
-			const row = this.data && this.data.rows.find((candidate) => candidate.callId === mark.callId)
+			const row =
+				this.data
+				&& this.data.rows.find(
+					(candidate) => candidate.callId === mark.callId,
+				)
 			if (row) {
 				row.mark = mark
 			}

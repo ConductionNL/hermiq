@@ -35,7 +35,9 @@ describe('manifest grid layouts', () => {
 	})
 
 	it.each(cases)('%s has no duplicate item ids', (_name, items) => {
-		const ids = items.filter((item) => item && typeof item === 'object' && 'id' in item).map((item) => String(item.id))
+		const ids = items
+			.filter((item) => item && typeof item === 'object' && 'id' in item)
+			.map((item) => String(item.id))
 		const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index)
 		expect(duplicates).toEqual([])
 	})

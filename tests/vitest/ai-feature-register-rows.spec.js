@@ -22,14 +22,28 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 			name: 'CnDataTable',
 			props: { columns: Array, rows: Array },
 			setup(props, { slots }) {
-				return () => render('table', props.rows.map((row) => render('tr', { 'data-row': row.id }, [
-					...props.columns.map((column) => render(
-						'td',
-						{ 'data-column': column.key },
-						slots['column-' + column.key] ? slots['column-' + column.key]({ row }) : String(row[column.key]),
-					)),
-					render('td', { 'data-column': 'actions' }, slots['row-actions']({ row })),
-				])))
+				return () =>
+					render(
+						'table',
+						props.rows.map((row) =>
+							render('tr', { 'data-row': row.id }, [
+								...props.columns.map((column) =>
+									render(
+										'td',
+										{ 'data-column': column.key },
+										slots['column-' + column.key]
+											? slots['column-' + column.key]({ row })
+											: String(row[column.key]),
+									),
+								),
+								render(
+									'td',
+									{ 'data-column': 'actions' },
+									slots['row-actions']({ row }),
+								),
+							]),
+						),
+					)
 			},
 		},
 	}
@@ -45,7 +59,8 @@ vi.mock('../../src/api/aiFeatures.js', () => ({
 }))
 
 const api = await import('../../src/api/aiFeatures.js')
-const { default: AiFeatureRegister } = await import('../../src/views/AiFeatureRegister.vue')
+const { default: AiFeatureRegister } =
+	await import('../../src/views/AiFeatureRegister.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -55,13 +70,34 @@ const { default: AiFeatureRegister } = await import('../../src/views/AiFeatureRe
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 const READY = {
-	uuid: 'f1', slug: 'summary', name: 'Summary', riskCategory: 'high', lifecycle: 'enabled', dpoAckAt: '2026-01-01', dpoAckBy: 'dpo-anna',
-	doel: 'x', statutoryBasis: 'x', impactAssessments: ['dpia'], dataBronnen: ['x'], humanIntervention: 'x', responsible: 'x', publicatiecategorie: 'x',
+	uuid: 'f1',
+	slug: 'summary',
+	name: 'Summary',
+	riskCategory: 'high',
+	lifecycle: 'enabled',
+	dpoAckAt: '2026-01-01',
+	dpoAckBy: 'dpo-anna',
+	doel: 'x',
+	statutoryBasis: 'x',
+	impactAssessments: ['dpia'],
+	dataBronnen: ['x'],
+	humanIntervention: 'x',
+	responsible: 'x',
+	publicatiecategorie: 'x',
 }
-const PUBLISHED = { ...READY, uuid: 'f2', slug: 'published', name: 'Published one', algoritmeregisterStatus: 'gepubliceerd', dpoAckBy: '' }
+const PUBLISHED = {
+	...READY,
+	uuid: 'f2',
+	slug: 'published',
+	name: 'Published one',
+	algoritmeregisterStatus: 'gepubliceerd',
+	dpoAckBy: '',
+}
 const BARE = { slug: 'bare' }
 
 /**
@@ -73,19 +109,34 @@ const BARE = { slug: 'bare' }
  * @param {boolean} options.catalogi Whether OpenCatalogi is available.
  * @return {Promise<object>} The wrapper.
  */
-async function mountRegister({ features = [READY, PUBLISHED, BARE], admin = true, catalogi = true } = {}) {
+async function mountRegister({
+	features = [READY, PUBLISHED, BARE],
+	admin = true,
+	catalogi = true,
+} = {}) {
 	state.is_admin = admin
 	state.opencatalogi_available = catalogi
 	api.listAiFeatures.mockResolvedValue(features)
 	api.listFeatureResidency.mockResolvedValue([
-		{ slug: 'summary', provider: 'mistral', model: 'large', residency: 'eu', location: 'Paris', source: 'binding' },
+		{
+			slug: 'summary',
+			provider: 'mistral',
+			model: 'large',
+			residency: 'eu',
+			location: 'Paris',
+			source: 'binding',
+		},
 	])
 	const w = mount(AiFeatureRegister, {
 		global: {
 			mocks: { t },
 			stubs: {
 				AiIcon: true,
-				AiFeatureBindingModal: { name: 'AiFeatureBindingModal', props: ['featureId', 'featureName', 'current'], render: () => h('binding-modal') },
+				AiFeatureBindingModal: {
+					name: 'AiFeatureBindingModal',
+					props: ['featureId', 'featureName', 'current'],
+					render: () => h('binding-modal'),
+				},
 			},
 		},
 	})
@@ -101,7 +152,9 @@ async function mountRegister({ features = [READY, PUBLISHED, BARE], admin = true
  * @param {string} column The column key.
  * @return {object} The cell wrapper.
  */
-const cell = (w, row, column) => w.find(`tr[data-row="${row}"] td[data-column="${column}"]`)
+function cell(w, row, column) {
+	return w.find(`tr[data-row="${row}"] td[data-column="${column}"]`)
+}
 
 /**
  * The action buttons of one row, keyed by their label.
@@ -112,7 +165,9 @@ const cell = (w, row, column) => w.find(`tr[data-row="${row}"] td[data-column="$
  */
 function buttons(w, row) {
 	const byLabel = {}
-	for (const button of cell(w, row, 'actions').findAllComponents({ name: 'NcButton' })) {
+	for (const button of cell(w, row, 'actions').findAllComponents({
+		name: 'NcButton',
+	})) {
 		byLabel[button.text()] = button
 	}
 	return byLabel
@@ -132,10 +187,16 @@ describe('AiFeatureRegister rows', () => {
 		const w = await mountRegister()
 
 		expect(cell(w, 'f1', 'riskCategory').text()).toBe('High')
-		expect(cell(w, 'f1', 'riskCategory').find('span').classes()).toContain('ai-feature-register__risk--high')
+		expect(cell(w, 'f1', 'riskCategory').find('span').classes()).toContain(
+			'ai-feature-register__risk--high',
+		)
 		expect(cell(w, 'f1', 'lifecycle').text()).toBe('Enabled')
 		expect(cell(w, 'f1', 'acknowledged').text()).toBe('Acknowledged by dpo-anna')
-		expect(cell(w, 'f1', 'runsOn').findAll('span').map((s) => s.text())).toEqual(['mistral · large', 'In the EU', 'Paris'])
+		expect(
+			cell(w, 'f1', 'runsOn')
+				.findAll('span')
+				.map((s) => s.text()),
+		).toEqual(['mistral · large', 'In the EU', 'Paris'])
 		expect(cell(w, 'f1', 'algoritmeregister').text()).toBe('Not published')
 
 		expect(cell(w, 'f2', 'acknowledged').text()).toBe('Acknowledged by DPO')
@@ -144,9 +205,19 @@ describe('AiFeatureRegister rows', () => {
 		expect(cell(w, 'bare', 'riskCategory').text()).toBe('Minimal')
 		expect(cell(w, 'bare', 'lifecycle').text()).toBe('Disabled')
 		expect(cell(w, 'bare', 'acknowledged').text()).toBe('Not acknowledged')
-		expect(cell(w, 'bare', 'acknowledged').find('span').classes()).toContain('ai-feature-register__ack--missing')
-		expect(cell(w, 'bare', 'runsOn').findAll('span').map((s) => s.text())).toEqual(['The instance default', 'Not stated'])
-		expect(cell(w, 'bare', 'runsOn').find('.ai-feature-register__location').exists()).toBe(false)
+		expect(cell(w, 'bare', 'acknowledged').find('span').classes()).toContain(
+			'ai-feature-register__ack--missing',
+		)
+		expect(
+			cell(w, 'bare', 'runsOn')
+				.findAll('span')
+				.map((s) => s.text()),
+		).toEqual(['The instance default', 'Not stated'])
+		expect(
+			cell(w, 'bare', 'runsOn')
+				.find('.ai-feature-register__location')
+				.exists(),
+		).toBe(false)
 	})
 
 	it('enables only the lifecycle actions a row allows', async () => {
@@ -172,7 +243,9 @@ describe('AiFeatureRegister rows', () => {
 		expect(Object.keys(ready)).toContain('Publish to Algoritmeregister')
 		expect(Object.keys(ready)).not.toContain('Withdraw from Algoritmeregister')
 		expect(disabled(ready['Publish to Algoritmeregister'])).toBe(false)
-		expect(ready['Publish to Algoritmeregister'].attributes('data-title')).toBe('')
+		expect(ready['Publish to Algoritmeregister'].attributes('data-title')).toBe(
+			'',
+		)
 
 		const published = buttons(w, 'f2')
 		expect(Object.keys(published)).toContain('Withdraw from Algoritmeregister')
@@ -180,14 +253,23 @@ describe('AiFeatureRegister rows', () => {
 
 		const bare = buttons(w, 'bare')
 		expect(disabled(bare['Publish to Algoritmeregister'])).toBe(true)
-		expect(bare['Publish to Algoritmeregister'].attributes('data-title'))
-			.toMatch(/^Cannot publish yet, missing: risk category must be high, feature must be enabled, DPO acknowledgement, doel/)
+		expect(
+			bare['Publish to Algoritmeregister'].attributes('data-title'),
+		).toMatch(
+			/^Cannot publish yet, missing: risk category must be high, feature must be enabled, DPO acknowledgement, doel/,
+		)
 	})
 
 	it('hides the register actions without admin rights or without OpenCatalogi', async () => {
-		for (const flags of [{ admin: false, catalogi: true }, { admin: true, catalogi: false }]) {
+		for (const flags of [
+			{ admin: false, catalogi: true },
+			{ admin: true, catalogi: false },
+		]) {
 			const w = await mountRegister(flags)
-			const labels = [...Object.keys(buttons(w, 'f1')), ...Object.keys(buttons(w, 'f2'))]
+			const labels = [
+				...Object.keys(buttons(w, 'f1')),
+				...Object.keys(buttons(w, 'f2')),
+			]
 			expect(labels).not.toContain('Publish to Algoritmeregister')
 			expect(labels).not.toContain('Withdraw from Algoritmeregister')
 			expect(labels).toContain('Enable')
@@ -221,7 +303,9 @@ describe('AiFeatureRegister rows', () => {
 
 	it('opens the provider binding for a row with its current binding, and closes it', async () => {
 		const w = await mountRegister()
-		expect(w.findComponent({ name: 'AiFeatureBindingModal' }).exists()).toBe(false)
+		expect(w.findComponent({ name: 'AiFeatureBindingModal' }).exists()).toBe(
+			false,
+		)
 
 		await buttons(w, 'f1')['Change provider'].vm.$emit('click')
 		const modal = w.findComponent({ name: 'AiFeatureBindingModal' })
@@ -232,7 +316,9 @@ describe('AiFeatureRegister rows', () => {
 		})
 
 		await modal.vm.$emit('close')
-		expect(w.findComponent({ name: 'AiFeatureBindingModal' }).exists()).toBe(false)
+		expect(w.findComponent({ name: 'AiFeatureBindingModal' }).exists()).toBe(
+			false,
+		)
 	})
 
 	it('shows the empty state and no table when there are no features', async () => {
@@ -246,7 +332,12 @@ describe('AiFeatureRegister rows', () => {
 		api.listAiFeatures.mockRejectedValueOnce(new Error('Register down'))
 		state.is_admin = true
 		api.listFeatureResidency.mockResolvedValue([])
-		const w = mount(AiFeatureRegister, { global: { mocks: { t }, stubs: { AiIcon: true, AiFeatureBindingModal: true } } })
+		const w = mount(AiFeatureRegister, {
+			global: {
+				mocks: { t },
+				stubs: { AiIcon: true, AiFeatureBindingModal: true },
+			},
+		})
 		await flushPromises()
 
 		const card = w.findComponent({ name: 'NcNoteCard' })
@@ -258,7 +349,9 @@ describe('AiFeatureRegister rows', () => {
 	it('draws no heading or intro of its own, since the settings section around it shows both', async () => {
 		const w = await mountRegister()
 		expect(w.find('h2').exists()).toBe(false)
-		expect(w.text()).not.toContain('The design-time inventory of high-risk AI features')
+		expect(w.text()).not.toContain(
+			'The design-time inventory of high-risk AI features',
+		)
 		expect(w.find('table').exists()).toBe(true)
 	})
 })

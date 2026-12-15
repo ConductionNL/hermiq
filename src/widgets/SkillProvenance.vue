@@ -80,10 +80,7 @@
 							>{{ sourceUrl }}</a
 						>
 						<span v-else>{{
-							t(
-								'hermiq',
-								'Authored here, not installed from a bundle',
-							)
+							t('hermiq', 'Authored here, not installed from a bundle')
 						}}</span>
 					</dd>
 				</div>

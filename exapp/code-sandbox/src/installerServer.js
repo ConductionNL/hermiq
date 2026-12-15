@@ -36,18 +36,39 @@ function installHandler(doInstall) {
 		const verdict = auth.verify(lowerHeaders(req.headers), '')
 		if (!verdict.ok || state.busy) {
 			req.resume()
-			sendJson(res, verdict.ok ? 429 : verdict.status, { error: verdict.ok ? 'The installer is busy. Try again shortly.' : 'unauthorised' })
+			sendJson(res, verdict.ok ? 429 : verdict.status, {
+				error: verdict.ok
+					? 'The installer is busy. Try again shortly.'
+					: 'unauthorised',
+			})
 			return
 		}
 
 		state.busy = true
 		const started = Date.now()
 		try {
-			const request = JSON.parse(await readBody(req, MAX_BODY_BYTES, 'The request is larger than an install request may be.'))
-			sendJson(res, 200, await doInstall({ manager: request.manager, package: request.package, version: request.version }))
+			const request = JSON.parse(
+				await readBody(
+					req,
+					MAX_BODY_BYTES,
+					'The request is larger than an install request may be.',
+				),
+			)
+			sendJson(
+				res,
+				200,
+				await doInstall({
+					manager: request.manager,
+					package: request.package,
+					version: request.version,
+				}),
+			)
 			log('info', `/install 200 in ${Date.now() - started} ms`)
 		} catch (error) {
-			const { status, message } = failure(error, 'The installer could not install the tool.')
+			const { status, message } = failure(
+				error,
+				'The installer could not install the tool.',
+			)
 			sendJson(res, status, { error: message })
 			log('warn', `/install ${status} in ${Date.now() - started} ms`)
 		} finally {
@@ -83,7 +104,9 @@ function createServer(deps = {}) {
 if (require.main === module) {
 	const port = parseInt(process.env.INSTALLER_PORT || '9200', 10)
 	const host = process.env.INSTALLER_HOST || '0.0.0.0'
-	createServer().listen(port, host, () => log('info', `hermiq-code-sandbox installer listening on ${host}:${port}`))
+	createServer().listen(port, host, () =>
+		log('info', `hermiq-code-sandbox installer listening on ${host}:${port}`),
+	)
 }
 
 module.exports = { createServer }

@@ -17,9 +17,40 @@ import { t } from '@nextcloud/l10n'
  * @type {string[]}
  */
 export const TRANSLATION_LANGUAGES = [
-	'nl', 'en', 'de', 'fr', 'es', 'it', 'pt', 'pl', 'ro', 'bg', 'hu', 'cs',
-	'el', 'tr', 'ar', 'fa', 'ku', 'so', 'ti', 'am', 'uk', 'ru', 'zh', 'hi',
-	'ur', 'pa', 'bn', 'vi', 'th', 'id', 'tl', 'sw', 'pap', 'fy',
+	'nl',
+	'en',
+	'de',
+	'fr',
+	'es',
+	'it',
+	'pt',
+	'pl',
+	'ro',
+	'bg',
+	'hu',
+	'cs',
+	'el',
+	'tr',
+	'ar',
+	'fa',
+	'ku',
+	'so',
+	'ti',
+	'am',
+	'uk',
+	'ru',
+	'zh',
+	'hi',
+	'ur',
+	'pa',
+	'bn',
+	'vi',
+	'th',
+	'id',
+	'tl',
+	'sw',
+	'pap',
+	'fy',
 ]
 
 /**
@@ -35,7 +66,9 @@ export function languageName(code, locale = 'en') {
 		return ''
 	}
 	try {
-		const name = new Intl.DisplayNames([locale || 'en'], { type: 'language' }).of(code)
+		const name = new Intl.DisplayNames([locale || 'en'], {
+			type: 'language',
+		}).of(code)
 		if (!name || name === code) {
 			return code
 		}
@@ -55,18 +88,20 @@ export function languageName(code, locale = 'en') {
  * @spec openspec/specs/speech-services/spec.md#scenario-a-language-without-a-voice-gets-text
  */
 export function targetLanguageOptions(voices = [], locale = 'en') {
-	const voiced = new Set((voices || []).map((code) => String(code).split('-')[0].toLowerCase()))
-	return TRANSLATION_LANGUAGES
-		.map((code) => {
-			const spoken = voiced.has(code)
-			const name = languageName(code, locale)
-			return {
-				id: code,
-				spoken,
-				label: spoken ? name : t('hermiq', '{language} (text only)', { language: name }),
-			}
-		})
-		.sort((a, b) => a.label.localeCompare(b.label, locale))
+	const voiced = new Set(
+		(voices || []).map((code) => String(code).split('-')[0].toLowerCase()),
+	)
+	return TRANSLATION_LANGUAGES.map((code) => {
+		const spoken = voiced.has(code)
+		const name = languageName(code, locale)
+		return {
+			id: code,
+			spoken,
+			label: spoken
+				? name
+				: t('hermiq', '{language} (text only)', { language: name }),
+		}
+	}).sort((a, b) => a.label.localeCompare(b.label, locale))
 }
 
 /**
@@ -97,7 +132,9 @@ function placePhrase(residency) {
 function modelName(record) {
 	const model = String(record?.translationModel || '').split(':')[0]
 	const name = model || String(record?.translationProvider || '')
-	return name ? name.charAt(0).toUpperCase() + name.slice(1) : t('hermiq', 'the configured model')
+	return name
+		? name.charAt(0).toUpperCase() + name.slice(1)
+		: t('hermiq', 'the configured model')
 }
 
 /**
@@ -119,9 +156,15 @@ export function translationLine(record, locale = 'en') {
 	const target = languageName(record.targetLanguage, locale)
 	let languages
 	if (record.sourceLanguage) {
-		languages = t('hermiq', '{source} to {target}.', { source: languageName(record.sourceLanguage, locale), target })
+		languages = t('hermiq', '{source} to {target}.', {
+			source: languageName(record.sourceLanguage, locale),
+			target,
+		})
 	} else if (record.detectedLanguage) {
-		languages = t('hermiq', '{source} (detected) to {target}.', { source: languageName(record.detectedLanguage, locale), target })
+		languages = t('hermiq', '{source} (detected) to {target}.', {
+			source: languageName(record.detectedLanguage, locale),
+			target,
+		})
 	} else {
 		languages = t('hermiq', 'Into {target}.', { target })
 	}

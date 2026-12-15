@@ -313,13 +313,9 @@ export default {
 		retryFeedback(result) {
 			return {
 				correct: false,
-				text: this.t(
-					'hermiq',
-					'Not quite. {explanation} Try again.',
-					{
-						explanation: result.explanation || '',
-					},
-				),
+				text: this.t('hermiq', 'Not quite. {explanation} Try again.', {
+					explanation: result.explanation || '',
+				}),
 			}
 		},
 

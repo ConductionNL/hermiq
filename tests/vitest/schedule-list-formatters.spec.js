@@ -18,14 +18,23 @@ const f = scheduleListFormatters(t)
 
 describe('scheduleListFormatters', () => {
 	it('names the error of a failed last result', () => {
-		expect(f.scheduleLastResult('error', { failed: true, lastError: 'Provider down' })).toBe('Failed: Provider down')
-		expect(f.scheduleLastResult('dead_letter', { failed: true, lastError: null })).toBe('Failed')
+		expect(
+			f.scheduleLastResult('error', {
+				failed: true,
+				lastError: 'Provider down',
+			}),
+		).toBe('Failed: Provider down')
+		expect(
+			f.scheduleLastResult('dead_letter', { failed: true, lastError: null }),
+		).toBe('Failed')
 	})
 
 	it('reads a success, a run that never ran and any other status', () => {
 		expect(f.scheduleLastResult('ok', { failed: false })).toBe('Succeeded')
 		expect(f.scheduleLastResult(null, {})).toBe('Not run yet')
-		expect(f.scheduleLastResult('skipped_budget', { failed: false })).toBe('skipped_budget')
+		expect(f.scheduleLastResult('skipped_budget', { failed: false })).toBe(
+			'skipped_budget',
+		)
 	})
 
 	it('shows a next run as a date and none as a dash', () => {
@@ -35,7 +44,10 @@ describe('scheduleListFormatters', () => {
 	})
 
 	it('reads an off schedule as paused and anything else as on', () => {
-		expect([f.scheduleEnabled(false), f.scheduleEnabled(true)]).toEqual(['Paused', 'On'])
+		expect([f.scheduleEnabled(false), f.scheduleEnabled(true)]).toEqual([
+			'Paused',
+			'On',
+		])
 	})
 })
 
@@ -48,7 +60,13 @@ describe('the Schedules page', () => {
 		for (const column of page.config.columns.filter((c) => c.formatter)) {
 			expect(typeof f[column.formatter]).toBe('function')
 		}
-		expect(page.config.quickFilters.map((q) => q.label)).toEqual(['All', 'Failed', 'Paused'])
-		expect(manifest.menu.find((m) => m.id === 'Schedules').route).toBe('Schedules')
+		expect(page.config.quickFilters.map((q) => q.label)).toEqual([
+			'All',
+			'Failed',
+			'Paused',
+		])
+		expect(manifest.menu.find((m) => m.id === 'Schedules').route).toBe(
+			'Schedules',
+		)
 	})
 })

@@ -103,7 +103,9 @@
 			<h3 class="eval-run-panel-widget__schedules-title">
 				{{ t('hermiq', 'Run on a schedule') }}
 			</h3>
-			<ul v-if="schedules.length > 0" class="eval-run-panel-widget__schedule-list">
+			<ul
+				v-if="schedules.length > 0"
+				class="eval-run-panel-widget__schedule-list">
 				<li
 					v-for="schedule in schedules"
 					:key="schedule.id"
@@ -297,7 +299,12 @@ import {
 	NcSelect,
 } from '@nextcloud/vue'
 import EvalScheduleFormModal from '../modals/EvalScheduleFormModal.vue'
-import { listEvalSchedules, runEval, saveEvalSchedule, useEvalTemplate } from '../api/evals.js'
+import {
+	listEvalSchedules,
+	runEval,
+	saveEvalSchedule,
+	useEvalTemplate,
+} from '../api/evals.js'
 import { listSkills } from '../api/skills.js'
 import {
 	useAgentStore,
@@ -417,7 +424,10 @@ export default {
 		 * @return {string} The translated cost note.
 		 */
 		costNote() {
-			return baselineCostNote(this.selectedAgentMode, this.linkedSkillIds.length + 1)
+			return baselineCostNote(
+				this.selectedAgentMode,
+				this.linkedSkillIds.length + 1,
+			)
 		},
 	},
 
@@ -550,13 +560,20 @@ export default {
 		async saveSchedule(body) {
 			this.scheduleForm.busy = true
 			try {
-				await saveEvalSchedule(this.datasetId, body, this.scheduleForm.schedule?.id || '')
+				await saveEvalSchedule(
+					this.datasetId,
+					body,
+					this.scheduleForm.schedule?.id || '',
+				)
 				this.scheduleForm = { open: false, schedule: null, busy: false }
 				showSuccess(this.t('hermiq', 'Schedule saved.'))
 				await this.loadSchedules()
 			} catch (e) {
 				this.scheduleForm.busy = false
-				showError(e?.response?.data?.error || this.t('hermiq', 'The schedule could not be saved.'))
+				showError(
+					e?.response?.data?.error
+						|| this.t('hermiq', 'The schedule could not be saved.'),
+				)
 			}
 		},
 
@@ -594,7 +611,9 @@ export default {
 			if (!schedule.enabled) {
 				return this.t('hermiq', 'Off')
 			}
-			return this.t('hermiq', 'Next run: {date}', { date: this.formatDate(schedule.nextRun) })
+			return this.t('hermiq', 'Next run: {date}', {
+				date: this.formatDate(schedule.nextRun),
+			})
 		},
 
 		/**
@@ -609,11 +628,26 @@ export default {
 			}
 			this.copying = true
 			try {
-				const copy = await useEvalTemplate(this.datasetId, this.selectedAgent.value)
-				showSuccess(this.t('hermiq', 'Copied as "{name}". You can now edit and run it.', { name: copy.name }))
-				this.$router.push({ name: 'EvalDatasetDetail', params: { id: String(copy.id) } })
+				const copy = await useEvalTemplate(
+					this.datasetId,
+					this.selectedAgent.value,
+				)
+				showSuccess(
+					this.t(
+						'hermiq',
+						'Copied as "{name}". You can now edit and run it.',
+						{ name: copy.name },
+					),
+				)
+				this.$router.push({
+					name: 'EvalDatasetDetail',
+					params: { id: String(copy.id) },
+				})
 			} catch (e) {
-				showError(e?.response?.data?.error || this.t('hermiq', 'The test set could not be copied.'))
+				showError(
+					e?.response?.data?.error
+						|| this.t('hermiq', 'The test set could not be copied.'),
+				)
 			} finally {
 				this.copying = false
 			}
@@ -770,7 +804,6 @@ export default {
 			}
 			return labels[status] || status
 		},
-
 	},
 }
 </script>
