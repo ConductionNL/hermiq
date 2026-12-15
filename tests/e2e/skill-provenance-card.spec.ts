@@ -58,7 +58,7 @@ async function openSkillWith(
 	name: string,
 	fields: Record<string, string>,
 ): Promise<void> {
-	await page.goto('/apps/hermiq/skills', { waitUntil: 'networkidle' })
+	await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 
 	await page.getByRole('button', { name: 'Add Skill' }).click()
@@ -99,7 +99,7 @@ async function openSkillWith(
 	)
 	expect(put).toBe(200)
 
-	await page.reload({ waitUntil: 'networkidle' })
+	await page.reload({ waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 	const row = page.getByRole('row').filter({ hasText: name })
 	await expect(row).toBeVisible()

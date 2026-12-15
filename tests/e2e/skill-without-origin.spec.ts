@@ -48,7 +48,7 @@ const NAME = `e2e-no-origin-${Date.now()}`
 test('a hand-written skill with no source URL saves, lists and shows it was authored here', async ({
 	page,
 }) => {
-	await page.goto('/apps/hermiq/skills', { waitUntil: 'networkidle' })
+	await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 
 	await page.getByRole('button', { name: 'Add Skill' }).click()
