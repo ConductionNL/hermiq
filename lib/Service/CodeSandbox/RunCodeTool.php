@@ -108,6 +108,9 @@ class RunCodeTool {
 	 *   and reach; or `['error' => ['code', 'message']]`.
 	 *
 	 * @spec openspec/specs/code-sandbox/spec.md#scenario-the-ai-feature-is-off
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CodeSandboxToolDescriptors` is a stateless table of tool
+	 *   ids and descriptors (constants and pure functions).
 	 */
 	public function invoke(string $uid, string $toolId, array $arguments): array {
 		$refusal = $this->refusal(toolId: $toolId, code: ($arguments['code'] ?? null));

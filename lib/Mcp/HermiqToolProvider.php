@@ -838,6 +838,9 @@ class HermiqToolProvider implements IMcpToolProvider {
 	 * @return array<int, array<string, mixed>> The descriptors.
 	 *
 	 * @spec openspec/specs/code-sandbox/spec.md#requirement-an-agent-runs-code-only-with-a-grant-and-an-enabled-ai-feature-req-sandbox-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CodeSandboxToolDescriptors` is a stateless table of tool
+	 *   ids and descriptors (constants and pure functions).
 	 */
 	private function codeSandboxDescriptors(): array {
 		try {
