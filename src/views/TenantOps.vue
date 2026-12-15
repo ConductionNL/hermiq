@@ -120,10 +120,7 @@
 							v-if="entry.status && entry.status.hardCapReached"
 							class="tenant-ops__card-warn">
 							{{
-								t(
-									'hermiq',
-									'Hard cap reached: new runs are blocked',
-								)
+								t('hermiq', 'Hard cap reached: new runs are blocked')
 							}}
 						</span>
 						<span
@@ -134,10 +131,14 @@
 							{{ t('hermiq', 'Soft threshold crossed') }}
 						</span>
 						<div class="tenant-ops__card-actions">
-							<NcButton variant="tertiary" @click="openEditBudget(entry)">
+							<NcButton
+								variant="tertiary"
+								@click="openEditBudget(entry)">
 								{{ t('hermiq', 'Edit') }}
 							</NcButton>
-							<NcButton variant="tertiary" @click="removeBudget(entry)">
+							<NcButton
+								variant="tertiary"
+								@click="removeBudget(entry)">
 								{{ t('hermiq', 'Delete') }}
 							</NcButton>
 						</div>
@@ -186,7 +187,9 @@
 									)
 								: t('hermiq', 'Instance default')
 						}}</strong>
-						<NcButton variant="tertiary" @click="togglePolicyEdit(policy)">
+						<NcButton
+							variant="tertiary"
+							@click="togglePolicyEdit(policy)">
 							{{
 								editingPolicyId === policy.id
 									? t('hermiq', 'Cancel')
@@ -274,7 +277,9 @@
 								<NcButton
 									variant="tertiary"
 									:aria-label="t('hermiq', 'Move fallback down')"
-									:disabled="index === policyDraft.fallbacks.length - 1"
+									:disabled="
+										index === policyDraft.fallbacks.length - 1
+									"
 									@click="moveDraftFallback(index, 1)">
 									↓
 								</NcButton>
@@ -287,7 +292,9 @@
 							</div>
 							<NcButton
 								variant="secondary"
-								:disabled="policyDraft.fallbacks.length >= maxFallbacks"
+								:disabled="
+									policyDraft.fallbacks.length >= maxFallbacks
+								"
 								@click="addDraftFallback">
 								{{ t('hermiq', 'Add fallback') }}
 							</NcButton>
@@ -774,7 +781,11 @@ export default {
 		 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-model-policy-may-name-a-fallback-chain-req-mfail-001
 		 */
 		moveDraftFallback(index, delta) {
-			this.policyDraft.fallbacks = moveFallback(this.policyDraft.fallbacks, index, delta)
+			this.policyDraft.fallbacks = moveFallback(
+				this.policyDraft.fallbacks,
+				index,
+				delta,
+			)
 		},
 
 		/**
@@ -785,7 +796,10 @@ export default {
 		 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-model-policy-may-name-a-fallback-chain-req-mfail-001
 		 */
 		removeDraftFallback(index) {
-			this.policyDraft.fallbacks = removeFallback(this.policyDraft.fallbacks, index)
+			this.policyDraft.fallbacks = removeFallback(
+				this.policyDraft.fallbacks,
+				index,
+			)
 		},
 
 		/**

@@ -12,7 +12,8 @@
 /**
  * The disclosure a new channel starts with.
  */
-export const DEFAULT_DISCLOSURE = 'You are chatting with an AI assistant. It can make mistakes. Do not share personal details.'
+export const DEFAULT_DISCLOSURE =
+	'You are chatting with an AI assistant. It can make mistakes. Do not share personal details.'
 
 /**
  * Whether an agent holds a tool grant: anything but an empty list or the `__none__` sentinel.
@@ -23,7 +24,12 @@ export const DEFAULT_DISCLOSURE = 'You are chatting with an AI assistant. It can
  */
 export function agentHasTools(agent) {
 	const tools = Array.isArray(agent?.tools) ? agent.tools : []
-	return tools.some((tool) => typeof tool === 'string' && tool.trim() !== '' && tool.trim() !== '__none__')
+	return tools.some(
+		(tool) =>
+			typeof tool === 'string'
+			&& tool.trim() !== ''
+			&& tool.trim() !== '__none__',
+	)
 }
 
 /**
@@ -36,7 +42,10 @@ export function agentHasTools(agent) {
 export function publicAgentOptions(agents) {
 	return (Array.isArray(agents) ? agents : [])
 		.filter((agent) => agent && !agentHasTools(agent))
-		.map((agent) => ({ id: String(agent.id ?? agent.uuid ?? ''), label: String(agent.name || agent.id || '') }))
+		.map((agent) => ({
+			id: String(agent.id ?? agent.uuid ?? ''),
+			label: String(agent.name || agent.id || ''),
+		}))
 		.filter((option) => option.id !== '')
 }
 
@@ -48,7 +57,14 @@ export function publicAgentOptions(agents) {
  * @spec openspec/changes/delivery-public-web-chat/specs/public-chat-channel/spec.md#requirement-an-organisation-admin-declares-a-public-chat-channel-req-pubchat-001
  */
 export function originsFrom(text) {
-	return [...new Set(String(text || '').split(/[\n,]+/).map((o) => o.trim().replace(/\/+$/, '')).filter((o) => o !== ''))]
+	return [
+		...new Set(
+			String(text || '')
+				.split(/[\n,]+/)
+				.map((o) => o.trim().replace(/\/+$/, ''))
+				.filter((o) => o !== ''),
+		),
+	]
 }
 
 /**
@@ -75,7 +91,9 @@ export function scopeFrom(text) {
 		.map((line) => line.trim())
 		.filter((line) => line !== '')
 		.map((line) => {
-			const [register, schema = ''] = line.split('/').map((part) => part.trim())
+			const [register, schema = ''] = line
+				.split('/')
+				.map((part) => part.trim())
 			return { register, schema }
 		})
 		.filter((pair) => pair.register !== '')
@@ -91,7 +109,9 @@ export function scopeFrom(text) {
 export function scopeText(scope) {
 	return (Array.isArray(scope) ? scope : [])
 		.filter((pair) => pair && pair.register)
-		.map((pair) => (pair.schema ? `${pair.register}/${pair.schema}` : pair.register))
+		.map((pair) =>
+			pair.schema ? `${pair.register}/${pair.schema}` : pair.register,
+		)
 		.join('\n')
 }
 
@@ -108,10 +128,15 @@ export function channelForm(channel) {
 		kind: channel?.kind === 'app' ? 'app' : 'website',
 		channelKey: channel?.channelKey || '',
 		agentId: channel?.agentId || '',
-		origins: (Array.isArray(channel?.allowedOrigins) ? channel.allowedOrigins : []).join('\n'),
+		origins: (Array.isArray(channel?.allowedOrigins)
+			? channel.allowedOrigins
+			: []
+		).join('\n'),
 		scope: scopeText(channel?.sourceScope),
 		disclosureText: channel?.disclosureText || DEFAULT_DISCLOSURE,
-		dailyQuestionLimit: Number.isInteger(channel?.dailyQuestionLimit) ? channel.dailyQuestionLimit : 500,
+		dailyQuestionLimit: Number.isInteger(channel?.dailyQuestionLimit)
+			? channel.dailyQuestionLimit
+			: 500,
 		enabled: channel?.enabled === true,
 	}
 }
@@ -138,7 +163,10 @@ export function channelPayload(form, stored) {
 		allowedOrigins: website ? originsFrom(form.origins) : [],
 		sourceScope: scopeFrom(form.scope),
 		disclosureText: form.disclosureText.trim() || DEFAULT_DISCLOSURE,
-		dailyQuestionLimit: Math.max(1, parseInt(form.dailyQuestionLimit, 10) || 500),
+		dailyQuestionLimit: Math.max(
+			1,
+			parseInt(form.dailyQuestionLimit, 10) || 500,
+		),
 		enabled: form.enabled === true,
 	}
 }
@@ -159,11 +187,24 @@ export function formProblems(form, t) {
 	if (form.agentId === '') {
 		problems.push(t('hermiq', 'Pick the agent that answers on this channel.'))
 	}
-	if (form.kind === 'website' && invalidOrigins(originsFrom(form.origins)).length > 0) {
-		problems.push(t('hermiq', 'An allowed origin is a scheme and a host, such as https://www.example.nl, without a path.'))
+	if (
+		form.kind === 'website'
+		&& invalidOrigins(originsFrom(form.origins)).length > 0
+	) {
+		problems.push(
+			t(
+				'hermiq',
+				'An allowed origin is a scheme and a host, such as https://www.example.nl, without a path.',
+			),
+		)
 	}
-	if (form.kind === 'app' && !/^app:[a-z0-9-]+:[A-Za-z0-9._-]+$/.test(form.channelKey.trim())) {
-		problems.push(t('hermiq', 'An app channel key looks like app:portaliq:wonen.'))
+	if (
+		form.kind === 'app'
+		&& !/^app:[a-z0-9-]+:[A-Za-z0-9._-]+$/.test(form.channelKey.trim())
+	) {
+		problems.push(
+			t('hermiq', 'An app channel key looks like app:portaliq:wonen.'),
+		)
 	}
 	return problems
 }

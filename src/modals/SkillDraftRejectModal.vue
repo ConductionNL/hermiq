@@ -53,11 +53,7 @@
 				:disabled="busy"
 				:aria-label="t('hermiq', 'Confirm the rejection')"
 				@click="$emit('reject', { note, rejectedLearningRefs: marked })">
-				{{
-					busy
-						? t('hermiq', 'Rejecting…')
-						: t('hermiq', 'Reject draft')
-				}}
+				{{ busy ? t('hermiq', 'Rejecting…') : t('hermiq', 'Reject draft') }}
 			</NcButton>
 			<NcButton type="tertiary" :disabled="busy" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}

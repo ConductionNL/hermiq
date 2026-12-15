@@ -34,7 +34,9 @@
 				class="workspace-files__row"
 				data-testid="workspace-files-row">
 				<span class="workspace-files__name">{{ file.path }}</span>
-				<span class="workspace-files__meta">{{ sizeOf(file.size) }} · {{ changedAt(file.modified) }}</span>
+				<span class="workspace-files__meta"
+					>{{ sizeOf(file.size) }} · {{ changedAt(file.modified) }}</span
+				>
 				<a
 					class="workspace-files__download"
 					:href="downloadUrl(file.path)"
@@ -65,7 +67,11 @@
 
 <script>
 import { NcButton } from '@nextcloud/vue'
-import { listWorkspaceFiles, saveWorkspaceFile, workspaceFileDownloadUrl } from '../api/workspaceFiles.js'
+import {
+	listWorkspaceFiles,
+	saveWorkspaceFile,
+	workspaceFileDownloadUrl,
+} from '../api/workspaceFiles.js'
 
 export default {
 	name: 'WorkspaceFilesPanel',
@@ -139,9 +145,13 @@ export default {
 			this.message = ''
 			try {
 				const saved = await saveWorkspaceFile(this.sessionId, path)
-				this.message = this.t('hermiq', 'Saved to your Files as {path}.', { path: saved.path })
+				this.message = this.t('hermiq', 'Saved to your Files as {path}.', {
+					path: saved.path,
+				})
 			} catch (e) {
-				this.message = e?.response?.data?.error || this.t('hermiq', 'The file could not be saved to your Files.')
+				this.message =
+					e?.response?.data?.error
+					|| this.t('hermiq', 'The file could not be saved to your Files.')
 			} finally {
 				this.savingPath = ''
 			}
@@ -183,7 +193,10 @@ export default {
 		 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
 		 */
 		changedAt(seconds) {
-			return new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })
+			return new Date(seconds * 1000).toLocaleString(undefined, {
+				dateStyle: 'short',
+				timeStyle: 'short',
+			})
 		},
 	},
 }

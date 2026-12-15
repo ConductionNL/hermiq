@@ -17,9 +17,14 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 }))
 vi.mock('../../src/store/store.js', () => ({}))
 
-const ComplianceDashboard = (await import('../../src/views/ComplianceDashboard.vue')).default
-const ComplianceOperations = (await import('../../src/widgets/ComplianceOperations.vue')).default
-const AgentRunHistoryWidget = (await import('../../src/widgets/AgentRunHistoryWidget.vue')).default
+const ComplianceDashboard = (await import('../../src/views/ComplianceDashboard.vue'))
+	.default
+const ComplianceOperations = (
+	await import('../../src/widgets/ComplianceOperations.vue')
+).default
+const AgentRunHistoryWidget = (
+	await import('../../src/widgets/AgentRunHistoryWidget.vue')
+).default
 
 let events
 let blobs
@@ -32,9 +37,13 @@ beforeEach(() => {
 		events.push('create')
 		return 'blob:hermiq/1'
 	})
-	vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => events.push(`revoke ${url}`))
-	vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function() {
-		events.push(`click ${this.getAttribute('href')} ${this.download} attached=${document.body.contains(this)}`)
+	vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) =>
+		events.push(`revoke ${url}`),
+	)
+	vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+		events.push(
+			`click ${this.getAttribute('href')} ${this.download} attached=${document.body.contains(this)}`,
+		)
 	})
 	const append = document.body.appendChild.bind(document.body)
 	const remove = document.body.removeChild.bind(document.body)
@@ -75,7 +84,10 @@ describe.each([
 
 describe('AgentRunHistoryWidget downloadTrace', () => {
 	it('downloads the expanded trace as run-trace-<id>.json', async () => {
-		AgentRunHistoryWidget.methods.downloadTrace.call({ runTraces: { 7: data } }, { id: 7 })
+		AgentRunHistoryWidget.methods.downloadTrace.call(
+			{ runTraces: { 7: data } },
+			{ id: 7 },
+		)
 		expect(events).toEqual([
 			'create',
 			'append A',
@@ -88,7 +100,10 @@ describe('AgentRunHistoryWidget downloadTrace', () => {
 	})
 
 	it('does nothing while no trace is loaded for the run', () => {
-		AgentRunHistoryWidget.methods.downloadTrace.call({ runTraces: {} }, { id: 7 })
+		AgentRunHistoryWidget.methods.downloadTrace.call(
+			{ runTraces: {} },
+			{ id: 7 },
+		)
 		expect(events).toEqual([])
 	})
 })

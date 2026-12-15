@@ -152,7 +152,12 @@ test.describe('hermiq flow page: a branching flow on the shared canvas', () => {
 			enabled: true,
 			executionMode: 'async',
 			nodes: [
-				{ id: 't1', type: 'openregister.trigger-manual', name: 'Start', config: {} },
+				{
+					id: 't1',
+					type: 'openregister.trigger-manual',
+					name: 'Start',
+					config: {},
+				},
 				{
 					id: 's1',
 					type: 'openregister.set-fields',
@@ -161,7 +166,12 @@ test.describe('hermiq flow page: a branching flow on the shared canvas', () => {
 					config: { fields: { status: 'prepared' } },
 				},
 				{ id: 'done', type: 'openregister.end', name: 'Done', config: {} },
-				{ id: 'failed', type: 'openregister.end', name: 'Failed', config: {} },
+				{
+					id: 'failed',
+					type: 'openregister.end',
+					name: 'Failed',
+					config: {},
+				},
 			],
 			edges: EDGES,
 		})
@@ -193,7 +203,9 @@ test.describe('hermiq flow page: a branching flow on the shared canvas', () => {
 		)
 		expect(step?.onError).toBe('branch')
 		expect(
-			(stored.edges as Array<Record<string, unknown>>).map((edge) => edge.title),
+			(stored.edges as Array<Record<string, unknown>>).map(
+				(edge) => edge.title,
+			),
 		).toEqual(expect.arrayContaining(EDGES.map((edge) => edge.title)))
 	})
 
@@ -212,9 +224,7 @@ test.describe('hermiq flow page: a branching flow on the shared canvas', () => {
 
 		// The branching step: its normal exit and its "On error" exit. Vue Flow
 		// re-emits a handle's id as `data-handleid`, side-suffixed.
-		const prepare = page
-			.locator('.cn-flow-node')
-			.filter({ hasText: 'Prepare' })
+		const prepare = page.locator('.cn-flow-node').filter({ hasText: 'Prepare' })
 		const exits = await prepare
 			.locator('.cn-flow-node__handle--source')
 			.evaluateAll((handles) =>
@@ -273,7 +283,9 @@ test.describe('hermiq flow page: a branching flow on the shared canvas', () => {
 		const after = shape(
 			await api(request, 'GET', `/apps/openregister/api/flows/${flowId}`),
 		)
-		expect(after, 'saving from the canvas changed the stored flow').toEqual(before)
+		expect(after, 'saving from the canvas changed the stored flow').toEqual(
+			before,
+		)
 	})
 
 	test('the flow list offers New flow', async ({ page }) => {

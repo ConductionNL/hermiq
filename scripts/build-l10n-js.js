@@ -134,7 +134,10 @@ function isEnglishVariant(locale) {
  */
 function catalogueEntries(locale, translations, sourceTranslations) {
 	if (isEnglishVariant(locale) && sourceTranslations) {
-		return { ...browserEntries(SOURCE_LOCALE, sourceTranslations), ...translations }
+		return {
+			...browserEntries(SOURCE_LOCALE, sourceTranslations),
+			...translations,
+		}
 	}
 	return browserEntries(locale, translations)
 }
@@ -190,7 +193,7 @@ function main() {
 
 	const sourceFile = path.join(L10N_DIR, `${SOURCE_LOCALE}.json`)
 	const sourceTranslations = fs.existsSync(sourceFile)
-		? (JSON.parse(fs.readFileSync(sourceFile, 'utf8')).translations || null)
+		? JSON.parse(fs.readFileSync(sourceFile, 'utf8')).translations || null
 		: null
 
 	for (const locale of locales) {
@@ -209,7 +212,11 @@ function main() {
 			process.exit(1)
 		}
 
-		const entries = catalogueEntries(locale, doc.translations, sourceTranslations)
+		const entries = catalogueEntries(
+			locale,
+			doc.translations,
+			sourceTranslations,
+		)
 		const rendered = renderJs(id, entries, doc.pluralForm || DEFAULT_PLURAL_FORM)
 		const current = fs.existsSync(jsFile)
 			? fs.readFileSync(jsFile, 'utf8')
@@ -243,4 +250,10 @@ if (require.main === module) {
 	main()
 }
 
-module.exports = { browserEntries, catalogueEntries, isEnglishVariant, renderJs, SOURCE_LOCALE }
+module.exports = {
+	browserEntries,
+	catalogueEntries,
+	isEnglishVariant,
+	renderJs,
+	SOURCE_LOCALE,
+}

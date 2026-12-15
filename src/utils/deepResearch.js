@@ -47,7 +47,8 @@ export function canDeepResearch(agent) {
  */
 export function runningResearch(handoffs) {
 	const running = (Array.isArray(handoffs) ? handoffs : []).filter(
-		(handoff) => handoff && handoff.kind === 'research' && handoff.status === 'waiting',
+		(handoff) =>
+			handoff && handoff.kind === 'research' && handoff.status === 'waiting',
 	)
 	return running.length > 0 ? running[running.length - 1] : null
 }
@@ -78,24 +79,29 @@ export function researchProgressLine(run, t) {
 	if (run.stopRequested === true) {
 		return t('hermiq', 'Stopping the research…')
 	}
-	const progress = run.progress && typeof run.progress === 'object' ? run.progress : {}
+	const progress =
+		run.progress && typeof run.progress === 'object' ? run.progress : {}
 	const sources = Number(progress.sources) || 0
 	const toolCalls = Number(progress.toolCalls) || 0
 	switch (progress.phase) {
-	case 'gather':
-		return t('hermiq', 'Researching: {sources}, {toolCalls}', {
-			sources: sources === 1
-				? t('hermiq', '1 source read')
-				: t('hermiq', '{count} sources read', { count: sources }),
-			toolCalls: toolCalls === 1
-				? t('hermiq', '1 tool call')
-				: t('hermiq', '{count} tool calls', { count: toolCalls }),
-		})
-	case 'write':
-		return sources === 1
-			? t('hermiq', 'Writing the report from 1 source…')
-			: t('hermiq', 'Writing the report from {sources} sources…', { sources })
-	default:
-		return t('hermiq', 'Planning the research…')
+		case 'gather':
+			return t('hermiq', 'Researching: {sources}, {toolCalls}', {
+				sources:
+					sources === 1
+						? t('hermiq', '1 source read')
+						: t('hermiq', '{count} sources read', { count: sources }),
+				toolCalls:
+					toolCalls === 1
+						? t('hermiq', '1 tool call')
+						: t('hermiq', '{count} tool calls', { count: toolCalls }),
+			})
+		case 'write':
+			return sources === 1
+				? t('hermiq', 'Writing the report from 1 source…')
+				: t('hermiq', 'Writing the report from {sources} sources…', {
+						sources,
+					})
+		default:
+			return t('hermiq', 'Planning the research…')
 	}
 }

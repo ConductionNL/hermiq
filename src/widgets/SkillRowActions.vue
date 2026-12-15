@@ -228,10 +228,13 @@ export default {
 		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-a-skill-can-be-published-to-a-tagged-github-repository-as-the-primary-path
 		 */
 		async doApprove() {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				await approveSkill(this.skillId())
-				emit('cn:page:refresh', {})
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					await approveSkill(this.skillId())
+					emit('cn:page:refresh', {})
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**
@@ -243,10 +246,13 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async doQualify() {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				this.scorecardResult = await qualifySkill(this.skillId())
-				emit('cn:page:refresh', {})
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					this.scorecardResult = await qualifySkill(this.skillId())
+					emit('cn:page:refresh', {})
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**
@@ -273,14 +279,17 @@ export default {
 		 * @spec openspec/specs/skills-marketplace/spec.md#requirement-a-skill-can-be-published-to-a-tagged-github-repository-as-the-primary-path
 		 */
 		async doPublish() {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				const result = await publishSkill(this.skillId())
-				if (result && result.error) {
-					this.error =
-						result.error.message
-						|| this.t('hermiq', 'Publishing is not available.')
-				}
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					const result = await publishSkill(this.skillId())
+					if (result && result.error) {
+						this.error =
+							result.error.message
+							|| this.t('hermiq', 'Publishing is not available.')
+					}
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**

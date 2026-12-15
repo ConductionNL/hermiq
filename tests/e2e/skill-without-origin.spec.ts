@@ -33,7 +33,11 @@ async function dismissOnboarding(page: Page): Promise<void> {
 				break
 			}
 		}
-		await modal.first().getByRole('button', { name: 'Close' }).click({ timeout: 2_000 }).catch(() => {})
+		await modal
+			.first()
+			.getByRole('button', { name: 'Close' })
+			.click({ timeout: 2_000 })
+			.catch(() => {})
 		await page.keyboard.press('Escape').catch(() => {})
 		await page.waitForTimeout(700)
 	}
@@ -41,14 +45,18 @@ async function dismissOnboarding(page: Page): Promise<void> {
 
 const NAME = `e2e-no-origin-${Date.now()}`
 
-test('a hand-written skill with no source URL saves, lists and shows it was authored here', async ({ page }) => {
+test('a hand-written skill with no source URL saves, lists and shows it was authored here', async ({
+	page,
+}) => {
 	await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 
 	await page.getByRole('button', { name: 'Add Skill' }).click()
 	const dialog = page.getByRole('dialog')
 	await dialog.getByLabel('Name', { exact: true }).fill(NAME)
-	await dialog.getByLabel('Description').fill('A skill written by hand with no origin.')
+	await dialog
+		.getByLabel('Description')
+		.fill('A skill written by hand with no origin.')
 	await dialog.getByLabel('Skill body markdown editor').fill('Say hello.')
 	await dialog.getByRole('button', { name: 'Save' }).click()
 
@@ -59,7 +67,11 @@ test('a hand-written skill with no source URL saves, lists and shows it was auth
 
 	// Its detail page reports the missing origin instead of an empty Source.
 	await row.getByTestId('cn-row-link').click()
-	await expect(page.getByText('Authored here, not installed from a bundle')).toBeVisible()
+	await expect(
+		page.getByText('Authored here, not installed from a bundle'),
+	).toBeVisible()
 	// A skill nobody taught anything shows no learnings notice.
-	await expect(page.getByText('Local learnings are ahead of the source')).toHaveCount(0)
+	await expect(
+		page.getByText('Local learnings are ahead of the source'),
+	).toHaveCount(0)
 })

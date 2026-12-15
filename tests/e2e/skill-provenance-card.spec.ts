@@ -32,7 +32,12 @@ async function dismissOnboarding(page: Page): Promise<void> {
 	const modal = page.locator('[data-testid="cn-modal"]')
 	for (let attempt = 0; attempt < 8; attempt++) {
 		await page.waitForTimeout(600)
-		if (!(await modal.first().isVisible().catch(() => false))) {
+		if (
+			!(await modal
+				.first()
+				.isVisible()
+				.catch(() => false))
+		) {
 			break
 		}
 		await page.keyboard.press('Escape').catch(() => {})
@@ -66,7 +71,10 @@ async function openSkillWith(
 
 	const id = await page.evaluate(async (skillName) => {
 		const res = await fetch('/index.php/apps/hermiq/api/skills?_limit=1000', {
-			headers: { 'OCS-APIREQUEST': 'true', requesttoken: (window as any).OC.requestToken },
+			headers: {
+				'OCS-APIREQUEST': 'true',
+				requesttoken: (window as any).OC.requestToken,
+			},
 		})
 		const body = await res.json()
 		const rows = body.results ?? body
@@ -98,7 +106,9 @@ async function openSkillWith(
 	await row.getByTestId('cn-row-link').click()
 }
 
-test('a quarantined skill shows it is awaiting review and the recorded reason', async ({ page }) => {
+test('a quarantined skill shows it is awaiting review and the recorded reason', async ({
+	page,
+}) => {
 	const reason = 'Content changed after approval: please review the new body.'
 	await openSkillWith(page, `e2e-quarantined-${Date.now()}`, {
 		state: 'quarantined',
@@ -110,7 +120,9 @@ test('a quarantined skill shows it is awaiting review and the recorded reason', 
 	await expect(page.getByText('Quarantined: awaiting review')).toBeVisible()
 })
 
-test('an installed skill shows its source URL and when it was last refreshed', async ({ page }) => {
+test('an installed skill shows its source URL and when it was last refreshed', async ({
+	page,
+}) => {
 	const source = 'https://github.com/example-org/example-skills'
 	await openSkillWith(page, `e2e-installed-${Date.now()}`, {
 		sourceUrl: source,
@@ -118,19 +130,27 @@ test('an installed skill shows its source URL and when it was last refreshed', a
 	})
 
 	await expect(page.getByRole('link', { name: source })).toBeVisible()
-	await expect(page.getByText('Authored here, not installed from a bundle')).toHaveCount(0)
-	const refreshed = page.locator('.skill-provenance__fact', { hasText: 'Last updated from source' })
+	await expect(
+		page.getByText('Authored here, not installed from a bundle'),
+	).toHaveCount(0)
+	const refreshed = page.locator('.skill-provenance__fact', {
+		hasText: 'Last updated from source',
+	})
 	await expect(refreshed).toContainText('2026')
 	await expect(refreshed).not.toContainText('—')
 })
 
-test('the learnings notice shows only when learnings are ahead of the source', async ({ page }) => {
+test('the learnings notice shows only when learnings are ahead of the source', async ({
+	page,
+}) => {
 	await openSkillWith(page, `e2e-ahead-${Date.now()}`, {
 		sourceUrl: 'https://github.com/example-org/example-skills',
 		sourceUpdatedAt: '2026-03-01T10:00:00+00:00',
 		lastAcceptedVersionAt: '2026-03-09T10:00:00+00:00',
 	})
-	await expect(page.getByText('Local learnings are ahead of the source')).toBeVisible()
+	await expect(
+		page.getByText('Local learnings are ahead of the source'),
+	).toBeVisible()
 
 	await openSkillWith(page, `e2e-level-${Date.now()}`, {
 		sourceUrl: 'https://github.com/example-org/example-skills',
@@ -138,5 +158,7 @@ test('the learnings notice shows only when learnings are ahead of the source', a
 		lastAcceptedVersionAt: '2026-03-01T10:00:00+00:00',
 	})
 	await expect(page.getByText('Last updated from source')).toBeVisible()
-	await expect(page.getByText('Local learnings are ahead of the source')).toHaveCount(0)
+	await expect(
+		page.getByText('Local learnings are ahead of the source'),
+	).toHaveCount(0)
 })

@@ -138,7 +138,9 @@ async function openStarts(page: Page, agentId: string) {
 	await dismissTour(page)
 	const starts = page.getByTestId('agent-starts')
 	await expect(starts).toBeVisible({ timeout: 30_000 })
-	await expect(starts.getByRole('heading', { name: 'How this agent starts' })).toBeVisible()
+	await expect(
+		starts.getByRole('heading', { name: 'How this agent starts' }),
+	).toBeVisible()
 	return starts
 }
 
@@ -165,7 +167,10 @@ test.describe('scheduling-overview-and-start-choice: the Schedules page, how an 
 	})
 
 	test.beforeEach(() => {
-		test.skip(!hasOpenRegister, 'OpenRegister is not enabled; hermiq keeps agents, schedules and flows there')
+		test.skip(
+			!hasOpenRegister,
+			'OpenRegister is not enabled; hermiq keeps agents, schedules and flows there',
+		)
 	})
 
 	test.afterAll(async ({ browser }) => {
@@ -181,11 +186,21 @@ test.describe('scheduling-overview-and-start-choice: the Schedules page, how an 
 	})
 
 	// @e2e agent-schedule::a-functional-admin-checks-which-schedules-failed-last-night
-	test('a functional admin filters the Schedules page on a failed last result', async ({ page }) => {
-		const intake = await seedAgent(page.request, token, { name: `${TEST_PREFIX}-intake-agent` })
-		const reminders = await seedAgent(page.request, token, { name: `${TEST_PREFIX}-reminder-agent` })
+	test('a functional admin filters the Schedules page on a failed last result', async ({
+		page,
+	}) => {
+		const intake = await seedAgent(page.request, token, {
+			name: `${TEST_PREFIX}-intake-agent`,
+		})
+		const reminders = await seedAgent(page.request, token, {
+			name: `${TEST_PREFIX}-reminder-agent`,
+		})
 
-		const schedule = (name: string, agentId: string, extra: Record<string, unknown>) =>
+		const schedule = (
+			name: string,
+			agentId: string,
+			extra: Record<string, unknown>,
+		) =>
 			seedObject(page.request, token, 'schedule', {
 				name: `${TEST_PREFIX}-${name}`,
 				agentId,
@@ -220,16 +235,22 @@ test.describe('scheduling-overview-and-start-choice: the Schedules page, how an 
 		await expect(okRow).toContainText(intake.name)
 		await expect(okRow).toContainText('Every day at 07:00')
 		await expect(okRow).toContainText('Succeeded')
-		await expect(ours.filter({ hasText: `${TEST_PREFIX}-reminders-weekly` })).toContainText('Not run yet')
+		await expect(
+			ours.filter({ hasText: `${TEST_PREFIX}-reminders-weekly` }),
+		).toContainText('Not run yet')
 
 		const filtered = page.waitForRequest((req) => {
 			const url = new URL(req.url())
-			return url.pathname.endsWith('/apps/hermiq/api/schedules')
+			return (
+				url.pathname.endsWith('/apps/hermiq/api/schedules')
 				&& url.searchParams.get('failed') === 'true'
+			)
 		})
 		await page
 			.locator('.cn-quick-filter-bar__tabs button', {
-				has: page.locator('.cn-quick-filter-bar__label', { hasText: /^Failed$/ }),
+				has: page.locator('.cn-quick-filter-bar__label', {
+					hasText: /^Failed$/,
+				}),
 			})
 			.click()
 		await filtered
@@ -246,73 +267,119 @@ test.describe('scheduling-overview-and-start-choice: the Schedules page, how an 
 		await expect(second).toContainText('2099')
 		await expect(second).toContainText('Failed: Talk room not found')
 
-		await expect(ours.filter({ hasText: `${TEST_PREFIX}-intake-morning` })).toHaveCount(0)
-		await expect(ours.filter({ hasText: `${TEST_PREFIX}-reminders-weekly` })).toHaveCount(0)
+		await expect(
+			ours.filter({ hasText: `${TEST_PREFIX}-intake-morning` }),
+		).toHaveCount(0)
+		await expect(
+			ours.filter({ hasText: `${TEST_PREFIX}-reminders-weekly` }),
+		).toHaveCount(0)
 
 		// The endpoint the page reads agrees, row for row.
 		const failed = (await listSchedules(page.request, token, { failed: 'true' }))
 			.filter((row) => String(row.name).startsWith(TEST_PREFIX))
 			.map((row) => row.name)
 			.sort()
-		expect(failed).toEqual([`${TEST_PREFIX}-intake-nightly`, `${TEST_PREFIX}-reminders-nightly`])
+		expect(failed).toEqual([
+			`${TEST_PREFIX}-intake-nightly`,
+			`${TEST_PREFIX}-reminders-nightly`,
+		])
 	})
 
 	// @e2e agent-schedule::a-case-handler-runs-an-agent-by-hand-without-a-schedule
-	test('a case handler runs an agent by hand without a schedule', async ({ page }) => {
-		const agent = await seedAgent(page.request, token, { name: `${TEST_PREFIX}-objections-agent` })
-		expect(await listSchedules(page.request, token, { agentId: agent.id })).toEqual([])
+	test('a case handler runs an agent by hand without a schedule', async ({
+		page,
+	}) => {
+		const agent = await seedAgent(page.request, token, {
+			name: `${TEST_PREFIX}-objections-agent`,
+		})
+		expect(
+			await listSchedules(page.request, token, { agentId: agent.id }),
+		).toEqual([])
 
 		const sent: Array<Record<string, unknown>> = []
-		await page.route(`**/apps/hermiq/api/agents/${agent.id}/run`, async (route) => {
-			if (route.request().method() !== 'POST') {
-				return route.fallback()
-			}
-			sent.push(route.request().postDataJSON())
-			return route.fulfill({
-				json: { status: 'ok', trigger: 'manual', output: 'Two objections are open.' },
-			})
-		})
+		await page.route(
+			`**/apps/hermiq/api/agents/${agent.id}/run`,
+			async (route) => {
+				if (route.request().method() !== 'POST') {
+					return route.fallback()
+				}
+				sent.push(route.request().postDataJSON())
+				return route.fulfill({
+					json: {
+						status: 'ok',
+						trigger: 'manual',
+						output: 'Two objections are open.',
+					},
+				})
+			},
+		)
 
 		const starts = await openStarts(page, agent.id)
 		const manual = starts.getByTestId('agent-start-manual')
 		await expect(manual.getByRole('heading', { name: 'By hand' })).toBeVisible()
 		await expect(manual).toContainText('Active')
-		await expect(starts.getByTestId('agent-start-schedule')).toContainText('Not active')
+		await expect(starts.getByTestId('agent-start-schedule')).toContainText(
+			'Not active',
+		)
 
 		const runNow = manual.getByRole('button', { name: 'Run now' })
 		await expect(runNow).toBeDisabled()
 		await manual.getByLabel('What should the agent do?').fill(MANUAL_PROMPT)
 		await runNow.click()
 
-		await expect(manual.getByRole('status')).toHaveText('The run finished. It is in the run history.')
+		await expect(manual.getByRole('status')).toHaveText(
+			'The run finished. It is in the run history.',
+		)
 		expect(sent).toEqual([{ prompt: MANUAL_PROMPT }])
 
 		// No schedule was created along the way.
-		expect(await listSchedules(page.request, token, { agentId: agent.id })).toEqual([])
-		await expect(starts.getByTestId('agent-start-schedule')).toContainText('Not active')
+		expect(
+			await listSchedules(page.request, token, { agentId: agent.id }),
+		).toEqual([])
+		await expect(starts.getByTestId('agent-start-schedule')).toContainText(
+			'Not active',
+		)
 	})
 
 	// @e2e agent-schedule::an-owner-adds-an-event-start
-	test('an owner adds an event start as an inactive draft flow', async ({ page }) => {
-		const store = await page.request.get(`${FLOWS}?app=hermiq`, { headers: jsonHeaders(token) })
-		test.skip(store.status() !== 200, `OpenRegister's flow store is not readable here (HTTP ${store.status()})`)
+	test('an owner adds an event start as an inactive draft flow', async ({
+		page,
+	}) => {
+		const store = await page.request.get(`${FLOWS}?app=hermiq`, {
+			headers: jsonHeaders(token),
+		})
+		test.skip(
+			store.status() !== 200,
+			`OpenRegister's flow store is not readable here (HTTP ${store.status()})`,
+		)
 
-		const agent = await seedAgent(page.request, token, { name: `${TEST_PREFIX}-event-agent` })
+		const agent = await seedAgent(page.request, token, {
+			name: `${TEST_PREFIX}-event-agent`,
+		})
 		const starts = await openStarts(page, agent.id)
 		const event = starts.getByTestId('agent-start-event')
-		await expect(event.getByRole('heading', { name: 'On an event' })).toBeVisible()
+		await expect(
+			event.getByRole('heading', { name: 'On an event' }),
+		).toBeVisible()
 		await expect(event).toContainText('Not active')
 
 		const created = page.waitForResponse(
-			(res) => new URL(res.url()).pathname.endsWith('/apps/openregister/api/flows')
+			(res) =>
+				new URL(res.url()).pathname.endsWith('/apps/openregister/api/flows')
 				&& res.request().method() === 'POST',
 		)
 		await event.getByRole('button', { name: EVENT_CHOICE }).click()
 		const response = await created
-		expect([200, 201], `create flow HTTP ${response.status()}`).toContain(response.status())
+		expect([200, 201], `create flow HTTP ${response.status()}`).toContain(
+			response.status(),
+		)
 
 		const draft = response.request().postDataJSON()
-		expect(draft).toMatchObject({ name: EVENT_CHOICE, app: 'hermiq', enabled: false })
+		expect(draft).toMatchObject({
+			name: EVENT_CHOICE,
+			app: 'hermiq',
+			enabled: false,
+		})
 		expect(draft.nodes.map((node: any) => node.type)).toEqual([
 			'openregister.trigger-object',
 			'hermiq.agent-step',
@@ -326,39 +393,62 @@ test.describe('scheduling-overview-and-start-choice: the Schedules page, how an 
 		flowIds.push(flowId)
 
 		// It opens on the canvas.
-		await expect(page).toHaveURL(new RegExp(`/flows/${flowId}$`), { timeout: 20_000 })
-		await expect(page.locator('.cn-flow-detail')).toBeVisible({ timeout: 30_000 })
+		await expect(page).toHaveURL(new RegExp(`/flows/${flowId}$`), {
+			timeout: 20_000,
+		})
+		await expect(page.locator('.cn-flow-detail')).toBeVisible({
+			timeout: 30_000,
+		})
 
 		// The store holds the draft: off, a trigger and this agent's step.
-		const stored = await page.request.get(`${FLOWS}/${flowId}`, { headers: jsonHeaders(token) })
+		const stored = await page.request.get(`${FLOWS}/${flowId}`, {
+			headers: jsonHeaders(token),
+		})
 		expect(stored.status(), 'the draft flow must be readable').toBe(200)
 		const body = await stored.json()
 		expect(body.enabled).toBe(false)
 		const types = (body.nodes ?? []).map((node: any) => node.type)
 		expect(types).toContain('openregister.trigger-object')
-		const step = (body.nodes ?? []).find((node: any) => node.type === 'hermiq.agent-step')
+		const step = (body.nodes ?? []).find(
+			(node: any) => node.type === 'hermiq.agent-step',
+		)
 		expect(step?.config?.agentId).toBe(agent.id)
 
 		// Back on the agent page it is listed, and not active until switched on.
 		const again = await openStarts(page, agent.id)
-		const listed = again.getByTestId('agent-start-event').getByRole('listitem').filter({ hasText: EVENT_CHOICE })
+		const listed = again
+			.getByTestId('agent-start-event')
+			.getByRole('listitem')
+			.filter({ hasText: EVENT_CHOICE })
 		await expect(listed).toHaveCount(1, { timeout: 20_000 })
 		await expect(listed).toContainText('Draft, not on yet')
-		await expect(again.getByTestId('agent-start-event').locator('.agent-run-ops-widget__badge')).toHaveText('Not active')
+		await expect(
+			again
+				.getByTestId('agent-start-event')
+				.locator('.agent-run-ops-widget__badge'),
+		).toHaveText('Not active')
 	})
 
 	// @e2e agent-schedule::a-team-lead-schedules-a-weekday-digest
-	test('a team lead schedules a weekday digest in plain words', async ({ page }) => {
-		const agent = await seedAgent(page.request, token, { name: `${TEST_PREFIX}-digest-agent` })
+	test('a team lead schedules a weekday digest in plain words', async ({
+		page,
+	}) => {
+		const agent = await seedAgent(page.request, token, {
+			name: `${TEST_PREFIX}-digest-agent`,
+		})
 		const starts = await openStarts(page, agent.id)
-		await starts.getByTestId('agent-start-schedule').getByRole('button', { name: 'Add schedule' }).click()
+		await starts
+			.getByTestId('agent-start-schedule')
+			.getByRole('button', { name: 'Add schedule' })
+			.click()
 
 		const form = page.locator('.schedule-form')
 		await expect(form).toBeVisible({ timeout: 20_000 })
 		await form.getByLabel(/^Name/).fill(`${TEST_PREFIX}-weekday-digest`)
 
 		const parsed = page.waitForResponse(
-			(res) => res.url().includes('/apps/hermiq/api/schedules/parse-when')
+			(res) =>
+				res.url().includes('/apps/hermiq/api/schedules/parse-when')
 				&& res.request().method() === 'POST',
 		)
 		await form.getByLabel('When should it run?').fill(WHEN_TEXT)
@@ -366,10 +456,16 @@ test.describe('scheduling-overview-and-start-choice: the Schedules page, how an 
 		const answer = await parsed
 		expect(answer.status(), await answer.text()).toBe(200)
 		const rule = await answer.json()
-		expect(rule).toMatchObject({ kind: 'cron', cronExpr: '0 8 * * 1-5', source: 'rules' })
+		expect(rule).toMatchObject({
+			kind: 'cron',
+			cronExpr: '0 8 * * 1-5',
+			source: 'rules',
+		})
 
 		const zone = String(rule.readback).split(', ').pop() ?? ''
-		expect(zone, 'the readback ends in the person\'s time zone').toMatch(/^[A-Za-z_]+(\/[A-Za-z_+-]+)*$/)
+		expect(zone, "the readback ends in the person's time zone").toMatch(
+			/^[A-Za-z_]+(\/[A-Za-z_+-]+)*$/,
+		)
 		expect(rule.readback).toBe(`Every weekday at 08:00, ${zone}`)
 
 		expect(rule.nextRuns).toHaveLength(3)
@@ -381,7 +477,9 @@ test.describe('scheduling-overview-and-start-choice: the Schedules page, how an 
 		expect(new Set(rule.nextRuns).size).toBe(3)
 
 		const readback = form.getByTestId('schedule-when-readback')
-		await expect(readback.locator('.schedule-form__readback-line')).toHaveText(`Every weekday at 08:00, ${zone}`)
+		await expect(readback.locator('.schedule-form__readback-line')).toHaveText(
+			`Every weekday at 08:00, ${zone}`,
+		)
 		await expect(readback).toContainText('Next runs')
 		await expect(readback.getByRole('listitem')).toHaveCount(3)
 
@@ -391,7 +489,8 @@ test.describe('scheduling-overview-and-start-choice: the Schedules page, how an 
 		await expect(enabled).not.toBeChecked()
 
 		const saved = page.waitForRequest(
-			(req) => req.url().includes('/apps/openregister/api/objects/')
+			(req) =>
+				req.url().includes('/apps/openregister/api/objects/')
 				&& ['POST', 'PUT'].includes(req.method())
 				&& (req.postData() ?? '').includes(agent.id),
 		)

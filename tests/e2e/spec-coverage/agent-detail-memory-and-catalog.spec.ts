@@ -21,7 +21,6 @@ import {
 	TEST_PREFIX,
 } from './_fixtures.ts'
 
-
 /**
  * The detail grid mounts its widgets lazily as they scroll into view, so wheel
  * down until the memory panel exists.
@@ -77,7 +76,9 @@ test.describe('agent catalogue and in-place memory', () => {
 	}) => {
 		const root = await appRoot(page)
 		const fact = `${TEST_PREFIX} the planning desk closes at five`
-		await page.goto(`${root}/agents/${agent.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/agents/${agent.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 
 		await scrollToMemoryPanel(page)
@@ -92,12 +93,16 @@ test.describe('agent catalogue and in-place memory', () => {
 
 		await expect(panel.getByText(fact)).toBeVisible({ timeout: 15_000 })
 		expect(page.url(), 'no navigation happened').toBe(url)
-		await expect(panel.getByLabel('Add a fact the agent should remember')).toHaveValue('')
+		await expect(
+			panel.getByLabel('Add a fact the agent should remember'),
+		).toHaveValue('')
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await dismissTour(page)
 		await scrollToMemoryPanel(page)
-		await expect(page.locator('.agent-memory-panel').getByText(fact)).toBeVisible({
+		await expect(
+			page.locator('.agent-memory-panel').getByText(fact),
+		).toBeVisible({
 			timeout: 30_000,
 		})
 	})

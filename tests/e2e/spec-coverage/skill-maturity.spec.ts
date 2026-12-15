@@ -131,7 +131,10 @@ test.describe('skill maturity (skill-maturity-model)', () => {
 		await openSkillsCatalog(page)
 
 		// The row's link overlay (cn-row-link) takes the click, not the cell text.
-		await page.getByRole('link', { name: 'tender-summary', exact: true }).first().click()
+		await page
+			.getByRole('link', { name: 'tender-summary', exact: true })
+			.first()
+			.click()
 		await revealGrid(page)
 
 		await expect(page.getByLabel('Maturity level 4 of 7').first()).toBeVisible({

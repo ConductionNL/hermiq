@@ -35,10 +35,14 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	fromOpenGemeenten: () => [],
 	createObjectStore: () => () => ({}),
 }))
-vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => ({ registerObjectType: () => {}, errors: {} }) }))
+vi.mock('../../src/store/store.js', () => ({
+	useAgentStore: () => ({ registerObjectType: () => {}, errors: {} }),
+}))
 
-const { getResearch, startResearch, stopResearch } = await import('../../src/api/research.js')
-const { canDeepResearch, researchId, researchProgressLine, runningResearch } = await import('../../src/utils/deepResearch.js')
+const { getResearch, startResearch, stopResearch } =
+	await import('../../src/api/research.js')
+const { canDeepResearch, researchId, researchProgressLine, runningResearch } =
+	await import('../../src/utils/deepResearch.js')
 const { default: Chat } = await import('../../src/views/Chat.vue')
 const { deepResearchControls } = await import('../../src/views/chatDeepResearch.js')
 
@@ -50,7 +54,9 @@ const { deepResearchControls } = await import('../../src/views/chatDeepResearch.
  * @param {object} vars The variables.
  * @return {string} The text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, key) => String(vars[key]))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (_, key) => String(vars[key]))
+}
 
 afterEach(() => {
 	posted.length = 0
@@ -61,11 +67,36 @@ afterEach(() => {
 
 describe('canDeepResearch', () => {
 	it.each([
-		['both tools as a list', { tools: ['hermiq.webSearch', 'hermiq.webFetch', 'hermiq.listFiles'] }, true],
-		['both tools, one with a constraint', { tools: ['hermiq.webSearch', 'hermiq.webFetch?host=in:a.nl'] }, true],
-		['both tools in the structured shape', { tools: { hermiq: { web: { search: 'hermiq.webSearch', fetch: [{ id: 'hermiq.webFetch' }] } } } }, true],
+		[
+			'both tools as a list',
+			{ tools: ['hermiq.webSearch', 'hermiq.webFetch', 'hermiq.listFiles'] },
+			true,
+		],
+		[
+			'both tools, one with a constraint',
+			{ tools: ['hermiq.webSearch', 'hermiq.webFetch?host=in:a.nl'] },
+			true,
+		],
+		[
+			'both tools in the structured shape',
+			{
+				tools: {
+					hermiq: {
+						web: {
+							search: 'hermiq.webSearch',
+							fetch: [{ id: 'hermiq.webFetch' }],
+						},
+					},
+				},
+			},
+			true,
+		],
 		['only search', { tools: ['hermiq.webSearch'] }, false],
-		['only fetch, structured', { tools: { hermiq: { web: { fetch: 'hermiq.webFetch' } } } }, false],
+		[
+			'only fetch, structured',
+			{ tools: { hermiq: { web: { fetch: 'hermiq.webFetch' } } } },
+			false,
+		],
 		['no grants at all, which allows every tool', { tools: [] }, true],
 		['no agent', null, false],
 	])('%s', (_, agent, expected) => {
@@ -98,11 +129,26 @@ describe('researchProgressLine', () => {
 		[null, ''],
 		[{ progress: { phase: 'plan' } }, 'Planning the research…'],
 		[{}, 'Planning the research…'],
-		[{ progress: { phase: 'gather', sources: 7, toolCalls: 12 } }, 'Researching: 7 sources read, 12 tool calls'],
-		[{ progress: { phase: 'write', sources: 14 } }, 'Writing the report from 14 sources…'],
-		[{ progress: { phase: 'gather', sources: 1, toolCalls: 1 } }, 'Researching: 1 source read, 1 tool call'],
-		[{ progress: { phase: 'write', sources: 1 } }, 'Writing the report from 1 source…'],
-		[{ stopRequested: true, progress: { phase: 'gather' } }, 'Stopping the research…'],
+		[
+			{ progress: { phase: 'gather', sources: 7, toolCalls: 12 } },
+			'Researching: 7 sources read, 12 tool calls',
+		],
+		[
+			{ progress: { phase: 'write', sources: 14 } },
+			'Writing the report from 14 sources…',
+		],
+		[
+			{ progress: { phase: 'gather', sources: 1, toolCalls: 1 } },
+			'Researching: 1 source read, 1 tool call',
+		],
+		[
+			{ progress: { phase: 'write', sources: 1 } },
+			'Writing the report from 1 source…',
+		],
+		[
+			{ stopRequested: true, progress: { phase: 'gather' } },
+			'Stopping the research…',
+		],
 	])('%j reads %s', (run, line) => {
 		expect(researchProgressLine(run, t)).toBe(line)
 	})
@@ -110,12 +156,24 @@ describe('researchProgressLine', () => {
 
 describe('the research API helpers', () => {
 	it('starts, reads and stops a run on the research routes', async () => {
-		await startResearch({ agentId: 'ag-1', conversationId: 'sess-1', question: 'Q?' })
+		await startResearch({
+			agentId: 'ag-1',
+			conversationId: 'sess-1',
+			question: 'Q?',
+		})
 		await getResearch('h-1')
 		await stopResearch('h-1')
 
 		expect(posted).toEqual([
-			['/index.php/apps/hermiq/api/research', { agentId: 'ag-1', conversationId: 'sess-1', question: 'Q?', depth: 'thorough' }],
+			[
+				'/index.php/apps/hermiq/api/research',
+				{
+					agentId: 'ag-1',
+					conversationId: 'sess-1',
+					question: 'Q?',
+					depth: 'thorough',
+				},
+			],
 			['/index.php/apps/hermiq/api/research/h-1/stop', undefined],
 		])
 		expect(fetched).toEqual(['/index.php/apps/hermiq/api/research/h-1'])
@@ -139,7 +197,10 @@ function page(state = {}) {
 		sending: false,
 		sendError: '',
 		activeSession: { uuid: 'sess-1', agentId: 'ag-from-session' },
-		currentAgent: { uuid: 'ag-1', tools: ['hermiq.webSearch', 'hermiq.webFetch'] },
+		currentAgent: {
+			uuid: 'ag-1',
+			tools: ['hermiq.webSearch', 'hermiq.webFetch'],
+		},
 		startFields: [],
 		messages: [],
 		handoffs: [],
@@ -148,8 +209,12 @@ function page(state = {}) {
 		stoppingResearch: false,
 		...state,
 	}
-	Object.defineProperty(ctx, 'canDeepResearch', { get: () => deepResearchControls.computed.canDeepResearch.call(ctx) })
-	Object.defineProperty(ctx, 'activeResearch', { get: () => deepResearchControls.computed.activeResearch.call(ctx) })
+	Object.defineProperty(ctx, 'canDeepResearch', {
+		get: () => deepResearchControls.computed.canDeepResearch.call(ctx),
+	})
+	Object.defineProperty(ctx, 'activeResearch', {
+		get: () => deepResearchControls.computed.activeResearch.call(ctx),
+	})
 	ctx.finishTurn = async (uuid) => calls.push(['finish', uuid])
 	ctx.refreshThread = async (uuid) => calls.push(['refresh', uuid])
 	ctx.sendViaStream = async () => calls.push(['stream'])
@@ -164,10 +229,17 @@ describe('Chat deep research', () => {
 		const ctx = page()
 		await ctx.handleSend()
 
-		expect(posted).toEqual([[
-			'/index.php/apps/hermiq/api/research',
-			{ agentId: 'ag-1', conversationId: 'sess-1', question: 'Which councils publish an algorithm register?', depth: 'thorough' },
-		]])
+		expect(posted).toEqual([
+			[
+				'/index.php/apps/hermiq/api/research',
+				{
+					agentId: 'ag-1',
+					conversationId: 'sess-1',
+					question: 'Which councils publish an algorithm register?',
+					depth: 'thorough',
+				},
+			],
+		])
 		expect(ctx.calls).toEqual([['finish', 'sess-1']])
 		expect(ctx.currentMessage).toBe('')
 		expect(ctx.deepResearch).toBe(false)
@@ -177,7 +249,9 @@ describe('Chat deep research', () => {
 	it('sends an ordinary turn when the switch is off or the agent lacks the web tools', async () => {
 		const off = page({ deepResearch: false })
 		await off.handleSend()
-		const lacking = page({ currentAgent: { uuid: 'ag-1', tools: ['hermiq.webSearch'] } })
+		const lacking = page({
+			currentAgent: { uuid: 'ag-1', tools: ['hermiq.webSearch'] },
+		})
 		await lacking.handleSend()
 
 		expect(posted).toEqual([])
@@ -198,14 +272,20 @@ describe('Chat deep research', () => {
 	it('offers the switch only in a session whose agent holds both tools', () => {
 		expect(page().canDeepResearch).toBe(true)
 		expect(page({ activeSession: null }).canDeepResearch).toBe(false)
-		expect(page({ currentAgent: { tools: ['hermiq.webFetch'] } }).canDeepResearch).toBe(false)
+		expect(
+			page({ currentAgent: { tools: ['hermiq.webFetch'] } }).canDeepResearch,
+		).toBe(false)
 	})
 
 	it('stops the running research and re-reads the thread', async () => {
-		const ctx = page({ handoffs: [{ id: 'h-9', kind: 'research', status: 'waiting' }] })
+		const ctx = page({
+			handoffs: [{ id: 'h-9', kind: 'research', status: 'waiting' }],
+		})
 		await ctx.onStopResearch()
 
-		expect(posted).toEqual([['/index.php/apps/hermiq/api/research/h-9/stop', undefined]])
+		expect(posted).toEqual([
+			['/index.php/apps/hermiq/api/research/h-9/stop', undefined],
+		])
 		expect(ctx.stoppingResearch).toBe(false)
 		expect(ctx.calls).toEqual([['refresh', 'sess-1']])
 	})
@@ -216,22 +296,41 @@ describe('Chat deep research', () => {
 		expect(posted).toEqual([])
 
 		postFails = true
-		const failing = page({ handoffs: [{ id: 'h-9', kind: 'research', status: 'waiting' }] })
+		const failing = page({
+			handoffs: [{ id: 'h-9', kind: 'research', status: 'waiting' }],
+		})
 		await failing.onStopResearch()
 		expect(failing.sendError).toBe('The research could not be stopped.')
 	})
 
 	it('mixes the controls into the chat page with their state off', () => {
 		expect(Chat.mixins).toContain(deepResearchControls)
-		expect(deepResearchControls.data()).toEqual({ deepResearch: false, researchTimer: null, stoppingResearch: false })
-		const ctx = page({ handoffs: [{ id: 'h-9', kind: 'research', status: 'waiting', progress: { phase: 'write', sources: 2 } }] })
-		Object.defineProperty(ctx, 'researchProgress', { get: () => deepResearchControls.computed.researchProgress.call(ctx) })
+		expect(deepResearchControls.data()).toEqual({
+			deepResearch: false,
+			researchTimer: null,
+			stoppingResearch: false,
+		})
+		const ctx = page({
+			handoffs: [
+				{
+					id: 'h-9',
+					kind: 'research',
+					status: 'waiting',
+					progress: { phase: 'write', sources: 2 },
+				},
+			],
+		})
+		Object.defineProperty(ctx, 'researchProgress', {
+			get: () => deepResearchControls.computed.researchProgress.call(ctx),
+		})
 		expect(ctx.researchProgress).toBe('Writing the report from 2 sources…')
 	})
 
 	it('re-syncs the poll when the running research changes, and clears it on leaving', () => {
 		vi.useFakeTimers()
-		const ctx = page({ handoffs: [{ id: 'h-9', kind: 'research', status: 'waiting' }] })
+		const ctx = page({
+			handoffs: [{ id: 'h-9', kind: 'research', status: 'waiting' }],
+		})
 		deepResearchControls.watch.activeResearch.call(ctx)
 		expect(ctx.researchTimer).not.toBeNull()
 		deepResearchControls.beforeUnmount.call(ctx)
@@ -241,11 +340,16 @@ describe('Chat deep research', () => {
 
 	it('polls the thread while a run goes and stops polling once it ends', () => {
 		vi.useFakeTimers()
-		const ctx = page({ handoffs: [{ id: 'h-9', kind: 'research', status: 'waiting' }] })
+		const ctx = page({
+			handoffs: [{ id: 'h-9', kind: 'research', status: 'waiting' }],
+		})
 		ctx.syncResearchPolling()
 		ctx.syncResearchPolling()
 		vi.advanceTimersByTime(10000)
-		expect(ctx.calls).toEqual([['refresh', 'sess-1'], ['refresh', 'sess-1']])
+		expect(ctx.calls).toEqual([
+			['refresh', 'sess-1'],
+			['refresh', 'sess-1'],
+		])
 
 		ctx.handoffs = [{ id: 'h-9', kind: 'research', status: 'done' }]
 		ctx.syncResearchPolling()

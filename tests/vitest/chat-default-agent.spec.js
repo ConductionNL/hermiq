@@ -20,7 +20,10 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	fromOpenGemeenten: () => [],
 	createObjectStore: () => () => ({}),
 }))
-vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'me', displayName: 'Me' }), getRequestToken: () => 't' }))
+vi.mock('@nextcloud/auth', () => ({
+	getCurrentUser: () => ({ uid: 'me', displayName: 'Me' }),
+	getRequestToken: () => 't',
+}))
 
 const toasts = []
 const picker = { nodes: [], fail: false }
@@ -32,7 +35,10 @@ vi.mock('@nextcloud/dialogs', () => ({
 		const builder = {
 			setMultiSelect: () => builder,
 			allowDirectories: () => builder,
-			addButton: (b) => { button = b; return builder },
+			addButton: (b) => {
+				button = b
+				return builder
+			},
 			build: () => ({
 				pick: async () => {
 					if (picker.fail) {
@@ -49,7 +55,12 @@ vi.mock('@nextcloud/dialogs', () => ({
 const store = {
 	registerObjectType: vi.fn(),
 	fetchCollection: vi.fn(async () => [{ uuid: 'a1', name: 'Helper' }]),
-	fetchObject: vi.fn(async () => ({ uuid: 'a1', name: 'Helper', views: ['v1'], tools: ['t1'] })),
+	fetchObject: vi.fn(async () => ({
+		uuid: 'a1',
+		name: 'Helper',
+		views: ['v1'],
+		tools: ['t1'],
+	})),
 	errors: {},
 }
 vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => store }))
@@ -58,7 +69,9 @@ vi.mock('../../src/api/preferences.js', () => ({
 	getPreference: vi.fn(async () => ''),
 }))
 vi.mock('../../src/api/agents.js', () => ({ checkAgentDraft: vi.fn() }))
-vi.mock('../../src/api/speech.js', () => ({ speechCapabilities: vi.fn(async () => ({ available: true })) }))
+vi.mock('../../src/api/speech.js', () => ({
+	speechCapabilities: vi.fn(async () => ({ available: true })),
+}))
 vi.mock('../../src/api/chat.js', async (orig) => {
 	const real = await orig()
 	return {
@@ -70,7 +83,10 @@ vi.mock('../../src/api/chat.js', async (orig) => {
 		getSession: vi.fn(async (uuid) => ({ uuid, title: 'Fresh' })),
 		getSessionGoal: vi.fn(async () => null),
 		listMessages: vi.fn(async () => ({ results: [], total: 0 })),
-		listSessions: vi.fn(async ({ archived }) => ({ results: archived ? [{ uuid: 'old' }] : [{ uuid: 's1' }], total: 1 })),
+		listSessions: vi.fn(async ({ archived }) => ({
+			results: archived ? [{ uuid: 'old' }] : [{ uuid: 's1' }],
+			total: 1,
+		})),
 		restoreSession: vi.fn(async () => ({})),
 		sendChatMessage: vi.fn(async () => ({})),
 		sendMessageFeedback: vi.fn(async () => ({})),
@@ -85,7 +101,9 @@ const api = await import('../../src/api/chat.js')
 const preferences = await import('../../src/api/preferences.js')
 const { default: Chat } = await import('../../src/views/Chat.vue')
 
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Mount the page with a stored default agent and let its loads settle.
@@ -104,7 +122,10 @@ beforeEach(() => {
 	toasts.length = 0
 	vi.clearAllMocks()
 	store.errors = {}
-	store.fetchCollection.mockResolvedValue([{ uuid: 'a1', name: 'Helper' }, { uuid: 'woo', name: 'Hulp bij Woo-besluit' }])
+	store.fetchCollection.mockResolvedValue([
+		{ uuid: 'a1', name: 'Helper' },
+		{ uuid: 'woo', name: 'Hulp bij Woo-besluit' },
+	])
 	api.createSession.mockResolvedValue({ uuid: 'new-session', agentId: 'woo' })
 })
 

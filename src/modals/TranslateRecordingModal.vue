@@ -56,9 +56,16 @@
 						<Microphone v-if="recording" :size="20" />
 						<MicrophoneOutline v-else :size="20" />
 					</template>
-					{{ recording ? t('hermiq', 'Stop recording') : t('hermiq', 'Record with the microphone') }}
+					{{
+						recording
+							? t('hermiq', 'Stop recording')
+							: t('hermiq', 'Record with the microphone')
+					}}
 				</NcButton>
-				<span v-if="recordingLabel" class="translate-form__chosen" data-testid="translate-chosen">
+				<span
+					v-if="recordingLabel"
+					class="translate-form__chosen"
+					data-testid="translate-chosen">
 					{{ recordingLabel }}
 				</span>
 			</div>
@@ -104,12 +111,7 @@
 import { CnDialog } from '@conduction/nextcloud-vue'
 import { getFilePickerBuilder } from '@nextcloud/dialogs'
 import { getLanguage } from '@nextcloud/l10n'
-import {
-	NcButton,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcSelect,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import Microphone from 'vue-material-design-icons/Microphone.vue'
 import MicrophoneOutline from 'vue-material-design-icons/MicrophoneOutline.vue'
@@ -152,7 +154,16 @@ export default {
 
 	data() {
 		return {
-			where: { enabled: false, provider: '', model: '', residency: '', location: '', refusal: '', voices: [] },
+			where: {
+				enabled: false,
+				provider: '',
+				model: '',
+				residency: '',
+				location: '',
+				refusal: '',
+				voices: [],
+			},
+
 			target: null,
 			source: null,
 			file: null,
@@ -196,9 +207,10 @@ export default {
 		 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 		 */
 		sourceOptions() {
-			const named = TRANSLATION_LANGUAGES
-				.map((code) => ({ id: code, label: languageName(code, this.locale) }))
-				.sort((a, b) => a.label.localeCompare(b.label, this.locale))
+			const named = TRANSLATION_LANGUAGES.map((code) => ({
+				id: code,
+				label: languageName(code, this.locale),
+			})).sort((a, b) => a.label.localeCompare(b.label, this.locale))
 			return [{ id: '', label: t('hermiq', 'Detect the language') }, ...named]
 		},
 
@@ -229,7 +241,10 @@ export default {
 		 */
 		whereLine() {
 			if (!this.where.enabled) {
-				return t('hermiq', 'Translating a recording has not been enabled by your organisation yet.')
+				return t(
+					'hermiq',
+					'Translating a recording has not been enabled by your organisation yet.',
+				)
 			}
 			if (this.where.refusal) {
 				return this.where.refusal
@@ -239,15 +254,29 @@ export default {
 			}
 			const model = this.where.model || this.where.provider
 			if (this.where.residency === 'on-premise') {
-				return t('hermiq', 'Translation runs on {model} on this server.', { model })
+				return t('hermiq', 'Translation runs on {model} on this server.', {
+					model,
+				})
 			}
 			if (this.where.residency === 'eu') {
-				return t('hermiq', 'Translation runs on {model} ({provider}), in the EU.', { model, provider: this.where.provider })
+				return t(
+					'hermiq',
+					'Translation runs on {model} ({provider}), in the EU.',
+					{ model, provider: this.where.provider },
+				)
 			}
 			if (this.where.residency === 'outside-eu') {
-				return t('hermiq', 'Translation runs on {model} ({provider}), outside the EU.', { model, provider: this.where.provider })
+				return t(
+					'hermiq',
+					'Translation runs on {model} ({provider}), outside the EU.',
+					{ model, provider: this.where.provider },
+				)
 			}
-			return t('hermiq', 'Translation runs on {model} ({provider}); where it runs has not been declared.', { model, provider: this.where.provider })
+			return t(
+				'hermiq',
+				'Translation runs on {model} ({provider}); where it runs has not been declared.',
+				{ model, provider: this.where.provider },
+			)
 		},
 
 		/**
@@ -257,13 +286,15 @@ export default {
 		 * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
 		 */
 		canStart() {
-			return !this.busy
+			return (
+				!this.busy
 				&& !this.recording
 				&& (this.file !== null || this.blob !== null)
 				&& this.target !== null
 				&& this.where.enabled
 				&& !this.where.refusal
 				&& Boolean(this.session?.uuid)
+			)
 		},
 	},
 
@@ -287,7 +318,15 @@ export default {
 			try {
 				this.where = await translationWhere()
 			} catch {
-				this.where = { enabled: false, provider: '', model: '', residency: '', location: '', refusal: '', voices: [] }
+				this.where = {
+					enabled: false,
+					provider: '',
+					model: '',
+					residency: '',
+					location: '',
+					refusal: '',
+					voices: [],
+				}
 			}
 		},
 	},
@@ -307,7 +346,17 @@ export default {
 			const picker = getFilePickerBuilder(t('hermiq', 'Choose a recording'))
 				.setMultiSelect(false)
 				.allowDirectories(false)
-				.setMimeTypeFilter(['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/flac', 'audio/aac'])
+				.setMimeTypeFilter([
+					'audio/mpeg',
+					'audio/mp4',
+					'audio/x-m4a',
+					'audio/wav',
+					'audio/x-wav',
+					'audio/ogg',
+					'audio/webm',
+					'audio/flac',
+					'audio/aac',
+				])
 				.addButton({
 					label: t('hermiq', 'Choose'),
 					variant: 'primary',
@@ -340,7 +389,9 @@ export default {
 			}
 			this.error = ''
 			try {
-				const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+				const stream = await navigator.mediaDevices.getUserMedia({
+					audio: true,
+				})
 				const recorder = new MediaRecorder(stream)
 				const chunks = []
 				recorder.ondataavailable = (event) => {
@@ -350,7 +401,9 @@ export default {
 				}
 				recorder.onstop = () => {
 					stream.getTracks().forEach((track) => track.stop())
-					this.blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' })
+					this.blob = new Blob(chunks, {
+						type: recorder.mimeType || 'audio/webm',
+					})
 					this.file = null
 					this.recording = false
 					this.recorder = null
@@ -397,7 +450,8 @@ export default {
 				})
 				this.$emit('translated', result)
 			} catch (e) {
-				this.error = e?.response?.data?.error
+				this.error =
+					e?.response?.data?.error
 					|| t('hermiq', 'The recording could not be translated.')
 			} finally {
 				this.busy = false
@@ -414,7 +468,6 @@ export default {
 	gap: 12px;
 	padding: 20px;
 }
-
 
 .translate-form__help {
 	margin: 0;

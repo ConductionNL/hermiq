@@ -39,8 +39,14 @@ let skill: SeededObject
  * @param id    The agent id.
  * @return The installed skill ids.
  */
-async function storedInstalls(req: APIRequestContext, token: string, id: string): Promise<string[]> {
-	const res = await req.get(`${OR_API}/objects/hermiq/agent/${id}`, { headers: jsonHeaders(token) })
+async function storedInstalls(
+	req: APIRequestContext,
+	token: string,
+	id: string,
+): Promise<string[]> {
+	const res = await req.get(`${OR_API}/objects/hermiq/agent/${id}`, {
+		headers: jsonHeaders(token),
+	})
 	expect(res.ok(), `read agent HTTP ${res.status()}`).toBeTruthy()
 	const body = await res.json()
 	const installs = body.skillInstalls ?? body.object?.skillInstalls ?? []
@@ -67,7 +73,9 @@ test.describe('attaching and detaching a skill on the agent page', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await browser.newPage()
 		token = await harvestToken(page)
-		agent = await seedAgent(page.request, token, { name: `${TEST_PREFIX}-skills-widget` })
+		agent = await seedAgent(page.request, token, {
+			name: `${TEST_PREFIX}-skills-widget`,
+		})
 		skill = await seedObject(page.request, token, 'agentskill', {
 			name: `${TEST_PREFIX}-attachable-skill`,
 			description: 'Seeded by tests/e2e/spec-coverage (safe to delete)',
@@ -88,13 +96,19 @@ test.describe('attaching and detaching a skill on the agent page', () => {
 
 	// @e2e manifest-driven-pages::attaching-a-catalogue-skill
 	// @e2e agent-management-ui::attach-a-skill-from-the-detail-page
-	test('a catalogue skill is attached from the picker and listed as installed', async ({ page }) => {
+	test('a catalogue skill is attached from the picker and listed as installed', async ({
+		page,
+	}) => {
 		const root = await appRoot(page)
-		await page.goto(`${root}/agents/${agent.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/agents/${agent.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 
 		const widget = await skillsWidget(page)
-		await expect(widget.locator('.agent-skills-widget__name', { hasText: skill.name })).toHaveCount(0)
+		await expect(
+			widget.locator('.agent-skills-widget__name', { hasText: skill.name }),
+		).toHaveCount(0)
 
 		const picker = widget.getByRole('combobox', { name: 'Attach a skill' })
 		await picker.click()
@@ -106,34 +120,51 @@ test.describe('attaching and detaching a skill on the agent page', () => {
 			widget.locator('.agent-skills-widget__item', { hasText: skill.name }),
 		).toBeVisible({ timeout: 20_000 })
 		await expect
-			.poll(() => storedInstalls(page.request, token, agent.id), { timeout: 15_000 })
+			.poll(() => storedInstalls(page.request, token, agent.id), {
+				timeout: 15_000,
+			})
 			.toContain(skill.id)
 	})
 
 	// @e2e manifest-driven-pages::detaching-an-installed-skill
 	// @e2e agent-management-ui::detach-a-skill-from-the-detail-page
-	test('detaching the installed skill removes it from the list and from the agent', async ({ page }) => {
+	test('detaching the installed skill removes it from the list and from the agent', async ({
+		page,
+	}) => {
 		// Installed through the API, so this test does not lean on the attach test.
-		if (!(await storedInstalls(page.request, token, agent.id)).includes(skill.id)) {
-			const res = await page.request.post(`/index.php/apps/hermiq/api/skills/${skill.id}/install`, {
-				headers: jsonHeaders(token),
-				data: { agentId: agent.id },
-			})
+		if (
+			!(await storedInstalls(page.request, token, agent.id)).includes(skill.id)
+		) {
+			const res = await page.request.post(
+				`/index.php/apps/hermiq/api/skills/${skill.id}/install`,
+				{
+					headers: jsonHeaders(token),
+					data: { agentId: agent.id },
+				},
+			)
 			expect(res.ok(), `install HTTP ${res.status()}`).toBeTruthy()
 		}
-		expect(await storedInstalls(page.request, token, agent.id)).toContain(skill.id)
+		expect(await storedInstalls(page.request, token, agent.id)).toContain(
+			skill.id,
+		)
 		const root = await appRoot(page)
-		await page.goto(`${root}/agents/${agent.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/agents/${agent.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 
 		const widget = await skillsWidget(page)
-		const item = widget.locator('.agent-skills-widget__item', { hasText: skill.name })
+		const item = widget.locator('.agent-skills-widget__item', {
+			hasText: skill.name,
+		})
 		await expect(item).toBeVisible({ timeout: 20_000 })
 		await item.getByRole('button', { name: 'Detach skill' }).click()
 
 		await expect(item).toHaveCount(0, { timeout: 20_000 })
 		await expect
-			.poll(() => storedInstalls(page.request, token, agent.id), { timeout: 15_000 })
+			.poll(() => storedInstalls(page.request, token, agent.id), {
+				timeout: 15_000,
+			})
 			.not.toContain(skill.id)
 	})
 })

@@ -102,7 +102,9 @@ test.describe('agent-acting-identity-picker: whose rights the agent works with',
 	})
 
 	// @e2e agent-identity::an-administrator-gives-an-agent-its-own-service-account
-	test('an administrator gives an agent its own service account', async ({ page }) => {
+	test('an administrator gives an agent its own service account', async ({
+		page,
+	}) => {
 		const agent = await seedAgent(page.request, token, {
 			name: `${TEST_PREFIX}-triage`,
 		})
@@ -118,7 +120,9 @@ test.describe('agent-acting-identity-picker: whose rights the agent works with',
 		await page.locator('.vs__dropdown-option', { hasText: account.uid }).click()
 		await saveAgentForm(page)
 
-		expect(await storedActingUser(page.request, token, agent.id)).toBe(account.uid)
+		expect(await storedActingUser(page.request, token, agent.id)).toBe(
+			account.uid,
+		)
 
 		await page.reload()
 		await dismissTour(page)
@@ -128,12 +132,18 @@ test.describe('agent-acting-identity-picker: whose rights the agent works with',
 				name: 'As its own service account',
 			}),
 		).toBeChecked()
-		await expect(reopened.getByTestId('agent-form-acting-user')).toContainText(account.uid)
-		await expect(reopened.getByTestId('agent-form-acting-unresolved')).toHaveCount(0)
+		await expect(reopened.getByTestId('agent-form-acting-user')).toContainText(
+			account.uid,
+		)
+		await expect(
+			reopened.getByTestId('agent-form-acting-unresolved'),
+		).toHaveCount(0)
 	})
 
 	// @e2e agent-identity::going-back-to-the-person-who-uses-it
-	test('going back to the person who uses it clears the account', async ({ page }) => {
+	test('going back to the person who uses it clears the account', async ({
+		page,
+	}) => {
 		const agent = await seedAgent(page.request, token, {
 			name: `${TEST_PREFIX}-back-to-person`,
 			actingUser: account.uid,
@@ -162,17 +172,22 @@ test.describe('agent-acting-identity-picker: whose rights the agent works with',
 		test.setTimeout(180_000)
 		const owner = await createSecondUser(page.request, token, 'owner')
 		extraUsers.push(owner.uid)
-		const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+		const context = await browser.newContext({
+			storageState: { cookies: [], origins: [] },
+		})
 		const own = await context.newPage()
 		try {
 			// The owner creates the agent through hermiq's own API, so it is theirs.
-			const created = await own.request.post('/index.php/apps/hermiq/api/agents', {
-				headers: {
-					'OCS-APIRequest': 'true',
-					Authorization: `Basic ${Buffer.from(`${owner.uid}:${owner.password}`).toString('base64')}`,
+			const created = await own.request.post(
+				'/index.php/apps/hermiq/api/agents',
+				{
+					headers: {
+						'OCS-APIRequest': 'true',
+						Authorization: `Basic ${Buffer.from(`${owner.uid}:${owner.password}`).toString('base64')}`,
+					},
+					data: { name: `${TEST_PREFIX}-owned`, prompt: 'mine' },
 				},
-				data: { name: `${TEST_PREFIX}-owned`, prompt: 'mine' },
-			})
+			)
 			expect(created.status()).toBe(201)
 			const agent = await created.json()
 			expect(agent.owner).toBe(owner.uid)
@@ -180,7 +195,10 @@ test.describe('agent-acting-identity-picker: whose rights the agent works with',
 			await own.goto('/login', { waitUntil: 'domcontentloaded' })
 			await own.locator('#user').fill(owner.uid)
 			await own.locator('#password').fill(owner.password)
-			await own.locator('button[type="submit"], input[type="submit"]').first().click()
+			await own
+				.locator('button[type="submit"], input[type="submit"]')
+				.first()
+				.click()
 			await own.locator('#user').waitFor({ state: 'hidden', timeout: 30_000 })
 
 			const root = await appRoot(own)
@@ -191,32 +209,45 @@ test.describe('agent-acting-identity-picker: whose rights the agent works with',
 			const support = own.locator('[data-testid-modal="cn-support-dialog"]')
 			const form = own.locator('.agent-form')
 			await expect(async () => {
-				if (await support.first().isVisible().catch(() => false)) {
+				if (
+					await support
+						.first()
+						.isVisible()
+						.catch(() => false)
+				) {
 					await own.keyboard.press('Escape')
 				}
 				await dismissTour(own)
-				const menu = own.getByTestId('cn-detail-page-actions').locator('.action-item__menutoggle')
+				const menu = own
+					.getByTestId('cn-detail-page-actions')
+					.locator('.action-item__menutoggle')
 				await menu.click({ timeout: 5_000 })
-				await own.getByTestId('cn-action-edit-agent').click({ timeout: 5_000 })
+				await own
+					.getByTestId('cn-action-edit-agent')
+					.click({ timeout: 5_000 })
 				await expect(form).toBeVisible({ timeout: 10_000 })
 			}).toPass({ timeout: 90_000 })
 			const acting = form.getByTestId('agent-form-acting')
 			await expect(
-				acting.getByRole('radio', { name: 'On behalf of the person who uses it' }),
+				acting.getByRole('radio', {
+					name: 'On behalf of the person who uses it',
+				}),
 			).toBeChecked()
 			await expect(
 				acting.getByRole('radio', { name: 'As its own service account' }),
 			).toBeDisabled()
-			await expect(form.getByTestId('agent-form-acting-admin-only')).toHaveText(
-				'An administrator sets the account an agent works with.',
-			)
+			await expect(
+				form.getByTestId('agent-form-acting-admin-only'),
+			).toHaveText('An administrator sets the account an agent works with.')
 		} finally {
 			await context.close()
 		}
 	})
 
 	// @e2e agent-identity::a-departed-service-account-shows-a-warning
-	test('a departed service account stays selected with a warning', async ({ page }) => {
+	test('a departed service account stays selected with a warning', async ({
+		page,
+	}) => {
 		const departed = await createSecondUser(page.request, token, 'departed')
 		extraUsers.push(departed.uid)
 		const agent = await seedAgent(page.request, token, {
@@ -238,10 +269,14 @@ test.describe('agent-acting-identity-picker: whose rights the agent works with',
 				name: 'As its own service account',
 			}),
 		).toBeChecked()
-		await expect(form.getByTestId('agent-form-acting-user')).toContainText(departed.uid)
+		await expect(form.getByTestId('agent-form-acting-user')).toContainText(
+			departed.uid,
+		)
 		const warning = form.getByTestId('agent-form-acting-unresolved')
 		await expect(warning).toBeVisible()
-		await expect(warning).toContainText(`The account ${departed.uid} no longer exists or is disabled`)
+		await expect(warning).toContainText(
+			`The account ${departed.uid} no longer exists or is disabled`,
+		)
 		await expect(warning).toContainText('Runs are refused')
 	})
 })

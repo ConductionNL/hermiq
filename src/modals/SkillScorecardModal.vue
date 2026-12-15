@@ -19,7 +19,10 @@
 	<!-- size="large" like the other content-heavy modals (SkillFormModal,
 	     SkillDraftEditModal): the seven-row scorecard table's Reasons column
 	     clips at the default modal width. -->
-	<CnDialog :name="t('hermiq', 'Maturity scorecard')" size="large" @closing="$emit('close')">
+	<CnDialog
+		:name="t('hermiq', 'Maturity scorecard')"
+		size="large"
+		@closing="$emit('close')">
 		<div class="skill-scorecard-modal">
 			<p v-if="skillName" class="skill-scorecard-modal__subtitle">
 				{{ skillName }}
