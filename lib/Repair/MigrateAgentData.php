@@ -728,9 +728,12 @@ class MigrateAgentData implements IRepairStep {
 	 *
 	 * @return void
 	 *
+	 * @psalm-suppress TypeDoesNotContainType
+	 *
 	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
 	 */
 	private function saveInOrganisation(ObjectService $objectService, ?string $organisation, callable $save, string $label): void {
+		// The analysis stub declares runForOrganisation; an older OpenRegister may not.
 		if ($organisation === null || method_exists($objectService, 'runForOrganisation') === false) {
 			$save();
 			return;
