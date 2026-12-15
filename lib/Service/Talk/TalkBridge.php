@@ -389,6 +389,8 @@ class TalkBridge {
 	 */
 	public function supportsEditing(): bool {
 		return $this->isAvailable() === true
+			// The analysis stub of ChatManager declares editMessage; a real Talk may predate it.
+			// @phpstan-ignore function.alreadyNarrowedType
 			&& method_exists(self::TALK_CHAT_MANAGER, 'editMessage') === true
 			&& method_exists(self::TALK_CHAT_MANAGER, 'getComment') === true
 			&& class_exists(self::TALK_PARTICIPANT) === true
