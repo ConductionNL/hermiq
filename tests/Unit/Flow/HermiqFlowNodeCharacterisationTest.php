@@ -202,7 +202,7 @@ class HermiqFlowNodeCharacterisationTest extends TestCase {
 		$async = $this->createMock(AsyncStageDispatchService::class);
 		$async->method('dispatchStageAsync')->willReturnCallback(
 			function (StageRequest $request) use ($result): array {
-				// Kept in the positional order of dispatchAsync().
+				// Kept in the positional order of the former dispatchAsync() wrapper.
 				$this->asyncCall = [
 					$request->repo,
 					$request->ref,
