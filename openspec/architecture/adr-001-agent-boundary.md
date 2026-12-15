@@ -6,6 +6,8 @@
 - **App:** Hermiq
 - **Supersedes:** —
 - **Related:** OpenRegister agent core, OpenConnector connectors, n8n-nextcloud ExApp; company principle "one write path / shared abstraction"; ADR-022 (apps consume OpenRegister abstractions)
+- **Gate 23 rules:** 7
+- **Sunset:** 2027-03-31
 
 ## Context
 
@@ -177,3 +179,27 @@ are **unchanged** for its 9 implementing apps; only one sentence changes — the
 Hermiq's, not OpenRegister's. Testing: parity harness (step 3), Playwright chat E2E via `CnAiCompanion` against
 Hermiq, schedule/approval/kill-switch regression (95 tests), NC34 compat (single `<background-jobs>` block,
 `\OCP\Server::get`).
+
+## Gate 23 exception: the Tenant kill switch and registrar
+
+Recorded 2026-12-15 (coordinator decision on lane main-green-hermiq). Under ADR-022 an app consumes
+OpenRegister's Organisation and TenantLifecycleService instead of keeping its own tenant classes. Hermiq still
+has two, and Hydra gate 23 (rule `consume-or-tenant-fleet-wide`) reports them. They stay for now, as an
+exception under ADR-022, and only for that rule:
+
+- `lib/Service/TenantKillSwitch.php` (gate 23 rules: consume-or-tenant-fleet-wide)
+- `lib/Tenant/TenantRegistrar.php` (gate 23 rules: consume-or-tenant-fleet-wide)
+- `tests/Unit/Service/TenantKillSwitchTest.php` (gate 23 rules: consume-or-tenant-fleet-wide)
+- `tests/Unit/Tenant/TenantRegistrarTest.php` (gate 23 rules: consume-or-tenant-fleet-wide)
+
+Why an exception and not a move now: moving the kill switch and the registrar onto OpenRegister's Organisation and
+TenantLifecycleService changes how tenants are switched off and registered, which is product behaviour, not a
+green-build fix. Recording the exception is reversible and moves or removes nothing.
+
+Sunset 2027-03-31. Exit: move both onto OpenRegister's Organisation + TenantLifecycleService and delete this
+section. After the sunset date the gate stops honouring this exception and the four paths fail again.
+
+The ADR-wide `Gate 23 rules: 7` line keeps what this ADR already covered before it named any rule: an ADR that
+names none is read as covering rule 7 (the ADR-051 capability table) for the paths it mentions, which is how
+`lib/Service/Handoff/HandoffService.php` (or-capability:semantic-handoffs) is excused today. The sunset above now
+applies to that coverage too.
