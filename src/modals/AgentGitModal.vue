@@ -13,7 +13,12 @@
   @spec openspec/specs/agent-template-github-store/spec.md#requirement-an-agent-owner-can-keep-an-agent-in-a-git-repository-req-agexp-004
 -->
 <template>
-	<CnDialog v-if="show" :name="t('hermiq', 'Keep in git')" size="normal" :noClose="busy" @closing="$emit('close')">
+	<CnDialog
+		v-if="show"
+		:name="t('hermiq', 'Keep in git')"
+		size="normal"
+		:noClose="busy"
+		@closing="$emit('close')">
 		<div class="agent-git">
 			<p v-if="link">
 				{{ t('hermiq', 'This agent is kept in') }}
@@ -87,10 +92,7 @@
 			</div>
 		</div>
 		<template #actions>
-			<NcButton
-				variant="tertiary"
-				:disabled="busy"
-				@click="$emit('close')">
+			<NcButton variant="tertiary" :disabled="busy" @click="$emit('close')">
 				{{ t('hermiq', 'Close') }}
 			</NcButton>
 			<NcButton

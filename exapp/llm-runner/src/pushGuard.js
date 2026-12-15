@@ -223,7 +223,8 @@ function parseCloneUrl(url) {
  * @returns {string} The path, '' when there is none.
  */
 function identityPath(parsed) {
-	return String(parsed.pathname || '').toLowerCase()
+	return String(parsed.pathname || '')
+		.toLowerCase()
 		.replace(/\.git$/, '')
 		.replace(/^\/+/, '')
 		.replace(/\/+$/, '')
@@ -506,10 +507,7 @@ function assertPathAllowed(file, scopeList) {
  * @throws {PushRefused} `path_escape`.
  */
 function assertInsideTree(file) {
-	if (
-		file.startsWith('/') === true
-		|| file.split('/').includes('..') === true
-	) {
+	if (file.startsWith('/') === true || file.split('/').includes('..') === true) {
 		throw new PushRefused(
 			'path_escape',
 			`push refused: "${file}" is not a repository-relative path`,

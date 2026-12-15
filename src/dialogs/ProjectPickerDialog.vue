@@ -134,7 +134,10 @@ export default {
 			if (!this.canStart) {
 				return
 			}
-			this.$emit('start', projectChoice(this.choice, this.newName, { NEW, NONE }))
+			this.$emit(
+				'start',
+				projectChoice(this.choice, this.newName, { NEW, NONE }),
+			)
 		},
 	},
 }

@@ -79,7 +79,6 @@ const SEND = '[data-testid="cn-ai-input-send"]'
 /** The chip the companion shows for a document scope (REQ-DCHAT-004). */
 const DOCUMENT_CHIP = /Over dit document|About this document/
 
-
 /** The two files the unscoped answer rests on. */
 const FILE_A = `${TEST_PREFIX}-besluit-2026-0042.pdf`
 const FILE_B = `${TEST_PREFIX}-aanvraag-omgevingsvergunning.pdf`
@@ -90,16 +89,20 @@ const FILE_B = `${TEST_PREFIX}-aanvraag-omgevingsvergunning.pdf`
  * building, which shares no word with a question about parking fines.
  */
 const DOC_A = `${TEST_PREFIX}-besluit-2026-0042.txt`
-const DOC_A_TEXT = 'Besluit 2026-0042 op de aanvraag van de heer Jansen.\n\nDe beslistermijn voor deze aanvraag bedraagt acht weken na ontvangst.\n'
+const DOC_A_TEXT =
+	'Besluit 2026-0042 op de aanvraag van de heer Jansen.\n\nDe beslistermijn voor deze aanvraag bedraagt acht weken na ontvangst.\n'
 const DOC_B = `${TEST_PREFIX}-aanvraag-omgevingsvergunning.txt`
-const DOC_B_TEXT = 'Aanvraag omgevingsvergunning van de heer Jansen.\n\nHij wil een dakkapel bouwen aan de Dorpsstraat 1. Bijgevoegd zijn tekeningen en een situatieschets.\n'
+const DOC_B_TEXT =
+	'Aanvraag omgevingsvergunning van de heer Jansen.\n\nHij wil een dakkapel bouwen aan de Dorpsstraat 1. Bijgevoegd zijn tekeningen en een situatieschets.\n'
 
 /** The dossier folder, its document, and a file outside it that matches better (REQ-DCHAT-002). */
 const DOSSIER = `${TEST_PREFIX}-dossier-2026-0042`
 const DOSSIER_DOC = 'besluit.txt'
-const DOSSIER_DOC_TEXT = 'In dit dossier van de heer Jansen geldt een beslistermijn van acht weken.\n'
+const DOSSIER_DOC_TEXT =
+	'In dit dossier van de heer Jansen geldt een beslistermijn van acht weken.\n'
 const OUTSIDE = `${TEST_PREFIX}-beslistermijnen-overzicht.txt`
-const OUTSIDE_TEXT = 'Overzicht beslistermijn: de beslistermijn per zaaktype. Elke beslistermijn staat hier, en een beslistermijn kan worden verlengd.\n'
+const OUTSIDE_TEXT =
+	'Overzicht beslistermijn: de beslistermijn per zaaktype. Elke beslistermijn staat hier, en een beslistermijn kan worden verlengd.\n'
 
 const SESSION_TITLE = `${TEST_PREFIX} Bronnen bij een antwoord`
 
@@ -180,7 +183,9 @@ async function askCompanion(
 	question: string,
 ): Promise<Record<string, unknown>> {
 	const sent = page.waitForRequest(
-		(r) => r.url().includes('/apps/hermiq/api/chat/stream') && r.method() === 'POST',
+		(r) =>
+			r.url().includes('/apps/hermiq/api/chat/stream')
+			&& r.method() === 'POST',
 	)
 	await page.locator(COMPOSER).fill(question)
 	// The send button, not Enter: right after the panel opens, an Enter can land
@@ -209,7 +214,9 @@ function sourceFileIds(stream: string): number[] {
 		if (value === null || typeof value !== 'object') {
 			return
 		}
-		for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+		for (const [key, inner] of Object.entries(
+			value as Record<string, unknown>,
+		)) {
 			if (key === 'sources' && Array.isArray(inner)) {
 				for (const source of inner as Array<Record<string, unknown>>) {
 					const id = Number(source?.file_id ?? source?.fileId)
@@ -244,14 +251,21 @@ function sourceFileIds(stream: string): number[] {
  */
 async function closeFirstVisitDialogs(page: Page): Promise<void> {
 	// The first-visit dialogs open a moment after load; wait for one, briefly.
-	await page.getByRole('dialog').first().waitFor({ timeout: 10_000 }).catch(() => undefined)
+	await page
+		.getByRole('dialog')
+		.first()
+		.waitFor({ timeout: 10_000 })
+		.catch(() => undefined)
 	for (let round = 0; round < 5; round++) {
 		const dialogs = page.getByRole('dialog')
 		const open = await dialogs.count()
 		if (open === 0) {
 			return
 		}
-		const close = dialogs.last().getByRole('button', { name: /^(Close|Sluiten)$/i }).first()
+		const close = dialogs
+			.last()
+			.getByRole('button', { name: /^(Close|Sluiten)$/i })
+			.first()
 		if (await close.isVisible().catch(() => false)) {
 			await close.click()
 		} else {
@@ -293,13 +307,20 @@ test.describe('chat-about-a-document-cites-its-sources: scoped turns and linked 
 			headers: { requesttoken: token },
 		})
 		dossierFolder = parseInt(mkcol.headers()['oc-fileid'] ?? '', 10)
-		dossierFile = await putText(page.request, token, `${DOSSIER}/${DOSSIER_DOC}`, DOSSIER_DOC_TEXT)
+		dossierFile = await putText(
+			page.request,
+			token,
+			`${DOSSIER}/${DOSSIER_DOC}`,
+			DOSSIER_DOC_TEXT,
+		)
 		outsideFile = await putText(page.request, token, OUTSIDE, OUTSIDE_TEXT)
 
-		agentId = (await seedAgent(page.request, token, {
-			name: `${TEST_PREFIX}-bronnen`,
-			prompt: 'Answer from the documents and cite them.',
-		})).id
+		agentId = (
+			await seedAgent(page.request, token, {
+				name: `${TEST_PREFIX}-bronnen`,
+				prompt: 'Answer from the documents and cite them.',
+			})
+		).id
 
 		const created = await page.request.post(`${API}/sessions`, {
 			headers,
@@ -322,7 +343,8 @@ test.describe('chat-about-a-document-cites-its-sources: scoped turns and linked 
 			sessionId: sessionUuid,
 			agentId,
 			role: 'assistant',
-			content: 'De beslistermijn is acht weken [1], met één verlenging van zes weken [2].',
+			content:
+				'De beslistermijn is acht weken [1], met één verlenging van zes weken [2].',
 			sources: [
 				{
 					id: String(fileA),
@@ -362,7 +384,9 @@ test.describe('chat-about-a-document-cites-its-sources: scoped turns and linked 
 		}
 		for (const path of [FILE_A, FILE_B, DOC_A, DOC_B, OUTSIDE, DOSSIER]) {
 			await page.request
-				.delete(`${DAV}/${path}`, { headers: { requesttoken: cleanupToken } })
+				.delete(`${DAV}/${path}`, {
+					headers: { requesttoken: cleanupToken },
+				})
 				.catch(() => undefined)
 		}
 		await cleanupFamily(page.request, cleanupToken, 'agent')
@@ -394,7 +418,9 @@ test.describe('chat-about-a-document-cites-its-sources: scoped turns and linked 
 		await expect(rows).toHaveCount(2)
 		await expect(rows.nth(0)).toContainText('[1]')
 		await expect(rows.nth(0)).toContainText(FILE_A)
-		await expect(rows.nth(0).locator('.chat-page__source-page')).toHaveText('page 2')
+		await expect(rows.nth(0).locator('.chat-page__source-page')).toHaveText(
+			'page 2',
+		)
 		await expect(rows.nth(1)).toContainText('[2]')
 		await expect(rows.nth(1)).toContainText(FILE_B)
 
@@ -409,12 +435,16 @@ test.describe('chat-about-a-document-cites-its-sources: scoped turns and linked 
 			linkA.click(),
 		])
 		await opened.waitForLoadState('domcontentloaded')
-		await expect(opened).toHaveURL(new RegExp(`(/f/|/files/|fileid=)${fileA}\\b`))
+		await expect(opened).toHaveURL(
+			new RegExp(`(/f/|/files/|fileid=)${fileA}\\b`),
+		)
 		await opened.close()
 	})
 
 	// @e2e document-chat::a-question-about-the-open-document-uses-only-that-document
-	test('a question about the open document uses only that document', async ({ page }) => {
+	test('a question about the open document uses only that document', async ({
+		page,
+	}) => {
 		// The companion takes the file id from the open file's URL (src/companion.js).
 		await page.goto(`/index.php/apps/files/files/${docA}?dir=/&openfile=true`)
 		await openCompanion(page)
@@ -461,12 +491,17 @@ test.describe('chat-about-a-document-cites-its-sources: scoped turns and linked 
 	})
 
 	// @e2e document-chat::nothing-in-scope-matches
-	test('a question the document does not answer says so and lists no sources', async ({ page }) => {
+	test('a question the document does not answer says so and lists no sources', async ({
+		page,
+	}) => {
 		await page.goto(`/index.php/apps/files/files/${docB}?dir=/&openfile=true`)
 		await openCompanion(page)
 		await expect(page.getByText(DOCUMENT_CHIP).first()).toBeVisible()
 
-		const body = await askCompanion(page, 'Hoe hoog is de boete voor fout parkeren?')
+		const body = await askCompanion(
+			page,
+			'Hoe hoog is de boete voor fout parkeren?',
+		)
 		expect(body.scope).toEqual({ type: 'file', fileId: docB })
 
 		await expect(
@@ -489,7 +524,9 @@ test.describe('chat-about-a-document-cites-its-sources: scoped turns and linked 
 		await page.goto(`/index.php/apps/filinq/my-documents?file=${docA}`)
 		await closeFirstVisitDialogs(page)
 		await openCompanion(page)
-		await expect(page.getByText(DOCUMENT_CHIP).first()).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByText(DOCUMENT_CHIP).first()).toBeVisible({
+			timeout: 30_000,
+		})
 
 		const body = await askCompanion(page, 'Wat is de beslistermijn?')
 		expect(body.scope).toEqual({ type: 'file', fileId: docA })

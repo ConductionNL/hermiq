@@ -773,7 +773,11 @@ function assertRunnableStage({ repo, ref, command }) {
  * @throws {Error} When both are present.
  */
 function assertTargetArchiveIsReadOnly({ targetTarball, push }) {
-	if (typeof targetTarball === 'string' && targetTarball !== '' && wantsPush(push)) {
+	if (
+		typeof targetTarball === 'string'
+		&& targetTarball !== ''
+		&& wantsPush(push)
+	) {
 		throw new Error(
 			'a stage whose target arrived as an archive cannot push: the archive carries no git history',
 		)

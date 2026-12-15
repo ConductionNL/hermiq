@@ -39,7 +39,9 @@
 					trackBy="value" />
 			</div>
 			<!-- memory-knowledge-bases: knowledge bases are reached from here, not from the menu (design.md D6). -->
-			<router-link :to="{ name: 'KnowledgeBases' }" class="agent-memory__knowledge-bases">
+			<router-link
+				:to="{ name: 'KnowledgeBases' }"
+				class="agent-memory__knowledge-bases">
 				{{ t('hermiq', 'Knowledge bases') }}
 			</router-link>
 		</div>
@@ -93,7 +95,13 @@
 </template>
 
 <script>
-import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcEmptyContent,
+	NcLoadingIcon,
+	NcNoteCard,
+	NcSelect,
+} from '@nextcloud/vue'
 import BrainIcon from 'vue-material-design-icons/Brain.vue'
 import AgentMemoryPanel from '../components/AgentMemoryPanel.vue'
 import { listMemoryProjects } from '../api/memory.js'

@@ -24,7 +24,14 @@
  */
 
 import { expect, test } from '@playwright/test'
-import { appRoot, deleteObject, dismissTour, harvestToken, seedObject, TEST_PREFIX } from './_fixtures.ts'
+import {
+	appRoot,
+	deleteObject,
+	dismissTour,
+	harvestToken,
+	seedObject,
+	TEST_PREFIX,
+} from './_fixtures.ts'
 
 /** The suggestion type both seeds carry, so the rows can be told apart. */
 const ADVISORY_TYPE = `${TEST_PREFIX}-advisory`
@@ -78,15 +85,28 @@ test.describe('AI oversight lists advisory records only', () => {
 	/**
 	 * @spec openspec/specs/ai-oversight/spec.md#requirement-the-oversight-log-is-a-surface-of-its-own
 	 */
-	test('the log lists the advisory record and not the blocking approval, under the three counts @spec ai-oversight', async ({ page }) => {
-		await page.goto(`${await appRoot(page)}/ai-oversight`, { waitUntil: 'domcontentloaded' })
+	test('the log lists the advisory record and not the blocking approval, under the three counts @spec ai-oversight', async ({
+		page,
+	}) => {
+		await page.goto(`${await appRoot(page)}/ai-oversight`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 
-		await expect(page.getByText(ADVISORY_TYPE).first(), 'the advisory record is on the log').toBeVisible({ timeout: 30_000 })
-		await expect(page.getByText(BLOCKING_SUBJECT), 'a blocking approval stays off the oversight log').toHaveCount(0)
+		await expect(
+			page.getByText(ADVISORY_TYPE).first(),
+			'the advisory record is on the log',
+		).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.getByText(BLOCKING_SUBJECT),
+			'a blocking approval stays off the oversight log',
+		).toHaveCount(0)
 
 		for (const count of ['Accepted', 'Overridden', 'Rejected']) {
-			await expect(page.getByText(count, { exact: true }).first(), `the ${count} count is shown`).toBeVisible()
+			await expect(
+				page.getByText(count, { exact: true }).first(),
+				`the ${count} count is shown`,
+			).toBeVisible()
 		}
 	})
 })

@@ -18,7 +18,12 @@
 		@closing="$emit('close')">
 		<div class="backup-settings">
 			<NcNoteCard type="info">
-				{{ t('hermiq', 'Backups contain your agents, skills, memories and settings. With sessions included they also contain every chat of every person in the organisation. Only people who can open this folder can read them.') }}
+				{{
+					t(
+						'hermiq',
+						'Backups contain your agents, skills, memories and settings. With sessions included they also contain every chat of every person in the organisation. Only people who can open this folder can read them.',
+					)
+				}}
 			</NcNoteCard>
 
 			<NcCheckboxRadioSwitch v-model="form.enabled" type="switch">
@@ -130,7 +135,9 @@ export default {
 				this.$emit('saved', saved)
 				this.$emit('close')
 			} catch (e) {
-				this.error = e?.response?.data?.error || this.t('hermiq', 'The backup settings could not be saved.')
+				this.error =
+					e?.response?.data?.error
+					|| this.t('hermiq', 'The backup settings could not be saved.')
 			} finally {
 				this.saving = false
 			}

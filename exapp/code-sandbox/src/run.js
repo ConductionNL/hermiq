@@ -51,8 +51,18 @@ const LIMITS = Object.freeze({
 // space than it uses and cannot start under such a cap, so Node's is capped as
 // its heap; the container's own memory limit backs both.
 const LANGUAGES = Object.freeze({
-	python: { file: 'main.py', command: process.env.SANDBOX_PYTHON || 'python3', args: () => ['-I', 'main.py'], addressSpace: true },
-	node: { file: 'main.js', command: process.env.SANDBOX_NODE || 'node', args: (memoryMb) => ['--max-old-space-size=' + memoryMb, 'main.js'], addressSpace: false },
+	python: {
+		file: 'main.py',
+		command: process.env.SANDBOX_PYTHON || 'python3',
+		args: () => ['-I', 'main.py'],
+		addressSpace: true,
+	},
+	node: {
+		file: 'main.js',
+		command: process.env.SANDBOX_NODE || 'node',
+		args: (memoryMb) => ['--max-old-space-size=' + memoryMb, 'main.js'],
+		addressSpace: false,
+	},
 })
 
 /**
@@ -77,9 +87,13 @@ function clamp(value, fallback, max) {
  * @return {{wallSeconds: number, memoryMb: number}}
  */
 function clampLimits(limits) {
-	const asked = (limits && typeof limits === 'object') ? limits : {}
+	const asked = limits && typeof limits === 'object' ? limits : {}
 	return {
-		wallSeconds: clamp(asked.wallSeconds, LIMITS.defaultWallSeconds, LIMITS.maxWallSeconds),
+		wallSeconds: clamp(
+			asked.wallSeconds,
+			LIMITS.defaultWallSeconds,
+			LIMITS.maxWallSeconds,
+		),
 		memoryMb: clamp(asked.memoryMb, LIMITS.defaultMemoryMb, LIMITS.maxMemoryMb),
 	}
 }
@@ -125,13 +139,24 @@ function invalidFiles(files, workspace = false) {
 	}
 	let total = 0
 	for (const file of files) {
-		if (!file || typeof file.name !== 'string' || typeof file.content !== 'string') {
+		if (
+			!file
+			|| typeof file.name !== 'string'
+			|| typeof file.content !== 'string'
+		) {
 			return 'Every file has a name and a content.'
 		}
 		if (workspace ? !isWorkspacePath(file.name) : !isPlainName(file.name)) {
-			return (workspace ? 'A file name is a relative path inside the workspace: ' : 'A file name is a plain name: ') + file.name
+			return (
+				(workspace
+					? 'A file name is a relative path inside the workspace: '
+					: 'A file name is a plain name: ') + file.name
+			)
 		}
-		total += Buffer.byteLength(file.content, file.encoding === 'base64' ? 'base64' : 'utf8')
+		total += Buffer.byteLength(
+			file.content,
+			file.encoding === 'base64' ? 'base64' : 'utf8',
+		)
 	}
 	if (total > LIMITS.maxFilesBytes) {
 		return 'The input files are larger than 10 MB together.'
@@ -146,7 +171,13 @@ function invalidFiles(files, workspace = false) {
  * @return {boolean}
  */
 function isPlainName(name) {
-	return name === path.basename(name) && name !== '' && !name.startsWith('.') && name !== 'main.py' && name !== 'main.js'
+	return (
+		name === path.basename(name)
+		&& name !== ''
+		&& !name.startsWith('.')
+		&& name !== 'main.py'
+		&& name !== 'main.js'
+	)
 }
 
 /**
@@ -158,14 +189,21 @@ function isPlainName(name) {
  * @return {boolean}
  */
 function isWorkspacePath(name) {
-	if (name === '' || name.startsWith('/') || name.includes('\\') || name.includes('\0')) {
+	if (
+		name === ''
+		|| name.startsWith('/')
+		|| name.includes('\\')
+		|| name.includes('\0')
+	) {
 		return false
 	}
 	const segments = name.split('/')
 	if (segments[0] === '.git') {
 		return false
 	}
-	return segments.every((segment) => segment !== '' && segment !== '.' && segment !== '..')
+	return segments.every(
+		(segment) => segment !== '' && segment !== '.' && segment !== '..',
+	)
 }
 
 /**
@@ -176,8 +214,14 @@ function isWorkspacePath(name) {
  * @return {{command: string, args: string[]}}
  */
 function commandFor(language, limits, program = language.file) {
-	const languageArgs = language.args(limits.memoryMb).map((arg) => (arg === language.file ? program : arg))
-	return limitedCommand([language.command, ...languageArgs], limits, language.addressSpace)
+	const languageArgs = language
+		.args(limits.memoryMb)
+		.map((arg) => (arg === language.file ? program : arg))
+	return limitedCommand(
+		[language.command, ...languageArgs],
+		limits,
+		language.addressSpace,
+	)
 }
 
 /**
@@ -191,7 +235,7 @@ function commandFor(language, limits, program = language.file) {
  */
 function limitedCommand(argv, limits, addressSpace) {
 	const prlimit = [
-		...(addressSpace ? ['--as=' + (limits.memoryMb * 1024 * 1024)] : []),
+		...(addressSpace ? ['--as=' + limits.memoryMb * 1024 * 1024] : []),
 		'--nproc=' + LIMITS.maxProcesses,
 		'--fsize=' + LIMITS.maxFilesBytes,
 		'--cpu=' + limits.wallSeconds,
@@ -201,7 +245,15 @@ function limitedCommand(argv, limits, addressSpace) {
 	let args = [...prlimit, ...argv]
 	const uid = process.env.SANDBOX_RUN_UID
 	if (uid && /^\d+$/.test(uid)) {
-		args = ['--reuid=' + uid, '--regid=' + uid, '--clear-groups', '--no-new-privs', '--', 'prlimit', ...args]
+		args = [
+			'--reuid=' + uid,
+			'--regid=' + uid,
+			'--clear-groups',
+			'--no-new-privs',
+			'--',
+			'prlimit',
+			...args,
+		]
 		return { command: 'setpriv', args }
 	}
 	return { command: 'prlimit', args }
@@ -253,7 +305,12 @@ function createdFiles(dir, inputs) {
 			break
 		}
 		total += size
-		out.push({ name: entry.name, size, content: fs.readFileSync(full).toString('base64'), encoding: 'base64' })
+		out.push({
+			name: entry.name,
+			size,
+			content: fs.readFileSync(full).toString('base64'),
+			encoding: 'base64',
+		})
 	}
 	return out
 }
@@ -270,7 +327,9 @@ function changedFiles(work, before) {
 	let total = 0
 	let truncated = false
 	const walk = (folder, prefix) => {
-		for (const entry of fs.readdirSync(folder, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+		for (const entry of fs
+			.readdirSync(folder, { withFileTypes: true })
+			.sort((a, b) => (a.name < b.name ? -1 : 1))) {
 			const relative = prefix === '' ? entry.name : prefix + '/' + entry.name
 			const full = path.join(folder, entry.name)
 			if (entry.isDirectory()) {
@@ -283,15 +342,26 @@ function changedFiles(work, before) {
 				continue
 			}
 			const bytes = fs.readFileSync(full)
-			if (before.get(relative) === crypto.createHash('sha256').update(bytes).digest('hex')) {
+			if (
+				before.get(relative)
+				=== crypto.createHash('sha256').update(bytes).digest('hex')
+			) {
 				continue
 			}
-			if (total + bytes.length > LIMITS.maxFilesBytes || out.length >= LIMITS.maxWorkspaceFiles) {
+			if (
+				total + bytes.length > LIMITS.maxFilesBytes
+				|| out.length >= LIMITS.maxWorkspaceFiles
+			) {
 				truncated = true
 				continue
 			}
 			total += bytes.length
-			out.push({ name: relative, size: bytes.length, content: bytes.toString('base64'), encoding: 'base64' })
+			out.push({
+				name: relative,
+				size: bytes.length,
+				content: bytes.toString('base64'),
+				encoding: 'base64',
+			})
 		}
 	}
 	walk(work, '')
@@ -326,7 +396,10 @@ function placeWorkspace(dir, files) {
 	fs.chmodSync(work, 0o777)
 	const before = new Map()
 	for (const file of files || []) {
-		const bytes = Buffer.from(file.content, file.encoding === 'base64' ? 'base64' : 'utf8')
+		const bytes = Buffer.from(
+			file.content,
+			file.encoding === 'base64' ? 'base64' : 'utf8',
+		)
 		const full = path.join(work, ...file.name.split('/'))
 		let folder = work
 		for (const segment of file.name.split('/').slice(0, -1)) {
@@ -338,7 +411,10 @@ function placeWorkspace(dir, files) {
 		}
 		fs.writeFileSync(full, bytes)
 		fs.chmodSync(full, 0o666)
-		before.set(file.name, crypto.createHash('sha256').update(bytes).digest('hex'))
+		before.set(
+			file.name,
+			crypto.createHash('sha256').update(bytes).digest('hex'),
+		)
 	}
 	return { work, before }
 }
@@ -357,7 +433,13 @@ function prepare(request, language) {
 	const inputs = new Set([language.file])
 	fs.writeFileSync(path.join(dir, language.file), request.code)
 	for (const file of request.files || []) {
-		fs.writeFileSync(path.join(dir, file.name), Buffer.from(file.content, file.encoding === 'base64' ? 'base64' : 'utf8'))
+		fs.writeFileSync(
+			path.join(dir, file.name),
+			Buffer.from(
+				file.content,
+				file.encoding === 'base64' ? 'base64' : 'utf8',
+			),
+		)
 		inputs.add(file.name)
 	}
 	return { dir, inputs }
@@ -379,10 +461,24 @@ function prepare(request, language) {
 async function removeRunDir(dir) {
 	const uid = process.env.SANDBOX_RUN_UID
 	if (uid && /^\d+$/.test(uid)) {
-		const asRunner = ['--reuid=' + uid, '--regid=' + uid, '--clear-groups', '--no-new-privs', '--']
+		const asRunner = [
+			'--reuid=' + uid,
+			'--regid=' + uid,
+			'--clear-groups',
+			'--no-new-privs',
+			'--',
+		]
 		// Each step reports entries it may not touch (the server's own); those go below.
 		await settle('setpriv', [...asRunner, 'chmod', '-R', 'u+rwX', '--', dir])
-		await settle('setpriv', [...asRunner, 'find', dir, '-mindepth', '1', '-depth', '-delete'])
+		await settle('setpriv', [
+			...asRunner,
+			'find',
+			dir,
+			'-mindepth',
+			'1',
+			'-depth',
+			'-delete',
+		])
 	}
 	fs.rmSync(dir, { recursive: true, force: true })
 }
@@ -396,7 +492,12 @@ async function removeRunDir(dir) {
  */
 function settle(command, args) {
 	return new Promise((resolve) => {
-		execFile(command, args, { timeout: 30000, env: { PATH: '/usr/local/bin:/usr/bin:/bin' } }, () => resolve())
+		execFile(
+			command,
+			args,
+			{ timeout: 30000, env: { PATH: '/usr/local/bin:/usr/bin:/bin' } },
+			() => resolve(),
+		)
 	})
 }
 
@@ -420,9 +521,20 @@ async function run(request) {
 	if (request.workspace === true) {
 		const { dir, work, before } = prepareWorkspace(request, language)
 		try {
-			const outcome = await execute(language, limits, work, request.stdin || '', '../' + language.file)
+			const outcome = await execute(
+				language,
+				limits,
+				work,
+				request.stdin || '',
+				'../' + language.file,
+			)
 			const changed = changedFiles(work, before)
-			return { ...outcome, files: changed.files, filesTruncated: changed.truncated, limits }
+			return {
+				...outcome,
+				files: changed.files,
+				filesTruncated: changed.truncated,
+				limits,
+			}
 		} finally {
 			await removeRunDir(dir)
 		}
@@ -447,7 +559,10 @@ async function run(request) {
  * @return {Promise<object>} `{exitCode, stdout, stderr, durationMs, timedOut, stdoutTruncated, stderrTruncated}`.
  */
 function execute(language, limits, dir, stdin, program = language.file) {
-	return executeCommand(commandFor(language, limits, program), limits, { dir, stdin })
+	return executeCommand(commandFor(language, limits, program), limits, {
+		dir,
+		stdin,
+	})
 }
 
 /**
@@ -471,7 +586,15 @@ function executeCommand(cmd, limits, where) {
 		const child = spawn(command, args, {
 			cwd: dir,
 			detached: true,
-			env: { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: dir, LANG: 'C.UTF-8', PYTHONDONTWRITEBYTECODE: '1', OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1', ...extraEnv },
+			env: {
+				PATH: '/usr/local/bin:/usr/bin:/bin',
+				HOME: dir,
+				LANG: 'C.UTF-8',
+				PYTHONDONTWRITEBYTECODE: '1',
+				OPENBLAS_NUM_THREADS: '1',
+				OMP_NUM_THREADS: '1',
+				...extraEnv,
+			},
 			stdio: ['pipe', 'pipe', 'pipe'],
 		})
 		let timedOut = false
@@ -493,7 +616,15 @@ function executeCommand(cmd, limits, where) {
 		child.stdin.end(stdin)
 		child.on('error', (error) => {
 			clearTimeout(timer)
-			resolve({ exitCode: 127, stdout: '', stderr: 'The sandbox could not start the program: ' + error.message, durationMs: Date.now() - started, timedOut: false, stdoutTruncated: false, stderrTruncated: false })
+			resolve({
+				exitCode: 127,
+				stdout: '',
+				stderr: 'The sandbox could not start the program: ' + error.message,
+				durationMs: Date.now() - started,
+				timedOut: false,
+				stdoutTruncated: false,
+				stderrTruncated: false,
+			})
 		})
 		child.on('close', (code, signal) => {
 			clearTimeout(timer)
@@ -516,4 +647,18 @@ function executeCommand(cmd, limits, where) {
 	})
 }
 
-module.exports = { run, removeRunDir, clampLimits, invalid, invalidFiles, commandFor, limitedCommand, executeCommand, placeWorkspace, changedFiles, isWorkspacePath, LIMITS, LANGUAGES }
+module.exports = {
+	run,
+	removeRunDir,
+	clampLimits,
+	invalid,
+	invalidFiles,
+	commandFor,
+	limitedCommand,
+	executeCommand,
+	placeWorkspace,
+	changedFiles,
+	isWorkspacePath,
+	LIMITS,
+	LANGUAGES,
+}

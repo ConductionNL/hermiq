@@ -15,7 +15,9 @@ vi.mock('../../src/api/agentAvailability.js', () => ({
 	getAvailability: vi.fn(async () => ({ active: true, canSwitch: false })),
 	setAvailability: vi.fn(),
 }))
-vi.mock('../../src/api/compliance.js', () => ({ getAgentFactsheet: vi.fn(async () => null) }))
+vi.mock('../../src/api/compliance.js', () => ({
+	getAgentFactsheet: vi.fn(async () => null),
+}))
 vi.mock('../../src/api/agents.js', () => ({
 	listAgentVersions: vi.fn(),
 	rollbackAgentVersion: vi.fn(),
@@ -23,17 +25,26 @@ vi.mock('../../src/api/agents.js', () => ({
 	pushAgentToGit: vi.fn(),
 	stampAgentRepo: vi.fn(),
 }))
-vi.mock('../../src/api/agentTemplates.js', () => ({ exportAgentToTemplate: vi.fn(), saveAgentAsTemplate: vi.fn() }))
-vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => ({ registerObjectType: () => {} }) }))
+vi.mock('../../src/api/agentTemplates.js', () => ({
+	exportAgentToTemplate: vi.fn(),
+	saveAgentAsTemplate: vi.fn(),
+}))
+vi.mock('../../src/store/store.js', () => ({
+	useAgentStore: () => ({ registerObjectType: () => {} }),
+}))
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => null }))
 
 const availability = await import('../../src/api/agentAvailability.js')
 const compliance = await import('../../src/api/compliance.js')
-const { default: AgentAvailabilityDialog } = await import('../../src/dialogs/AgentAvailabilityDialog.vue')
-const { default: AgentFactsheetDialog } = await import('../../src/dialogs/AgentFactsheetDialog.vue')
+const { default: AgentAvailabilityDialog } =
+	await import('../../src/dialogs/AgentAvailabilityDialog.vue')
+const { default: AgentFactsheetDialog } =
+	await import('../../src/dialogs/AgentFactsheetDialog.vue')
 const { default: AgentGitModal } = await import('../../src/modals/AgentGitModal.vue')
-const { default: AgentExportModal } = await import('../../src/modals/AgentExportModal.vue')
-const { default: AgentVersionHistoryDialog } = await import('../../src/dialogs/agents/AgentVersionHistoryDialog.vue')
+const { default: AgentExportModal } =
+	await import('../../src/modals/AgentExportModal.vue')
+const { default: AgentVersionHistoryDialog } =
+	await import('../../src/dialogs/agents/AgentVersionHistoryDialog.vue')
 
 /**
  * One option of a component, from the component itself or one of its mixins.
@@ -44,7 +55,9 @@ const { default: AgentVersionHistoryDialog } = await import('../../src/dialogs/a
  * @return {*} The option.
  */
 function option(component, kind, name) {
-	const owner = [component, ...(component.mixins || [])].find((entry) => entry[kind]?.[name] !== undefined)
+	const owner = [component, ...(component.mixins || [])].find(
+		(entry) => entry[kind]?.[name] !== undefined,
+	)
 	return owner[kind][name]
 }
 
@@ -58,7 +71,9 @@ function option(component, kind, name) {
 async function open(component, props) {
 	const wrapper = mount(component, {
 		props,
-		global: { mocks: { t: (app, text) => text, $route: { params: { id: 'route-1' } } } },
+		global: {
+			mocks: { t: (app, text) => text, $route: { params: { id: 'route-1' } } },
+		},
 	})
 	await flushPromises()
 	return wrapper
@@ -79,8 +94,15 @@ describe('agent dialogs resolve their agent', () => {
 		['AgentVersionHistoryDialog', AgentVersionHistoryDialog],
 	])('%s takes the prop, else the route id', (name, component) => {
 		const resolve = option(component, 'computed', 'resolvedAgentId')
-		expect(resolve.call({ agentId: 'prop-1', $route: { params: { id: 'route-1' } } })).toBe('prop-1')
-		expect(resolve.call({ agentId: '', $route: { params: { id: 'route-1' } } })).toBe('route-1')
+		expect(
+			resolve.call({
+				agentId: 'prop-1',
+				$route: { params: { id: 'route-1' } },
+			}),
+		).toBe('prop-1')
+		expect(
+			resolve.call({ agentId: '', $route: { params: { id: 'route-1' } } }),
+		).toBe('route-1')
 		expect(resolve.call({ agentId: '', $route: undefined })).toBe('')
 		expect(option(component, 'props', 'show').default).toBe(false)
 		expect(option(component, 'props', 'agentId').default).toBe('')
@@ -93,7 +115,10 @@ describe('agent dialogs load when shown', () => {
 		expect(availability.getAvailability).toHaveBeenCalledWith('route-1')
 
 		vi.mocked(availability.getAvailability).mockClear()
-		const wrapper = await open(AgentAvailabilityDialog, { show: false, agentId: 'prop-1' })
+		const wrapper = await open(AgentAvailabilityDialog, {
+			show: false,
+			agentId: 'prop-1',
+		})
 		expect(availability.getAvailability).not.toHaveBeenCalled()
 		await wrapper.setProps({ show: true })
 		await flushPromises()
@@ -107,7 +132,11 @@ describe('agent dialogs load when shown', () => {
 
 	it('AgentGitModal reads the agent and the credentials on mount when open', async () => {
 		await open(AgentGitModal, { show: true })
-		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/hermiq/agent/route-1')
-		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/openregister/api/credentials')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/hermiq/agent/route-1',
+		)
+		expect(axios.get).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/credentials',
+		)
 	})
 })

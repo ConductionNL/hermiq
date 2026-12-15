@@ -59,5 +59,4 @@ export default {
 .key-vault-manage {
 	padding: 20px;
 }
-
 </style>

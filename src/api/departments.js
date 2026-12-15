@@ -39,7 +39,9 @@ export async function listDepartments() {
  */
 export async function toggleDepartment(group, off, reason) {
 	const response = await axios.post(
-		generateUrl(`${DEPARTMENT_CONTROL_BASE}/${encodeURIComponent(group)}/toggle`),
+		generateUrl(
+			`${DEPARTMENT_CONTROL_BASE}/${encodeURIComponent(group)}/toggle`,
+		),
 		{ off: off ? 'true' : 'false', reason: reason || '' },
 	)
 	return response.data
@@ -53,5 +55,7 @@ export async function toggleDepartment(group, off, reason) {
  * @spec openspec/specs/human-approval-gate/spec.md#requirement-an-admin-shall-be-able-to-download-evidence-that-ai-was-off-for-a-department
  */
 export function departmentEvidenceUrl(group) {
-	return generateUrl(`${DEPARTMENT_CONTROL_BASE}/${encodeURIComponent(group)}/evidence`)
+	return generateUrl(
+		`${DEPARTMENT_CONTROL_BASE}/${encodeURIComponent(group)}/evidence`,
+	)
 }

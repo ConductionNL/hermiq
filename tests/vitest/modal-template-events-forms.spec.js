@@ -13,16 +13,27 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../src/api/budgets.js', () => ({ createBudget: vi.fn(), updateBudget: vi.fn() }))
-vi.mock('../../src/api/skills.js', () => ({ importSkill: vi.fn(), installFromSource: vi.fn() }))
+vi.mock('../../src/api/budgets.js', () => ({
+	createBudget: vi.fn(),
+	updateBudget: vi.fn(),
+}))
+vi.mock('../../src/api/skills.js', () => ({
+	importSkill: vi.fn(),
+	installFromSource: vi.fn(),
+}))
 const datasetStore = { registerObjectType: vi.fn(), saveObject: vi.fn(), errors: {} }
-vi.mock('../../src/store/store.js', () => ({ useEvalDatasetStore: () => datasetStore }))
+vi.mock('../../src/store/store.js', () => ({
+	useEvalDatasetStore: () => datasetStore,
+}))
 
 const budgets = await import('../../src/api/budgets.js')
 const skills = await import('../../src/api/skills.js')
-const { default: BudgetFormModal } = await import('../../src/modals/BudgetFormModal.vue')
-const { default: SkillImportModal } = await import('../../src/modals/SkillImportModal.vue')
-const { default: EvalDatasetFormModal } = await import('../../src/modals/EvalDatasetFormModal.vue')
+const { default: BudgetFormModal } =
+	await import('../../src/modals/BudgetFormModal.vue')
+const { default: SkillImportModal } =
+	await import('../../src/modals/SkillImportModal.vue')
+const { default: EvalDatasetFormModal } =
+	await import('../../src/modals/EvalDatasetFormModal.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -32,7 +43,9 @@ const { default: EvalDatasetFormModal } = await import('../../src/modals/EvalDat
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 globalThis.t = t
 
 /**
@@ -67,7 +80,9 @@ function by(w, name, attr, value) {
  * @return {Promise<void>}
  */
 async function click(w, text) {
-	const button = w.findAllComponents({ name: 'NcButton' }).find((b) => b.text().trim() === text)
+	const button = w
+		.findAllComponents({ name: 'NcButton' })
+		.find((b) => b.text().trim() === text)
 	if (!button) {
 		throw new Error(`no button ${text}`)
 	}
@@ -90,7 +105,12 @@ describe('BudgetFormModal controls', () => {
 		by(w, 'NcTextField', 'label', 'Agent UUID').vm.pick('agent-7')
 		by(w, 'NcSelect', 'inputLabel', 'Period').vm.pick({ value: 'weekly' })
 		by(w, 'NcTextField', 'label', 'Token limit').vm.pick('5000')
-		by(w, 'NcTextField', 'label', 'EUR limit (needs an instance-wide rate)').vm.pick('12.5')
+		by(
+			w,
+			'NcTextField',
+			'label',
+			'EUR limit (needs an instance-wide rate)',
+		).vm.pick('12.5')
 		by(w, 'NcTextField', 'label', 'Soft-threshold warning (%)').vm.pick('90')
 		w.findComponent({ name: 'NcCheckboxRadioSwitch' }).vm.pick(false)
 		await flushPromises()
@@ -116,16 +136,27 @@ describe('BudgetFormModal controls', () => {
 		by(w, 'NcSelect', 'inputLabel', 'Scope').vm.pick(null)
 		by(w, 'NcSelect', 'inputLabel', 'Period').vm.pick(null)
 
-		expect([w.vm.form.scope, w.vm.form.period]).toEqual(['organisation', 'monthly'])
+		expect([w.vm.form.scope, w.vm.form.period]).toEqual([
+			'organisation',
+			'monthly',
+		])
 	})
 
 	it('shows a refused save, and closes from Cancel and the dialog', async () => {
-		budgets.updateBudget.mockRejectedValue({ response: { data: { error: 'Limit too low' } } })
-		const w = mountIt(BudgetFormModal, { organisation: 'org-1', budget: { id: 'b2', tokenLimit: 10 } })
+		budgets.updateBudget.mockRejectedValue({
+			response: { data: { error: 'Limit too low' } },
+		})
+		const w = mountIt(BudgetFormModal, {
+			organisation: 'org-1',
+			budget: { id: 'b2', tokenLimit: 10 },
+		})
 		await w.setProps({ show: true })
 
 		await click(w, 'Save')
-		expect(budgets.updateBudget).toHaveBeenCalledWith('b2', expect.objectContaining({ tokenLimit: 10 }))
+		expect(budgets.updateBudget).toHaveBeenCalledWith(
+			'b2',
+			expect.objectContaining({ tokenLimit: 10 }),
+		)
 		expect(by(w, 'NcNoteCard', 'type', 'error').text()).toBe('Limit too low')
 
 		await click(w, 'Cancel')
@@ -145,7 +176,10 @@ describe('SkillImportModal controls', () => {
 		await click(w, 'Install from hub (quarantine)')
 
 		expect(skills.importSkill).toHaveBeenCalledWith('---\nname: Triage\n---')
-		expect(skills.installFromSource).toHaveBeenCalledWith('---\nname: Triage\n---', 'hub')
+		expect(skills.installFromSource).toHaveBeenCalledWith(
+			'---\nname: Triage\n---',
+			'hub',
+		)
 		expect(w.emitted('imported')).toHaveLength(2)
 		expect(w.emitted('close')).toHaveLength(2)
 	})
@@ -160,7 +194,9 @@ describe('SkillImportModal controls', () => {
 
 		await w.find('textarea').setValue('junk')
 		await click(w, 'Import')
-		expect(by(w, 'NcNoteCard', 'type', 'error').text()).toBe('Not a skill package')
+		expect(by(w, 'NcNoteCard', 'type', 'error').text()).toBe(
+			'Not a skill package',
+		)
 
 		await click(w, 'Cancel')
 		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
@@ -186,15 +222,26 @@ describe('EvalDatasetFormModal controls', () => {
 		await click(w, 'Add case')
 		w.findAllComponents({ name: 'NcSelect' })[2].vm.pick({ value: 'rubric' })
 		await flushPromises()
-		by(w, 'NcTextArea', 'label', 'Rubric (graded by an LLM judge)').vm.pick('Polite')
+		by(w, 'NcTextArea', 'label', 'Rubric (graded by an LLM judge)').vm.pick(
+			'Polite',
+		)
 		await flushPromises()
 		await click(w, 'Save')
 
 		expect(datasetStore.saveObject).toHaveBeenCalledWith('evaldataset', {
 			name: 'Smoke',
 			cases: [
-				{ prompt: 'Say hi', expectationType: 'contains', expectedSubstring: 'hi' },
-				{ prompt: '', expectationType: 'jsonPathEquals', jsonPath: 'result.status', expectedValue: 'ok' },
+				{
+					prompt: 'Say hi',
+					expectationType: 'contains',
+					expectedSubstring: 'hi',
+				},
+				{
+					prompt: '',
+					expectationType: 'jsonPathEquals',
+					jsonPath: 'result.status',
+					expectedValue: 'ok',
+				},
 				{ prompt: '', expectationType: 'rubric', rubric: 'Polite' },
 			],
 		})

@@ -46,7 +46,10 @@ export async function registerRemoteAgent(fields) {
  * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
  */
 export async function updateRemoteAgent(id, fields) {
-	const response = await axios.put(generateUrl(`${REMOTE_AGENTS}/${encodeURIComponent(id)}`), fields)
+	const response = await axios.put(
+		generateUrl(`${REMOTE_AGENTS}/${encodeURIComponent(id)}`),
+		fields,
+	)
 	return response.data
 }
 
@@ -69,7 +72,10 @@ export async function deleteRemoteAgent(id) {
  * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
  */
 export async function listIntegriqSources() {
-	const response = await axios.get(generateUrl('/apps/openregister/api/objects/integriq/source'), { params: { _limit: 200 } })
+	const response = await axios.get(
+		generateUrl('/apps/openregister/api/objects/integriq/source'),
+		{ params: { _limit: 200 } },
+	)
 	const rows = Array.isArray(response.data?.results) ? response.data.results : []
 	return rows
 		.map((row) => {

@@ -23,7 +23,11 @@ test.before(async () => {
 
 test.after(() => server.close())
 
-const authed = { 'EX-APP-ID': 'hermiq-code-sandbox', 'AUTHORIZATION-APP-API': Buffer.from('alice:test-secret').toString('base64'), 'Content-Type': 'application/json' }
+const authed = {
+	'EX-APP-ID': 'hermiq-code-sandbox',
+	'AUTHORIZATION-APP-API': Buffer.from('alice:test-secret').toString('base64'),
+	'Content-Type': 'application/json',
+}
 
 test('heartbeat answers without auth', async () => {
 	const res = await fetch(base + '/heartbeat')
@@ -32,14 +36,28 @@ test('heartbeat answers without auth', async () => {
 })
 
 test('a run without the shared secret is refused before it runs', async () => {
-	const res = await fetch(base + '/run', { method: 'POST', body: JSON.stringify({ language: 'python', code: 'open("/tmp/ran","w")' }) })
+	const res = await fetch(base + '/run', {
+		method: 'POST',
+		body: JSON.stringify({ language: 'python', code: 'open("/tmp/ran","w")' }),
+	})
 	assert.equal(res.status, 401)
-	const wrong = await fetch(base + '/run', { method: 'POST', headers: { ...authed, 'AUTHORIZATION-APP-API': Buffer.from('alice:nope').toString('base64') }, body: '{}' })
+	const wrong = await fetch(base + '/run', {
+		method: 'POST',
+		headers: {
+			...authed,
+			'AUTHORIZATION-APP-API': Buffer.from('alice:nope').toString('base64'),
+		},
+		body: '{}',
+	})
 	assert.equal(wrong.status, 403)
 })
 
 test('a run answers the run contract', async () => {
-	const res = await fetch(base + '/run', { method: 'POST', headers: authed, body: JSON.stringify({ language: 'python', code: 'print(1 + 1)' }) })
+	const res = await fetch(base + '/run', {
+		method: 'POST',
+		headers: authed,
+		body: JSON.stringify({ language: 'python', code: 'print(1 + 1)' }),
+	})
 	assert.equal(res.status, 200)
 	const body = await res.json()
 	assert.equal(body.exitCode, 0)
@@ -50,37 +68,75 @@ test('a run answers the run contract', async () => {
 })
 
 test('a bad or unparsable request is 400 with the reason', async () => {
-	const bad = await fetch(base + '/run', { method: 'POST', headers: authed, body: JSON.stringify({ language: 'ruby', code: 'x' }) })
+	const bad = await fetch(base + '/run', {
+		method: 'POST',
+		headers: authed,
+		body: JSON.stringify({ language: 'ruby', code: 'x' }),
+	})
 	assert.equal(bad.status, 400)
 	assert.equal((await bad.json()).error, 'The sandbox runs python or node.')
-	const junk = await fetch(base + '/run', { method: 'POST', headers: authed, body: '{nope' })
+	const junk = await fetch(base + '/run', {
+		method: 'POST',
+		headers: authed,
+		body: '{nope',
+	})
 	assert.equal(junk.status, 400)
 })
 
 test('enabled needs auth; other routes are 404', async () => {
-	assert.equal((await fetch(base + '/enabled?enabled=1', { method: 'PUT' })).status, 401)
-	assert.equal((await fetch(base + '/enabled?enabled=1', { method: 'PUT', headers: authed })).status, 200)
-	assert.equal((await fetch(base + '/init', { method: 'POST', headers: authed })).status, 404)
+	assert.equal(
+		(await fetch(base + '/enabled?enabled=1', { method: 'PUT' })).status,
+		401,
+	)
+	assert.equal(
+		(
+			await fetch(base + '/enabled?enabled=1', {
+				method: 'PUT',
+				headers: authed,
+			})
+		).status,
+		200,
+	)
+	assert.equal(
+		(await fetch(base + '/init', { method: 'POST', headers: authed })).status,
+		404,
+	)
 })
 
 test('browser routes need the shared secret and answer 503 without a browser service', async () => {
 	const body = JSON.stringify({ conversationId: 'c', url: 'https://example.org/' })
-	assert.equal((await fetch(base + '/browser/open', { method: 'POST', body })).status, 401)
-	const res = await fetch(base + '/browser/open', { method: 'POST', headers: authed, body })
+	assert.equal(
+		(await fetch(base + '/browser/open', { method: 'POST', body })).status,
+		401,
+	)
+	const res = await fetch(base + '/browser/open', {
+		method: 'POST',
+		headers: authed,
+		body,
+	})
 	assert.equal(res.status, 503)
 	assert.equal((await res.json()).code, 'browser_unavailable')
 })
 
 test('install needs the shared secret and answers 503 without an installer service', async () => {
 	const body = JSON.stringify({ manager: 'pip', package: 'csvkit' })
-	assert.equal((await fetch(base + '/install', { method: 'POST', body })).status, 401)
-	const res = await fetch(base + '/install', { method: 'POST', headers: authed, body })
+	assert.equal(
+		(await fetch(base + '/install', { method: 'POST', body })).status,
+		401,
+	)
+	const res = await fetch(base + '/install', {
+		method: 'POST',
+		headers: authed,
+		body,
+	})
 	assert.equal(res.status, 503)
 	assert.equal((await res.json()).code, 'installer_unavailable')
 })
 
 test('an installed tool whose layer the sandbox lacks answers 409 layer_missing', async () => {
-	const body = JSON.stringify({ installed: { sha256: 'c'.repeat(64), tool: 'csvstat', args: ['x.csv'] } })
+	const body = JSON.stringify({
+		installed: { sha256: 'c'.repeat(64), tool: 'csvstat', args: ['x.csv'] },
+	})
 	const res = await fetch(base + '/run', { method: 'POST', headers: authed, body })
 	assert.equal(res.status, 409)
 	assert.equal((await res.json()).code, 'layer_missing')

@@ -11,7 +11,14 @@
 import { isConnected, providerName } from '../../views/adminProviderRows.js'
 
 /** Every provider the card can offer, in the order the provider rows list them. */
-const PROVIDERS = ['openai', 'anthropic', 'openai-compatible', 'fireworks', 'ollama', 'nextcloud']
+const PROVIDERS = [
+	'openai',
+	'anthropic',
+	'openai-compatible',
+	'fireworks',
+	'ollama',
+	'nextcloud',
+]
 
 /** The most fallbacks and reference models the server accepts. */
 export const MAX_FALLBACKS = 4
@@ -40,7 +47,9 @@ export function pairId(pair) {
  */
 export function pairOf(id) {
 	const at = id.indexOf('|')
-	return at < 0 ? { provider: id, model: '' } : { provider: id.slice(0, at), model: id.slice(at + 1) }
+	return at < 0
+		? { provider: id, model: '' }
+		: { provider: id.slice(0, at), model: id.slice(at + 1) }
 }
 
 /**
@@ -52,9 +61,15 @@ export function pairOf(id) {
  * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
  */
 function storedModel(config, provider) {
-	const key = provider === 'openai-compatible' ? 'openaiCompatibleConfig' : `${provider}Config`
+	const key =
+		provider === 'openai-compatible'
+			? 'openaiCompatibleConfig'
+			: `${provider}Config`
 	const block = (config && config[key]) || {}
-	const model = typeof block.chatModel === 'string' && block.chatModel.trim() !== '' ? block.chatModel : block.model
+	const model =
+		typeof block.chatModel === 'string' && block.chatModel.trim() !== ''
+			? block.chatModel
+			: block.model
 	return typeof model === 'string' ? model.trim() : ''
 }
 
@@ -81,11 +96,28 @@ function optionOf(config, pair, t) {
  */
 export function modelDefaultsValues(config) {
 	const block = (config && config.modelDefaults) || {}
-	const ids = (list) => (Array.isArray(list) ? list.filter((pair) => pair && typeof pair.provider === 'string' && pair.provider !== '').map(pairId) : [])
-	const merge = block.mergeModel && typeof block.mergeModel.provider === 'string' && block.mergeModel.provider !== '' ? pairId(block.mergeModel) : ''
+	const ids = (list) =>
+		Array.isArray(list)
+			? list
+					.filter(
+						(pair) =>
+							pair
+							&& typeof pair.provider === 'string'
+							&& pair.provider !== '',
+					)
+					.map(pairId)
+			: []
+	const merge =
+		block.mergeModel
+		&& typeof block.mergeModel.provider === 'string'
+		&& block.mergeModel.provider !== ''
+			? pairId(block.mergeModel)
+			: ''
 	return {
 		fallback: ids(block.fallbackChain).slice(0, MAX_FALLBACKS),
-		attempts: ATTEMPTS.includes(block.attemptsBeforeSwitch) ? block.attemptsBeforeSwitch : 1,
+		attempts: ATTEMPTS.includes(block.attemptsBeforeSwitch)
+			? block.attemptsBeforeSwitch
+			: 1,
 		ensembleAllowed: block.ensembleAllowed !== false,
 		references: ids(block.referenceModels).slice(0, MAX_REFERENCES),
 		merge,
@@ -137,6 +169,7 @@ export function modelDefaultsPayload(values) {
 		attemptsBeforeSwitch: values.attempts,
 		ensembleAllowed: values.ensembleAllowed,
 		referenceModels: values.references.slice(0, MAX_REFERENCES).map(pairOf),
-		mergeModel: values.merge === '' ? { provider: '', model: '' } : pairOf(values.merge),
+		mergeModel:
+			values.merge === '' ? { provider: '', model: '' } : pairOf(values.merge),
 	}
 }

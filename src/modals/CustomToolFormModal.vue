@@ -36,12 +36,22 @@
 			<NcTextField
 				v-model="form.slug"
 				:label="t('hermiq', 'Slug')"
-				:helperText="t('hermiq', 'The tool id after hermiq.custom_: 3 to 40 lowercase letters, digits or underscores, unique on the instance.')"
+				:helperText="
+					t(
+						'hermiq',
+						'The tool id after hermiq.custom_: 3 to 40 lowercase letters, digits or underscores, unique on the instance.',
+					)
+				"
 				:required="true" />
 			<NcTextArea
 				v-model="form.description"
 				:label="t('hermiq', 'Description')"
-				:helperText="t('hermiq', 'What the tool does, as the model reads it when it decides to call the tool.')"
+				:helperText="
+					t(
+						'hermiq',
+						'What the tool does, as the model reads it when it decides to call the tool.',
+					)
+				"
 				:required="true" />
 
 			<h3 class="custom-tool-form__subhead">
@@ -51,7 +61,9 @@
 				v-for="(input, index) in form.inputs"
 				:key="input.key"
 				class="custom-tool-form__input">
-				<NcTextField v-model="input.name" :label="t('hermiq', 'Input name')" />
+				<NcTextField
+					v-model="input.name"
+					:label="t('hermiq', 'Input name')" />
 				<NcSelect
 					:modelValue="optionFor(typeOptions, input.type)"
 					:inputLabel="t('hermiq', 'Type')"
@@ -59,13 +71,22 @@
 					:clearable="false"
 					label="label"
 					trackBy="value"
-					@update:modelValue="input.type = $event ? $event.value : 'string'" />
-				<NcTextField v-model="input.description" :label="t('hermiq', 'Description')" />
+					@update:modelValue="
+						input.type = $event ? $event.value : 'string'
+					" />
+				<NcTextField
+					v-model="input.description"
+					:label="t('hermiq', 'Description')" />
 				<NcTextField
 					v-if="input.type === 'string'"
 					v-model="input.enumText"
 					:label="t('hermiq', 'Choices')"
-					:helperText="t('hermiq', 'Optional: the only values allowed, separated by commas.')" />
+					:helperText="
+						t(
+							'hermiq',
+							'Optional: the only values allowed, separated by commas.',
+						)
+					" />
 				<NcCheckboxRadioSwitch v-model="input.required">
 					{{ t('hermiq', 'Required') }}
 				</NcCheckboxRadioSwitch>
@@ -87,7 +108,9 @@
 				:clearable="false"
 				label="label"
 				trackBy="value"
-				@update:modelValue="form.changesData = $event ? $event.value : 'yes'" />
+				@update:modelValue="
+					form.changesData = $event ? $event.value : 'yes'
+				" />
 
 			<h3 class="custom-tool-form__subhead">
 				{{ t('hermiq', 'Target') }}
@@ -99,7 +122,9 @@
 				:clearable="false"
 				label="label"
 				trackBy="value"
-				@update:modelValue="form.targetType = $event ? $event.value : 'flow'" />
+				@update:modelValue="
+					form.targetType = $event ? $event.value : 'flow'
+				" />
 			<NcSelect
 				v-if="form.targetType === 'flow'"
 				:modelValue="optionFor(flowOptions, form.flowId)"
@@ -113,7 +138,9 @@
 				<NcTextField
 					v-model="form.source"
 					:label="t('hermiq', 'Integriq source')"
-					:helperText="t('hermiq', 'The integriq source the tool calls.')" />
+					:helperText="
+						t('hermiq', 'The integriq source the tool calls.')
+					" />
 				<NcSelect
 					:modelValue="optionFor(methodOptions, form.method)"
 					:inputLabel="t('hermiq', 'Method')"
@@ -121,29 +148,49 @@
 					:clearable="false"
 					label="label"
 					trackBy="value"
-					@update:modelValue="form.method = $event ? $event.value : 'GET'" />
+					@update:modelValue="
+						form.method = $event ? $event.value : 'GET'
+					" />
 				<NcTextField
 					v-model="form.path"
 					:label="t('hermiq', 'Path')"
-					:helperText="t('hermiq', 'The path under the source, starting with /.')" />
+					:helperText="
+						t('hermiq', 'The path under the source, starting with /.')
+					" />
 				<NcTextArea
 					v-model="form.bodyTemplate"
 					:label="t('hermiq', 'Body template')"
-					:helperText="t('hermiq', 'The JSON body; {{input.<name>}} inserts an argument. Empty sends the arguments as the body.')" />
+					:helperText="
+						t(
+							'hermiq',
+							'The JSON body; {{input.<name>}} inserts an argument. Empty sends the arguments as the body.',
+						)
+					" />
 				<NcButton class="custom-tool-form__preset" @click="applyN8nPreset">
 					{{ t('hermiq', 'Fill in for an n8n workflow') }}
 				</NcButton>
 				<NcCheckboxRadioSwitch v-model="form.waitForCallback">
-					{{ t('hermiq', 'Wait for the workflow to post its result back') }}
+					{{
+						t('hermiq', 'Wait for the workflow to post its result back')
+					}}
 				</NcCheckboxRadioSwitch>
 				<template v-if="form.waitForCallback">
 					<NcTextField
 						v-model="form.deadlineHours"
 						type="number"
 						:label="t('hermiq', 'Deadline in hours')"
-						:helperText="t('hermiq', 'Empty is 24 hours; at most 168.')" />
+						:helperText="
+							t('hermiq', 'Empty is 24 hours; at most 168.')
+						" />
 					<NcNoteCard type="info" class="custom-tool-form__callback-help">
-						<p>{{ t('hermiq', 'The workflow gets hermiqResultUrl and hermiqResultToken in its body. The result comes back in the conversation the tool ran in.') }}</p>
+						<p>
+							{{
+								t(
+									'hermiq',
+									'The workflow gets hermiqResultUrl and hermiqResultToken in its body. The result comes back in the conversation the tool ran in.',
+								)
+							}}
+						</p>
 						<p>{{ n8nSteps }}</p>
 					</NcNoteCard>
 				</template>
@@ -158,31 +205,34 @@
 					{{ t('hermiq', 'Try it') }}
 				</h3>
 				<NcNoteCard type="warning">
-					{{ t('hermiq', 'This really runs the flow or calls the system.') }}
+					{{
+						t('hermiq', 'This really runs the flow or calls the system.')
+					}}
 				</NcNoteCard>
 				<NcTextField
 					v-for="input in namedInputs"
 					:key="input.key"
 					:modelValue="samples[input.name] || ''"
 					:label="input.name"
-					@update:modelValue="samples = { ...samples, [input.name]: $event }" />
+					@update:modelValue="
+						samples = { ...samples, [input.name]: $event }
+					" />
 				<NcButton :disabled="trying" @click="tryIt">
 					<template v-if="trying" #icon>
 						<NcLoadingIcon :size="20" />
 					</template>
 					{{ t('hermiq', 'Try it') }}
 				</NcButton>
-				<pre v-if="answer" class="custom-tool-form__answer">{{ answer }}</pre>
+				<pre v-if="answer" class="custom-tool-form__answer">{{
+					answer
+				}}</pre>
 			</section>
 		</div>
 		<template #actions>
 			<NcButton :disabled="saving" @click="handleClose">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
-			<NcButton
-				variant="primary"
-				:disabled="saving || !canSave"
-				@click="save">
+			<NcButton variant="primary" :disabled="saving || !canSave" @click="save">
 				<template v-if="saving" #icon>
 					<NcLoadingIcon :size="20" />
 				</template>
@@ -288,7 +338,10 @@ export default {
 			return this.t(
 				'hermiq',
 				'In n8n, add "Respond to Webhook" right after the trigger, and at the end an "HTTP Request" node that posts the result to {url} with the header X-Hermiq-Result-Token set to {token}.',
-				{ url: '{{ $json.hermiqResultUrl }}', token: '{{ $json.hermiqResultToken }}' },
+				{
+					url: '{{ $json.hermiqResultUrl }}',
+					token: '{{ $json.hermiqResultToken }}',
+				},
 			)
 		},
 
@@ -326,7 +379,10 @@ export default {
 			return [
 				{ value: 'no', label: this.t('hermiq', 'Changes nothing') },
 				{ value: 'yes', label: this.t('hermiq', 'Changes data') },
-				{ value: 'irreversible', label: this.t('hermiq', 'Changes data irreversibly') },
+				{
+					value: 'irreversible',
+					label: this.t('hermiq', 'Changes data irreversibly'),
+				},
 			]
 		},
 
@@ -338,7 +394,10 @@ export default {
 		targetOptions() {
 			return [
 				{ value: 'flow', label: this.t('hermiq', 'An OpenRegister flow') },
-				{ value: 'integriq', label: this.t('hermiq', 'A system connected through integriq') },
+				{
+					value: 'integriq',
+					label: this.t('hermiq', 'A system connected through integriq'),
+				},
 			]
 		},
 
@@ -348,7 +407,10 @@ export default {
 		 * @spec openspec/specs/custom-tools/spec.md#requirement-an-organisation-admin-can-define-a-custom-tool-without-code-req-custool-001
 		 */
 		methodOptions() {
-			return ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((method) => ({ value: method, label: method }))
+			return ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((method) => ({
+				value: method,
+				label: method,
+			}))
 		},
 
 		/**
@@ -361,7 +423,10 @@ export default {
 				value: String(flow.uuid || flow.id),
 				label: flow.name || flow.title || String(flow.uuid || flow.id),
 			}))
-			if (this.form.flowId && !options.some((option) => option.value === this.form.flowId)) {
+			if (
+				this.form.flowId
+				&& !options.some((option) => option.value === this.form.flowId)
+			) {
 				options.push({ value: this.form.flowId, label: this.form.flowId })
 			}
 			return options
@@ -382,7 +447,11 @@ export default {
 		 * @spec openspec/specs/custom-tools/spec.md#requirement-an-organisation-admin-can-define-a-custom-tool-without-code-req-custool-001
 		 */
 		canSave() {
-			return this.form.name.trim() !== '' && this.form.slug.trim() !== '' && this.form.description.trim() !== ''
+			return (
+				this.form.name.trim() !== ''
+				&& this.form.slug.trim() !== ''
+				&& this.form.description.trim() !== ''
+			)
 		},
 	},
 
@@ -473,7 +542,11 @@ export default {
 				name: source?.name || '',
 				slug: source?.slug || '',
 				description: source?.description || '',
-				inputs: inputsFrom(source?.inputSchema).map((input) => ({ ...input, key: this.nextKey() })),
+				inputs: inputsFrom(source?.inputSchema).map((input) => ({
+					...input,
+					key: this.nextKey(),
+				})),
+
 				changesData: source?.changesData || 'no',
 				...targetFormFrom(source?.target || {}),
 				enabled: source?.enabled !== false,
@@ -486,7 +559,14 @@ export default {
 		 * @spec openspec/specs/custom-tools/spec.md#requirement-an-organisation-admin-can-define-a-custom-tool-without-code-req-custool-001
 		 */
 		addInput() {
-			this.form.inputs.push({ key: this.nextKey(), name: '', type: 'string', required: false, description: '', enumText: '' })
+			this.form.inputs.push({
+				key: this.nextKey(),
+				name: '',
+				type: 'string',
+				required: false,
+				description: '',
+				enumText: '',
+			})
 		},
 
 		/**
@@ -513,9 +593,10 @@ export default {
 		 * @spec openspec/specs/custom-tools/spec.md#requirement-an-organisation-admin-can-define-a-custom-tool-without-code-req-custool-001
 		 */
 		buildPayload() {
-			const target = this.form.targetType === 'flow'
-				? { type: 'flow', flowId: this.form.flowId }
-				: integriqTargetFrom(this.form)
+			const target =
+				this.form.targetType === 'flow'
+					? { type: 'flow', flowId: this.form.flowId }
+					: integriqTargetFrom(this.form)
 			return {
 				name: this.form.name.trim(),
 				slug: this.form.slug.trim(),
@@ -544,7 +625,10 @@ export default {
 				this.announceSaved(saved)
 				this.handleClose()
 			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'The server did not accept the custom tool.'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'The server did not accept the custom tool.'),
+				)
 			} finally {
 				this.saving = false
 			}
@@ -560,10 +644,16 @@ export default {
 			this.trying = true
 			this.answer = ''
 			try {
-				const result = await tryCustomTool(this.item.id, sampleArguments(this.namedInputs, this.samples))
+				const result = await tryCustomTool(
+					this.item.id,
+					sampleArguments(this.namedInputs, this.samples),
+				)
 				this.answer = JSON.stringify(result, null, 2)
 			} catch (e) {
-				this.answer = errorMessage(e, this.t('hermiq', 'The tool could not be run.'))
+				this.answer = errorMessage(
+					e,
+					this.t('hermiq', 'The tool could not be run.'),
+				)
 			} finally {
 				this.trying = false
 			}

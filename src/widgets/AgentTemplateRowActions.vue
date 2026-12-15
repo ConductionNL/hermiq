@@ -233,10 +233,13 @@ export default {
 		 * @spec openspec/specs/manifest-driven-pages/spec.md#requirement-agenttemplategallery-renders-as-an-index-type-list-page-with-write-actions-kept-behind-their-existing-guarded-endpoints
 		 */
 		async doApprove() {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				await approveAgentTemplate(this.templateId())
-				emit('cn:page:refresh', {})
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					await approveAgentTemplate(this.templateId())
+					emit('cn:page:refresh', {})
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 
 		/**

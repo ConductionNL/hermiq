@@ -12,13 +12,18 @@
   @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 -->
 <template>
-	<CnDialog v-if="show" :name="t('hermiq', 'Publish build')" size="normal" :noClose="busy" @closing="$emit('close')">
+	<CnDialog
+		v-if="show"
+		:name="t('hermiq', 'Publish build')"
+		size="normal"
+		:noClose="busy"
+		@closing="$emit('close')">
 		<div class="publish-build">
 			<p>
 				{{
 					t(
 						'hermiq',
-						'The files in the conversation\'s workspace and its installed tools are frozen in the build. Every new conversation with this agent starts from them. The instructions stay live.',
+						"The files in the conversation's workspace and its installed tools are frozen in the build. Every new conversation with this agent starts from them. The instructions stay live.",
 					)
 				}}
 			</p>
@@ -46,10 +51,7 @@
 			</NcNoteCard>
 		</div>
 		<template #actions>
-			<NcButton
-				variant="tertiary"
-				:disabled="busy"
-				@click="$emit('close')">
+			<NcButton variant="tertiary" :disabled="busy" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -146,14 +148,23 @@ export default {
 			try {
 				const page = await listSessions({ limit: 100 })
 				this.sessions = page.results
-					.filter((row) => row && row.agentId === this.agentId && (row.uuid || row.id))
+					.filter(
+						(row) =>
+							row
+							&& row.agentId === this.agentId
+							&& (row.uuid || row.id),
+					)
 					.map((row) => ({
 						id: row.uuid || row.id,
-						label: row.title || this.t('hermiq', 'Untitled conversation'),
+						label:
+							row.title || this.t('hermiq', 'Untitled conversation'),
 					}))
 			} catch (e) {
 				this.sessions = []
-				this.error = errorMessage(e, this.t('hermiq', 'Your conversations could not be loaded.'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'Your conversations could not be loaded.'),
+				)
 			} finally {
 				this.loadingSessions = false
 			}
@@ -172,12 +183,26 @@ export default {
 			this.busy = true
 			this.error = ''
 			try {
-				const build = await publishAgentBuild(this.agentId, this.session.id, this.note)
+				const build = await publishAgentBuild(
+					this.agentId,
+					this.session.id,
+					this.note,
+				)
 				this.$emit('published', build)
 			} catch (e) {
-				this.error = e?.response?.status === 400
-					? this.t('hermiq', 'This conversation has no workspace to publish.')
-					: errorMessage(e, this.t('hermiq', 'The build could not be published.'))
+				this.error =
+					e?.response?.status === 400
+						? this.t(
+								'hermiq',
+								'This conversation has no workspace to publish.',
+							)
+						: errorMessage(
+								e,
+								this.t(
+									'hermiq',
+									'The build could not be published.',
+								),
+							)
 			} finally {
 				this.busy = false
 			}

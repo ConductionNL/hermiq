@@ -154,7 +154,10 @@ import {
 	searchGithubTemplates,
 } from '../api/agentTemplates.js'
 import { installGithubSkill, searchGithubSkills } from '../api/skills.js'
-import { brokerCredentials, githubCredentialChoices } from '../modals/settingsModalMixins.js'
+import {
+	brokerCredentials,
+	githubCredentialChoices,
+} from '../modals/settingsModalMixins.js'
 import { errorMessage } from '../utils/errorMessage.js'
 
 /** Debounce delay (ms) before a typed search term triggers a request. */
@@ -256,7 +259,6 @@ export default {
 			]
 		},
 
-
 		/**
 		 * Whether to show the "add a credential to raise limits" hint.
 		 *
@@ -291,7 +293,6 @@ export default {
 	},
 
 	methods: {
-
 		/**
 		 * Debounce a typed search term before re-searching.
 		 *
@@ -389,10 +390,18 @@ export default {
 		searchCalls(credentialId) {
 			const calls = []
 			if (this.kindActive(KIND_AGENT_TEMPLATE)) {
-				calls.push(searchGithubTemplates(this.query, credentialId).catch(unreachableSearch))
+				calls.push(
+					searchGithubTemplates(this.query, credentialId).catch(
+						unreachableSearch,
+					),
+				)
 			}
 			if (this.kindActive(KIND_SKILL)) {
-				calls.push(searchGithubSkills(this.query, credentialId).catch(unreachableSearch))
+				calls.push(
+					searchGithubSkills(this.query, credentialId).catch(
+						unreachableSearch,
+					),
+				)
 			}
 			return calls
 		},
@@ -431,7 +440,10 @@ export default {
 					await this.installTemplate(card, credentialId)
 				}
 			} catch (e) {
-				this.installError = errorMessage(e, this.t('hermiq', 'Unknown error'))
+				this.installError = errorMessage(
+					e,
+					this.t('hermiq', 'Unknown error'),
+				)
 			} finally {
 				this.installingId = null
 			}

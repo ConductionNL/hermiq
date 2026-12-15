@@ -320,22 +320,27 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async load() {
-			await busyAction(this, LOADING_FIELDS)(async () => {
-				const [skill, versions, datasets, evalRuns] = await Promise.all([
-					this.skillStore.fetchObject('agentskill', this.skillId),
-					listSkillVersions(this.skillId),
-					this.datasetStore.fetchCollection('evaldataset').catch(() => []),
-					this.runStore.fetchCollection('evalrun').catch(() => []),
-				])
-				this.skill = skill || null
-				this.versions = versions
-				this.datasets = Array.isArray(datasets)
-					? datasets
-					: datasets?.results || []
-				this.evalRuns = Array.isArray(evalRuns)
-					? evalRuns
-					: evalRuns?.results || []
-			}, () => this.t('hermiq', 'Could not load the version history.'))
+			await busyAction(this, LOADING_FIELDS)(
+				async () => {
+					const [skill, versions, datasets, evalRuns] = await Promise.all([
+						this.skillStore.fetchObject('agentskill', this.skillId),
+						listSkillVersions(this.skillId),
+						this.datasetStore
+							.fetchCollection('evaldataset')
+							.catch(() => []),
+						this.runStore.fetchCollection('evalrun').catch(() => []),
+					])
+					this.skill = skill || null
+					this.versions = versions
+					this.datasets = Array.isArray(datasets)
+						? datasets
+						: datasets?.results || []
+					this.evalRuns = Array.isArray(evalRuns)
+						? evalRuns
+						: evalRuns?.results || []
+				},
+				() => this.t('hermiq', 'Could not load the version history.'),
+			)
 		},
 
 		/**
@@ -346,15 +351,18 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async showDiff(versionId) {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				const currentId = this.versions[0]?.id
-				this.diff = await diffSkillVersions(
-					this.skillId,
-					versionId,
-					currentId,
-				)
-				this.diffVersionId = versionId
-			}, () => this.t('hermiq', 'Diff failed.'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					const currentId = this.versions[0]?.id
+					this.diff = await diffSkillVersions(
+						this.skillId,
+						versionId,
+						currentId,
+					)
+					this.diffVersionId = versionId
+				},
+				() => this.t('hermiq', 'Diff failed.'),
+			)
 		},
 
 		/**
@@ -366,12 +374,15 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async doRollback(versionId) {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				await rollbackSkill(this.skillId, versionId)
-				this.diff = {}
-				this.diffVersionId = ''
-				await this.load()
-			}, () => this.t('hermiq', 'Rollback failed.'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					await rollbackSkill(this.skillId, versionId)
+					this.diff = {}
+					this.diffVersionId = ''
+					await this.load()
+				},
+				() => this.t('hermiq', 'Rollback failed.'),
+			)
 		},
 
 		/**
@@ -382,10 +393,16 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async doRepublish() {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				await republishSkill(this.skillId, this.republishCredentialId.trim())
-				await this.load()
-			}, () => this.t('hermiq', 'Republish failed.'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					await republishSkill(
+						this.skillId,
+						this.republishCredentialId.trim(),
+					)
+					await this.load()
+				},
+				() => this.t('hermiq', 'Republish failed.'),
+			)
 		},
 
 		/**

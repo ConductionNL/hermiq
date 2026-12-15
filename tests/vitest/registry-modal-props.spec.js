@@ -19,13 +19,24 @@ import { describe, expect, it } from 'vitest'
  */
 function readRegistry() {
 	const source = readFileSync(resolve(process.cwd(), 'src/registry.js'), 'utf8')
-		.replace(/import\s+\{([^}]+)\}\s+from\s+['"][^'"]+['"]/g, (_, names) => names
-			.split(',')
-			.map((name) => name.trim().split(/\s+as\s+/).pop().trim())
-			.filter(Boolean)
-			.map((name) => `const ${name} = {}`)
-			.join('; '))
-		.replace(/import\s+(\w+)\s+from\s+['"][^'"]+['"]/g, (_, name) => `const ${name} = {}`)
+		.replace(/import\s+\{([^}]+)\}\s+from\s+['"][^'"]+['"]/g, (_, names) =>
+			names
+				.split(',')
+				.map((name) =>
+					name
+						.trim()
+						.split(/\s+as\s+/)
+						.pop()
+						.trim(),
+				)
+				.filter(Boolean)
+				.map((name) => `const ${name} = {}`)
+				.join('; '),
+		)
+		.replace(
+			/import\s+(\w+)\s+from\s+['"][^'"]+['"]/g,
+			(_, name) => `const ${name} = {}`,
+		)
 		.replace(/export default \{/, 'module.exports = {')
 	const sandbox = { module: { exports: {} } }
 	runInNewContext(source, sandbox)
@@ -49,9 +60,15 @@ describe('registry modal props', () => {
 			'agent-availability': SHOW_ONLY,
 			'agent-answer-cache-clear': SHOW_ONLY,
 			'agent-factsheet': SHOW_ONLY,
-			'template-import': { type: 'object', properties: { mode: { type: 'string' } } },
+			'template-import': {
+				type: 'object',
+				properties: { mode: { type: 'string' } },
+			},
 			'agent-git': SHOW_ONLY,
-			'agent-export': { type: 'object', properties: { show: { type: 'boolean' }, mode: { type: 'string' } } },
+			'agent-export': {
+				type: 'object',
+				properties: { show: { type: 'boolean' }, mode: { type: 'string' } },
+			},
 			'app-template-collect': { type: 'object', properties: {} },
 			EvalDatasetFormModal: SHOW_ONLY,
 		})

@@ -14,7 +14,11 @@
   @spec openspec/changes/verify-row-scenarios/specs/agent-tool-governance/spec.md#scenario-an-operator-marks-a-tool-call-as-misuse
 -->
 <template>
-	<CnDialog :open="show" size="small" :name="t('hermiq', 'Mark tool call')" @closing="$emit('close')">
+	<CnDialog
+		:open="show"
+		size="small"
+		:name="t('hermiq', 'Mark tool call')"
+		@closing="$emit('close')">
 		<div class="tool-call-mark">
 			<p class="tool-call-mark__subtitle">
 				{{ toolLabel }}
@@ -30,14 +34,19 @@
 			<NcTextArea
 				v-model="reason"
 				:label="t('hermiq', 'Reason')"
-				:helperText="t('hermiq', 'Why is this call misuse? A mark needs a reason.')"
+				:helperText="
+					t('hermiq', 'Why is this call misuse? A mark needs a reason.')
+				"
 				resize="vertical" />
 		</div>
 		<template #actions>
 			<NcButton :disabled="saving" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
-			<NcButton variant="primary" :disabled="saving || !hasReason" @click="confirm">
+			<NcButton
+				variant="primary"
+				:disabled="saving || !hasReason"
+				@click="confirm">
 				<template v-if="saving" #icon>
 					<NcLoadingIcon :size="20" />
 				</template>
@@ -49,12 +58,7 @@
 
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
-import {
-	NcButton,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcTextArea,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcTextArea } from '@nextcloud/vue'
 import { markToolCall } from '../api/toolOversight.js'
 import { errorMessage } from '../utils/errorMessage.js'
 
@@ -150,7 +154,11 @@ export default {
 			this.saving = true
 			this.error = ''
 			try {
-				const mark = await markToolCall(this.agentId, this.row.callId, this.reason.trim())
+				const mark = await markToolCall(
+					this.agentId,
+					this.row.callId,
+					this.reason.trim(),
+				)
 				this.$emit('marked', mark)
 				this.$emit('close')
 			} catch (e) {

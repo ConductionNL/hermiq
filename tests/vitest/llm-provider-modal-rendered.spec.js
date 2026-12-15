@@ -12,13 +12,21 @@ import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ getLlmSettings: vi.fn(), patchLlmSettings: vi.fn() }))
+const api = vi.hoisted(() => ({
+	getLlmSettings: vi.fn(),
+	patchLlmSettings: vi.fn(),
+}))
 vi.mock('../../src/api/llm.js', () => api)
 vi.mock('../../src/components/ProviderDeclarations.vue', () => ({
-	default: { name: 'ProviderDeclarations', render: () => null, methods: { save: async () => {} } },
+	default: {
+		name: 'ProviderDeclarations',
+		render: () => null,
+		methods: { save: async () => {} },
+	},
 }))
 
-const { default: LlmProviderModal } = await import('../../src/modals/LlmProviderModal.vue')
+const { default: LlmProviderModal } =
+	await import('../../src/modals/LlmProviderModal.vue')
 
 const t = (app, text) => text
 
@@ -31,7 +39,10 @@ const t = (app, text) => text
 async function open(provider) {
 	axios.get = vi.fn(async () => ({ data: { results: [] } }))
 	api.getLlmSettings.mockResolvedValue({ chatProvider: provider })
-	const w = mount(LlmProviderModal, { props: { show: true }, global: { mocks: { t } } })
+	const w = mount(LlmProviderModal, {
+		props: { show: true },
+		global: { mocks: { t } },
+	})
 	await flushPromises()
 	return w
 }
@@ -44,7 +55,9 @@ async function open(provider) {
  * @return {Array<object>} The component wrappers.
  */
 function fields(w, label) {
-	return w.findAllComponents({ name: 'NcTextField' }).filter((c) => c.attributes('data-label') === label)
+	return w
+		.findAllComponents({ name: 'NcTextField' })
+		.filter((c) => c.attributes('data-label') === label)
 }
 
 beforeEach(() => {
@@ -63,14 +76,20 @@ describe('LlmProviderModal as rendered', () => {
 		const w = await open('ollama')
 		fields(w, 'Ollama URL')[0].vm.pick('http://ollama:11434')
 		fields(w, 'Model')[0].vm.pick('llama3')
-		expect(w.vm.form.ollamaConfig).toMatchObject({ url: 'http://ollama:11434', chatModel: 'llama3' })
+		expect(w.vm.form.ollamaConfig).toMatchObject({
+			url: 'http://ollama:11434',
+			chatModel: 'llama3',
+		})
 	})
 
 	it('writes the Fireworks API path and model, and shows the host read-only', async () => {
 		const w = await open('fireworks')
 		fields(w, 'API path')[0].vm.pick('/inference/v1')
 		fields(w, 'Model')[0].vm.pick('fw-1')
-		expect(w.vm.form.fireworksConfig).toMatchObject({ baseUrl: '/inference/v1', chatModel: 'fw-1' })
+		expect(w.vm.form.fireworksConfig).toMatchObject({
+			baseUrl: '/inference/v1',
+			chatModel: 'fw-1',
+		})
 		expect(fields(w, 'Host')).toHaveLength(1)
 		expect(w.vm.fireworksHost).toBe('api.fireworks.ai')
 		expect(fields(w, 'Base URL')).toHaveLength(0)
@@ -84,11 +103,17 @@ describe('LlmProviderModal as rendered', () => {
 
 	it('says whether OpenAI and Fireworks have a credential chosen', async () => {
 		const w = await open('openai')
-		expect([w.vm.openaiHasCredential, w.vm.fireworksHasCredential]).toEqual([false, false])
+		expect([w.vm.openaiHasCredential, w.vm.fireworksHasCredential]).toEqual([
+			false,
+			false,
+		])
 
 		w.vm.openaiCredential = { value: 'c-1', label: 'Key' }
 		w.vm.fireworksCredential = { value: 'c-2', label: 'Key' }
-		expect([w.vm.openaiHasCredential, w.vm.fireworksHasCredential]).toEqual([true, true])
+		expect([w.vm.openaiHasCredential, w.vm.fireworksHasCredential]).toEqual([
+			true,
+			true,
+		])
 	})
 
 	it('declares and withdraws what the current model reads, per provider and model', async () => {
@@ -123,7 +148,9 @@ describe('LlmProviderModal as rendered', () => {
 		const w = await open('openai')
 
 		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
-		w.findAllComponents({ name: 'NcButton' }).find((c) => c.text() === 'Cancel').vm.$emit('click')
+		w.findAllComponents({ name: 'NcButton' })
+			.find((c) => c.text() === 'Cancel')
+			.vm.$emit('click')
 
 		expect(w.emitted('close')).toHaveLength(2)
 	})

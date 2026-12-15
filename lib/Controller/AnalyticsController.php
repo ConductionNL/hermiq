@@ -77,6 +77,8 @@ class AnalyticsController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-run-analytics/tasks.md#task-2-1
+	 *
+	 * @no-admin-idor-exempt AnalyticsService::computeAnalytics counts only agents from loadVisibleAgents (RBAC and multitenancy on), so a supplied agentId grants nothing.
 	 */
 	public function index(string $agentId = ''): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -111,6 +113,8 @@ class AnalyticsController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/run-analytics/spec.md#requirement-an-agent-owner-reads-the-latest-low-ratings-req-fbstat-002
+	 *
+	 * @no-admin-idor-exempt agentAccess->loadAccessibleAgent answers 404 unless the caller may read the agent.
 	 */
 	public function lowRatings(string $agentId): JSONResponse {
 		$user = $this->userSession->getUser();

@@ -19,20 +19,23 @@
 -->
 <template>
 	<div class="key-vault">
-		<NcNoteCard
-			v-if="error"
-			type="warning"
-			:heading="t('hermiq', 'Key vault')">
+		<NcNoteCard v-if="error" type="warning" :heading="t('hermiq', 'Key vault')">
 			{{ error }}
 		</NcNoteCard>
 
 		<NcLoadingIcon v-if="loading" :size="24" />
 
-		<p v-else-if="rows.length === 0 && !error" class="key-vault__empty" data-testid="key-vault-empty">
+		<p
+			v-else-if="rows.length === 0 && !error"
+			class="key-vault__empty"
+			data-testid="key-vault-empty">
 			{{ t('hermiq', 'No keys in the vault yet.') }}
 		</p>
 
-		<table v-else-if="rows.length > 0" class="key-vault__table" data-testid="key-vault-table">
+		<table
+			v-else-if="rows.length > 0"
+			class="key-vault__table"
+			data-testid="key-vault-table">
 			<thead>
 				<tr>
 					<th scope="col">
@@ -66,7 +69,9 @@
 					<td>{{ changedLabel(row.changed) }}</td>
 					<td>
 						<NcButton
-							:aria-label="t('hermiq', 'Rotate {name}', { name: row.name })"
+							:aria-label="
+								t('hermiq', 'Rotate {name}', { name: row.name })
+							"
 							data-testid="key-vault-rotate"
 							@click="openRotate(row)">
 							{{ t('hermiq', 'Rotate') }}
@@ -151,7 +156,10 @@ export default {
 				this.rows = await loadVaultRows()
 			} catch {
 				this.rows = []
-				this.error = this.t('hermiq', 'The keys are kept by OpenRegister and could not be read here.')
+				this.error = this.t(
+					'hermiq',
+					'The keys are kept by OpenRegister and could not be read here.',
+				)
 			} finally {
 				this.loading = false
 			}
@@ -230,7 +238,11 @@ export default {
 			if (date === null || Number.isNaN(date.getTime())) {
 				return '–'
 			}
-			return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+			return date.toLocaleDateString(undefined, {
+				day: 'numeric',
+				month: 'short',
+				year: 'numeric',
+			})
 		},
 	},
 }

@@ -32,7 +32,11 @@ const ON_VALUES = ['1', 'true', 'on', 'yes']
  * @spec openspec/specs/personal-preferences/spec.md#requirement-the-voorkeuren-section-offers-the-drawn-preferences-req-pref-002
  */
 export function switchIsOn(value) {
-	return ON_VALUES.includes(String(value ?? '').trim().toLowerCase())
+	return ON_VALUES.includes(
+		String(value ?? '')
+			.trim()
+			.toLowerCase(),
+	)
 }
 
 /**
@@ -73,10 +77,14 @@ export function defaultAgentOf(agents, defaultAgentId) {
 	if (!defaultAgentId || !Array.isArray(agents)) {
 		return null
 	}
-	return agents.find((agent) => {
-		if (!agent || typeof agent !== 'object') {
-			return false
-		}
-		return [agent.uuid, agent.id, agent['@self']?.id].some((id) => id && String(id) === String(defaultAgentId))
-	}) || null
+	return (
+		agents.find((agent) => {
+			if (!agent || typeof agent !== 'object') {
+				return false
+			}
+			return [agent.uuid, agent.id, agent['@self']?.id].some(
+				(id) => id && String(id) === String(defaultAgentId),
+			)
+		}) || null
+	)
 }

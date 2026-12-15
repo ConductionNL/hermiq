@@ -16,7 +16,8 @@ const loaded = []
 vi.mock('@nextcloud/l10n', () => ({
 	loadTranslations: (app, callback) => loaded.push({ app, callback }),
 	translate: (app, text) => `t:${app}:${text}`,
-	translatePlural: (app, singular, plural, count) => `n:${app}:${count === 1 ? singular : plural}`,
+	translatePlural: (app, singular, plural, count) =>
+		`n:${app}:${count === 1 ? singular : plural}`,
 }))
 
 vi.mock('../../src/views/AdminRoot.vue', () => ({

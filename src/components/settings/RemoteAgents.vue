@@ -20,7 +20,12 @@
 		</NcNoteCard>
 
 		<p v-if="!loading && agents.length === 0" class="remote-agents__empty">
-			{{ t('hermiq', 'No remote agent is registered. Agents cannot hand work to another server until an admin adds one.') }}
+			{{
+				t(
+					'hermiq',
+					'No remote agent is registered. Agents cannot hand work to another server until an admin adds one.',
+				)
+			}}
 		</p>
 
 		<ul v-else-if="agents.length > 0" class="remote-agents__list">
@@ -40,8 +45,13 @@
 					{{ cardLine(agent) }}
 				</p>
 				<ul v-if="skillsOf(agent).length > 0" class="remote-agents__skills">
-					<li v-for="skill in skillsOf(agent)" :key="skill.id || skill.name">
-						{{ skill.name }}<span v-if="skill.description"> — {{ skill.description }}</span>
+					<li
+						v-for="skill in skillsOf(agent)"
+						:key="skill.id || skill.name">
+						{{ skill.name
+						}}<span v-if="skill.description">
+							— {{ skill.description }}</span
+						>
 					</li>
 				</ul>
 				<div class="remote-agents__actions">
@@ -52,17 +62,26 @@
 						@update:modelValue="(on) => setEnabled(agent, on)">
 						{{ t('hermiq', 'Agents may hand work to it') }}
 					</NcCheckboxRadioSwitch>
-					<NcButton variant="tertiary" :disabled="busy" @click="edit(agent)">
+					<NcButton
+						variant="tertiary"
+						:disabled="busy"
+						@click="edit(agent)">
 						{{ t('hermiq', 'Edit') }}
 					</NcButton>
-					<NcButton variant="tertiary" :disabled="busy" @click="remove(agent)">
+					<NcButton
+						variant="tertiary"
+						:disabled="busy"
+						@click="remove(agent)">
 						{{ t('hermiq', 'Delete') }}
 					</NcButton>
 				</div>
 			</li>
 		</ul>
 
-		<NcButton variant="secondary" :disabled="loading || busy" @click="edit(null)">
+		<NcButton
+			variant="secondary"
+			:disabled="loading || busy"
+			@click="edit(null)">
 			{{ t('hermiq', 'Add remote agent') }}
 		</NcButton>
 
@@ -77,7 +96,11 @@
 <script>
 import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
 import RemoteAgentFormModal from '../../modals/RemoteAgentFormModal.vue'
-import { deleteRemoteAgent, listRemoteAgents, updateRemoteAgent } from '../../api/remoteAgents.js'
+import {
+	deleteRemoteAgent,
+	listRemoteAgents,
+	updateRemoteAgent,
+} from '../../api/remoteAgents.js'
 import { settingsCall } from './settingsCall.js'
 
 export default {
@@ -121,7 +144,12 @@ export default {
 		 * @spec exclude Error wording of the settings block; no behavioural spec.
 		 */
 		messageFor(e) {
-			return e?.response?.data?.message || e?.response?.data?.error || e?.message || this.t('hermiq', 'Unknown error')
+			return (
+				e?.response?.data?.message
+				|| e?.response?.data?.error
+				|| e?.message
+				|| this.t('hermiq', 'Unknown error')
+			)
 		},
 
 		/**
@@ -133,7 +161,9 @@ export default {
 		 */
 		skillsOf(agent) {
 			const skills = agent?.agentCard?.skills
-			return Array.isArray(skills) ? skills.filter((skill) => skill && skill.name) : []
+			return Array.isArray(skills)
+				? skills.filter((skill) => skill && skill.name)
+				: []
 		},
 
 		/**
@@ -148,10 +178,16 @@ export default {
 			if (!card.name) {
 				return this.t('hermiq', 'No agent card was kept.')
 			}
-			return this.t('hermiq', 'Card kept at registration: {name}, version {version}.', {
-				name: card.name,
-				version: card.version || '–',
-			}, undefined, { escape: false })
+			return this.t(
+				'hermiq',
+				'Card kept at registration: {name}, version {version}.',
+				{
+					name: card.name,
+					version: card.version || '–',
+				},
+				undefined,
+				{ escape: false },
+			)
 		},
 
 		/**
@@ -175,8 +211,12 @@ export default {
 		 */
 		async setEnabled(agent, on) {
 			await this.withFlag('busy', async () => {
-				const saved = await updateRemoteAgent(agent.id, { enabled: on === true })
-				this.agents = this.agents.map((row) => (row.id === agent.id ? saved : row))
+				const saved = await updateRemoteAgent(agent.id, {
+					enabled: on === true,
+				})
+				this.agents = this.agents.map((row) =>
+					row.id === agent.id ? saved : row,
+				)
 			})
 		},
 

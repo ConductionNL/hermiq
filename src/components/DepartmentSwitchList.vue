@@ -55,7 +55,9 @@
 						{{ t('hermiq', 'Refused runs') }}
 					</th>
 					<th scope="col">
-						<span class="hidden-visually">{{ t('hermiq', 'Evidence') }}</span>
+						<span class="hidden-visually">{{
+							t('hermiq', 'Evidence')
+						}}</span>
 					</th>
 				</tr>
 			</thead>
@@ -69,19 +71,30 @@
 						<NcCheckboxRadioSwitch
 							:modelValue="!department.aiOff"
 							:disabled="saving === department.group"
-							:aria-label="t('hermiq', 'AI for {department}', { department: department.label || department.group })"
+							:aria-label="
+								t('hermiq', 'AI for {department}', {
+									department: department.label || department.group,
+								})
+							"
 							type="switch"
 							@update:modelValue="(on) => onToggle(department, on)">
-							{{ department.aiOff ? t('hermiq', 'Off') : t('hermiq', 'On') }}
+							{{
+								department.aiOff
+									? t('hermiq', 'Off')
+									: t('hermiq', 'On')
+							}}
 						</NcCheckboxRadioSwitch>
 					</td>
 					<td>
 						<template v-if="department.switchedBy">
-							{{ t('hermiq', '{user} at {time}', { user: department.switchedBy, time: dateOrDash(department.switchedAt) }) }}
+							{{
+								t('hermiq', '{user} at {time}', {
+									user: department.switchedBy,
+									time: dateOrDash(department.switchedAt),
+								})
+							}}
 						</template>
-						<template v-else>
-							—
-						</template>
+						<template v-else> — </template>
 					</td>
 					<td>{{ department.agentCount }}</td>
 					<td>{{ dateOrDash(department.lastRun) }}</td>
@@ -89,7 +102,11 @@
 					<td>
 						<NcButton
 							:href="evidenceUrl(department.group)"
-							:aria-label="t('hermiq', 'Download evidence for {department}', { department: department.label || department.group })"
+							:aria-label="
+								t('hermiq', 'Download evidence for {department}', {
+									department: department.label || department.group,
+								})
+							"
 							download
 							variant="tertiary">
 							{{ t('hermiq', 'Download evidence') }}

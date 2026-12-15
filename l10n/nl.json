@@ -4060,7 +4060,22 @@
         "_This context also reads %n live data query, which stays as it is._::_This context also reads %n live data queries, which stay as they are._": ["Deze context leest ook %n live gegevensquery, die blijft zoals hij is.", "Deze context leest ook %n live gegevensquery's, die blijven zoals ze zijn."],
         "_%n suggested skill could not be found in your organisation and was skipped._::_%n suggested skills could not be found in your organisation and were skipped._": ["%n voorgestelde skill kon niet worden gevonden in je organisatie en is overgeslagen.", "%n voorgestelde skills konden niet worden gevonden in je organisatie en zijn overgeslagen."],
         "_Exported %n record._::_Exported %n records._": ["%n record geëxporteerd.", "%n records geëxporteerd."],
-        "Store": "Marktplaats"
+        "Store": "Marktplaats",
+        "Source session": "Bronsessie",
+        "Source turn": "Brongesprekbeurt",
+        "Forked at": "Afgesplitst op",
+        "Share type": "Soort deling",
+        "Shared with id": "Gedeeld met (id)",
+        "Shared by": "Gedeeld door",
+        "Shared at": "Gedeeld op",
+        "The provider model that served the answer, with its residency and location.": "Het model van de aanbieder dat het antwoord gaf, met verwerkingsregio en locatie.",
+        "The sources the answer used, by id, type and name.": "De bronnen die het antwoord gebruikte, met id, soort en naam.",
+        "The type, name and outcome of each tool and guardrail step behind the answer.": "Het type, de naam en de uitkomst van elke tool- en vangrailstap achter het antwoord.",
+        "The id of the tool call that was marked.": "Het id van de gemarkeerde toolaanroep.",
+        "The kind of mark; misuse is the only label.": "Het soort markering; misbruik is het enige label.",
+        "Why the operator marked the call.": "Waarom de beheerder de aanroep heeft gemarkeerd.",
+        "The user id of the operator who marked the call.": "De gebruikers-id van de beheerder die de aanroep heeft gemarkeerd.",
+        "When the call was marked.": "Wanneer de aanroep is gemarkeerd."
     },
     "plurals": "",
     "pluralForm": "nplurals=2; plural=(n != 1);"

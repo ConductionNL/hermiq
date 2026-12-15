@@ -52,9 +52,14 @@ function makeRemote() {
 
 	git('init', '--quiet')
 	git('checkout', '--quiet', '-b', 'main')
-	fs.writeFileSync(path.join(work, 'probe.sh'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+	fs.writeFileSync(path.join(work, 'probe.sh'), '#!/bin/sh\nexit 0\n', {
+		mode: 0o755,
+	})
 	fs.writeFileSync(path.join(work, 'note.txt'), 'plain text\n')
-	fs.writeFileSync(path.join(work, 'out', 'result.json'), '{"code_review":{"findings":[1,2]}}')
+	fs.writeFileSync(
+		path.join(work, 'out', 'result.json'),
+		'{"code_review":{"findings":[1,2]}}',
+	)
 	fs.writeFileSync(path.join(work, 'broken.json'), '{not json')
 	git('add', '-A')
 	git('commit', '--quiet', '-m', 'fixture')
@@ -93,7 +98,14 @@ test('nothing to collect yields an empty map', async () => {
 })
 
 test('a list is keyed by path: text, parsed JSON, JSON kept as text, null when absent', async () => {
-	const result = await stageWith(['note.txt', 'out/result.json', 'broken.json', 'missing.json', './note.txt', 3])
+	const result = await stageWith([
+		'note.txt',
+		'out/result.json',
+		'broken.json',
+		'missing.json',
+		'./note.txt',
+		3,
+	])
 	assert.deepStrictEqual(result.files, {
 		'note.txt': 'plain text\n',
 		'out/result.json': { code_review: { findings: [1, 2] } },
@@ -105,7 +117,11 @@ test('a list is keyed by path: text, parsed JSON, JSON kept as text, null when a
 })
 
 test('a map is keyed by alias', async () => {
-	const result = await stageWith({ findings: 'out/result.json', text: 'note.txt', gone: 'nope.txt' })
+	const result = await stageWith({
+		findings: 'out/result.json',
+		text: 'note.txt',
+		gone: 'nope.txt',
+	})
 	assert.deepStrictEqual(result.files, {
 		findings: { code_review: { findings: [1, 2] } },
 		text: 'plain text\n',
@@ -114,6 +130,12 @@ test('a map is keyed by alias', async () => {
 })
 
 test('a path that escapes the clone is refused, even after a good one', async () => {
-	await assert.rejects(() => stageWith(['note.txt', '../outside']), /collect path escapes the clone: \.\.\/outside/)
-	await assert.rejects(() => stageWith({ ok: 'note.txt', bad: '.' }), /collect path escapes the clone: bad/)
+	await assert.rejects(
+		() => stageWith(['note.txt', '../outside']),
+		/collect path escapes the clone: \.\.\/outside/,
+	)
+	await assert.rejects(
+		() => stageWith({ ok: 'note.txt', bad: '.' }),
+		/collect path escapes the clone: bad/,
+	)
 })

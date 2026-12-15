@@ -13,8 +13,10 @@ import { describe, expect, it } from 'vitest'
 const mainSource = readFileSync(resolve(__dirname, '../../src/main.js'), 'utf8')
 
 describe('router history', () => {
-	it('is created through createLeanWebHistory with vue-router\'s createWebHistory', () => {
-		expect(mainSource).toMatch(/history:\s*createLeanWebHistory\(createWebHistory,\s*routerBase\(\)\)/)
+	it("is created through createLeanWebHistory with vue-router's createWebHistory", () => {
+		expect(mainSource).toMatch(
+			/history:\s*createLeanWebHistory\(createWebHistory,\s*routerBase\(\)\)/,
+		)
 	})
 
 	it('never calls createWebHistory directly', () => {
@@ -22,7 +24,13 @@ describe('router history', () => {
 	})
 
 	it('uses a createLeanWebHistory the installed library exports', () => {
-		const libraryIndex = readFileSync(resolve(__dirname, '../../node_modules/@conduction/nextcloud-vue/src/index.js'), 'utf8')
+		const libraryIndex = readFileSync(
+			resolve(
+				__dirname,
+				'../../node_modules/@conduction/nextcloud-vue/src/index.js',
+			),
+			'utf8',
+		)
 		expect(libraryIndex).toMatch(/export \{ createLeanWebHistory \}/)
 	})
 })

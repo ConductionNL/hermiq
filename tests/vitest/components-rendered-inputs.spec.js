@@ -14,16 +14,27 @@ import { t } from '@nextcloud/l10n'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../src/api/approvals.js', () => ({ getKillSwitch: vi.fn(), toggleKillSwitch: vi.fn() }))
-vi.mock('../../src/api/llm.js', () => ({ declareProviderDataUse: vi.fn(), declareProviderResidency: vi.fn(), getProviderDataUse: vi.fn(), getProviderResidency: vi.fn() }))
+vi.mock('../../src/api/approvals.js', () => ({
+	getKillSwitch: vi.fn(),
+	toggleKillSwitch: vi.fn(),
+}))
+vi.mock('../../src/api/llm.js', () => ({
+	declareProviderDataUse: vi.fn(),
+	declareProviderResidency: vi.fn(),
+	getProviderDataUse: vi.fn(),
+	getProviderResidency: vi.fn(),
+}))
 
 globalThis.t = t
 
 const approvals = await import('../../src/api/approvals.js')
 const llm = await import('../../src/api/llm.js')
-const { default: KillSwitchToggle } = await import('../../src/components/KillSwitchToggle.vue')
-const { default: ProviderDeclarations } = await import('../../src/components/ProviderDeclarations.vue')
-const { default: StartFieldsForm } = await import('../../src/components/StartFieldsForm.vue')
+const { default: KillSwitchToggle } =
+	await import('../../src/components/KillSwitchToggle.vue')
+const { default: ProviderDeclarations } =
+	await import('../../src/components/ProviderDeclarations.vue')
+const { default: StartFieldsForm } =
+	await import('../../src/components/StartFieldsForm.vue')
 
 /**
  * Mount a component whole and let it load.
@@ -60,11 +71,19 @@ beforeEach(() => {
 describe('KillSwitchToggle rendered', () => {
 	it('shows the engaged label and reason, and switches organisation from the select', async () => {
 		state.can_manage_killswitch = true
-		state.managed_organisations = [{ id: 'o1', label: 'One' }, { id: 'o2', label: 'Two' }]
-		approvals.getKillSwitch.mockResolvedValueOnce({ engaged: true, reason: 'Incident 7' })
+		state.managed_organisations = [
+			{ id: 'o1', label: 'One' },
+			{ id: 'o2', label: 'Two' },
+		]
+		approvals.getKillSwitch.mockResolvedValueOnce({
+			engaged: true,
+			reason: 'Incident 7',
+		})
 		const wrapper = await mountWhole(KillSwitchToggle)
 
-		expect(wrapper.find('nc-checkboxradioswitch').text()).toBe('All runs halted for this organisation')
+		expect(wrapper.find('nc-checkboxradioswitch').text()).toBe(
+			'All runs halted for this organisation',
+		)
 		expect(wrapper.find('.kill-switch__reason').text()).toBe('Incident 7')
 		expect(wrapper.find('.kill-switch__icon--on').exists()).toBe(true)
 
@@ -73,7 +92,9 @@ describe('KillSwitchToggle rendered', () => {
 		await flushPromises()
 
 		expect(approvals.getKillSwitch).toHaveBeenLastCalledWith('o2')
-		expect(wrapper.find('nc-checkboxradioswitch').text()).toBe('Halt all runs for this organisation')
+		expect(wrapper.find('nc-checkboxradioswitch').text()).toBe(
+			'Halt all runs for this organisation',
+		)
 		expect(wrapper.find('.kill-switch__reason').exists()).toBe(false)
 	})
 
@@ -91,7 +112,9 @@ describe('KillSwitchToggle rendered', () => {
 
 		expect(approvals.toggleKillSwitch).toHaveBeenCalledWith('o1', true, '')
 		expect(approvals.getKillSwitch).toHaveBeenCalledTimes(2)
-		expect(wrapper.find('nc-notecard').attributes('data-heading')).toBe('Kill-switch error')
+		expect(wrapper.find('nc-notecard').attributes('data-heading')).toBe(
+			'Kill-switch error',
+		)
 		expect(wrapper.find('nc-notecard').text()).toBe('Read failed')
 	})
 })
@@ -99,25 +122,51 @@ describe('KillSwitchToggle rendered', () => {
 describe('ProviderDeclarations rendered', () => {
 	beforeEach(() => {
 		llm.getProviderResidency.mockResolvedValue({ residencies: {} })
-		llm.getProviderDataUse.mockResolvedValue({ dataUse: { mistral: { dataUse: 'may-train', declaredBy: 'dpo', declaredAt: '2026-04-02T10:00:00Z' } } })
+		llm.getProviderDataUse.mockResolvedValue({
+			dataUse: {
+				mistral: {
+					dataUse: 'may-train',
+					declaredBy: 'dpo',
+					declaredAt: '2026-04-02T10:00:00Z',
+				},
+			},
+		})
 	})
 
 	it('shows who declared the data use and when', async () => {
-		const wrapper = await mountWhole(ProviderDeclarations, { provider: 'mistral' })
+		const wrapper = await mountWhole(ProviderDeclarations, {
+			provider: 'mistral',
+		})
 
-		expect(wrapper.find('.provider-declarations__hint').text()).toBe('Declared by dpo on 2026-04-02.')
+		expect(wrapper.find('.provider-declarations__hint').text()).toBe(
+			'Declared by dpo on 2026-04-02.',
+		)
 	})
 
 	it('saves what was entered in each of its four inputs', async () => {
-		const wrapper = await mountWhole(ProviderDeclarations, { provider: 'mistral' })
-		standIn(wrapper, 'NcSelect', 0).vm.pick({ value: 'outside-eu', label: 'Outside the EU' })
+		const wrapper = await mountWhole(ProviderDeclarations, {
+			provider: 'mistral',
+		})
+		standIn(wrapper, 'NcSelect', 0).vm.pick({
+			value: 'outside-eu',
+			label: 'Outside the EU',
+		})
 		standIn(wrapper, 'NcTextField', 0).vm.pick('Virginia')
-		standIn(wrapper, 'NcSelect', 1).vm.pick({ value: 'zero-retention', label: 'Keeps nothing it is sent' })
+		standIn(wrapper, 'NcSelect', 1).vm.pick({
+			value: 'zero-retention',
+			label: 'Keeps nothing it is sent',
+		})
 		standIn(wrapper, 'NcTextField', 1).vm.pick('DPA 2026')
 		await wrapper.vm.save()
 
-		expect(llm.declareProviderResidency).toHaveBeenCalledWith('mistral', { residency: 'outside-eu', location: 'Virginia' })
-		expect(llm.declareProviderDataUse).toHaveBeenCalledWith('mistral', { dataUse: 'zero-retention', termsReference: 'DPA 2026' })
+		expect(llm.declareProviderResidency).toHaveBeenCalledWith('mistral', {
+			residency: 'outside-eu',
+			location: 'Virginia',
+		})
+		expect(llm.declareProviderDataUse).toHaveBeenCalledWith('mistral', {
+			dataUse: 'zero-retention',
+			termsReference: 'DPA 2026',
+		})
 	})
 
 	it('shows no hint for a provider nobody declared', async () => {
@@ -131,11 +180,20 @@ describe('StartFieldsForm rendered', () => {
 	const fields = [
 		{ key: 'count', label: 'Count', type: 'number', required: false },
 		{ key: 'notes', label: 'Notes', type: 'paragraph', required: true },
-		{ key: 'tone', label: 'Tone', type: 'select', options: ['formal'], required: false },
+		{
+			key: 'tone',
+			label: 'Tone',
+			type: 'select',
+			options: ['formal'],
+			required: false,
+		},
 	]
 
 	it('reports a number and a paragraph edit as strings, and a cleared select as empty', () => {
-		const wrapper = mount(StartFieldsForm, { props: { fields, modelValue: { tone: 'formal' } }, global: { mocks: { t } } })
+		const wrapper = mount(StartFieldsForm, {
+			props: { fields, modelValue: { tone: 'formal' } },
+			global: { mocks: { t } },
+		})
 
 		expect(wrapper.find('nc-textfield').attributes('data-type')).toBe('number')
 		standIn(wrapper, 'NcTextField').vm.pick(3)
@@ -150,8 +208,15 @@ describe('StartFieldsForm rendered', () => {
 	})
 
 	it('shows the reason each refused field was refused', () => {
-		const problems = { count: 'not a number', notes: 'required', tone: 'something else' }
-		const wrapper = mount(StartFieldsForm, { props: { fields, modelValue: {}, problems }, global: { mocks: { t } } })
+		const problems = {
+			count: 'not a number',
+			notes: 'required',
+			tone: 'something else',
+		}
+		const wrapper = mount(StartFieldsForm, {
+			props: { fields, modelValue: {}, problems },
+			global: { mocks: { t } },
+		})
 
 		expect(wrapper.findAll('[role="alert"]').map((p) => p.text())).toEqual([
 			'Enter a number.',

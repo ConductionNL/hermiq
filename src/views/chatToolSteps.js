@@ -75,16 +75,16 @@ export function partState(slot, done) {
  */
 export function partStateLabel(state) {
 	switch (state) {
-	case 'done':
-		return t('hermiq', 'Done')
-	case 'refused':
-		return t('hermiq', 'Refused')
-	case 'timeout':
-		return t('hermiq', 'Timed out')
-	case 'failed':
-		return t('hermiq', 'Failed')
-	default:
-		return t('hermiq', 'Running')
+		case 'done':
+			return t('hermiq', 'Done')
+		case 'refused':
+			return t('hermiq', 'Refused')
+		case 'timeout':
+			return t('hermiq', 'Timed out')
+		case 'failed':
+			return t('hermiq', 'Failed')
+		default:
+			return t('hermiq', 'Running')
 	}
 }
 
@@ -131,7 +131,9 @@ function partSteps(tool, callIndex, agentName) {
 export function chatToolSteps(tools, agentName = () => '') {
 	const steps = []
 	;(Array.isArray(tools) ? tools : []).forEach((tool, index) => {
-		const parts = isParallelDelegation(tool.toolId) ? partSteps(tool, index, agentName) : []
+		const parts = isParallelDelegation(tool.toolId)
+			? partSteps(tool, index, agentName)
+			: []
 		if (parts.length > 0) {
 			steps.push(...parts)
 			return

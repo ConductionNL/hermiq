@@ -15,7 +15,12 @@
 			{{ t('hermiq', 'Rights per action') }}
 		</h3>
 		<p class="action-matrix__hint" data-testid="action-matrix-scope">
-			{{ t('hermiq', 'These rights apply to every organisation on this instance. Administrators can always run every action.') }}
+			{{
+				t(
+					'hermiq',
+					'These rights apply to every organisation on this instance. Administrators can always run every action.',
+				)
+			}}
 		</p>
 		<NcLoadingIcon v-if="loading" />
 		<NcNoteCard v-else-if="error" type="error" data-testid="action-matrix-error">
@@ -31,19 +36,24 @@
 						{{ t('hermiq', 'Groups') }}
 					</th>
 					<th scope="col">
-						<span class="hidden-visually">{{ t('hermiq', 'Save or reset') }}</span>
+						<span class="hidden-visually">{{
+							t('hermiq', 'Save or reset')
+						}}</span>
 					</th>
 				</tr>
 			</thead>
 			<tbody>
 				<tr
-v-for="row in rows"
+					v-for="row in rows"
 					:key="row.action"
 					:data-action="row.action"
 					data-testid="action-matrix-row">
 					<td>
 						<strong>{{ row.label }}</strong>
-						<span v-if="row.changed" class="action-matrix__changed" data-testid="action-matrix-changed">
+						<span
+							v-if="row.changed"
+							class="action-matrix__changed"
+							data-testid="action-matrix-changed">
 							{{ t('hermiq', 'Changed') }}
 						</span>
 						<p class="action-matrix__hint">
@@ -52,21 +62,25 @@ v-for="row in rows"
 					</td>
 					<td class="action-matrix__groups">
 						<NcSelect
-v-model="drafts[row.action]"
-							:inputLabel="t('hermiq', 'Groups allowed to: {action}', { action: row.label })"
+							v-model="drafts[row.action]"
+							:inputLabel="
+								t('hermiq', 'Groups allowed to: {action}', {
+									action: row.label,
+								})
+							"
 							:options="groupOptions"
 							:multiple="true"
 							:disabled="busy === row.action" />
 					</td>
 					<td class="action-matrix__buttons">
 						<NcButton
-:disabled="busy === row.action || !isDirty(row)"
+							:disabled="busy === row.action || !isDirty(row)"
 							data-testid="action-matrix-save"
 							@click="save(row, drafts[row.action])">
 							{{ t('hermiq', 'Save') }}
 						</NcButton>
 						<NcButton
-variant="tertiary"
+							variant="tertiary"
 							:disabled="busy === row.action || !row.changed"
 							data-testid="action-matrix-reset"
 							@click="save(row, row.seeded)">
@@ -142,9 +156,14 @@ export default {
 				const data = await listActions()
 				this.rows = Array.isArray(data.actions) ? data.actions : []
 				this.groups = Array.isArray(data.groups) ? data.groups : []
-				this.drafts = Object.fromEntries(this.rows.map((row) => [row.action, [...row.groups]]))
+				this.drafts = Object.fromEntries(
+					this.rows.map((row) => [row.action, [...row.groups]]),
+				)
 			} catch {
-				this.error = t('hermiq', 'The rights per action could not be loaded.')
+				this.error = t(
+					'hermiq',
+					'The rights per action could not be loaded.',
+				)
 			} finally {
 				this.loading = false
 			}
@@ -175,12 +194,25 @@ export default {
 			this.busy = row.action
 			try {
 				const stored = await saveActionGroups(row.action, groups || [])
-				this.rows = this.rows.map((r) => (r.action === row.action ? stored : r))
+				this.rows = this.rows.map((r) =>
+					r.action === row.action ? stored : r,
+				)
 				this.drafts = { ...this.drafts, [row.action]: [...stored.groups] }
-				showSuccess(t('hermiq', 'Rights for "{action}" saved.', { action: row.label }))
+				showSuccess(
+					t('hermiq', 'Rights for "{action}" saved.', {
+						action: row.label,
+					}),
+				)
 			} catch (e) {
 				const message = e?.response?.data?.message
-				showError(message || t('hermiq', 'The rights for "{action}" could not be saved.', { action: row.label }))
+				showError(
+					message
+						|| t(
+							'hermiq',
+							'The rights for "{action}" could not be saved.',
+							{ action: row.label },
+						),
+				)
 			} finally {
 				this.busy = ''
 			}

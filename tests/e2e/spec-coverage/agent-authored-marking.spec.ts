@@ -61,7 +61,10 @@ const DUTCH_LABEL = 'Gemaakt met AI'
  * @param token The CSRF request-token.
  * @return The uid and the stored language ('' when none is set).
  */
-async function currentUser(req: APIRequestContext, token: string): Promise<{ uid: string, language: string }> {
+async function currentUser(
+	req: APIRequestContext,
+	token: string,
+): Promise<{ uid: string; language: string }> {
 	const res = await req.get('/ocs/v1.php/cloud/user?format=json', {
 		headers: { ...jsonHeaders(token), 'OCS-APIRequest': 'true' },
 	})
@@ -82,16 +85,27 @@ async function currentUser(req: APIRequestContext, token: string): Promise<{ uid
  * @param uid      The user.
  * @param language The language code, such as `nl` or `en`.
  */
-async function setLanguage(req: APIRequestContext, token: string, uid: string, language: string): Promise<void> {
-	const res = await req.put(`/ocs/v1.php/cloud/users/${encodeURIComponent(uid)}?format=json`, {
-		headers: { ...jsonHeaders(token), 'OCS-APIRequest': 'true' },
-		data: { key: 'language', value: language },
-	})
+async function setLanguage(
+	req: APIRequestContext,
+	token: string,
+	uid: string,
+	language: string,
+): Promise<void> {
+	const res = await req.put(
+		`/ocs/v1.php/cloud/users/${encodeURIComponent(uid)}?format=json`,
+		{
+			headers: { ...jsonHeaders(token), 'OCS-APIRequest': 'true' },
+			data: { key: 'language', value: language },
+		},
+	)
 	const body = await res.json().catch(() => null)
-	expect(Number(body?.ocs?.meta?.statuscode), `set language ${language}: HTTP ${res.status()}`).toBe(100)
+	expect(
+		Number(body?.ocs?.meta?.statuscode),
+		`set language ${language}: HTTP ${res.status()}`,
+	).toBe(100)
 }
 
-test.describe('agent-authored-marking: the label on hermiq\'s own pages', () => {
+test.describe("agent-authored-marking: the label on hermiq's own pages", () => {
 	let token = ''
 	const sessions: string[] = []
 
@@ -105,50 +119,95 @@ test.describe('agent-authored-marking: the label on hermiq\'s own pages', () => 
 		const page = await browser.newPage()
 		const headers = jsonHeaders(token)
 		for (const uuid of sessions) {
-			await page.request.delete(`${API}/sessions/${uuid}`, { headers }).catch(() => null)
-			await page.request.delete(`${API}/sessions/${uuid}/permanent`, { headers }).catch(() => null)
+			await page.request
+				.delete(`${API}/sessions/${uuid}`, { headers })
+				.catch(() => null)
+			await page.request
+				.delete(`${API}/sessions/${uuid}/permanent`, { headers })
+				.catch(() => null)
 		}
 		await cleanupFamily(page.request, token)
 		await page.close()
 	})
 
 	// @e2e nc-native-tools::the-oversight-section-shows-the-display-text
-	test('a person using Nextcloud in Dutch sees "Gemaakt met AI", never the stored tag name, and the link filters on the stored tag', async ({ page }) => {
+	test('a person using Nextcloud in Dutch sees "Gemaakt met AI", never the stored tag name, and the link filters on the stored tag', async ({
+		page,
+	}) => {
 		const me = await currentUser(page.request, token)
 		await setLanguage(page.request, token, me.uid, 'nl')
 
 		try {
-			await page.goto(`${await appRoot(page)}/ai-oversight`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${await appRoot(page)}/ai-oversight`, {
+				waitUntil: 'domcontentloaded',
+			})
 			await dismissTour(page)
 
 			const section = page.locator('.ai-label-section')
-			await expect(section.getByTestId('ai-label-files'), 'the label section has loaded').toBeVisible({ timeout: 30_000 })
-			await expect(section, 'the section names the label in Dutch').toContainText(DUTCH_LABEL)
-			await expect(section, 'the stored identifier does not appear in the section').not.toContainText(STORED_TAG)
+			await expect(
+				section.getByTestId('ai-label-files'),
+				'the label section has loaded',
+			).toBeVisible({ timeout: 30_000 })
+			await expect(
+				section,
+				'the section names the label in Dutch',
+			).toContainText(DUTCH_LABEL)
+			await expect(
+				section,
+				'the stored identifier does not appear in the section',
+			).not.toContainText(STORED_TAG)
 
-			const stats = await (await page.request.get(`${API}/ai-label/stats`, { headers: jsonHeaders(token) })).json()
+			const stats = await (
+				await page.request.get(`${API}/ai-label/stats`, {
+					headers: jsonHeaders(token),
+				})
+			).json()
 			const tagId = String(stats.tagId ?? '')
-			test.skip(tagId === '', 'no agent has written yet, so the `Agent authored` tag does not exist and the section shows no link')
+			test.skip(
+				tagId === '',
+				'no agent has written yet, so the `Agent authored` tag does not exist and the section shows no link',
+			)
 
 			const link = section.getByTestId('ai-label-files-link')
 			await expect(link).toContainText(DUTCH_LABEL)
 			const href = String(await link.getAttribute('href'))
-			expect(href, 'the link opens the Files tag view').toContain('/apps/files/tags')
-			expect(href, 'the link filters on the stored tag id').toContain(`dir=/${tagId}`)
+			expect(href, 'the link opens the Files tag view').toContain(
+				'/apps/files/tags',
+			)
+			expect(href, 'the link filters on the stored tag id').toContain(
+				`dir=/${tagId}`,
+			)
 
-			const tag = await page.request.fetch(`/remote.php/dav/systemtags/${tagId}`, {
-				method: 'PROPFIND',
-				headers: { requesttoken: token, Depth: '0', 'Content-Type': 'application/xml' },
-				data: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:display-name/></d:prop></d:propfind>',
-			})
-			expect(await tag.text(), 'the linked tag is the stored, untranslated `Agent authored`').toContain(`<oc:display-name>${STORED_TAG}</oc:display-name>`)
+			const tag = await page.request.fetch(
+				`/remote.php/dav/systemtags/${tagId}`,
+				{
+					method: 'PROPFIND',
+					headers: {
+						requesttoken: token,
+						Depth: '0',
+						'Content-Type': 'application/xml',
+					},
+					data: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:display-name/></d:prop></d:propfind>',
+				},
+			)
+			expect(
+				await tag.text(),
+				'the linked tag is the stored, untranslated `Agent authored`',
+			).toContain(`<oc:display-name>${STORED_TAG}</oc:display-name>`)
 		} finally {
-			await setLanguage(page.request, token, me.uid, me.language === '' ? 'en' : me.language)
+			await setLanguage(
+				page.request,
+				token,
+				me.uid,
+				me.language === '' ? 'en' : me.language,
+			)
 		}
 	})
 
 	// @e2e nc-native-tools::an-answer-shows-who-wrote-it
-	test('the answer bubble shows the agent\'s name and the person\'s own turn shows theirs', async ({ page }) => {
+	test("the answer bubble shows the agent's name and the person's own turn shows theirs", async ({
+		page,
+	}) => {
 		await resolveRegisterSchema(page.request, token, 'agentsessionturn')
 		const agentName = `${TEST_PREFIX}-Informatiepunt`
 		const agent = await seedAgent(page.request, token, { name: agentName })
@@ -177,18 +236,33 @@ test.describe('agent-authored-marking: the label on hermiq\'s own pages', () => 
 			content: answerText,
 		})
 
-		await page.goto(`${await appRoot(page)}/chat`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${await appRoot(page)}/chat`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 		await page.getByTestId('chat-session-row').filter({ hasText: title }).click()
 
-		const answer = page.locator('.chat-page__message--assistant').filter({ hasText: answerText })
+		const answer = page
+			.locator('.chat-page__message--assistant')
+			.filter({ hasText: answerText })
 		await expect(answer).toBeVisible({ timeout: 30_000 })
-		await expect(answer.locator('.chat-page__sender'), 'the answer is shown under the agent\'s name').toHaveText(agentName)
-		await expect(answer, 'no separate AI label is added to a chat answer').not.toContainText(STORED_TAG)
+		await expect(
+			answer.locator('.chat-page__sender'),
+			"the answer is shown under the agent's name",
+		).toHaveText(agentName)
+		await expect(
+			answer,
+			'no separate AI label is added to a chat answer',
+		).not.toContainText(STORED_TAG)
 
-		const own = page.locator('.chat-page__message--user').filter({ hasText: question })
+		const own = page
+			.locator('.chat-page__message--user')
+			.filter({ hasText: question })
 		await expect(own).toBeVisible()
-		await expect(own.locator('.chat-page__sender'), 'the person\'s own turn is not shown under the agent\'s name').not.toHaveText(agentName)
+		await expect(
+			own.locator('.chat-page__sender'),
+			"the person's own turn is not shown under the agent's name",
+		).not.toHaveText(agentName)
 		await expect(own.locator('.chat-page__sender')).not.toHaveText('')
 	})
 })

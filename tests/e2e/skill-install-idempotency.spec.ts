@@ -151,7 +151,9 @@ test.describe('skill install idempotency', () => {
 		await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 	})
 
-	test('re-installing a bundle does not duplicate its skills', async ({ page }) => {
+	test('re-installing a bundle does not duplicate its skills', async ({
+		page,
+	}) => {
 		test.setTimeout(300_000)
 
 		// First install makes sure the bundle is present; the second is the re-install
@@ -178,14 +180,20 @@ test.describe('skill install idempotency', () => {
 		// the check cannot pass on an empty page.
 		await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 		await dismissOnboarding(page)
-		await expect(page.getByText(`of ${after.length}`).first()).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByText(`of ${after.length}`).first()).toBeVisible({
+			timeout: 30_000,
+		})
 		const rows = page.locator('table tbody tr')
 		await expect(rows.first()).toBeVisible({ timeout: 30_000 })
 		const known = new Set(after.map((n) => n.trim().toLowerCase()))
 		const shown: string[] = []
 		for (const row of await rows.all()) {
-			const text = (await row.locator('td').nth(1).innerText()).trim().toLowerCase()
-			const name = [...known].find((n) => text.startsWith(n) || text.split('\n').includes(n))
+			const text = (await row.locator('td').nth(1).innerText())
+				.trim()
+				.toLowerCase()
+			const name = [...known].find(
+				(n) => text.startsWith(n) || text.split('\n').includes(n),
+			)
 			expect(name, `row "${text}" names no known skill`).toBeTruthy()
 			shown.push(name as string)
 		}

@@ -74,7 +74,11 @@ const ROOT = path.resolve(__dirname, '..')
 	const manifest = require(path.join(ROOT, 'src/manifest.json'))
 	const detail = manifest.pages.find((page) => page.id === 'AgentDetail').config
 	const widget = (id) => detail.widgets.find((w) => w.id === id)
-	const gate = { endpoint: '/apps/hermiq/api/agents/@objectId', field: 'visibleBecause', op: 'empty' }
+	const gate = {
+		endpoint: '/apps/hermiq/api/agents/@objectId',
+		field: 'visibleBecause',
+		op: 'empty',
+	}
 
 	check('the agent page shows owner, status and sharing', () => {
 		const core = widget('agent-core').content

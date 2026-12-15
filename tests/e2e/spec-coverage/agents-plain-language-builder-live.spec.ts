@@ -27,24 +27,36 @@ import { harvestToken, jsonHeaders } from './_fixtures.ts'
 
 const API = '/index.php/apps/hermiq/api'
 const BUILDER_NAME = 'Agent builder'
-const DESCRIPTION = "An agent that summarises new objections every Monday at eight and posts them in the legal team's Talk room"
+const DESCRIPTION =
+	"An agent that summarises new objections every Monday at eight and posts them in the legal team's Talk room"
 const FENCE = /(?:```|~~~)\s*hermiq-agent-draft[^\n]*\n([\s\S]*?)\n?(?:```|~~~)/
 
 test.describe('Agent builder: a live chat', () => {
 	test.setTimeout(240_000)
 
-	test('a described agent comes back as a checked draft, and no agent is written', async ({ page }) => {
+	test('a described agent comes back as a checked draft, and no agent is written', async ({
+		page,
+	}) => {
 		const token = await harvestToken(page)
 		const headers = jsonHeaders(token)
 
-		const health = await (await page.request.get(`${API}/chat/health`, { headers })).json()
-		test.skip(health.status !== 'ok', 'no chat model is configured on this instance, so no turn can run')
+		const health = await (
+			await page.request.get(`${API}/chat/health`, { headers })
+		).json()
+		test.skip(
+			health.status !== 'ok',
+			'no chat model is configured on this instance, so no turn can run',
+		)
 
-		const agents = await (await page.request.get(`${API}/agents?_limit=500`, { headers })).json()
+		const agents = await (
+			await page.request.get(`${API}/agents?_limit=500`, { headers })
+		).json()
 		const rows: Array<Record<string, any>> = agents.results ?? []
 		const builder = rows.find((row) => row.name === BUILDER_NAME)
 		expect(builder, 'the repair step seeds the Agent builder').toBeTruthy()
-		const builderId = String(builder?.id ?? builder?.uuid ?? builder?.['@self']?.id ?? '')
+		const builderId = String(
+			builder?.id ?? builder?.uuid ?? builder?.['@self']?.id ?? '',
+		)
 		expect(builderId).not.toEqual('')
 		const agentsBefore = Number(agents.total ?? rows.length)
 
@@ -57,7 +69,10 @@ test.describe('Agent builder: a live chat', () => {
 		const answer = String((await sent.json()).message ?? '')
 
 		const block = FENCE.exec(answer)
-		expect(block, `the answer holds a hermiq-agent-draft block:\n${answer}`).not.toBeNull()
+		expect(
+			block,
+			`the answer holds a hermiq-agent-draft block:\n${answer}`,
+		).not.toBeNull()
 		const draft = String(block?.[1] ?? '').trim()
 
 		const checked = await page.request.post(`${API}/agents/draft-check`, {
@@ -66,7 +81,12 @@ test.describe('Agent builder: a live chat', () => {
 		})
 		expect(checked.status(), await checked.text()).toBe(200)
 
-		const after = await (await page.request.get(`${API}/agents?_limit=500`, { headers })).json()
-		expect(Number(after.total ?? (after.results ?? []).length), 'a chat with the builder writes no agent').toBe(agentsBefore)
+		const after = await (
+			await page.request.get(`${API}/agents?_limit=500`, { headers })
+		).json()
+		expect(
+			Number(after.total ?? (after.results ?? []).length),
+			'a chat with the builder writes no agent',
+		).toBe(agentsBefore)
 	})
 })
