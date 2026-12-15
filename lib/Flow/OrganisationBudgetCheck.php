@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/flow-engine-unification/specs/flow-oversight/spec.md
+ * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use Throwable;
  * Scoped to `hermiq.*` node types only: other apps' hops are not hermiq's to
  * veto.
  *
- * @spec openspec/changes/flow-engine-unification/specs/flow-oversight/spec.md
+ * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
  */
 class OrganisationBudgetCheck implements IFlowOversightCheck {
 
@@ -71,7 +71,7 @@ class OrganisationBudgetCheck implements IFlowOversightCheck {
 	 *
 	 * @return string The id.
 	 *
-	 * @spec openspec/changes/flow-engine-unification/specs/flow-oversight/spec.md
+	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
 	 */
 	public function getId(): string {
 		return 'hermiq.budget';
@@ -84,7 +84,7 @@ class OrganisationBudgetCheck implements IFlowOversightCheck {
 	 *
 	 * @return string|null The refusal reason, or null to consent.
 	 *
-	 * @spec openspec/changes/flow-engine-unification/specs/flow-oversight/spec.md
+	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
 	 */
 	public function veto(array $context): ?string {
 		$nodeType = (string)($context['nodeType'] ?? '');
@@ -116,7 +116,7 @@ class OrganisationBudgetCheck implements IFlowOversightCheck {
 	 *
 	 * @return string|null The organisation, or null when it cannot be established.
 	 *
-	 * @spec openspec/changes/flow-engine-unification/specs/flow-oversight/spec.md
+	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
 	 */
 	private function runOrganisation(string $runUuid): ?string {
 		if ($runUuid === '') {
