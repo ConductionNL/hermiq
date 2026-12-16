@@ -22,6 +22,8 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 
+import { dismissTour } from './spec-coverage/_fixtures'
+
 const NC_USER = process.env.NC_USER || 'admin'
 const NC_PASS = process.env.NC_PASS || 'admin'
 
@@ -43,6 +45,22 @@ async function login(page: Page): Promise<void> {
 	await page.locator('#password').fill(NC_PASS)
 	await page.locator('button[type="submit"], input[type="submit"]').first().click()
 	await page.locator('#user').waitFor({ state: 'hidden', timeout: 30_000 })
+}
+
+/**
+ * Bring the tool-grants widget into view.
+ *
+ * The agent detail page mounts each grid widget lazily, so the matrix does not
+ * exist in the DOM until its cell is scrolled to; waiting for "Tool grants"
+ * without scrolling waits for a widget that was never asked to render.
+ *
+ * @param page The Playwright page.
+ */
+async function revealGrants(page: Page): Promise<void> {
+	await dismissTour(page)
+	await page
+		.getByRole('group', { name: 'agent-tool-governance' })
+		.scrollIntoViewIfNeeded({ timeout: 30_000 })
 }
 
 /**
@@ -73,7 +91,8 @@ async function openFirstAgent(page: Page): Promise<string> {
 	).not.toBe('')
 
 	await page.goto(`/apps/hermiq/agents/${id}`, { waitUntil: 'domcontentloaded' })
-	await expect(page.getByText('Tool grants')).toBeVisible({ timeout: 30_000 })
+	await revealGrants(page)
+	await expect(page.getByText('Tool grants').first()).toBeVisible({ timeout: 30_000 })
 
 	return id
 }
@@ -375,6 +394,7 @@ test.describe('tool grant matrix: a save keeps what it did not touch', () => {
 			await page.goto(`/apps/hermiq/agents/${id}`, {
 				waitUntil: 'domcontentloaded',
 			})
+			await revealGrants(page)
 			await expect(page.getByText('Tool grants').first()).toBeVisible({
 				timeout: 30_000,
 			})
