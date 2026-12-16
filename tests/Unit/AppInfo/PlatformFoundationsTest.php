@@ -67,7 +67,8 @@ class PlatformFoundationsTest extends TestCase {
 	 * @spec openspec/specs/app-runtime-requirements/spec.md#requirement-hermiq-shall-be-distributed-under-the-eupl-12-req-plat-004
 	 */
 	public function testTheDeclaredLicenceMatchesTheLicenceFile(): void {
-		$manifest = simplexml_load_file(filename: self::root() . '/appinfo/info.xml');
+		// simplexml_load_string(), not _load_file(): the server's base.php disables libxml's entity loader under CI.
+		$manifest = simplexml_load_string(data: (string) file_get_contents(filename: self::root() . '/appinfo/info.xml'));
 		$this->assertNotFalse(condition: $manifest, message: 'appinfo/info.xml must parse');
 		$this->assertSame(expected: 'EUPL-1.2', actual: trim(string: (string) $manifest->licence));
 

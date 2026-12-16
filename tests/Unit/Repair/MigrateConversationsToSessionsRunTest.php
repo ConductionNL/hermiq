@@ -327,6 +327,12 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		};
 
 		$schemaMapper = new class extends SchemaMapper {
+			/**
+			 * Skips the real constructor: it needs a database connection and three services.
+			 */
+			public function __construct() {
+			}//end __construct()
+
 			public function find(string|int $id, ?array $_extend = [], bool $_rbac = true, bool $_multitenancy = true): Schema {
 				$schema = new Schema();
 				$schema->setId((int) $id);

@@ -404,7 +404,7 @@ class RunCodeTool {
 	 * @param Folder $userFolder The acting user's Files root.
 	 * @param mixed  $entry      One `files` entry: {path}.
 	 *
-	 * @return array<string, mixed> {name, content}, or `['error' => ...]`.
+	 * @return array<string, mixed> The entry's name and content, or an `error` envelope.
 	 */
 	private static function fileEntry(Folder $userFolder, mixed $entry): array {
 		$path = '';
