@@ -42,7 +42,7 @@
           with this version of the server`, measured in both stable31 cells of
           run 31490144919.
         -->
-        <php min-version="8.3"/>
+        <php min-version="8.4"/>
         <nextcloud min-version="32" max-version="35"/>
     </dependencies>
 
