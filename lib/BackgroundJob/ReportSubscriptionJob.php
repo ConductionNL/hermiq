@@ -91,6 +91,8 @@ class ReportSubscriptionJob extends TimedJob {
 	 *
 	 * @return void
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) OCP\BackgroundJob\Job::run() declares $argument; a timed sweep has none.
+	 *
 	 * @spec openspec/specs/reports/spec.md#requirement-a-person-shall-receive-a-report-on-a-schedule-they-choose
 	 */
 	protected function run($argument): void {

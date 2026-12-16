@@ -190,6 +190,9 @@ class AgentTemplateController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agenttemplate-carries-no-secrets-and-no-tenant-data
+	 *
+	 * @no-admin-idor-exempt Addresses no existing object: AgentTemplateService::create drops every identity from the payload (id, uuid, @self,
+	 *   owner, organisation) and stamps createdBy with the caller, so it always creates a new template of the caller's own.
 	 */
 	public function create(): JSONResponse {
 		$user = $this->userSession->getUser();
@@ -419,6 +422,10 @@ class AgentTemplateController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agenttemplate-carries-no-secrets-and-no-tenant-data
+	 *
+	 * @no-admin-idor-exempt AgentTemplateService::exportTemplate reads through get(), an OpenRegister find with RBAC and multitenancy on, so
+	 *   only a template in the caller's tenant gallery (the set index() lists) is exported; by spec a template carries no secrets and no tenant
+	 *   data.
 	 */
 	public function exportPackage(string $id): JSONResponse {
 		if ($this->userSession->getUser() === null) {

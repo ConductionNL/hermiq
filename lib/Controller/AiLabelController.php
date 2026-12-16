@@ -77,6 +77,8 @@ class AiLabelController extends Controller {
 	 * @return JSONResponse The file id and its reviewed state, or an error.
 	 *
 	 * @spec openspec/specs/nc-native-tools/spec.md#requirement-a-person-can-mark-a-labelled-file-as-reviewed-and-the-oversight-page-counts-the-labels-req-ailbl-002
+	 *
+	 * @no-admin-idor-exempt readableFile() answers 404 unless the caller can open the file, before any tag is read or written.
 	 */
 	#[NoAdminRequired]
 	public function markReviewed(int $fileId): JSONResponse {

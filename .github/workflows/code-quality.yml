@@ -122,7 +122,7 @@ permissions:
 
 jobs:
   quality:
-    if: (github.event_name != 'pull_request')
+    if: (github.event_name != 'pull_request' || github.head_ref != 'development')
     # Permissions for the called quality pipeline. A reusable workflow can never
     # hold MORE than its caller grants, so this block is a CEILING, not a request:
     # any job in ConductionNL/.github's quality.yml that declares a permission

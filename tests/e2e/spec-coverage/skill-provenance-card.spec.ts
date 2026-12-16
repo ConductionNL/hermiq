@@ -11,7 +11,7 @@
  * provenance fields through the skills API, then opens the detail page.
  *
  *     PLAYWRIGHT_BASE_URL=http://localhost:8095 \
- *       npx playwright test tests/e2e/skill-provenance-card.spec.ts --project chromium
+ *       npx playwright test -c tests/e2e/spec-coverage/playwright.config.ts skill-provenance-card
  *
  * Scenario traceability (gate-19):
  * @e2e skills-marketplace::a-quarantined-skill-shows-its-state-and-the-reason
