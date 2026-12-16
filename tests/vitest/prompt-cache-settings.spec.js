@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * Copyright (C) 2026 Conduction B.V.
  *
@@ -7,6 +7,7 @@
  * switch and retention from the settings the page already read, and saves only
  * those two fields through the merge-PATCH.
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'

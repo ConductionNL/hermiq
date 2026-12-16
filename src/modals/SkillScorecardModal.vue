@@ -83,7 +83,7 @@
 			</table>
 		</div>
 		<template #actions>
-			<NcButton type="primary" @click="$emit('close')">
+			<NcButton variant="primary" @click="$emit('close')">
 				{{ t('hermiq', 'Close') }}
 			</NcButton>
 		</template>
