@@ -3156,6 +3156,27 @@ class ScheduleService implements ScheduleServiceInterface {
 	}//end refuseASwitchedOffAgent()
 
 	/**
+	 * Insert the conversation a scheduled legacy-chat run writes into.
+	 *
+	 * @param string $owner   The run's owner.
+	 * @param string $agentId The agent uuid.
+	 *
+	 * @return Conversation The stored conversation.
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-agent-guardrails/tasks.md#task-4-wire-input-output-filters-into-scheduleservice-runagentasowner
+	 */
+	private function insertScheduledRunConversation(string $owner, string $agentId): Conversation {
+		$agent        = $this->agentMapper->findByUuid($agentId);
+		$conversation = new Conversation();
+		$conversation->setUserId($owner);
+		$conversation->setOwner($owner);
+		$conversation->setAgentId($agent->getId());
+		$conversation->setTitle('Hermiq scheduled run');
+
+		return $this->conversationMapper->insert($conversation);
+	}//end insertScheduledRunConversation()
+
+	/**
 	 * Run the turn on the legacy (flag-off) OpenRegister ChatService path, inside
 	 * the caller's impersonation.
 	 *
@@ -3188,13 +3209,7 @@ class ScheduleService implements ScheduleServiceInterface {
 
 		$prompt = (string)$inputFilter['text'];
 
-		$agent = $this->agentMapper->findByUuid($agentId);
-		$conversation = new Conversation();
-		$conversation->setUserId($owner);
-		$conversation->setOwner($owner);
-		$conversation->setAgentId($agent->getId());
-		$conversation->setTitle('Hermiq scheduled run');
-		$conversation = $this->conversationMapper->insert($conversation);
+		$conversation = $this->insertScheduledRunConversation(owner: $owner, agentId: $agentId);
 
 		$result = $this->chatService->processMessage(
 			request: new ChatMessageRequest(
