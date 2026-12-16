@@ -82,11 +82,11 @@ async function installFromSource(page: Page, name: string, source: string) {
  * @param source The source value to send.
  */
 async function landSkill(page: Page, name: string, source: string): Promise<void> {
-	await page.goto('/apps/hermiq/skills', { waitUntil: 'networkidle' })
+	await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 	const installed = await installFromSource(page, name, source)
 	expect(installed.status).toBeLessThan(300)
-	await page.reload({ waitUntil: 'networkidle' })
+	await page.reload({ waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 }
 

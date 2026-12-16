@@ -47,7 +47,7 @@ test('a canonical source URL is stored, returned unchanged and shown on the deta
 	page,
 }) => {
 	const name = `e2e-canonical-${Date.now()}`
-	await page.goto('/apps/hermiq/skills', { waitUntil: 'networkidle' })
+	await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 
 	await page.getByRole('button', { name: 'Add Skill' }).click()
@@ -97,7 +97,7 @@ test('a canonical source URL is stored, returned unchanged and shown on the deta
 	expect(stored.status).toBe(200)
 	expect(stored.sourceUrl).toBe(SOURCE)
 
-	await page.reload({ waitUntil: 'networkidle' })
+	await page.reload({ waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 	await page
 		.getByRole('row')

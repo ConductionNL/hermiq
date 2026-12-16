@@ -112,6 +112,10 @@ class AgentActingUserGuardListener implements IEventListener {
 	 * @spec openspec/specs/agent-identity/spec.md#requirement-naming-a-service-account-is-a-governance-action-checked-on-every-write-req-agid-002
 	 */
 	public function handle(Event $event): void {
+		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
+			return;
+		}
+
 		$named = $this->newActingUser(event: $event);
 		if ($named === null) {
 			return;
