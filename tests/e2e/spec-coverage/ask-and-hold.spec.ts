@@ -78,7 +78,8 @@ import {
 const API = '/index.php/apps/hermiq/api'
 
 const INTAKE_TITLE = `${TEST_PREFIX} Intake aanvraag`
-const REQUEST_TEXT = 'Een inwoner vraagt een parkeervergunning aan voor de Dorpsstraat.'
+const REQUEST_TEXT =
+	'Een inwoner vraagt een parkeervergunning aan voor de Dorpsstraat.'
 const ASK_ANSWER = 'I need one detail before I can route this request.'
 const ASK_TURN = `${TEST_PREFIX}-ask-turn`
 const CONTINUE_ANSWER = 'Routed to the Houten parking desk.'
@@ -159,9 +160,9 @@ const HELD_RUN = {
 
 /** The POSTs the inbox sent, by route, in order. */
 interface Sent {
-	answer: Array<{ id: string, body: unknown }>
-	release: Array<{ id: string, body: unknown }>
-	deny: Array<{ id: string, body: unknown }>
+	answer: Array<{ id: string; body: unknown }>
+	release: Array<{ id: string; body: unknown }>
+	deny: Array<{ id: string; body: unknown }>
 }
 
 /**
@@ -193,8 +194,10 @@ async function stubInbox(
 	await page.route('**/apps/hermiq/api/approvals', (route) =>
 		route.request().method() === 'GET'
 			? route.fulfill({
-				json: { results: records.filter((r) => !decided.has(String(r.id))) },
-			})
+					json: {
+						results: records.filter((r) => !decided.has(String(r.id))),
+					},
+				})
 			: route.continue(),
 	)
 
@@ -222,9 +225,13 @@ async function stubInbox(
  * @return Nothing.
  */
 async function openInbox(page: Page): Promise<void> {
-	await page.goto(`${await appRoot(page)}/approvals`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${await appRoot(page)}/approvals`, {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissTour(page)
-	await expect(page.locator('.approval-inbox__table')).toBeVisible({ timeout: 30_000 })
+	await expect(page.locator('.approval-inbox__table')).toBeVisible({
+		timeout: 30_000,
+	})
 	// On a fresh instance the setup wizard opens AFTER the inbox has rendered,
 	// once the app's own reads settle, and its modal then takes every click.
 	// Seen live (25 Nov): the first dismissTour ran before it existed. Give it a
@@ -257,9 +264,11 @@ test.describe('oversight-ask-and-hold: a question in chat', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await browser.newPage()
 		token = await harvestToken(page)
-		const agentId = (await seedAgent(page.request, token, {
-			name: `${TEST_PREFIX}-intake`,
-		})).id
+		const agentId = (
+			await seedAgent(page.request, token, {
+				name: `${TEST_PREFIX}-intake`,
+			})
+		).id
 		const created = await page.request.post(`${API}/sessions`, {
 			headers: jsonHeaders(token),
 			data: { agentId, title: INTAKE_TITLE },
@@ -303,27 +312,38 @@ test.describe('oversight-ask-and-hold: a question in chat', () => {
 			(url) => url.pathname.endsWith(`/api/sessions/${sessionUuid}/messages`),
 			(route) =>
 				route.request().method() === 'GET'
-					? route.fulfill({ json: { results: turns, total: turns.length } })
+					? route.fulfill({
+							json: { results: turns, total: turns.length },
+						})
 					: route.continue(),
 		)
 
 		await page.route('**/apps/hermiq/api/chat/stream', async (route) => {
-			const body = route.request().postDataJSON() as { message?: string, sessionUuid?: string }
+			const body = route.request().postDataJSON() as {
+				message?: string
+				sessionUuid?: string
+			}
 			const message = String(body.message ?? '')
 			sentMessages.push(message)
 			const first = sentMessages.length === 1
 			const final = first
 				? {
-					messageId: ASK_TURN,
-					fullText: ASK_ANSWER,
-					question: {
-						text: 'Which municipality is this for?',
-						options: MUNICIPALITIES,
-						allowOther: true,
-					},
-				}
-				: { messageId: CONTINUE_TURN, fullText: CONTINUE_ANSWER, question: null }
-			turns.push(turn(`${TEST_PREFIX}-user-${sentMessages.length}`, 'user', message))
+						messageId: ASK_TURN,
+						fullText: ASK_ANSWER,
+						question: {
+							text: 'Which municipality is this for?',
+							options: MUNICIPALITIES,
+							allowOther: true,
+						},
+					}
+				: {
+						messageId: CONTINUE_TURN,
+						fullText: CONTINUE_ANSWER,
+						question: null,
+					}
+			turns.push(
+				turn(`${TEST_PREFIX}-user-${sentMessages.length}`, 'user', message),
+			)
 			turns.push(turn(final.messageId, 'assistant', final.fullText))
 			await route.fulfill({
 				status: 200,
@@ -334,7 +354,10 @@ test.describe('oversight-ask-and-hold: a question in chat', () => {
 
 		await page.goto(`${await appRoot(page)}/chat`)
 		await dismissTour(page)
-		await page.getByText(INTAKE_TITLE, { exact: true }).first().click({ timeout: 20_000 })
+		await page
+			.getByText(INTAKE_TITLE, { exact: true })
+			.first()
+			.click({ timeout: 20_000 })
 
 		await page.getByLabel('Message', { exact: true }).fill(REQUEST_TEXT)
 		await page.getByRole('button', { name: 'Send message' }).click()
@@ -345,13 +368,19 @@ test.describe('oversight-ask-and-hold: a question in chat', () => {
 		const card = asking.getByTestId('chat-agent-question')
 		await expect(card).toBeVisible({ timeout: 30_000 })
 		await expect(card).toHaveAttribute('aria-label', 'Question from the agent')
-		await expect(card.locator('.agent-question__text')).toHaveText('Which municipality is this for?')
+		await expect(card.locator('.agent-question__text')).toHaveText(
+			'Which municipality is this for?',
+		)
 
-		const options = card.getByRole('group', { name: 'Suggested answers' }).getByRole('button')
+		const options = card
+			.getByRole('group', { name: 'Suggested answers' })
+			.getByRole('button')
 		await expect(options).toHaveCount(3)
 		await expect(options).toHaveText(MUNICIPALITIES)
 		await expect(card.getByLabel('Your own answer')).toBeVisible()
-		await expect(card.getByRole('button', { name: 'Send answer' })).toBeDisabled()
+		await expect(
+			card.getByRole('button', { name: 'Send answer' }),
+		).toBeDisabled()
 
 		// One card in the whole thread, under the answer that asked.
 		await expect(page.getByTestId('chat-agent-question')).toHaveCount(1)
@@ -359,7 +388,9 @@ test.describe('oversight-ask-and-hold: a question in chat', () => {
 		await options.filter({ hasText: 'Houten' }).click()
 
 		await expect(
-			page.locator('.chat-page__message--assistant').filter({ hasText: CONTINUE_ANSWER }),
+			page
+				.locator('.chat-page__message--assistant')
+				.filter({ hasText: CONTINUE_ANSWER }),
 		).toBeVisible({ timeout: 30_000 })
 		expect(sentMessages).toEqual([REQUEST_TEXT, 'Houten'])
 		await expect(page.getByTestId('chat-agent-question')).toHaveCount(0)
@@ -381,11 +412,15 @@ test.describe('oversight-ask-and-hold: questions and drafts in the approval inbo
 		const questionRow = row(page, 'Close the three duplicate reports?')
 		const card = questionRow.getByTestId('chat-agent-question')
 		await expect(card).toBeVisible()
-		const options = card.getByRole('group', { name: 'Suggested answers' }).getByRole('button')
+		const options = card
+			.getByRole('group', { name: 'Suggested answers' })
+			.getByRole('button')
 		await expect(options).toHaveText(['Yes, close them', 'No, keep them'])
 		await expect(card.getByTestId('chat-agent-question-other')).toHaveCount(0)
 		// A question is answered, never approved.
-		await expect(questionRow.getByRole('button', { name: 'Approve run' })).toHaveCount(0)
+		await expect(
+			questionRow.getByRole('button', { name: 'Approve run' }),
+		).toHaveCount(0)
 
 		await options.filter({ hasText: 'Yes, close them' }).click()
 
@@ -402,7 +437,12 @@ test.describe('oversight-ask-and-hold: questions and drafts in the approval inbo
 	test('"Drafts" shows only the held drafts, and "Edit and release" sends only the corrected text', async ({
 		page,
 	}) => {
-		const sent = await stubInbox(page, [QUESTION, WEEKLY_DRAFT, MAIL_DRAFT, HELD_RUN])
+		const sent = await stubInbox(page, [
+			QUESTION,
+			WEEKLY_DRAFT,
+			MAIL_DRAFT,
+			HELD_RUN,
+		])
 		await openInbox(page)
 
 		const all = page.getByTestId('approval-filter-all')
@@ -429,8 +469,12 @@ test.describe('oversight-ask-and-hold: questions and drafts in the approval inbo
 			.click()
 		const review = page.getByTestId('draft-review')
 		await expect(review).toBeVisible()
-		await expect(review.getByRole('heading', { name: 'Review draft' })).toBeVisible()
-		await expect(review.getByTestId('draft-review-recipients')).toHaveText(/Goes to\s*email/)
+		await expect(
+			review.getByRole('heading', { name: 'Review draft' }),
+		).toBeVisible()
+		await expect(review.getByTestId('draft-review-recipients')).toHaveText(
+			/Goes to\s*email/,
+		)
 
 		const text = review.getByLabel('Text', { exact: true })
 		await expect(text).toHaveValue(REPORT)
@@ -448,10 +492,15 @@ test.describe('oversight-ask-and-hold: questions and drafts in the approval inbo
 
 		await expect(review).toBeHidden()
 		expect(sent.release).toEqual([
-			{ id: 'appr-weekly-report', body: { edits: { output: REPORT_CORRECTED } } },
+			{
+				id: 'appr-weekly-report',
+				body: { edits: { output: REPORT_CORRECTED } },
+			},
 		])
 		await expect(drafts).toHaveText('Drafts (1)')
-		await expect(row(page, 'Weekly report for the council, week 47')).toHaveCount(0)
+		await expect(
+			row(page, 'Weekly report for the council, week 47'),
+		).toHaveCount(0)
 	})
 
 	// @e2e human-approval-gate::a-weekly-report-is-checked-before-it-reaches-the-council
@@ -466,8 +515,12 @@ test.describe('oversight-ask-and-hold: questions and drafts in the approval inbo
 		await expect(review.getByTestId('draft-review-recipients')).toHaveText(
 			new RegExp(`Goes to\\s*${MAIL_TO.replace('.', '\\.')}`),
 		)
-		await expect(review.getByLabel('Subject', { exact: true })).toHaveValue(MAIL_SUBJECT)
-		await expect(review.getByLabel('Message', { exact: true })).toHaveValue(MAIL_BODY)
+		await expect(review.getByLabel('Subject', { exact: true })).toHaveValue(
+			MAIL_SUBJECT,
+		)
+		await expect(review.getByLabel('Message', { exact: true })).toHaveValue(
+			MAIL_BODY,
+		)
 		// Only the subject and the message are fields; the recipient is text.
 		await expect(review.locator('input, textarea')).toHaveCount(2)
 
@@ -489,7 +542,9 @@ test.describe('oversight-ask-and-hold: questions and drafts in the approval inbo
 
 		await row(page, MAIL_SUBJECT).getByTestId('approval-review-draft').click()
 		const review = page.getByTestId('draft-review')
-		await review.getByLabel('Subject', { exact: true }).fill('Supplier digest week 47 (corrected)')
+		await review
+			.getByLabel('Subject', { exact: true })
+			.fill('Supplier digest week 47 (corrected)')
 		await review.getByTestId('draft-review-edit-release').click()
 
 		await expect(review).toBeHidden()
@@ -517,11 +572,17 @@ test.describe('oversight-ask-and-hold: questions and drafts in the approval inbo
 
 		const deny = page.locator('.approval-deny')
 		await expect(deny).toBeVisible()
-		await expect(deny.getByRole('heading', { name: 'Deny approval' })).toBeVisible()
-		await deny.getByLabel('Reason (optional)').fill('The figures are from the wrong week.')
+		await expect(
+			deny.getByRole('heading', { name: 'Deny approval' }),
+		).toBeVisible()
+		await deny
+			.getByLabel('Reason (optional)')
+			.fill('The figures are from the wrong week.')
 		await deny.getByRole('button', { name: 'Deny', exact: true }).click()
 
-		await expect(row(page, 'Weekly report for the council, week 47')).toHaveCount(0)
+		await expect(
+			row(page, 'Weekly report for the council, week 47'),
+		).toHaveCount(0)
 		expect(sent.deny).toEqual([
 			{
 				id: 'appr-weekly-report',

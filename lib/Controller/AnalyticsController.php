@@ -77,6 +77,9 @@ class AnalyticsController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-run-analytics/tasks.md#task-2-1
+	 *
+	 * @no-admin-idor-exempt AnalyticsService::computeAnalytics counts only agents from loadVisibleAgents (RBAC and multitenancy on), so a
+	 *   supplied agentId grants nothing.
 	 */
 	public function index(string $agentId = ''): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -111,6 +114,8 @@ class AnalyticsController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/run-analytics/spec.md#requirement-an-agent-owner-reads-the-latest-low-ratings-req-fbstat-002
+	 *
+	 * @no-admin-idor-exempt agentAccess->loadAccessibleAgent answers 404 unless the caller may read the agent.
 	 */
 	public function lowRatings(string $agentId): JSONResponse {
 		$user = $this->userSession->getUser();
@@ -152,6 +157,9 @@ class AnalyticsController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/run-analytics/spec.md#requirement-a-cross-agent-run-list-on-the-same-tenant-boundary-as-the-metrics
+	 *
+	 * @no-admin-idor-exempt AnalyticsService::listRuns lists only runs of agents from loadVisibleAgents (RBAC and multitenancy on),
+	 *   the same boundary index() counts on, so a supplied agentId outside it returns an empty page.
 	 */
 	public function runs(
 		string $agentId = '',
@@ -215,6 +223,9 @@ class AnalyticsController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-a-person-can-compare-any-two-runs-they-may-see-req-rcmp-001
+	 *
+	 * @no-admin-idor-exempt RunCompareService::visibleRun answers null (404 here) for a run whose agent is not in
+	 *   loadVisibleAgents (RBAC and multitenancy on) or that is a dry run, so a run id grants nothing by itself.
 	 */
 	public function compare(string $left = '', string $right = ''): JSONResponse {
 		if ($this->userSession->getUser() === null) {

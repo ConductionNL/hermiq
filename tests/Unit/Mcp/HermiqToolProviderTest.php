@@ -48,6 +48,7 @@ use OCA\Hermiq\Service\CodeSandbox\CodeSandboxSettings;
 use OCA\Hermiq\Service\CodeSandbox\RunCodeTool;
 use OCP\IAppConfig;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\NcTalkToolDescriptors;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\OpenRegister\Service\Capability\ToolReachResolver;
@@ -988,6 +989,25 @@ class HermiqToolProviderTest extends TestCase {
 		$this->assertSame('unknown_tool', $result['error']['code']);
 
 	}//end testUnknownToolReturnsError()
+
+	/**
+	 * A routed (container-resolved) tool whose service throws still answers
+	 * with the tool_failed envelope, never an exception.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nc-native-tools/spec.md#requirement-a-tool-call-never-throws-it-answers-with-an-error-envelope-req-ncnat-001
+	 */
+	public function testRoutedToolFailureReturnsErrorEnvelope(): void {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willThrowException(new RuntimeException('service exploded'));
+
+		$result = $this->provider(uid: 'alice', container: $container)
+			->invokeTool(NcTalkToolDescriptors::SEND_MESSAGE, ['token' => 'abc', 'message' => 'hi']);
+
+		$this->assertSame(expected: ['error' => ['code' => 'tool_failed', 'message' => 'The tool call failed.']], actual: $result);
+
+	}//end testRoutedToolFailureReturnsErrorEnvelope()
 
 	/**
 	 * sendMail with missing arguments returns an invalid_argument error (no throw).

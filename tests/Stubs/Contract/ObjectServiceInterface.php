@@ -267,10 +267,7 @@ interface ObjectServiceInterface {
 	 * @param array   $query         The search query.
 	 * @param bool    $_rbac         Apply register RBAC.
 	 * @param bool    $_multitenancy Apply organisation scoping.
-	 * @param bool    $deleted       Include soft-deleted objects.
-	 * @param ?array  $ids           Restrict the search to these ids.
-	 * @param ?string $uses          Restrict to objects used by this one.
-	 * @param ?array  $views         Restrict the search to these views.
+	 * @param \OCA\OpenRegister\Contract\SearchOptions $options Deleted, ids, uses and views, as one parameter object.
 	 *
 	 * @return array Results plus pagination metadata.
 	 */
@@ -278,10 +275,7 @@ interface ObjectServiceInterface {
 		array $query=[],
 		bool $_rbac=true,
 		bool $_multitenancy=true,
-		bool $deleted=false,
-		?array $ids=null,
-		?string $uses=null,
-		?array $views=null
+		\OCA\OpenRegister\Contract\SearchOptions $options=new \OCA\OpenRegister\Contract\SearchOptions()
 	): array;
 
 	/**
@@ -653,7 +647,6 @@ interface ObjectServiceInterface {
 	 *
 	 * @return ObjectValidationVerdict `valid`, and one error per refused property with the rule that refused it.
 	 *
-	 * @spec openspec/changes/records-validate-without-saving/specs/objects-crud/spec.md#requirement-a-record-can-be-validated-without-saving-it
 	 */
 	public function validateObject(array $object, string|int $register, string|int $schema, ?string $id=null): ObjectValidationVerdict;
 

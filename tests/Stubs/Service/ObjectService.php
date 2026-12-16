@@ -230,10 +230,7 @@ class ObjectService {
 	 *                     `_register`, `_schema`, ...).
 	 * @param bool $_rbac Whether RBAC applies.
 	 * @param bool $_multitenancy Whether multi-tenancy applies.
-	 * @param bool $deleted Whether to include deleted objects.
-	 * @param array|null $ids Optional array of object IDs to filter by.
-	 * @param string|null $uses Optional uses parameter for filtering.
-	 * @param array|null $views Optional array of view IDs to apply filters from.
+	 * @param \OCA\OpenRegister\Contract\SearchOptions $options Deleted, ids, uses and views, as one parameter object.
 	 *
 	 * @return array<string, mixed> Paginated result shape (results, total, ...).
 	 */
@@ -241,10 +238,7 @@ class ObjectService {
 		array $query = [],
 		bool $_rbac = true,
 		bool $_multitenancy = true,
-		bool $deleted = false,
-		?array $ids = null,
-		?string $uses = null,
-		?array $views = null,
+		\OCA\OpenRegister\Contract\SearchOptions $options = new \OCA\OpenRegister\Contract\SearchOptions(),
 	): array {
 		return [
 			'results' => [],

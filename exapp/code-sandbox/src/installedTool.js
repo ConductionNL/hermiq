@@ -65,7 +65,12 @@ function invalidArgs(args) {
 	if (!Array.isArray(args) || args.length > LIMITS.maxArgs) {
 		return 'args is a list of at most ' + LIMITS.maxArgs + ' strings.'
 	}
-	const bad = args.find((arg) => typeof arg !== 'string' || arg.includes('\0') || Buffer.byteLength(arg) > LIMITS.maxArgBytes)
+	const bad = args.find(
+		(arg) =>
+			typeof arg !== 'string'
+			|| arg.includes('\0')
+			|| Buffer.byteLength(arg) > LIMITS.maxArgBytes,
+	)
 	return bad === undefined ? null : 'Every argument is text of at most 4 KB.'
 }
 
@@ -79,7 +84,10 @@ function invalidTool(installed) {
 	if (!installed || typeof installed !== 'object') {
 		return 'The request does not name an installed tool.'
 	}
-	if (typeof installed.sha256 !== 'string' || !HASH_PATTERN.test(installed.sha256)) {
+	if (
+		typeof installed.sha256 !== 'string'
+		|| !HASH_PATTERN.test(installed.sha256)
+	) {
 		return 'The tool layer is named by its SHA-256.'
 	}
 	if (typeof installed.tool !== 'string' || !TOOL_PATTERN.test(installed.tool)) {
@@ -127,14 +135,29 @@ function layerRoot() {
  */
 function unpack(sha256, archive, dir) {
 	const bytes = Buffer.from(archive, 'base64')
-	if (bytes.length > LIMITS.maxLayerBytes || crypto.createHash('sha256').update(bytes).digest('hex') !== sha256) {
-		throw failure(400, 'The tool layer does not match its hash.', 'layer_mismatch')
+	if (
+		bytes.length > LIMITS.maxLayerBytes
+		|| crypto.createHash('sha256').update(bytes).digest('hex') !== sha256
+	) {
+		throw failure(
+			400,
+			'The tool layer does not match its hash.',
+			'layer_mismatch',
+		)
 	}
 	const staging = fs.mkdtempSync(path.join(layerRoot(), '.staging-'))
 	try {
-		const result = childProcess.spawnSync('tar', ['-xzf', '-', '-C', staging, '--no-same-owner', '--no-same-permissions'], { input: bytes, shell: false })
+		const result = childProcess.spawnSync(
+			'tar',
+			['-xzf', '-', '-C', staging, '--no-same-owner', '--no-same-permissions'],
+			{ input: bytes, shell: false },
+		)
 		if (result.status !== 0) {
-			throw failure(400, 'The tool layer could not be unpacked.', 'layer_unreadable')
+			throw failure(
+				400,
+				'The tool layer could not be unpacked.',
+				'layer_unreadable',
+			)
 		}
 		fs.renameSync(staging, dir)
 	} finally {
@@ -156,7 +179,11 @@ function ensureLayer(sha256, archive) {
 		return dir
 	}
 	if (typeof archive !== 'string' || archive === '') {
-		throw failure(409, 'The sandbox does not hold this tool layer yet.', 'layer_missing')
+		throw failure(
+			409,
+			'The sandbox does not hold this tool layer yet.',
+			'layer_missing',
+		)
 	}
 	unpack(sha256, archive, dir)
 	return dir
@@ -173,15 +200,25 @@ function ensureLayer(sha256, archive) {
 function resolveBinary(dir, tool) {
 	const candidates = [
 		{ binary: path.join(dir, 'bin', tool), env: { PYTHONPATH: dir } },
-		{ binary: path.join(dir, 'node_modules', '.bin', tool), env: { NODE_PATH: path.join(dir, 'node_modules') } },
+		{
+			binary: path.join(dir, 'node_modules', '.bin', tool),
+			env: { NODE_PATH: path.join(dir, 'node_modules') },
+		},
 	]
 	const root = fs.realpathSync(dir) + path.sep
 	for (const candidate of candidates) {
-		if (fs.existsSync(candidate.binary) && fs.realpathSync(candidate.binary).startsWith(root)) {
+		if (
+			fs.existsSync(candidate.binary)
+			&& fs.realpathSync(candidate.binary).startsWith(root)
+		) {
 			return candidate
 		}
 	}
-	throw failure(404, 'The tool layer has no binary named ' + tool + '.', 'tool_missing')
+	throw failure(
+		404,
+		'The tool layer has no binary named ' + tool + '.',
+		'tool_missing',
+	)
 }
 
 /**
@@ -197,16 +234,28 @@ async function runInstalled(request) {
 		throw failure(400, reason)
 	}
 
-	const { binary, env } = resolveBinary(ensureLayer(request.installed.sha256, request.layer), request.installed.tool)
+	const { binary, env } = resolveBinary(
+		ensureLayer(request.installed.sha256, request.layer),
+		request.installed.tool,
+	)
 	const limits = runner.clampLimits(request.limits)
-	const dir = fs.mkdtempSync(path.join(process.env.SANDBOX_WORK_ROOT || os.tmpdir(), 'run-'))
+	const dir = fs.mkdtempSync(
+		path.join(process.env.SANDBOX_WORK_ROOT || os.tmpdir(), 'run-'),
+	)
 	fs.chmodSync(dir, 0o755)
 	try {
 		const { work, before } = runner.placeWorkspace(dir, request.files)
-		const cmd = runner.limitedCommand([binary, ...(request.installed.args || [])], limits, false)
-		const outcome = await runner.executeCommand(cmd, limits, { dir: work, stdin: request.stdin || '', env })
-		const changed = runner.changedFiles(work, before)
-		return { ...outcome, files: changed.files, filesTruncated: changed.truncated, limits }
+		const cmd = runner.limitedCommand(
+			[binary, ...(request.installed.args || [])],
+			limits,
+			false,
+		)
+		const outcome = await runner.executeCommand(cmd, limits, {
+			dir: work,
+			stdin: request.stdin || '',
+			env,
+		})
+		return runner.workspaceResult(outcome, work, before, limits)
 	} finally {
 		await runner.removeRunDir(dir)
 	}

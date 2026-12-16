@@ -185,6 +185,9 @@ class ProviderCallFailedException extends Exception {
 	 * @param string|null $header The header value.
 	 *
 	 * @return int|null Null when absent or unreadable.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\DateTimeImmutable` is PHP's own date named constructor;
+	 *   there is nothing to inject.
 	 */
 	private static function retryAfterSeconds(?string $header): ?int {
 		$header = trim((string)$header);

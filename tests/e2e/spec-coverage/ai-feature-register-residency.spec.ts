@@ -23,13 +23,20 @@ const LABELS: Record<string, string> = {
 
 test.describe('the AI feature register', () => {
 	// @e2e ai-feature-governance::what-leaves-the-building-is-readable-in-one-place
-	test('each feature shows the residency of the provider it will use', async ({ page }) => {
+	test('each feature shows the residency of the provider it will use', async ({
+		page,
+	}) => {
 		const token = await harvestToken(page)
-		const res = await page.request.get('/index.php/apps/hermiq/api/ai-features/residency', {
-			headers: jsonHeaders(token),
-		})
+		const res = await page.request.get(
+			'/index.php/apps/hermiq/api/ai-features/residency',
+			{
+				headers: jsonHeaders(token),
+			},
+		)
 		expect(res.status()).toBe(200)
-		const overview = ((await res.json()).results ?? []) as Array<Record<string, string>>
+		const overview = ((await res.json()).results ?? []) as Array<
+			Record<string, string>
+		>
 		// A fresh install registers hermiq's own features; an empty register would
 		// make the per-row assertions below vacuous.
 		expect(overview.length).toBeGreaterThan(0)
@@ -48,6 +55,8 @@ test.describe('the AI feature register', () => {
 			expect(Object.values(LABELS)).toContain(text)
 		}
 		// The screen says what the overview says, feature by feature.
-		expect([...shown].sort()).toEqual(overview.map((row) => LABELS[row.residency]).sort())
+		expect([...shown].sort()).toEqual(
+			overview.map((row) => LABELS[row.residency]).sort(),
+		)
 	})
 })

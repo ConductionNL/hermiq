@@ -299,7 +299,10 @@ export default {
 		 * @return {string} The translated cost note.
 		 */
 		costNote() {
-			return baselineCostNote(this.selectedAgentMode, this.selectedDatasetSkillCount + 1)
+			return baselineCostNote(
+				this.selectedAgentMode,
+				this.selectedDatasetSkillCount + 1,
+			)
 		},
 
 		/**
@@ -384,7 +387,10 @@ export default {
 				this.agents = asList(agents)
 				this.runs = asList(runs)
 			} catch (e) {
-				this.error = loadErrorMessage(e, this.t('hermiq', 'Could not load the skill.'))
+				this.error = loadErrorMessage(
+					e,
+					this.t('hermiq', 'Could not load the skill.'),
+				)
 			} finally {
 				this.loading = false
 			}
@@ -423,7 +429,6 @@ export default {
 				this.running = false
 			}
 		},
-
 	},
 }
 </script>

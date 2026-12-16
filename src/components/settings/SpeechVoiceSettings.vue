@@ -15,7 +15,12 @@
 		</NcNoteCard>
 
 		<p v-if="entries.length === 0" class="speech-voices__empty">
-			{{ t('hermiq', 'No voices are set. A translated recording is shown as text only.') }}
+			{{
+				t(
+					'hermiq',
+					'No voices are set. A translated recording is shown as text only.',
+				)
+			}}
 		</p>
 		<ul v-else class="speech-voices__list">
 			<li v-for="[language, voice] in entries" :key="language">
@@ -23,7 +28,10 @@
 			</li>
 		</ul>
 
-		<NcButton data-testid="speech-voice-edit" :disabled="loading" @click="open = true">
+		<NcButton
+			data-testid="speech-voice-edit"
+			:disabled="loading"
+			@click="open = true">
 			{{ t('hermiq', 'Edit voices') }}
 		</NcButton>
 
@@ -105,7 +113,9 @@ export default {
 				this.voices = await saveSpeechVoices(voices)
 				this.open = false
 			} catch (e) {
-				this.saveError = e?.response?.data?.error || t('hermiq', 'The voices could not be saved.')
+				this.saveError =
+					e?.response?.data?.error
+					|| t('hermiq', 'The voices could not be saved.')
 			} finally {
 				this.saving = false
 			}

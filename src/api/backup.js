@@ -25,7 +25,10 @@ export async function getBackupSettings() {
  * @return {Promise<object>} The saved settings.
  */
 export async function saveBackupSettings(settings) {
-	const { data } = await axios.put(generateUrl('/apps/hermiq/api/settings/backup'), settings)
+	const { data } = await axios.put(
+		generateUrl('/apps/hermiq/api/settings/backup'),
+		settings,
+	)
 	return data
 }
 
@@ -49,7 +52,10 @@ export function backupForm(settings) {
 	const source = settings || {}
 	return {
 		enabled: source.enabled === true,
-		folder: typeof source.folder === 'string' && source.folder !== '' ? source.folder : 'Hermiq backups',
+		folder:
+			typeof source.folder === 'string' && source.folder !== ''
+				? source.folder
+				: 'Hermiq backups',
 		hour: String(Number.isInteger(source.hour) ? source.hour : 2),
 		keep: String(Number.isInteger(source.keep) ? source.keep : 14),
 		includeSessions: source.includeSessions === true,
@@ -95,7 +101,10 @@ export async function listBackups() {
  */
 export async function previewRestore(point) {
 	try {
-		const { data } = await axios.post(generateUrl('/apps/hermiq/api/backup/restore/preview'), point)
+		const { data } = await axios.post(
+			generateUrl('/apps/hermiq/api/backup/restore/preview'),
+			point,
+		)
 		return data
 	} catch (e) {
 		if (e?.response?.status === 409 && e.response.data?.refused) {
@@ -113,7 +122,10 @@ export async function previewRestore(point) {
  * @spec openspec/specs/backup-restore/spec.md#requirement-a-restore-stops-the-organisations-agents-and-writes-through-the-audit-trail-req-bkup-003
  */
 export async function startRestore(point) {
-	const { data } = await axios.post(generateUrl('/apps/hermiq/api/backup/restore'), point)
+	const { data } = await axios.post(
+		generateUrl('/apps/hermiq/api/backup/restore'),
+		point,
+	)
 	return data
 }
 
@@ -164,10 +176,20 @@ export function previewRows(preview) {
 				createdAfter: counts.createdAfter || 0,
 				missing: counts.missing || 0,
 				noHistory: counts.noHistory || 0,
-				notRestorable: Array.isArray(counts.notRestorable) ? counts.notRestorable : [],
+				notRestorable: Array.isArray(counts.notRestorable)
+					? counts.notRestorable
+					: [],
 			}
 		})
-		.filter((row) => row.putBack + row.changed + row.createdAfter + row.missing + row.noHistory > 0 || row.notRestorable.length > 0)
+		.filter(
+			(row) =>
+				row.putBack
+					+ row.changed
+					+ row.createdAfter
+					+ row.missing
+					+ row.noHistory
+					> 0 || row.notRestorable.length > 0,
+		)
 }
 
 /**
@@ -178,6 +200,8 @@ export function previewRows(preview) {
  * @spec openspec/specs/backup-restore/spec.md#requirement-a-restore-starts-with-a-preview-of-what-will-change-req-bkup-002
  */
 export function backupOrganisations(backups) {
-	const names = (backups || []).map((backup) => backup?.manifest?.organisation).filter((name) => typeof name === 'string' && name !== '')
+	const names = (backups || [])
+		.map((backup) => backup?.manifest?.organisation)
+		.filter((name) => typeof name === 'string' && name !== '')
 	return [...new Set(names)].sort()
 }

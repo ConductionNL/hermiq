@@ -36,11 +36,16 @@ vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => agentStore }))
 const chat = await import('../../src/api/chat.js')
 const skills = await import('../../src/api/skills.js')
 const agentsApi = await import('../../src/api/agents.js')
-const { default: GenerateImageModal } = await import('../../src/modals/GenerateImageModal.vue')
-const { default: SessionParticipantsModal } = await import('../../src/modals/SessionParticipantsModal.vue')
-const { default: SkillInstallModal } = await import('../../src/modals/SkillInstallModal.vue')
-const { default: SkillExportModal } = await import('../../src/modals/SkillExportModal.vue')
-const { default: WebhookSecretDialog } = await import('../../src/modals/WebhookSecretDialog.vue')
+const { default: GenerateImageModal } =
+	await import('../../src/modals/GenerateImageModal.vue')
+const { default: SessionParticipantsModal } =
+	await import('../../src/modals/SessionParticipantsModal.vue')
+const { default: SkillInstallModal } =
+	await import('../../src/modals/SkillInstallModal.vue')
+const { default: SkillExportModal } =
+	await import('../../src/modals/SkillExportModal.vue')
+const { default: WebhookSecretDialog } =
+	await import('../../src/modals/WebhookSecretDialog.vue')
 const { default: AgentGitModal } = await import('../../src/modals/AgentGitModal.vue')
 
 /**
@@ -51,7 +56,9 @@ const { default: AgentGitModal } = await import('../../src/modals/AgentGitModal.
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 globalThis.t = t
 
 /**
@@ -89,7 +96,9 @@ async function open(component, props) {
  * @return {object} The button component.
  */
 function button(w, text) {
-	return w.findAllComponents({ name: 'NcButton' }).find((b) => b.text().includes(text))
+	return w
+		.findAllComponents({ name: 'NcButton' })
+		.find((b) => b.text().includes(text))
 }
 
 beforeEach(() => {
@@ -101,8 +110,12 @@ describe('GenerateImageModal rendered', () => {
 	it('shows its title and help, and closes from the modal and from Cancel', async () => {
 		const w = await open(GenerateImageModal, { session: { uuid: 's1' } })
 
-		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe('Create an image')
-		expect(w.find('.image-form__help').text()).toContain('Hermiq/Generated images')
+		expect(w.findComponent({ name: 'CnDialog' }).attributes('data-name')).toBe(
+			'Create an image',
+		)
+		expect(w.find('.image-form__help').text()).toContain(
+			'Hermiq/Generated images',
+		)
 		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		button(w, 'Cancel').vm.$emit('click')
 		expect(w.emitted('close')).toHaveLength(2)
@@ -117,18 +130,26 @@ describe('GenerateImageModal rendered', () => {
 		await flushPromises()
 		expect(create().attributes('data-disabled')).toBe('false')
 
-		chat.createChatImage.mockRejectedValueOnce({ response: { data: { error: 'No image provider is configured.' } } })
+		chat.createChatImage.mockRejectedValueOnce({
+			response: { data: { error: 'No image provider is configured.' } },
+		})
 		create().vm.$emit('click')
 		await flushPromises()
 
 		expect(chat.createChatImage).toHaveBeenCalledWith('s1', 'a canal at dusk')
-		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('No image provider is configured.')
+		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe(
+			'No image provider is configured.',
+		)
 		expect(w.emitted('created')).toBeUndefined()
 	})
 
 	it('shows a spinner while creating and clears the form when reopened', async () => {
 		let finish
-		chat.createChatImage.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+		chat.createChatImage.mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = resolve
+			}),
+		)
 		const w = await open(GenerateImageModal, { session: { uuid: 's1' } })
 		w.findComponent({ name: 'NcTextArea' }).vm.pick('a tram')
 		await flushPromises()
@@ -136,11 +157,15 @@ describe('GenerateImageModal rendered', () => {
 		button(w, 'Create').vm.$emit('click')
 		await flushPromises()
 		expect(w.findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(true)
-		expect(w.findComponent({ name: 'NcTextArea' }).attributes('data-disabled')).toBe('true')
+		expect(
+			w.findComponent({ name: 'NcTextArea' }).attributes('data-disabled'),
+		).toBe('true')
 
 		finish({ userTurn: { id: 1 }, assistantTurn: { id: 2 } })
 		await flushPromises()
-		expect(w.emitted('created')).toEqual([[{ userTurn: { id: 1 }, assistantTurn: { id: 2 } }]])
+		expect(w.emitted('created')).toEqual([
+			[{ userTurn: { id: 1 }, assistantTurn: { id: 2 } }],
+		])
 		expect(w.findComponent({ name: 'NcLoadingIcon' }).exists()).toBe(false)
 
 		w.vm.error = 'stale'
@@ -157,17 +182,26 @@ describe('SessionParticipantsModal rendered', () => {
 		chat.listParticipants.mockResolvedValueOnce([])
 		const w = await open(SessionParticipantsModal, { session })
 		expect(chat.listParticipants).toHaveBeenCalledWith('s1')
-		expect(w.find('.session-participants__list').text()).toBe('Only you are in this session.')
+		expect(w.find('.session-participants__list').text()).toBe(
+			'Only you are in this session.',
+		)
 
-		chat.listParticipants.mockResolvedValueOnce([{ uid: 'ann', displayName: 'Ann' }, { uid: 'bo', displayName: 'Bo' }])
+		chat.listParticipants.mockResolvedValueOnce([
+			{ uid: 'ann', displayName: 'Ann' },
+			{ uid: 'bo', displayName: 'Bo' },
+		])
 		await w.setProps({ show: false })
 		await w.setProps({ show: true })
 		await flushPromises()
-		expect(w.findAll('.session-participants__row span').map((s) => s.text())).toEqual(['Ann', 'Bo'])
+		expect(
+			w.findAll('.session-participants__row span').map((s) => s.text()),
+		).toEqual(['Ann', 'Bo'])
 	})
 
 	it('searches from two characters on, leaving out the owner and current participants', async () => {
-		chat.listParticipants.mockResolvedValueOnce([{ uid: 'ann', displayName: 'Ann' }])
+		chat.listParticipants.mockResolvedValueOnce([
+			{ uid: 'ann', displayName: 'Ann' },
+		])
 		const w = await open(SessionParticipantsModal, { session })
 		const select = w.findComponent({ name: 'NcSelect' })
 
@@ -198,7 +232,10 @@ describe('SessionParticipantsModal rendered', () => {
 		const w = await open(SessionParticipantsModal, { session })
 		expect(button(w, 'Invite').attributes('data-disabled')).toBe('true')
 
-		w.findComponent({ name: 'NcSelect' }).vm.pick({ uid: 'cas', displayName: 'Cas' })
+		w.findComponent({ name: 'NcSelect' }).vm.pick({
+			uid: 'cas',
+			displayName: 'Cas',
+		})
 		await flushPromises()
 		const roster = [{ uid: 'cas', displayName: 'Cas' }]
 		chat.addParticipant.mockResolvedValueOnce(roster)
@@ -218,12 +255,16 @@ describe('SessionParticipantsModal rendered', () => {
 	it('explains a refused change by its status', async () => {
 		chat.listParticipants.mockRejectedValueOnce({ response: { status: 500 } })
 		const w = await open(SessionParticipantsModal, { session })
-		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('The change could not be saved.')
+		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe(
+			'The change could not be saved.',
+		)
 
 		w.vm.selected = { uid: 'cas' }
 		chat.addParticipant.mockRejectedValueOnce({ response: { status: 409 } })
 		await w.vm.add()
-		expect(w.vm.error).toBe('This session belongs to a Talk room. Invite the person to the room instead.')
+		expect(w.vm.error).toBe(
+			'This session belongs to a Talk room. Invite the person to the room instead.',
+		)
 
 		chat.removeParticipant.mockRejectedValueOnce({ response: { status: 400 } })
 		await w.vm.remove({ uid: 'ghost' })
@@ -238,19 +279,33 @@ describe('SessionParticipantsModal rendered', () => {
 
 describe('SkillInstallModal rendered', () => {
 	it('offers the agents and installs the skill on the chosen one', async () => {
-		agentStore.fetchCollection.mockResolvedValueOnce([{ uuid: 'a1', name: 'Clerk' }, { id: 'a2' }])
+		agentStore.fetchCollection.mockResolvedValueOnce([
+			{ uuid: 'a1', name: 'Clerk' },
+			{ id: 'a2' },
+		])
 		skills.installSkill.mockResolvedValueOnce({})
 		const w = await render(SkillInstallModal, { skillId: 'sk-1' })
 
-		expect(agentStore.registerObjectType).toHaveBeenCalledWith('agent', 'agent', 'hermiq')
-		expect(JSON.parse(w.findComponent({ name: 'NcSelect' }).attributes('data-options'))).toEqual([
+		expect(agentStore.registerObjectType).toHaveBeenCalledWith(
+			'agent',
+			'agent',
+			'hermiq',
+		)
+		expect(
+			JSON.parse(
+				w.findComponent({ name: 'NcSelect' }).attributes('data-options'),
+			),
+		).toEqual([
 			{ label: 'Clerk', value: 'a1' },
 			{ label: 'a2', value: 'a2' },
 		])
 		expect(w.find('.skill-install-modal__hint').exists()).toBe(false)
 		expect(button(w, 'Install').attributes('data-disabled')).toBe('true')
 
-		w.findComponent({ name: 'NcSelect' }).vm.pick({ label: 'Clerk', value: 'a1' })
+		w.findComponent({ name: 'NcSelect' }).vm.pick({
+			label: 'Clerk',
+			value: 'a1',
+		})
 		await flushPromises()
 		button(w, 'Install').vm.$emit('click')
 		await flushPromises()
@@ -262,14 +317,20 @@ describe('SkillInstallModal rendered', () => {
 	it('hints at creating an agent when there is none, and shows a failed install', async () => {
 		agentStore.fetchCollection.mockRejectedValueOnce(new Error('store down'))
 		const w = await render(SkillInstallModal, { skillId: 'sk-1' })
-		expect(w.find('.skill-install-modal__hint').text()).toContain('No agents yet.')
+		expect(w.find('.skill-install-modal__hint').text()).toContain(
+			'No agents yet.',
+		)
 
 		await w.vm.doInstall()
 		expect(skills.installSkill).not.toHaveBeenCalled()
 
 		w.vm.selectedAgent = { label: 'Clerk', value: 'a1' }
 		let fail
-		skills.installSkill.mockReturnValueOnce(new Promise((resolve, reject) => { fail = reject }))
+		skills.installSkill.mockReturnValueOnce(
+			new Promise((resolve, reject) => {
+				fail = reject
+			}),
+		)
 		const pending = w.vm.doInstall()
 		await flushPromises()
 		expect(button(w, 'Installing').exists()).toBe(true)
@@ -277,7 +338,9 @@ describe('SkillInstallModal rendered', () => {
 		fail({ response: { data: { error: 'Skill is quarantined.' } } })
 		await pending
 		await flushPromises()
-		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Skill is quarantined.')
+		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe(
+			'Skill is quarantined.',
+		)
 		expect(w.emitted('installed')).toBeUndefined()
 
 		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
@@ -295,12 +358,16 @@ describe('SkillInstallModal rendered', () => {
 
 describe('SkillExportModal rendered', () => {
 	it('shows the package read-only and closes from the modal', async () => {
-		const w = await render(SkillExportModal, { exportedPackage: '---\nname: x\n---\nBody' })
+		const w = await render(SkillExportModal, {
+			exportedPackage: '---\nname: x\n---\nBody',
+		})
 		const area = w.find('textarea')
 
 		expect(area.element.value).toBe('---\nname: x\n---\nBody')
 		expect(area.attributes('readonly')).toBeDefined()
-		expect(w.find('.skill-export-modal__label span').text()).toBe('Package contents')
+		expect(w.find('.skill-export-modal__label span').text()).toBe(
+			'Package contents',
+		)
 		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(w.emitted('close')).toHaveLength(1)
 	})
@@ -309,11 +376,21 @@ describe('SkillExportModal rendered', () => {
 describe('WebhookSecretDialog rendered', () => {
 	it('shows the secret once with its header hint, copies it, and closes', async () => {
 		const writeText = vi.fn().mockResolvedValue(undefined)
-		Object.defineProperty(globalThis.navigator, 'clipboard', { value: { writeText }, configurable: true })
-		const w = await render(WebhookSecretDialog, { show: true, secret: 'whsec_123' })
+		Object.defineProperty(globalThis.navigator, 'clipboard', {
+			value: { writeText },
+			configurable: true,
+		})
+		const w = await render(WebhookSecretDialog, {
+			show: true,
+			secret: 'whsec_123',
+		})
 
-		expect(w.findComponent({ name: 'NcTextField' }).attributes('data-modelvalue')).toBe('whsec_123')
-		expect(w.find('.webhook-secret-dialog__hint').text()).toContain('X-Hermiq-Webhook-Secret')
+		expect(
+			w.findComponent({ name: 'NcTextField' }).attributes('data-modelvalue'),
+		).toBe('whsec_123')
+		expect(w.find('.webhook-secret-dialog__hint').text()).toContain(
+			'X-Hermiq-Webhook-Secret',
+		)
 		button(w, 'Copy to clipboard').vm.$emit('click')
 		await flushPromises()
 		expect(writeText).toHaveBeenCalledWith('whsec_123')
@@ -338,7 +415,11 @@ describe('AgentGitModal rendered', () => {
 				throw agent
 			}
 			if (url.includes('/credentials')) {
-				return { data: { results: [{ id: 'c1', provider: 'github', name: 'GH' }] } }
+				return {
+					data: {
+						results: [{ id: 'c1', provider: 'github', name: 'GH' }],
+					},
+				}
 			}
 			return { data: agent }
 		})
@@ -357,7 +438,9 @@ describe('AgentGitModal rendered', () => {
 		const w = await render(AgentGitModal, { show: true, agentId: 'a1' })
 		const publish = () => button(w, 'Publish to GitHub')
 
-		expect(w.find('.agent-git p').text()).toContain('Publish this agent to a new GitHub repository.')
+		expect(w.find('.agent-git p').text()).toContain(
+			'Publish this agent to a new GitHub repository.',
+		)
 		expect(w.findAllComponents({ name: 'NcTextField' })).toHaveLength(2)
 		expect(button(w, 'Push changes')).toBeUndefined()
 		expect(publish().attributes('data-disabled')).toBe('true')
@@ -369,12 +452,18 @@ describe('AgentGitModal rendered', () => {
 		await flushPromises()
 		expect(publish().attributes('data-disabled')).toBe('false')
 
-		agentsApi.publishAgentToGit.mockResolvedValueOnce({ repoUrl: 'https://github.com/acme/clerk-agent' })
+		agentsApi.publishAgentToGit.mockResolvedValueOnce({
+			repoUrl: 'https://github.com/acme/clerk-agent',
+		})
 		publish().vm.$emit('click')
 		await flushPromises()
 
-		expect(w.findAllComponents({ name: 'NcNoteCard' }).map((n) => n.text())).toEqual(['Published to https://github.com/acme/clerk-agent'])
-		expect(w.find('.agent-git a').attributes('href')).toBe('https://github.com/acme/clerk-agent')
+		expect(
+			w.findAllComponents({ name: 'NcNoteCard' }).map((n) => n.text()),
+		).toEqual(['Published to https://github.com/acme/clerk-agent'])
+		expect(w.find('.agent-git a').attributes('href')).toBe(
+			'https://github.com/acme/clerk-agent',
+		)
 		expect(button(w, 'Push changes').exists()).toBe(true)
 		expect(button(w, 'Pull from git').exists()).toBe(true)
 		expect(w.findAllComponents({ name: 'NcTextField' })).toHaveLength(0)
@@ -397,7 +486,9 @@ describe('AgentGitModal rendered', () => {
 		await flushPromises()
 
 		expect(agentsApi.previewAgentPull).toHaveBeenCalledWith('a1', 'c1')
-		const rows = w.findAll('tbody tr').map((tr) => tr.findAll('td').map((td) => td.text()))
+		const rows = w
+			.findAll('tbody tr')
+			.map((tr) => tr.findAll('td').map((td) => td.text()))
 		expect(rows).toEqual([
 			['Instructions', 'Old', 'New'],
 			['Tools', 'search', 'search, mail'],
@@ -405,13 +496,19 @@ describe('AgentGitModal rendered', () => {
 		])
 		expect(button(w, 'Pull from git')).toBeUndefined()
 
-		agentsApi.applyAgentPull.mockResolvedValueOnce({ uuid: 'a1', gitOwner: 'acme', gitRepo: 'clerk' })
+		agentsApi.applyAgentPull.mockResolvedValueOnce({
+			uuid: 'a1',
+			gitOwner: 'acme',
+			gitRepo: 'clerk',
+		})
 		button(w, 'Take these changes').vm.$emit('click')
 		await flushPromises()
 
 		expect(agentsApi.applyAgentPull).toHaveBeenCalledWith('a1', 'c1')
 		expect(w.find('.agent-git__changes').exists()).toBe(false)
-		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toContain('The agent now matches the repository.')
+		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toContain(
+			'The agent now matches the repository.',
+		)
 	})
 
 	it('says when the agent already matches, and shows a failed push', async () => {
@@ -423,18 +520,26 @@ describe('AgentGitModal rendered', () => {
 		agentsApi.previewAgentPull.mockResolvedValueOnce({ changes: [] })
 		button(w, 'Pull from git').vm.$emit('click')
 		await flushPromises()
-		expect(w.find('.agent-git__changes').text()).toBe('The agent already matches the repository.')
+		expect(w.find('.agent-git__changes').text()).toBe(
+			'The agent already matches the repository.',
+		)
 		expect(button(w, 'Take these changes')).toBeUndefined()
 
-		agentsApi.pushAgentToGit.mockRejectedValueOnce({ response: { data: { error: 'Repository is archived.' } } })
+		agentsApi.pushAgentToGit.mockRejectedValueOnce({
+			response: { data: { error: 'Repository is archived.' } },
+		})
 		button(w, 'Push changes').vm.$emit('click')
 		await flushPromises()
-		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Repository is archived.')
+		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe(
+			'Repository is archived.',
+		)
 
 		agentsApi.pushAgentToGit.mockRejectedValueOnce(new Error('offline'))
 		button(w, 'Push changes').vm.$emit('click')
 		await flushPromises()
-		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Keep in git failed')
+		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe(
+			'Keep in git failed',
+		)
 
 		button(w, 'Close').vm.$emit('click')
 		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
@@ -445,7 +550,9 @@ describe('AgentGitModal rendered', () => {
 		serve(new Error('404'))
 		const w = await render(AgentGitModal, { show: true, agentId: 'gone' })
 
-		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Could not load this agent')
+		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe(
+			'Could not load this agent',
+		)
 		expect(w.vm.loadingCredentials).toBe(false)
 	})
 })

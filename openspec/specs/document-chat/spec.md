@@ -82,7 +82,6 @@ where the viewer supports it.
 - GIVEN the chip is shown
 - WHEN the person removes it and asks again
 - THEN the turn carries no scope
-- @e2e exclude component behaviour; covered by vitest in nextcloud-vue (CnAiChatPanel.spec.js)
 
 ### Requirement: The chat page lists the sources of every answer as links (REQ-DCHAT-005)
 

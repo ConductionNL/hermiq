@@ -309,7 +309,7 @@ export default {
 		maxSize: { w: 12, h: 6 },
 		allowedSlots: ['body'],
 		propsSchema: { type: 'object', properties: {} },
-		_note: 'Reads the computed /api/ai-label/stats endpoint, whose counts are limited to the files the viewer can read and whose label is shown as \'Made with AI\', never the stored tag name; a stat tile cannot render the share and the Files link together, so a custom widget is required (ADR-049).',
+		_note: "Reads the computed /api/ai-label/stats endpoint, whose counts are limited to the files the viewer can read and whose label is shown as 'Made with AI', never the stored tag name; a stat tile cannot render the share and the Files link together, so a custom widget is required (ADR-049).",
 	},
 
 	/**
@@ -594,7 +594,7 @@ export default {
 		maxSize: { w: 12, h: 6 },
 		allowedSlots: ['body'],
 		propsSchema: { type: 'object', properties: {} },
-		_note: 'Combines GET /api/chat/health, the masked LLM settings and integriq app_connection rows into one verdict; no single OpenRegister object collection holds that answer (ADR-049), mirroring compliance-operations\' below-header placement.',
+		_note: "Combines GET /api/chat/health, the masked LLM settings and integriq app_connection rows into one verdict; no single OpenRegister object collection holds that answer (ADR-049), mirroring compliance-operations' below-header placement.",
 	},
 
 	/**

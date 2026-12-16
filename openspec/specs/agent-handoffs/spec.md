@@ -54,3 +54,9 @@ For a custom tool with `waitForCallback`, hermiq MUST send the workflow a result
 - THEN the handoff is `expired`, and the conversation shows "No result from 'Subsidieaanvraag beoordelen' within 24 hours."
 - @e2e exclude needs a 24 hour wait; covered by PHPUnit with a fake clock
 
+#### Scenario: The n8n preset fills in a waiting webhook call
+- GIVEN an administrator adding a custom tool with slug `permit_flow` aimed at a system connected through integriq
+- WHEN they press "Fill in for an n8n workflow"
+- THEN the method is POST, the path is `/webhook/permit_flow`, "Wait for the workflow to post its result back" is on with a deadline field, and the form explains the steps to add in n8n (`hermiqResultUrl` and `hermiqResultToken`, "Respond to Webhook", `X-Hermiq-Result-Token`)
+- AND nothing is saved until they save
+

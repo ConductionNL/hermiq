@@ -28,7 +28,9 @@ describe('API fallbacks', () => {
 		axios.get = vi.fn(async () => ({ data: {} }))
 
 		expect(await exportAgentToTemplate('a1')).toBe('')
-		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/hermiq/api/agent-templates/from-agent/a1/export')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/index.php/apps/hermiq/api/agent-templates/from-agent/a1/export',
+		)
 
 		axios.get = vi.fn(async () => ({ data: null }))
 		expect(await exportAgentToTemplate('a1')).toBe('')
@@ -39,34 +41,65 @@ describe('API fallbacks', () => {
 		axios.delete = vi.fn(async () => ({ data: {} }))
 
 		expect(await chat.addParticipant('s1', 'ann')).toEqual([])
-		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/hermiq/api/sessions/s1/participants', { uid: 'ann' })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/index.php/apps/hermiq/api/sessions/s1/participants',
+			{ uid: 'ann' },
+		)
 		expect(await chat.removeParticipant('s1', 'a b/c')).toEqual([])
-		expect(axios.delete).toHaveBeenCalledWith('/index.php/apps/hermiq/api/sessions/s1/participants/a%20b%2Fc')
+		expect(axios.delete).toHaveBeenCalledWith(
+			'/index.php/apps/hermiq/api/sessions/s1/participants/a%20b%2Fc',
+		)
 	})
 
 	it('names a group by its id when it has no label, and answers none without data', async () => {
-		axios.get = vi.fn(async () => ({ data: { ocs: { data: [{ id: 'admin', label: 'Admins' }, { id: 'staff', label: '' }] } } }))
+		axios.get = vi.fn(async () => ({
+			data: {
+				ocs: {
+					data: [
+						{ id: 'admin', label: 'Admins' },
+						{ id: 'staff', label: '' },
+					],
+				},
+			},
+		}))
 
 		expect(await chat.searchGroups('a')).toEqual([
 			{ gid: 'admin', displayName: 'Admins' },
 			{ gid: 'staff', displayName: 'staff' },
 		])
-		expect(axios.get).toHaveBeenCalledWith(expect.stringMatching(/core\/autocomplete\/get$/), {
-			params: { search: 'a', itemType: '', itemId: '', shareTypes: [1], limit: 10 },
-		})
+		expect(axios.get).toHaveBeenCalledWith(
+			expect.stringMatching(/core\/autocomplete\/get$/),
+			{
+				params: {
+					search: 'a',
+					itemType: '',
+					itemId: '',
+					shareTypes: [1],
+					limit: 10,
+				},
+			},
+		)
 
 		axios.get = vi.fn(async () => ({ data: {} }))
 		expect(await chat.searchGroups('a')).toEqual([])
 	})
 
 	it('names a Talk room as asked when the answer has no display name or no room', async () => {
-		axios.post = vi.fn(async () => ({ data: { ocs: { data: { token: 'tk1' } } } }))
+		axios.post = vi.fn(async () => ({
+			data: { ocs: { data: { token: 'tk1' } } },
+		}))
 
 		expect(await createRoom('Intake')).toEqual({ token: 'tk1', name: 'Intake' })
-		expect(axios.post).toHaveBeenCalledWith(expect.stringMatching(/apps\/spreed\/api\/v4\/room$/), { roomType: 2, roomName: 'Intake' })
+		expect(axios.post).toHaveBeenCalledWith(
+			expect.stringMatching(/apps\/spreed\/api\/v4\/room$/),
+			{ roomType: 2, roomName: 'Intake' },
+		)
 
 		axios.post = vi.fn(async () => ({ data: null }))
-		expect(await createRoom('Intake')).toEqual({ token: undefined, name: 'Intake' })
+		expect(await createRoom('Intake')).toEqual({
+			token: undefined,
+			name: 'Intake',
+		})
 	})
 
 	it('opens the stream with an empty request token when there is none', async () => {

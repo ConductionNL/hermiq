@@ -159,7 +159,6 @@ The system MUST offer a page "Working with AI" with six lessons in English and D
 - GIVEN a person who completed lesson 4 and an admin who then edits it
 - WHEN the person opens the page
 - THEN lesson 4 shows as not done for the new version
-- @e2e exclude needs an admin edit of a seeded lesson between two sessions; covered by LiteracyTest::testAChangedLessonIsAskedAgain
 
 ### Requirement: An organisation admin sees completion and may require the course (REQ-AILIT-002)
 

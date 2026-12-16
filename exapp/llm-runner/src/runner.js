@@ -763,9 +763,18 @@ function relayMcpConfig(mcpConfig, registration) {
  * @returns {object} The environment.
  */
 function pooledEnv(turn, scratch, registration) {
-	const env = turnEnv({ provider: turn.provider, credentialEnv: turn.credentialEnv, runToken: '' }, scratch)
+	const env = turnEnv(
+		{ provider: turn.provider, credentialEnv: turn.credentialEnv, runToken: '' },
+		scratch,
+	)
 	const url = registration.proxyUrl
-	return { ...env, HTTPS_PROXY: url, https_proxy: url, HTTP_PROXY: url, http_proxy: url }
+	return {
+		...env,
+		HTTPS_PROXY: url,
+		https_proxy: url,
+		HTTP_PROXY: url,
+		http_proxy: url,
+	}
 }
 
 const relay = createRelay({ egressAuthority: EGRESS_PROXY_AUTHORITY })
@@ -778,7 +787,8 @@ const pool = createPool(
 		flatten: normaliseContent,
 		parseResult: (line) => parseClaudeJson(JSON.stringify(line)),
 		// eslint-disable-next-line no-console
-		log: (level, message) => console.log(`[hermiq-llm-runner] ${level}: ${message}`),
+		log: (level, message) =>
+			console.log(`[hermiq-llm-runner] ${level}: ${message}`),
 	},
 	{ turnTimeoutMs: DEFAULT_TIMEOUT_MS },
 )

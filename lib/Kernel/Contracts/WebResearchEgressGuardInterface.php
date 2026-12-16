@@ -33,6 +33,9 @@ namespace OCA\Hermiq\Kernel\Contracts;
  * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link     https://github.com/ConductionNL/hermiq
  *
+ * @SuppressWarnings(PHPMD.LongVariable) $isAdminConfiguredEndpoint is the named argument
+ *   every caller passes and names the design's two trust tiers, as on WebResearchEgressGuard.
+ *
  * @spec exclude Structural contract, no functional requirement.
  */
 interface WebResearchEgressGuardInterface {

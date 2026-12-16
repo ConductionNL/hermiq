@@ -37,14 +37,25 @@ vi.mock('../../src/store/store.js', () => ({
 }))
 
 vi.mock('../../src/api/toolOversight.js', () => ({ updateToolGrants: vi.fn() }))
-vi.mock('../../src/api/agents.js', () => ({ listTools: async () => [], setAppAssistant: async () => ({}) }))
-vi.mock('../../src/api/chat.js', () => ({ searchGroups: async () => [], searchUsers: async () => [] }))
-vi.mock('../../src/api/actingUser.js', () => ({ getActingUserStatus: vi.fn(async () => null) }))
-vi.mock('../../src/api/modelPolicy.js', () => ({ getEffectiveModelPolicy: async () => null }))
+vi.mock('../../src/api/agents.js', () => ({
+	listTools: async () => [],
+	setAppAssistant: async () => ({}),
+}))
+vi.mock('../../src/api/chat.js', () => ({
+	searchGroups: async () => [],
+	searchUsers: async () => [],
+}))
+vi.mock('../../src/api/actingUser.js', () => ({
+	getActingUserStatus: vi.fn(async () => null),
+}))
+vi.mock('../../src/api/modelPolicy.js', () => ({
+	getEffectiveModelPolicy: async () => null,
+}))
 
 vi.stubGlobal('t', (app, text) => text)
 
-const { default: AgentFormModal } = await import('../../src/modals/AgentFormModal.vue')
+const { default: AgentFormModal } =
+	await import('../../src/modals/AgentFormModal.vue')
 const { state } = await import('@nextcloud/initial-state')
 
 /**
@@ -61,14 +72,28 @@ function stub(name) {
 		props: ['modelValue'],
 		emits: ['update:modelValue', 'click', 'close', 'search'],
 		render() {
-			return h('div', { class: `stub-${name}` }, Object.values(this.$slots).map((slot) => slot()))
+			return h(
+				'div',
+				{ class: `stub-${name}` },
+				Object.values(this.$slots).map((slot) => slot()),
+			)
 		},
 	})
 }
 
 const stubs = Object.fromEntries(
-	['NcModal', 'NcButton', 'NcCheckboxRadioSwitch', 'NcLoadingIcon', 'NcNoteCard', 'NcSelect', 'NcTextArea', 'NcTextField', 'PromptPlaceholderTools', 'StartFieldsEditor']
-		.map((name) => [name, stub(name)]),
+	[
+		'NcModal',
+		'NcButton',
+		'NcCheckboxRadioSwitch',
+		'NcLoadingIcon',
+		'NcNoteCard',
+		'NcSelect',
+		'NcTextArea',
+		'NcTextField',
+		'PromptPlaceholderTools',
+		'StartFieldsEditor',
+	].map((name) => [name, stub(name)]),
 )
 
 const PICKERS = {
@@ -87,7 +112,16 @@ const PICKERS = {
 async function openWithAllPickers() {
 	state.can_set_acting_user = true
 	const wrapper = mount(AgentFormModal, {
-		props: { show: true, agent: { id: 'agent-1', name: 'Woo-triage', isPrivate: false, invitedUsers: [], groups: [] } },
+		props: {
+			show: true,
+			agent: {
+				id: 'agent-1',
+				name: 'Woo-triage',
+				isPrivate: false,
+				invitedUsers: [],
+				groups: [],
+			},
+		},
 		global: { stubs, mocks: { t: (app, text) => text } },
 	})
 	await flushPromises()
@@ -124,7 +158,9 @@ describe('AgentFormModal people and group pickers', () => {
 	it('shows all five pickers once their options are chosen', async () => {
 		const wrapper = await openWithAllPickers()
 
-		expect([...pickers(wrapper).keys()].sort()).toEqual(Object.keys(PICKERS).sort())
+		expect([...pickers(wrapper).keys()].sort()).toEqual(
+			Object.keys(PICKERS).sort(),
+		)
 	})
 
 	it('names every picker for screen readers through inputLabel', async () => {
@@ -147,14 +183,29 @@ describe('AgentFormModal people and group pickers', () => {
 	it('puts the pickers inside the dialog in reading order after the choice that shows them', async () => {
 		const wrapper = await openWithAllPickers()
 		const html = wrapper.html()
-		const order = ['agent-form-sharing', 'agent-form-acting', 'agent-form-file-filters']
-			.map((id) => wrapper.find(`[data-testid="${id}"]`))
+		const order = [
+			'agent-form-sharing',
+			'agent-form-acting',
+			'agent-form-file-filters',
+		].map((id) => wrapper.find(`[data-testid="${id}"]`))
 
 		order.forEach((fieldset) => expect(fieldset.exists()).toBe(true))
 		const positions = order.map((fieldset) => html.indexOf(fieldset.html()))
 		expect(positions).toEqual([...positions].sort((a, b) => a - b))
-		expect(wrapper.find('[data-testid="agent-form-sharing"]').findAllComponents({ name: 'NcSelect' })).toHaveLength(2)
-		expect(wrapper.find('[data-testid="agent-form-acting"]').findAllComponents({ name: 'NcSelect' })).toHaveLength(1)
-		expect(wrapper.find('[data-testid="agent-form-file-filters"]').findAllComponents({ name: 'NcSelect' })).toHaveLength(2)
+		expect(
+			wrapper
+				.find('[data-testid="agent-form-sharing"]')
+				.findAllComponents({ name: 'NcSelect' }),
+		).toHaveLength(2)
+		expect(
+			wrapper
+				.find('[data-testid="agent-form-acting"]')
+				.findAllComponents({ name: 'NcSelect' }),
+		).toHaveLength(1)
+		expect(
+			wrapper
+				.find('[data-testid="agent-form-file-filters"]')
+				.findAllComponents({ name: 'NcSelect' }),
+		).toHaveLength(2)
 	})
 })

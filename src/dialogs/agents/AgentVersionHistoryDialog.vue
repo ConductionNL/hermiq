@@ -199,6 +199,9 @@ export default {
 			confirmingId: null,
 			rollingBackId: null,
 			agent: null,
+			showDiff: false,
+			diffFromId: null,
+			diffToId: null,
 		}
 	},
 
@@ -309,8 +312,13 @@ export default {
 		},
 
 		/**
-		 * Emit `compare` with the two selected version ids (oldest as `from`,
-		 * relying on the list's newest-first order to pick a stable direction).
+		 * Open the diff of the two selected version ids in this dialog's own
+		 * AgentVersionDiffDialog (oldest as `from`, relying on the list's
+		 * newest-first order to pick a stable direction), and emit `compare`
+		 * with the same pair for a host that wants to know.
+		 *
+		 * Opened from AgentDetail's "Version history" header action nobody
+		 * listens to `compare`, so emitting alone left the button doing nothing.
 		 *
 		 * @return {void}
 		 * @spec openspec/changes/archive/2026-07-13-agent-versioning/tasks.md#task-4-frontend-version-history-diff-and-one-click-rollback-on-agentdetail
@@ -324,6 +332,9 @@ export default {
 				.sort((a, b) => a - b)
 			const olderId = this.versions[indices[1]].id
 			const newerId = this.versions[indices[0]].id
+			this.diffFromId = olderId
+			this.diffToId = newerId
+			this.showDiff = true
 			this.$emit('compare', { from: olderId, to: newerId })
 		},
 

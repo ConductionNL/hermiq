@@ -89,8 +89,11 @@ export default {
 		 * @spec openspec/specs/agent-schedule/spec.md#requirement-an-administrator-limits-how-many-runs-go-at-once-req-prun-003
 		 */
 		changed() {
-			return String(this.maxParallel) !== this.stored.maxParallel
-				|| String(this.maxParallelPerOrganisation) !== this.stored.maxParallelPerOrganisation
+			return (
+				String(this.maxParallel) !== this.stored.maxParallel
+				|| String(this.maxParallelPerOrganisation)
+					!== this.stored.maxParallelPerOrganisation
+			)
 		},
 	},
 
@@ -133,7 +136,12 @@ export default {
 		 */
 		async save() {
 			await this.withFlag('busy', async () => {
-				this.apply(await setRunConcurrency(Number(this.maxParallel), Number(this.maxParallelPerOrganisation)))
+				this.apply(
+					await setRunConcurrency(
+						Number(this.maxParallel),
+						Number(this.maxParallelPerOrganisation),
+					),
+				)
 			})
 		},
 	},

@@ -38,14 +38,24 @@ describe('fallback chain editing', () => {
 
 	it('reorders and stays put past either end', () => {
 		const rows = fallbackRows(chain)
-		expect(moveFallback(rows, 2, -1).map((row) => row.provider)).toEqual(['ollama', 'mistral', 'anthropic'])
-		expect(moveFallback(rows, 0, 1).map((row) => row.provider)).toEqual(['anthropic', 'ollama', 'mistral'])
+		expect(moveFallback(rows, 2, -1).map((row) => row.provider)).toEqual([
+			'ollama',
+			'mistral',
+			'anthropic',
+		])
+		expect(moveFallback(rows, 0, 1).map((row) => row.provider)).toEqual([
+			'anthropic',
+			'ollama',
+			'mistral',
+		])
 		expect(moveFallback(rows, 0, -1)).toBe(rows)
 		expect(moveFallback(rows, 2, 1)).toBe(rows)
 	})
 
 	it('removes one row', () => {
-		expect(removeFallback(fallbackRows(chain), 1).map((row) => row.provider)).toEqual(['ollama', 'mistral'])
+		expect(
+			removeFallback(fallbackRows(chain), 1).map((row) => row.provider),
+		).toEqual(['ollama', 'mistral'])
 	})
 
 	it('saves trimmed rows in order and drops only fully empty ones', () => {
@@ -61,7 +71,9 @@ describe('fallback chain editing', () => {
 	})
 
 	it('summarises a chain in order', () => {
-		expect(fallbackSummary(chain)).toBe('ollama/qwen2.5 → anthropic/claude-haiku → mistral/small')
+		expect(fallbackSummary(chain)).toBe(
+			'ollama/qwen2.5 → anthropic/claude-haiku → mistral/small',
+		)
 		expect(fallbackSummary([])).toBe('')
 	})
 })

@@ -46,7 +46,6 @@ saving an agent whose provider/model falls outside that effective policy.
 - **WHEN** the user clicks a config field (e.g. name, prompt, temperature) and saves a new value
 - **THEN** the system MUST persist the change via OpenRegister
 - **AND** the detail view MUST reflect the saved value without opening the Edit modal
-@e2e exclude live-verified: the schema-driven CnObjectDataWidget click-to-edit + whole-object PUT round-trip returned 200 and the cell reflected the saved value. Dedicated Playwright coverage deferred.
 
 #### Scenario: Edit the tool allowlist inline from the detail view
 - **GIVEN** an agent detail view rendering the schema-driven config widget
@@ -154,14 +153,12 @@ away from the detail page.
 - WHEN the user selects it in the attach picker
 - THEN the system MUST install the skill onto the agent
 - AND the detail view MUST show the skill in the installed list afterward
-@e2e exclude attach reuses the existing installSkill endpoint; the detail Skills section (attach picker + installed list) was live-verified rendering, and the install path is covered by SkillServiceTest. A dedicated Playwright attach flow is deferred (needs a seeded catalog skill).
 
 #### Scenario: Detach a skill from the detail page
 - GIVEN an agent detail view showing an installed skill
 - WHEN the user triggers the detach action for that skill
 - THEN the system MUST remove the skill from the agent's installed skills
 - AND the detail view MUST no longer show the skill in the installed list afterward
-@e2e exclude detach is covered by SkillServiceTest (uninstallFromAgent removes from both installedOn and skillInstalls, plus idempotency); the detail Skills section was live-verified rendering. Playwright coverage deferred.
 
 ### Requirement: Agent detail manages memory in place [MVP]
 The agent detail view MUST show the agent's memory (char-budget bar, entry list, add-fact
@@ -173,7 +170,6 @@ memory can be reviewed and updated without leaving the detail page.
 - WHEN the user submits a new fact via the add-fact input
 - THEN the system MUST persist the fact to the agent's `Memory` object
 - AND the fact MUST appear in the entry list without a full page navigation
-@e2e exclude the Memory section reuses the unchanged MemoryController write path via the shared AgentMemoryPanel; the section was live-verified rendering (budget bar + add-fact input + entry list) on the detail page. Playwright write coverage deferred (live write was blocked by an unrelated needsDbUpgrade state on the shared instance).
 
 ### Requirement: Agent detail manages the webhook trigger in place [MVP]
 
@@ -484,7 +480,6 @@ The system MUST grant read and use of a private agent to a member of any group i
 - GIVEN a private agent shared with the group "Planning desk"
 - WHEN a member of that group calls `GET /api/agents/{id}`
 - THEN the answer is HTTP 200 with the agent
-- @e2e exclude authorization contract on the endpoint, covered by PHPUnit and Newman
 
 #### Scenario: Someone outside the group cannot confirm the agent exists
 - GIVEN the same agent

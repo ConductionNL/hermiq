@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\AsyncStageDispatchService;
 use OCA\Hermiq\Service\Llm\RunTokenService;
+use OCA\Hermiq\Service\StageRequest;
 use OCA\Hermiq\Tests\Unit\Support\InMemoryRunTokenStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
@@ -364,10 +365,8 @@ final class AsyncStageDispatchServiceTest extends TestCase {
 			(string)json_encode(['jobId' => 'j-42', 'status' => 'running'])
 		);
 
-		$handle = $this->service->dispatchAsync(
-			repo: 'https://github.com/ConductionNL/larpingapp',
-			ref: 'feature/327/hydra-build',
-			command: ['claude', '-p', 'review']
+		$handle = $this->service->dispatchStageAsync(
+			new StageRequest(repo: 'https://github.com/ConductionNL/larpingapp', ref: 'feature/327/hydra-build', command: ['claude', '-p', 'review'])
 		);
 
 		$this->assertSame(expected: 'j-42', actual: $handle['job']['id']);
@@ -397,10 +396,8 @@ final class AsyncStageDispatchServiceTest extends TestCase {
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessageMatches(regularExpression: '/could not start the stage/');
 
-		$this->service->dispatchAsync(
-			repo: 'https://github.com/ConductionNL/larpingapp',
-			ref: 'main',
-			command: ['claude', '-p', 'review']
+		$this->service->dispatchStageAsync(
+			new StageRequest(repo: 'https://github.com/ConductionNL/larpingapp', ref: 'main', command: ['claude', '-p', 'review'])
 		);
 	}//end testARefusedDispatchThrowsRatherThanReturningNoHandle()
 
@@ -465,7 +462,7 @@ final class AsyncStageDispatchServiceTest extends TestCase {
 		}
 
 		$this->assertTrue(
-			condition: method_exists(AsyncStageDispatchService::class, 'dispatchAsync'),
+			condition: method_exists(AsyncStageDispatchService::class, 'dispatchStageAsync'),
 			message: 'the async dispatch must exist as its own method, with its own return type'
 		);
 	}//end testTheSynchronousDispatchHasNoAsyncFlag()

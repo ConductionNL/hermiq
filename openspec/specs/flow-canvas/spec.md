@@ -246,13 +246,11 @@ an arrowhead did not ask for it back.
 - **GIVEN** a label moved to a third of the way along its connection
 - **WHEN** the graph is panned, zoomed or auto-sorted
 - **THEN** the label MUST still sit a third of the way along that connection
-- @e2e exclude covered by nextcloud-vue `tests/components/CnFlowEdge.spec.js`
 
 #### Scenario: The keyboard moves a label
 - **GIVEN** a focused connection label
 - **WHEN** the arrow keys are pressed
 - **THEN** it MUST move along its line, without a pointer
-- @e2e exclude covered by nextcloud-vue `tests/components/CnFlowEdge.spec.js`
 
 <!--
 ⚠️ THESE TWO STAND-DOWNS WERE FALSE FOR AS LONG AS THEY EXISTED.
@@ -272,7 +270,6 @@ name a file, nobody can check that the other place exists. Both now name one.
 - **WHEN** the canvas renders it
 - **THEN** no label control MUST be drawn for it
 - **AND** an empty chip MUST NOT appear in its place
-- @e2e exclude covered by nextcloud-vue `tests/components/CnFlowEdge.spec.js`
 
 ### Requirement: A flow MUST have a trigger and an end
 
@@ -297,14 +294,12 @@ finish in success or in error — both are deliberate ends.
 - **WHEN** its Flow tab is opened
 - **THEN** an error banner MUST name the missing trigger
 - **AND** saving MUST still be possible
-- @e2e exclude covered by the canvas's component tests
 
 #### Scenario: An empty flow is not nagged
 - **GIVEN** a flow with no nodes at all
 - **WHEN** its Flow tab is opened
 - **THEN** no missing-ends banner MUST be shown, because a blank canvas is
   missing both by definition and the author can see that
-- @e2e exclude covered by the canvas's component tests
 
 The provider's icon is not decoration. The catalogue mixes types from
 OpenRegister, openconnector and hermiq, and which app a node comes from decides
@@ -318,13 +313,11 @@ choice is made by comparison, which a modal over the list prevents.
 - **GIVEN** a catalogue containing types from more than one app
 - **WHEN** the palette renders
 - **THEN** each card MUST show the contributing app's icon before the name
-- @e2e exclude covered by the palette's component tests
 
 #### Scenario: A card expands in place
 - **GIVEN** a palette card with a long description
 - **WHEN** it is selected
 - **THEN** the full description MUST be shown without leaving the list
-- @e2e exclude covered by the palette's component tests
 
 ### Requirement: The canvas offers per-element actions, reachable two ways
 
@@ -352,26 +345,22 @@ selected node mid-correction is the worst possible reading of the key.
 - **GIVEN** a node on the canvas
 - **WHEN** it is right-clicked
 - **THEN** edit, delete and copy MUST be offered
-- @e2e exclude covered by the canvas's component tests
 
 #### Scenario: Every context action has a keyboard route
 - **GIVEN** a selected node
 - **WHEN** the keyboard is used
 - **THEN** edit, delete and copy MUST all be reachable
-- @e2e exclude covered by the canvas's component tests
 
 #### Scenario: The empty canvas offers paste and add-note
 - **GIVEN** a canvas with nothing under the pointer
 - **WHEN** it is right-clicked
 - **THEN** paste and "add note" MUST be offered, and paste MUST be disabled
   when nothing has been copied
-- @e2e exclude covered by the canvas's component tests
 
 #### Scenario: Delete removes the selection, and never while typing
 - **GIVEN** a selected node and an author typing in a note
 - **WHEN** Backspace is pressed inside the note
 - **THEN** the selected node MUST NOT be deleted
-- @e2e exclude covered by the canvas's component tests
 
 ### Requirement: A note reads as paper, not as a node
 
@@ -389,7 +378,6 @@ render for an annotation at all.
 - **WHEN** it is drawn
 - **THEN** exactly one element MUST appear — the sheet — with no node card
   around it and no second card beneath it reading "No step type"
-- @e2e exclude covered by the canvas's component tests
 
 ### Requirement: Auto-sort arranges the drawing and never the flow
 
@@ -418,7 +406,6 @@ MUST still be placed somewhere visible, never dropped or stacked out of view.
 - **GIVEN** a flow containing a node no connection reaches
 - **WHEN** auto-sort runs
 - **THEN** that node MUST be placed somewhere visible
-- @e2e exclude covered by the layout function's tests
 
 ### Requirement: A link into another app opens in a new tab
 
@@ -434,7 +421,6 @@ the flow where it was.
 - **GIVEN** an unsaved flow and a run-log entry linking to a contract
 - **WHEN** the link is followed
 - **THEN** it MUST open in a new tab and the editor MUST retain its unsaved state
-- @e2e exclude covered by the run-log component tests
 
 ### Requirement: A node dragged on the canvas keeps where it was put
 
