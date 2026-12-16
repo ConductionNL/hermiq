@@ -77,10 +77,10 @@ test.describe('personal preferences', () => {
 		await expect(dialog.getByTestId('pref-notify-run-done')).toBeVisible()
 
 		// No personal settings page of hermiq's own.
-		const personal = await request.get('/index.php/settings/user/hermiq', {
-			maxRedirects: 0,
-		})
-		expect(personal.status()).not.toBe(200)
+		// Nextcloud answers an unknown section with the default page, so the
+		// status alone proves nothing: hermiq must not appear in the sections.
+		const personal = await request.get('/index.php/settings/user/hermiq')
+		expect(await personal.text()).not.toContain('settings/user/hermiq"')
 	})
 
 	test('a change is saved at once and shown again when the dialog reopens', async ({
@@ -89,7 +89,8 @@ test.describe('personal preferences', () => {
 		await openSettingsDialog(page)
 		const toggle = page.getByTestId('pref-notify-run-done')
 		await expect(toggle).toBeVisible({ timeout: 15_000 })
-		const checkbox = toggle.locator('input[type="checkbox"]')
+		// NcCheckboxRadioSwitch puts the test id on the switch input itself.
+		const checkbox = toggle
 		const before = await checkbox.isChecked()
 
 		const saved = page.waitForResponse(
@@ -102,9 +103,7 @@ test.describe('personal preferences', () => {
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await openSettingsDialog(page)
-		const after = page
-			.getByTestId('pref-notify-run-done')
-			.locator('input[type="checkbox"]')
+		const after = page.getByTestId('pref-notify-run-done')
 		await expect(after).toBeChecked({ checked: !before, timeout: 15_000 })
 
 		// Leave the preference as it was.
