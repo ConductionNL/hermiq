@@ -120,6 +120,9 @@ class ContextRetrievalHandler {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-3
 	 * @spec openspec/changes/archive/2026-11-25-chat-about-a-document-cites-its-sources/specs/document-chat/spec.md#requirement-a-turn-can-be-about-a-collection-req-dchat-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
 	 */
 	public function retrieveContext(
 		string $query,
@@ -171,6 +174,9 @@ class ContextRetrievalHandler {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-3
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
 	 */
 	private function searchContext(array $turn, bool $validated): array {
 		$query         = (string)$turn['query'];
@@ -261,6 +267,9 @@ class ContextRetrievalHandler {
 	 * @return float|null
 	 *
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
 	 */
 	private static function validatedFloor(array $agentData, bool $validated): ?float {
 		if ($validated === false) {
@@ -286,6 +295,9 @@ class ContextRetrievalHandler {
 	 *
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
 	 */
 	private function withFileScope(array $run, bool $validated): array {
 		$run['fileIds'] = $this->fileScope?->resolve(filters: ($run['agentData']['ragFileFilters'] ?? null));

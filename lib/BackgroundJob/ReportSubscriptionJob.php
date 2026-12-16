@@ -186,6 +186,9 @@ class ReportSubscriptionJob extends TimedJob {
 	 * @param array{from: DateTimeImmutable, to: DateTimeImmutable} $period       The period it covers.
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\DateTime` is PHP's own date named constructor; there is
+	 *   nothing to inject.
 	 */
 	private function notify(ObjectEntity $subscription, string $person, string $report, array $period): void {
 		$notification = $this->notifications->createNotification();
@@ -226,6 +229,9 @@ class ReportSubscriptionJob extends TimedJob {
 	 * @param mixed $value The stored value.
 	 *
 	 * @return DateTimeImmutable|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\DateTimeImmutable` is PHP's own date named constructor;
+	 *   there is nothing to inject.
 	 */
 	private function moment(mixed $value): ?DateTimeImmutable {
 		if (is_string($value) === false || $value === '') {

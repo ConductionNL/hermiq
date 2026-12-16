@@ -74,6 +74,9 @@ final class ToolCallReporter {
 	 * @return void
 	 *
 	 * @spec openspec/specs/run-audit-log/spec.md#requirement-every-run-and-tool-call-is-audited-mvp
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ComputerActionRecord` is a stateless shaper of the trace
+	 *   record (pure functions, the redactor is passed in).
 	 */
 	public function finished(ToolDispatch $dispatch, array $traceExtra): void {
 		if ($this->trace !== null && $dispatch->traceToken !== null) {
