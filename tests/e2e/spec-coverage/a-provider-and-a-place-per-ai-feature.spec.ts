@@ -206,17 +206,16 @@ test.describe('a provider and a place per AI feature', () => {
 		const target = features[0]
 		const other = features[1]
 
-		// The provider the instance is actually configured with, so the binding
-		// stays inside whatever model policy this instance carries.
+		// Bind to the provider the instance resolves for the feature; when it
+		// resolves none (a fresh instance has no provider configured), use one the
+		// default model policy permits, so the test runs instead of skipping.
 		const effective = before.find((row) => row.slug === target.slug)
-		test.skip(
-			!effective || !effective.provider,
-			'this instance resolves no provider for the first feature, so there is nothing in policy to bind to',
-		)
+		const provider = (effective?.provider as string | null) || 'openai'
+		const model = (effective?.model as string | null) || 'gpt-4o'
 
-		const written = await putBinding(page, target.uuid as string, {
-			provider: effective!.provider as string,
-			model: effective!.model as string,
+		const written = await putBinding(page, target.id as string, {
+			provider,
+			model,
 			requiredResidency: '',
 		})
 
@@ -235,7 +234,7 @@ test.describe('a provider and a place per AI feature', () => {
 		expect(otherRow!.source).toBe(otherBefore!.source)
 
 		// Restore: clearing both halves returns the feature to the policy default.
-		const cleared = await putBinding(page, target.uuid as string, {
+		const cleared = await putBinding(page, target.id as string, {
 			provider: '',
 			model: '',
 			requiredResidency: '',
@@ -247,19 +246,58 @@ test.describe('a provider and a place per AI feature', () => {
 	test('a caller who may not administer the register cannot decide which model reads a case', async ({
 		page,
 	}) => {
-		test.skip(
-			ORDINARY_USER === '' || ORDINARY_PASS === '',
-			'set NC_ORDINARY_USER / NC_ORDINARY_PASS to probe the boundary with a non-admin',
-		)
+		// An ordinary account made for this test through the provisioning API,
+		// so the boundary is probed on every instance, not only a seeded one.
+		const user = ORDINARY_USER || `cov-ordinary-${Date.now()}`
+		const pass = ORDINARY_PASS || `Cov-${Date.now()}-pass!`
+		const adminAuth = {
+			Authorization: `Basic ${Buffer.from(`${NC_USER}:${NC_PASS}`).toString('base64')}`,
+			'OCS-APIRequest': 'true',
+		}
+		if (ORDINARY_USER === '') {
+			const created = await page.request.post('/ocs/v2.php/cloud/users?format=json', {
+				headers: adminAuth,
+				form: { userid: user, password: pass },
+			})
+			expect(created.status()).toBe(200)
+		}
 
+		// Read a feature id as the administrator: the ordinary user may not see the
+		// register at all, and the refusal is asserted on the write, not on the read.
+		await page.goto('/index.php/apps/hermiq/', { waitUntil: 'domcontentloaded' })
+		const adminFeatures = await fetchFeatures(page)
+		expect(adminFeatures.length).toBeGreaterThan(0)
+
+		try {
+			await probeAsOrdinary(page, user, pass, adminFeatures[0].id as string)
+		} finally {
+			if (ORDINARY_USER === '') {
+				await page.request.delete(`/ocs/v2.php/cloud/users/${user}?format=json`, {
+					headers: adminAuth,
+				})
+			}
+		}
+	})
+})
+
+/**
+ * Sign in as a non-admin and try to write a binding.
+ *
+ * @param page The Playwright page.
+ * @param user The ordinary user id.
+ * @param pass Its password.
+ * @param featureId The AiFeature uuid to try to bind.
+ *
+ * @return Nothing; asserts the write is refused.
+ */
+async function probeAsOrdinary(page: Page, user: string, pass: string, featureId: string): Promise<void> {
+	{
 		// The least privileged principal that should be refused. An admin succeeding
 		// here would prove nothing about who else can write this.
-		await login(page, ORDINARY_USER, ORDINARY_PASS)
+		await page.context().clearCookies()
+		await login(page, user, pass)
 
-		const features = await fetchFeatures(page)
-		test.skip(features.length === 0, 'this user sees no AI features')
-
-		const refused = await putBinding(page, features[0].uuid as string, {
+		const refused = await putBinding(page, featureId, {
 			provider: 'openai',
 			model: 'gpt-4o',
 			requiredResidency: '',
@@ -269,5 +307,5 @@ test.describe('a provider and a place per AI feature', () => {
 		// this user. What must never happen is a 200.
 		expect([403, 404]).toContain(refused.status)
 		expect(refused.status).not.toBe(200)
-	})
-})
+	}
+}

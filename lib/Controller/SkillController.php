@@ -213,6 +213,9 @@ class SkillController extends Controller {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-skills-catalog/tasks.md#4-controller-routes
 	 * @spec openspec/specs/skills-catalog/spec.md#REQ-SPCOV-010
+	 *
+	 * @no-admin-idor-exempt SkillService::exportSkill reads through getSkill, the OpenRegister find with RBAC and multitenancy on (the same read
+	 *   SkillOwnership::visible uses), so only a skill the caller can see is exported, and unvetted learning-candidates.md never leaves.
 	 */
 	public function export(string $id): JSONResponse {
 		if ($this->userSession->getUser() === null) {

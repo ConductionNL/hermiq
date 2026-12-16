@@ -270,7 +270,7 @@ test.describe('chat-fork-and-share-link: fork from here, share, copy link, revok
 	})
 
 	// @e2e session-sharing::a-colleague-reads-the-shared-analysis
-	test('a member of the group reads the session and has no message box', async ({
+	test('a member of the group reads the session on the SharedSession page and has no message box', async ({
 		browser,
 	}) => {
 		const context = await contextAs(browser, member)

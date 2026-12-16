@@ -94,6 +94,9 @@ abstract class AbstractTextProvider implements ISynchronousProvider {
 	 *
 	 * @throws ProcessingException When the input cannot be framed.
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $input is for subclasses that read other slots (a
+	 * translation's languages); the default prompt needs the text only.
+	 *
 	 * @spec openspec/changes/taskprocessing-provide-text2text/tasks.md#task-4-1
 	 */
 	protected function promptFor(string $text, array $input): string {

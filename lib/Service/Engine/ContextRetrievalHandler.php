@@ -51,6 +51,7 @@ use OCA\Hermiq\Service\Chat\TurnScope;
 use OCA\Hermiq\Service\Chat\TurnScopeException;
 use OCA\Hermiq\Service\Graph\GraphContextRetriever;
 use OCA\Hermiq\Service\KnowledgeBase\KnowledgeBaseRetrieval;
+use OCA\OpenRegister\Contract\SearchOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use Psr\Log\LoggerInterface;
@@ -854,7 +855,7 @@ class ContextRetrievalHandler {
 				'_register' => null,
 				'_schema' => null,
 			],
-			views: $views
+			options: new SearchOptions(views: $views)
 		);
 
 		return $this->transform(results: ($results['results'] ?? []), registerName: null);
