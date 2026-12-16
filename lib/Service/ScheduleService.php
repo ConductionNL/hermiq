@@ -60,6 +60,7 @@ use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ChatMessageRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -3196,9 +3197,11 @@ class ScheduleService implements ScheduleServiceInterface {
 		$conversation = $this->conversationMapper->insert($conversation);
 
 		$result = $this->chatService->processMessage(
-			conversationId: (int)$conversation->getId(),
-			userId: $owner,
-			userMessage: $prompt
+			request: new ChatMessageRequest(
+				conversationId: (int)$conversation->getId(),
+				userId: $owner,
+				userMessage: $prompt
+			)
 		);
 
 		// Capture the LLM token/latency usage OpenRegister now reports, so writeRunAudit
