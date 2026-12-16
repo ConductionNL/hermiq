@@ -10,6 +10,7 @@ on:
   push:
     branches: [main, 'stable*']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*']
   schedule:
     - cron: '17 3 * * 2'
@@ -18,6 +19,7 @@ permissions: read-all
 
 jobs:
   analyze:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
@@ -35,12 +37,12 @@ jobs:
           persist-credentials: false
 
       - name: Initialise CodeQL
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: ${{ matrix.language }}
           build-mode: none
 
       - name: Analyse
-        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: /language:${{ matrix.language }}

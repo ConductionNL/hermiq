@@ -92,7 +92,8 @@ class ActionMatrixController extends Controller {
 	/**
 	 * Replace the groups of one action. `admin` is always kept; saving the seeded groups is the reset.
 	 *
-	 * @param string $action The action.
+	 * @param string $actionName The action. Not `$action`: Nextcloud's router keeps `action` for its own
+	 *                           route key, so a `{action}` URL segment reached this method as null (400).
 	 *
 	 * @return JSONResponse The stored row; 404 for an unknown action; 400 for a group that does not exist.
 	 *
@@ -100,7 +101,8 @@ class ActionMatrixController extends Controller {
 	 *
 	 * @spec openspec/specs/action-authorization/spec.md#requirement-the-matrix-endpoints-are-administrator-only-and-validate-what-they-store-req-actmx-002
 	 */
-	public function update(string $action): JSONResponse {
+	public function update(string $actionName): JSONResponse {
+		$action = $actionName;
 		$stored = $this->matrix->getMatrix();
 		$seeded = $this->seed->actions();
 		if (array_key_exists($action, $stored) === false && array_key_exists($action, $seeded) === false) {

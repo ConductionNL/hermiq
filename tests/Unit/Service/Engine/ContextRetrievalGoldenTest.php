@@ -28,6 +28,7 @@ use Exception;
 use OCA\Hermiq\Service\Engine\AppRegisterScope;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
 use OCA\Hermiq\Service\Graph\GraphContextRetriever;
+use OCA\OpenRegister\Contract\SearchOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -192,6 +193,25 @@ class ContextRetrievalGoldenTest extends TestCase {
 		$params = (new ReflectionMethod(ObjectService::class, 'searchObjectsPaginated'))->getParameters();
 		foreach ($params as $index => $param) {
 			if (array_key_exists($index, $args) === false) {
+				continue;
+			}
+
+			// OpenRegister now takes deleted/ids/uses/views as one SearchOptions;
+			// unpack it into the keys the fixture recorded them under.
+			if ($args[$index] instanceof SearchOptions) {
+				$unpacked = [
+					'deleted' => $args[$index]->deleted,
+					'ids'     => $args[$index]->selection->ids,
+					'uses'    => $args[$index]->selection->uses,
+					'views'   => $args[$index]->views,
+				];
+				$defaults = ['deleted' => false, 'ids' => null, 'uses' => null, 'views' => null];
+				foreach ($unpacked as $key => $value) {
+					if ($value !== $defaults[$key]) {
+						$named[$key] = $value;
+					}
+				}
+
 				continue;
 			}
 

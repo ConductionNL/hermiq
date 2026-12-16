@@ -11,7 +11,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../src/api/compliance.js', () => ({ getAgentFactsheet: vi.fn() }))
 
-const { default: AgentFactsheetDialog } = await import('../../src/dialogs/AgentFactsheetDialog.vue')
+const { default: AgentFactsheetDialog } =
+	await import('../../src/dialogs/AgentFactsheetDialog.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -28,8 +29,12 @@ function t(app, text, vars = {}) {
 describe('AgentFactsheetDialog bias check', () => {
 	it('reads the latest bias check as pass rate on date', () => {
 		const label = AgentFactsheetDialog.methods.biasCheckLabel
-		expect(label.call({ t }, { passRate: 0.95, date: '2026-09-01' })).toBe('95% on 2026-09-01')
-		expect(label.call({ t }, { passRate: 0.834, date: '2026-10-01' })).toBe('83% on 2026-10-01')
+		expect(label.call({ t }, { passRate: 0.95, date: '2026-09-01' })).toBe(
+			'95% on 2026-09-01',
+		)
+		expect(label.call({ t }, { passRate: 0.834, date: '2026-10-01' })).toBe(
+			'83% on 2026-10-01',
+		)
 	})
 
 	it('does not invent a rate or a date', () => {

@@ -148,9 +148,11 @@ test.describe('Integrations', () => {
 			// By a cell holding exactly the title: another row's description can
 			// name it ("LLM runner ExApp" mentions the AI provider).
 			await expect(
-				page
-					.getByRole('row')
-					.filter({ has: page.getByText(String(byKey[key].title), { exact: true }) }),
+				page.getByRole('row').filter({
+					has: page.getByText(String(byKey[key].title), {
+						exact: true,
+					}),
+				}),
 			).toHaveCount(1)
 		}
 	})

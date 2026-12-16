@@ -23,7 +23,8 @@ import {
 	TEST_PREFIX,
 } from './_fixtures.ts'
 
-const QUESTION = 'Welke gemeenten gebruiken een algoritmeregister en wat publiceren ze?'
+const QUESTION =
+	'Welke gemeenten gebruiken een algoritmeregister en wat publiceren ze?'
 
 /**
  * Answer the research routes, and list one waiting research handoff once a run
@@ -40,30 +41,41 @@ async function fakeResearch(page: Page) {
 		sent.started = true
 		await route.fulfill({
 			status: 201,
-			json: { id: 'h-e2e', status: 'waiting', question: body.question, plan: [], progress: { phase: 'plan' } },
+			json: {
+				id: 'h-e2e',
+				status: 'waiting',
+				question: body.question,
+				plan: [],
+				progress: { phase: 'plan' },
+			},
 		})
 	})
 	await page.route('**/apps/hermiq/api/research/h-e2e/stop', async (route) => {
 		sent.stops++
 		await route.fulfill({ json: { id: 'h-e2e', stopRequested: true } })
 	})
-	await page.route('**/apps/openregister/api/objects/hermiq/agenthandoff**', async (route) => {
-		const url = new URL(route.request().url())
-		const conversationId = url.searchParams.get('conversationId') || ''
-		const results = sent.started
-			? [{
-					id: 'h-e2e',
-					kind: 'research',
-					status: 'waiting',
-					label: QUESTION,
-					conversationId,
-					requestedAt: new Date().toISOString(),
-					progress: { phase: 'gather', sources: 3, toolCalls: 4 },
-					stopRequested: sent.stops > 0,
-				}]
-			: []
-		await route.fulfill({ json: { results } })
-	})
+	await page.route(
+		'**/apps/openregister/api/objects/hermiq/agenthandoff**',
+		async (route) => {
+			const url = new URL(route.request().url())
+			const conversationId = url.searchParams.get('conversationId') || ''
+			const results = sent.started
+				? [
+						{
+							id: 'h-e2e',
+							kind: 'research',
+							status: 'waiting',
+							label: QUESTION,
+							conversationId,
+							requestedAt: new Date().toISOString(),
+							progress: { phase: 'gather', sources: 3, toolCalls: 4 },
+							stopRequested: sent.stops > 0,
+						},
+					]
+				: []
+			await route.fulfill({ json: { results } })
+		},
+	)
 	return sent
 }
 
@@ -105,18 +117,26 @@ test.describe('tools-deep-research-report', () => {
 	// @e2e deep-research::a-policy-officer-asks-for-research
 	test('a policy officer asks for research', async ({ page }) => {
 		const sent = await fakeResearch(page)
-		const composer = await startChat(page, ['hermiq.webSearch', 'hermiq.webFetch'])
+		const composer = await startChat(page, [
+			'hermiq.webSearch',
+			'hermiq.webFetch',
+		])
 
 		await composer.getByTestId('chat-deep-research').click()
 		await composer.locator('textarea.chat-page__input').fill(QUESTION)
 		await composer.getByRole('button', { name: 'Send message' }).click()
 
 		const progress = composer.getByTestId('chat-research-progress')
-		await expect(progress).toContainText('Researching: 3 sources read, 4 tool calls', { timeout: 20_000 })
+		await expect(progress).toContainText(
+			'Researching: 3 sources read, 4 tool calls',
+			{ timeout: 20_000 },
+		)
 		expect(sent.question).toBe(QUESTION)
 
 		await progress.getByRole('button', { name: 'Stop research' }).click()
-		await expect(progress).toContainText('Stopping the research…', { timeout: 20_000 })
+		await expect(progress).toContainText('Stopping the research…', {
+			timeout: 20_000,
+		})
 		expect(sent.stops).toBe(1)
 	})
 
@@ -125,7 +145,9 @@ test.describe('tools-deep-research-report', () => {
 		await fakeResearch(page)
 		const composer = await startChat(page, ['hermiq.webSearch'])
 
-		await expect(composer.getByRole('button', { name: 'Send message' })).toBeVisible()
+		await expect(
+			composer.getByRole('button', { name: 'Send message' }),
+		).toBeVisible()
 		await expect(composer.getByTestId('chat-deep-research')).toHaveCount(0)
 	})
 })

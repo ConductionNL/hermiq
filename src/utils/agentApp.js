@@ -34,7 +34,11 @@ export function appOptions(webroots, current) {
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-owner-ties-an-agent-to-the-app-it-serves-req-appag-001
  */
 export function appSlugOf(choice) {
-	const value = choice && typeof choice === 'object' ? choice.value : choice
+	// A typed (taggable) choice carries only its label, a listed one has a value too.
+	const value =
+		choice && typeof choice === 'object'
+			? (choice.value ?? choice.label)
+			: choice
 	return String(value || '')
 		.trim()
 		.toLowerCase()

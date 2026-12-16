@@ -20,12 +20,13 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	fromOpenGemeenten: () => [],
 	createObjectStore: () => () => ({}),
 }))
-vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => ({ registerObjectType: () => {}, errors: {} }) }))
+vi.mock('../../src/store/store.js', () => ({
+	useAgentStore: () => ({ registerObjectType: () => {}, errors: {} }),
+}))
 
 const { default: Chat } = await import('../../src/views/Chat.vue')
 
 describe('Chat page and the agent question', () => {
-
 	/**
 	 * A chat page context with its methods bound.
 	 *
@@ -33,7 +34,14 @@ describe('Chat page and the agent question', () => {
 	 * @return {object} The context.
 	 */
 	function page(state = {}) {
-		const ctx = { ...Chat.methods, pendingQuestion: 'old', pendingQuestionFor: 'old', sending: false, currentMessage: '', ...state }
+		const ctx = {
+			...Chat.methods,
+			pendingQuestion: 'old',
+			pendingQuestionFor: 'old',
+			sending: false,
+			currentMessage: '',
+			...state,
+		}
 		for (const key of Object.keys(Chat.methods)) {
 			ctx[key] = Chat.methods[key].bind(ctx)
 		}
@@ -43,9 +51,16 @@ describe('Chat page and the agent question', () => {
 	it('keeps the question of a turn under the answer it came with', () => {
 		const ctx = page()
 
-		ctx.takeQuestion({ messageId: 'm-9', question: { text: 'Which?', options: ['A', 'B'], allowOther: 1 } })
+		ctx.takeQuestion({
+			messageId: 'm-9',
+			question: { text: 'Which?', options: ['A', 'B'], allowOther: 1 },
+		})
 
-		expect(ctx.pendingQuestion).toEqual({ text: 'Which?', options: ['A', 'B'], allowOther: false })
+		expect(ctx.pendingQuestion).toEqual({
+			text: 'Which?',
+			options: ['A', 'B'],
+			allowOther: false,
+		})
 		expect(ctx.pendingQuestionFor).toBe('m-9')
 	})
 

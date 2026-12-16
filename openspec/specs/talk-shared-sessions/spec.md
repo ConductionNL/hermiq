@@ -167,7 +167,7 @@ participant's files by taking a turn in a shared conversation.
 - **THEN** context files MUST be resolved from that participant's user folder
 @e2e exclude Server-side resolution path not observable through the UI; asserted by unit tests on the context assembler with distinct acting users.
 
-#### Scenario: A participant cannot reach the owner's files
+#### Scenario: A participant cannot reach the owner's files (files and credentials resolve as the speaker, not the)
 
 - **GIVEN** a context file that exists only in the owner's user folder
 - **WHEN** a non-owner participant takes a turn

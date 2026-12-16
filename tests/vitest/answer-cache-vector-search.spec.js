@@ -12,7 +12,8 @@ import { describe, expect, it, vi } from 'vitest'
 const state = vi.hoisted(() => ({ values: {} }))
 
 vi.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => (app === 'hermiq' && key in state.values ? state.values[key] : fallback),
+	loadState: (app, key, fallback) =>
+		app === 'hermiq' && key in state.values ? state.values[key] : fallback,
 }))
 
 vi.mock('@conduction/nextcloud-vue', async () => ({
@@ -22,13 +23,24 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	createObjectStore: () => () => ({}),
 }))
 
-vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => ({ registerObjectType: () => {} }) }))
+vi.mock('../../src/store/store.js', () => ({
+	useAgentStore: () => ({ registerObjectType: () => {} }),
+}))
 vi.mock('../../src/api/toolOversight.js', () => ({ updateToolGrants: vi.fn() }))
-vi.mock('../../src/api/agents.js', () => ({ listTools: async () => [], setAppAssistant: vi.fn() }))
-vi.mock('../../src/api/chat.js', () => ({ searchGroups: vi.fn(), searchUsers: vi.fn() }))
-vi.mock('../../src/api/modelPolicy.js', () => ({ getEffectiveModelPolicy: async () => null }))
+vi.mock('../../src/api/agents.js', () => ({
+	listTools: async () => [],
+	setAppAssistant: vi.fn(),
+}))
+vi.mock('../../src/api/chat.js', () => ({
+	searchGroups: vi.fn(),
+	searchUsers: vi.fn(),
+}))
+vi.mock('../../src/api/modelPolicy.js', () => ({
+	getEffectiveModelPolicy: async () => null,
+}))
 
-const { default: AgentFormModal } = await import('../../src/modals/AgentFormModal.vue')
+const { default: AgentFormModal } =
+	await import('../../src/modals/AgentFormModal.vue')
 const available = () => AgentFormModal.computed.vectorSearchAvailable.call({})
 
 describe('AgentFormModal similar questions', () => {

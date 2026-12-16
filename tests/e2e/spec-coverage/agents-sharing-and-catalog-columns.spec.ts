@@ -141,14 +141,15 @@ test.describe('agents-sharing-and-catalog-columns: the AgentCatalog and the shar
 	}) => {
 		const author = await createSecondUser(page.request, token, 'author')
 		const outsider = await createSecondUser(page.request, token, 'stranger')
-		const as = (user) => browser.newContext({
-			storageState: { cookies: [], origins: [] },
-			httpCredentials: {
-				username: user.uid,
-				password: user.password,
-				send: 'always',
-			},
-		})
+		const as = (user) =>
+			browser.newContext({
+				storageState: { cookies: [], origins: [] },
+				httpCredentials: {
+					username: user.uid,
+					password: user.password,
+					send: 'always',
+				},
+			})
 
 		const authorContext = await as(author)
 		const created = await authorContext.request.post(`${API}/agents`, {
@@ -166,9 +167,12 @@ test.describe('agents-sharing-and-catalog-columns: the AgentCatalog and the shar
 		await authorContext.close()
 
 		const outsiderContext = await as(outsider)
-		const shown = await outsiderContext.request.get(`${API}/agents/${agent.id}`, {
-			headers: { 'OCS-APIRequest': 'true' },
-		})
+		const shown = await outsiderContext.request.get(
+			`${API}/agents/${agent.id}`,
+			{
+				headers: { 'OCS-APIRequest': 'true' },
+			},
+		)
 		expect(shown.status()).toBe(404)
 		const direct = await outsiderContext.request.get(
 			`/index.php/apps/openregister/api/objects/hermiq/agent/${agent.id}`,
@@ -255,7 +259,9 @@ test.describe('agents-sharing-and-catalog-columns: the AgentCatalog and the shar
 		const root = await appRoot(page)
 		await page.goto(`${root}/agents/${row.id}`)
 		await dismissTour(page)
-		await expect(page.getByText(`${TEST_PREFIX}-colleague-private`).first()).toBeVisible()
+		await expect(
+			page.getByText(`${TEST_PREFIX}-colleague-private`).first(),
+		).toBeVisible()
 		await expect(page.getByText('Only the owner').first()).toBeVisible()
 		await expect(page.getByText('Configuration').first()).toBeVisible()
 		await expect(page.getByText('Instructions', { exact: true })).toHaveCount(0)

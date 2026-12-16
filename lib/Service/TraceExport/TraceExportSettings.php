@@ -223,6 +223,23 @@ class TraceExportSettings {
 	 * @throws InvalidArgumentException When a value is invalid.
 	 */
 	private function assertValid(array $settings): void {
+		$this->assertWellFormed(settings: $settings);
+		if ($settings['enabled'] === true) {
+			$this->assertReadyToEnable(settings: $settings);
+		}
+
+	}//end assertValid()
+
+	/**
+	 * Refuse a value that is never usable, whether or not export is on.
+	 *
+	 * @param array<string, mixed> $settings The normalised settings.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When a value is invalid.
+	 */
+	private function assertWellFormed(array $settings): void {
 		if (in_array($settings['content'], self::CONTENTS, true) === false) {
 			throw new InvalidArgumentException('The content is metadata or redacted-text.');
 		}
@@ -236,10 +253,18 @@ class TraceExportSettings {
 			throw new InvalidArgumentException('The endpoint is an http or https URL.');
 		}
 
-		if ($settings['enabled'] === false) {
-			return;
-		}
+	}//end assertWellFormed()
 
+	/**
+	 * Refuse switching export on without what it needs to send.
+	 *
+	 * @param array<string, mixed> $settings The normalised settings.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When something export needs is missing.
+	 */
+	private function assertReadyToEnable(array $settings): void {
 		if ($settings['endpoint'] === '' || $settings['credentialId'] === '') {
 			throw new InvalidArgumentException('Trace export needs an endpoint and a credential before it can be switched on.');
 		}
@@ -252,7 +277,7 @@ class TraceExportSettings {
 			throw new InvalidArgumentException('A basic credential needs a username, such as the Langfuse public key.');
 		}
 
-	}//end assertValid()
+	}//end assertReadyToEnable()
 
 	/**
 	 * The known sources in a value, in their canonical order.

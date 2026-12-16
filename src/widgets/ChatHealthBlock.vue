@@ -25,24 +25,41 @@
 					{{ headline }}
 				</p>
 				<p v-if="view.provider" class="chat-health__provider">
-					{{ t('hermiq', 'AI provider: {provider}', { provider: view.provider }) }}
+					{{
+						t('hermiq', 'AI provider: {provider}', {
+							provider: view.provider,
+						})
+					}}
 					<template v-if="view.model">
-						· {{ t('hermiq', 'Default model: {model}', { model: view.model }) }}
+						·
+						{{
+							t('hermiq', 'Default model: {model}', {
+								model: view.model,
+							})
+						}}
 					</template>
 				</p>
 			</NcNoteCard>
 			<ul v-if="view.rows.length > 0" class="chat-health__rows">
 				<li
-v-for="row in view.rows"
+					v-for="row in view.rows"
 					:key="row.id"
 					class="chat-health__row"
 					:data-state="row.state">
 					<span class="chat-health__title">{{ row.title }}</span>
-					<span class="chat-health__state" :class="'chat-health__state--' + row.state">
+					<span
+						class="chat-health__state"
+						:class="'chat-health__state--' + row.state">
 						{{ stateLabel(row.state) }}
 					</span>
 					<span class="chat-health__checked">
-						{{ row.checkedAt ? t('hermiq', 'Checked {time}', { time: formatDate(row.checkedAt) }) : t('hermiq', 'Not checked yet') }}
+						{{
+							row.checkedAt
+								? t('hermiq', 'Checked {time}', {
+										time: formatDate(row.checkedAt),
+									})
+								: t('hermiq', 'Not checked yet')
+						}}
 					</span>
 				</li>
 			</ul>
@@ -82,9 +99,15 @@ export default {
 				return this.t('hermiq', 'Chat works.')
 			}
 			if (this.view.chatStatus === 'unconfigured') {
-				return this.t('hermiq', 'Chat does not work: no AI provider is chosen.')
+				return this.t(
+					'hermiq',
+					'Chat does not work: no AI provider is chosen.',
+				)
 			}
-			return this.t('hermiq', 'Chat does not work: its settings could not be read.')
+			return this.t(
+				'hermiq',
+				'Chat does not work: its settings could not be read.',
+			)
 		},
 
 		/**
@@ -133,13 +156,20 @@ export default {
 		 */
 		async load() {
 			const [health, llm, connections] = await Promise.all([
-				axios.get(generateUrl('/apps/hermiq/api/chat/health'))
+				axios
+					.get(generateUrl('/apps/hermiq/api/chat/health'))
 					.then((response) => response.data)
 					.catch(() => null),
 				getLlmSettings().catch(() => null),
-				axios.get(generateUrl('/apps/openregister/api/objects/integriq/app_connection'), {
-					params: { app: 'hermiq', _limit: 100 },
-				})
+				axios
+					.get(
+						generateUrl(
+							'/apps/openregister/api/objects/integriq/app_connection',
+						),
+						{
+							params: { app: 'hermiq', _limit: 100 },
+						},
+					)
 					.then((response) => response.data?.results ?? [])
 					.catch(() => []),
 			])

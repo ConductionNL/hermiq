@@ -17,10 +17,16 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 vi.mock('../../src/store/store.js', () => ({}))
 
 const widgets = {
-	AgentRunHistoryWidget: (await import('../../src/widgets/AgentRunHistoryWidget.vue')).default,
-	AgentRunOperationsWidget: (await import('../../src/widgets/AgentRunOperationsWidget.vue')).default,
+	AgentRunHistoryWidget: (
+		await import('../../src/widgets/AgentRunHistoryWidget.vue')
+	).default,
+	AgentRunOperationsWidget: (
+		await import('../../src/widgets/AgentRunOperationsWidget.vue')
+	).default,
 	TenantOps: (await import('../../src/views/TenantOps.vue')).default,
-	ComplianceOperations: (await import('../../src/widgets/ComplianceOperations.vue')).default,
+	ComplianceOperations: (
+		await import('../../src/widgets/ComplianceOperations.vue')
+	).default,
 }
 
 const context = { t: (app, text) => text }
@@ -31,14 +37,40 @@ describe.each(Object.entries(widgets))('%s', (name, component) => {
 		expect(format.call(context, '')).toBe('—')
 		expect(format.call(context, null)).toBe('—')
 		expect(format.call(context, 'not a date')).toBe('—')
-		expect(format.call(context, '2026-03-04T05:06:07Z')).toBe(new Date('2026-03-04T05:06:07Z').toLocaleString())
+		expect(format.call(context, '2026-03-04T05:06:07Z')).toBe(
+			new Date('2026-03-04T05:06:07Z').toLocaleString(),
+		)
 	})
 })
 
-describe.each([['AgentRunHistoryWidget'], ['AgentRunOperationsWidget']])('%s step types', (name) => {
-	it('labels each trace step type', () => {
-		const label = widgets[name].methods.stepTypeLabel
-		expect(['gate_wait', 'context', 'history', 'llm', 'tool', 'delivery', 'custom', '', undefined].map((type) => label.call(context, type)))
-			.toEqual(['Awaiting approval', 'Context', 'History', 'LLM', 'Tool', 'Delivery', 'custom', '—', '—'])
-	})
-})
+describe.each([['AgentRunHistoryWidget'], ['AgentRunOperationsWidget']])(
+	'%s step types',
+	(name) => {
+		it('labels each trace step type', () => {
+			const label = widgets[name].methods.stepTypeLabel
+			expect(
+				[
+					'gate_wait',
+					'context',
+					'history',
+					'llm',
+					'tool',
+					'delivery',
+					'custom',
+					'',
+					undefined,
+				].map((type) => label.call(context, type)),
+			).toEqual([
+				'Awaiting approval',
+				'Context',
+				'History',
+				'LLM',
+				'Tool',
+				'Delivery',
+				'custom',
+				'—',
+				'—',
+			])
+		})
+	},
+)

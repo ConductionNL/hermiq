@@ -352,6 +352,9 @@ class ResponseGenerationHandler {
 	 * @return string Generated response text.
 	 *
 	 * @throws Exception If the LLM provider is not configured or the API call fails.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ComputerToolDescriptors` is a stateless table of tool ids
+	 *   and descriptors (constants and pure functions).
 	 */
 	private function runTurn(ResponseTurnRun $run): string {
 		$this->logTurnStart(run: $run);
@@ -438,6 +441,9 @@ class ResponseGenerationHandler {
 	 * @param ResponseTurnRun $run The turn.
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
 	 */
 	private function loadFunctions(ResponseTurnRun $run): void {
 		$toolsStartTime = microtime(true);
@@ -587,6 +593,9 @@ class ResponseGenerationHandler {
 	 * @return void
 	 *
 	 * @spec openspec/specs/model-ensemble/spec.md#requirement-an-ensemble-counts-every-call-against-the-budget-req-mens-004
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `EnsembleUsage` is a stateless sum over the calls it is
+	 *   given (pure function).
 	 */
 	private function addReferenceUsage(array $usages, ResponseTurnRun $run): void {
 		if ($usages === []) {
@@ -699,6 +708,9 @@ class ResponseGenerationHandler {
 	 * @return string The answer.
 	 *
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ComputerToolDescriptors` is a stateless table of tool ids
+	 *   and descriptors (constants and pure functions).
 	 */
 	private function answerWith(ResponseTurnRun $run, ChatDriver $driver, array $history): string {
 		$run->progress->driver = $driver;

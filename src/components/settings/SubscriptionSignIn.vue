@@ -15,11 +15,18 @@
 			{{ error }}
 		</NcNoteCard>
 		<p v-else-if="!offer.available" class="subscription-sign-in-settings__text">
-			{{ t('hermiq', 'Subscription sign-in needs the Hermiq LLM runner app.') }}
+			{{
+				t('hermiq', 'Subscription sign-in needs the Hermiq LLM runner app.')
+			}}
 		</p>
 		<template v-else>
 			<p class="subscription-sign-in-settings__text">
-				{{ t('hermiq', 'Sign in on the vendor\'s own page instead of pasting a token. The subscription is saved as your personal credential.') }}
+				{{
+					t(
+						'hermiq',
+						"Sign in on the vendor's own page instead of pasting a token. The subscription is saved as your personal credential.",
+					)
+				}}
 			</p>
 			<div class="subscription-sign-in-settings__buttons">
 				<NcButton
@@ -31,7 +38,13 @@
 				</NcButton>
 			</div>
 			<p v-if="lastSaved" class="subscription-sign-in-settings__text">
-				{{ t('hermiq', 'Saved as "{label}". Reopen this dialog to see it in the credentials list.', { label: lastSaved }) }}
+				{{
+					t(
+						'hermiq',
+						'Saved as "{label}". Reopen this dialog to see it in the credentials list.',
+						{ label: lastSaved },
+					)
+				}}
 			</p>
 		</template>
 
@@ -78,7 +91,10 @@ export default {
 		try {
 			this.offer = await fetchSignInOffer()
 		} catch (e) {
-			this.error = e?.response?.data?.message || e?.message || this.t('hermiq', 'Unknown error')
+			this.error =
+				e?.response?.data?.message
+				|| e?.message
+				|| this.t('hermiq', 'Unknown error')
 		} finally {
 			this.loading = false
 		}

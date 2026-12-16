@@ -169,9 +169,10 @@ function refusalSentence(reason) {
  * @spec openspec/specs/agent-object-leaf/spec.md#requirement-per-object-agent-run-history-and-status
  */
 function isAgentRunEntry(e) {
-	return e.action === 'agent-run'
-		|| (e?.context?.status !== undefined
-			&& e?.action === 'agent-run')
+	return (
+		e.action === 'agent-run'
+		|| (e?.context?.status !== undefined && e?.action === 'agent-run')
+	)
 }
 
 export default {
@@ -341,7 +342,9 @@ export default {
 			}
 			this.loadingAgents = true
 			try {
-				const res = await this.getWithToken(generateUrl('/apps/hermiq/api/agents'))
+				const res = await this.getWithToken(
+					generateUrl('/apps/hermiq/api/agents'),
+				)
 				if (!res.ok) {
 					return
 				}
@@ -415,12 +418,17 @@ export default {
 			this.notice = ''
 			try {
 				const res = await this.postObjectRef(
-					generateUrl('/apps/hermiq/api/agents/{id}/run-on-object', { id: this.selectedAgent.id }),
+					generateUrl('/apps/hermiq/api/agents/{id}/run-on-object', {
+						id: this.selectedAgent.id,
+					}),
 				)
 				const body = await res.json().catch(() => ({}))
 				await this.showRunOutcome(res.status, body)
 			} catch {
-				this.showNotice('error', t('hermiq', 'The agent service is unreachable.'))
+				this.showNotice(
+					'error',
+					t('hermiq', 'The agent service is unreachable.'),
+				)
 			} finally {
 				this.dispatching = false
 			}
@@ -436,7 +444,13 @@ export default {
 		 */
 		async showRunOutcome(status, body) {
 			if (status === 202) {
-				this.showNotice('success', t('hermiq', 'Run queued. It will appear in the history shortly.'))
+				this.showNotice(
+					'success',
+					t(
+						'hermiq',
+						'Run queued. It will appear in the history shortly.',
+					),
+				)
 				await this.loadHistory()
 				return
 			}
@@ -444,7 +458,10 @@ export default {
 				this.showNotice('error', t('hermiq', 'Object or agent not found.'))
 				return
 			}
-			this.showNotice('error', body?.error || t('hermiq', 'Could not start the run.'))
+			this.showNotice(
+				'error',
+				body?.error || t('hermiq', 'Could not start the run.'),
+			)
 		},
 
 		/**

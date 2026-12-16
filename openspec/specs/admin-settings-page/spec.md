@@ -43,7 +43,6 @@ or logged by Hermiq. Hermiq's own read for the card MUST be admin-only and answe
 Add key MUST open the organisation credential manager. Personal credentials MUST NOT be listed on the admin page.
 
 #### Scenario: The vault lists the organisation's keys with their use
-@e2e exclude The rows need broker credentials in OpenRegister's vault; covered by vitest key-vault-settings.spec.js and PHPUnit KeyVaultUsageTest
 
 - GIVEN the active organisation has a broker credential that the instance's OpenAI provider names and two agents pin
 - WHEN a Nextcloud admin opens the General tab

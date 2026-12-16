@@ -74,10 +74,15 @@
 						<dd>
 							<router-link
 								v-if="factsheet.biasCheck"
-								:to="{ name: 'EvalDatasetDetail', params: { id: factsheet.biasCheck.datasetId } }">
+								:to="{
+									name: 'EvalDatasetDetail',
+									params: { id: factsheet.biasCheck.datasetId },
+								}">
 								{{ biasCheckLabel(factsheet.biasCheck) }}
 							</router-link>
-							<span v-else>{{ t('hermiq', 'No bias check run') }}</span>
+							<span v-else>{{
+								t('hermiq', 'No bias check run')
+							}}</span>
 						</dd>
 					</dl>
 				</section>
@@ -158,12 +163,7 @@
 
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
-import {
-	NcButton,
-	NcEmptyContent,
-	NcLoadingIcon,
-	NcNoteCard,
-} from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import ShieldIcon from 'vue-material-design-icons/ShieldLockOutline.vue'
 import { getAgentFactsheet } from '../api/compliance.js'
 import { dateOrDash } from '../utils/displayDate.js'
@@ -245,7 +245,10 @@ export default {
 		 */
 		biasCheckLabel(check) {
 			const rate = Math.round(Number(check?.passRate || 0) * 100)
-			return this.t('hermiq', '{rate}% on {date}', { rate, date: check?.date || '—' })
+			return this.t('hermiq', '{rate}% on {date}', {
+				rate,
+				date: check?.date || '—',
+			})
 		},
 	},
 }

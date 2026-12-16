@@ -106,5 +106,3 @@ delegation remain the single source of truth.
 - **AND** no Publish/Withdraw action MUST be offered (mirrors the existing
   `algoritmeregister-publication` graceful-degradation requirement)
 
-@e2e exclude the underlying gate/delegation behavior is already unit-tested (AlgoritmekaderMapperTest, PublicationGatewayTest); this delta only adds a UI consumer of the unchanged endpoints, covered by test-plan.md TC-2/TC-3.
-

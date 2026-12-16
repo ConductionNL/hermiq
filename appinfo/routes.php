@@ -32,7 +32,7 @@ $routes = [
 
         // The ADR-023 action matrix, administrators only (action-matrix-screen).
         ['name' => 'actionMatrix#index',  'url' => '/api/actions', 'verb' => 'GET'],
-        ['name' => 'actionMatrix#update', 'url' => '/api/actions/{action}', 'verb' => 'PUT'],
+        ['name' => 'actionMatrix#update', 'url' => '/api/actions/{actionName}', 'verb' => 'PUT'],
 
         // Admin LLM provider selection (SPECTR-NEXTCLOUD-PLAN.md §8 move 1 — makes the
         // `nextcloud` TaskProcessing driver, and the pre-existing openai/ollama/fireworks

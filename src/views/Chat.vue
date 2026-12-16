@@ -99,7 +99,9 @@
 				role="toolbar"
 				data-testid="chat-session-bulk-bar"
 				:aria-label="t('hermiq', 'Selected sessions')">
-				<span class="chat-page__bulk-count" data-testid="chat-session-bulk-count">
+				<span
+					class="chat-page__bulk-count"
+					data-testid="chat-session-bulk-count">
 					{{ n('hermiq', '%n selected', '%n selected', selected.length) }}
 				</span>
 				<NcButton
@@ -154,7 +156,9 @@
 				v-if="searchActive && searchTruncated"
 				type="info"
 				data-testid="chat-session-search-truncated">
-				{{ t('hermiq', 'Only your 1000 most recent sessions were searched.') }}
+				{{
+					t('hermiq', 'Only your 1000 most recent sessions were searched.')
+				}}
 			</NcNoteCard>
 
 			<div v-if="sessionsLoading" class="chat-page__list-state">
@@ -164,13 +168,15 @@
 			<NcNoteCard v-else-if="visibleSessions.length === 0" type="info">
 				{{
 					searchActive
-						? t('hermiq', 'No sessions match {term}.', { term: appliedSearch })
+						? t('hermiq', 'No sessions match {term}.', {
+								term: appliedSearch,
+							})
 						: showArchive
-						? t('hermiq', 'No archived sessions.')
-						: t(
-								'hermiq',
-								'No sessions yet. Start one to chat with an agent.',
-							)
+							? t('hermiq', 'No archived sessions.')
+							: t(
+									'hermiq',
+									'No sessions yet. Start one to chat with an agent.',
+								)
 				}}
 			</NcNoteCard>
 
@@ -196,7 +202,8 @@
 						:data-testid="`chat-session-row-${group.key}`"
 						:class="{
 							'chat-page__row--active': isActive(session),
-							'chat-page__row--selected': selecting && isSelected(session),
+							'chat-page__row--selected':
+								selecting && isSelected(session),
 						}">
 						<NcCheckboxRadioSwitch
 							v-if="selecting && isSelectable(session)"
@@ -204,7 +211,12 @@
 							data-testid="chat-session-row-check"
 							type="checkbox"
 							:modelValue="isSelected(session)"
-							:aria-label="t('hermiq', 'Select {title}', { title: session.title || t('hermiq', 'New session') })"
+							:aria-label="
+								t('hermiq', 'Select {title}', {
+									title:
+										session.title || t('hermiq', 'New session'),
+								})
+							"
 							@update:modelValue="toggleSelected(session)" />
 						<div
 							class="chat-page__row-main"
@@ -227,7 +239,9 @@
 								<span
 									v-if="session.match && session.match.excerpt"
 									class="chat-page__row-excerpt"
-									data-testid="chat-session-row-excerpt">{{ session.match.excerpt }}</span>
+									data-testid="chat-session-row-excerpt"
+									>{{ session.match.excerpt }}</span
+								>
 							</span>
 						</div>
 						<NcActions
@@ -299,7 +313,9 @@
 					read-only. Each opens its own read-only page.
 				-->
 				<template v-if="!showArchive && sharedSessions.length > 0">
-					<h3 class="chat-page__group" data-testid="chat-session-group-shared-with-you">
+					<h3
+						class="chat-page__group"
+						data-testid="chat-session-group-shared-with-you">
 						{{ t('hermiq', 'Shared with you') }}
 					</h3>
 					<div
@@ -317,10 +333,16 @@
 								<ShareVariant :size="20" />
 							</span>
 							<span class="chat-page__row-text">
-								<strong>{{ session.title || t('hermiq', 'New session') }}</strong>
+								<strong>{{
+									session.title || t('hermiq', 'New session')
+								}}</strong>
 								<span class="chat-page__row-meta">{{
-									session.share && session.share.sharedByDisplayName
-										? t('hermiq', 'Shared by {name}', { name: session.share.sharedByDisplayName })
+									session.share
+									&& session.share.sharedByDisplayName
+										? t('hermiq', 'Shared by {name}', {
+												name: session.share
+													.sharedByDisplayName,
+											})
 										: ''
 								}}</span>
 							</span>
@@ -402,7 +424,11 @@
 				v-if="activeSession && sessionProjectName"
 				class="chat-page__start-values"
 				data-testid="chat-project">
-				{{ t('hermiq', 'Project: {project}', { project: sessionProjectName }) }}
+				{{
+					t('hermiq', 'Project: {project}', {
+						project: sessionProjectName,
+					})
+				}}
 			</p>
 			<p
 				v-if="activeSession && sessionStartValues.length > 0"
@@ -410,7 +436,9 @@
 				data-testid="chat-start-values">
 				{{ sessionStartValues.join(' · ') }}
 			</p>
-			<WorkspaceFilesPanel v-if="activeSession && activeSession.uuid" :sessionId="activeSession.uuid" />
+			<WorkspaceFilesPanel
+				v-if="activeSession && activeSession.uuid"
+				:sessionId="activeSession.uuid" />
 
 			<div v-if="!activeSession" ref="startSurface" class="chat-page__empty">
 				<div class="chat-page__empty-inner" data-testid="chat-start-surface">
@@ -474,7 +502,12 @@
 						:data-turn-uuid="message.uuid || message.id"
 						:class="[
 							`chat-page__message--${message.role}`,
-							{ 'chat-page__message--found': highlightTurn !== '' && (message.uuid || message.id) === highlightTurn },
+							{
+								'chat-page__message--found':
+									highlightTurn !== ''
+									&& (message.uuid || message.id)
+										=== highlightTurn,
+							},
 						]">
 						<div class="chat-page__avatar">
 							<NcAvatar
@@ -544,9 +577,13 @@
 									controls
 									preload="none"
 									:src="translationAudioUrl(message.translation)"
-									:aria-label="t('hermiq', 'Spoken translation')" />
+									:aria-label="
+										t('hermiq', 'Spoken translation')
+									" />
 								<p class="chat-page__translation-line">
-									{{ translationLine(message.translation, locale) }}
+									{{
+										translationLine(message.translation, locale)
+									}}
 								</p>
 							</div>
 
@@ -606,7 +643,9 @@
 								</summary>
 								<ul class="chat-page__provenance-list">
 									<li
-										v-for="(sentence, sentenceIndex) in message.provenanceAccount"
+										v-for="(
+											sentence, sentenceIndex
+										) in message.provenanceAccount"
 										:key="sentenceIndex">
 										{{ sentence }}
 									</li>
@@ -617,24 +656,39 @@
 							     agent's owner asked for it and the provider returned it, filtered and
 							     redacted on the server; folded, keyboard operable. -->
 							<details
-								v-if="message.role === 'assistant' && message.reasoning"
+								v-if="
+									message.role === 'assistant' && message.reasoning
+								"
 								class="chat-page__provenance chat-page__reasoning"
 								data-testid="chat-message-reasoning">
 								<summary class="chat-page__provenance-summary">
 									{{ t('hermiq', 'Model reasoning') }}
 								</summary>
 								<p class="chat-page__reasoning-note">
-									{{ t('hermiq', 'This is the model\'s own text. It can be wrong.') }}
+									{{
+										t(
+											'hermiq',
+											"This is the model's own text. It can be wrong.",
+										)
+									}}
 								</p>
 								<p class="chat-page__reasoning-text">
 									{{ message.reasoning }}
 								</p>
 							</details>
 							<p
-								v-else-if="message.role === 'assistant' && message.reasoningWithheld"
+								v-else-if="
+									message.role === 'assistant'
+									&& message.reasoningWithheld
+								"
 								class="chat-page__reasoning-note"
 								data-testid="chat-message-reasoning-withheld">
-								{{ t('hermiq', 'The reasoning was withheld by the organisation\'s filter.') }}
+								{{
+									t(
+										'hermiq',
+										"The reasoning was withheld by the organisation's filter.",
+									)
+								}}
 							</p>
 							<!-- The question the agent asked with hermiq.askPerson
 							     (oversight-ask-and-hold D1): a button per suggested answer;
@@ -651,11 +705,17 @@
 								@answer="answerQuestion" />
 							<!-- The scope the answer was given (memory-retrieval-scope D5). -->
 							<div
-								v-if="message.role === 'assistant' && scopeDisplay(message.retrievalScope)"
+								v-if="
+									message.role === 'assistant'
+									&& scopeDisplay(message.retrievalScope)
+								"
 								class="chat-page__scope"
 								data-testid="chat-retrieval-scope">
 								<p
-									v-if="scopeDisplay(message.retrievalScope).abstained"
+									v-if="
+										scopeDisplay(message.retrievalScope)
+											.abstained
+									"
 									class="chat-page__scope-abstained">
 									{{
 										t(
@@ -665,20 +725,47 @@
 									}}
 								</p>
 								<p class="chat-page__scope-detail">
-									<span v-if="scopeDisplay(message.retrievalScope).validated">{{
-										t(
-											'hermiq',
-											'Validated mode, floor {floor}. Passages at or above it: {passed}. Best match: {best}.',
-											{
-												passed: String(scopeDisplay(message.retrievalScope).passed),
-												floor: similarityText(scopeDisplay(message.retrievalScope).floor),
-												best: similarityText(scopeDisplay(message.retrievalScope).best),
-											},
-										)
-									}}</span>
-									<span v-if="scopeDisplay(message.retrievalScope).filtered">{{
-										t('hermiq', 'The agent’s file filters limited which files were searched.')
-									}}</span>
+									<span
+										v-if="
+											scopeDisplay(message.retrievalScope)
+												.validated
+										"
+										>{{
+											t(
+												'hermiq',
+												'Validated mode, floor {floor}. Passages at or above it: {passed}. Best match: {best}.',
+												{
+													passed: String(
+														scopeDisplay(
+															message.retrievalScope,
+														).passed,
+													),
+													floor: similarityText(
+														scopeDisplay(
+															message.retrievalScope,
+														).floor,
+													),
+													best: similarityText(
+														scopeDisplay(
+															message.retrievalScope,
+														).best,
+													),
+												},
+											)
+										}}</span
+									>
+									<span
+										v-if="
+											scopeDisplay(message.retrievalScope)
+												.filtered
+										"
+										>{{
+											t(
+												'hermiq',
+												'The agent’s file filters limited which files were searched.',
+											)
+										}}</span
+									>
 								</p>
 							</div>
 
@@ -699,21 +786,36 @@
 										:size="16" />
 									<CubeOutline v-else :size="16" />
 									<span
-										v-if="message.sources.length > 1 || source.passage"
-										class="chat-page__source-number">[{{ sourceIndex + 1 }}]</span>
+										v-if="
+											message.sources.length > 1
+											|| source.passage
+										"
+										class="chat-page__source-number"
+										>[{{ sourceIndex + 1 }}]</span
+									>
 									<a
 										v-if="sourceFileId(source)"
 										class="chat-page__source-name"
-										:href="fileLink({ fileId: sourceFileId(source) })"
+										:href="
+											fileLink({
+												fileId: sourceFileId(source),
+											})
+										"
 										target="_blank"
-										rel="noopener noreferrer">{{ sourceName(source) }}</a>
+										rel="noopener noreferrer"
+										>{{ sourceName(source) }}</a
+									>
 									<span v-else class="chat-page__source-name">{{
 										sourceName(source)
 									}}</span>
 									<span
 										v-if="sourcePage(source)"
 										class="chat-page__source-page">
-										{{ t('hermiq', 'page {page}', { page: sourcePage(source) }) }}
+										{{
+											t('hermiq', 'page {page}', {
+												page: sourcePage(source),
+											})
+										}}
 									</span>
 									<span
 										v-if="source.similarity"
@@ -742,7 +844,9 @@
 
 							<!-- Models-prompt-and-answer-cache: an answer the cache served says so -->
 							<div
-								v-if="message.role === 'assistant' && message.fromCache"
+								v-if="
+									message.role === 'assistant' && message.fromCache
+								"
 								class="chat-page__from-cache">
 								<span class="chat-page__from-cache-note">
 									{{ t('hermiq', 'Answered from cache') }}
@@ -862,7 +966,11 @@
 								data-testid="chat-handoffs">
 								<li
 									v-for="handoff in handoffGroups[message.id]"
-									:key="handoff.id || handoff.uuid || handoff.requestedAt"
+									:key="
+										handoff.id
+										|| handoff.uuid
+										|| handoff.requestedAt
+									"
 									class="chat-page__handoff"
 									:class="`chat-page__handoff--${handoff.status}`">
 									{{ handoffLine(handoff, t, clockTime) }}
@@ -964,7 +1072,10 @@
 						<NcButton
 							variant="secondary"
 							data-testid="chat-research-stop"
-							:disabled="stoppingResearch || activeResearch.stopRequested === true"
+							:disabled="
+								stoppingResearch
+								|| activeResearch.stopRequested === true
+							"
 							@click="onStopResearch">
 							<template #icon>
 								<StopCircleOutline :size="20" />
@@ -1017,7 +1128,11 @@
 							</NcActionButton>
 							<!-- Shown while the on-instance speech service answers (chat-translate-a-recording D5). -->
 							<NcActionButton
-								v-if="speechService && speechService.available && activeSession"
+								v-if="
+									speechService
+									&& speechService.available
+									&& activeSession
+								"
 								data-testid="chat-translate-recording"
 								@click="showTranslateForm = true">
 								<template #icon>
@@ -1573,7 +1688,9 @@ export default {
 			if (!uuid) {
 				return null
 			}
-			const usage = this.contextUsageBySession[uuid] || this.activeSession?.metadata?.contextUsage
+			const usage =
+				this.contextUsageBySession[uuid]
+				|| this.activeSession?.metadata?.contextUsage
 			return contextReadout(usage, this.t)
 		},
 
@@ -1673,7 +1790,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
 		 */
 		selectableShown() {
-			return this.visibleSessions.filter((session) => this.isSelectable(session))
+			return this.visibleSessions.filter((session) =>
+				this.isSelectable(session),
+			)
 		},
 
 		/**
@@ -1696,7 +1815,10 @@ export default {
 				return [
 					{
 						key: 'results',
-						heading: this.t('hermiq', 'Results for "{term}"', { term: this.appliedSearch }),
+						heading: this.t('hermiq', 'Results for "{term}"', {
+							term: this.appliedSearch,
+						}),
+
 						sessions: this.visibleSessions,
 					},
 				]
@@ -1707,7 +1829,9 @@ export default {
 				]
 			}
 			return headedSessionGroups(
-				partitionSessions(this.visibleSessions, (session) => this.isAutomated(session)),
+				partitionSessions(this.visibleSessions, (session) =>
+					this.isAutomated(session),
+				),
 			)
 		},
 
@@ -1832,7 +1956,10 @@ export default {
 		 * @spec openspec/specs/agent-memory/spec.md#requirement-an-agent-has-one-shared-memory-and-a-memory-per-project-req-pmem-001
 		 */
 		sessionProjectName() {
-			return projectNameOf(this.activeSession?.projectKey || '', this.sessionProjects)
+			return projectNameOf(
+				this.activeSession?.projectKey || '',
+				this.sessionProjects,
+			)
 		},
 
 		/**
@@ -2411,7 +2538,9 @@ export default {
 		 */
 		async loadDefaultAgent() {
 			try {
-				this.defaultAgentId = await getPreference(PREFERENCE_KEYS.defaultAgent)
+				this.defaultAgentId = await getPreference(
+					PREFERENCE_KEYS.defaultAgent,
+				)
 			} catch {
 				this.defaultAgentId = ''
 			}
@@ -2655,9 +2784,15 @@ export default {
 					? await createSession(agentUuid, undefined, project)
 					: await createSession(agentUuid)
 				warmChat(agentUuid, session?.uuid)
-				this.sessionProjects = project?.projectName && session?.projectKey
-					? [{ projectKey: session.projectKey, projectName: project.projectName }]
-					: projects
+				this.sessionProjects =
+					project?.projectName && session?.projectKey
+						? [
+								{
+									projectKey: session.projectKey,
+									projectName: project.projectName,
+								},
+							]
+						: projects
 				this.newProjectName = ''
 				this.currentAgent = agent
 				this.activeSession = session
@@ -2857,8 +2992,7 @@ export default {
 				|| e?.message
 				|| this.t('hermiq', 'Failed to get a response.')
 			this.sendNeedsCourse =
-				(e?.code || e?.response?.data?.errorCode)
-				=== 'ai_literacy_required'
+				(e?.code || e?.response?.data?.errorCode) === 'ai_literacy_required'
 		},
 
 		/**
@@ -2893,13 +3027,23 @@ export default {
 		 * @spec openspec/specs/chat-attachments/spec.md#requirement-a-person-can-attach-a-file-they-already-have-in-files-req-catt-002
 		 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-chat-page-streams-the-answer-as-the-agent-writes-it-req-chstrm-001
 		 */
-		async sendViaStream(text, uuid, attachments = [], answerCacheBypass = false) {
+		async sendViaStream(
+			text,
+			uuid,
+			attachments = [],
+			answerCacheBypass = false,
+		) {
 			this.isStreaming = true
 			this.streamingText = ''
 			this.streamingTools = []
 			try {
 				const finalPayload = await streamChatMessage(
-					{ message: text, sessionUuid: uuid, attachments, ...(answerCacheBypass ? { answerCacheBypass: true } : {}) },
+					{
+						message: text,
+						sessionUuid: uuid,
+						attachments,
+						...(answerCacheBypass ? { answerCacheBypass: true } : {}),
+					},
 					{
 						onToken: (delta) => {
 							this.streamingText += delta
@@ -2933,7 +3077,12 @@ export default {
 				if (e instanceof ChatStreamError && e.transport) {
 					// ADR-034 fallback ladder: degrade to the synchronous endpoint.
 					this.isStreaming = false
-					await this.sendViaPost(text, uuid, attachments, answerCacheBypass)
+					await this.sendViaPost(
+						text,
+						uuid,
+						attachments,
+						answerCacheBypass,
+					)
 					return
 				}
 				throw e
@@ -2981,7 +3130,11 @@ export default {
 		 */
 		takeQuestion(result) {
 			const question = result?.question
-			if (!question || typeof question.text !== 'string' || question.text.trim() === '') {
+			if (
+				!question
+				|| typeof question.text !== 'string'
+				|| question.text.trim() === ''
+			) {
 				this.pendingQuestion = null
 				this.pendingQuestionFor = ''
 				return
@@ -3022,7 +3175,10 @@ export default {
 			if (!uuid || !usage) {
 				return
 			}
-			this.contextUsageBySession = { ...this.contextUsageBySession, [uuid]: usage }
+			this.contextUsageBySession = {
+				...this.contextUsageBySession,
+				[uuid]: usage,
+			}
 		},
 
 		/**
@@ -3298,7 +3454,10 @@ export default {
 			}
 			this.forking = true
 			try {
-				const fork = await forkSession(this.activeSession.uuid, message.uuid || message.id)
+				const fork = await forkSession(
+					this.activeSession.uuid,
+					message.uuid || message.id,
+				)
 				await this.loadSessions(true)
 				await this.selectSession(forkedSessionToOpen(this.sessions, fork))
 			} catch {
@@ -3386,7 +3545,9 @@ export default {
 				this.searchResults = results
 				this.searchTruncated = truncated
 				this.appliedSearch = term
-				this.selected = this.selected.filter((uuid) => results.some((session) => session.uuid === uuid))
+				this.selected = this.selected.filter((uuid) =>
+					results.some((session) => session.uuid === uuid),
+				)
 			} catch {
 				if (seq === this.searchSeq) {
 					showError(this.t('hermiq', 'Could not search the sessions.'))
@@ -3439,7 +3600,9 @@ export default {
 			}
 			this.$nextTick(() => {
 				const container = this.$refs.messagesContainer
-				const turn = container?.querySelector?.(`[data-turn-uuid="${CSS.escape(turnUuid)}"]`)
+				const turn = container?.querySelector?.(
+					`[data-turn-uuid="${CSS.escape(turnUuid)}"]`,
+				)
 				if (!turn) {
 					this.scrollToBottom()
 					return
@@ -3569,7 +3732,9 @@ export default {
 				const results = await bulkSessions(action, [...this.selected])
 				await this.applyBulk(action, results)
 			} catch {
-				showError(this.t('hermiq', 'Could not change the selected sessions.'))
+				showError(
+					this.t('hermiq', 'Could not change the selected sessions.'),
+				)
 			} finally {
 				this.bulkBusy = false
 			}
@@ -3597,7 +3762,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
 		 */
 		async applyBulk(action, results) {
-			const done = new Set(results.filter((entry) => entry.status === 'ok').map((entry) => entry.uuid))
+			const done = new Set(
+				results
+					.filter((entry) => entry.status === 'ok')
+					.map((entry) => entry.uuid),
+			)
 			const failed = this.selected.filter((uuid) => !done.has(uuid)).length
 			const keep = (session) => !done.has(session.uuid)
 			this.sessions = this.sessions.filter(keep)
@@ -3611,7 +3780,14 @@ export default {
 				showSuccess(this.bulkDoneMessage(action, done.size))
 			}
 			if (failed > 0) {
-				showError(this.n('hermiq', '%n session could not be changed.', '%n sessions could not be changed.', failed))
+				showError(
+					this.n(
+						'hermiq',
+						'%n session could not be changed.',
+						'%n sessions could not be changed.',
+						failed,
+					),
+				)
 			}
 			if (action !== 'delete') {
 				await this.loadSessions(true)
@@ -3628,12 +3804,27 @@ export default {
 		 */
 		bulkDoneMessage(action, count) {
 			if (action === 'archive') {
-				return this.n('hermiq', '%n session archived', '%n sessions archived', count)
+				return this.n(
+					'hermiq',
+					'%n session archived',
+					'%n sessions archived',
+					count,
+				)
 			}
 			if (action === 'restore') {
-				return this.n('hermiq', '%n session restored', '%n sessions restored', count)
+				return this.n(
+					'hermiq',
+					'%n session restored',
+					'%n sessions restored',
+					count,
+				)
 			}
-			return this.n('hermiq', '%n session deleted', '%n sessions deleted', count)
+			return this.n(
+				'hermiq',
+				'%n session deleted',
+				'%n sessions deleted',
+				count,
+			)
 		},
 
 		/**
@@ -3644,7 +3835,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-search-their-own-sessions-by-title-and-content-req-ssrch-001
 		 */
 		dropFromSearch(session) {
-			this.searchResults = this.searchResults.filter((entry) => entry.uuid !== session.uuid)
+			this.searchResults = this.searchResults.filter(
+				(entry) => entry.uuid !== session.uuid,
+			)
 		},
 
 		/**

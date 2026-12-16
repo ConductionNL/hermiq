@@ -229,7 +229,10 @@ export default {
 						(option) => option.value === this.storedMode,
 					) || this.modeOptions[0]
 			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'Could not load the agent.'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'Could not load the agent.'),
+				)
 			} finally {
 				this.loading = false
 			}

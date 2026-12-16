@@ -576,14 +576,11 @@ class SessionShareService implements SessionShareServiceInterface {
 	private function describe(array $shares): array {
 		$list = [];
 		foreach ($shares as $share) {
-			$displayName = $share['id'];
-			if ($share['type'] === 'user') {
-				$displayName = ($this->userManager->get($share['id'])?->getDisplayName() ?? $share['id']);
-			} else {
-				$displayName = ($this->groupManager->get($share['id'])?->getDisplayName() ?? $share['id']);
-			}
-
-			$list[] = $share + ['displayName' => $displayName];
+			$found  = match ($share['type']) {
+				'user' => $this->userManager->get($share['id']),
+				default => $this->groupManager->get($share['id']),
+			};
+			$list[] = $share + ['displayName' => ($found?->getDisplayName() ?? $share['id'])];
 		}
 
 		return $list;

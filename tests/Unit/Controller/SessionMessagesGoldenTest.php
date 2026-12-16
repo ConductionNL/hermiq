@@ -354,6 +354,12 @@ class SessionMessagesGoldenTest extends TestCase {
 				continue;
 			}
 
+			// A value-object default (OpenRegister's SearchOptions) is a fresh instance per
+			// call, so identity never matches: an equal one is still the default.
+			if ($param->isDefaultValueAvailable() === true && is_object($args[$index]) === true && $param->getDefaultValue() == $args[$index]) {
+				continue;
+			}
+
 			$out[$param->getName()] = $args[$index];
 		}
 

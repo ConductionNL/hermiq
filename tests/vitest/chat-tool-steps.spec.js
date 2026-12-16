@@ -8,7 +8,11 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { chatToolSteps, isParallelDelegation, partState } from '../../src/views/chatToolSteps.js'
+import {
+	chatToolSteps,
+	isParallelDelegation,
+	partState,
+} from '../../src/views/chatToolSteps.js'
 
 const names = { 'agent-b': 'Researcher', 'agent-c': 'Writer' }
 const agentName = (id) => names[id] || ''
@@ -23,7 +27,14 @@ const twoParts = {
 describe('chatToolSteps', () => {
 	it('draws one running step per part while the call is open', () => {
 		const steps = chatToolSteps(
-			[{ toolId: 'hermiq.delegateAgents', arguments: twoParts, result: null, done: false }],
+			[
+				{
+					toolId: 'hermiq.delegateAgents',
+					arguments: twoParts,
+					result: null,
+					done: false,
+				},
+			],
 			agentName,
 		)
 
@@ -39,11 +50,21 @@ describe('chatToolSteps', () => {
 		const result = {
 			results: [
 				{ targetAgentId: 'agent-b', result: 'Three sources found.' },
-				{ targetAgentId: 'agent-c', error: { code: 'delegation_timeout', message: 'late' } },
+				{
+					targetAgentId: 'agent-c',
+					error: { code: 'delegation_timeout', message: 'late' },
+				},
 			],
 		}
 		const steps = chatToolSteps(
-			[{ toolId: 'hermiq.delegateAgents', arguments: twoParts, result, done: true }],
+			[
+				{
+					toolId: 'hermiq.delegateAgents',
+					arguments: twoParts,
+					result,
+					done: true,
+				},
+			],
 			agentName,
 		)
 
@@ -57,12 +78,25 @@ describe('chatToolSteps', () => {
 	it('reads a replayed result sent as a JSON string', () => {
 		const result = JSON.stringify({
 			results: [
-				{ targetAgentId: 'agent-b', error: { code: 'delegation_not_allowed', message: 'no' } },
-				{ targetAgentId: 'agent-c', error: { code: 'delegation_failed', message: 'boom' } },
+				{
+					targetAgentId: 'agent-b',
+					error: { code: 'delegation_not_allowed', message: 'no' },
+				},
+				{
+					targetAgentId: 'agent-c',
+					error: { code: 'delegation_failed', message: 'boom' },
+				},
 			],
 		})
 		const steps = chatToolSteps(
-			[{ toolId: 'hermiq__delegateAgents', arguments: twoParts, result, done: true }],
+			[
+				{
+					toolId: 'hermiq__delegateAgents',
+					arguments: twoParts,
+					result,
+					done: true,
+				},
+			],
 			agentName,
 		)
 
@@ -71,7 +105,11 @@ describe('chatToolSteps', () => {
 
 	it('falls back to the agent id when the agent is not known', () => {
 		const steps = chatToolSteps([
-			{ toolId: 'hermiq.delegateAgents', arguments: { parts: [{ targetAgentId: 'agent-x', task: 'x' }] }, done: false },
+			{
+				toolId: 'hermiq.delegateAgents',
+				arguments: { parts: [{ targetAgentId: 'agent-x', task: 'x' }] },
+				done: false,
+			},
 		])
 
 		expect(steps[0].label).toBe('Part 1 to agent-x: Running')
@@ -81,8 +119,16 @@ describe('chatToolSteps', () => {
 		const steps = chatToolSteps(
 			[
 				{ toolId: 'hermiq.searchTools', arguments: {}, done: true },
-				{ toolId: 'hermiq.delegateAgents', arguments: twoParts, done: false },
-				{ toolId: 'hermiq.delegateAgent', arguments: { targetAgentId: 'agent-b' }, done: false },
+				{
+					toolId: 'hermiq.delegateAgents',
+					arguments: twoParts,
+					done: false,
+				},
+				{
+					toolId: 'hermiq.delegateAgent',
+					arguments: { targetAgentId: 'agent-b' },
+					done: false,
+				},
 			],
 			agentName,
 		)
@@ -96,7 +142,9 @@ describe('chatToolSteps', () => {
 	})
 
 	it('draws a parallel call without parts as one plain step', () => {
-		const steps = chatToolSteps([{ toolId: 'hermiq.delegateAgents', arguments: {}, done: true }])
+		const steps = chatToolSteps([
+			{ toolId: 'hermiq.delegateAgents', arguments: {}, done: true },
+		])
 
 		expect(steps).toHaveLength(1)
 		expect(steps[0].label).toBe('Used tool: hermiq.delegateAgents')

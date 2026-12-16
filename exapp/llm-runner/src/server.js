@@ -149,7 +149,17 @@ function parseJsonBody(res, rawBody) {
 // The pool fields (persistent-llm-process): the hashed (conversation, agent, user,
 // model) key, the agent's hashed tag for invalidation, the process lifetime and the
 // warm-up flag. Absent ⇒ the cold one-shot path, unchanged.
-const RUN_FIELDS = ['model', 'messages', 'credentialEnv', 'mcpConfig', 'runToken', 'poolKey', 'poolAgent', 'poolLifetimeSeconds', 'warmOnly']
+const RUN_FIELDS = [
+	'model',
+	'messages',
+	'credentialEnv',
+	'mcpConfig',
+	'runToken',
+	'poolKey',
+	'poolAgent',
+	'poolLifetimeSeconds',
+	'warmOnly',
+]
 
 /**
  * Read the assembled turn from a `/run` body, answering 400 for one that
@@ -166,8 +176,13 @@ function readTurn(res, rawBody) {
 	}
 
 	const { provider: providerId } = payload
-	const fields = Object.fromEntries(RUN_FIELDS.map((field) => [field, payload[field]]))
-	const turn = { providerId, args: { provider: getProvider(providerId), ...fields } }
+	const fields = Object.fromEntries(
+		RUN_FIELDS.map((field) => [field, payload[field]]),
+	)
+	const turn = {
+		providerId,
+		args: { provider: getProvider(providerId), ...fields },
+	}
 	const problem = turnProblem(turn)
 	if (problem !== null) {
 		sendJson(res, 400, { error: problem })
@@ -205,7 +220,9 @@ function turnProblem(turn) {
  * @returns {string|null} The 400 message, or null.
  */
 function warmUpProblem(args) {
-	return typeof args.poolKey === 'string' && args.poolKey !== '' ? null : 'a warm-up needs a poolKey'
+	return typeof args.poolKey === 'string' && args.poolKey !== ''
+		? null
+		: 'a warm-up needs a poolKey'
 }
 
 /**
@@ -277,7 +294,10 @@ function handlePoolInvalidate(req, res, rawBody) {
 	if (payload === undefined) {
 		return
 	}
-	if (typeof payload.poolAgent !== 'string' || !/^[0-9a-f]{64}$/.test(payload.poolAgent)) {
+	if (
+		typeof payload.poolAgent !== 'string'
+		|| !/^[0-9a-f]{64}$/.test(payload.poolAgent)
+	) {
 		sendJson(res, 400, { error: 'poolAgent must be a sha256 hex digest' })
 		return
 	}
@@ -623,10 +643,7 @@ function handleHeartbeat(_req, res) {
  */
 const POLL_OUTCOMES = {
 	[jobs.DONE]: (jobId, state) => {
-		log(
-			'info',
-			`/stage collected job=${jobId} exit=${state.result?.exitCode}`,
-		)
+		log('info', `/stage collected job=${jobId} exit=${state.result?.exitCode}`)
 		jobs.forget(jobId)
 	},
 	[jobs.FAILED]: (jobId, state) => {
@@ -734,18 +751,29 @@ function probeHelp(provider) {
 		let out = ''
 		let child
 		try {
-			child = require('child_process').spawn(provider.bin, provider.login.probeArgs, {
-				env: { PATH: process.env.PATH, HOME: require('os').tmpdir() },
-				stdio: ['ignore', 'pipe', 'pipe'],
-			})
+			child = require('child_process').spawn(
+				provider.bin,
+				provider.login.probeArgs,
+				{
+					env: { PATH: process.env.PATH, HOME: require('os').tmpdir() },
+					stdio: ['ignore', 'pipe', 'pipe'],
+				},
+			)
 		} catch (err) {
 			resolve(false)
 			return
 		}
 		const timer = setTimeout(() => child.kill('SIGKILL'), 10000)
-		child.stdout.on('data', (c) => { out += c.toString('utf8') })
-		child.stderr.on('data', (c) => { out += c.toString('utf8') })
-		child.on('error', () => { clearTimeout(timer); resolve(false) })
+		child.stdout.on('data', (c) => {
+			out += c.toString('utf8')
+		})
+		child.stderr.on('data', (c) => {
+			out += c.toString('utf8')
+		})
+		child.on('error', () => {
+			clearTimeout(timer)
+			resolve(false)
+		})
 		child.on('close', () => {
 			clearTimeout(timer)
 			resolve(out.includes(provider.login.probeFlag))
@@ -801,7 +829,11 @@ async function handleLoginProviders(req, res) {
 	for (const id of ['anthropic', 'openai']) {
 		if (await loginSupported(id)) {
 			const provider = getProvider(id)
-			providers.push({ provider: id, mode: provider.login.mode, hosts: provider.login.hosts })
+			providers.push({
+				provider: id,
+				mode: provider.login.mode,
+				hosts: provider.login.hosts,
+			})
 		}
 	}
 	sendJson(res, 200, { providers })
@@ -825,11 +857,17 @@ async function handleLoginStart(req, res, rawBody) {
 	}
 	const id = typeof body.provider === 'string' ? body.provider : ''
 	if (!(await loginSupported(id))) {
-		sendJson(res, 400, { error: 'this provider offers no sign-in on this runner', code: 'unsupported' })
+		sendJson(res, 400, {
+			error: 'this provider offers no sign-in on this runner',
+			code: 'unsupported',
+		})
 		return
 	}
 	try {
-		const started = await login.start(getProvider(id), typeof body.runToken === 'string' ? body.runToken : '')
+		const started = await login.start(
+			getProvider(id),
+			typeof body.runToken === 'string' ? body.runToken : '',
+		)
 		log('info', `sign-in started provider=${id} login=${started.loginId}`)
 		sendJson(res, 200, started)
 	} catch (err) {
@@ -855,7 +893,10 @@ async function handleLoginCode(req, res, rawBody) {
 	}
 	const loginId = LOGIN_CODE_PATH.exec(req.url.split('?')[0])[1]
 	try {
-		const { token } = await login.finish(loginId, typeof body.code === 'string' ? body.code : '')
+		const { token } = await login.finish(
+			loginId,
+			typeof body.code === 'string' ? body.code : '',
+		)
 		log('info', `sign-in completed login=${loginId}`)
 		sendJson(res, 200, { token })
 	} catch (err) {
@@ -929,7 +970,11 @@ function pathOnly(path) {
  */
 const ROUTES = [
 	{ method: 'GET', matches: exactUrl('/heartbeat'), handle: handleHeartbeat },
-	{ method: 'PUT', matches: pathOnly('/enabled'), handle: withBody(handleEnabled) },
+	{
+		method: 'PUT',
+		matches: pathOnly('/enabled'),
+		handle: withBody(handleEnabled),
+	},
 	{
 		method: 'POST',
 		matches: exactUrl('/stage'),
@@ -937,10 +982,18 @@ const ROUTES = [
 	},
 	{ method: 'GET', matches: pathOnly('/stage'), handle: handleStagePoll },
 	{ method: 'POST', matches: exactUrl('/run'), handle: withBody(handleRun) },
-	{ method: 'POST', matches: exactUrl('/pool/invalidate'), handle: withBody(handlePoolInvalidate) },
+	{
+		method: 'POST',
+		matches: exactUrl('/pool/invalidate'),
+		handle: withBody(handlePoolInvalidate),
+	},
 	{ method: 'GET', matches: pathOnly('/pool'), handle: handlePoolStats },
 	{ method: 'GET', matches: exactUrl('/login'), handle: handleLoginProviders },
-	{ method: 'POST', matches: exactUrl('/login'), handle: withBody(handleLoginStart) },
+	{
+		method: 'POST',
+		matches: exactUrl('/login'),
+		handle: withBody(handleLoginStart),
+	},
 	{
 		method: 'POST',
 		matches: (url) => LOGIN_CODE_PATH.test(url.split('?')[0]),

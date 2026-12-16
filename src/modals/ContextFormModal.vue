@@ -143,7 +143,6 @@ export default {
 			type: Boolean,
 			default: false,
 		},
-
 	},
 
 	emits: ['close', 'saved'],
@@ -319,7 +318,6 @@ export default {
 				this.saving = false
 			}
 		},
-
 	},
 }
 </script>

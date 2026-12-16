@@ -331,6 +331,9 @@ class FileScopeResolver {
 	 * @param string $date The date.
 	 *
 	 * @return int|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\DateTimeImmutable` is PHP's own date named constructor;
+	 *   there is nothing to inject.
 	 */
 	private static function timestamp(string $date): ?int {
 		$date = trim($date);

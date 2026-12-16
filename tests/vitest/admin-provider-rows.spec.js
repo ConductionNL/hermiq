@@ -23,8 +23,8 @@ import {
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-function t (app, text, vars = {}) {
-  return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 }
 
 /** The stored defaults of a fresh instance (LlmSettingsHandler::DEFAULT_CONFIG). */

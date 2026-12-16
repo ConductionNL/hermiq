@@ -12,6 +12,11 @@ Hermiq MUST let an organisation admin or instance admin create a `CustomTool` wi
 - WHEN they choose "Add a custom tool", name it "Vergunningcheck", add the inputs `adres` and `activiteit`, choose "Changes nothing", pick the flow "Vergunningcheck" and save
 - THEN "Vergunningcheck" appears on the Custom tools page and in the MCP tools list as `hermiq.custom_vergunningcheck`
 
+#### Scenario: Try it runs the saved tool once
+- GIVEN the saved custom tool "Vergunningcheck" open in its editor
+- WHEN the admin fills in `adres` and `activiteit` under "Try it" and presses "Try it"
+- THEN the editor warns "This really runs the flow or calls the system.", sends the sample inputs once to the tool's try route and shows the answer
+
 #### Scenario: An agent owner cannot create one
 - GIVEN a user who owns agents but is not an organisation admin
 - WHEN they post a new custom tool to the API

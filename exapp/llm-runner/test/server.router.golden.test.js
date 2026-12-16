@@ -138,7 +138,10 @@ test('GET /stage reports an unknown job as terminal', async () => {
 	assert.strictEqual(out.status, 200)
 	assert.deepStrictEqual(out.body, { status: 'unknown' })
 	assert.deepStrictEqual(out.logs, [
-		LOG('warn', '/stage poll for unknown job=never-started — restarted runner, or a result that aged out'),
+		LOG(
+			'warn',
+			'/stage poll for unknown job=never-started — restarted runner, or a result that aged out',
+		),
 	])
 })
 
@@ -182,7 +185,10 @@ test('GET /stage collects a failed job once, with and without a code', async () 
 		code: 'protected_branch',
 	})
 	assert.deepStrictEqual(withCode.logs, [
-		LOG('warn', '/stage collected job=router-failed-coded FAILED (protected_branch): push refused'),
+		LOG(
+			'warn',
+			'/stage collected job=router-failed-coded FAILED (protected_branch): push refused',
+		),
 	])
 
 	const plain = await send('GET', '/stage?jobId=router-failed', SIGNED)

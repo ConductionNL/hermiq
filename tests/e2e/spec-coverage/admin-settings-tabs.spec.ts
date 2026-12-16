@@ -19,7 +19,9 @@ const PAGE = '/index.php/settings/admin/hermiq'
 
 test.describe('Admin page in tabs', () => {
 	// @e2e admin-settings-page::the-page-opens-on-general
-	test('the page opens on General with the version card first', async ({ page }) => {
+	test('the page opens on General with the version card first', async ({
+		page,
+	}) => {
 		await page.goto(PAGE, { waitUntil: 'domcontentloaded' })
 		await dismissTour(page)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
@@ -28,7 +30,9 @@ test.describe('Admin page in tabs', () => {
 		await expect(tabs).toHaveCount(6)
 		await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
 		await expect(page.locator('#section-ai-provider')).toBeVisible()
-		await expect(page.locator('#section-organisation-credentials')).toHaveCount(1)
+		await expect(page.locator('#section-organisation-credentials')).toHaveCount(
+			1,
+		)
 		// The sections of the other tabs are not mounted.
 		await expect(page.locator('#section-trace-export')).toHaveCount(0)
 		await expect(page.locator('#section-backups')).toHaveCount(0)
@@ -40,14 +44,19 @@ test.describe('Admin page in tabs', () => {
 		await dismissTour(page)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
 		await expect(strip).toBeVisible({ timeout: 30_000 })
-		await expect(strip.getByRole('tab').nth(2)).toHaveAttribute('aria-selected', 'true')
+		await expect(strip.getByRole('tab').nth(2)).toHaveAttribute(
+			'aria-selected',
+			'true',
+		)
 		await expect(page.locator('#section-trace-export')).toBeVisible()
 		await expect(page.locator('.code-sandbox').first()).toBeVisible()
 		await expect(page.locator('#section-ai-provider')).toHaveCount(0)
 	})
 
 	// @e2e admin-settings-page::each-section-has-one-tab
-	test('opening a tab puts it in the address and a reload keeps it', async ({ page }) => {
+	test('opening a tab puts it in the address and a reload keeps it', async ({
+		page,
+	}) => {
 		await page.goto(PAGE, { waitUntil: 'domcontentloaded' })
 		await dismissTour(page)
 		const strip = page.getByTestId('cn-admin-settings-tabs')
@@ -56,7 +65,9 @@ test.describe('Admin page in tabs', () => {
 		await expect(page.locator('#section-backups')).toBeVisible()
 		await expect(page).toHaveURL(/#backups$/)
 		await page.reload()
-		await expect(page.locator('#section-backups')).toBeVisible({ timeout: 30_000 })
+		await expect(page.locator('#section-backups')).toBeVisible({
+			timeout: 30_000,
+		})
 
 		// A link to another tab's fragment opens that tab in place.
 		await page.evaluate(() => {

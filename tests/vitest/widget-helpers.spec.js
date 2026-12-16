@@ -10,7 +10,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/l10n', () => ({
-	t: (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match)),
+	t: (app, text, vars = {}) =>
+		text.replace(/\{(\w+)\}/g, (match, key) =>
+			key in vars ? String(vars[key]) : match,
+		),
 }))
 
 const {
@@ -102,13 +105,20 @@ describe('baselineCostNote', () => {
 	})
 
 	it('describes the joint baseline otherwise', () => {
-		expect(baselineCostNote('joint', 4)).toMatch(/^Joint baseline: every case runs twice/)
+		expect(baselineCostNote('joint', 4)).toMatch(
+			/^Joint baseline: every case runs twice/,
+		)
 	})
 })
 
 describe('loadErrorMessage', () => {
 	it('prefers the server error, then the message, then the fallback', () => {
-		expect(loadErrorMessage({ response: { data: { error: 'Denied' } }, message: 'x' }, 'f')).toBe('Denied')
+		expect(
+			loadErrorMessage(
+				{ response: { data: { error: 'Denied' } }, message: 'x' },
+				'f',
+			),
+		).toBe('Denied')
 		expect(loadErrorMessage({ message: 'Network' }, 'f')).toBe('Network')
 		expect(loadErrorMessage(null, 'Could not load')).toBe('Could not load')
 	})
@@ -127,7 +137,10 @@ describe('asList', () => {
 describe('latestDatasetRuns', () => {
 	it('keeps the dataset runs, newest first, at most ten', () => {
 		const runs = [
-			...Array.from({ length: 12 }, (_, i) => ({ datasetId: 'd', startedAt: `2026-01-${String(i + 1).padStart(2, '0')}` })),
+			...Array.from({ length: 12 }, (_, i) => ({
+				datasetId: 'd',
+				startedAt: `2026-01-${String(i + 1).padStart(2, '0')}`,
+			})),
 			{ datasetId: 'other', startedAt: '2027-01-01' },
 			{ datasetId: 'd' },
 		]
@@ -141,7 +154,10 @@ describe('latestDatasetRuns', () => {
 	})
 
 	it('does not reorder the input', () => {
-		const runs = [{ datasetId: 'd', startedAt: '1' }, { datasetId: 'd', startedAt: '2' }]
+		const runs = [
+			{ datasetId: 'd', startedAt: '1' },
+			{ datasetId: 'd', startedAt: '2' },
+		]
 
 		latestDatasetRuns(runs, 'd')
 

@@ -10,7 +10,8 @@
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const { listAgentTemplates, searchGithubTemplates } = await import('../../src/api/agentTemplates.js')
+const { listAgentTemplates, searchGithubTemplates } =
+	await import('../../src/api/agentTemplates.js')
 const { listRuns } = await import('../../src/api/agents.js')
 const { listAiFeatures } = await import('../../src/api/aiFeatures.js')
 const { listPendingApprovals } = await import('../../src/api/approvals.js')
@@ -52,10 +53,15 @@ describe.each([
 		expect(await call()).toEqual([])
 	})
 
-	it(readsNested ? 'also reads a nested data.results envelope' : 'does not read a nested data.results envelope', async () => {
-		answer({ data: { results: ROWS } })
-		expect(await call()).toEqual(readsNested ? ROWS : [])
-	})
+	it(
+		readsNested
+			? 'also reads a nested data.results envelope'
+			: 'does not read a nested data.results envelope',
+		async () => {
+			answer({ data: { results: ROWS } })
+			expect(await call()).toEqual(readsNested ? ROWS : [])
+		},
+	)
 })
 
 describe.each([
@@ -68,6 +74,8 @@ describe.each([
 		expect(axios.get.mock.calls[0][1]).toEqual({ params: {} })
 		answer({ outcome: 'ok' })
 		await search('weather', 'cred-1')
-		expect(axios.get.mock.calls[0][1]).toEqual({ params: { q: 'weather', credentialId: 'cred-1' } })
+		expect(axios.get.mock.calls[0][1]).toEqual({
+			params: { q: 'weather', credentialId: 'cred-1' },
+		})
 	})
 })

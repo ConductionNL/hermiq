@@ -13,7 +13,10 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { OPEN_GEMEENTEN_ICONS } from '../../src/icons/openGemeentenIcons.js'
 
-const SOURCE = readFileSync(resolve(__dirname, '../../src/icons/openGemeentenIcons.js'), 'utf8')
+const SOURCE = readFileSync(
+	resolve(__dirname, '../../src/icons/openGemeentenIcons.js'),
+	'utf8',
+)
 
 describe('OPEN_GEMEENTEN_ICONS', () => {
 	it('holds exactly the number of icons its header announces', () => {
@@ -24,7 +27,9 @@ describe('OPEN_GEMEENTEN_ICONS', () => {
 	})
 
 	it('leaves the skipped icons and the container element out', () => {
-		const skipped = SOURCE.match(/^\/\/ \d+ icons\. \d+ skipped: (.+)$/m)[1].split(', ')
+		const skipped = SOURCE.match(
+			/^\/\/ \d+ icons\. \d+ skipped: (.+)$/m,
+		)[1].split(', ')
 		const names = OPEN_GEMEENTEN_ICONS.map((icon) => icon.name)
 
 		expect(skipped).toEqual(['bezwaar-en-beroep', 'f-1', 'meeuwenoverlast'])
@@ -39,7 +44,9 @@ describe('OPEN_GEMEENTEN_ICONS', () => {
 			expect(icon.name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
 			expect(icon.path).toMatch(/^[Mm][-\d.]/)
 			expect(icon.path).not.toMatch(/["<>]/)
-			expect(icon.viewBox).toMatch(/^-?\d+(\.\d+)? -?\d+(\.\d+)? \d+(\.\d+)? \d+(\.\d+)?$/)
+			expect(icon.viewBox).toMatch(
+				/^-?\d+(\.\d+)? -?\d+(\.\d+)? \d+(\.\d+)? \d+(\.\d+)?$/,
+			)
 		}
 	})
 
@@ -48,7 +55,7 @@ describe('OPEN_GEMEENTEN_ICONS', () => {
 		const entryOrder = [...names].sort((a, b) => {
 			const fa = `opengemeenten-icon-${a}.entry.js`
 			const fb = `opengemeenten-icon-${b}.entry.js`
-			return fa < fb ? -1 : (fa > fb ? 1 : 0)
+			return fa < fb ? -1 : fa > fb ? 1 : 0
 		})
 
 		expect(new Set(names).size).toBe(names.length)
@@ -56,7 +63,9 @@ describe('OPEN_GEMEENTEN_ICONS', () => {
 	})
 
 	it('includes the icons the agent form offers by name', () => {
-		const byName = Object.fromEntries(OPEN_GEMEENTEN_ICONS.map((icon) => [icon.name, icon]))
+		const byName = Object.fromEntries(
+			OPEN_GEMEENTEN_ICONS.map((icon) => [icon.name, icon]),
+		)
 
 		expect(byName.aanmelden.viewBox).toBe('0 0 48 48')
 		expect(byName.zoeken.path.startsWith('M41.35 34.9')).toBe(true)

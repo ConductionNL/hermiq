@@ -28,8 +28,15 @@ export function readUsage(usage) {
 	if (!Number.isInteger(used) || used <= 0) {
 		return null
 	}
-	const window = Number.isInteger(usage.windowTokens) && usage.windowTokens > 0 ? usage.windowTokens : null
-	return { usedTokens: used, windowTokens: window, estimated: usage.estimated !== false }
+	const window =
+		Number.isInteger(usage.windowTokens) && usage.windowTokens > 0
+			? usage.windowTokens
+			: null
+	return {
+		usedTokens: used,
+		windowTokens: window,
+		estimated: usage.estimated !== false,
+	}
 }
 
 /**
@@ -41,7 +48,11 @@ export function readUsage(usage) {
  * @return {{text: string, warning: string}|null} The readout, or null when there is no usage.
  * @spec openspec/specs/answer-transparency/spec.md#requirement-a-person-sees-how-full-the-models-context-is-req-atrn-004
  */
-export function contextReadout(usage, t, formatNumber = (value) => value.toLocaleString()) {
+export function contextReadout(
+	usage,
+	t,
+	formatNumber = (value) => value.toLocaleString(),
+) {
 	const record = readUsage(usage)
 	if (record === null) {
 		return null
@@ -56,14 +67,26 @@ export function contextReadout(usage, t, formatNumber = (value) => value.toLocal
 		}
 	}
 	const share = record.usedTokens / record.windowTokens
-	const params = { used, window: formatNumber(record.windowTokens), percent: Math.round(share * 100) }
+	const params = {
+		used,
+		window: formatNumber(record.windowTokens),
+		percent: Math.round(share * 100),
+	}
 	return {
 		text: record.estimated
-			? t('hermiq', 'Context: about {used} of {window} tokens ({percent}%)', params)
+			? t(
+					'hermiq',
+					'Context: about {used} of {window} tokens ({percent}%)',
+					params,
+				)
 			: t('hermiq', 'Context: {used} of {window} tokens ({percent}%)', params),
-		warning: share > WARN_SHARE
-			? t('hermiq', 'The session is close to the model\'s limit. Start a new session or fork from an earlier answer.')
-			: '',
+		warning:
+			share > WARN_SHARE
+				? t(
+						'hermiq',
+						"The session is close to the model's limit. Start a new session or fork from an earlier answer.",
+					)
+				: '',
 	}
 }
 

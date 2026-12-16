@@ -14,16 +14,22 @@ vi.mock('@nextcloud/router', () => ({
 	generateFilePath: (app, type, file) => `/custom_apps/${app}/${type}/${file}`,
 }))
 
-vi.mock('@conduction/nextcloud-vue/dist/esm/components/CnAiCompanion/CnAiCompanion.vue.js', () => ({
-	__esModule: true,
-	default: {
-		name: 'CnAiCompanion',
-		inheritAttrs: false,
-		render() {
-			return h('div', { class: 'companion-stub', 'data-props': JSON.stringify(this.$attrs) })
+vi.mock(
+	'@conduction/nextcloud-vue/dist/esm/components/CnAiCompanion/CnAiCompanion.vue.js',
+	() => ({
+		__esModule: true,
+		default: {
+			name: 'CnAiCompanion',
+			inheritAttrs: false,
+			render() {
+				return h('div', {
+					class: 'companion-stub',
+					'data-props': JSON.stringify(this.$attrs),
+				})
+			},
 		},
-	},
-}))
+	}),
+)
 
 /**
  * Load the companion script on a page at the given URL.
@@ -80,7 +86,7 @@ describe('companion init script', () => {
 		window.history.pushState({}, '', '/')
 	})
 
-	it('mounts on another app\'s page with that app as context and no file', async () => {
+	it("mounts on another app's page with that app as context and no file", async () => {
 		await loadOn('/index.php/apps/files/')
 
 		const props = await renderedProps()
@@ -99,7 +105,7 @@ describe('companion init script', () => {
 		expect(root.style.position).toBe('relative')
 	})
 
-	it('requests its stylesheet from the app\'s own css directory', async () => {
+	it("requests its stylesheet from the app's own css directory", async () => {
 		await loadOn('/apps/files/')
 
 		const link = await vi.waitFor(() => {
@@ -109,7 +115,9 @@ describe('companion init script', () => {
 		})
 
 		expect(link.rel).toBe('stylesheet')
-		expect(link.getAttribute('href')).toBe('/custom_apps/hermiq/css/companion.css')
+		expect(link.getAttribute('href')).toBe(
+			'/custom_apps/hermiq/css/companion.css',
+		)
 		// Not mounted until the sheet has applied.
 		expect(document.getElementById('hermiq-companion-root')).toBeNull()
 	})
@@ -125,7 +133,9 @@ describe('companion init script', () => {
 		link.dispatchEvent(new Event('error'))
 
 		await vi.waitFor(() => {
-			expect(document.querySelector('#hermiq-companion-root .companion-stub')).not.toBeNull()
+			expect(
+				document.querySelector('#hermiq-companion-root .companion-stub'),
+			).not.toBeNull()
 		})
 	})
 
@@ -191,7 +201,7 @@ describe('companion init script', () => {
 		})
 	})
 
-	it('does not mount on Hermiq\'s own pages', async () => {
+	it("does not mount on Hermiq's own pages", async () => {
 		await loadOn('/index.php/apps/hermiq/agents')
 		await settle()
 
@@ -236,9 +246,13 @@ describe('companion init script', () => {
 		await loadOn('/apps/files/')
 
 		await vi.waitFor(() => {
-			expect(document.querySelector('#hermiq-companion-root .companion-stub')).not.toBeNull()
+			expect(
+				document.querySelector('#hermiq-companion-root .companion-stub'),
+			).not.toBeNull()
 		})
-		expect(document.querySelectorAll('#hermiq-companion-stylesheet')).toHaveLength(1)
+		expect(
+			document.querySelectorAll('#hermiq-companion-stylesheet'),
+		).toHaveLength(1)
 	})
 
 	// companion-everywhere: an office editor opened from Files is shown in the core
@@ -267,7 +281,9 @@ describe('companion init script', () => {
 		await loadOn('/apps/files/files/22?dir=/Documents&openfile=true')
 		const props = await renderedProps()
 
-		expect(document.getElementById('hermiq-companion-root').style.zIndex).toBe('10000')
+		expect(document.getElementById('hermiq-companion-root').style.zIndex).toBe(
+			'10000',
+		)
 		expect(props.context.fileId).toBe(22)
 		expect(viewer.childElementCount).toBe(0)
 	})

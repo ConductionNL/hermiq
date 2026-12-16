@@ -43,7 +43,9 @@ describe('retrievalScopeFields', () => {
 				{ label: 'anna', value: 'anna' },
 				{ label: 'bob', value: 'bob' },
 			],
-			fileOwnerGroups: [{ label: 'juridische-zaken', value: 'juridische-zaken' }],
+			fileOwnerGroups: [
+				{ label: 'juridische-zaken', value: 'juridische-zaken' },
+			],
 			fileNamePattern: 'besluit*',
 			fileModifiedAfter: '2025-01-01',
 			fileModifiedBefore: '',
@@ -54,7 +56,12 @@ describe('retrievalScopeFields', () => {
 	})
 
 	it('reads an agent without a scope as empty fields and validated mode off', () => {
-		expect(retrievalScopeFields({ ragFileFilters: 'wrong', answerOnlyFromValidated: 'yes' })).toEqual({
+		expect(
+			retrievalScopeFields({
+				ragFileFilters: 'wrong',
+				answerOnlyFromValidated: 'yes',
+			}),
+		).toEqual({
 			fileOwnerUsers: [],
 			fileOwnerGroups: [],
 			fileNamePattern: '',
@@ -72,7 +79,9 @@ describe('fileFiltersOf', () => {
 		expect(
 			fileFiltersOf({
 				fileOwnerUsers: [{ label: 'Anna', value: 'anna' }],
-				fileOwnerGroups: [{ label: 'Juridische Zaken', value: 'juridische-zaken' }],
+				fileOwnerGroups: [
+					{ label: 'Juridische Zaken', value: 'juridische-zaken' },
+				],
 				fileNamePattern: '  besluit*  ',
 				fileModifiedAfter: '2025-01-01',
 				fileModifiedBefore: '',
@@ -88,7 +97,9 @@ describe('fileFiltersOf', () => {
 	})
 
 	it('is empty when nothing is set and drops a date that is not one', () => {
-		expect(fileFiltersOf({ fileNamePattern: '   ', fileModifiedBefore: '1 jan' })).toEqual({})
+		expect(
+			fileFiltersOf({ fileNamePattern: '   ', fileModifiedBefore: '1 jan' }),
+		).toEqual({})
 	})
 })
 
@@ -107,7 +118,9 @@ describe('retrievalScopePayload', () => {
 	it('writes the validated mode, a clamped floor and the trimmed message', () => {
 		const form = {
 			...blank,
-			fileOwnerGroups: [{ label: 'informatiebeheer', value: 'informatiebeheer' }],
+			fileOwnerGroups: [
+				{ label: 'informatiebeheer', value: 'informatiebeheer' },
+			],
 			answerOnlyFromValidated: true,
 			ragMinSimilarity: '1.4',
 			abstentionMessage: '  Dit kan ik niet beantwoorden.  ',
@@ -119,8 +132,14 @@ describe('retrievalScopePayload', () => {
 			ragMinSimilarity: 1,
 			abstentionMessage: 'Dit kan ik niet beantwoorden.',
 		})
-		expect(retrievalScopePayload({ ...form, ragMinSimilarity: '-2' }, {}).ragMinSimilarity).toBe(0)
-		expect(retrievalScopePayload({ ...form, ragMinSimilarity: 'high' }, {}).ragMinSimilarity).toBeUndefined()
+		expect(
+			retrievalScopePayload({ ...form, ragMinSimilarity: '-2' }, {})
+				.ragMinSimilarity,
+		).toBe(0)
+		expect(
+			retrievalScopePayload({ ...form, ragMinSimilarity: 'high' }, {})
+				.ragMinSimilarity,
+		).toBeUndefined()
 	})
 
 	it('clears what the stored agent held when the form clears it', () => {
@@ -150,19 +169,40 @@ describe('scopeDisplay', () => {
 				bestSimilarity: 0.41,
 				abstained: true,
 			}),
-		).toEqual({ validated: true, abstained: true, filtered: false, floor: 0.55, passed: 0, best: 0.41 })
+		).toEqual({
+			validated: true,
+			abstained: true,
+			filtered: false,
+			floor: 0.55,
+			passed: 0,
+			best: 0.41,
+		})
 	})
 
 	it('reads a filtered turn outside validated mode', () => {
 		expect(
-			scopeDisplay({ fileFilters: { namePattern: 'x*' }, validated: false, passed: 3, bestSimilarity: 'n/a' }),
-		).toEqual({ validated: false, abstained: false, filtered: true, floor: null, passed: 3, best: null })
+			scopeDisplay({
+				fileFilters: { namePattern: 'x*' },
+				validated: false,
+				passed: 3,
+				bestSimilarity: 'n/a',
+			}),
+		).toEqual({
+			validated: false,
+			abstained: false,
+			filtered: true,
+			floor: null,
+			passed: 3,
+			best: null,
+		})
 	})
 
 	it('shows nothing for a turn without a record or without a scope', () => {
 		expect(scopeDisplay(null)).toBeNull()
 		expect(scopeDisplay('wrong')).toBeNull()
-		expect(scopeDisplay({ fileFilters: {}, validated: false, passed: 2 })).toBeNull()
+		expect(
+			scopeDisplay({ fileFilters: {}, validated: false, passed: 2 }),
+		).toBeNull()
 	})
 })
 
@@ -173,7 +213,7 @@ describe('similarityText', () => {
 		expect(similarityText(null)).toBe('–')
 	})
 
-	it('writes the decimal the way the reader\'s locale does', () => {
+	it("writes the decimal the way the reader's locale does", () => {
 		expect(similarityText(0.4123, 'nl-NL')).toBe('0,41')
 		expect(similarityText(0.4123, 'en-US')).toBe('0.41')
 	})

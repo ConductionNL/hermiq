@@ -21,13 +21,19 @@ vi.mock('../../src/api/scheduleWebhookSecret.js', () => ({
 	rotateScheduleWebhookSecret: vi.fn(),
 }))
 
-vi.mock('../../src/api/budgets.js', () => ({ getBudgetEstimate: vi.fn(async () => null) }))
+vi.mock('../../src/api/budgets.js', () => ({
+	getBudgetEstimate: vi.fn(async () => null),
+}))
 const scheduleStore = { registerObjectType: vi.fn(), saveObject: vi.fn() }
-vi.mock('../../src/store/store.js', () => ({ useScheduleStore: () => scheduleStore }))
+vi.mock('../../src/store/store.js', () => ({
+	useScheduleStore: () => scheduleStore,
+}))
 
 const api = await import('../../src/api/scheduleWebhookSecret.js')
-const { default: ScheduleWebhookSecretDialog } = await import('../../src/modals/ScheduleWebhookSecretDialog.vue')
-const { default: ScheduleFormModal } = await import('../../src/modals/ScheduleFormModal.vue')
+const { default: ScheduleWebhookSecretDialog } =
+	await import('../../src/modals/ScheduleWebhookSecretDialog.vue')
+const { default: ScheduleFormModal } =
+	await import('../../src/modals/ScheduleFormModal.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -37,7 +43,9 @@ const { default: ScheduleFormModal } = await import('../../src/modals/ScheduleFo
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Mount the dialog closed, then open it so it loads its status.
@@ -45,7 +53,10 @@ const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in v
  * @return {Promise<object>} The wrapper.
  */
 async function opened() {
-	const w = mount(ScheduleWebhookSecretDialog, { props: { show: false, scheduleId: 'sch-1' }, global: { mocks: { t } } })
+	const w = mount(ScheduleWebhookSecretDialog, {
+		props: { show: false, scheduleId: 'sch-1' },
+		global: { mocks: { t } },
+	})
 	await w.setProps({ show: true })
 	await flushPromises()
 	return w
@@ -59,7 +70,9 @@ async function opened() {
  * @return {Promise<void>}
  */
 async function click(w, text) {
-	const button = w.findAllComponents({ name: 'NcButton' }).find((b) => b.text().trim() === text)
+	const button = w
+		.findAllComponents({ name: 'NcButton' })
+		.find((b) => b.text().trim() === text)
 	if (!button) {
 		throw new Error(`no button ${text}`)
 	}
@@ -75,9 +88,15 @@ beforeEach(() => {
 describe('ScheduleWebhookSecretDialog controls', () => {
 	it('mints a secret, shows it once, selects it on focus and copies it', async () => {
 		api.getScheduleWebhookSecretStatus.mockResolvedValue({ configured: false })
-		api.mintScheduleWebhookSecret.mockResolvedValue({ secret: 's3cr3t', rotatedAt: '2026-11-13' })
+		api.mintScheduleWebhookSecret.mockResolvedValue({
+			secret: 's3cr3t',
+			rotatedAt: '2026-11-13',
+		})
 		const writeText = vi.fn().mockResolvedValue()
-		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+		Object.defineProperty(navigator, 'clipboard', {
+			value: { writeText },
+			configurable: true,
+		})
 		const w = await opened()
 		expect(api.getScheduleWebhookSecretStatus).toHaveBeenCalledWith('sch-1')
 
@@ -97,32 +116,50 @@ describe('ScheduleWebhookSecretDialog controls', () => {
 	})
 
 	it('rotates and revokes a configured secret', async () => {
-		api.getScheduleWebhookSecretStatus.mockResolvedValue({ configured: true, rotatedAt: '2026-01-01' })
-		api.rotateScheduleWebhookSecret.mockResolvedValue({ secret: 'n3w', rotatedAt: '2026-11-13' })
+		api.getScheduleWebhookSecretStatus.mockResolvedValue({
+			configured: true,
+			rotatedAt: '2026-01-01',
+		})
+		api.rotateScheduleWebhookSecret.mockResolvedValue({
+			secret: 'n3w',
+			rotatedAt: '2026-11-13',
+		})
 		api.revokeScheduleWebhookSecret.mockResolvedValue({ configured: false })
 		const w = await opened()
 
 		await click(w, 'Rotate secret')
 		expect(api.rotateScheduleWebhookSecret).toHaveBeenCalledWith('sch-1')
-		expect(w.findComponent({ name: 'NcTextField' }).vm.$attrs.modelValue).toBe('n3w')
+		expect(w.findComponent({ name: 'NcTextField' }).vm.$attrs.modelValue).toBe(
+			'n3w',
+		)
 
 		w.vm.revealedSecret = ''
 		await flushPromises()
 		await click(w, 'Revoke secret')
 		expect(api.revokeScheduleWebhookSecret).toHaveBeenCalledWith('sch-1')
 		expect(shown).toEqual([['success', 'Webhook secret revoked.']])
-		expect(w.findAllComponents({ name: 'NcButton' }).some((b) => b.text().trim() === 'Mint secret')).toBe(true)
+		expect(
+			w
+				.findAllComponents({ name: 'NcButton' })
+				.some((b) => b.text().trim() === 'Mint secret'),
+		).toBe(true)
 	})
 
 	it('shows a refusal or the fallback, treats an unreadable status as unconfigured, and closes', async () => {
 		api.getScheduleWebhookSecretStatus.mockRejectedValue(new Error('down'))
-		api.mintScheduleWebhookSecret.mockRejectedValueOnce({ response: { data: { error: 'Not the owner' } } }).mockRejectedValueOnce(new Error('x'))
+		api.mintScheduleWebhookSecret
+			.mockRejectedValueOnce({
+				response: { data: { error: 'Not the owner' } },
+			})
+			.mockRejectedValueOnce(new Error('x'))
 		const w = await opened()
 
 		await click(w, 'Mint secret')
 		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Not the owner')
 		await click(w, 'Mint secret')
-		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe('Could not mint webhook secret')
+		expect(w.findComponent({ name: 'NcNoteCard' }).text()).toBe(
+			'Could not mint webhook secret',
+		)
 
 		await click(w, 'Close')
 		w.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
@@ -138,7 +175,10 @@ describe('ScheduleFormModal webhook delivery controls', () => {
 	 * @return {Promise<object>} The wrapper.
 	 */
 	async function form(schedule) {
-		const w = mount(ScheduleFormModal, { props: { show: true, agentId: 'a-1', schedule }, global: { mocks: { t } } })
+		const w = mount(ScheduleFormModal, {
+			props: { show: true, agentId: 'a-1', schedule },
+			global: { mocks: { t } },
+		})
 		await flushPromises()
 		return w
 	}
@@ -164,9 +204,13 @@ describe('ScheduleFormModal webhook delivery controls', () => {
 		await flushPromises()
 		by(w, 'NcTextField', 'label', 'Cron expression').vm.pick('0 2 * * *')
 		by(w, 'NcTextArea', 'label', 'Prompt').vm.pick('Summarise')
-		by(w, 'NcSelect', 'inputLabel', 'Deliver output to').vm.pick({ value: 'webhook' })
+		by(w, 'NcSelect', 'inputLabel', 'Deliver output to').vm.pick({
+			value: 'webhook',
+		})
 		await flushPromises()
-		by(w, 'NcTextField', 'label', 'Webhook URL').vm.pick('https://hook.example/x')
+		by(w, 'NcTextField', 'label', 'Webhook URL').vm.pick(
+			'https://hook.example/x',
+		)
 		by(w, 'NcTextField', 'label', 'Repeat times (empty = forever)').vm.pick('3')
 		const switches = w.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
 		switches.find((s) => s.text() === 'Enabled').vm.pick(false)
@@ -189,12 +233,18 @@ describe('ScheduleFormModal webhook delivery controls', () => {
 			reviewerType: 'group',
 			reviewer: 'reviewers',
 		})
-		expect(w.text()).toContain('Save this schedule first, then reopen it to mint a webhook signing secret.')
+		expect(w.text()).toContain(
+			'Save this schedule first, then reopen it to mint a webhook signing secret.',
+		)
 	})
 
 	it('offers the signing secret for a saved webhook schedule and opens its dialog', async () => {
 		api.getScheduleWebhookSecretStatus.mockResolvedValue({ configured: false })
-		const w = await form({ id: 'sch-1', deliver: 'webhook', deliverTarget: 'https://hook.example/x' })
+		const w = await form({
+			id: 'sch-1',
+			deliver: 'webhook',
+			deliverTarget: 'https://hook.example/x',
+		})
 		await w.setProps({ show: false })
 		await w.setProps({ show: true })
 		await flushPromises()
@@ -202,6 +252,10 @@ describe('ScheduleFormModal webhook delivery controls', () => {
 		await click(w, 'Manage webhook signing secret')
 
 		expect(w.vm.showWebhookSecretDialog).toBe(true)
-		expect(w.findComponent({ name: 'ScheduleWebhookSecretDialog' }).props('scheduleId')).toBe('sch-1')
+		expect(
+			w
+				.findComponent({ name: 'ScheduleWebhookSecretDialog' })
+				.props('scheduleId'),
+		).toBe('sch-1')
 	})
 })

@@ -851,6 +851,9 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-2-1
 	 * @spec openspec/changes/archive/2026-11-25-models-several-models-per-turn/tasks.md#task-2
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ProviderCallFailedException` is the exception's own named
+	 *   constructors and status mapping.
 	 */
 	public function callFireworksChat(
 		string $credentialId,
@@ -1597,6 +1600,9 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @return AnthropicCacheBreakpoints|null
 	 *
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/provider-prompt-caching/spec.md#requirement-anthropic-requests-carry-cache-breakpoints-by-default-req-pcache-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `AnthropicCacheBreakpoints` is the value object's own
+	 *   named constructor.
 	 */
 	private function anthropicCacheBreakpoints(): ?AnthropicCacheBreakpoints {
 		try {
@@ -2002,6 +2008,9 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 *
 	 * @spec openspec/specs/anthropic-agent-provider/spec.md#requirement-both-api-key-and-claude-max-oauth-auth-modes-are-supported
 	 * @spec openspec/changes/archive/2026-11-25-models-several-models-per-turn/tasks.md#task-2
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ProviderCallFailedException` is the exception's own named
+	 *   constructors and status mapping.
 	 */
 	private function postToAnthropic(AnthropicToolLoop $loop, array $payload): array {
 		$psrResponse = $this->sendToAnthropic(loop: $loop, payload: $payload);
@@ -2071,6 +2080,9 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @return ProviderCallFailedException
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-models-several-models-per-turn/tasks.md#task-2
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ProviderCallFailedException` is the exception's own named
+	 *   constructors and status mapping.
 	 */
 	private static function transportFailure(string $prefix, Throwable $failure): ProviderCallFailedException {
 		$typed = ProviderCallFailedException::fromThrowable(failure: $failure);

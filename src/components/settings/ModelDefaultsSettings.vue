@@ -28,7 +28,11 @@
 
 		<div class="model-defaults__pair">
 			<div class="model-defaults__field">
-				<label class="model-defaults__label" for="hermiq-model-defaults-fallback">{{ t('hermiq', 'On an outage, switch to') }}</label>
+				<label
+					class="model-defaults__label"
+					for="hermiq-model-defaults-fallback"
+					>{{ t('hermiq', 'On an outage, switch to') }}</label
+				>
 				<NcSelect
 					v-model="fallback"
 					:options="options"
@@ -44,7 +48,11 @@
 					data-testid="model-defaults-fallback" />
 			</div>
 			<div class="model-defaults__field">
-				<label class="model-defaults__label" for="hermiq-model-defaults-attempts">{{ t('hermiq', 'After this many failed attempts') }}</label>
+				<label
+					class="model-defaults__label"
+					for="hermiq-model-defaults-attempts"
+					>{{ t('hermiq', 'After this many failed attempts') }}</label
+				>
 				<NcTextField
 					id="hermiq-model-defaults-attempts"
 					:modelValue="String(attempts)"
@@ -59,7 +67,12 @@
 			</div>
 		</div>
 		<p class="model-defaults__hint">
-			{{ t('hermiq', 'Used for organisations whose model policy names no fallback of its own.') }}
+			{{
+				t(
+					'hermiq',
+					'Used for organisations whose model policy names no fallback of its own.',
+				)
+			}}
 		</p>
 
 		<NcCheckboxRadioSwitch
@@ -69,14 +82,29 @@
 			data-testid="model-defaults-ensemble">
 			<!-- Board HmAdmin draws the hint under the switch's own label. -->
 			<span class="model-defaults__switch-text">
-				<span class="model-defaults__switch-label">{{ t('hermiq', 'Let several models answer at once') }}</span>
-				<span class="model-defaults__switch-hint" data-testid="model-defaults-ensemble-hint">{{ t('hermiq', 'For agents that switch it on themselves. Costs more tokens.') }}</span>
+				<span class="model-defaults__switch-label">{{
+					t('hermiq', 'Let several models answer at once')
+				}}</span>
+				<span
+					class="model-defaults__switch-hint"
+					data-testid="model-defaults-ensemble-hint"
+					>{{
+						t(
+							'hermiq',
+							'For agents that switch it on themselves. Costs more tokens.',
+						)
+					}}</span
+				>
 			</span>
 		</NcCheckboxRadioSwitch>
 
 		<div class="model-defaults__pair">
 			<div class="model-defaults__field">
-				<label class="model-defaults__label" for="hermiq-model-defaults-references">{{ t('hermiq', 'Models') }}</label>
+				<label
+					class="model-defaults__label"
+					for="hermiq-model-defaults-references"
+					>{{ t('hermiq', 'Models') }}</label
+				>
 				<NcSelect
 					v-model="references"
 					:options="options"
@@ -92,7 +120,11 @@
 					data-testid="model-defaults-references" />
 			</div>
 			<div class="model-defaults__field">
-				<label class="model-defaults__label" for="hermiq-model-defaults-merge">{{ t('hermiq', 'Merge answers with') }}</label>
+				<label
+					class="model-defaults__label"
+					for="hermiq-model-defaults-merge"
+					>{{ t('hermiq', 'Merge answers with') }}</label
+				>
 				<NcSelect
 					v-model="merge"
 					:options="mergeOptions"
@@ -121,7 +153,13 @@
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcNoteCard,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
 import { patchLlmSettings } from '../../api/llm.js'
 import {
 	ATTEMPTS,
@@ -184,7 +222,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.8
 		 */
 		mergeOptions() {
-			return [{ id: '', label: this.t('hermiq', 'The agent\'s own model') }, ...this.options]
+			return [
+				{ id: '', label: this.t('hermiq', "The agent's own model") },
+				...this.options,
+			]
 		},
 
 		/**
@@ -272,12 +313,16 @@ export default {
 			this.busy = true
 			this.error = ''
 			try {
-				const result = await patchLlmSettings({ modelDefaults: modelDefaultsPayload(this.current()) })
+				const result = await patchLlmSettings({
+					modelDefaults: modelDefaultsPayload(this.current()),
+				})
 				const values = modelDefaultsValues(result?.config)
 				this.apply(values)
 				this.$emit('saved', values)
 			} catch (e) {
-				this.error = e?.response?.data?.error || this.t('hermiq', 'The fallback settings could not be saved.')
+				this.error =
+					e?.response?.data?.error
+					|| this.t('hermiq', 'The fallback settings could not be saved.')
 			} finally {
 				this.busy = false
 			}

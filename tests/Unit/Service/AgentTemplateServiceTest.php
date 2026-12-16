@@ -363,6 +363,40 @@ class AgentTemplateServiceTest extends TestCase {
 	}//end testCreateSkipsQuarantine()
 
 	/**
+	 * create() never writes onto an existing template: an `id`, `uuid` or `@self`
+	 * identity in the payload is dropped, so OpenRegister always creates a new row.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agenttemplate-carries-no-secrets-and-no-tenant-data
+	 */
+	public function testCreateDropsEveryIdentityFromThePayload(): void {
+		$objectService = $this->objectService();
+		$service = $this->service(objectService: $objectService, scanner: $this->scanner());
+
+		$service->create(
+			payload: [
+				'name' => 'Direct template',
+				'id' => 'someone-elses',
+				'uuid' => 'someone-elses',
+				'@self' => ['id' => 'someone-elses', 'owner' => 'bob'],
+				'owner' => 'bob',
+				'organisation' => 'other-org',
+			],
+			createdBy: 'alice'
+		);
+
+		$saved = $objectService->saved[0]['object'];
+		$this->assertArrayNotHasKey('@self', $saved);
+		$this->assertArrayNotHasKey('id', $saved);
+		$this->assertArrayNotHasKey('uuid', $saved);
+		$this->assertArrayNotHasKey('owner', $saved);
+		$this->assertArrayNotHasKey('organisation', $saved);
+		$this->assertSame('alice', $saved['createdBy']);
+
+	}//end testCreateDropsEveryIdentityFromThePayload()
+
+	/**
 	 * The review gate activates a (clean) quarantined template.
 	 *
 	 * @return void

@@ -48,7 +48,10 @@ const AUTH_RETRY_LIMIT = 2
  */
 function messageDigest(message, flatten) {
 	const role = String((message && message.role) || 'user').toLowerCase()
-	return crypto.createHash('sha256').update(`${role}\n${flatten(message && message.content)}`).digest('hex')
+	return crypto
+		.createHash('sha256')
+		.update(`${role}\n${flatten(message && message.content)}`)
+		.digest('hex')
 }
 
 /**
@@ -95,7 +98,15 @@ function createPool(deps, options = {}) {
 		spawns: 0,
 		cold: 0,
 		fallbacks: 0,
-		reaped: { idle: 0, expired: 0, auth: 0, invalidated: 0, unhealthy: 0, diverged: 0, full: 0 },
+		reaped: {
+			idle: 0,
+			expired: 0,
+			auth: 0,
+			invalidated: 0,
+			unhealthy: 0,
+			diverged: 0,
+			full: 0,
+		},
 	}
 	let reaper = null
 
@@ -163,9 +174,11 @@ function createPool(deps, options = {}) {
 	 * @returns {boolean} True when it carries a pool key for a stream-json provider.
 	 */
 	function poolable(turn) {
-		return typeof turn.poolKey === 'string'
+		return (
+			typeof turn.poolKey === 'string'
 			&& /^[0-9a-f]{64}$/.test(turn.poolKey)
 			&& Boolean(turn.provider && turn.provider.streamArgs)
+		)
 	}
 
 	/**
@@ -253,8 +266,14 @@ function createPool(deps, options = {}) {
 		deps.relay.beginTurn(entry.relayId, relayTurn(turn))
 		try {
 			const result = await writeTurn(entry, deps.buildPrompt(messages))
-			entry.seen = turn.messages.map((m) => messageDigest(m, deps.flatten))
-				.concat([messageDigest({ role: 'assistant', content: result.text }, deps.flatten)])
+			entry.seen = turn.messages
+				.map((m) => messageDigest(m, deps.flatten))
+				.concat([
+					messageDigest(
+						{ role: 'assistant', content: result.text },
+						deps.flatten,
+					),
+				])
 			entry.lastUsedAt = now()
 			if (outcome === 'hit') {
 				stats.hits += 1
@@ -267,7 +286,10 @@ function createPool(deps, options = {}) {
 				// repeating the turn cold would run it twice. Surface it.
 				throw err
 			}
-			log('warn', `pooled dispatch failed before an answer, cold path: ${err.message}`)
+			log(
+				'warn',
+				`pooled dispatch failed before an answer, cold path: ${err.message}`,
+			)
 			return cold(turn, 'fallback')
 		} finally {
 			deps.relay.endTurn(entry.relayId)
@@ -288,12 +310,18 @@ function createPool(deps, options = {}) {
 				cleanupTurn()
 				reject(Object.assign(new Error(message), extra))
 			}
-			const timer = setTimeout(() => fail('pooled CLI turn timed out', { answered: true }), turnTimeoutMs)
+			const timer = setTimeout(
+				() => fail('pooled CLI turn timed out', { answered: true }),
+				turnTimeoutMs,
+			)
 			const onLine = (line) => {
 				if (isAuthRetry(line)) {
 					entry.authRetries += 1
 					if (entry.authRetries >= AUTH_RETRY_LIMIT) {
-						fail('pooled CLI keeps failing authentication (401)', { reapReason: 'auth', answered: true })
+						fail('pooled CLI keeps failing authentication (401)', {
+							reapReason: 'auth',
+							answered: true,
+						})
 					}
 					return
 				}
@@ -312,10 +340,12 @@ function createPool(deps, options = {}) {
 			entry.onLine = onLine
 			entry.onExit = onExit
 			try {
-				entry.child.stdin.write(`${JSON.stringify({
-					type: 'user',
-					message: { role: 'user', content: [{ type: 'text', text }] },
-				})}\n`)
+				entry.child.stdin.write(
+					`${JSON.stringify({
+						type: 'user',
+						message: { role: 'user', content: [{ type: 'text', text }] },
+					})}\n`,
+				)
 			} catch (err) {
 				fail(`could not write to the pooled CLI: ${err.message}`)
 			}
@@ -333,7 +363,11 @@ function createPool(deps, options = {}) {
 	function settleResult(line, resolve, reject) {
 		if (line.is_error === true) {
 			const detail = String(line.result || line.subtype || '').slice(0, 300)
-			reject(Object.assign(new Error(`CLI result is an error: ${detail}`), { answered: true }))
+			reject(
+				Object.assign(new Error(`CLI result is an error: ${detail}`), {
+					answered: true,
+				}),
+			)
 			return
 		}
 		try {
@@ -353,7 +387,8 @@ function createPool(deps, options = {}) {
 		await deps.relay.start()
 		const registration = deps.relay.register()
 		const child = await deps.spawnProcess(turn, registration)
-		const lifetimeMs = Math.max(1, Number(turn.poolLifetimeSeconds) || 600) * 1000
+		const lifetimeMs =
+			Math.max(1, Number(turn.poolLifetimeSeconds) || 600) * 1000
 		const entry = {
 			key: turn.poolKey,
 			agent: typeof turn.poolAgent === 'string' ? turn.poolAgent : '',
@@ -474,7 +509,8 @@ function createPool(deps, options = {}) {
 	 * @returns {boolean} True when a slot was freed.
 	 */
 	function evictIdle() {
-		const idle = [...entries.values()].filter((entry) => !entry.busy)
+		const idle = [...entries.values()]
+			.filter((entry) => !entry.busy)
 			.sort((a, b) => a.lastUsedAt - b.lastUsedAt)
 		if (idle.length === 0) {
 			return false
@@ -511,7 +547,10 @@ function createPool(deps, options = {}) {
 		if (reaper !== null || options.reapIntervalMs === 0) {
 			return
 		}
-		reaper = setInterval(reapIdle, options.reapIntervalMs || DEFAULT_REAP_INTERVAL_MS)
+		reaper = setInterval(
+			reapIdle,
+			options.reapIntervalMs || DEFAULT_REAP_INTERVAL_MS,
+		)
 		reaper.unref()
 	}
 
@@ -565,7 +604,14 @@ function createPool(deps, options = {}) {
 		}
 	}
 
-	return { dispatch, invalidateAgent, snapshot, reapIdle, shutdown, size: () => entries.size }
+	return {
+		dispatch,
+		invalidateAgent,
+		snapshot,
+		reapIdle,
+		shutdown,
+		size: () => entries.size,
+	}
 }
 
 /**
@@ -590,7 +636,11 @@ function poolSettings(options) {
  * @returns {boolean} True for an `api_retry` with `error_status: 401`.
  */
 function isAuthRetry(line) {
-	return line.type === 'system' && line.subtype === 'api_retry' && Number(line.error_status) === 401
+	return (
+		line.type === 'system'
+		&& line.subtype === 'api_retry'
+		&& Number(line.error_status) === 401
+	)
 }
 
 /**
@@ -623,8 +673,15 @@ function readLines(reader, chunk) {
  */
 function startupDigest(turn) {
 	const governed = Boolean(turn.mcpConfig && typeof turn.mcpConfig === 'object')
-	return crypto.createHash('sha256')
-		.update(JSON.stringify([String(turn.model || ''), governed, turn.credentialEnv || {}]))
+	return crypto
+		.createHash('sha256')
+		.update(
+			JSON.stringify([
+				String(turn.model || ''),
+				governed,
+				turn.credentialEnv || {},
+			]),
+		)
 		.digest('hex')
 }
 

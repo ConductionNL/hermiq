@@ -13,8 +13,9 @@
  *                                                      first advertised model as the default.
  *
  * The endpoint probe is allow-listed to loopback / host.docker.internal so it can never become an
- * SSRF primitive. saveConfig/runAction are admin-only (no @NoAdminRequired → admin by default);
- * status is readable by any logged-in user so the shell never 403s on load.
+ * SSRF primitive. status, saveConfig and runAction are all admin-only: a non-admin gets 403 from
+ * status, which nextcloud-vue's useSetupStatus reads as "setup is not yours" and so never opens the
+ * wizard for them (as OpenRegister's own SetupController does).
  *
  * @category Controller
  * @package  OCA\Hermiq\Controller
@@ -127,19 +128,13 @@ class SetupController extends Controller {
 	 *
 	 * @spec openspec/specs/first-time-setup/spec.md
 	 *
-	 * @no-admin-idor-exempt Availability probe. Takes no caller-supplied object
-	 * id and reads no user or organisation data — it reports whether the
-	 * instance-wide first-run wizard has been completed, so that a non-admin
-	 * loading the app is not shown a setup prompt they cannot action. The
-	 * response is a version number and one boolean per step; it exposes no
-	 * configuration VALUES (the LLM endpoint and credentials are never in it),
-	 * only whether the LLM connection has been tested. Deliberately readable by
-	 * every authenticated user because every authenticated user renders the
-	 * shell that consumes it; the privileged half of the wizard (saveConfig,
-	 * runAction) is admin-gated separately.
-	 *
-	 * @NoAdminRequired
+	 * Admin-only, like the rest of the wizard. A non-admin cannot configure the
+	 * LLM endpoint, so reporting its steps as unmet to them opened a wizard they
+	 * could not finish, on top of the first-open support note, and it came back
+	 * after Cancel. Their 403 is what nextcloud-vue's useSetupStatus treats as
+	 * settled (`forbidden`): no wizard and no gate for them.
 	 */
+	#[AuthorizedAdminSetting(AdminSettings::class)]
 	public function status(): JSONResponse {
 		$llmTested = $this->config(key: 'setup_llm_tested') === '1';
 		$demoDecided = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DEMO_DECIDED_KEY, '') !== '';
