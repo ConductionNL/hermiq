@@ -66,22 +66,9 @@ export async function takeTestScreenshot(id) {
 }
 
 /**
- * The integriq sources a target can be reached through, read from OpenRegister
- * with the admin's own session.
+ * The integriq sources a target can be reached through: the same OpenRegister
+ * read the remote agents use, so it lives once, in remoteAgents.js.
  *
- * @return {Promise<Array<{id: string, label: string}>>} The sources.
  * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-an-admin-registers-a-machine-reached-only-through-integriq-req-computer-001
  */
-export async function listIntegriqSources() {
-	const response = await axios.get(
-		generateUrl('/apps/openregister/api/objects/integriq/source'),
-		{ params: { _limit: 200 } },
-	)
-	const rows = Array.isArray(response.data?.results) ? response.data.results : []
-	return rows
-		.map((row) => {
-			const id = String(row.id ?? row['@self']?.id ?? row.uuid ?? '')
-			return { id, label: String(row.name ?? row.title ?? id) }
-		})
-		.filter((source) => source.id !== '')
-}
+export { listIntegriqSources } from './remoteAgents.js'

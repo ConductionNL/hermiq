@@ -316,6 +316,26 @@ function createdFiles(dir, inputs) {
 }
 
 /**
+ * A workspace run's answer: the command's outcome, the files it created or
+ * changed in its work folder (within the caps) and the limits it ran under.
+ *
+ * @param {object} outcome The command's outcome.
+ * @param {string} work The work folder.
+ * @param {Map<string, string>} before The SHA-256 of every file placed, by relative path.
+ * @param {object} limits The limits the run had.
+ * @return {object} The outcome with files, filesTruncated and limits.
+ */
+function workspaceResult(outcome, work, before, limits) {
+	const changed = changedFiles(work, before)
+	return {
+		...outcome,
+		files: changed.files,
+		filesTruncated: changed.truncated,
+		limits,
+	}
+}
+
+/**
  * The files a workspace run created or changed in its work folder, within the caps.
  *
  * @param {string} work The work folder.
@@ -528,13 +548,7 @@ async function run(request) {
 				request.stdin || '',
 				'../' + language.file,
 			)
-			const changed = changedFiles(work, before)
-			return {
-				...outcome,
-				files: changed.files,
-				filesTruncated: changed.truncated,
-				limits,
-			}
+			return workspaceResult(outcome, work, before, limits)
 		} finally {
 			await removeRunDir(dir)
 		}
@@ -658,6 +672,7 @@ module.exports = {
 	executeCommand,
 	placeWorkspace,
 	changedFiles,
+	workspaceResult,
 	isWorkspacePath,
 	LIMITS,
 	LANGUAGES,
