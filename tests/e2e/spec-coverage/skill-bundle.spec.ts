@@ -111,7 +111,9 @@ test.describe('skill-bundle-publish — contract', () => {
 			skillIds: [],
 		})
 		expect(noSkills.status).toBe(400)
-		expect(noSkills.json?.error).toBe('skillIds or agentIds must be a non-empty array')
+		expect(noSkills.json?.error).toBe(
+			'skillIds or agentIds must be a non-empty array',
+		)
 
 		const badVisibility = await post(page, PUBLISH, {
 			owner: 'acme',

@@ -11,7 +11,9 @@
  *       npx playwright test -c tests/e2e/spec-coverage/playwright.config.ts skill-authoring-form
  */
 
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+import { expect, test } from '@playwright/test'
 import {
 	deleteObject,
 	dismissTour,
@@ -37,10 +39,9 @@ async function readSkill(
 	token: string,
 	id: string,
 ): Promise<Record<string, any>> {
-	const res = await page.request.get(
-		`${OR_API}/objects/hermiq/agentskill/${id}`,
-		{ headers: jsonHeaders(token) },
-	)
+	const res = await page.request.get(`${OR_API}/objects/hermiq/agentskill/${id}`, {
+		headers: jsonHeaders(token),
+	})
 	expect(res.ok(), `read skill HTTP ${res.status()}`).toBeTruthy()
 	return res.json()
 }
@@ -121,7 +122,9 @@ test.describe('skill authoring form (skills-catalog)', () => {
 		const dialog = page.getByRole('dialog', { name: 'Create skill' })
 		await expect(dialog).toBeVisible({ timeout: 20_000 })
 		// A markdown editor for the body and text fields for the rest.
-		await expect(dialog.getByTestId('cn-markdown-textarea').first()).toBeVisible()
+		await expect(
+			dialog.getByTestId('cn-markdown-textarea').first(),
+		).toBeVisible()
 		await expect(dialog.getByLabel('Name', { exact: true })).toBeVisible()
 		await expect(dialog.getByLabel('Description', { exact: true })).toBeVisible()
 		await expect(dialog.getByLabel('Frontmatter (YAML)')).toBeVisible()
@@ -156,16 +159,16 @@ test.describe('skill authoring form (skills-catalog)', () => {
 		await expect(dialog.getByLabel('Frontmatter (YAML)')).toHaveValue(
 			'version: 2.4.1',
 		)
-		await expect(
-			dialog.getByTestId('cn-markdown-textarea').first(),
-		).toHaveValue('Prefill body text')
+		await expect(dialog.getByTestId('cn-markdown-textarea').first()).toHaveValue(
+			'Prefill body text',
+		)
 		// The files editor shows each { name, content }.
 		await expect(dialog.getByLabel('File name', { exact: true })).toHaveValue(
 			'reference.md',
 		)
-		await expect(
-			dialog.getByTestId('cn-markdown-textarea').nth(1),
-		).toHaveValue('Prefill reference content')
+		await expect(dialog.getByTestId('cn-markdown-textarea').nth(1)).toHaveValue(
+			'Prefill reference content',
+		)
 		// Edit mode does not offer the paste-a-package affordance.
 		await expect(
 			dialog.getByText('Or paste a full agentskills.io package'),
@@ -278,9 +281,9 @@ test.describe('skill authoring form (skills-catalog)', () => {
 		await expect(form.getByLabel('Frontmatter (YAML)')).not.toHaveValue(
 			/Pasted package body line/,
 		)
-		await expect(
-			form.getByTestId('cn-markdown-textarea').first(),
-		).toHaveValue(/Pasted package body line\./)
+		await expect(form.getByTestId('cn-markdown-textarea').first()).toHaveValue(
+			/Pasted package body line\./,
+		)
 		await expect(
 			form.getByTestId('cn-markdown-textarea').first(),
 		).not.toHaveValue(/---/)

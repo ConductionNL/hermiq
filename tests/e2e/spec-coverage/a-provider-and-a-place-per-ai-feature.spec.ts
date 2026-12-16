@@ -255,10 +255,13 @@ test.describe('a provider and a place per AI feature', () => {
 			'OCS-APIRequest': 'true',
 		}
 		if (ORDINARY_USER === '') {
-			const created = await page.request.post('/ocs/v2.php/cloud/users?format=json', {
-				headers: adminAuth,
-				form: { userid: user, password: pass },
-			})
+			const created = await page.request.post(
+				'/ocs/v2.php/cloud/users?format=json',
+				{
+					headers: adminAuth,
+					form: { userid: user, password: pass },
+				},
+			)
 			expect(created.status()).toBe(200)
 		}
 
@@ -272,9 +275,12 @@ test.describe('a provider and a place per AI feature', () => {
 			await probeAsOrdinary(page, user, pass, adminFeatures[0].id as string)
 		} finally {
 			if (ORDINARY_USER === '') {
-				await page.request.delete(`/ocs/v2.php/cloud/users/${user}?format=json`, {
-					headers: adminAuth,
-				})
+				await page.request.delete(
+					`/ocs/v2.php/cloud/users/${user}?format=json`,
+					{
+						headers: adminAuth,
+					},
+				)
 			}
 		}
 	})
@@ -290,7 +296,12 @@ test.describe('a provider and a place per AI feature', () => {
  *
  * @return Nothing; asserts the write is refused.
  */
-async function probeAsOrdinary(page: Page, user: string, pass: string, featureId: string): Promise<void> {
+async function probeAsOrdinary(
+	page: Page,
+	user: string,
+	pass: string,
+	featureId: string,
+): Promise<void> {
 	{
 		// The least privileged principal that should be refused. An admin succeeding
 		// here would prove nothing about who else can write this.

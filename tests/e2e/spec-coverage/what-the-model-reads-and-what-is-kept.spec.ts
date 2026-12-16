@@ -45,7 +45,6 @@ import { createSecondUser, deleteSecondUser, harvestToken } from './_fixtures.ts
 const NC_USER = process.env.NC_USER || 'admin'
 const NC_PASS = process.env.NC_PASS || 'admin'
 
-
 /** The retention settings endpoint, which is admin-gated on the server. */
 const RETENTION = '/index.php/apps/hermiq/api/settings/run-retention'
 
@@ -79,15 +78,12 @@ async function readRetention(
 	page: Page,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
 	return await page.evaluate(async (url) => {
-			const token =
-				(
-					document.querySelector(
-						'head[data-requesttoken]',
-					) as HTMLElement | null
-				)?.dataset.requesttoken
-				|| (window as unknown as { OC?: { requestToken?: string } }).OC
-					?.requestToken
-				|| ''
+		const token =
+			(document.querySelector('head[data-requesttoken]') as HTMLElement | null)
+				?.dataset.requesttoken
+			|| (window as unknown as { OC?: { requestToken?: string } }).OC
+				?.requestToken
+			|| ''
 		const res = await fetch(url, {
 			headers: { Accept: 'application/json', requesttoken: token },
 		})
