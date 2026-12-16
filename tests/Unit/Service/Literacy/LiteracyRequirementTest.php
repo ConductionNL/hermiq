@@ -182,8 +182,8 @@ class LiteracyRequirementTest extends TestCase {
 	public function testWhoMayAdminister(): void {
 		$requirement = $this->requirement();
 		$this->groups->method('isAdmin')->willReturnCallback(static fn (string $uid): bool => $uid === 'root');
-		$owned = $this->createMock(Organisation::class);
-		$owned->method('getOwner')->willReturn('owner');
+		$owned = new Organisation();
+		$owned->setOwner('owner');
 		$this->organisations->method('findByUuid')->willReturnCallback(
 			static function (string $uuid) use ($owned): Organisation {
 				if ($uuid !== 'org-a') {

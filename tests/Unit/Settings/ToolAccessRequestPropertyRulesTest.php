@@ -189,8 +189,7 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 		}
 
 		$schema = $this->getMockBuilder(className: Schema::class)
-			->onlyMethods(methods: ['getProperties'])
-			->addMethods(methods: ['hasPropertyAuthorization', 'getPropertiesWithAuthorization', 'getPropertyAuthorization'])
+			->onlyMethods(methods: ['getProperties', 'hasPropertyAuthorization', 'getPropertiesWithAuthorization', 'getPropertyAuthorization'])
 			->getMock();
 		$schema->method('hasPropertyAuthorization')->willReturn($blocks !== []);
 		$schema->method('getPropertiesWithAuthorization')->willReturn($blocks);
