@@ -18,7 +18,7 @@
  *
  *     NEXTCLOUD_URL=http://localhost:8099 \
  *       NC_USER=admin NC_PASS=admin \
- *       npx playwright test tests/e2e/skill-multifile-install.spec.ts --project chromium
+ *       npx playwright test -c tests/e2e/spec-coverage/playwright.config.ts skill-multifile-install
  *
  * Scenario traceability (gate-19):
  * @e2e skills-marketplace::a-skill-published-with-reference-files-installs-with-them

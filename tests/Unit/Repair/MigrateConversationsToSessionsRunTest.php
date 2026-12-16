@@ -172,10 +172,7 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 				array $query = [],
 				bool $_rbac = true,
 				bool $_multitenancy = true,
-				bool $deleted = false,
-				?array $ids = null,
-				?string $uses = null,
-				?array $views = null,
+				\OCA\OpenRegister\Contract\SearchOptions $options = new \OCA\OpenRegister\Contract\SearchOptions(),
 			): array {
 				return ['results' => ($this->live[$this->schema] ?? [])];
 			}
