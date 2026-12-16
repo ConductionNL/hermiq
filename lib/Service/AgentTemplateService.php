@@ -69,12 +69,15 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 	/**
 	 * Request/payload keys a caller may never set directly on a template — lifecycle state
 	 * assigned by this service's own import/approve flow, and entity/tenant identity assigned
-	 * by ObjectService (mirrors AgentsController::PROTECTED_KEYS).
+	 * by ObjectService (mirrors AgentsController::PROTECTED_KEYS). `@self` goes too:
+	 * OpenRegister's save takes `@self.id` as the row to write onto, so a create could
+	 * otherwise land on someone else's template.
 	 *
 	 * @var array<int, string>
 	 */
 	private const PROTECTED_KEYS = [
 		'_route',
+		'@self',
 		'id',
 		'uuid',
 		'created',
