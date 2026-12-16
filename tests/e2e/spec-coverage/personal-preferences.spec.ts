@@ -37,6 +37,12 @@ const APP_BASE = '/index.php/apps/hermiq'
  */
 async function dismissSetupWizard(page: Page): Promise<void> {
 	const modal = page.locator('[data-testid="cn-modal"]')
+	// The wizard opens once the setup status has loaded, a moment after the
+	// shell; give it that moment before concluding there is none.
+	await modal
+		.first()
+		.waitFor({ state: 'visible', timeout: 5_000 })
+		.catch(() => undefined)
 	if ((await modal.count()) === 0) {
 		return
 	}
@@ -91,6 +97,8 @@ test.describe('personal preferences', () => {
 		await expect(toggle).toBeVisible({ timeout: 15_000 })
 		// NcCheckboxRadioSwitch puts the test id on the switch input itself.
 		const checkbox = toggle
+		// The switches stay disabled until the preferences and agents are loaded.
+		await expect(toggle).toBeEnabled({ timeout: 60_000 })
 		const before = await checkbox.isChecked()
 
 		const saved = page.waitForResponse(
@@ -98,7 +106,8 @@ test.describe('personal preferences', () => {
 				response.url().includes('/apps/hermiq/api/preferences/')
 				&& response.request().method() === 'PUT',
 		)
-		await toggle.click()
+		// The input is visually hidden under its label, which takes the click.
+		await toggle.click({ force: true })
 		expect((await saved).ok()).toBe(true)
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
@@ -107,13 +116,14 @@ test.describe('personal preferences', () => {
 		await expect(after).toBeChecked({ checked: !before, timeout: 15_000 })
 
 		// Leave the preference as it was.
-		await page.getByTestId('pref-notify-run-done').click()
+		await expect(after).toBeEnabled({ timeout: 60_000 })
+		await page.getByTestId('pref-notify-run-done').click({ force: true })
 		await expect(after).toBeChecked({ checked: before })
 	})
 
 	test('a chosen default agent opens the chat', async ({ page }) => {
 		const agentsRead = page.waitForResponse((response) =>
-			/\/api\/objects\/hermiq\/agent(\?|$)/.test(response.url()),
+			/\/api(\/v1)?\/objects\/hermiq\/agent(\?|$)/.test(response.url()),
 		)
 		let chosen = ''
 		await page.route(
@@ -153,8 +163,19 @@ test.describe('personal preferences', () => {
 		chosen = String(agent.uuid || agent.id || agent['@self']?.id)
 
 		// The preference is read when the chat loads: load it again with the choice set.
+		const preferenceRead = page.waitForResponse(
+			(response) =>
+				response.url().includes('/api/preferences/default-agent')
+				&& response.request().method() === 'GET',
+		)
 		await page.reload({ waitUntil: 'domcontentloaded' })
+		await preferenceRead
 		await dismissSetupWizard(page)
+		// The button reads the agents and the preference on click: wait until the
+		// agent cards are on screen so neither is still loading.
+		await expect(
+			page.getByRole('button', { name: 'Start session' }).first(),
+		).toBeVisible({ timeout: 30_000 })
 		await page.getByRole('button', { name: 'New session' }).click()
 
 		await expect.poll(() => sessionBodies.length, { timeout: 15_000 }).toBe(1)
