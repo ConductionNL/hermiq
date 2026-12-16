@@ -177,6 +177,8 @@ class SkillDraftController extends Controller {
 	 * @NoAdminRequired
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-the-skilldetail-review-surface-presents-diff-provenance-and-verdicts-with-three-actions
+	 *
+	 * @no-admin-idor-exempt skills()->visible() answers 404 unless the caller may see the skill, before its drafts are listed.
 	 */
 	public function index(string $id): JSONResponse {
 		$user = $this->userSession->getUser();

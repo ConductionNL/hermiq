@@ -61,6 +61,8 @@ class RemoteTaskPollJob extends TimedJob {
 	 *
 	 * @return void
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) OCP\BackgroundJob\Job::run() declares $argument; a timed sweep has none.
+	 *
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-a-remote-task-travels-through-integriq-and-may-finish-later-req-a2a-003
 	 */
 	protected function run($argument): void {

@@ -68,6 +68,8 @@ async function openSkillsCatalog(page: Page): Promise<void> {
 	await expect(page.getByText('tender-summary').first()).toBeVisible({
 		timeout: 30_000,
 	})
+	// On a fresh instance the first-run dialogs mount after the rows do.
+	await dismissTour(page)
 }
 
 /**
@@ -275,6 +277,58 @@ test.describe('skill self-improvement (skill-self-improvement)', () => {
 		})
 		const chips = page.getByText('Awaiting review')
 		expect(await chips.count()).toBeLessThanOrEqual(1)
+	})
+
+	// @e2e openspec/specs/skill-self-improvement/spec.md#edit-then-accept-records-human-curation
+	test('an edited draft records the reviewer as its editor and is accepted as a new version by that reviewer', async ({
+		page,
+	}) => {
+		await openSkillDetail(page, 'tender-summary')
+
+		const edit = page.getByRole('button', { name: 'Edit, then accept' })
+		await edit
+			.first()
+			.waitFor({ state: 'visible', timeout: 30_000 })
+			.catch(() => {})
+		if ((await edit.count()) === 0) {
+			test.skip(
+				true,
+				'Seeded draft already decided on this instance, so there is nothing left to edit.',
+			)
+			return
+		}
+
+		const marker = 'Reviewer curated line 7f3a'
+		await edit.click()
+		const body = page.locator('#skill-draft-edit-body')
+		await expect(body).toBeVisible({ timeout: 30_000 })
+		await body.fill(`${await body.inputValue()}\n\n${marker}\n`)
+		await page.getByRole('button', { name: 'Save the edited draft and re-qualify' }).click()
+
+		// The review card now records the human curation and the proposal shows the edit.
+		await expect(
+			page.getByText(`Edited before accept by ${NC_USER}`).first(),
+		).toBeVisible({ timeout: 60_000 })
+		await expect(page.getByText(marker).first()).toBeVisible()
+
+		// Accepting applies the curated draft as a new version.
+		const accept = page.getByRole('button', { name: 'Accept', exact: true })
+		await accept.first().waitFor({ state: 'visible', timeout: 30_000 })
+		await accept.click()
+		await expect(page.getByText('Awaiting review')).toHaveCount(0, {
+			timeout: 30_000,
+		})
+		// The curated text lands as a NEW current version written by the reviewer, on top of the seed versions.
+		const current = page.getByText('current', { exact: true }).first()
+		await expect(current).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page
+				.locator('li, tr, div')
+				.filter({ hasText: NC_USER })
+				.filter({ hasText: 'current' })
+				.filter({ hasText: 'body' })
+				.last(),
+		).toBeVisible()
 	})
 
 	// @e2e openspec/specs/skill-self-improvement/spec.md#accepting-a-draft-creates-a-new-active-version
