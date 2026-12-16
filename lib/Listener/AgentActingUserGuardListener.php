@@ -112,10 +112,6 @@ class AgentActingUserGuardListener implements IEventListener {
 	 * @spec openspec/specs/agent-identity/spec.md#requirement-naming-a-service-account-is-a-governance-action-checked-on-every-write-req-agid-002
 	 */
 	public function handle(Event $event): void {
-		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
-			return;
-		}
-
 		$named = $this->newActingUser(event: $event);
 		if ($named === null) {
 			return;
@@ -216,14 +212,17 @@ class AgentActingUserGuardListener implements IEventListener {
 	/**
 	 * Stop the write and name why.
 	 *
-	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event   The pre-save event.
-	 * @param string                                  $message The reason.
-	 * @param string                                  $writer  Who tried, for the log.
+	 * @param Event  $event   The pre-save event.
+	 * @param string $message The reason.
+	 * @param string $writer  Who tried, for the log.
 	 *
 	 * @return void
 	 */
-	private function refuse(ObjectCreatingEvent|ObjectUpdatingEvent $event, string $message, string $writer): void {
-		$event->setErrors([self::FIELD => $message]);
+	private function refuse(Event $event, string $message, string $writer): void {
+		if ($event instanceof ObjectCreatingEvent || $event instanceof ObjectUpdatingEvent) {
+			$event->setErrors([self::FIELD => $message]);
+		}
+
 		$event->stopPropagation();
 		$this->logger->info(
 			'[AgentActingUserGuardListener] Refused naming an agent\'s acting user: {message}',
