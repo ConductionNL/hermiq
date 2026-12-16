@@ -13,10 +13,13 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = await import('../../src/api/agentAnswerCache.js')
-const { default: AgentAnswerCacheClearDialog } = await import('../../src/dialogs/AgentAnswerCacheClearDialog.vue')
+const { default: AgentAnswerCacheClearDialog } =
+	await import('../../src/dialogs/AgentAnswerCacheClearDialog.vue')
 
 const t = (app, text) => text
-const n = (app, one, many, count) => (count === 1 ? one : many).replace('%n', String(count))
+function n(app, one, many, count) {
+	return (count === 1 ? one : many).replace('%n', String(count))
+}
 
 /**
  * Mount the dialog open, on the agent routed as `a/1`.
@@ -28,7 +31,9 @@ function mountDialog() {
 		props: { show: true },
 		global: {
 			mocks: { t, n, $route: { params: { id: 'a/1' } } },
-			stubs: { CnDialog: { template: '<div><slot /><slot name="actions" /></div>' } },
+			stubs: {
+				CnDialog: { template: '<div><slot /><slot name="actions" /></div>' },
+			},
 		},
 	})
 }
@@ -38,10 +43,14 @@ beforeEach(() => {
 })
 
 describe('clearAnswerCache', () => {
-	it('deletes the agent\'s answer cache and returns how many entries went', async () => {
-		const spy = vi.spyOn(axios, 'delete').mockResolvedValue({ data: { removed: 3 } })
+	it("deletes the agent's answer cache and returns how many entries went", async () => {
+		const spy = vi
+			.spyOn(axios, 'delete')
+			.mockResolvedValue({ data: { removed: 3 } })
 		expect(await api.clearAnswerCache('a/1')).toBe(3)
-		expect(spy).toHaveBeenCalledWith('/index.php/apps/hermiq/api/agents/a%2F1/answer-cache')
+		expect(spy).toHaveBeenCalledWith(
+			'/index.php/apps/hermiq/api/agents/a%2F1/answer-cache',
+		)
 	})
 
 	it('reads a response without a count as none removed', async () => {
@@ -51,26 +60,45 @@ describe('clearAnswerCache', () => {
 })
 
 describe('AgentAnswerCacheClearDialog', () => {
-	it('clears the routed agent\'s cache and says how many answers were removed', async () => {
-		const spy = vi.spyOn(axios, 'delete').mockResolvedValue({ data: { removed: 2 } })
+	it("clears the routed agent's cache and says how many answers were removed", async () => {
+		const spy = vi
+			.spyOn(axios, 'delete')
+			.mockResolvedValue({ data: { removed: 2 } })
 		const w = mountDialog()
 
 		await w.vm.clear()
 		await flushPromises()
 
-		expect(spy).toHaveBeenCalledWith('/index.php/apps/hermiq/api/agents/a%2F1/answer-cache')
-		expect([w.vm.done, w.vm.removed, w.vm.busy, w.vm.error]).toEqual([true, 2, false, ''])
-		expect(w.find('[data-testid="answer-cache-cleared"]').text()).toBe('2 cached answers removed.')
+		expect(spy).toHaveBeenCalledWith(
+			'/index.php/apps/hermiq/api/agents/a%2F1/answer-cache',
+		)
+		expect([w.vm.done, w.vm.removed, w.vm.busy, w.vm.error]).toEqual([
+			true,
+			2,
+			false,
+			'',
+		])
+		expect(w.find('[data-testid="answer-cache-cleared"]').text()).toBe(
+			'2 cached answers removed.',
+		)
 	})
 
-	it('shows the server\'s refusal and stays open to try again', async () => {
-		vi.spyOn(axios, 'delete').mockRejectedValue({ response: { data: { error: 'You do not have permission to clear this agent\'s cached answers' } } })
+	it("shows the server's refusal and stays open to try again", async () => {
+		vi.spyOn(axios, 'delete').mockRejectedValue({
+			response: {
+				data: {
+					error: "You do not have permission to clear this agent's cached answers",
+				},
+			},
+		})
 		const w = mountDialog()
 
 		await w.vm.clear()
 
 		expect([w.vm.done, w.vm.busy]).toEqual([false, false])
-		expect(w.vm.error).toBe('You do not have permission to clear this agent\'s cached answers')
+		expect(w.vm.error).toBe(
+			"You do not have permission to clear this agent's cached answers",
+		)
 	})
 
 	it('falls back to its own sentence when the failure says nothing', async () => {

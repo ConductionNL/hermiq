@@ -145,11 +145,7 @@
 </template>
 
 <script>
-import {
-	CnAppRoot,
-	CnCredentials,
-	CnSetupWizard,
-} from '@conduction/nextcloud-vue'
+import { CnAppRoot, CnCredentials, CnSetupWizard } from '@conduction/nextcloud-vue'
 import { translatePlural as ncN, translate as ncT } from '@nextcloud/l10n'
 import { NcAppSettingsSection, NcButton } from '@nextcloud/vue'
 import { defineAsyncComponent, reactive } from 'vue'
@@ -180,9 +176,10 @@ import { scheduleListFormatters } from './utils/scheduleList.js'
  *
  * @spec openspec/specs/app-manifest/spec.md
  */
-const CnObjectSidebar = defineAsyncComponent(
-	() => import('@conduction/nextcloud-vue/dist/esm/components/CnObjectSidebar/CnObjectSidebar.vue.js')
-		.then((m) => m.default),
+const CnObjectSidebar = defineAsyncComponent(() =>
+	import('@conduction/nextcloud-vue/dist/esm/components/CnObjectSidebar/CnObjectSidebar.vue.js').then(
+		(m) => m.default,
+	),
 )
 
 export default {

@@ -28,7 +28,12 @@ export function cacheShare(usage) {
 
 	const cached = usage.cacheReadTokens
 	const total = usage.promptTokens
-	if (!Number.isInteger(cached) || !Number.isInteger(total) || cached <= 0 || total <= 0) {
+	if (
+		!Number.isInteger(cached)
+		|| !Number.isInteger(total)
+		|| cached <= 0
+		|| total <= 0
+	) {
 		return null
 	}
 

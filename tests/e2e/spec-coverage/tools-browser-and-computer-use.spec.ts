@@ -34,48 +34,86 @@ import {
 const TARGETS = '/index.php/apps/hermiq/api/settings/computer-targets'
 
 test.describe('hermiq computer use', () => {
-	test('the admin settings list the computer targets with an add button', async ({ page }) => {
-		await page.goto('/index.php/settings/admin/hermiq#runs', { waitUntil: 'domcontentloaded' })
-		await expect(page.getByRole('button', { name: 'Add computer target' })).toBeVisible({ timeout: 20_000 })
-		const empty = page.getByText('No machine is registered. Agents cannot operate a computer until an admin adds one.')
+	test('the admin settings list the computer targets with an add button', async ({
+		page,
+	}) => {
+		await page.goto('/index.php/settings/admin/hermiq#runs', {
+			waitUntil: 'domcontentloaded',
+		})
+		await expect(
+			page.getByRole('button', { name: 'Add computer target' }),
+		).toBeVisible({ timeout: 20_000 })
+		const empty = page.getByText(
+			'No machine is registered. Agents cannot operate a computer until an admin adds one.',
+		)
 		const table = page.getByRole('columnheader', { name: 'Agents may use it' })
 		await expect(empty.or(table).first()).toBeVisible()
 	})
 
-	test('a computer target without an integriq source is refused', async ({ page }) => {
+	test('a computer target without an integriq source is refused', async ({
+		page,
+	}) => {
 		const token = await harvestToken(page)
 		const res = await page.request.post(TARGETS, {
 			headers: jsonHeaders(token),
-			data: { name: `${TEST_PREFIX}-werkplek`, source: '', os: 'windows', enabled: true },
+			data: {
+				name: `${TEST_PREFIX}-werkplek`,
+				source: '',
+				os: 'windows',
+				enabled: true,
+			},
 		})
 		expect(res.status()).toBe(400)
-		expect(JSON.stringify(await res.json())).toContain('Choose an integriq source that reaches the machine.')
+		expect(JSON.stringify(await res.json())).toContain(
+			'Choose an integriq source that reaches the machine.',
+		)
 	})
 
-	test('a user who is not an admin is refused the computer-target routes', async ({ page }) => {
+	test('a user who is not an admin is refused the computer-target routes', async ({
+		page,
+	}) => {
 		const token = await harvestToken(page)
 		const other = await createSecondUser(page.request, token, 'computer')
 		const ctx = await request.newContext({
 			baseURL: BASE_URL,
 			storageState: { cookies: [], origins: [] },
 			// OCS answers 401 without a Basic challenge, so send the credentials up front.
-			httpCredentials: { username: other.uid, password: other.password, send: 'always' },
-			extraHTTPHeaders: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
+			httpCredentials: {
+				username: other.uid,
+				password: other.password,
+				send: 'always',
+			},
+			extraHTTPHeaders: {
+				'OCS-APIRequest': 'true',
+				Accept: 'application/json',
+			},
 		})
 		try {
 			const who = await ctx.get('/ocs/v1.php/cloud/user?format=json')
 			expect((await who.json())?.ocs?.data?.id).toBe(other.uid)
 
 			expect((await ctx.get(TARGETS)).status()).toBe(403)
-			expect((await ctx.post(TARGETS, { data: { name: 'x', source: 'y' } })).status()).toBe(403)
-			expect((await ctx.post(`${TARGETS}/00000000-0000-0000-0000-000000000000/screenshot`)).status()).toBe(403)
+			expect(
+				(
+					await ctx.post(TARGETS, { data: { name: 'x', source: 'y' } })
+				).status(),
+			).toBe(403)
+			expect(
+				(
+					await ctx.post(
+						`${TARGETS}/00000000-0000-0000-0000-000000000000/screenshot`,
+					)
+				).status(),
+			).toBe(403)
 		} finally {
 			await ctx.dispose()
 			await deleteSecondUser(page.request, token, other.uid)
 		}
 	})
 
-	test('a held click shows the machine and the point, with "Approve for 15 minutes"', async ({ page }) => {
+	test('a held click shows the machine and the point, with "Approve for 15 minutes"', async ({
+		page,
+	}) => {
 		const token = await harvestToken(page)
 		const me = await page.request.get('/ocs/v1.php/cloud/user?format=json', {
 			headers: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
@@ -99,11 +137,15 @@ test.describe('hermiq computer use', () => {
 			await page.goto(`${root}/approvals`, { waitUntil: 'domcontentloaded' })
 			await dismissTour(page)
 
-			const card = page.getByTestId('approval-computer-action').filter({ hasText: machine })
+			const card = page
+				.getByTestId('approval-computer-action')
+				.filter({ hasText: machine })
 			await expect(card).toBeVisible({ timeout: 20_000 })
 			await expect(card).toContainText(`Machine: ${machine}`)
 			await expect(card).toContainText('Click at 412, 230')
-			await expect(page.getByTestId('approval-machine-run').first()).toContainText('Approve for 15 minutes')
+			await expect(
+				page.getByTestId('approval-machine-run').first(),
+			).toContainText('Approve for 15 minutes')
 		} finally {
 			await deleteObject(page.request, token, 'approval', approval.id)
 		}

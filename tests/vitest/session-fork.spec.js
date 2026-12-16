@@ -17,17 +17,33 @@ describe('canForkSession', () => {
 
 	it('does not offer it to a participant, on an archived session, or without a session', () => {
 		expect(canForkSession({ uuid: 's-1', role: 'participant' })).toBe(false)
-		expect(canForkSession({ uuid: 's-1', role: 'owner', deletedAt: '2026-11-01T10:00:00+00:00' })).toBe(false)
+		expect(
+			canForkSession({
+				uuid: 's-1',
+				role: 'owner',
+				deletedAt: '2026-11-01T10:00:00+00:00',
+			}),
+		).toBe(false)
 		expect(canForkSession({ role: 'owner' })).toBe(false)
 		expect(canForkSession(null)).toBe(false)
 	})
 })
 
 describe('forkedSessionToOpen', () => {
-	const fork = { uuid: 's-2', title: 'Omgevingsvisie 2040 (fork)', agentId: 'agent-1', forkedFrom: { sessionId: 's-1' } }
+	const fork = {
+		uuid: 's-2',
+		title: 'Omgevingsvisie 2040 (fork)',
+		agentId: 'agent-1',
+		forkedFrom: { sessionId: 's-1' },
+	}
 
 	it('opens the listed entry when the list already has it', () => {
-		const listed = { uuid: 's-2', title: 'Omgevingsvisie 2040 (fork)', role: 'owner', participants: [] }
+		const listed = {
+			uuid: 's-2',
+			title: 'Omgevingsvisie 2040 (fork)',
+			role: 'owner',
+			participants: [],
+		}
 		expect(forkedSessionToOpen([{ uuid: 's-1' }, listed], fork)).toBe(listed)
 	})
 

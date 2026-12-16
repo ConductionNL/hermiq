@@ -66,7 +66,12 @@
 		:appName="t('hermiq', 'Hermiq')"
 		:title="t('hermiq', 'Hermiq')"
 		:breadcrumbs="breadcrumbs"
-		:breadcrumbNote="t('hermiq', 'applies to the whole instance; agents, skills and runs live in the app itself')"
+		:breadcrumbNote="
+			t(
+				'hermiq',
+				'applies to the whole instance; agents, skills and runs live in the app itself',
+			)
+		"
 		docUrl="https://hermiq.conduction.nl/docs/intro"
 		look="board"
 		:showUpdateButton="false"
@@ -89,22 +94,37 @@
 						'Commercial providers, a local model, any OpenAI-compatible address, Nextcloud\'s own task processing or a subscription. Agents choose from these; the model policy per organisation limits the choice.',
 					)
 				">
-				<ul class="hermiq-admin-settings__providers" data-testid="hermiq-provider-rows">
+				<ul
+					class="hermiq-admin-settings__providers"
+					data-testid="hermiq-provider-rows">
 					<li
 						v-for="row in providerRows"
 						:key="row.id"
 						class="hermiq-admin-settings__provider-row"
 						:data-provider="row.id">
 						<div class="hermiq-admin-settings__provider-text">
-							<strong class="hermiq-admin-settings__provider-name">{{ row.name }}</strong>
-							<span class="hermiq-admin-settings__provider-detail">{{ row.detail }}</span>
+							<strong class="hermiq-admin-settings__provider-name">{{
+								row.name
+							}}</strong>
+							<span class="hermiq-admin-settings__provider-detail">{{
+								row.detail
+							}}</span>
 						</div>
 						<span
 							class="hermiq-admin-settings__provider-status"
-							:class="{ 'hermiq-admin-settings__provider-status--default': row.isDefault }">{{ row.status }}</span>
+							:class="{
+								'hermiq-admin-settings__provider-status--default':
+									row.isDefault,
+							}"
+							>{{ row.status }}</span
+						>
 						<NcButton
 							variant="secondary"
-							:aria-label="t('hermiq', 'Edit {provider}', { provider: row.name })"
+							:aria-label="
+								t('hermiq', 'Edit {provider}', {
+									provider: row.name,
+								})
+							"
 							@click="openProvider(row.id)">
 							{{ t('hermiq', 'Edit') }}
 						</NcButton>
@@ -182,7 +202,8 @@
 						'Model keys are kept here centrally and encrypted, not in an agent. An agent gets a key only during a run.',
 					)
 				">
-				<KeyVaultSettings :appCredentials="(manifest && manifest.credentials) || []" />
+				<KeyVaultSettings
+					:appCredentials="(manifest && manifest.credentials) || []" />
 			</NcSettingsSection>
 
 			<!-- Board HmAdmin's "Fallback and multiple models" card: the
@@ -409,7 +430,9 @@
 						'Back up every organisation\'s hermiq data into a folder in your Files every night: agents, skills, memories, schedules, policies and the other hermiq objects, one file per organisation. Only an administrator sees this section.',
 					)
 				">
-				<p class="hermiq-admin-settings__provider" data-testid="backup-summary">
+				<p
+					class="hermiq-admin-settings__provider"
+					data-testid="backup-summary">
 					{{ backupSummary }}
 				</p>
 				<NcButton variant="primary" @click="showBackupModal = true">
@@ -418,10 +441,18 @@
 					</template>
 					{{ t('hermiq', 'Configure backups') }}
 				</NcButton>
-				<NcButton :disabled="!backup || !backup.ownerUid || backupQueued" @click="onBackupNow">
-					{{ backupQueued ? t('hermiq', 'Backup queued') : t('hermiq', 'Back up now') }}
+				<NcButton
+					:disabled="!backup || !backup.ownerUid || backupQueued"
+					@click="onBackupNow">
+					{{
+						backupQueued
+							? t('hermiq', 'Backup queued')
+							: t('hermiq', 'Back up now')
+					}}
 				</NcButton>
-				<NcButton data-testid="restore-open" @click="showRestoreDialog = true">
+				<NcButton
+					data-testid="restore-open"
+					@click="showRestoreDialog = true">
 					{{ t('hermiq', 'Restore') }}
 				</NcButton>
 
@@ -490,7 +521,10 @@ export function retrievalTierLabel(tier, t) {
 		return t('hermiq', 'Vector search through Open Register')
 	}
 	if (tier && tier.reason === 'no-embedding-backend') {
-		return t('hermiq', 'Keyword search: Open Register has no embedding provider configured')
+		return t(
+			'hermiq',
+			'Keyword search: Open Register has no embedding provider configured',
+		)
 	}
 	return t('hermiq', 'Keyword search: this Open Register has no vector search')
 }
@@ -621,7 +655,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-2.2
 		 */
 		breadcrumbs() {
-			return adminBreadcrumbs(this.t, this.tabs, this.openTab, generateUrl('/settings/admin'))
+			return adminBreadcrumbs(
+				this.t,
+				this.tabs,
+				this.openTab,
+				generateUrl('/settings/admin'),
+			)
 		},
 
 		/**
@@ -634,11 +673,15 @@ export default {
 			if (!this.backup || !this.backup.enabled) {
 				return this.t('hermiq', 'Nightly backups are off.')
 			}
-			return this.t('hermiq', 'Every night at {hour}:00 into "{folder}", keeping {keep} per organisation.', {
-				hour: String(this.backup.hour).padStart(2, '0'),
-				folder: this.backup.folder,
-				keep: this.backup.keep,
-			})
+			return this.t(
+				'hermiq',
+				'Every night at {hour}:00 into "{folder}", keeping {keep} per organisation.',
+				{
+					hour: String(this.backup.hour).padStart(2, '0'),
+					folder: this.backup.folder,
+					keep: this.backup.keep,
+				},
+			)
 		},
 
 		/**
@@ -649,7 +692,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.5
 		 */
 		providerRows() {
-			return providerRows(this.llmConfig || { chatProvider: this.chatProvider }, this.t)
+			return providerRows(
+				this.llmConfig || { chatProvider: this.chatProvider },
+				this.t,
+			)
 		},
 
 		/**
@@ -747,7 +793,10 @@ export default {
 		 */
 		onTabChange(id) {
 			this.openTab = id
-			const readers = { research: this.refreshWebResearch, backups: this.refreshBackup }
+			const readers = {
+				research: this.refreshWebResearch,
+				backups: this.refreshBackup,
+			}
 			if (!readers[id] || this.tabsRead.includes(id)) {
 				return
 			}

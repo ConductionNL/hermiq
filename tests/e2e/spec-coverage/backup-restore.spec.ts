@@ -46,12 +46,34 @@ const BACKUPS = {
 }
 
 const PREVIEW = {
-	point: { kind: 'backup', organisation: 'tilburg', file: FILE, at: null, removeCreatedAfter: false },
+	point: {
+		kind: 'backup',
+		organisation: 'tilburg',
+		file: FILE,
+		at: null,
+		removeCreatedAfter: false,
+	},
 	organisation: 'tilburg',
 	refused: null,
 	schemas: {
-		agent: { putBack: 0, changed: 12, unchanged: 3, createdAfter: 1, missing: 0, noHistory: 0, notRestorable: [] },
-		agentskill: { putBack: 0, changed: 0, unchanged: 5, createdAfter: 0, missing: 0, noHistory: 0, notRestorable: [] },
+		agent: {
+			putBack: 0,
+			changed: 12,
+			unchanged: 3,
+			createdAfter: 1,
+			missing: 0,
+			noHistory: 0,
+			notRestorable: [],
+		},
+		agentskill: {
+			putBack: 0,
+			changed: 0,
+			unchanged: 5,
+			createdAfter: 0,
+			missing: 0,
+			noHistory: 0,
+			notRestorable: [],
+		},
 	},
 	writes: 12,
 	createdAfter: 1,
@@ -62,17 +84,24 @@ test.describe('backup-restore', () => {
 	test('An administrator checks a restore before running it', async ({ page }) => {
 		const restores: string[] = []
 		const previews: unknown[] = []
-		await page.route('**/apps/hermiq/api/backup/files', (route) => route.fulfill({ json: BACKUPS }))
+		await page.route('**/apps/hermiq/api/backup/files', (route) =>
+			route.fulfill({ json: BACKUPS }),
+		)
 		await page.route('**/apps/hermiq/api/backup/restore/preview', (route) => {
 			previews.push(route.request().postDataJSON())
 			return route.fulfill({ json: PREVIEW })
 		})
 		await page.route('**/apps/hermiq/api/backup/restore', (route) => {
 			restores.push(route.request().method())
-			return route.fulfill({ status: 202, json: { queued: true, organisation: 'tilburg', writes: 12 } })
+			return route.fulfill({
+				status: 202,
+				json: { queued: true, organisation: 'tilburg', writes: 12 },
+			})
 		})
 
-		await page.goto('/settings/admin/hermiq#backups', { waitUntil: 'domcontentloaded' })
+		await page.goto('/settings/admin/hermiq#backups', {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 		await page.getByTestId('restore-open').click()
 
@@ -83,13 +112,17 @@ test.describe('backup-restore', () => {
 
 		const table = page.getByTestId('restore-preview-table')
 		await expect(table).toBeVisible()
-		const agents = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'agent', exact: true }) })
+		const agents = table.getByRole('row').filter({
+			has: page.getByRole('rowheader', { name: 'agent', exact: true }),
+		})
 		await expect(agents).toHaveCount(1)
 		const cells = agents.getByRole('cell')
 		await expect(cells.nth(1)).toHaveText('12')
 		await expect(cells.nth(2)).toHaveText('1')
 		// A kind where nothing changes is not listed.
-		await expect(table.getByRole('rowheader', { name: 'agentskill', exact: true })).toHaveCount(0)
+		await expect(
+			table.getByRole('rowheader', { name: 'agentskill', exact: true }),
+		).toHaveCount(0)
 
 		expect(previews).toHaveLength(1)
 		expect(previews[0]).toMatchObject({ kind: 'backup', file: FILE })

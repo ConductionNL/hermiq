@@ -56,7 +56,10 @@ const VERSION_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9.+!_-]{0,62})$/
  */
 function allowedManagers(env = process.env) {
 	const raw = String(env.INSTALLER_MANAGERS || MANAGERS.join(','))
-	return raw.split(',').map((m) => m.trim()).filter((m) => MANAGERS.includes(m))
+	return raw
+		.split(',')
+		.map((m) => m.trim())
+		.filter((m) => MANAGERS.includes(m))
 }
 
 /**
@@ -67,10 +70,16 @@ function allowedManagers(env = process.env) {
  * @return {string|null}
  */
 function invalidManager(request, allowed) {
-	if (!request || typeof request !== 'object' || !MANAGERS.includes(request.manager)) {
+	if (
+		!request
+		|| typeof request !== 'object'
+		|| !MANAGERS.includes(request.manager)
+	) {
 		return 'The installer installs with pip or npm.'
 	}
-	return allowed.includes(request.manager) ? null : request.manager + ' is not an allowed registry on this instance.'
+	return allowed.includes(request.manager)
+		? null
+		: request.manager + ' is not an allowed registry on this instance.'
 }
 
 /**
@@ -98,10 +107,17 @@ function invalid(request, allowed) {
 	if (manager !== null) {
 		return manager
 	}
-	if (typeof request.package !== 'string' || !PACKAGE_PATTERNS[request.manager].test(request.package)) {
-		return 'The package name is not a valid ' + request.manager + ' package name.'
+	if (
+		typeof request.package !== 'string'
+		|| !PACKAGE_PATTERNS[request.manager].test(request.package)
+	) {
+		return (
+			'The package name is not a valid ' + request.manager + ' package name.'
+		)
 	}
-	return validVersion(request.version) ? null : 'The version is one exact version, such as 2.1.0.'
+	return validVersion(request.version)
+		? null
+		: 'The version is one exact version, such as 2.1.0.'
 }
 
 /**
@@ -114,7 +130,9 @@ function specifier(request) {
 	if (!request.version) {
 		return request.package
 	}
-	return request.manager === 'pip' ? request.package + '==' + request.version : request.package + '@' + request.version
+	return request.manager === 'pip'
+		? request.package + '==' + request.version
+		: request.package + '@' + request.version
 }
 
 /**
@@ -128,8 +146,21 @@ function specifier(request) {
 function pipResolveStep(python, spec, report) {
 	return {
 		command: python,
-		args: ['-m', 'pip', 'install', '--dry-run', '--ignore-installed', '--only-binary=:all:',
-			'--disable-pip-version-check', '--no-input', '--quiet', '--report', report, '--', spec],
+		args: [
+			'-m',
+			'pip',
+			'install',
+			'--dry-run',
+			'--ignore-installed',
+			'--only-binary=:all:',
+			'--disable-pip-version-check',
+			'--no-input',
+			'--quiet',
+			'--report',
+			report,
+			'--',
+			spec,
+		],
 	}
 }
 
@@ -144,9 +175,21 @@ function pipResolveStep(python, spec, report) {
 function pipInstallStep(python, prefix, requirement) {
 	return {
 		command: python,
-		args: ['-m', 'pip', 'install', '--no-deps', '--only-binary=:all:', '--no-compile',
-			'--disable-pip-version-check', '--no-input', '--quiet', '--target', prefix, '--',
-			requirement.name + '==' + requirement.version],
+		args: [
+			'-m',
+			'pip',
+			'install',
+			'--no-deps',
+			'--only-binary=:all:',
+			'--no-compile',
+			'--disable-pip-version-check',
+			'--no-input',
+			'--quiet',
+			'--target',
+			prefix,
+			'--',
+			requirement.name + '==' + requirement.version,
+		],
 	}
 }
 
@@ -161,8 +204,18 @@ function pipInstallStep(python, prefix, requirement) {
 function npmInstallStep(npm, prefix, spec) {
 	return {
 		command: npm,
-		args: ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--omit=dev', '--no-package-lock',
-			'--prefix', prefix, '--', spec],
+		args: [
+			'install',
+			'--ignore-scripts',
+			'--no-audit',
+			'--no-fund',
+			'--omit=dev',
+			'--no-package-lock',
+			'--prefix',
+			prefix,
+			'--',
+			spec,
+		],
 	}
 }
 
@@ -181,7 +234,9 @@ function parsePipReport(text) {
 		const name = String(metadata.name || '')
 		const version = String(metadata.version || '')
 		if (!PACKAGE_PATTERNS.pip.test(name) || !VERSION_PATTERN.test(version)) {
-			throw new Error('The resolver answered a requirement the installer does not take.')
+			throw new Error(
+				'The resolver answered a requirement the installer does not take.',
+			)
 		}
 		out.push({ name, version })
 	}
@@ -199,14 +254,18 @@ function parsePipReport(text) {
  */
 function parseNpmLock(text) {
 	const lock = JSON.parse(text)
-	const packages = (lock && typeof lock.packages === 'object' && lock.packages) || {}
+	const packages =
+		(lock && typeof lock.packages === 'object' && lock.packages) || {}
 	const out = []
 	for (const [key, entry] of Object.entries(packages)) {
 		const at = key.lastIndexOf('node_modules/')
 		if (at < 0 || !entry || typeof entry.version !== 'string') {
 			continue
 		}
-		out.push({ name: key.slice(at + 'node_modules/'.length), version: entry.version })
+		out.push({
+			name: key.slice(at + 'node_modules/'.length),
+			version: entry.version,
+		})
 	}
 	out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
 	return out
@@ -220,7 +279,10 @@ function parseNpmLock(text) {
  * @return {string[]}
  */
 function binaries(manager, prefix) {
-	const dir = manager === 'pip' ? path.join(prefix, 'bin') : path.join(prefix, 'node_modules', '.bin')
+	const dir =
+		manager === 'pip'
+			? path.join(prefix, 'bin')
+			: path.join(prefix, 'node_modules', '.bin')
 	let names = []
 	try {
 		names = fs.readdirSync(dir)
@@ -251,7 +313,10 @@ function runStep(step, options) {
 				stderr += chunk.toString('utf8')
 			}
 		})
-		const timer = setTimeout(() => child.kill('SIGKILL'), (options.timeoutSeconds || LIMITS.stepSeconds) * 1000)
+		const timer = setTimeout(
+			() => child.kill('SIGKILL'),
+			(options.timeoutSeconds || LIMITS.stepSeconds) * 1000,
+		)
 		child.on('error', (error) => {
 			clearTimeout(timer)
 			reject(error)
@@ -262,7 +327,11 @@ function runStep(step, options) {
 				resolve()
 				return
 			}
-			const error = new Error('The install failed' + (signal ? ' (stopped at the time limit).' : '.') + (stderr ? ' ' + stderr.trim().slice(-2000) : ''))
+			const error = new Error(
+				'The install failed'
+					+ (signal ? ' (stopped at the time limit).' : '.')
+					+ (stderr ? ' ' + stderr.trim().slice(-2000) : ''),
+			)
 			error.status = 422
 			reject(error)
 		})
@@ -279,14 +348,29 @@ function runStep(step, options) {
  */
 async function pack(prefix, step, options) {
 	const tarFile = path.join(options.cwd, 'layer.tar')
-	await step({
-		command: 'tar',
-		args: ['--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner',
-			'-cf', tarFile, '-C', prefix, '.'],
-	}, options)
+	await step(
+		{
+			command: 'tar',
+			args: [
+				'--sort=name',
+				'--mtime=@0',
+				'--owner=0',
+				'--group=0',
+				'--numeric-owner',
+				'-cf',
+				tarFile,
+				'-C',
+				prefix,
+				'.',
+			],
+		},
+		options,
+	)
 	const archive = zlib.gzipSync(fs.readFileSync(tarFile))
 	if (archive.length > LIMITS.maxLayerBytes) {
-		const error = new Error('The installed tool is larger than a layer may be (limit 64 MB).')
+		const error = new Error(
+			'The installed tool is larger than a layer may be (limit 64 MB).',
+		)
 		error.status = 413
 		throw error
 	}
@@ -310,7 +394,14 @@ function stepEnv(work, env = process.env) {
 		npm_config_cache: path.join(work, '.npm'),
 		npm_config_update_notifier: 'false',
 	}
-	for (const key of ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy', 'PIP_INDEX_URL', 'npm_config_registry']) {
+	for (const key of [
+		'HTTPS_PROXY',
+		'HTTP_PROXY',
+		'https_proxy',
+		'http_proxy',
+		'PIP_INDEX_URL',
+		'npm_config_registry',
+	]) {
 		if (env[key]) {
 			out[key] = env[key]
 		}
@@ -342,8 +433,16 @@ async function installPip(ctx) {
  * @return {Promise<{name: string, version: string}[]>} The placed packages.
  */
 async function installNpm(ctx) {
-	await ctx.step(npmInstallStep(ctx.env.INSTALLER_NPM || 'npm', ctx.prefix, ctx.spec), ctx.options)
-	return parseNpmLock(fs.readFileSync(path.join(ctx.prefix, 'node_modules', '.package-lock.json'), 'utf8'))
+	await ctx.step(
+		npmInstallStep(ctx.env.INSTALLER_NPM || 'npm', ctx.prefix, ctx.spec),
+		ctx.options,
+	)
+	return parseNpmLock(
+		fs.readFileSync(
+			path.join(ctx.prefix, 'node_modules', '.package-lock.json'),
+			'utf8',
+		),
+	)
 }
 
 /**
@@ -356,7 +455,7 @@ async function installNpm(ctx) {
 function ownVersion(versions, request) {
 	const normal = (name) => name.toLowerCase().replace(/[._-]+/g, '-')
 	const own = versions.find((v) => normal(v.name) === normal(request.package))
-	return own ? own.version : (request.version || '')
+	return own ? own.version : request.version || ''
 }
 
 /**
@@ -375,14 +474,31 @@ async function install(request, deps = {}) {
 		throw error
 	}
 
-	const work = fs.mkdtempSync(path.join(deps.workRoot || env.INSTALLER_WORK_ROOT || os.tmpdir(), 'install-'))
+	const work = fs.mkdtempSync(
+		path.join(
+			deps.workRoot || env.INSTALLER_WORK_ROOT || os.tmpdir(),
+			'install-',
+		),
+	)
 	const prefix = path.join(work, 'prefix')
 	fs.mkdirSync(prefix)
-	const ctx = { env, step: deps.step || runStep, work, prefix, spec: specifier(request) }
-	ctx.options = { cwd: work, env: stepEnv(work, env), timeoutSeconds: LIMITS.stepSeconds }
+	const ctx = {
+		env,
+		step: deps.step || runStep,
+		work,
+		prefix,
+		spec: specifier(request),
+	}
+	ctx.options = {
+		cwd: work,
+		env: stepEnv(work, env),
+		timeoutSeconds: LIMITS.stepSeconds,
+	}
 
 	try {
-		const versions = await (request.manager === 'pip' ? installPip(ctx) : installNpm(ctx))
+		const versions = await (request.manager === 'pip'
+			? installPip(ctx)
+			: installNpm(ctx))
 		const archive = await pack(prefix, ctx.step, ctx.options)
 
 		return {

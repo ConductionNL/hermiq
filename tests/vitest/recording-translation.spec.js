@@ -15,7 +15,7 @@ import {
 } from '../../src/utils/recordingTranslation.js'
 
 describe('languageName', () => {
-	it('names a language in the reader\'s language, capitalised', () => {
+	it("names a language in the reader's language, capitalised", () => {
 		expect(languageName('ar', 'nl')).toBe('Arabisch')
 		expect(languageName('nl', 'nl')).toBe('Nederlands')
 		expect(languageName('fr', 'en')).toBe('French')
@@ -34,7 +34,11 @@ describe('targetLanguageOptions', () => {
 
 		expect(byId.fr).toEqual({ id: 'fr', spoken: true, label: 'French' })
 		expect(byId.en.spoken).toBe(true)
-		expect(byId.nl).toEqual({ id: 'nl', spoken: false, label: 'Dutch (text only)' })
+		expect(byId.nl).toEqual({
+			id: 'nl',
+			spoken: false,
+			label: 'Dutch (text only)',
+		})
 	})
 
 	it('sorts the options by their label', () => {
@@ -44,7 +48,7 @@ describe('targetLanguageOptions', () => {
 })
 
 describe('translationLine', () => {
-	it('reads as the spec\'s line for a detected Arabic recording translated on the server', () => {
+	it("reads as the spec's line for a detected Arabic recording translated on the server", () => {
 		const record = {
 			sourceLanguage: '',
 			detectedLanguage: 'ar',

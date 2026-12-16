@@ -125,7 +125,9 @@ export default {
 				this.$emit('rotated', this.keyId)
 				this.$emit('close')
 			} catch (e) {
-				this.error = e?.response?.data?.message || this.t('hermiq', 'The key could not be rotated.')
+				this.error =
+					e?.response?.data?.message
+					|| this.t('hermiq', 'The key could not be rotated.')
 			} finally {
 				this.busy = false
 			}

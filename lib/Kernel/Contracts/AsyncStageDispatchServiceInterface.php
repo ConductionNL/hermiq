@@ -54,7 +54,7 @@ interface AsyncStageDispatchServiceInterface {
 	 *            out. TERMINAL, never "still running": a poller that cannot tell
 	 *            those apart waits forever.
 	 *
-	 * @param string $jobId The handle from `dispatchAsync()`.
+	 * @param string $jobId The handle from `dispatchStageAsync()`.
 	 * @param string|null $uid The acting user's UID.
 	 *
 	 * @return array{status: string, result?: array, error?: string, code?: string} The job state.
@@ -68,7 +68,7 @@ interface AsyncStageDispatchServiceInterface {
 	public function collect(string $jobId, ?string $uid = null): array;
 
 	/**
-	 * Start one stage, as `dispatchAsync()` describes, from one request.
+	 * Start one stage, from one request.
 	 *
 	 * @param StageRequest $request The stage, with its job key when the caller has one.
 	 *

@@ -307,7 +307,9 @@ export default {
 			this.draft = ''
 
 			try {
-				await this.takeReply(await this.postConverse(this.conversePayload(message)))
+				await this.takeReply(
+					await this.postConverse(this.conversePayload(message)),
+				)
 			} catch (e) {
 				this.error = t('hermiq', 'The agent service is unreachable.')
 			} finally {
@@ -347,17 +349,14 @@ export default {
 		 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-object-leaf/spec.md#scenario-the-user-is-told-the-object-contributed-no-context
 		 */
 		postConverse(payload) {
-			return fetch(
-				generateUrl('/apps/hermiq/api/assistant/converse'),
-				{
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						requesttoken: getRequestToken(),
-					},
-					body: JSON.stringify(payload),
+			return fetch(generateUrl('/apps/hermiq/api/assistant/converse'), {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					requesttoken: getRequestToken(),
 				},
-			)
+				body: JSON.stringify(payload),
+			})
 		},
 
 		/**
@@ -377,7 +376,8 @@ export default {
 				return
 			}
 			if (!res.ok) {
-				this.error = body?.message || t('hermiq', 'The agent could not answer.')
+				this.error =
+					body?.message || t('hermiq', 'The agent could not answer.')
 				return
 			}
 			this.sessionId = body?.sessionId || this.sessionId

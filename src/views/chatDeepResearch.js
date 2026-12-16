@@ -97,14 +97,21 @@ export const deepResearchControls = {
 			this.sending = true
 			try {
 				await startResearch({
-					agentId: this.currentAgent?.uuid || this.currentAgent?.id || this.activeSession.agentId || '',
+					agentId:
+						this.currentAgent?.uuid
+						|| this.currentAgent?.id
+						|| this.activeSession.agentId
+						|| '',
 					conversationId: uuid,
 					question: text,
 				})
 				this.currentMessage = ''
 				this.deepResearch = false
 			} catch {
-				this.sendError = this.t('hermiq', 'The research could not be started.')
+				this.sendError = this.t(
+					'hermiq',
+					'The research could not be started.',
+				)
 			} finally {
 				await this.finishTurn(uuid)
 			}
@@ -125,7 +132,10 @@ export const deepResearchControls = {
 			try {
 				await stopResearch(id)
 			} catch {
-				this.sendError = this.t('hermiq', 'The research could not be stopped.')
+				this.sendError = this.t(
+					'hermiq',
+					'The research could not be stopped.',
+				)
 			} finally {
 				this.stoppingResearch = false
 				if (this.activeSession) {

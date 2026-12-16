@@ -65,6 +65,8 @@ class SessionParticipantController extends Controller {
 	 * @return JSONResponse The roster (results: uid and displayName each) or an error.
 	 *
 	 * @spec openspec/specs/session-participants/spec.md#requirement-the-owner-invites-colleagues-into-a-session-req-spart-001
+	 *
+	 * @no-admin-idor-exempt SessionParticipantService::list resolves the session through ownedSession, 404 unless the caller owns it.
 	 */
 	#[NoAdminRequired]
 	public function index(string $uuid): JSONResponse {
@@ -79,6 +81,8 @@ class SessionParticipantController extends Controller {
 	 * @return JSONResponse The roster (results: uid and displayName each) or an error.
 	 *
 	 * @spec openspec/specs/session-participants/spec.md#requirement-the-owner-invites-colleagues-into-a-session-req-spart-001
+	 *
+	 * @no-admin-idor-exempt SessionParticipantService::add resolves the session through ownedSession, 404 unless the caller owns it.
 	 */
 	#[NoAdminRequired]
 	public function create(string $uuid): JSONResponse {
@@ -95,6 +99,8 @@ class SessionParticipantController extends Controller {
 	 * @return JSONResponse The roster (results: uid and displayName each) or an error.
 	 *
 	 * @spec openspec/specs/session-participants/spec.md#requirement-the-owner-invites-colleagues-into-a-session-req-spart-001
+	 *
+	 * @no-admin-idor-exempt SessionParticipantService::remove resolves the session through ownedSession, 404 unless the caller owns it.
 	 */
 	#[NoAdminRequired]
 	public function destroy(string $uuid, string $uid): JSONResponse {

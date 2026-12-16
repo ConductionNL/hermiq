@@ -67,9 +67,11 @@ const LEGAL_TITLE = `${TEST_PREFIX} Huurgeschil`
 const RESEARCH_TITLE = `${TEST_PREFIX} Subsidieregelingen`
 const METER_TITLE = `${TEST_PREFIX} Contextmeter`
 
-const LEGAL_ANSWER = 'De verhuurder mag de huur niet eenzijdig verhogen boven het wettelijke maximum.'
+const LEGAL_ANSWER =
+	'De verhuurder mag de huur niet eenzijdig verhogen boven het wettelijke maximum.'
 const RESEARCH_ANSWER = 'De SDE++ subsidieert de opbrengst, de ISDE de aanschaf.'
-const REASONING = 'SDE++ pays per produced unit over years; ISDE is a one-off grant at purchase. Compare the payment moment first.'
+const REASONING =
+	'SDE++ pays per produced unit over years; ISDE is a one-off grant at purchase. Compare the payment moment first.'
 
 const DOC_A = `${TEST_PREFIX}-huurprijswet-brochure.pdf`
 const DOC_B = `${TEST_PREFIX}-uitspraak-kantonrechter.pdf`
@@ -84,10 +86,7 @@ const DOC_B = `${TEST_PREFIX}-uitspraak-kantonrechter.pdf`
 async function openSession(page: Page, title: string): Promise<void> {
 	await page.goto(`${await appRoot(page)}/chat`)
 	await dismissTour(page)
-	await page
-		.getByText(title, { exact: true })
-		.first()
-		.click({ timeout: 20_000 })
+	await page.getByText(title, { exact: true }).first().click({ timeout: 20_000 })
 }
 
 /**
@@ -139,7 +138,10 @@ test.describe('chat-how-an-answer-came-about: the account, the reasoning and the
 		token = await harvestToken(page)
 		const headers = { ...jsonHeaders(token), 'OCS-APIRequest': 'true' }
 
-		const newSession = async (agentId: string, title: string): Promise<string> => {
+		const newSession = async (
+			agentId: string,
+			title: string,
+		): Promise<string> => {
 			const created = await page.request.post(`${API}/sessions`, {
 				headers,
 				data: { agentId, title },
@@ -150,13 +152,17 @@ test.describe('chat-how-an-answer-came-about: the account, the reasoning and the
 			return uuid
 		}
 		const turn = async (data: Record<string, unknown>): Promise<void> => {
-			turnIds.push((await seedObject(page.request, token, TURN_SCHEMA, data)).id)
+			turnIds.push(
+				(await seedObject(page.request, token, TURN_SCHEMA, data)).id,
+			)
 		}
 
 		// The legal aid worker's answer: two documents, one tool done, one refused.
-		const legalAgent = (await seedAgent(page.request, token, {
-			name: `${TEST_PREFIX}-juridisch-loket`,
-		})).id
+		const legalAgent = (
+			await seedAgent(page.request, token, {
+				name: `${TEST_PREFIX}-juridisch-loket`,
+			})
+		).id
 		const legal = await newSession(legalAgent, LEGAL_TITLE)
 		await turn({
 			sessionId: legal,
@@ -189,10 +195,12 @@ test.describe('chat-how-an-answer-came-about: the account, the reasoning and the
 		})
 
 		// The researcher's answer, with the reasoning the agent's owner asked for.
-		const researchAgent = (await seedAgent(page.request, token, {
-			name: `${TEST_PREFIX}-onderzoeker`,
-			showReasoning: true,
-		})).id
+		const researchAgent = (
+			await seedAgent(page.request, token, {
+				name: `${TEST_PREFIX}-onderzoeker`,
+				showReasoning: true,
+			})
+		).id
 		const research = await newSession(researchAgent, RESEARCH_TITLE)
 		await turn({
 			sessionId: research,
@@ -210,9 +218,11 @@ test.describe('chat-how-an-answer-came-about: the account, the reasoning and the
 		})
 
 		// An empty session for the context readout.
-		const meterAgent = (await seedAgent(page.request, token, {
-			name: `${TEST_PREFIX}-analist`,
-		})).id
+		const meterAgent = (
+			await seedAgent(page.request, token, {
+				name: `${TEST_PREFIX}-analist`,
+			})
+		).id
 		await newSession(meterAgent, METER_TITLE)
 
 		await page.close()
@@ -267,7 +277,9 @@ test.describe('chat-how-an-answer-came-about: the account, the reasoning and the
 		await expect(account).toContainText(
 			'1 call was refused: hermiq.sendMail (this agent may not use it).',
 		)
-		await expect(sentences.last()).toHaveText('You decide what to do with this answer.')
+		await expect(sentences.last()).toHaveText(
+			'You decide what to do with this answer.',
+		)
 
 		// Keyboard operable: the summary folds it again from the keyboard.
 		await summary.focus()
@@ -292,11 +304,15 @@ test.describe('chat-how-an-answer-came-about: the account, the reasoning and the
 		await expect(reasoning.locator('summary')).toHaveText('Model reasoning')
 		await reasoning.locator('summary').click()
 
-		await expect(reasoning.locator('.chat-page__reasoning-text')).toHaveText(REASONING)
-		await expect(reasoning.locator('.chat-page__reasoning-note')).toHaveText(
-			'This is the model\'s own text. It can be wrong.',
+		await expect(reasoning.locator('.chat-page__reasoning-text')).toHaveText(
+			REASONING,
 		)
-		await expect(answer.getByTestId('chat-message-reasoning-withheld')).toHaveCount(0)
+		await expect(reasoning.locator('.chat-page__reasoning-note')).toHaveText(
+			"This is the model's own text. It can be wrong.",
+		)
+		await expect(
+			answer.getByTestId('chat-message-reasoning-withheld'),
+		).toHaveCount(0)
 
 		// The reasoning is beside the answer, never in it.
 		await expect(answer.locator('.chat-page__text')).not.toContainText(REASONING)
@@ -317,9 +333,11 @@ test.describe('chat-how-an-answer-came-about: the account, the reasoning and the
 		const readout = page.getByTestId('chat-context-usage')
 		await expect(readout).toBeVisible({ timeout: 30_000 })
 		await expect(readout).toHaveAttribute('role', 'status')
-		await expect(readout).toContainText('Context: 106,300 of 128,000 tokens (83%)')
+		await expect(readout).toContainText(
+			'Context: 106,300 of 128,000 tokens (83%)',
+		)
 		await expect(page.getByTestId('chat-context-warning')).toHaveText(
-			'The session is close to the model\'s limit. Start a new session or fork from an earlier answer.',
+			"The session is close to the model's limit. Start a new session or fork from an earlier answer.",
 		)
 	})
 

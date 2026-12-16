@@ -9,23 +9,39 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { inputSchemaFrom, inputsFrom, integriqTargetFrom, sampleArguments } from '../../src/api/customTools.js'
+import {
+	inputSchemaFrom,
+	inputsFrom,
+	integriqTargetFrom,
+	sampleArguments,
+} from '../../src/api/customTools.js'
 
-const api = vi.hoisted(() => ({ createCustomTool: vi.fn(), updateCustomTool: vi.fn(), tryCustomTool: vi.fn() }))
-vi.mock('../../src/api/customTools.js', async (importOriginal) => ({ ...(await importOriginal()), ...api }))
+const api = vi.hoisted(() => ({
+	createCustomTool: vi.fn(),
+	updateCustomTool: vi.fn(),
+	tryCustomTool: vi.fn(),
+}))
+vi.mock('../../src/api/customTools.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	...api,
+}))
 vi.mock('../../src/api/flowRuns.js', () => ({
 	listFlows: vi.fn(async () => [{ uuid: 'flow-42', name: 'Vergunningcheck' }]),
 }))
 
-const { default: CustomToolFormModal } = await import('../../src/modals/CustomToolFormModal.vue')
+const { default: CustomToolFormModal } =
+	await import('../../src/modals/CustomToolFormModal.vue')
 
-const t = (app, text, vars) => (vars ? text.replace(/{(\w+)}/g, (match, key) => vars[key] ?? match) : text)
+function t(app, text, vars) {
+	return vars ? text.replace(/{(\w+)}/g, (match, key) => vars[key] ?? match) : text
+}
 
 const STORED = {
 	id: 'tool-1',
 	slug: 'vergunningcheck',
 	name: 'Vergunningcheck',
-	description: 'Checks whether an activity at an address needs a permit, and names the rule.',
+	description:
+		'Checks whether an activity at an address needs a permit, and names the rule.',
 	inputSchema: {
 		type: 'object',
 		properties: {
@@ -47,7 +63,10 @@ const STORED = {
  * @return {Promise<object>} The wrapper.
  */
 async function open(item) {
-	const w = mount(CustomToolFormModal, { props: { show: true, item }, global: { mocks: { t, n: (app, s, p, c) => (c === 1 ? s : p) } } })
+	const w = mount(CustomToolFormModal, {
+		props: { show: true, item },
+		global: { mocks: { t, n: (app, s, p, c) => (c === 1 ? s : p) } },
+	})
 	await flushPromises()
 	return w
 }
@@ -60,12 +79,38 @@ beforeEach(() => {
 
 describe('custom tool input rows', () => {
 	it('turn into an input schema with required names and string choices', () => {
-		expect(inputSchemaFrom([
-			{ name: ' adres ', type: 'string', required: true, description: 'The address', enumText: '' },
-			{ name: 'activiteit', type: 'string', required: false, description: '', enumText: 'terras, evenement,,kap' },
-			{ name: 'nummer', type: 'integer', required: false, description: '', enumText: 'ignored' },
-			{ name: '', type: 'string', required: true, description: '', enumText: '' },
-		])).toEqual({
+		expect(
+			inputSchemaFrom([
+				{
+					name: ' adres ',
+					type: 'string',
+					required: true,
+					description: 'The address',
+					enumText: '',
+				},
+				{
+					name: 'activiteit',
+					type: 'string',
+					required: false,
+					description: '',
+					enumText: 'terras, evenement,,kap',
+				},
+				{
+					name: 'nummer',
+					type: 'integer',
+					required: false,
+					description: '',
+					enumText: 'ignored',
+				},
+				{
+					name: '',
+					type: 'string',
+					required: true,
+					description: '',
+					enumText: '',
+				},
+			]),
+		).toEqual({
 			type: 'object',
 			properties: {
 				adres: { type: 'string', description: 'The address' },
@@ -77,13 +122,25 @@ describe('custom tool input rows', () => {
 	})
 
 	it('come back from a stored schema unchanged', () => {
-		expect(inputSchemaFrom(inputsFrom(STORED.inputSchema))).toEqual(STORED.inputSchema)
+		expect(inputSchemaFrom(inputsFrom(STORED.inputSchema))).toEqual(
+			STORED.inputSchema,
+		)
 	})
 
 	it('give typed sample arguments and leave empty samples out', () => {
-		const inputs = inputsFrom(STORED.inputSchema).concat([{ name: 'open', type: 'boolean' }, { name: 'factor', type: 'number' }])
-		expect(sampleArguments(inputs, { adres: ' Markt 3 ', activiteit: '', nummer: '12', open: 'true', factor: '1.5' }))
-			.toEqual({ adres: 'Markt 3', nummer: 12, open: true, factor: 1.5 })
+		const inputs = inputsFrom(STORED.inputSchema).concat([
+			{ name: 'open', type: 'boolean' },
+			{ name: 'factor', type: 'number' },
+		])
+		expect(
+			sampleArguments(inputs, {
+				adres: ' Markt 3 ',
+				activiteit: '',
+				nummer: '12',
+				open: 'true',
+				factor: '1.5',
+			}),
+		).toEqual({ adres: 'Markt 3', nummer: 12, open: true, factor: 1.5 })
 	})
 })
 
@@ -116,9 +173,19 @@ describe('CustomToolFormModal', () => {
 			name: 'Adres opzoeken in BAG',
 			slug: 'bag_adres',
 			description: 'Finds an address in the BAG.',
-			inputSchema: { type: 'object', properties: { postcode: { type: 'string' } }, required: ['postcode'] },
+			inputSchema: {
+				type: 'object',
+				properties: { postcode: { type: 'string' } },
+				required: ['postcode'],
+			},
 			changesData: 'no',
-			target: { type: 'integriq', source: 'bag-api', method: 'GET', path: '/adressen?postcode={{input.postcode}}', bodyTemplate: '' },
+			target: {
+				type: 'integriq',
+				source: 'bag-api',
+				method: 'GET',
+				path: '/adressen?postcode={{input.postcode}}',
+				bodyTemplate: '',
+			},
 			enabled: true,
 		})
 		expect(api.updateCustomTool).not.toHaveBeenCalled()
@@ -132,15 +199,22 @@ describe('CustomToolFormModal', () => {
 
 		await w.vm.save()
 
-		expect(api.updateCustomTool).toHaveBeenCalledWith('tool-1', expect.objectContaining({
-			changesData: 'yes',
-			target: { type: 'flow', flowId: 'flow-42' },
-			inputSchema: STORED.inputSchema,
-		}))
+		expect(api.updateCustomTool).toHaveBeenCalledWith(
+			'tool-1',
+			expect.objectContaining({
+				changesData: 'yes',
+				target: { type: 'flow', flowId: 'flow-42' },
+				inputSchema: STORED.inputSchema,
+			}),
+		)
 	})
 
 	it('shows the server refusal and stays open', async () => {
-		api.createCustomTool.mockRejectedValue({ response: { data: { error: 'slug: another custom tool already uses bag_adres' } } })
+		api.createCustomTool.mockRejectedValue({
+			response: {
+				data: { error: 'slug: another custom tool already uses bag_adres' },
+			},
+		})
 		const w = await open(null)
 		w.vm.form.name = 'x'
 
@@ -157,27 +231,72 @@ describe('CustomToolFormModal', () => {
 
 		await w.vm.tryIt()
 
-		expect(api.tryCustomTool).toHaveBeenCalledWith('tool-1', { adres: 'Markt 3', nummer: 3 })
+		expect(api.tryCustomTool).toHaveBeenCalledWith('tool-1', {
+			adres: 'Markt 3',
+			nummer: 3,
+		})
 		expect(JSON.parse(w.vm.answer)).toEqual({ result: { runUuid: 'run-1' } })
 		expect(w.text()).toContain('This really runs the flow or calls the system.')
 	})
 
 	it('offers no Try it before the tool is saved', async () => {
 		const w = await open(null)
-		expect(w.text()).not.toContain('This really runs the flow or calls the system.')
+		expect(w.text()).not.toContain(
+			'This really runs the flow or calls the system.',
+		)
 	})
 })
 
 describe('a custom tool that waits for its workflow (flows-hand-off-and-wait D4)', () => {
-	const FORM = { source: ' n8n ', method: 'POST', path: ' /webhook/subsidie ', bodyTemplate: '', waitForCallback: false, deadlineHours: '' }
+	const FORM = {
+		source: ' n8n ',
+		method: 'POST',
+		path: ' /webhook/subsidie ',
+		bodyTemplate: '',
+		waitForCallback: false,
+		deadlineHours: '',
+	}
 
 	it('stores the wait and a whole deadline only when the tool waits', () => {
-		expect(integriqTargetFrom(FORM)).toEqual({ type: 'integriq', source: 'n8n', method: 'POST', path: '/webhook/subsidie', bodyTemplate: '' })
-		expect(integriqTargetFrom({ ...FORM, waitForCallback: true, deadlineHours: ' 48 ' }))
-			.toEqual({ type: 'integriq', source: 'n8n', method: 'POST', path: '/webhook/subsidie', bodyTemplate: '', waitForCallback: true, deadlineHours: 48 })
-		expect(integriqTargetFrom({ ...FORM, waitForCallback: true, deadlineHours: '500' })).not.toHaveProperty('deadlineHours')
-		expect(integriqTargetFrom({ ...FORM, waitForCallback: true, deadlineHours: '' })).not.toHaveProperty('deadlineHours')
-		expect(integriqTargetFrom({ ...FORM, deadlineHours: '48' })).not.toHaveProperty('waitForCallback')
+		expect(integriqTargetFrom(FORM)).toEqual({
+			type: 'integriq',
+			source: 'n8n',
+			method: 'POST',
+			path: '/webhook/subsidie',
+			bodyTemplate: '',
+		})
+		expect(
+			integriqTargetFrom({
+				...FORM,
+				waitForCallback: true,
+				deadlineHours: ' 48 ',
+			}),
+		).toEqual({
+			type: 'integriq',
+			source: 'n8n',
+			method: 'POST',
+			path: '/webhook/subsidie',
+			bodyTemplate: '',
+			waitForCallback: true,
+			deadlineHours: 48,
+		})
+		expect(
+			integriqTargetFrom({
+				...FORM,
+				waitForCallback: true,
+				deadlineHours: '500',
+			}),
+		).not.toHaveProperty('deadlineHours')
+		expect(
+			integriqTargetFrom({
+				...FORM,
+				waitForCallback: true,
+				deadlineHours: '',
+			}),
+		).not.toHaveProperty('deadlineHours')
+		expect(
+			integriqTargetFrom({ ...FORM, deadlineHours: '48' }),
+		).not.toHaveProperty('waitForCallback')
 	})
 
 	it('fills the target in for an n8n workflow and shows what to add to it', async () => {
@@ -188,7 +307,9 @@ describe('a custom tool that waits for its workflow (flows-hand-off-and-wait D4)
 		w.vm.form.source = 'n8n'
 		await w.vm.$nextTick()
 
-		const preset = w.findAllComponents({ name: 'NcButton' }).find((button) => button.text() === 'Fill in for an n8n workflow')
+		const preset = w
+			.findAllComponents({ name: 'NcButton' })
+			.find((button) => button.text() === 'Fill in for an n8n workflow')
 		expect(preset).toBeTruthy()
 		await preset.vm.$emit('click')
 		await w.vm.$nextTick()
@@ -203,17 +324,39 @@ describe('a custom tool that waits for its workflow (flows-hand-off-and-wait D4)
 		w.vm.form.deadlineHours = '24'
 		await w.vm.save()
 
-		expect(api.createCustomTool).toHaveBeenCalledWith(expect.objectContaining({
-			target: { type: 'integriq', source: 'n8n', method: 'POST', path: '/webhook/subsidie', bodyTemplate: '', waitForCallback: true, deadlineHours: 24 },
-		}))
+		expect(api.createCustomTool).toHaveBeenCalledWith(
+			expect.objectContaining({
+				target: {
+					type: 'integriq',
+					source: 'n8n',
+					method: 'POST',
+					path: '/webhook/subsidie',
+					bodyTemplate: '',
+					waitForCallback: true,
+					deadlineHours: 24,
+				},
+			}),
+		)
 	})
 
 	it('reads a stored waiting tool back into the form', async () => {
-		const w = await open({ ...STORED, target: { type: 'integriq', source: 'n8n', method: 'POST', path: '/webhook/x', waitForCallback: true, deadlineHours: 48 } })
+		const w = await open({
+			...STORED,
+			target: {
+				type: 'integriq',
+				source: 'n8n',
+				method: 'POST',
+				path: '/webhook/x',
+				waitForCallback: true,
+				deadlineHours: 48,
+			},
+		})
 
 		expect(w.vm.form.waitForCallback).toBe(true)
 		expect(w.vm.form.deadlineHours).toBe('48')
-		const labels = w.findAllComponents({ name: 'NcTextField' }).map((field) => field.vm.$attrs.label ?? field.attributes('data-label'))
+		const labels = w
+			.findAllComponents({ name: 'NcTextField' })
+			.map((field) => field.vm.$attrs.label ?? field.attributes('data-label'))
 		expect(labels).toContain('Deadline in hours')
 	})
 })

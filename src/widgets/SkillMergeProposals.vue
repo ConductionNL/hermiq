@@ -17,12 +17,20 @@
   @spec openspec/specs/skills-marketplace/spec.md#requirement-the-curator-shall-propose-merging-duplicate-skills
 -->
 <template>
-	<section v-if="visible" class="skill-merges" :aria-label="t('hermiq', 'Merge proposals')">
+	<section
+		v-if="visible"
+		class="skill-merges"
+		:aria-label="t('hermiq', 'Merge proposals')">
 		<h3 class="skill-merges__title">
 			{{ t('hermiq', 'Merge proposals') }}
 		</h3>
 		<p class="skill-merges__intro">
-			{{ t('hermiq', 'The curator found skills that duplicate each other. Merging archives the duplicate and moves its agents to the skill that stays; nothing is deleted.') }}
+			{{
+				t(
+					'hermiq',
+					'The curator found skills that duplicate each other. Merging archives the duplicate and moves its agents to the skill that stays; nothing is deleted.',
+				)
+			}}
 		</p>
 
 		<NcNoteCard v-if="error" type="error">
@@ -39,14 +47,22 @@
 				class="skill-merges__item">
 				<div class="skill-merges__pair">
 					<p class="skill-merges__line">
-						<span class="skill-merges__role">{{ t('hermiq', 'Goes') }}</span>
+						<span class="skill-merges__role">{{
+							t('hermiq', 'Goes')
+						}}</span>
 						<strong>{{ proposal.duplicate.name }}</strong>
-						<span class="skill-merges__agents">{{ agentsLabel(proposal.duplicate.agents) }}</span>
+						<span class="skill-merges__agents">{{
+							agentsLabel(proposal.duplicate.agents)
+						}}</span>
 					</p>
 					<p class="skill-merges__line">
-						<span class="skill-merges__role">{{ t('hermiq', 'Stays') }}</span>
+						<span class="skill-merges__role">{{
+							t('hermiq', 'Stays')
+						}}</span>
 						<strong>{{ proposal.survivor.name }}</strong>
-						<span class="skill-merges__agents">{{ agentsLabel(proposal.survivor.agents) }}</span>
+						<span class="skill-merges__agents">{{
+							agentsLabel(proposal.survivor.agents)
+						}}</span>
 					</p>
 					<p class="skill-merges__reason">
 						{{ reasonLabel(proposal.reason) }}
@@ -106,7 +122,13 @@ export default {
 		 * @spec openspec/specs/skills-marketplace/spec.md#scenario-two-duplicate-skills-get-one-merge-proposal
 		 */
 		visible() {
-			return this.loaded && this.allowed && (this.proposals.length > 0 || this.error !== '' || this.notice !== '')
+			return (
+				this.loaded
+				&& this.allowed
+				&& (this.proposals.length > 0
+					|| this.error !== ''
+					|| this.notice !== '')
+			)
 		},
 	},
 
@@ -133,7 +155,10 @@ export default {
 				if (NOT_ALLOWED.includes(e?.response?.status)) {
 					this.allowed = false
 				} else {
-					this.error = errorMessage(e, this.t('hermiq', 'Could not load the merge proposals'))
+					this.error = errorMessage(
+						e,
+						this.t('hermiq', 'Could not load the merge proposals'),
+					)
 				}
 			} finally {
 				this.loaded = true
@@ -157,15 +182,23 @@ export default {
 			try {
 				if (choice === 'merge') {
 					await approveMerge(id)
-					this.notice = this.t('hermiq', '{duplicate} was merged into {survivor}.', {
-						duplicate: proposal.duplicate.name,
-						survivor: proposal.survivor.name,
-					}, undefined, { escape: false })
+					this.notice = this.t(
+						'hermiq',
+						'{duplicate} was merged into {survivor}.',
+						{
+							duplicate: proposal.duplicate.name,
+							survivor: proposal.survivor.name,
+						},
+						undefined,
+						{ escape: false },
+					)
 				} else {
 					await rejectMerge(id)
 					this.notice = this.t('hermiq', 'Both skills were kept.')
 				}
-				this.proposals = this.proposals.filter((candidate) => candidate.duplicate.id !== id)
+				this.proposals = this.proposals.filter(
+					(candidate) => candidate.duplicate.id !== id,
+				)
 			} catch (e) {
 				this.error = errorMessage(e, this.t('hermiq', 'Unknown error'))
 			} finally {

@@ -119,7 +119,7 @@ async function seededFlows(
 
 test.describe('hydra-console-agent-leaves', () => {
 	/*
-	 * @e2e openspec/specs/agent-object-leaf/spec.md#seeding-twice-creates-one-agent
+	 * @e2e openspec/changes/hydra-console-agent-leaves/specs/agent-object-leaf/spec.md#scenario-seeding-twice-creates-one-agent
 	 *
 	 * The repair steps run on every install AND every upgrade, so "exactly one"
 	 * is the property that actually matters: a seed matched by anything other
@@ -169,7 +169,7 @@ test.describe('hydra-console-agent-leaves', () => {
 	})
 
 	/*
-	 * @e2e openspec/specs/agent-tool-governance/spec.md#the-agent-may-run-exactly-one-flow
+	 * @e2e openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#scenario-the-agent-may-run-exactly-one-flow
 	 *
 	 * At most ONE command grant, and if present it must be argument-scoped. An
 	 * UNCONSTRAINED `openregister.runFlow` grant is a grant to run every flow on
@@ -207,8 +207,8 @@ test.describe('hydra-console-agent-leaves', () => {
 	})
 
 	/*
-	 * @e2e openspec/specs/agent-object-leaf/spec.md#a-new-finding-triggers-the-seeded-triage-flow
-	 * @e2e openspec/specs/agent-object-leaf/spec.md#the-flow-contains-no-hermiq-authored-http-step
+	 * @e2e openspec/changes/hydra-console-agent-leaves/specs/agent-object-leaf/spec.md#scenario-a-new-finding-triggers-the-seeded-triage-flow
+	 * @e2e openspec/changes/hydra-console-agent-leaves/specs/agent-object-leaf/spec.md#scenario-the-flow-contains-no-hermiq-authored-http-step
 	 *
 	 * The flow IS the deliverable, so it is read back as data. Its step-type
 	 * inventory is the assertion that Hermiq authored no HTTP step: a type
@@ -313,7 +313,7 @@ test.describe('hydra-console-agent-leaves', () => {
 	})
 
 	/*
-	 * @e2e openspec/specs/agent-object-leaf/spec.md#an-unresolvable-owner-blocks-dispatch
+	 * @e2e openspec/changes/hydra-console-agent-leaves/specs/agent-object-leaf/spec.md#scenario-an-unresolvable-owner-blocks-dispatch
 	 *
 	 * A trigger fires with no acting user, so an enabled-but-unowned flow would
 	 * dispatch unattributed. The seed therefore ships it DISABLED: enabling it is
@@ -344,7 +344,7 @@ test.describe('hydra-console-agent-leaves', () => {
 	})
 
 	/*
-	 * @e2e openspec/specs/agent-object-leaf/spec.md#the-user-is-told-the-object-contributed-no-context
+	 * @e2e openspec/changes/hydra-console-agent-leaves/specs/agent-object-leaf/spec.md#scenario-the-user-is-told-the-object-contributed-no-context
 	 *
 	 * The leaf's chat tab on an object whose schema declares no
 	 * `x-openregister-agent-context` allowlist must SAY SO in text. Fail-closed

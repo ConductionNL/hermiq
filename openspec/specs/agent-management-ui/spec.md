@@ -46,7 +46,6 @@ saving an agent whose provider/model falls outside that effective policy.
 - **WHEN** the user clicks a config field (e.g. name, prompt, temperature) and saves a new value
 - **THEN** the system MUST persist the change via OpenRegister
 - **AND** the detail view MUST reflect the saved value without opening the Edit modal
-@e2e exclude live-verified: the schema-driven CnObjectDataWidget click-to-edit + whole-object PUT round-trip returned 200 and the cell reflected the saved value. Dedicated Playwright coverage deferred.
 
 #### Scenario: Edit the tool allowlist inline from the detail view
 - **GIVEN** an agent detail view rendering the schema-driven config widget
@@ -154,14 +153,12 @@ away from the detail page.
 - WHEN the user selects it in the attach picker
 - THEN the system MUST install the skill onto the agent
 - AND the detail view MUST show the skill in the installed list afterward
-@e2e exclude attach reuses the existing installSkill endpoint; the detail Skills section (attach picker + installed list) was live-verified rendering, and the install path is covered by SkillServiceTest. A dedicated Playwright attach flow is deferred (needs a seeded catalog skill).
 
 #### Scenario: Detach a skill from the detail page
 - GIVEN an agent detail view showing an installed skill
 - WHEN the user triggers the detach action for that skill
 - THEN the system MUST remove the skill from the agent's installed skills
 - AND the detail view MUST no longer show the skill in the installed list afterward
-@e2e exclude detach is covered by SkillServiceTest (uninstallFromAgent removes from both installedOn and skillInstalls, plus idempotency); the detail Skills section was live-verified rendering. Playwright coverage deferred.
 
 ### Requirement: Agent detail manages memory in place [MVP]
 The agent detail view MUST show the agent's memory (char-budget bar, entry list, add-fact

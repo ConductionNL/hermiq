@@ -23,7 +23,11 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDataTable: { name: 'CnDataTable', render: () => null },
 	createObjectStore: () => () => ({}),
 }))
-vi.mock('@nextcloud/event-bus', () => ({ emit: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn() }))
+vi.mock('@nextcloud/event-bus', () => ({
+	emit: vi.fn(),
+	subscribe: vi.fn(),
+	unsubscribe: vi.fn(),
+}))
 vi.mock('../../src/api/agentTemplates.js', () => ({
 	installGithubTemplate: vi.fn(),
 	publishAgentTemplateToGithub: api.publishAgentTemplateToGithub,
@@ -35,9 +39,12 @@ vi.mock('../../src/api/skills.js', () => ({
 	searchGithubSkills: vi.fn(async () => ({ results: [] })),
 }))
 
-const { default: AgentTemplatePublishModal } = await import('../../src/modals/AgentTemplatePublishModal.vue')
-const { default: SkillGithubPublishModal } = await import('../../src/modals/SkillGithubPublishModal.vue')
-const { default: AgentTemplateGithubStore } = await import('../../src/widgets/AgentTemplateGithubStore.vue')
+const { default: AgentTemplatePublishModal } =
+	await import('../../src/modals/AgentTemplatePublishModal.vue')
+const { default: SkillGithubPublishModal } =
+	await import('../../src/modals/SkillGithubPublishModal.vue')
+const { default: AgentTemplateGithubStore } =
+	await import('../../src/widgets/AgentTemplateGithubStore.vue')
 const { default: AgentGitModal } = await import('../../src/modals/AgentGitModal.vue')
 
 const credentials = [
@@ -56,7 +63,12 @@ const credentials = [
 async function open(component, props) {
 	const wrapper = mount(component, {
 		props,
-		global: { mocks: { t: (app, text, vars) => (vars ? `${text} ${JSON.stringify(vars)}` : text) } },
+		global: {
+			mocks: {
+				t: (app, text, vars) =>
+					vars ? `${text} ${JSON.stringify(vars)}` : text,
+			},
+		},
 	})
 	await flushPromises()
 	return wrapper
@@ -98,12 +110,24 @@ beforeEach(() => {
 })
 
 describe.each([
-	['AgentTemplatePublishModal', AgentTemplatePublishModal, { templateId: 'tpl-1' }, api.publishAgentTemplateToGithub],
-	['SkillGithubPublishModal', SkillGithubPublishModal, { skillId: 'sk-1' }, api.publishSkillToGithub],
+	[
+		'AgentTemplatePublishModal',
+		AgentTemplatePublishModal,
+		{ templateId: 'tpl-1' },
+		api.publishAgentTemplateToGithub,
+	],
+	[
+		'SkillGithubPublishModal',
+		SkillGithubPublishModal,
+		{ skillId: 'sk-1' },
+		api.publishSkillToGithub,
+	],
 ])('%s', (name, component, props, publish) => {
 	it('reads the broker credentials once and offers the GitHub ones', async () => {
 		const wrapper = await open(component, props)
-		expect(axios.get.mock.calls).toEqual([['/index.php/apps/openregister/api/credentials']])
+		expect(axios.get.mock.calls).toEqual([
+			['/index.php/apps/openregister/api/credentials'],
+		])
 		expect(wrapper.html()).toMatchSnapshot()
 	})
 
@@ -123,31 +147,52 @@ describe.each([
 		['  ', 'repo', { value: 'c-1' }],
 		['owner', ' ', { value: 'c-1' }],
 		['owner', 'repo', null],
-	])('keeps Publish disabled for owner %j, repo %j, credential %j', async (owner, repo, credential) => {
-		const wrapper = await open(component, props)
-		await fill(wrapper, [owner, repo, null, credential])
-		expect(publishButton(wrapper).attributes('data-disabled')).toBe('true')
-	})
+	])(
+		'keeps Publish disabled for owner %j, repo %j, credential %j',
+		async (owner, repo, credential) => {
+			const wrapper = await open(component, props)
+			await fill(wrapper, [owner, repo, null, credential])
+			expect(publishButton(wrapper).attributes('data-disabled')).toBe('true')
+		},
+	)
 
 	it('publishes the trimmed coordinates and reports the repository', async () => {
 		publish.mockResolvedValue({ repoUrl: 'https://github.com/acme/repo' })
 		const wrapper = await open(component, props)
-		await fill(wrapper, [' acme ', ' repo ', { label: 'Public', value: 'public' }, { label: 'Mine', value: 'c-1' }])
+		await fill(wrapper, [
+			' acme ',
+			' repo ',
+			{ label: 'Public', value: 'public' },
+			{ label: 'Mine', value: 'c-1' },
+		])
 		expect(publishButton(wrapper).attributes('data-disabled')).toBe('false')
 		publishButton(wrapper).vm.$emit('click')
 		await flushPromises()
-		expect(publish.mock.calls).toEqual([[Object.values(props)[0], {
-			owner: 'acme', repo: 'repo', visibility: 'public', credentialId: 'c-1',
-		}]])
-		expect(wrapper.emitted('published')).toEqual([['https://github.com/acme/repo']])
+		expect(publish.mock.calls).toEqual([
+			[
+				Object.values(props)[0],
+				{
+					owner: 'acme',
+					repo: 'repo',
+					visibility: 'public',
+					credentialId: 'c-1',
+				},
+			],
+		])
+		expect(wrapper.emitted('published')).toEqual([
+			['https://github.com/acme/repo'],
+		])
 		expect(wrapper.html()).toMatchSnapshot()
 	})
 
 	it('publishes privately by default and shows a failure', async () => {
 		let reject
-		publish.mockImplementation(() => new Promise((resolve, no) => {
-			reject = no
-		}))
+		publish.mockImplementation(
+			() =>
+				new Promise((resolve, no) => {
+					reject = no
+				}),
+		)
 		const wrapper = await open(component, props)
 		await fill(wrapper, ['acme', 'repo', null, { value: 'c-3' }])
 		publishButton(wrapper).vm.$emit('click')
@@ -170,7 +215,9 @@ describe.each([
 describe('AgentTemplateGithubStore credentials', () => {
 	it('reads the broker credentials on mount and offers the GitHub ones', async () => {
 		const wrapper = await open(AgentTemplateGithubStore, {})
-		expect(axios.get.mock.calls).toEqual([['/index.php/apps/openregister/api/credentials']])
+		expect(axios.get.mock.calls).toEqual([
+			['/index.php/apps/openregister/api/credentials'],
+		])
 		expect(wrapper.vm.githubCredentials).toEqual([
 			{ label: 'Mine', value: 'c-1' },
 			{ label: 'c-3', value: 'c-3' },
@@ -191,7 +238,11 @@ describe('AgentTemplateGithubStore credentials', () => {
 
 describe('AgentGitModal credentials', () => {
 	it('offers the GitHub credentials it read', async () => {
-		axios.get = vi.fn(async (url) => (url.endsWith('/credentials') ? { data: { results: credentials } } : { data: { id: 'a-1' } }))
+		axios.get = vi.fn(async (url) =>
+			url.endsWith('/credentials')
+				? { data: { results: credentials } }
+				: { data: { id: 'a-1' } },
+		)
 		const wrapper = await open(AgentGitModal, { agentId: 'a-1', show: true })
 		expect(wrapper.vm.githubCredentials).toEqual([
 			{ label: 'Mine', value: 'c-1' },

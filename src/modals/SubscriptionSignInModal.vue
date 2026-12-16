@@ -9,11 +9,7 @@
   dialog only ever sees the new credential's label.
 -->
 <template>
-	<CnDialog
-		:open="show"
-		size="normal"
-		:name="title"
-		@closing="close">
+	<CnDialog :open="show" size="normal" :name="title" @closing="close">
 		<div class="subscription-sign-in">
 			<NcNoteCard v-if="error" type="error">
 				{{ error }}
@@ -25,25 +21,39 @@
 
 			<template v-else-if="signIn">
 				<p>
-					{{ t('hermiq', 'Open the sign-in page, sign in with your subscription, and come back here.') }}
+					{{
+						t(
+							'hermiq',
+							'Open the sign-in page, sign in with your subscription, and come back here.',
+						)
+					}}
 				</p>
 				<p>
 					<a
 						class="subscription-sign-in__link"
 						:href="signIn.url"
 						target="_blank"
-						rel="noopener noreferrer">{{ t('hermiq', 'Open the sign-in page') }}</a>
+						rel="noopener noreferrer"
+						>{{ t('hermiq', 'Open the sign-in page') }}</a
+					>
 				</p>
 				<p v-if="signIn.mode === 'device' && signIn.userCode">
 					{{ t('hermiq', 'Enter this code on the sign-in page:') }}
-					<strong class="subscription-sign-in__code">{{ signIn.userCode }}</strong>
+					<strong class="subscription-sign-in__code">{{
+						signIn.userCode
+					}}</strong>
 				</p>
 				<NcTextField
 					v-if="signIn.mode === 'code'"
 					v-model="code"
 					:label="t('hermiq', 'Code from the sign-in page')" />
 				<p class="subscription-sign-in__terms">
-					{{ t('hermiq', 'A subscription is saved as a personal credential: it serves only your own runs, as the vendor\'s terms require.') }}
+					{{
+						t(
+							'hermiq',
+							"A subscription is saved as a personal credential: it serves only your own runs, as the vendor's terms require.",
+						)
+					}}
 				</p>
 			</template>
 		</div>
@@ -59,7 +69,11 @@
 				<template v-if="busy" #icon>
 					<NcLoadingIcon :size="20" />
 				</template>
-				{{ signIn.mode === 'code' ? t('hermiq', 'Finish sign-in') : t('hermiq', 'I have signed in') }}
+				{{
+					signIn.mode === 'code'
+						? t('hermiq', 'Finish sign-in')
+						: t('hermiq', 'I have signed in')
+				}}
 			</NcButton>
 		</template>
 	</CnDialog>
@@ -67,12 +81,7 @@
 
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
-import {
-	NcButton,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import { finishSignIn, startSignIn } from '../api/subscriptionLogin.js'
 
 export default {
@@ -133,8 +142,14 @@ export default {
 		 */
 		doneText() {
 			return this.provider === 'openai'
-				? this.t('hermiq', 'Signed in. Your ChatGPT subscription is saved as a personal credential.')
-				: this.t('hermiq', 'Signed in. Your Claude subscription is saved as a personal credential.')
+				? this.t(
+						'hermiq',
+						'Signed in. Your ChatGPT subscription is saved as a personal credential.',
+					)
+				: this.t(
+						'hermiq',
+						'Signed in. Your Claude subscription is saved as a personal credential.',
+					)
 		},
 	},
 
@@ -184,7 +199,10 @@ export default {
 			this.busy = true
 			this.error = ''
 			try {
-				const credential = await finishSignIn(this.signIn.loginId, this.code.trim())
+				const credential = await finishSignIn(
+					this.signIn.loginId,
+					this.code.trim(),
+				)
 				this.done = true
 				this.$emit('signedIn', credential)
 			} catch (e) {
@@ -202,7 +220,11 @@ export default {
 		 * @spec openspec/changes/models-provider-connections/specs/agent-credentials/spec.md#requirement-a-user-can-sign-in-with-a-claude-subscription-req-signin-001
 		 */
 		messageOf(e) {
-			return e?.response?.data?.message || e?.message || this.t('hermiq', 'Unknown error')
+			return (
+				e?.response?.data?.message
+				|| e?.message
+				|| this.t('hermiq', 'Unknown error')
+			)
 		},
 
 		/**
@@ -238,5 +260,4 @@ export default {
 .subscription-sign-in__terms {
 	color: var(--color-text-maxcontrast);
 }
-
 </style>

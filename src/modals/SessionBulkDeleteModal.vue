@@ -22,7 +22,9 @@
 				{{ error }}
 			</NcNoteCard>
 
-			<p class="session-bulk-delete__text" data-testid="session-bulk-delete-question">
+			<p
+				class="session-bulk-delete__text"
+				data-testid="session-bulk-delete-question">
 				{{
 					n(
 						'hermiq',
@@ -157,9 +159,7 @@ export default {
 	padding: 20px;
 }
 
-
 .session-bulk-delete__text {
 	margin: 0;
 }
-
 </style>

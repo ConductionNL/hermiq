@@ -16,7 +16,12 @@
 		<NcEmptyContent
 			v-else-if="unavailable"
 			:name="t('hermiq', 'This session is not available')"
-			:description="t('hermiq', 'It was not shared with you, the share was taken back, or the session was deleted.')"
+			:description="
+				t(
+					'hermiq',
+					'It was not shared with you, the share was taken back, or the session was deleted.',
+				)
+			"
 			data-testid="shared-session-unavailable">
 			<template #icon>
 				<MessageOffOutline :size="20" />
@@ -26,13 +31,23 @@
 		<template v-else>
 			<header class="shared-session__header">
 				<h2>{{ session.title || t('hermiq', 'New session') }}</h2>
-				<p v-if="sharedBy" class="shared-session__by" data-testid="shared-session-by">
-					{{ sharedBy.date
-						? t('hermiq', 'Shared by {name} on {date}', sharedBy)
-						: t('hermiq', 'Shared by {name}', sharedBy) }}
+				<p
+					v-if="sharedBy"
+					class="shared-session__by"
+					data-testid="shared-session-by">
+					{{
+						sharedBy.date
+							? t('hermiq', 'Shared by {name} on {date}', sharedBy)
+							: t('hermiq', 'Shared by {name}', sharedBy)
+					}}
 				</p>
 				<p class="shared-session__by">
-					{{ t('hermiq', 'You can read this session. You cannot add to it.') }}
+					{{
+						t(
+							'hermiq',
+							'You can read this session. You cannot add to it.',
+						)
+					}}
 				</p>
 			</header>
 
@@ -43,20 +58,31 @@
 					class="shared-session__turn"
 					:class="`shared-session__turn--${message.role}`">
 					<span class="shared-session__author">
-						{{ message.role === 'assistant'
-							? t('hermiq', 'Assistant')
-							: (message.authorDisplayName || t('hermiq', 'Question')) }}
+						{{
+							message.role === 'assistant'
+								? t('hermiq', 'Assistant')
+								: message.authorDisplayName
+									|| t('hermiq', 'Question')
+						}}
 					</span>
 					<!-- Markdown is sanitised via DOMPurify with the shared safe config. -->
 					<!-- eslint-disable-next-line vue/no-v-html -->
-					<div class="shared-session__content" v-html="renderMarkdown(message.content)" />
-					<ul v-if="message.sources && message.sources.length > 0" class="shared-session__sources">
+					<div
+						class="shared-session__content"
+						v-html="renderMarkdown(message.content)" />
+					<ul
+						v-if="message.sources && message.sources.length > 0"
+						class="shared-session__sources">
 						<li v-for="(source, index) in message.sources" :key="index">
 							{{ sharedSourceName(source) }}
 						</li>
 					</ul>
-					<ul v-if="message.attachments && message.attachments.length > 0" class="shared-session__sources">
-						<li v-for="attachment in message.attachments" :key="attachment.fileId">
+					<ul
+						v-if="message.attachments && message.attachments.length > 0"
+						class="shared-session__sources">
+						<li
+							v-for="attachment in message.attachments"
+							:key="attachment.fileId">
 							{{ attachment.name }}
 						</li>
 					</ul>
@@ -101,7 +127,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-a-share-recipient-can-read-and-do-nothing-else-req-sshare-002
 		 */
 		sharedBy() {
-			return sharedByParts(this.session?.share ?? null, document.documentElement.lang || undefined)
+			return sharedByParts(
+				this.session?.share ?? null,
+				document.documentElement.lang || undefined,
+			)
 		},
 	},
 
@@ -111,7 +140,7 @@ export default {
 		 *
 		 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-can-copy-a-link-to-a-shared-session-req-sshare-004
 		 */
-		'$route.params.id': function() {
+		'$route.params.id': function () {
 			this.load()
 		},
 	},
@@ -134,7 +163,10 @@ export default {
 			this.loading = true
 			this.unavailable = false
 			try {
-				const [session, page] = await Promise.all([getSession(uuid), listMessages(uuid)])
+				const [session, page] = await Promise.all([
+					getSession(uuid),
+					listMessages(uuid),
+				])
 				this.session = session
 				this.messages = page.results || []
 			} catch {
@@ -153,7 +185,10 @@ export default {
 		 * @return {string} Sanitised HTML.
 		 */
 		renderMarkdown(content) {
-			return DOMPurify.sanitize(marked.parse(content || ''), SAFE_MARKDOWN_DOMPURIFY_CONFIG)
+			return DOMPurify.sanitize(
+				marked.parse(content || ''),
+				SAFE_MARKDOWN_DOMPURIFY_CONFIG,
+			)
 		},
 	},
 }

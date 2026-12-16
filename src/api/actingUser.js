@@ -18,10 +18,15 @@ import { generateUrl } from '@nextcloud/router'
  */
 export async function getActingUserStatus(agentId) {
 	const response = await axios.get(
-		generateUrl(`/apps/hermiq/api/agents/${encodeURIComponent(agentId)}/acting-user`),
+		generateUrl(
+			`/apps/hermiq/api/agents/${encodeURIComponent(agentId)}/acting-user`,
+		),
 	)
 	return {
-		actingUser: typeof response.data?.actingUser === 'string' ? response.data.actingUser : '',
+		actingUser:
+			typeof response.data?.actingUser === 'string'
+				? response.data.actingUser
+				: '',
 		resolves: response.data?.resolves !== false,
 	}
 }

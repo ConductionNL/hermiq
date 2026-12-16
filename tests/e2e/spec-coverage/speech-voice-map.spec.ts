@@ -47,8 +47,13 @@ const API = '/index.php/apps/hermiq/api'
  * @param token The CSRF request-token.
  * @return The `{<language>: <voice>}` map.
  */
-async function readVoices(req: APIRequestContext, token: string): Promise<Record<string, string>> {
-	const res = await req.get(`${API}/settings/speech-voices`, { headers: jsonHeaders(token) })
+async function readVoices(
+	req: APIRequestContext,
+	token: string,
+): Promise<Record<string, string>> {
+	const res = await req.get(`${API}/settings/speech-voices`, {
+		headers: jsonHeaders(token),
+	})
 	expect(res.status(), 'the administrator reads the voice map').toBe(200)
 	return (await res.json()).voices ?? {}
 }
@@ -61,7 +66,11 @@ async function readVoices(req: APIRequestContext, token: string): Promise<Record
  * @param voices The map.
  * @return Resolves once stored.
  */
-async function writeVoices(req: APIRequestContext, token: string, voices: Record<string, string>): Promise<void> {
+async function writeVoices(
+	req: APIRequestContext,
+	token: string,
+	voices: Record<string, string>,
+): Promise<void> {
 	const res = await req.put(`${API}/settings/speech-voices`, {
 		headers: jsonHeaders(token),
 		data: { voices },
@@ -76,7 +85,9 @@ async function writeVoices(req: APIRequestContext, token: string, voices: Record
  * @return The section locator.
  */
 async function openSection(page: Page) {
-	await page.goto('/index.php/settings/admin/hermiq#assistants', { waitUntil: 'domcontentloaded' })
+	await page.goto('/index.php/settings/admin/hermiq#assistants', {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissTour(page)
 	const section = page.getByTestId('speech-voice-settings')
 	await expect(section).toBeVisible({ timeout: 30_000 })
@@ -93,7 +104,9 @@ async function openSection(page: Page) {
  */
 async function save(page: Page, dialog: ReturnType<Page['locator']>) {
 	const saved = page.waitForResponse(
-		(res) => res.url().includes('/apps/hermiq/api/settings/speech-voices') && res.request().method() === 'PUT',
+		(res) =>
+			res.url().includes('/apps/hermiq/api/settings/speech-voices')
+			&& res.request().method() === 'PUT',
 	)
 	await dialog.getByTestId('voice-map-save').click()
 	const response = await saved
@@ -110,7 +123,13 @@ test.describe('chat-translate-a-recording: the voice map in admin settings', () 
 		token = await harvestToken(page)
 		original = await readVoices(page.request, token)
 		// Start from a map without fr, so the test adds it.
-		await writeVoices(page.request, token, Object.fromEntries(Object.entries(original).filter(([language]) => language !== 'fr')))
+		await writeVoices(
+			page.request,
+			token,
+			Object.fromEntries(
+				Object.entries(original).filter(([language]) => language !== 'fr'),
+			),
+		)
 		await page.close()
 	})
 
@@ -120,7 +139,9 @@ test.describe('chat-translate-a-recording: the voice map in admin settings', () 
 		}
 		const page = await browser.newPage()
 		const cleanupToken = await harvestToken(page)
-		await writeVoices(page.request, cleanupToken, original).catch(() => undefined)
+		await writeVoices(page.request, cleanupToken, original).catch(
+			() => undefined,
+		)
 		await page.close()
 	})
 
@@ -143,12 +164,17 @@ test.describe('chat-translate-a-recording: the voice map in admin settings', () 
 		expect(sent.voices.fr).toBe('ff_siwis')
 		expect(answer.voices.fr).toBe('ff_siwis')
 		expect((await readVoices(page.request, token)).fr).toBe('ff_siwis')
-		await expect(section.locator('li', { hasText: /^\s*fr: ff_siwis\s*$/ })).toBeVisible()
+		await expect(
+			section.locator('li', { hasText: /^\s*fr: ff_siwis\s*$/ }),
+		).toBeVisible()
 	})
 
 	// @e2e speech-services::removing-a-language-drops-its-voice
 	test('removing a language drops its voice', async ({ page }) => {
-		await writeVoices(page.request, token, { ...(await readVoices(page.request, token)), fr: 'ff_siwis' })
+		await writeVoices(page.request, token, {
+			...(await readVoices(page.request, token)),
+			fr: 'ff_siwis',
+		})
 		const section = await openSection(page)
 		await section.getByTestId('speech-voice-edit').click()
 
@@ -159,12 +185,17 @@ test.describe('chat-translate-a-recording: the voice map in admin settings', () 
 		const count = await rows.count()
 		let frIndex = -1
 		for (let i = 0; i < count; i++) {
-			if ((await rows.nth(i).getByLabel('Language code').inputValue()) === 'fr') {
+			if (
+				(await rows.nth(i).getByLabel('Language code').inputValue()) === 'fr'
+			) {
 				frIndex = i
 			}
 		}
 		expect(frIndex, 'the modal lists fr').toBeGreaterThanOrEqual(0)
-		await rows.nth(frIndex).getByRole('button', { name: 'Remove this language' }).click()
+		await rows
+			.nth(frIndex)
+			.getByRole('button', { name: 'Remove this language' })
+			.click()
 		await expect(rows).toHaveCount(count - 1)
 
 		const { sent } = await save(page, dialog)

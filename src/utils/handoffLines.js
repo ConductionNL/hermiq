@@ -34,7 +34,9 @@ function timeOf(value) {
  * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-work-an-agent-starts-and-waits-for-is-recorded-as-a-handoff-req-handoff-001
  */
 export function handoffsByMessage(handoffs, messages) {
-	const list = Array.isArray(messages) ? messages.filter((message) => message && message.id) : []
+	const list = Array.isArray(messages)
+		? messages.filter((message) => message && message.id)
+		: []
 	const grouped = {}
 	if (list.length === 0) {
 		return grouped
@@ -60,7 +62,9 @@ export function handoffsByMessage(handoffs, messages) {
  */
 function ownerOf(handoff, list) {
 	const at = timeOf(handoff.requestedAt)
-	const before = Number.isNaN(at) ? [] : list.filter((message) => timeOf(message.created) <= at)
+	const before = Number.isNaN(at)
+		? []
+		: list.filter((message) => timeOf(message.created) <= at)
 	return before.length > 0 ? before[before.length - 1] : list[list.length - 1]
 }
 
@@ -76,14 +80,23 @@ function ownerOf(handoff, list) {
 export function handoffLine(handoff, t, clock) {
 	const label = String(handoff?.label || '')
 	switch (handoff?.status) {
-	case 'done':
-		return t('hermiq', '“{label}” has finished; its result is in the conversation.', { label })
-	case 'failed':
-		return t('hermiq', '“{label}” could not be carried out.', { label })
-	case 'expired':
-		return t('hermiq', '“{label}” did not answer before its deadline.', { label })
-	default:
-		return t('hermiq', 'Waiting for “{label}” (started {time})', { label, time: clock(handoff?.requestedAt) })
+		case 'done':
+			return t(
+				'hermiq',
+				'“{label}” has finished; its result is in the conversation.',
+				{ label },
+			)
+		case 'failed':
+			return t('hermiq', '“{label}” could not be carried out.', { label })
+		case 'expired':
+			return t('hermiq', '“{label}” did not answer before its deadline.', {
+				label,
+			})
+		default:
+			return t('hermiq', 'Waiting for “{label}” (started {time})', {
+				label,
+				time: clock(handoff?.requestedAt),
+			})
 	}
 }
 
@@ -99,5 +112,8 @@ export function clockTime(value) {
 	if (Number.isNaN(at)) {
 		return ''
 	}
-	return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+	return new Date(at).toLocaleTimeString([], {
+		hour: '2-digit',
+		minute: '2-digit',
+	})
 }

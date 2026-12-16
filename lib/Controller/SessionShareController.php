@@ -67,6 +67,8 @@ class SessionShareController extends Controller {
 	 * @return JSONResponse `{results}`, 401 or 404.
 	 *
 	 * @spec openspec/changes/chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
+	 *
+	 * @no-admin-idor-exempt SessionShareService::list resolves the session through ownedSession, 404 unless the caller owns it.
 	 */
 	#[NoAdminRequired]
 	public function index(string $uuid): JSONResponse {
@@ -81,6 +83,8 @@ class SessionShareController extends Controller {
 	 * @return JSONResponse `{results}`, 400, 401, 403 or 404.
 	 *
 	 * @spec openspec/changes/chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
+	 *
+	 * @no-admin-idor-exempt SessionShareService::add resolves the session through ownedSession, 404 unless the caller owns it.
 	 */
 	#[NoAdminRequired]
 	public function create(string $uuid): JSONResponse {
@@ -102,6 +106,8 @@ class SessionShareController extends Controller {
 	 * @return JSONResponse `{results}`, 401 or 404.
 	 *
 	 * @spec openspec/changes/chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-can-revoke-a-share-at-once-req-sshare-003
+	 *
+	 * @no-admin-idor-exempt SessionShareService::remove resolves the session through ownedSession, 404 unless the caller owns it.
 	 */
 	#[NoAdminRequired]
 	public function destroy(string $uuid, string $type, string $id): JSONResponse {

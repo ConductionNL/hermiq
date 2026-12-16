@@ -40,13 +40,11 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { createSecondUser, deleteSecondUser, harvestToken } from './_fixtures.ts'
 
 const NC_USER = process.env.NC_USER || 'admin'
 const NC_PASS = process.env.NC_PASS || 'admin'
 
-/** An ordinary account with no admin rights, if the instance has one seeded. */
-const ORDINARY_USER = process.env.NC_ORDINARY_USER || ''
-const ORDINARY_PASS = process.env.NC_ORDINARY_PASS || ''
 
 /** The retention settings endpoint, which is admin-gated on the server. */
 const RETENTION = '/index.php/apps/hermiq/api/settings/run-retention'
@@ -81,7 +79,18 @@ async function readRetention(
 	page: Page,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
 	return await page.evaluate(async (url) => {
-		const res = await fetch(url, { headers: { Accept: 'application/json' } })
+			const token =
+				(
+					document.querySelector(
+						'head[data-requesttoken]',
+					) as HTMLElement | null
+				)?.dataset.requesttoken
+				|| (window as unknown as { OC?: { requestToken?: string } }).OC
+					?.requestToken
+				|| ''
+		const res = await fetch(url, {
+			headers: { Accept: 'application/json', requesttoken: token },
+		})
 		const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
 		return { status: res.status, body }
 	}, RETENTION)
@@ -161,7 +170,9 @@ test.describe('what the model reads and what is kept', () => {
 			expect(typeof lastCleanup.removed).toBe('number')
 		}
 
-		await page.goto('/settings/admin/hermiq#runs', { waitUntil: 'domcontentloaded' })
+		await page.goto('/settings/admin/hermiq#runs', {
+			waitUntil: 'domcontentloaded',
+		})
 		await expect(page.locator('.run-retention').first()).toBeVisible({
 			timeout: 30_000,
 		})
@@ -192,19 +203,22 @@ test.describe('what the model reads and what is kept', () => {
 	test('an ordinary user can neither read nor move the retention', async ({
 		page,
 	}) => {
-		test.skip(
-			ORDINARY_USER === '' || ORDINARY_PASS === '',
-			'set NC_ORDINARY_USER / NC_ORDINARY_PASS to probe the boundary with a non-admin',
-		)
+		const adminToken = await harvestToken(page)
+		const other = await createSecondUser(page.request, adminToken, 'retention')
+		try {
+			await page.context().clearCookies()
+			await login(page, other.uid, other.password)
 
-		// The least privileged principal that should be refused.
-		await login(page, ORDINARY_USER, ORDINARY_PASS)
+			const read = await readRetention(page)
+			const written = await writeRetention(page, 1)
 
-		const read = await readRetention(page)
-		const written = await writeRetention(page, 1)
-
-		expect(read.status).not.toBe(200)
-		expect(written.status).not.toBe(200)
-		expect([401, 403, 404]).toContain(written.status)
+			expect(read.status).not.toBe(200)
+			expect(written.status).not.toBe(200)
+			expect([401, 403, 404]).toContain(written.status)
+		} finally {
+			await page.context().clearCookies()
+			const token = await harvestToken(page)
+			await deleteSecondUser(page.request, token, other.uid)
+		}
 	})
 })

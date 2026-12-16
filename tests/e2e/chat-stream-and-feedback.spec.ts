@@ -83,17 +83,25 @@ test.describe('chat-streaming-and-feedback: a streamed answer and its rating', (
 			let textBeforeFinal = ''
 			const deadline = Date.now() + 180_000
 			while (!streamDone && Date.now() < deadline) {
-				const text = ((await assistant.textContent().catch(() => '')) ?? '').trim()
+				const text = (
+					(await assistant.textContent().catch(() => '')) ?? ''
+				).trim()
 				if (text !== '' && textBeforeFinal === '') {
 					textBeforeFinal = text
 				}
 				const failed = await composer.getByRole('alert').count()
 				if (failed > 0 && textBeforeFinal === '') {
-					test.skip(true, 'No streaming model on this instance: the turn ended in the composer error note.')
+					test.skip(
+						true,
+						'No streaming model on this instance: the turn ended in the composer error note.',
+					)
 				}
 				await page.waitForTimeout(100)
 			}
-			expect(streamDone, 'the event stream must end within three minutes').toBe(true)
+			expect(
+				streamDone,
+				'the event stream must end within three minutes',
+			).toBe(true)
 			expect(
 				textBeforeFinal,
 				'the answer bubble must show words before the final event',
@@ -110,16 +118,20 @@ test.describe('chat-streaming-and-feedback: a streamed answer and its rating', (
 			// Thumbs down with a comment.
 			const feedbackResponse = page.waitForResponse(
 				(res) =>
-					/\/api\/conversations\/[^/]+\/messages\/[^/]+\/feedback/.test(res.url())
-					&& res.request().method() === 'POST',
+					/\/api\/conversations\/[^/]+\/messages\/[^/]+\/feedback/.test(
+						res.url(),
+					) && res.request().method() === 'POST',
 			)
 			await assistant.getByRole('button', { name: 'Not helpful' }).click()
 			expect((await feedbackResponse).ok()).toBe(true)
-			await page.getByRole('textbox', { name: 'Feedback details' }).fill('Mist de bron')
+			await page
+				.getByRole('textbox', { name: 'Feedback details' })
+				.fill('Mist de bron')
 			const commentResponse = page.waitForResponse(
 				(res) =>
-					/\/api\/conversations\/[^/]+\/messages\/[^/]+\/feedback/.test(res.url())
-					&& res.request().method() === 'POST',
+					/\/api\/conversations\/[^/]+\/messages\/[^/]+\/feedback/.test(
+						res.url(),
+					) && res.request().method() === 'POST',
 			)
 			await page.getByRole('button', { name: 'Send feedback' }).click()
 			expect((await commentResponse).ok()).toBe(true)
@@ -127,20 +139,28 @@ test.describe('chat-streaming-and-feedback: a streamed answer and its rating', (
 			// Reload, find the conversation by what was said in it, reopen it.
 			await page.reload({ waitUntil: 'domcontentloaded' })
 			await dismissTour(page)
-			await page.getByRole('textbox', { name: 'Search sessions' }).fill(TEST_PREFIX)
+			await page
+				.getByRole('textbox', { name: 'Search sessions' })
+				.fill(TEST_PREFIX)
 			const row = page.getByTestId('chat-session-row').first()
 			await expect(row).toBeVisible({ timeout: 20_000 })
 			await row.click()
 
 			const reopened = page.locator('.chat-page__message--assistant').last()
-			await expect(reopened.locator('.chat-page__feedback--active-negative')).toBeVisible({
+			await expect(
+				reopened.locator('.chat-page__feedback--active-negative'),
+			).toBeVisible({
 				timeout: 20_000,
 			})
-			await expect(reopened.locator('.chat-page__feedback--active-positive')).toHaveCount(0)
+			await expect(
+				reopened.locator('.chat-page__feedback--active-positive'),
+			).toHaveCount(0)
 		} finally {
 			if (sessionUuid !== '') {
 				await page.request
-					.delete(`${API}/sessions/${sessionUuid}`, { headers: jsonHeaders(token) })
+					.delete(`${API}/sessions/${sessionUuid}`, {
+						headers: jsonHeaders(token),
+					})
 					.catch(() => null)
 				await page.request
 					.delete(`${API}/sessions/${sessionUuid}/permanent`, {

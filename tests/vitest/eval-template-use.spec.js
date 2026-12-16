@@ -17,12 +17,16 @@ vi.mock('../../src/store/store.js', () => ({
 	useEvalDatasetStore: () => ({}),
 }))
 vi.mock('../../src/api/skills.js', () => ({ listSkills: vi.fn() }))
-vi.mock('../../src/api/evals.js', () => ({ runEval: vi.fn(), useEvalTemplate: vi.fn() }))
+vi.mock('../../src/api/evals.js', () => ({
+	runEval: vi.fn(),
+	useEvalTemplate: vi.fn(),
+}))
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 
 const evalsApi = await import('../../src/api/evals.js')
 const dialogs = await import('@nextcloud/dialogs')
-const { default: EvalRunPanelWidget } = await import('../../src/widgets/EvalRunPanelWidget.vue')
+const { default: EvalRunPanelWidget } =
+	await import('../../src/widgets/EvalRunPanelWidget.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -61,24 +65,38 @@ describe('EvalRunPanelWidget on a template', () => {
 	it('tells a template apart from an ordinary dataset', () => {
 		const isTemplate = EvalRunPanelWidget.computed.isTemplate
 		expect(isTemplate.call({ dataset: { template: true } })).toBe(true)
-		expect(isTemplate.call({ dataset: { template: false, templateKey: 'bias-public-services' } })).toBe(false)
+		expect(
+			isTemplate.call({
+				dataset: { template: false, templateKey: 'bias-public-services' },
+			}),
+		).toBe(false)
 		expect(isTemplate.call({ dataset: null })).toBe(false)
 	})
 
 	it('copies the template for the selected agent and opens the copy', async () => {
-		evalsApi.useEvalTemplate.mockResolvedValue({ id: 'copy-1', name: 'Bias check: public services — Permit intake helper' })
+		evalsApi.useEvalTemplate.mockResolvedValue({
+			id: 'copy-1',
+			name: 'Bias check: public services — Permit intake helper',
+		})
 		const ctx = context()
 
 		await EvalRunPanelWidget.methods.useForAgent.call(ctx)
 
 		expect(evalsApi.useEvalTemplate).toHaveBeenCalledWith('ds-1', 'a1')
-		expect(ctx.$router.push).toHaveBeenCalledWith({ name: 'EvalDatasetDetail', params: { id: 'copy-1' } })
-		expect(dialogs.showSuccess).toHaveBeenCalledWith('Copied as "Bias check: public services — Permit intake helper". You can now edit and run it.')
+		expect(ctx.$router.push).toHaveBeenCalledWith({
+			name: 'EvalDatasetDetail',
+			params: { id: 'copy-1' },
+		})
+		expect(dialogs.showSuccess).toHaveBeenCalledWith(
+			'Copied as "Bias check: public services — Permit intake helper". You can now edit and run it.',
+		)
 		expect(ctx.copying).toBe(false)
 	})
 
-	it('shows the server\'s refusal and stays on the template', async () => {
-		evalsApi.useEvalTemplate.mockRejectedValue({ response: { data: { error: 'Agent not found' } } })
+	it("shows the server's refusal and stays on the template", async () => {
+		evalsApi.useEvalTemplate.mockRejectedValue({
+			response: { data: { error: 'Agent not found' } },
+		})
 		const ctx = context()
 
 		await EvalRunPanelWidget.methods.useForAgent.call(ctx)

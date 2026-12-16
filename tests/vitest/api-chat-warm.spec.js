@@ -11,7 +11,10 @@ import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'tok-1' }))
-vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => `/index.php${path}`, generateOcsUrl: (path) => `/ocs/${path}` }))
+vi.mock('@nextcloud/router', () => ({
+	generateUrl: (path) => `/index.php${path}`,
+	generateOcsUrl: (path) => `/ocs/${path}`,
+}))
 
 const { warmChat } = await import('../../src/api/chat.js')
 
@@ -21,15 +24,22 @@ afterEach(() => {
 
 describe('warmChat', () => {
 	it('posts the agent and the session to the warm-up route and reports a warmed process', async () => {
-		const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { warmed: true } })
+		const post = vi
+			.spyOn(axios, 'post')
+			.mockResolvedValue({ data: { warmed: true } })
 
 		await expect(warmChat('agent-1', 'session-1')).resolves.toBe(true)
 		expect(post).toHaveBeenCalledTimes(1)
-		expect(post).toHaveBeenCalledWith('/index.php/apps/hermiq/api/chat/warm', { agentUuid: 'agent-1', conversation: 'session-1' })
+		expect(post).toHaveBeenCalledWith('/index.php/apps/hermiq/api/chat/warm', {
+			agentUuid: 'agent-1',
+			conversation: 'session-1',
+		})
 	})
 
 	it('reports nothing warmed for a non-cli agent', async () => {
-		vi.spyOn(axios, 'post').mockResolvedValue({ data: { warmed: false, reason: 'not a cli agent' } })
+		vi.spyOn(axios, 'post').mockResolvedValue({
+			data: { warmed: false, reason: 'not a cli agent' },
+		})
 
 		await expect(warmChat('agent-1', 'session-1')).resolves.toBe(false)
 	})

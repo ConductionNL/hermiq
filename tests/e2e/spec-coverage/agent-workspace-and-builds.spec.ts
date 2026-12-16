@@ -202,7 +202,7 @@ test.describe('tools-agent-workspace-and-installed-tools', () => {
 		// scroll the pending cells into view as a reader would.
 		await expect(async () => {
 			const pending = page.locator('[data-cn-pending]')
-			if (await pending.count() > 0) {
+			if ((await pending.count()) > 0) {
 				await pending.last().scrollIntoViewIfNeeded()
 			}
 			await expect(panel).toBeAttached({ timeout: 1_000 })

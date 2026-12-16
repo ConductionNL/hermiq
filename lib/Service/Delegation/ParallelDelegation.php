@@ -123,10 +123,14 @@ class ParallelDelegation {
 		$waiting  = $records;
 		$active   = [];
 		$outcomes = [];
+		$capacity = $this->maxParallel();
 		while ($waiting !== [] || $active !== []) {
-			while ($waiting !== [] && count($active) < $this->maxParallel()) {
-				$slot          = array_key_first($waiting);
-				$active[$slot] = $this->handOut(record: $waiting[$slot]);
+			foreach ($waiting as $slot => $record) {
+				if (count($active) >= $capacity) {
+					break;
+				}
+
+				$active[$slot] = $this->handOut(record: $record);
 				unset($waiting[$slot]);
 			}
 

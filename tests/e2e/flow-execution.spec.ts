@@ -99,7 +99,12 @@ async function api(
 async function dismissOnboarding(page: Page): Promise<void> {
 	const modal = page.locator('[data-testid="cn-modal"]')
 	for (let attempt = 0; attempt < 8; attempt++) {
-		if ((await modal.first().isVisible().catch(() => false)) === false) {
+		if (
+			(await modal
+				.first()
+				.isVisible()
+				.catch(() => false)) === false
+		) {
 			return
 		}
 

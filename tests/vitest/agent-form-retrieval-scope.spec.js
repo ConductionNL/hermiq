@@ -34,7 +34,8 @@ vi.mock('../../src/api/modelPolicy.js', () => ({
 	getEffectiveModelPolicy: async () => null,
 }))
 
-const { default: AgentFormModal } = await import('../../src/modals/AgentFormModal.vue')
+const { default: AgentFormModal } =
+	await import('../../src/modals/AgentFormModal.vue')
 
 /**
  * Mount the modal, without rendering, around one prop set.
@@ -59,7 +60,9 @@ describe('AgentFormModal retrieval scope', () => {
 	it('writes the validated mode and the file filters a create sets', async () => {
 		const vm = await modal({})
 		vm.form.enableRag = true
-		vm.form.fileOwnerGroups = [{ label: 'Informatiebeheer', value: 'informatiebeheer' }]
+		vm.form.fileOwnerGroups = [
+			{ label: 'Informatiebeheer', value: 'informatiebeheer' },
+		]
 		vm.form.fileModifiedAfter = '2025-01-01'
 		vm.form.answerOnlyFromValidated = true
 		vm.form.ragMinSimilarity = '0.55'
@@ -73,7 +76,9 @@ describe('AgentFormModal retrieval scope', () => {
 		})
 		expect(payload.answerOnlyFromValidated).toBe(true)
 		expect(payload.ragMinSimilarity).toBe(0.55)
-		expect(payload.abstentionMessage).toBe('Neem contact op met het Klantcontactcentrum.')
+		expect(payload.abstentionMessage).toBe(
+			'Neem contact op met het Klantcontactcentrum.',
+		)
 	})
 
 	it('seeds an edit from the stored scope and keeps it on an unrelated edit', async () => {
@@ -81,7 +86,10 @@ describe('AgentFormModal retrieval scope', () => {
 			id: 'agent-1',
 			name: 'Informatiepunt',
 			enableRag: true,
-			ragFileFilters: { owners: [{ type: 'user', id: 'anna' }], namePattern: 'besluit*' },
+			ragFileFilters: {
+				owners: [{ type: 'user', id: 'anna' }],
+				namePattern: 'besluit*',
+			},
 			answerOnlyFromValidated: true,
 			ragMinSimilarity: 0.6,
 		}
@@ -94,7 +102,10 @@ describe('AgentFormModal retrieval scope', () => {
 		vm.form.name = 'Informatiepunt Veiligheidsregio'
 		const payload = vm.buildPayload()
 
-		expect(payload.ragFileFilters).toEqual({ owners: [{ type: 'user', id: 'anna' }], namePattern: 'besluit*' })
+		expect(payload.ragFileFilters).toEqual({
+			owners: [{ type: 'user', id: 'anna' }],
+			namePattern: 'besluit*',
+		})
 		expect(payload.answerOnlyFromValidated).toBe(true)
 		expect(payload.ragMinSimilarity).toBe(0.6)
 		expect(payload).not.toHaveProperty('abstentionMessage')
@@ -102,7 +113,11 @@ describe('AgentFormModal retrieval scope', () => {
 
 	it('switches validated mode off and clears the filters on a stored agent', async () => {
 		const vm = await modal({
-			agent: { id: 'agent-2', ragFileFilters: { namePattern: 'x*' }, answerOnlyFromValidated: true },
+			agent: {
+				id: 'agent-2',
+				ragFileFilters: { namePattern: 'x*' },
+				answerOnlyFromValidated: true,
+			},
 		})
 		vm.form.fileNamePattern = ''
 		vm.form.answerOnlyFromValidated = false

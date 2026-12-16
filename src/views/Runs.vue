@@ -170,9 +170,14 @@
 							</template>
 							<span v-else>—</span>
 							<ol
-								v-if="run.providerAttempts && run.providerAttempts.length > 1"
+								v-if="
+									run.providerAttempts
+									&& run.providerAttempts.length > 1
+								"
 								class="hermiq-runs__attempts">
-								<li v-for="(attempt, index) in run.providerAttempts" :key="index">
+								<li
+									v-for="(attempt, index) in run.providerAttempts"
+									:key="index">
 									{{ attempt.provider }} {{ attempt.model }}:
 									{{ attemptLabel(attempt) }}
 								</li>
@@ -180,7 +185,11 @@
 							<span
 								v-if="run.receivedBy && run.receivedBy.length > 1"
 								class="hermiq-runs__data-use">
-								{{ t('hermiq', 'Received the prompt: {providers}', { providers: receivedByLabel(run.receivedBy) }) }}
+								{{
+									t('hermiq', 'Received the prompt: {providers}', {
+										providers: receivedByLabel(run.receivedBy),
+									})
+								}}
 							</span>
 						</td>
 						<td class="hermiq-runs__summary">
@@ -191,16 +200,42 @@
 								{{ cacheLine(run.usage) }}
 							</div>
 							<ul
-								v-if="run.computerActions && run.computerActions.length"
+								v-if="
+									run.computerActions && run.computerActions.length
+								"
 								class="hermiq-runs__computer"
 								data-testid="run-computer-actions">
-								<li v-for="(action, index) in run.computerActions" :key="index">
+								<li
+									v-for="(action, index) in run.computerActions"
+									:key="index">
 									{{ computerLine(action) }}
-									<span v-if="action.approvalId" class="hermiq-runs__computer-meta">
-										{{ t('hermiq', 'Approval {id}', { id: action.approvalId }) }}
+									<span
+										v-if="action.approvalId"
+										class="hermiq-runs__computer-meta">
+										{{
+											t('hermiq', 'Approval {id}', {
+												id: action.approvalId,
+											})
+										}}
 									</span>
-									<span v-if="action.screenshot" class="hermiq-runs__computer-meta">
-										{{ t('hermiq', 'Screen {hash}, {bytes} bytes, not kept', { hash: String(action.screenshot.sha256 || '').slice(0, 12), bytes: String(action.screenshot.bytes ?? 0) }) }}
+									<span
+										v-if="action.screenshot"
+										class="hermiq-runs__computer-meta">
+										{{
+											t(
+												'hermiq',
+												'Screen {hash}, {bytes} bytes, not kept',
+												{
+													hash: String(
+														action.screenshot.sha256
+															|| '',
+													).slice(0, 12),
+													bytes: String(
+														action.screenshot.bytes ?? 0,
+													),
+												},
+											)
+										}}
 									</span>
 								</li>
 							</ul>
@@ -208,28 +243,45 @@
 								v-if="run.codeRuns && run.codeRuns.length"
 								class="hermiq-runs__code"
 								data-testid="run-code-runs">
-								<li v-for="(codeRun, index) in run.codeRuns" :key="`code-${index}`">
+								<li
+									v-for="(codeRun, index) in run.codeRuns"
+									:key="`code-${index}`">
 									{{ codeRunLine(codeRun) }}
 									<pre
 										class="hermiq-runs__code-block"
 										:aria-label="t('hermiq', 'Code that ran')"
-										data-testid="run-code-source">{{ codeRun.code }}</pre>
+										data-testid="run-code-source"
+										>{{ codeRun.code }}</pre>
 									<span
 										v-if="codeRun.outputWithheld"
 										class="hermiq-runs__computer-meta">
-										{{ t('hermiq', 'Output not kept: no redaction was available') }}
+										{{
+											t(
+												'hermiq',
+												'Output not kept: no redaction was available',
+											)
+										}}
 									</span>
-									<template v-for="output in codeRunOutputs(codeRun)" :key="output.stream">
+									<template
+										v-for="output in codeRunOutputs(codeRun)"
+										:key="output.stream">
 										<span class="hermiq-runs__computer-meta">
-											{{ output.stream === 'stdout' ? t('hermiq', 'Output') : t('hermiq', 'Error output') }}
+											{{
+												output.stream === 'stdout'
+													? t('hermiq', 'Output')
+													: t('hermiq', 'Error output')
+											}}
 										</span>
 										<pre
 											class="hermiq-runs__code-block"
-											:data-testid="`run-code-${output.stream}`">{{ output.text }}</pre>
+											:data-testid="`run-code-${output.stream}`"
+											>{{ output.text }}</pre>
 										<span
 											v-if="output.truncated"
 											class="hermiq-runs__computer-meta">
-											{{ t('hermiq', 'Cut to the first 4 KB') }}
+											{{
+												t('hermiq', 'Cut to the first 4 KB')
+											}}
 										</span>
 									</template>
 								</li>
@@ -444,15 +496,30 @@ export default {
 			const target = String(entry.target || '')
 			const lines = {
 				__proto__: null,
-				screenshot: () => this.t('hermiq', 'Screenshot of {target}', { target }),
-				type: () => this.t('hermiq', 'Typed "{text}" on {target}', { text: String(entry.text || ''), target }),
-				key: () => this.t('hermiq', 'Pressed {keys} on {target}', { keys: String(entry.keys || ''), target }),
+				screenshot: () =>
+					this.t('hermiq', 'Screenshot of {target}', { target }),
+
+				type: () =>
+					this.t('hermiq', 'Typed "{text}" on {target}', {
+						text: String(entry.text || ''),
+						target,
+					}),
+
+				key: () =>
+					this.t('hermiq', 'Pressed {keys} on {target}', {
+						keys: String(entry.keys || ''),
+						target,
+					}),
 			}
 			const line = lines[entry.action]
 			if (line !== undefined) {
 				return line()
 			}
-			return this.t('hermiq', 'Clicked at {x}, {y} on {target}', { x: String(entry.x ?? ''), y: String(entry.y ?? ''), target })
+			return this.t('hermiq', 'Clicked at {x}, {y} on {target}', {
+				x: String(entry.x ?? ''),
+				y: String(entry.y ?? ''),
+				target,
+			})
 		},
 
 		/**
@@ -467,9 +534,20 @@ export default {
 			const outcome = codeRunOutcome(codeRun)
 			const lines = {
 				__proto__: null,
-				timedOut: () => this.t('hermiq', 'Ran {language}: timed out', { language }),
-				exit: () => this.t('hermiq', 'Ran {language}: exit code {code}', { language, code: String(outcome.exitCode) }),
-				error: () => this.t('hermiq', 'Ran {language}: failed ({error})', { language, error: outcome.error }),
+				timedOut: () =>
+					this.t('hermiq', 'Ran {language}: timed out', { language }),
+
+				exit: () =>
+					this.t('hermiq', 'Ran {language}: exit code {code}', {
+						language,
+						code: String(outcome.exitCode),
+					}),
+
+				error: () =>
+					this.t('hermiq', 'Ran {language}: failed ({error})', {
+						language,
+						error: outcome.error,
+					}),
 			}
 			const line = lines[outcome.kind]
 			if (line !== undefined) {
@@ -692,7 +770,9 @@ export default {
 				case 'cooling':
 					return t('hermiq', 'cooling down, skipped')
 				case 'skipped':
-					return t('hermiq', 'skipped: {step}', { step: attempt.reason || '' })
+					return t('hermiq', 'skipped: {step}', {
+						step: attempt.reason || '',
+					})
 				default:
 					return t('hermiq', 'failed')
 			}
@@ -724,10 +804,14 @@ export default {
 				return ''
 			}
 
-			return t('hermiq', '{cached} of {total} input tokens from the provider’s cache', {
-				cached: share.cached.toLocaleString(),
-				total: share.total.toLocaleString(),
-			})
+			return t(
+				'hermiq',
+				'{cached} of {total} input tokens from the provider’s cache',
+				{
+					cached: share.cached.toLocaleString(),
+					total: share.total.toLocaleString(),
+				},
+			)
 		},
 
 		/**

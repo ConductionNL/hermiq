@@ -61,7 +61,9 @@ let installedId = ''
  * @param uuid The skill uuid.
  */
 async function openSkill(page: Page, uuid: string): Promise<void> {
-	await page.goto(`${await appRoot(page)}/skills/${uuid}`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${await appRoot(page)}/skills/${uuid}`, {
+		waitUntil: 'domcontentloaded',
+	})
 	await dismissTour(page)
 	const card = page.locator('.skill-provenance')
 	// The widgets mount on intersection: scroll every cell into view.
@@ -85,20 +87,24 @@ test.describe('skill provenance (skill-install-idempotency)', () => {
 			description: 'Seeded by tests/e2e/spec-coverage (safe to delete)',
 			body: 'Seeded skill body.',
 		}
-		quarantinedId = (await seedObject(page.request, token, 'agentskill', {
-			...base,
-			name: `${TEST_PREFIX}-prov-quarantined`,
-			state: 'quarantined',
-			quarantineReason: REASON,
-		})).id
-		installedId = (await seedObject(page.request, token, 'agentskill', {
-			...base,
-			name: `${TEST_PREFIX}-prov-installed`,
-			state: 'active',
-			sourceUrl: SOURCE_URL,
-			sourceUpdatedAt: SOURCE_UPDATED_AT,
-			lastAcceptedVersionAt: ACCEPTED_AT,
-		})).id
+		quarantinedId = (
+			await seedObject(page.request, token, 'agentskill', {
+				...base,
+				name: `${TEST_PREFIX}-prov-quarantined`,
+				state: 'quarantined',
+				quarantineReason: REASON,
+			})
+		).id
+		installedId = (
+			await seedObject(page.request, token, 'agentskill', {
+				...base,
+				name: `${TEST_PREFIX}-prov-installed`,
+				state: 'active',
+				sourceUrl: SOURCE_URL,
+				sourceUpdatedAt: SOURCE_UPDATED_AT,
+				lastAcceptedVersionAt: ACCEPTED_AT,
+			})
+		).id
 		await context.close()
 	})
 
@@ -111,12 +117,16 @@ test.describe('skill provenance (skill-install-idempotency)', () => {
 	})
 
 	// @e2e skills-marketplace::a-quarantined-skill-shows-its-state-and-the-reason
-	test('a quarantined skill shows that it awaits review and why', async ({ page }) => {
+	test('a quarantined skill shows that it awaits review and why', async ({
+		page,
+	}) => {
 		await openSkill(page, quarantinedId)
 
 		const card = page.locator('.skill-provenance')
 		await expect(card.getByText('Awaiting review').first()).toBeVisible()
-		await expect(card.getByText('Quarantined: awaiting review').first()).toBeVisible()
+		await expect(
+			card.getByText('Quarantined: awaiting review').first(),
+		).toBeVisible()
 
 		// The REASON itself, not merely the fact of quarantine.
 		await expect(card.getByText(REASON).first()).toBeVisible()
@@ -126,7 +136,9 @@ test.describe('skill provenance (skill-install-idempotency)', () => {
 	})
 
 	// @e2e skills-marketplace::an-installed-skill-shows-where-it-came-from-and-when-it-was-refreshed
-	test('an installed skill shows its source url and last refresh', async ({ page }) => {
+	test('an installed skill shows its source url and last refresh', async ({
+		page,
+	}) => {
 		await openSkill(page, installedId)
 
 		const card = page.locator('.skill-provenance')
@@ -138,33 +150,48 @@ test.describe('skill provenance (skill-install-idempotency)', () => {
 		await expect(link).toHaveAttribute('href', SOURCE_URL)
 
 		// A refreshed skill shows a real timestamp, never the placeholder.
-		await expect(card.getByText('Last updated from source').first()).toBeVisible()
+		await expect(
+			card.getByText('Last updated from source').first(),
+		).toBeVisible()
 		const facts = await card.innerText()
 		expect(facts).not.toContain('Last updated from source\n—')
 		expect(facts).toMatch(/2026/)
 	})
 
 	// @e2e skills-marketplace::the-learnings-notice-appears-only-when-learnings-are-ahead-of-the-source
-	test('the learnings notice appears only when local learnings are ahead', async ({ page }) => {
+	test('the learnings notice appears only when local learnings are ahead', async ({
+		page,
+	}) => {
 		// BASELINE: accepted before the source update, so the notice is absent.
 		await openSkill(page, installedId)
 		await expect(
-			page.locator('.skill-provenance').getByText('Local learnings are ahead of the source'),
+			page
+				.locator('.skill-provenance')
+				.getByText('Local learnings are ahead of the source'),
 		).toHaveCount(0)
 
 		// Push lastAcceptedVersionAt past sourceUpdatedAt through OpenRegister's PATCH.
 		const token = await harvestToken(page)
-		const res = await page.request.patch(`${OR_API}/objects/hermiq/agentskill/${installedId}`, {
-			headers: jsonHeaders(token),
-			data: { lastAcceptedVersionAt: '2026-11-02T10:30:00+00:00' },
-		})
+		const res = await page.request.patch(
+			`${OR_API}/objects/hermiq/agentskill/${installedId}`,
+			{
+				headers: jsonHeaders(token),
+				data: { lastAcceptedVersionAt: '2026-11-02T10:30:00+00:00' },
+			},
+		)
 		expect(res.status(), 'could not set lastAcceptedVersionAt').toBeLessThan(400)
 
 		await openSkill(page, installedId)
 		const card = page.locator('.skill-provenance')
-		await expect(card.getByText('Local learnings are ahead of the source').first()).toBeVisible()
 		await expect(
-			card.getByText('the incoming learnings file is not applied', { exact: false }).first(),
+			card.getByText('Local learnings are ahead of the source').first(),
+		).toBeVisible()
+		await expect(
+			card
+				.getByText('the incoming learnings file is not applied', {
+					exact: false,
+				})
+				.first(),
 		).toBeVisible()
 	})
 })

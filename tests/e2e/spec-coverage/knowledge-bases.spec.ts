@@ -60,10 +60,12 @@ const PDF = path.resolve(__dirname, '../../integration/fixtures/offerte-newman.p
 const DEFAULT_FOLDER = 'Hermiq/Knowledge bases'
 
 /** What the page says when the facade has no file scope (REQ-KB-005). */
-const NO_SEARCH = 'Search is not available on this server. Ask your administrator to set up vector search in OpenRegister.'
+const NO_SEARCH =
+	'Search is not available on this server. Ask your administrator to set up vector search in OpenRegister.'
 
 /** The only-you notice on a file source (REQ-KB-003). */
-const ONLY_YOU_FILE = 'Only you can read this file. Other people who use the agent get no answers from it. Share it with them, or use a team folder.'
+const ONLY_YOU_FILE =
+	'Only you can read this file. Other people who use the agent get no answers from it. Share it with them, or use a team folder.'
 
 /** The integriq label of the seeded outside source (REQ-KB-004). */
 const INTEGRIQ_LABEL = 'Synced by integriq from SharePoint: Beleidsdocumenten'
@@ -81,9 +83,15 @@ async function readSources(
 	token: string,
 	id: string,
 ): Promise<{ status: number; body: any }> {
-	const res = await req.get(`/index.php/apps/hermiq/api/knowledge-bases/${id}/sources`, {
-		headers: token !== '' ? jsonHeaders(token) : { 'OCS-APIRequest': 'true', Accept: 'application/json' },
-	})
+	const res = await req.get(
+		`/index.php/apps/hermiq/api/knowledge-bases/${id}/sources`,
+		{
+			headers:
+				token !== ''
+					? jsonHeaders(token)
+					: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
+		},
+	)
 	return { status: res.status(), body: await res.json().catch(() => null) }
 }
 
@@ -98,20 +106,26 @@ test.describe('memory-knowledge-bases: pages, upload, notices and the owner-only
 		const page = await browser.newPage()
 		token = await harvestToken(page)
 
-		uploadKb = (await seedObject(page.request, token, SCHEMA, {
-			name: `${TEST_PREFIX}-kb-upload`,
-			description: 'Seeded by tests/e2e/spec-coverage (safe to delete)',
-		})).id
+		uploadKb = (
+			await seedObject(page.request, token, SCHEMA, {
+				name: `${TEST_PREFIX}-kb-upload`,
+				description: 'Seeded by tests/e2e/spec-coverage (safe to delete)',
+			})
+		).id
 
-		labelledKb = (await seedObject(page.request, token, SCHEMA, {
-			name: `${TEST_PREFIX}-kb-integriq`,
-			description: 'Seeded by tests/e2e/spec-coverage (safe to delete)',
-			sources: [{
-				type: 'folder',
-				path: 'Integraties/SharePoint/Beleidsdocumenten',
-				label: INTEGRIQ_LABEL,
-			}],
-		})).id
+		labelledKb = (
+			await seedObject(page.request, token, SCHEMA, {
+				name: `${TEST_PREFIX}-kb-integriq`,
+				description: 'Seeded by tests/e2e/spec-coverage (safe to delete)',
+				sources: [
+					{
+						type: 'folder',
+						path: 'Integraties/SharePoint/Beleidsdocumenten',
+						label: INTEGRIQ_LABEL,
+					},
+				],
+			})
+		).id
 
 		second = await createSecondUser(page.request, token, 'kbreader')
 
@@ -122,7 +136,11 @@ test.describe('memory-knowledge-bases: pages, upload, notices and the owner-only
 		secondCtx = await playwrightRequest.newContext({
 			baseURL: BASE_URL,
 			storageState: { cookies: [], origins: [] },
-			httpCredentials: { username: second.uid, password: second.password, send: 'always' },
+			httpCredentials: {
+				username: second.uid,
+				password: second.password,
+				send: 'always',
+			},
 		})
 		await assertSecondUserAuthenticates(secondCtx, second.uid)
 
@@ -152,10 +170,14 @@ test.describe('memory-knowledge-bases: pages, upload, notices and the owner-only
 		await link.click()
 
 		await expect(page).toHaveURL(/\/knowledge-bases\/?$/)
-		await expect(page.getByText(`${TEST_PREFIX}-kb-upload`).first()).toBeVisible()
+		await expect(
+			page.getByText(`${TEST_PREFIX}-kb-upload`).first(),
+		).toBeVisible()
 	})
 
-	test('documents uploaded on the detail page land in its folder with an indexing state', async ({ page }) => {
+	test('documents uploaded on the detail page land in its folder with an indexing state', async ({
+		page,
+	}) => {
 		const root = await appRoot(page)
 		await page.goto(`${root}/knowledge-bases/${uploadKb}`)
 		await dismissTour(page)
@@ -164,17 +186,22 @@ test.describe('memory-knowledge-bases: pages, upload, notices and the owner-only
 		await expect(widget).toBeVisible()
 		await expect(widget.locator('.kb-sources__empty')).toBeVisible()
 
-		const uploaded = page.waitForResponse((res) =>
-			res.url().includes(`/api/knowledge-bases/${uploadKb}/documents`)
-			&& res.request().method() === 'POST',
+		const uploaded = page.waitForResponse(
+			(res) =>
+				res.url().includes(`/api/knowledge-bases/${uploadKb}/documents`)
+				&& res.request().method() === 'POST',
 		)
 		await widget.locator('input.kb-sources__file-input').setInputFiles([PDF])
 		expect((await uploaded).status(), 'the owner may upload').toBe(200)
 
 		const item = widget.locator('.kb-sources__item').first()
 		await expect(item).toBeVisible()
-		await expect(item.locator('.kb-sources__name')).toContainText(`${DEFAULT_FOLDER}/${TEST_PREFIX}-kb-upload/`)
-		await expect(item.locator('.kb-sources__name')).toContainText('offerte-newman')
+		await expect(item.locator('.kb-sources__name')).toContainText(
+			`${DEFAULT_FOLDER}/${TEST_PREFIX}-kb-upload/`,
+		)
+		await expect(item.locator('.kb-sources__name')).toContainText(
+			'offerte-newman',
+		)
 		await expect(item.locator('.kb-sources__state')).not.toHaveText('')
 
 		// The detail page reads what the server holds: one file source, in the folder.
@@ -183,7 +210,9 @@ test.describe('memory-knowledge-bases: pages, upload, notices and the owner-only
 		const files = (body?.results ?? []).filter((s: any) => s.type === 'file')
 		expect(files).toHaveLength(1)
 		expect(typeof files[0].fileId).toBe('number')
-		expect(String(files[0].path)).toContain(`${DEFAULT_FOLDER}/${TEST_PREFIX}-kb-upload/`)
+		expect(String(files[0].path)).toContain(
+			`${DEFAULT_FOLDER}/${TEST_PREFIX}-kb-upload/`,
+		)
 
 		// REQ-KB-003: the upload sits in the admin's own, unshared Files.
 		expect(files[0].onlyYou).toBe(true)
@@ -203,7 +232,9 @@ test.describe('memory-knowledge-bases: pages, upload, notices and the owner-only
 		await page.goto(`${root}/knowledge-bases/${labelledKb}`)
 		await dismissTour(page)
 
-		const item = page.locator('.kb-sources__item').filter({ hasText: 'Integraties/SharePoint/Beleidsdocumenten' })
+		const item = page
+			.locator('.kb-sources__item')
+			.filter({ hasText: 'Integraties/SharePoint/Beleidsdocumenten' })
 		await expect(item).toBeVisible()
 		await expect(item.locator('.kb-sources__label')).toHaveText(INTEGRIQ_LABEL)
 	})
@@ -213,19 +244,28 @@ test.describe('memory-knowledge-bases: pages, upload, notices and the owner-only
 		const ctx = secondCtx as APIRequestContext
 
 		const sources = await readSources(ctx, '', uploadKb)
-		expect(sources.status, 'the sources are the owner\'s only').toBe(404)
+		expect(sources.status, "the sources are the owner's only").toBe(404)
 
-		const upload = await ctx.post(`/index.php/apps/hermiq/api/knowledge-bases/${uploadKb}/documents`, {
-			headers: { 'OCS-APIRequest': 'true' },
-			multipart: {
-				file: { name: 'offerte-newman.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') },
+		const upload = await ctx.post(
+			`/index.php/apps/hermiq/api/knowledge-bases/${uploadKb}/documents`,
+			{
+				headers: { 'OCS-APIRequest': 'true' },
+				multipart: {
+					file: {
+						name: 'offerte-newman.pdf',
+						mimeType: 'application/pdf',
+						buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+					},
+				},
 			},
-		})
+		)
 		expect(upload.status(), 'anyone but the owner gets 404').toBe(404)
 	})
 
 	test('the agent form offers the knowledge base picker', async ({ page }) => {
-		const agent = await seedAgent(page.request, token, { name: `${TEST_PREFIX}-kb-agent` })
+		const agent = await seedAgent(page.request, token, {
+			name: `${TEST_PREFIX}-kb-agent`,
+		})
 		const root = await appRoot(page)
 		await page.goto(`${root}/agents/${agent.id}`)
 		await dismissTour(page)
@@ -234,6 +274,8 @@ test.describe('memory-knowledge-bases: pages, upload, notices and the owner-only
 		const picker = form.getByRole('combobox', { name: 'Knowledge bases' })
 		await expect(picker).toBeVisible()
 		await picker.click()
-		await expect(page.getByRole('option', { name: `${TEST_PREFIX}-kb-upload` })).toBeVisible()
+		await expect(
+			page.getByRole('option', { name: `${TEST_PREFIX}-kb-upload` }),
+		).toBeVisible()
 	})
 })
