@@ -124,6 +124,9 @@ class ReportSimilarityController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/report-similarity/spec.md#scenario-why-these-are-one-thing-is-answerable
+	 *
+	 * @no-admin-idor-exempt ReportSimilarityService::group reads through an OpenRegister find with RBAC and multitenancy on,
+	 *   so a group outside the caller's tenant is not found (404); a report group is the tenant's shared triage object.
 	 */
 	public function show(string $groupId): JSONResponse {
 		if ($this->userSession->getUser() === null) {

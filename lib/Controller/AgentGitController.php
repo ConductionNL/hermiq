@@ -82,6 +82,8 @@ class AgentGitController extends Controller {
 	 * @return JSONResponse 201 with the repository URL, or an error status.
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-an-agent-owner-can-keep-an-agent-in-a-git-repository-req-agexp-004
+	 *
+	 * @no-admin-idor-exempt AgentGitService::publish loads the agent through ownedAgent, which refuses (403/404) anyone but its owner.
 	 */
 	#[NoAdminRequired]
 	public function publish(string $id): JSONResponse {
@@ -106,6 +108,8 @@ class AgentGitController extends Controller {
 	 * @return JSONResponse The repository URL and commit, or an error status.
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-an-agent-owner-can-keep-an-agent-in-a-git-repository-req-agexp-004
+	 *
+	 * @no-admin-idor-exempt AgentGitService::push loads the agent through stampedAgent, which requires ownedAgent (owner only).
 	 */
 	#[NoAdminRequired]
 	public function push(string $id): JSONResponse {
@@ -126,6 +130,8 @@ class AgentGitController extends Controller {
 	 * @return JSONResponse The changed fields and the scan report, or an error status.
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-edits-made-in-git-come-back-into-the-same-agent-after-a-diff-req-agexp-005
+	 *
+	 * @no-admin-idor-exempt AgentGitService::pullPreview loads the agent through stampedAgent, which requires ownedAgent (owner only).
 	 */
 	#[NoAdminRequired]
 	public function pullPreview(string $id): JSONResponse {
@@ -146,6 +152,8 @@ class AgentGitController extends Controller {
 	 * @return JSONResponse The saved agent, or an error status.
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-edits-made-in-git-come-back-into-the-same-agent-after-a-diff-req-agexp-005
+	 *
+	 * @no-admin-idor-exempt AgentGitService::pullApply loads the agent through stampedAgent, which requires ownedAgent (owner only).
 	 */
 	#[NoAdminRequired]
 	public function pullApply(string $id): JSONResponse {

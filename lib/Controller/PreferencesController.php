@@ -72,6 +72,8 @@ class PreferencesController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
+	 *
+	 * @no-admin-idor-exempt Reads only the signed-in caller's own user config value; no object id from the request reaches another user's data.
 	 */
 	public function getPreference(string $key): JSONResponse {
 		$target = $this->preferenceOf(key: $key);
@@ -106,6 +108,8 @@ class PreferencesController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
+	 *
+	 * @no-admin-idor-exempt Writes only the signed-in caller's own user config value; no object id from the request reaches another user's data.
 	 */
 	public function setPreference(string $key, string $value = ''): JSONResponse {
 		$target = $this->preferenceOf(key: $key);
