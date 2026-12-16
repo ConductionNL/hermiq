@@ -119,8 +119,13 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 
 		spl_autoload_register(
 			static function (string $class) use ($root): void {
-				if (in_array($class, self::REAL_CLASSES, true) === true) {
-					include_once $root . '/lib/' . str_replace('\\', '/', substr($class, strlen('OCA\\OpenRegister\\'))) . '.php';
+				$real = in_array($class, self::REAL_CLASSES, true) === true
+					|| str_starts_with($class, 'OCA\\OpenRegister\\Service\\Object\\Permission\\') === true;
+				if ($real === true) {
+					$file = $root . '/lib/' . str_replace('\\', '/', substr($class, strlen('OCA\\OpenRegister\\'))) . '.php';
+					if (is_file($file) === true) {
+						include_once $file;
+					}
 				}
 			},
 			true,
