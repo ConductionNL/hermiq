@@ -231,11 +231,6 @@ invariant MUST hold unchanged: a skill installed through this path MUST NOT be `
 MUST require the existing action-gated Approve (`skill.approve-quarantined`) before an agent
 can use it.
 
-@e2e exclude legacy scenarios predating this wave: the local-source quarantine landing
-and the unknown-source fallback are controller-level whitelist rules — covered by
-SkillMarketplaceControllerTest::testInstallFromSourceAcceptsLocalSource and
-testInstallFromSourceUnknownSourceDefaultsToHub.
-
 #### Scenario: A chat-authored skill lands quarantined with local provenance
 
 - GIVEN a user has reviewed a chat-produced SKILL.md in the authoring modal

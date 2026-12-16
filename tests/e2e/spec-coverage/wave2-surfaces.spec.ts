@@ -22,7 +22,7 @@
  *
  *     NEXTCLOUD_URL=http://localhost:8080 \
  *       NC_USER=admin NC_PASS=admin \
- *       npx playwright test --project chromium wave2-surfaces
+ *       npx playwright test -c tests/e2e/spec-coverage/playwright.config.ts wave2-surfaces
  *
  * Covers scenarios in openspec/specs/{run-analytics,multi-tenant-ops,skills-catalog}/spec.md's
  * wave-2 siblings (agent-evals / compliance-control-packs / agent-template-gallery, archived).
@@ -31,6 +31,7 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { dismissTour } from './_fixtures.ts'
 
 const NC_USER = process.env.NC_USER || 'admin'
 const NC_PASS = process.env.NC_PASS || 'admin'
@@ -75,6 +76,12 @@ function collectConsoleErrors(page: Page): string[] {
 		) {
 			return
 		}
+		// The focus trap of a modal that is closed while it is still mounting (the
+		// first-run wizard, cancelled by dismissTour) logs this once; it is the
+		// library's own message, not a failure of the page under test.
+		if (/`fallbackFocus` was specified but was not a node/.test(text)) {
+			return
+		}
 		// Only hermiq's own failures may fail a hermiq test — Nextcloud hosts
 		// every installed app's widgets, so a shared instance logs errors from
 		// apps this suite knows nothing about. See the fuller note in
@@ -90,19 +97,6 @@ function collectConsoleErrors(page: Page): string[] {
 		errors.push(text)
 	})
 	return errors
-}
-
-/**
- * Close the first-run onboarding tour dialog if it is showing, so it does not overlay the
- * page under test.
- *
- * @param page The Playwright page.
- */
-async function dismissTour(page: Page): Promise<void> {
-	const close = page.getByRole('button', { name: 'Close tour' })
-	if ((await close.count()) > 0) {
-		await close.first().click()
-	}
 }
 
 test.describe('hermiq regression: wave-2 surfaces', () => {
@@ -137,7 +131,9 @@ test.describe('hermiq regression: wave-2 surfaces', () => {
 		// while on a loaded instance) before asserting the saved dataset re-renders as a
 		// card — proving the createObjectStore write path round-tripped through OpenRegister.
 		await expect(dialog).toBeHidden({ timeout: 30_000 })
-		await expect(page.getByText(uniqueName)).toBeVisible({ timeout: 15_000 })
+		await expect(page.getByRole('cell', { name: uniqueName })).toBeVisible({
+			timeout: 15_000,
+		})
 
 		// Clean up the object we created so the test is idempotent across runs.
 		await page.evaluate(async (name) => {
