@@ -604,6 +604,9 @@ class ToolLoop implements ToolLoopInterface {
 	 * @return list<string> Registry ids.
 	 *
 	 * @spec openspec/specs/personal-preferences/spec.md#requirement-the-voorkeuren-section-offers-the-drawn-preferences-req-pref-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `OutboundToolRule` is a stateless rule over tool names
+	 *   (pure functions, no collaborators).
 	 */
 	private function askFirst(array $functions): array {
 		$uid = (string)($this->userSession?->getUser()?->getUID() ?? '');

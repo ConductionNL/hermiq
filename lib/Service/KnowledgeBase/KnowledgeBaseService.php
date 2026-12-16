@@ -282,6 +282,9 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 	 * @return Folder
 	 *
 	 * @throws KnowledgeBaseException 400 when a file is in the way.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `FolderPath` is a stateless helper that walks the Folder
+	 *   it is given (no constructor, no collaborators).
 	 */
 	private static function folderIn(Folder $parent, array $path): Folder {
 		return FolderPath::ensure(

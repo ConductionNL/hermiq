@@ -16,17 +16,30 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	createObjectStore: () => () => ({}),
 }))
 vi.mock('../../src/store/store.js', () => ({
-	useEvalDatasetStore: () => ({ registerObjectType: () => {}, saveObject: async () => ({}) }),
+	useEvalDatasetStore: () => ({
+		registerObjectType: () => {},
+		saveObject: async () => ({}),
+	}),
 }))
-vi.mock('../../src/api/budgets.js', () => ({ createBudget: vi.fn(), updateBudget: vi.fn() }))
-vi.mock('../../src/api/skills.js', () => ({ importSkill: vi.fn(), installFromSource: vi.fn(), updateSkill: vi.fn() }))
+vi.mock('../../src/api/budgets.js', () => ({
+	createBudget: vi.fn(),
+	updateBudget: vi.fn(),
+}))
+vi.mock('../../src/api/skills.js', () => ({
+	importSkill: vi.fn(),
+	installFromSource: vi.fn(),
+	updateSkill: vi.fn(),
+}))
 vi.mock('../../src/api/tenantOps.js', () => ({ createIncident: vi.fn() }))
 
 const dialogs = {
-	EvalDatasetFormModal: (await import('../../src/modals/EvalDatasetFormModal.vue')).default,
+	EvalDatasetFormModal: (await import('../../src/modals/EvalDatasetFormModal.vue'))
+		.default,
 	BudgetFormModal: (await import('../../src/modals/BudgetFormModal.vue')).default,
 	SkillFormModal: (await import('../../src/modals/SkillFormModal.vue')).default,
-	CreateIncidentDialog: (await import('../../src/dialogs/CreateIncidentDialog.vue')).default,
+	CreateIncidentDialog: (
+		await import('../../src/dialogs/CreateIncidentDialog.vue')
+	).default,
 }
 
 /**
@@ -47,7 +60,13 @@ async function closed(component, props = {}) {
 
 describe.each(Object.entries(dialogs))('%s', (name, component) => {
 	it('declares a show prop that defaults to closed', () => {
-		const show = { ...(component.mixins || []).reduce((all, mixin) => ({ ...all, ...mixin.props }), {}), ...component.props }.show
+		const show = {
+			...(component.mixins || []).reduce(
+				(all, mixin) => ({ ...all, ...mixin.props }),
+				{},
+			),
+			...component.props,
+		}.show
 		expect(show).toEqual({ type: Boolean, default: false })
 	})
 
@@ -81,7 +100,10 @@ describe.each(Object.entries(dialogs))('%s', (name, component) => {
 
 describe('CreateIncidentDialog reset', () => {
 	it('prefills the agent and runs it was opened for', async () => {
-		const wrapper = await closed(dialogs.CreateIncidentDialog, { defaultAgentId: 'a-1', defaultRunIds: ['r-1', 'r-2'] })
+		const wrapper = await closed(dialogs.CreateIncidentDialog, {
+			defaultAgentId: 'a-1',
+			defaultRunIds: ['r-1', 'r-2'],
+		})
 		await wrapper.setProps({ show: true })
 		expect(wrapper.vm.form.linkedAgentId).toBe('a-1')
 		expect(wrapper.vm.linkedRunIdsText).toBe('r-1, r-2')

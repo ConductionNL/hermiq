@@ -29,8 +29,16 @@ export const MAX_QUESTION = 2000
  * @spec openspec/changes/delivery-public-web-chat/specs/public-chat-channel/spec.md#requirement-a-visitor-chats-without-signing-in-and-gets-answers-only-from-public-content-req-pubchat-002
  */
 export function questionBody(question, conversationToken, locale) {
-	const body = { question: String(question || '').trim().slice(0, MAX_QUESTION), locale: locale || 'en' }
-	if (typeof conversationToken === 'string' && TOKEN_PATTERN.test(conversationToken)) {
+	const body = {
+		question: String(question || '')
+			.trim()
+			.slice(0, MAX_QUESTION),
+		locale: locale || 'en',
+	}
+	if (
+		typeof conversationToken === 'string'
+		&& TOKEN_PATTERN.test(conversationToken)
+	) {
 		body.conversationToken = conversationToken
 	}
 	return body
@@ -64,12 +72,18 @@ export function replyOf(status, data, fallback) {
 		return {
 			text: body.answer,
 			sources: sourceLinks(body.sources),
-			token: typeof body.conversationToken === 'string' ? body.conversationToken : null,
+			token:
+				typeof body.conversationToken === 'string'
+					? body.conversationToken
+					: null,
 			ended: body.available === false,
 		}
 	}
 	return {
-		text: typeof body.message === 'string' && body.message !== '' ? body.message : fallback,
+		text:
+			typeof body.message === 'string' && body.message !== ''
+				? body.message
+				: fallback,
 		sources: [],
 		token: null,
 		ended: body.available === false,

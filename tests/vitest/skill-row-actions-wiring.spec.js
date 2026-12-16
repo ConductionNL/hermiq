@@ -19,7 +19,11 @@ const api = vi.hoisted(() => ({
 	emit: vi.fn(),
 }))
 
-vi.mock('@nextcloud/event-bus', () => ({ emit: api.emit, subscribe: vi.fn(), unsubscribe: vi.fn() }))
+vi.mock('@nextcloud/event-bus', () => ({
+	emit: api.emit,
+	subscribe: vi.fn(),
+	unsubscribe: vi.fn(),
+}))
 vi.mock('../../src/api/skills.js', () => ({
 	approveSkill: api.approveSkill,
 	exportSkill: api.exportSkill,
@@ -44,12 +48,21 @@ function modalModule(name) {
 	}
 }
 
-vi.mock('../../src/modals/SkillScorecardModal.vue', () => modalModule('SkillScorecardModal'))
-vi.mock('../../src/modals/SkillExportModal.vue', () => modalModule('SkillExportModal'))
-vi.mock('../../src/modals/SkillInstallModal.vue', () => modalModule('SkillInstallModal'))
-vi.mock('../../src/modals/SkillGithubPublishModal.vue', () => modalModule('SkillGithubPublishModal'))
+vi.mock('../../src/modals/SkillScorecardModal.vue', () =>
+	modalModule('SkillScorecardModal'),
+)
+vi.mock('../../src/modals/SkillExportModal.vue', () =>
+	modalModule('SkillExportModal'),
+)
+vi.mock('../../src/modals/SkillInstallModal.vue', () =>
+	modalModule('SkillInstallModal'),
+)
+vi.mock('../../src/modals/SkillGithubPublishModal.vue', () =>
+	modalModule('SkillGithubPublishModal'),
+)
 
-const { default: SkillRowActions } = await import('../../src/widgets/SkillRowActions.vue')
+const { default: SkillRowActions } =
+	await import('../../src/widgets/SkillRowActions.vue')
 
 /**
  * Render the actions for one row.
@@ -61,7 +74,10 @@ function render(row) {
 	return mount(SkillRowActions, {
 		props: { row },
 		global: {
-			mocks: { t: (app, text, vars) => (vars ? text.replace('{repoUrl}', vars.repoUrl) : text) },
+			mocks: {
+				t: (app, text, vars) =>
+					vars ? text.replace('{repoUrl}', vars.repoUrl) : text,
+			},
 		},
 	})
 }
@@ -74,7 +90,9 @@ function render(row) {
  * @return {object} The button component.
  */
 function button(wrapper, label) {
-	return wrapper.findAllComponents({ name: 'NcButton' }).find((b) => b.attributes('data-aria-label') === label)
+	return wrapper
+		.findAllComponents({ name: 'NcButton' })
+		.find((b) => b.attributes('data-aria-label') === label)
 }
 
 /**
@@ -95,14 +113,29 @@ beforeEach(() => {
 
 describe('SkillRowActions buttons', () => {
 	it('offers Approve only on a quarantined skill', () => {
-		expect(button(render({ uuid: 'sk-1', state: 'active' }), 'Approve quarantined skill')).toBeUndefined()
-		expect(button(render({ uuid: 'sk-1', state: 'quarantined' }), 'Approve quarantined skill')).toBeDefined()
+		expect(
+			button(
+				render({ uuid: 'sk-1', state: 'active' }),
+				'Approve quarantined skill',
+			),
+		).toBeUndefined()
+		expect(
+			button(
+				render({ uuid: 'sk-1', state: 'quarantined' }),
+				'Approve quarantined skill',
+			),
+		).toBeDefined()
 	})
 
-	it('runs approve, qualify and publish against the row\'s skill', async () => {
+	it("runs approve, qualify and publish against the row's skill", async () => {
 		api.qualifySkill.mockResolvedValue({ level: 2 })
 		api.publishSkill.mockResolvedValue({})
-		const wrapper = render({ uuid: 'sk-1', id: 'ignored', state: 'quarantined', name: 'Summarise' })
+		const wrapper = render({
+			uuid: 'sk-1',
+			id: 'ignored',
+			state: 'quarantined',
+			name: 'Summarise',
+		})
 
 		await click(wrapper, 'Approve quarantined skill')
 		await click(wrapper, 'Qualify skill maturity')
@@ -112,11 +145,16 @@ describe('SkillRowActions buttons', () => {
 		expect(api.qualifySkill).toHaveBeenCalledWith('sk-1')
 		expect(api.publishSkill).toHaveBeenCalledWith('sk-1')
 		const scorecard = wrapper.findComponent({ name: 'SkillScorecardModal' })
-		expect(scorecard.props()).toMatchObject({ result: { level: 2 }, skillName: 'Summarise' })
+		expect(scorecard.props()).toMatchObject({
+			result: { level: 2 },
+			skillName: 'Summarise',
+		})
 
 		scorecard.vm.$emit('close')
 		await flushPromises()
-		expect(wrapper.findComponent({ name: 'SkillScorecardModal' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'SkillScorecardModal' }).exists()).toBe(
+			false,
+		)
 	})
 
 	it('opens the exported package and closes it again', async () => {
@@ -130,7 +168,9 @@ describe('SkillRowActions buttons', () => {
 		expect(modal.props('exportedPackage')).toBe('---\nname: summarise\n---')
 		modal.vm.$emit('close')
 		await flushPromises()
-		expect(wrapper.findComponent({ name: 'SkillExportModal' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'SkillExportModal' }).exists()).toBe(
+			false,
+		)
 	})
 
 	it('opens the install modal for the skill and closes it', async () => {
@@ -142,7 +182,9 @@ describe('SkillRowActions buttons', () => {
 
 		modal.vm.$emit('close')
 		await flushPromises()
-		expect(wrapper.findComponent({ name: 'SkillInstallModal' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'SkillInstallModal' }).exists()).toBe(
+			false,
+		)
 	})
 
 	it('publishes to GitHub through its modal and says where', async () => {
@@ -154,14 +196,20 @@ describe('SkillRowActions buttons', () => {
 
 		modal.vm.$emit('published', 'https://github.com/acme/skills')
 		await flushPromises()
-		expect(wrapper.findComponent({ name: 'SkillGithubPublishModal' }).exists()).toBe(false)
-		expect(wrapper.text()).toContain('Published to https://github.com/acme/skills')
+		expect(
+			wrapper.findComponent({ name: 'SkillGithubPublishModal' }).exists(),
+		).toBe(false)
+		expect(wrapper.text()).toContain(
+			'Published to https://github.com/acme/skills',
+		)
 		expect(api.emit).toHaveBeenCalledWith('cn:page:refresh', {})
 
 		await click(wrapper, 'Publish skill to GitHub')
 		expect(wrapper.text()).not.toContain('Published to')
 		wrapper.findComponent({ name: 'SkillGithubPublishModal' }).vm.$emit('close')
 		await flushPromises()
-		expect(wrapper.findComponent({ name: 'SkillGithubPublishModal' }).exists()).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'SkillGithubPublishModal' }).exists(),
+		).toBe(false)
 	})
 })

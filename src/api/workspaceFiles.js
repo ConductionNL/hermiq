@@ -55,6 +55,8 @@ export function workspaceFileDownloadUrl(sessionId, path) {
  * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
  */
 export async function saveWorkspaceFile(sessionId, path) {
-	const response = await axios.post(generateUrl(`${base(sessionId)}/save`), { path })
+	const response = await axios.post(generateUrl(`${base(sessionId)}/save`), {
+		path,
+	})
 	return response.data
 }

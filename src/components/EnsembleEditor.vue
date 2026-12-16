@@ -28,7 +28,7 @@
 				{{
 					t(
 						'hermiq',
-						'The reference models answer first, without tools. This agent\'s own model then merges their answers into one reply, with its tools.',
+						"The reference models answer first, without tools. This agent's own model then merges their answers into one reply, with its tools.",
 					)
 				}}
 			</p>
@@ -42,25 +42,55 @@
 				:data-testid="`agent-form-ensemble-reference-${index}`">
 				<NcSelect
 					:modelValue="providerOption(row.provider)"
-					:inputLabel="t('hermiq', 'Reference provider {number}', { number: index + 1 })"
+					:inputLabel="
+						t('hermiq', 'Reference provider {number}', {
+							number: index + 1,
+						})
+					"
 					:options="providerOptions"
 					:clearable="false"
 					label="label"
 					trackBy="value"
-					@update:modelValue="emitChange(setReference(modelValue, index, 'provider', $event?.value || ''))" />
+					@update:modelValue="
+						emitChange(
+							setReference(
+								modelValue,
+								index,
+								'provider',
+								$event?.value || '',
+							),
+						)
+					" />
 				<NcSelect
 					:modelValue="modelOption(row.model)"
-					:inputLabel="t('hermiq', 'Reference model {number}', { number: index + 1 })"
+					:inputLabel="
+						t('hermiq', 'Reference model {number}', {
+							number: index + 1,
+						})
+					"
 					:options="modelOptionsFor(row.provider)"
 					:clearable="false"
 					:taggable="true"
 					:createOption="(value) => ({ label: value, value })"
 					label="label"
 					trackBy="value"
-					@update:modelValue="emitChange(setReference(modelValue, index, 'model', $event?.value || ''))" />
+					@update:modelValue="
+						emitChange(
+							setReference(
+								modelValue,
+								index,
+								'model',
+								$event?.value || '',
+							),
+						)
+					" />
 				<NcButton
 					variant="tertiary"
-					:aria-label="t('hermiq', 'Remove reference model {number}', { number: index + 1 })"
+					:aria-label="
+						t('hermiq', 'Remove reference model {number}', {
+							number: index + 1,
+						})
+					"
 					@click="emitChange(removeReference(modelValue, index))">
 					{{ t('hermiq', 'Remove') }}
 				</NcButton>
@@ -172,8 +202,10 @@ export default {
 				return null
 			}
 			return (
-				this.providerOptions.find((option) => option.value === provider)
-				|| { label: provider, value: provider }
+				this.providerOptions.find((option) => option.value === provider) || {
+					label: provider,
+					value: provider,
+				}
 			)
 		},
 
@@ -196,7 +228,10 @@ export default {
 		 * @spec openspec/specs/model-ensemble/spec.md#requirement-an-agent-owner-can-switch-on-ensemble-answers-req-mens-001
 		 */
 		modelOptionsFor(provider) {
-			return (this.modelsFor(provider) || []).map((model) => ({ label: model, value: model }))
+			return (this.modelsFor(provider) || []).map((model) => ({
+				label: model,
+				value: model,
+			}))
 		},
 	},
 }

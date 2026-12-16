@@ -17,8 +17,10 @@ name: Merge Hygiene
 # not the fire brigade. Code Quality remains the real gate on PRs.
 on:
   push:
-    branches: ['**']
+    branches: [main, 'stable*']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main, 'stable*']
   workflow_dispatch:
 
 concurrency:
@@ -30,6 +32,7 @@ permissions:
 
 jobs:
   hygiene:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Conflict markers and PHP syntax
     runs-on: ubuntu-latest
     steps:

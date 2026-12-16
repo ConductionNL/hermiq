@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/flow-engine-unification/specs/flow-oversight/spec.md
+ * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Flow\OrganisationBudgetCheck
  * @uses   \OCA\Hermiq\Listener\FlowOversightRegistrationListener
  *
- * @spec openspec/changes/flow-engine-unification/specs/flow-oversight/spec.md
+ * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
  */
 class OrganisationBudgetCheckTest extends TestCase {
 

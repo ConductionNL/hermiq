@@ -37,14 +37,18 @@
 
 import type { Page } from '@playwright/test'
 
-import { expect, test } from '@playwright/test'
+import { expect, request, test } from '@playwright/test'
+import { BASE_URL } from '../base-url.ts'
 
 const NC_USER = process.env.NC_USER || 'admin'
 const NC_PASS = process.env.NC_PASS || 'admin'
 
-/** An ordinary account with no admin rights, if the instance has one seeded. */
-const ORDINARY_USER = process.env.NC_ORDINARY_USER || ''
-const ORDINARY_PASS = process.env.NC_ORDINARY_PASS || ''
+/** An ordinary account with no admin rights, created for this run and removed after it. */
+const ORDINARY_USER = `e2e-grouping-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+const ORDINARY_PASS = `Gr0uping-${Math.random().toString(36).slice(2)}-Pass!`
+
+/** Nextcloud's user provisioning API, used as the admin. */
+const PROVISIONING = '/ocs/v2.php/cloud/users'
 
 /** The grouping settings endpoint, which is admin-gated on the server. */
 const SETTINGS = '/index.php/apps/hermiq/api/settings/report-similarity'
@@ -79,7 +83,16 @@ async function readSettings(
 	page: Page,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
 	return await page.evaluate(async (url) => {
-		const res = await fetch(url, { headers: { Accept: 'application/json' } })
+		// The settings route is not exempt from the CSRF check: send the page's token.
+		const token =
+			(document.querySelector('head[data-requesttoken]') as HTMLElement | null)
+				?.dataset.requesttoken
+			|| (window as unknown as { OC?: { requestToken?: string } }).OC
+				?.requestToken
+			|| ''
+		const res = await fetch(url, {
+			headers: { Accept: 'application/json', requesttoken: token },
+		})
 		const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
 		return { status: res.status, body }
 	}, SETTINGS)
@@ -129,7 +142,36 @@ async function writeSettings(
 	)
 }
 
+/** A provisioning API context signed in as the admin, with no browser state. */
+async function provisioning() {
+	return request.newContext({
+		baseURL: BASE_URL,
+		storageState: { cookies: [], origins: [] },
+		httpCredentials: { username: NC_USER, password: NC_PASS, send: 'always' },
+		extraHTTPHeaders: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
+	})
+}
+
 test.describe('identical reports collapse into one', () => {
+	test.use({ storageState: { cookies: [], origins: [] } })
+
+	test.beforeAll(async () => {
+		const api = await provisioning()
+		const created = await api.post(PROVISIONING, {
+			form: { userid: ORDINARY_USER, password: ORDINARY_PASS },
+		})
+		expect(created.ok(), `create ${ORDINARY_USER} -> ${created.status()}`).toBe(
+			true,
+		)
+		await api.dispose()
+	})
+
+	test.afterAll(async () => {
+		const api = await provisioning()
+		await api.delete(`${PROVISIONING}/${ORDINARY_USER}`)
+		await api.dispose()
+	})
+
 	// @e2e report-similarity::the-thresholds-are-the-administrators
 	test('both thresholds are on the screen and both are editable', async ({
 		page,
@@ -141,8 +183,14 @@ test.describe('identical reports collapse into one', () => {
 		expect(typeof read.body.upper).toBe('number')
 		expect(typeof read.body.lower).toBe('number')
 		expect(read.body.lower as number).toBeLessThan(read.body.upper as number)
+		const original = {
+			upper: read.body.upper as number,
+			lower: read.body.lower as number,
+		}
 
-		await page.goto('/settings/admin/hermiq#assistants', { waitUntil: 'domcontentloaded' })
+		await page.goto('/settings/admin/hermiq#assistants', {
+			waitUntil: 'domcontentloaded',
+		})
 		await expect(page.locator('.report-grouping').first()).toBeVisible({
 			timeout: 30_000,
 		})
@@ -153,6 +201,35 @@ test.describe('identical reports collapse into one', () => {
 		await expect(fields).toHaveCount(2)
 		await expect(fields.first()).toBeEditable()
 		await expect(fields.nth(1)).toBeEditable()
+
+		// The screen shows the stored values, and an edit saved there is what
+		// the server keeps.
+		await expect(fields.first()).toHaveValue(String(original.upper))
+		await expect(fields.nth(1)).toHaveValue(String(original.lower))
+		const target =
+			original.upper === 0.85
+				? { upper: 0.8, lower: 0.4 }
+				: { upper: 0.85, lower: 0.45 }
+		try {
+			await fields.first().fill(String(target.upper))
+			await fields.nth(1).fill(String(target.lower))
+			await page
+				.locator('.report-grouping')
+				.getByRole('button', { name: 'Save thresholds' })
+				.click()
+			await expect
+				.poll(async () => (await readSettings(page)).body, {
+					timeout: 15_000,
+				})
+				.toMatchObject(target)
+			await page.reload({ waitUntil: 'domcontentloaded' })
+			await expect(fields.first()).toHaveValue(String(target.upper), {
+				timeout: 30_000,
+			})
+			await expect(fields.nth(1)).toHaveValue(String(target.lower))
+		} finally {
+			expect((await writeSettings(page, original)).status).toBe(200)
+		}
 	})
 
 	test('a lower threshold at or above the upper one is refused, saying why', async ({
@@ -174,11 +251,6 @@ test.describe('identical reports collapse into one', () => {
 	})
 
 	test('an ordinary user cannot move where the line falls', async ({ page }) => {
-		test.skip(
-			ORDINARY_USER === '' || ORDINARY_PASS === '',
-			'set NC_ORDINARY_USER / NC_ORDINARY_PASS to probe the boundary with a non-admin',
-		)
-
 		// The least privileged principal that should be refused: these two numbers
 		// decide what the public's reports get folded into.
 		await login(page, ORDINARY_USER, ORDINARY_PASS)

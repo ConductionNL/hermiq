@@ -12,7 +12,10 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
-import { formDialogSlot, PAGE_REFRESH_CHANNEL } from '../../src/modals/formDialogSlot.js'
+import {
+	formDialogSlot,
+	PAGE_REFRESH_CHANNEL,
+} from '../../src/modals/formDialogSlot.js'
 
 const busEmit = vi.hoisted(() => vi.fn())
 vi.mock('@nextcloud/event-bus', () => ({ emit: busEmit }))

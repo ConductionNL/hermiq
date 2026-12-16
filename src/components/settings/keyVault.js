@@ -139,7 +139,7 @@ function instanceFirst(a, b) {
 export function usedByText(row, t, n) {
 	const parts = []
 	if (row.instance.length > 0) {
-		parts.push(t('hermiq', 'the instance\'s provider'))
+		parts.push(t('hermiq', "the instance's provider"))
 	}
 	if (row.agents > 0) {
 		parts.push(n('hermiq', '%n agent', '%n agents', row.agents))
@@ -158,7 +158,9 @@ export function usedByText(row, t, n) {
  */
 export async function loadVaultRows() {
 	const [organisation, usage] = await Promise.all([
-		axios.get(generateUrl(CREDENTIALS_PATH), { params: { scope: 'organisation' } }),
+		axios.get(generateUrl(CREDENTIALS_PATH), {
+			params: { scope: 'organisation' },
+		}),
 		axios.get(generateUrl(USAGE_PATH)).catch(() => ({ data: { usage: {} } })),
 	])
 	return vaultRows(organisation?.data?.results || [], usage?.data?.usage || {})
@@ -174,5 +176,7 @@ export async function loadVaultRows() {
  * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#task-1.9
  */
 export async function rotateSecret(id, secret) {
-	await axios.put(generateUrl(`${CREDENTIALS_PATH}/${encodeURIComponent(id)}`), { secret })
+	await axios.put(generateUrl(`${CREDENTIALS_PATH}/${encodeURIComponent(id)}`), {
+		secret,
+	})
 }

@@ -21,7 +21,9 @@ describe('chat sources', () => {
 	it('does not link a non-file source, one without an id, or one that can no longer be opened', () => {
 		expect(sourceFileId({ type: 'object', id: 42 })).toBeNull()
 		expect(sourceFileId({ type: 'file', id: 'abc' })).toBeNull()
-		expect(sourceFileId({ type: 'file', file_id: 42, available: false })).toBeNull()
+		expect(
+			sourceFileId({ type: 'file', file_id: 42, available: false }),
+		).toBeNull()
 		expect(sourceFileId(null)).toBeNull()
 	})
 

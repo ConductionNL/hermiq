@@ -123,12 +123,7 @@
 
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
-import {
-	NcButton,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import { getAvailability, setAvailability } from '../api/agentAvailability.js'
 import { agentModalTarget, loadWhenShown } from './agentModalTarget.js'
 

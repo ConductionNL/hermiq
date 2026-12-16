@@ -41,14 +41,24 @@ vi.mock('../../src/api/chat.js', async (importOriginal) => ({
 const { shareeOptions } = await import('../../src/api/chat.js')
 const { default: SharedSession } = await import('../../src/views/SharedSession.vue')
 
-const t = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, key) => (key in vars ? String(vars[key]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/{(\w+)}/g, (m, key) =>
+		key in vars ? String(vars[key]) : m,
+	)
+}
 
 describe('canShareSession', () => {
 	it('offers the dialog to the owner of an open session only', () => {
 		expect(canShareSession({ uuid: 's-1', role: 'owner' })).toBe(true)
 		expect(canShareSession({ uuid: 's-1', role: 'participant' })).toBe(false)
 		expect(canShareSession({ uuid: 's-1', role: 'recipient' })).toBe(false)
-		expect(canShareSession({ uuid: 's-1', role: 'owner', deletedAt: '2026-11-01T10:00:00+00:00' })).toBe(false)
+		expect(
+			canShareSession({
+				uuid: 's-1',
+				role: 'owner',
+				deletedAt: '2026-11-01T10:00:00+00:00',
+			}),
+		).toBe(false)
 		expect(canShareSession(null)).toBe(false)
 	})
 })
@@ -56,19 +66,25 @@ describe('canShareSession', () => {
 describe('the copied link', () => {
 	it('names the read-only page of the session, under the web root', () => {
 		expect(sharedSessionPath('a b')).toBe('/apps/hermiq/chat/shared/a%20b')
-		expect(sharedSessionLink('https://cloud.example', '', 's-1')).toBe('https://cloud.example/apps/hermiq/chat/shared/s-1')
-		expect(sharedSessionLink('https://cloud.example', '/nextcloud/', 's-1')).toBe('https://cloud.example/nextcloud/apps/hermiq/chat/shared/s-1')
+		expect(sharedSessionLink('https://cloud.example', '', 's-1')).toBe(
+			'https://cloud.example/apps/hermiq/chat/shared/s-1',
+		)
+		expect(
+			sharedSessionLink('https://cloud.example', '/nextcloud/', 's-1'),
+		).toBe('https://cloud.example/nextcloud/apps/hermiq/chat/shared/s-1')
 	})
 })
 
 describe('the share search', () => {
 	it('turns users and groups into options and drops everything else', () => {
-		expect(shareeOptions([
-			{ id: 'bram', label: 'Bram Jansen', source: 'users' },
-			{ id: 'team-inkoop', label: 'Team inkoop', source: 'groups' },
-			{ id: 'x@remote', label: 'Remote', source: 'remotes' },
-			{ id: '', source: 'users' },
-		])).toEqual([
+		expect(
+			shareeOptions([
+				{ id: 'bram', label: 'Bram Jansen', source: 'users' },
+				{ id: 'team-inkoop', label: 'Team inkoop', source: 'groups' },
+				{ id: 'x@remote', label: 'Remote', source: 'remotes' },
+				{ id: '', source: 'users' },
+			]),
+		).toEqual([
 			{ type: 'user', id: 'bram', displayName: 'Bram Jansen' },
 			{ type: 'group', id: 'team-inkoop', displayName: 'Team inkoop' },
 		])
@@ -91,11 +107,21 @@ describe('the share search', () => {
 
 describe('sharedByParts', () => {
 	it('names who shared and when, and copes without a date or a share', () => {
-		const parts = sharedByParts({ sharedBy: 'anne', sharedByDisplayName: 'Anne de Vries', sharedAt: '2026-09-12T10:04:00+02:00' }, 'en')
+		const parts = sharedByParts(
+			{
+				sharedBy: 'anne',
+				sharedByDisplayName: 'Anne de Vries',
+				sharedAt: '2026-09-12T10:04:00+02:00',
+			},
+			'en',
+		)
 		expect(parts.name).toBe('Anne de Vries')
 		expect(parts.date).toContain('12')
 		expect(parts.date).toContain('September')
-		expect(sharedByParts({ sharedBy: 'anne', sharedAt: 'not a date' })).toEqual({ name: 'anne', date: '' })
+		expect(sharedByParts({ sharedBy: 'anne', sharedAt: 'not a date' })).toEqual({
+			name: 'anne',
+			date: '',
+		})
 		expect(sharedByParts(null)).toBeNull()
 		expect(sharedSourceName({ title: 'Offerte.pdf' })).toBe('Offerte.pdf')
 		expect(sharedSourceName({})).toBe('')
@@ -124,12 +150,26 @@ describe('SharedSession', () => {
 			uuid: 's-1',
 			title: 'Offerte dakrenovatie Stadskantoor',
 			role: 'recipient',
-			share: { sharedBy: 'anne', sharedByDisplayName: 'Anne de Vries', sharedAt: '2026-09-12T10:04:00+02:00' },
+			share: {
+				sharedBy: 'anne',
+				sharedByDisplayName: 'Anne de Vries',
+				sharedAt: '2026-09-12T10:04:00+02:00',
+			},
 		})
 		api.listMessages.mockResolvedValue({
 			results: [
-				{ uuid: 't-1', role: 'user', content: 'Past dit binnen budget?', authorDisplayName: 'Anne de Vries' },
-				{ uuid: 't-2', role: 'assistant', content: 'Ja, **ruim**.', sources: [{ title: 'Offerte.pdf' }] },
+				{
+					uuid: 't-1',
+					role: 'user',
+					content: 'Past dit binnen budget?',
+					authorDisplayName: 'Anne de Vries',
+				},
+				{
+					uuid: 't-2',
+					role: 'assistant',
+					content: 'Ja, **ruim**.',
+					sources: [{ title: 'Offerte.pdf' }],
+				},
 			],
 		})
 
@@ -139,7 +179,9 @@ describe('SharedSession', () => {
 		expect(api.getSession).toHaveBeenCalledWith('s-1')
 		expect(api.listMessages).toHaveBeenCalledWith('s-1')
 		expect(wrapper.text()).toContain('Offerte dakrenovatie Stadskantoor')
-		expect(wrapper.find('[data-testid="shared-session-by"]').text()).toContain('Shared by Anne de Vries on')
+		expect(wrapper.find('[data-testid="shared-session-by"]').text()).toContain(
+			'Shared by Anne de Vries on',
+		)
 		expect(wrapper.findAll('.shared-session__turn')).toHaveLength(2)
 		expect(wrapper.html()).toContain('<strong>ruim</strong>')
 		expect(wrapper.text()).toContain('Offerte.pdf')
@@ -148,8 +190,12 @@ describe('SharedSession', () => {
 	})
 
 	it('shows "not available" and no title when the server refuses', async () => {
-		api.getSession.mockRejectedValue(Object.assign(new Error('gone'), { response: { status: 404 } }))
-		api.listMessages.mockRejectedValue(Object.assign(new Error('gone'), { response: { status: 404 } }))
+		api.getSession.mockRejectedValue(
+			Object.assign(new Error('gone'), { response: { status: 404 } }),
+		)
+		api.listMessages.mockRejectedValue(
+			Object.assign(new Error('gone'), { response: { status: 404 } }),
+		)
 
 		const wrapper = page()
 		await flushPromises()

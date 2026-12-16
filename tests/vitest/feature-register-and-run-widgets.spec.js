@@ -22,7 +22,10 @@ vi.mock('@nextcloud/event-bus', () => ({
 	subscribe: (name, fn) => bus.push(['subscribe', name, fn]),
 	unsubscribe: (name, fn) => bus.push(['unsubscribe', name, fn]),
 }))
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog, CnDataTable: { name: 'CnDataTable', render: () => null } }))
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
+	CnDataTable: { name: 'CnDataTable', render: () => null },
+}))
 vi.mock('../../src/api/aiFeatures.js', () => ({
 	acknowledgeAiFeature: vi.fn(),
 	disableAiFeature: vi.fn(),
@@ -32,19 +35,38 @@ vi.mock('../../src/api/aiFeatures.js', () => ({
 	publishAiFeature: vi.fn(),
 	withdrawAiFeature: vi.fn(),
 }))
-vi.mock('../../src/api/agents.js', () => ({ getRunTrace: vi.fn(), listRuns: vi.fn(), replayRun: vi.fn(), runScheduleNow: vi.fn(), dryRunSchedule: vi.fn() }))
-vi.mock('../../src/api/budgets.js', () => ({ getBudgetEstimate: vi.fn(), getBudgetStatus: vi.fn() }))
-vi.mock('../../src/api/webhooks.js', () => ({ createWebhookSecret: vi.fn(), getWebhookStatus: vi.fn(), revokeWebhookSecret: vi.fn(), rotateWebhookSecret: vi.fn() }))
+vi.mock('../../src/api/agents.js', () => ({
+	getRunTrace: vi.fn(),
+	listRuns: vi.fn(),
+	replayRun: vi.fn(),
+	runScheduleNow: vi.fn(),
+	dryRunSchedule: vi.fn(),
+}))
+vi.mock('../../src/api/budgets.js', () => ({
+	getBudgetEstimate: vi.fn(),
+	getBudgetStatus: vi.fn(),
+}))
+vi.mock('../../src/api/webhooks.js', () => ({
+	createWebhookSecret: vi.fn(),
+	getWebhookStatus: vi.fn(),
+	revokeWebhookSecret: vi.fn(),
+	rotateWebhookSecret: vi.fn(),
+}))
 const scheduleStore = { registerObjectType: vi.fn(), fetchCollection: vi.fn() }
-vi.mock('../../src/store/store.js', () => ({ useScheduleStore: () => scheduleStore }))
+vi.mock('../../src/store/store.js', () => ({
+	useScheduleStore: () => scheduleStore,
+}))
 
 const features = await import('../../src/api/aiFeatures.js')
 const agents = await import('../../src/api/agents.js')
 const budgets = await import('../../src/api/budgets.js')
 const webhooks = await import('../../src/api/webhooks.js')
-const { default: AiFeatureRegister } = await import('../../src/views/AiFeatureRegister.vue')
-const { default: History } = await import('../../src/widgets/AgentRunHistoryWidget.vue')
-const { default: Operations } = await import('../../src/widgets/AgentRunOperationsWidget.vue')
+const { default: AiFeatureRegister } =
+	await import('../../src/views/AiFeatureRegister.vue')
+const { default: History } =
+	await import('../../src/widgets/AgentRunHistoryWidget.vue')
+const { default: Operations } =
+	await import('../../src/widgets/AgentRunOperationsWidget.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -54,11 +76,24 @@ const { default: Operations } = await import('../../src/widgets/AgentRunOperatio
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 const READY = {
-	uuid: 'f1', slug: 'summary', name: 'Summary', riskCategory: 'high', lifecycle: 'enabled', dpoAckAt: '2026-01-01',
-	doel: 'x', statutoryBasis: 'x', impactAssessments: ['dpia'], dataBronnen: ['x'], humanIntervention: 'x', responsible: 'x', publicatiecategorie: 'x',
+	uuid: 'f1',
+	slug: 'summary',
+	name: 'Summary',
+	riskCategory: 'high',
+	lifecycle: 'enabled',
+	dpoAckAt: '2026-01-01',
+	doel: 'x',
+	statutoryBasis: 'x',
+	impactAssessments: ['dpia'],
+	dataBronnen: ['x'],
+	humanIntervention: 'x',
+	responsible: 'x',
+	publicatiecategorie: 'x',
 }
 
 beforeEach(() => {
@@ -69,7 +104,15 @@ beforeEach(() => {
 		delete state[key]
 	}
 	features.listAiFeatures.mockResolvedValue([READY, { slug: 'bare' }])
-	features.listFeatureResidency.mockResolvedValue([{ slug: 'summary', provider: 'mistral', model: 'm', residency: 'eu', source: 'binding' }])
+	features.listFeatureResidency.mockResolvedValue([
+		{
+			slug: 'summary',
+			provider: 'mistral',
+			model: 'm',
+			residency: 'eu',
+			source: 'binding',
+		},
+	])
 })
 
 describe('AiFeatureRegister', () => {
@@ -90,8 +133,27 @@ describe('AiFeatureRegister', () => {
 		expect(w.vm.isAdmin).toBe(true)
 		expect(w.vm.opencatalogiAvailable).toBe(false)
 		const [ready, bare] = w.vm.rows
-		expect(ready).toMatchObject({ id: 'f1', name: 'Summary', riskCategory: 'high', lifecycle: 'enabled', acknowledged: true, provider: 'mistral', residency: 'eu', source: 'binding' })
-		expect(bare).toMatchObject({ id: 'bare', name: 'bare', riskCategory: 'minimal', lifecycle: 'disabled', acknowledged: false, algoritmeregisterStatus: 'niet-gepubliceerd', provider: '', source: 'instance', residency: 'undeclared' })
+		expect(ready).toMatchObject({
+			id: 'f1',
+			name: 'Summary',
+			riskCategory: 'high',
+			lifecycle: 'enabled',
+			acknowledged: true,
+			provider: 'mistral',
+			residency: 'eu',
+			source: 'binding',
+		})
+		expect(bare).toMatchObject({
+			id: 'bare',
+			name: 'bare',
+			riskCategory: 'minimal',
+			lifecycle: 'disabled',
+			acknowledged: false,
+			algoritmeregisterStatus: 'niet-gepubliceerd',
+			provider: '',
+			source: 'instance',
+			residency: 'undeclared',
+		})
 		expect(w.vm.columns).toHaveLength(6)
 	})
 
@@ -99,23 +161,64 @@ describe('AiFeatureRegister', () => {
 		const w = await mountRegister()
 		const [ready, bare] = w.vm.rows
 		expect(w.vm.publishReady(ready)).toBe(true)
-		expect(w.vm.missingConditions({ ...ready, feature: { ...READY, impactAssessments: [] } })).toEqual(['impactAssessments'])
+		expect(
+			w.vm.missingConditions({
+				...ready,
+				feature: { ...READY, impactAssessments: [] },
+			}),
+		).toEqual(['impactAssessments'])
 		expect(w.vm.missingConditions(bare)).toEqual([
-			'risk category must be high', 'feature must be enabled', 'DPO acknowledgement',
-			'doel', 'statutoryBasis', 'impactAssessments', 'dataBronnen', 'humanIntervention', 'responsible', 'publicatiecategorie',
+			'risk category must be high',
+			'feature must be enabled',
+			'DPO acknowledgement',
+			'doel',
+			'statutoryBasis',
+			'impactAssessments',
+			'dataBronnen',
+			'humanIntervention',
+			'responsible',
+			'publicatiecategorie',
 		])
-		expect(w.vm.missingConditions({ riskCategory: 'high', lifecycle: 'enabled', acknowledged: true })).toHaveLength(7)
-		expect(w.vm.publishBlockedReason({ ...ready, lifecycle: 'disabled' })).toBe('Cannot publish yet, missing: feature must be enabled')
+		expect(
+			w.vm.missingConditions({
+				riskCategory: 'high',
+				lifecycle: 'enabled',
+				acknowledged: true,
+			}),
+		).toHaveLength(7)
+		expect(w.vm.publishBlockedReason({ ...ready, lifecycle: 'disabled' })).toBe(
+			'Cannot publish yet, missing: feature must be enabled',
+		)
 	})
 
 	it('labels providers, residency, risk, state and register status, passing unknown values through', async () => {
 		const w = await mountRegister()
 		expect(w.vm.providerLabel({ provider: '' })).toBe('The instance default')
 		expect(w.vm.providerLabel({ provider: 'p', model: 'm' })).toBe('p · m')
-		expect(['on-premise', 'eu', 'outside-eu', 'undeclared', 'mars'].map(w.vm.residencyLabel)).toEqual(['On premise', 'In the EU', 'Outside the EU', 'Not stated', 'mars'])
-		expect(['minimal', 'limited', 'high', 'unacceptable', 'x'].map(w.vm.riskLabel)).toEqual(['Minimal', 'Limited', 'High', 'Unacceptable', 'x'])
-		expect(['disabled', 'enabled', 'x'].map(w.vm.lifecycleLabel)).toEqual(['Disabled', 'Enabled', 'x'])
-		expect(['niet-gepubliceerd', 'gepubliceerd', 'ingetrokken', 'x'].map(w.vm.algoritmeregisterLabel)).toEqual(['Not published', 'Published', 'Withdrawn', 'x'])
+		expect(
+			['on-premise', 'eu', 'outside-eu', 'undeclared', 'mars'].map(
+				w.vm.residencyLabel,
+			),
+		).toEqual([
+			'On premise',
+			'In the EU',
+			'Outside the EU',
+			'Not stated',
+			'mars',
+		])
+		expect(
+			['minimal', 'limited', 'high', 'unacceptable', 'x'].map(w.vm.riskLabel),
+		).toEqual(['Minimal', 'Limited', 'High', 'Unacceptable', 'x'])
+		expect(['disabled', 'enabled', 'x'].map(w.vm.lifecycleLabel)).toEqual([
+			'Disabled',
+			'Enabled',
+			'x',
+		])
+		expect(
+			['niet-gepubliceerd', 'gepubliceerd', 'ingetrokken', 'x'].map(
+				w.vm.algoritmeregisterLabel,
+			),
+		).toEqual(['Not published', 'Published', 'Withdrawn', 'x'])
 	})
 
 	it.each([
@@ -130,7 +233,9 @@ describe('AiFeatureRegister', () => {
 		await w.vm[method](READY)
 		expect(features[call]).toHaveBeenCalledWith(id)
 		expect(features.listAiFeatures).toHaveBeenCalledTimes(1)
-		features[call].mockRejectedValueOnce({ response: { data: { error: 'Refused' } } })
+		features[call].mockRejectedValueOnce({
+			response: { data: { error: 'Refused' } },
+		})
 		await w.vm[method](READY)
 		expect(w.vm.error).toBe('Refused')
 		expect(w.vm.busy).toBe(false)
@@ -138,10 +243,14 @@ describe('AiFeatureRegister', () => {
 
 	it('names the missing conditions the server reports on a refused publish', async () => {
 		const w = await mountRegister()
-		features.publishAiFeature.mockRejectedValueOnce({ response: { data: { missing: ['doel', 'responsible'] } } })
+		features.publishAiFeature.mockRejectedValueOnce({
+			response: { data: { missing: ['doel', 'responsible'] } },
+		})
 		await w.vm.doPublish(READY)
 		expect(w.vm.error).toBe('Cannot publish yet, missing: doel, responsible')
-		features.publishAiFeature.mockRejectedValueOnce({ response: { data: { missing: [] } } })
+		features.publishAiFeature.mockRejectedValueOnce({
+			response: { data: { missing: [] } },
+		})
 		await w.vm.doPublish(READY)
 		expect(w.vm.error).toBe('Unknown error')
 	})
@@ -166,18 +275,23 @@ describe('AiFeatureRegister', () => {
  */
 async function mountWidget(component) {
 	const router = { push: vi.fn(async () => {}) }
-	const w = shallowMount(component, { global: { mocks: { t, $route: { params: { id: 'a1' } }, $router: router } } })
+	const w = shallowMount(component, {
+		global: { mocks: { t, $route: { params: { id: 'a1' } }, $router: router } },
+	})
 	await flushPromises()
 	return { w, router }
 }
 
 describe('AgentRunHistoryWidget', () => {
 	beforeEach(() => {
-		scheduleStore.fetchCollection.mockResolvedValue([{ id: 's0', agentId: 'other' }, { id: 's1', agentId: 'a1' }])
+		scheduleStore.fetchCollection.mockResolvedValue([
+			{ id: 's0', agentId: 'other' },
+			{ id: 's1', agentId: 'a1' },
+		])
 		agents.listRuns.mockResolvedValue([{ id: 'r1' }, { id: 'r2' }])
 	})
 
-	it('finds the agent\'s schedule, loads its runs and listens for page refreshes', async () => {
+	it("finds the agent's schedule, loads its runs and listens for page refreshes", async () => {
 		const { w } = await mountWidget(History)
 		expect(w.vm.schedule).toEqual({ id: 's1', agentId: 'a1' })
 		expect(agents.listRuns).toHaveBeenCalledWith('s1')
@@ -220,7 +334,9 @@ describe('AgentRunHistoryWidget', () => {
 		const { w } = await mountWidget(History)
 		URL.createObjectURL = vi.fn(() => 'blob:x')
 		URL.revokeObjectURL = vi.fn()
-		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+		const click = vi
+			.spyOn(HTMLAnchorElement.prototype, 'click')
+			.mockImplementation(() => {})
 		w.vm.downloadTrace({ id: 'r1' })
 		expect(click).not.toHaveBeenCalled()
 		w.vm.runTraces = { r1: { a: 1 } }
@@ -234,17 +350,25 @@ describe('AgentRunHistoryWidget', () => {
 		const { w } = await mountWidget(History)
 		agents.runScheduleNow.mockResolvedValueOnce({ status: 'ok' })
 		await w.vm.reRun()
-		agents.runScheduleNow.mockResolvedValueOnce({ status: 'error', error: 'Model offline' })
+		agents.runScheduleNow.mockResolvedValueOnce({
+			status: 'error',
+			error: 'Model offline',
+		})
 		await w.vm.reRun()
 		agents.runScheduleNow.mockResolvedValueOnce({ status: 'error' })
 		await w.vm.reRun()
-		agents.runScheduleNow.mockRejectedValueOnce({ response: { data: { message: 'Locked' } } })
+		agents.runScheduleNow.mockRejectedValueOnce({
+			response: { data: { message: 'Locked' } },
+		})
 		await w.vm.reRun()
 		agents.runScheduleNow.mockRejectedValueOnce({})
 		await w.vm.reRun()
 		expect(toasts).toEqual([
-			['success', 'Agent run started.'], ['error', 'Model offline'], ['error', 'The agent run reported an error.'],
-			['error', 'Locked'], ['error', 'The agent run failed.'],
+			['success', 'Agent run started.'],
+			['error', 'Model offline'],
+			['error', 'The agent run reported an error.'],
+			['error', 'Locked'],
+			['error', 'The agent run failed.'],
 		])
 		expect(bus.filter((e) => e[0] === 'emit')).toHaveLength(5)
 		w.vm.schedule = null
@@ -254,7 +378,9 @@ describe('AgentRunHistoryWidget', () => {
 
 	it('replays a run without side effects and shows its steps', async () => {
 		const { w } = await mountWidget(History)
-		agents.replayRun.mockResolvedValueOnce({ replay: { steps: [{ type: 'llm' }] } })
+		agents.replayRun.mockResolvedValueOnce({
+			replay: { steps: [{ type: 'llm' }] },
+		})
 		await w.vm.replay({ id: 'r1' })
 		expect(w.vm.replayResultRunId).toBe('r1')
 		expect(w.vm.replaySteps).toEqual([{ type: 'llm' }])
@@ -272,24 +398,47 @@ describe('AgentRunHistoryWidget', () => {
 	it('opens the run list to compare with a run', async () => {
 		const { w, router } = await mountWidget(History)
 		w.vm.compareWith({ id: 'r1' })
-		expect(router.push).toHaveBeenCalledWith({ path: '/runs', query: { compareWith: 'r1' } })
+		expect(router.push).toHaveBeenCalledWith({
+			path: '/runs',
+			query: { compareWith: 'r1' },
+		})
 	})
 
 	it('labels durations, versions and statuses', async () => {
 		const { w } = await mountWidget(History)
-		expect([null, 'x', 420.4, 2500].map(w.vm.stepDurationLabel)).toEqual(['—', '—', '420ms', '2.5s'])
+		expect([null, 'x', 420.4, 2500].map(w.vm.stepDurationLabel)).toEqual([
+			'—',
+			'—',
+			'420ms',
+			'2.5s',
+		])
 		expect([null, 'abc-def'].map(w.vm.shortVersionLabel)).toEqual(['—', 'abc'])
 		expect([null, 2600].map(w.vm.durationLabel)).toEqual(['—', '3s'])
-		expect(['error', 'skipped_budget', 'ok'].map(w.vm.statusBadgeClass)).toEqual([
-			'agent-run-history-widget__badge--error', 'agent-run-history-widget__badge--warning', 'agent-run-history-widget__badge--ok',
+		expect(['error', 'skipped_budget', 'ok'].map(w.vm.statusBadgeClass)).toEqual(
+			[
+				'agent-run-history-widget__badge--error',
+				'agent-run-history-widget__badge--warning',
+				'agent-run-history-widget__badge--ok',
+			],
+		)
+		expect(
+			['skipped_killswitch', 'paused_circuit_breaker', 'custom', ''].map(
+				w.vm.statusLabel,
+			),
+		).toEqual([
+			'Halted (kill-switch)',
+			'Paused (circuit breaker)',
+			'custom',
+			'—',
 		])
-		expect(['skipped_killswitch', 'paused_circuit_breaker', 'custom', ''].map(w.vm.statusLabel)).toEqual(['Halted (kill-switch)', 'Paused (circuit breaker)', 'custom', '—'])
 	})
 })
 
 describe('AgentRunOperationsWidget', () => {
 	beforeEach(() => {
-		scheduleStore.fetchCollection.mockResolvedValue([{ id: 's1', agentId: 'a1', kind: 'cron', cronExpr: '0 * * * *' }])
+		scheduleStore.fetchCollection.mockResolvedValue([
+			{ id: 's1', agentId: 'a1', kind: 'cron', cronExpr: '0 * * * *' },
+		])
 		budgets.getBudgetEstimate.mockResolvedValue({ tokens: 10 })
 		budgets.getBudgetStatus.mockRejectedValue(new Error('none'))
 		webhooks.getWebhookStatus.mockResolvedValue({ active: true })
@@ -299,7 +448,11 @@ describe('AgentRunOperationsWidget', () => {
 		const { w } = await mountWidget(Operations)
 		expect(w.vm.schedule.id).toBe('s1')
 		expect(budgets.getBudgetStatus).toHaveBeenCalledWith('', 'a1')
-		expect([w.vm.estimate, w.vm.budgetStatus, w.vm.webhookStatus]).toEqual([{ tokens: 10 }, null, { active: true }])
+		expect([w.vm.estimate, w.vm.budgetStatus, w.vm.webhookStatus]).toEqual([
+			{ tokens: 10 },
+			null,
+			{ active: true },
+		])
 		expect(w.vm.triggerLabel).toBe('Cron: 0 * * * *')
 	})
 
@@ -328,15 +481,25 @@ describe('AgentRunOperationsWidget', () => {
 		const { w } = await mountWidget(Operations)
 		webhooks.createWebhookSecret.mockResolvedValueOnce({ secret: 'abc' })
 		await w.vm.createWebhook()
-		expect([w.vm.revealedSecret, w.vm.showWebhookSecretDialog]).toEqual(['abc', true])
+		expect([w.vm.revealedSecret, w.vm.showWebhookSecretDialog]).toEqual([
+			'abc',
+			true,
+		])
 		w.vm.closeWebhookSecretDialog()
-		expect([w.vm.revealedSecret, w.vm.showWebhookSecretDialog]).toEqual(['', false])
+		expect([w.vm.revealedSecret, w.vm.showWebhookSecretDialog]).toEqual([
+			'',
+			false,
+		])
 		webhooks.rotateWebhookSecret.mockResolvedValueOnce({})
 		await w.vm.rotateWebhook()
 		expect(w.vm.revealedSecret).toBe('')
 		await w.vm.revokeWebhook()
 		expect(webhooks.revokeWebhookSecret).toHaveBeenCalledWith('a1')
-		expect(toasts).toEqual([['success', 'Webhook created.'], ['success', 'Webhook secret rotated.'], ['success', 'Webhook revoked.']])
+		expect(toasts).toEqual([
+			['success', 'Webhook created.'],
+			['success', 'Webhook secret rotated.'],
+			['success', 'Webhook revoked.'],
+		])
 	})
 
 	it('says so when a webhook action fails', async () => {
@@ -347,7 +510,11 @@ describe('AgentRunOperationsWidget', () => {
 		await w.vm.createWebhook()
 		await w.vm.rotateWebhook()
 		await w.vm.revokeWebhook()
-		expect(toasts.map((e) => e[1])).toEqual(['Could not create the webhook.', 'Could not rotate the webhook secret.', 'Could not revoke the webhook.'])
+		expect(toasts.map((e) => e[1])).toEqual([
+			'Could not create the webhook.',
+			'Could not rotate the webhook secret.',
+			'Could not revoke the webhook.',
+		])
 		expect(w.vm.webhookBusy).toBe(false)
 	})
 
@@ -358,7 +525,9 @@ describe('AgentRunOperationsWidget', () => {
 		expect(w.vm.previewSteps).toEqual([{ type: 'tool' }])
 		w.vm.previewResult = {}
 		expect(w.vm.previewSteps).toEqual([])
-		agents.dryRunSchedule.mockRejectedValueOnce({ response: { data: { error: 'No prompt' } } })
+		agents.dryRunSchedule.mockRejectedValueOnce({
+			response: { data: { error: 'No prompt' } },
+		})
 		await w.vm.dryRun()
 		expect([w.vm.runError, w.vm.previewSteps]).toEqual(['No prompt', []])
 		expect(toasts.at(-1)).toEqual(['error', 'The dry run failed.'])
@@ -366,13 +535,18 @@ describe('AgentRunOperationsWidget', () => {
 
 	it('runs now, keeping the engine error or the failure on the widget', async () => {
 		const { w } = await mountWidget(Operations)
-		agents.runScheduleNow.mockResolvedValueOnce({ status: 'error', error: 'Quota' })
+		agents.runScheduleNow.mockResolvedValueOnce({
+			status: 'error',
+			error: 'Quota',
+		})
 		await w.vm.runNow()
 		expect(w.vm.runError).toBe('Quota')
 		agents.runScheduleNow.mockResolvedValueOnce({ status: 'error' })
 		await w.vm.runNow()
 		expect(w.vm.runError).toBe('The agent run failed.')
-		agents.runScheduleNow.mockRejectedValueOnce({ response: { data: { error: 'Locked' } } })
+		agents.runScheduleNow.mockRejectedValueOnce({
+			response: { data: { error: 'Locked' } },
+		})
 		await w.vm.runNow()
 		expect(w.vm.runError).toBe('Locked')
 		agents.runScheduleNow.mockResolvedValueOnce({ status: 'ok' })

@@ -91,8 +91,14 @@ function textOrEmpty(value) {
  */
 export function fileFiltersOf(form) {
 	const owners = [
-		...(form.fileOwnerUsers || []).map((option) => ({ type: 'user', id: option.value })),
-		...(form.fileOwnerGroups || []).map((option) => ({ type: 'group', id: option.value })),
+		...(form.fileOwnerUsers || []).map((option) => ({
+			type: 'user',
+			id: option.value,
+		})),
+		...(form.fileOwnerGroups || []).map((option) => ({
+			type: 'group',
+			id: option.value,
+		})),
 	]
 	const filters = {}
 	if (owners.length > 0) {
@@ -156,7 +162,9 @@ export function retrievalScopePayload(form, base) {
 			? form.answerOnlyFromValidated === true
 			: undefined,
 		ragMinSimilarity: floorOf(form.ragMinSimilarity),
-		abstentionMessage: keep('abstentionMessage', message !== '') ? message : undefined,
+		abstentionMessage: keep('abstentionMessage', message !== '')
+			? message
+			: undefined,
 	}
 }
 
@@ -196,7 +204,11 @@ export function scopeDisplay(scope) {
  * @return {boolean}
  */
 function hasFilters(filters) {
-	return typeof filters === 'object' && filters !== null && Object.keys(filters).length > 0
+	return (
+		typeof filters === 'object'
+		&& filters !== null
+		&& Object.keys(filters).length > 0
+	)
 }
 
 /**
@@ -240,7 +252,10 @@ export function similarityText(value, locale = readerLocale()) {
 		return '–'
 	}
 	try {
-		return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(number)
+		return new Intl.NumberFormat(locale, {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2,
+		}).format(number)
 	} catch {
 		return number.toFixed(2)
 	}

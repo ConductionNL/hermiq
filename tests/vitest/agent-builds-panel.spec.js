@@ -21,17 +21,28 @@ vi.mock('../../src/api/chat.js', () => ({
 	listSessions: vi.fn(),
 }))
 
-const { listAgentBuilds, publishAgentBuild } = await import('../../src/api/agentBuilds.js')
+const { listAgentBuilds, publishAgentBuild } =
+	await import('../../src/api/agentBuilds.js')
 const { listSessions } = await import('../../src/api/chat.js')
-const { default: AgentBuildsPanel } = await import('../../src/components/AgentBuildsPanel.vue')
-const { default: PublishBuildModal } = await import('../../src/modals/PublishBuildModal.vue')
+const { default: AgentBuildsPanel } =
+	await import('../../src/components/AgentBuildsPanel.vue')
+const { default: PublishBuildModal } =
+	await import('../../src/modals/PublishBuildModal.vue')
 
 const NcButton = defineComponent({
 	name: 'NcButton',
 	inheritAttrs: false,
 	emits: ['click'],
 	render() {
-		return h('button', { 'data-testid': this.$attrs['data-testid'], disabled: this.$attrs.disabled, onClick: () => this.$emit('click') }, this.$slots.default?.())
+		return h(
+			'button',
+			{
+				'data-testid': this.$attrs['data-testid'],
+				disabled: this.$attrs.disabled,
+				onClick: () => this.$emit('click'),
+			},
+			this.$slots.default?.(),
+		)
 	},
 })
 
@@ -44,10 +55,26 @@ const NcModal = defineComponent({
 
 const NcSelect = defineComponent({
 	name: 'NcSelect',
-	props: { modelValue: { type: Object, default: null }, options: { type: Array, default: () => [] } },
+	props: {
+		modelValue: { type: Object, default: null },
+		options: { type: Array, default: () => [] },
+	},
 	emits: ['update:modelValue'],
 	render() {
-		return h('div', { class: 'nc-select' }, this.options.map((option) => h('button', { class: 'nc-select__option', onClick: () => this.$emit('update:modelValue', option) }, option.label)))
+		return h(
+			'div',
+			{ class: 'nc-select' },
+			this.options.map((option) =>
+				h(
+					'button',
+					{
+						class: 'nc-select__option',
+						onClick: () => this.$emit('update:modelValue', option),
+					},
+					option.label,
+				),
+			),
+		)
 	},
 })
 
@@ -56,7 +83,11 @@ const NcTextArea = defineComponent({
 	props: { modelValue: { type: String, default: '' } },
 	emits: ['update:modelValue'],
 	render() {
-		return h('textarea', { class: 'nc-textarea', value: this.modelValue, onInput: (e) => this.$emit('update:modelValue', e.target.value) })
+		return h('textarea', {
+			class: 'nc-textarea',
+			value: this.modelValue,
+			onInput: (e) => this.$emit('update:modelValue', e.target.value),
+		})
 	},
 })
 
@@ -67,13 +98,20 @@ const NcNoteCard = defineComponent({
 	},
 })
 
-const translate = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => String(vars[k] ?? m))
-const pluralize = (app, one, many, count) => (count === 1 ? one : many).replace('%n', String(count))
+function translate(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => String(vars[k] ?? m))
+}
+function pluralize(app, one, many, count) {
+	return (count === 1 ? one : many).replace('%n', String(count))
+}
 
 const BUILD_3 = {
 	id: 'build-3',
 	number: 3,
-	files: [{ path: 'sjablonen/kwartaal.md', size: 11 }, { path: 'sjablonen/bijlage.csv', size: 4 }],
+	files: [
+		{ path: 'sjablonen/kwartaal.md', size: 11 },
+		{ path: 'sjablonen/bijlage.csv', size: 4 },
+	],
 	tools: [{ manager: 'pip', package: 'csvkit', version: '2.1.0', sha256: 'abc' }],
 	note: 'Sjablonen kwartaalrapportage',
 	createdBy: 'alice',
@@ -81,7 +119,14 @@ const BUILD_3 = {
 	createdAt: '2026-11-14T10:00:00+00:00',
 }
 
-const BUILD_2 = { ...BUILD_3, id: 'build-2', number: 2, files: [], tools: [], note: '' }
+const BUILD_2 = {
+	...BUILD_3,
+	id: 'build-2',
+	number: 2,
+	files: [],
+	tools: [],
+	note: '',
+}
 
 /**
  * Mount the panel on an agent's page.
@@ -91,8 +136,19 @@ const BUILD_2 = { ...BUILD_3, id: 'build-2', number: 2, files: [], tools: [], no
 async function panel() {
 	const wrapper = mount(AgentBuildsPanel, {
 		global: {
-			stubs: { NcButton, NcModal, NcNoteCard, NcSelect, NcTextArea, NcLoadingIcon: true },
-			mocks: { t: translate, n: pluralize, $route: { params: { id: 'agent-1' } } },
+			stubs: {
+				NcButton,
+				NcModal,
+				NcNoteCard,
+				NcSelect,
+				NcTextArea,
+				NcLoadingIcon: true,
+			},
+			mocks: {
+				t: translate,
+				n: pluralize,
+				$route: { params: { id: 'agent-1' } },
+			},
 		},
 	})
 	await flushPromises()
@@ -122,7 +178,13 @@ afterEach(() => {
 
 describe('AgentBuildsPanel', () => {
 	it('lists each build with publisher, date, note, files and tools, and marks the pinned one', async () => {
-		listAgentBuilds.mockResolvedValue({ builds: [BUILD_3, BUILD_2], pinnedBuildId: 'build-3', pinnedBuildNumber: 3, unpublishedChanges: false, canPublish: true })
+		listAgentBuilds.mockResolvedValue({
+			builds: [BUILD_3, BUILD_2],
+			pinnedBuildId: 'build-3',
+			pinnedBuildNumber: 3,
+			unpublishedChanges: false,
+			canPublish: true,
+		})
 
 		const wrapper = await panel()
 
@@ -130,41 +192,87 @@ describe('AgentBuildsPanel', () => {
 		const rows = wrapper.findAll('[data-testid="agent-builds-row"]')
 		expect(rows).toHaveLength(2)
 		expect(rows[0].find('.agent-builds__name').text()).toBe('Build 3')
-		expect(rows[0].find('.agent-builds__meta').text()).toMatch(/^published by Alice de Vries on /)
-		expect(rows[0].find('.agent-builds__note').text()).toBe('Sjablonen kwartaalrapportage')
+		expect(rows[0].find('.agent-builds__meta').text()).toMatch(
+			/^published by Alice de Vries on /,
+		)
+		expect(rows[0].find('.agent-builds__note').text()).toBe(
+			'Sjablonen kwartaalrapportage',
+		)
 		expect(rows[0].find('.agent-builds__counts').text()).toBe('2 files, 1 tool')
-		expect(rows[0].find('[data-testid="agent-builds-pinned"]').exists()).toBe(true)
-		expect(rows[1].find('[data-testid="agent-builds-pinned"]').exists()).toBe(false)
+		expect(rows[0].find('[data-testid="agent-builds-pinned"]').exists()).toBe(
+			true,
+		)
+		expect(rows[1].find('[data-testid="agent-builds-pinned"]').exists()).toBe(
+			false,
+		)
 		expect(rows[1].find('.agent-builds__counts').text()).toBe('0 files, 0 tools')
-		expect(wrapper.find('[data-testid="agent-builds-unpublished"]').exists()).toBe(false)
+		expect(
+			wrapper.find('[data-testid="agent-builds-unpublished"]').exists(),
+		).toBe(false)
 	})
 
 	it('says there are unpublished changes since the pinned build', async () => {
-		listAgentBuilds.mockResolvedValue({ builds: [BUILD_3], pinnedBuildId: 'build-3', pinnedBuildNumber: 3, unpublishedChanges: true, canPublish: true })
+		listAgentBuilds.mockResolvedValue({
+			builds: [BUILD_3],
+			pinnedBuildId: 'build-3',
+			pinnedBuildNumber: 3,
+			unpublishedChanges: true,
+			canPublish: true,
+		})
 
 		const wrapper = await panel()
 
-		expect(wrapper.find('[data-testid="agent-builds-unpublished"]').text()).toBe('Unpublished changes since build 3')
+		expect(wrapper.find('[data-testid="agent-builds-unpublished"]').text()).toBe(
+			'Unpublished changes since build 3',
+		)
 	})
 
 	it('offers Publish build only to someone who may modify the agent', async () => {
-		listAgentBuilds.mockResolvedValue({ builds: [], pinnedBuildId: null, pinnedBuildNumber: null, unpublishedChanges: false, canPublish: false })
+		listAgentBuilds.mockResolvedValue({
+			builds: [],
+			pinnedBuildId: null,
+			pinnedBuildNumber: null,
+			unpublishedChanges: false,
+			canPublish: false,
+		})
 		const reader = await panel()
-		expect(reader.find('[data-testid="agent-builds-publish"]').exists()).toBe(false)
+		expect(reader.find('[data-testid="agent-builds-publish"]').exists()).toBe(
+			false,
+		)
 		expect(reader.text()).toContain('No build published yet.')
 
-		listAgentBuilds.mockResolvedValue({ builds: [], pinnedBuildId: null, pinnedBuildNumber: null, unpublishedChanges: false, canPublish: true })
+		listAgentBuilds.mockResolvedValue({
+			builds: [],
+			pinnedBuildId: null,
+			pinnedBuildNumber: null,
+			unpublishedChanges: false,
+			canPublish: true,
+		})
 		const owner = await panel()
-		expect(owner.find('[data-testid="agent-builds-publish"]').exists()).toBe(true)
+		expect(owner.find('[data-testid="agent-builds-publish"]').exists()).toBe(
+			true,
+		)
 	})
 
 	it('reloads the builds after a publish', async () => {
-		listAgentBuilds.mockResolvedValue({ builds: [], pinnedBuildId: null, pinnedBuildNumber: null, unpublishedChanges: false, canPublish: true })
+		listAgentBuilds.mockResolvedValue({
+			builds: [],
+			pinnedBuildId: null,
+			pinnedBuildNumber: null,
+			unpublishedChanges: false,
+			canPublish: true,
+		})
 		listSessions.mockResolvedValue({ results: [], total: 0 })
 		const wrapper = await panel()
 
 		await wrapper.find('[data-testid="agent-builds-publish"]').trigger('click')
-		listAgentBuilds.mockResolvedValue({ builds: [BUILD_3], pinnedBuildId: 'build-3', pinnedBuildNumber: 3, unpublishedChanges: false, canPublish: true })
+		listAgentBuilds.mockResolvedValue({
+			builds: [BUILD_3],
+			pinnedBuildId: 'build-3',
+			pinnedBuildNumber: 3,
+			unpublishedChanges: false,
+			canPublish: true,
+		})
 		await wrapper.findComponent(PublishBuildModal).vm.$emit('published', BUILD_3)
 		await flushPromises()
 
@@ -175,7 +283,7 @@ describe('AgentBuildsPanel', () => {
 })
 
 describe('PublishBuildModal', () => {
-	it('offers only the caller\'s conversations with this agent and publishes the chosen one with the note', async () => {
+	it("offers only the caller's conversations with this agent and publishes the chosen one with the note", async () => {
 		listSessions.mockResolvedValue({
 			results: [
 				{ uuid: 'conv-1', agentId: 'agent-1', title: 'Kwartaal Q3' },
@@ -189,20 +297,34 @@ describe('PublishBuildModal', () => {
 		const wrapper = await modal()
 
 		const options = wrapper.findAll('.nc-select__option')
-		expect(options.map((o) => o.text())).toEqual(['Kwartaal Q3', 'Untitled conversation'])
-		expect(wrapper.find('[data-testid="publish-build-submit"]').attributes('disabled')).toBeDefined()
+		expect(options.map((o) => o.text())).toEqual([
+			'Kwartaal Q3',
+			'Untitled conversation',
+		])
+		expect(
+			wrapper
+				.find('[data-testid="publish-build-submit"]')
+				.attributes('disabled'),
+		).toBeDefined()
 
 		await options[0].trigger('click')
 		await wrapper.find('.nc-textarea').setValue('Sjablonen kwartaalrapportage')
 		await wrapper.find('[data-testid="publish-build-submit"]').trigger('click')
 		await flushPromises()
 
-		expect(publishAgentBuild).toHaveBeenCalledWith('agent-1', 'conv-1', 'Sjablonen kwartaalrapportage')
+		expect(publishAgentBuild).toHaveBeenCalledWith(
+			'agent-1',
+			'conv-1',
+			'Sjablonen kwartaalrapportage',
+		)
 		expect(wrapper.emitted('published')[0]).toEqual([BUILD_3])
 	})
 
 	it('names the reason when the conversation has no workspace', async () => {
-		listSessions.mockResolvedValue({ results: [{ uuid: 'conv-1', agentId: 'agent-1', title: 'Leeg' }], total: 1 })
+		listSessions.mockResolvedValue({
+			results: [{ uuid: 'conv-1', agentId: 'agent-1', title: 'Leeg' }],
+			total: 1,
+		})
 		publishAgentBuild.mockRejectedValue({ response: { status: 400 } })
 
 		const wrapper = await modal()
@@ -210,7 +332,9 @@ describe('PublishBuildModal', () => {
 		await wrapper.find('[data-testid="publish-build-submit"]').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('This conversation has no workspace to publish.')
+		expect(wrapper.text()).toContain(
+			'This conversation has no workspace to publish.',
+		)
 		expect(wrapper.emitted('published')).toBeUndefined()
 	})
 })

@@ -86,7 +86,10 @@ export const githubPublishForm = {
 				})
 				this.$emit('published', result.repoUrl)
 			} catch (e) {
-				this.publishError = errorMessage(e, this.t('hermiq', 'Unknown error'))
+				this.publishError = errorMessage(
+					e,
+					this.t('hermiq', 'Unknown error'),
+				)
 			} finally {
 				this.publishing = false
 			}

@@ -377,6 +377,9 @@ final class ProviderFallbackLoop {
 	 * @return void
 	 *
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-every-attempt-is-on-the-run-record-req-mfail-005
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ProviderCallFailedException` is the exception's own named
+	 *   constructors and status mapping.
 	 */
 	private function recordFailure(ResponseTurnRun $run, ChatDriver $driver, Exception $failure, float $startedAt): void {
 		$typed = ProviderCallFailedException::fromThrowable(failure: $failure);

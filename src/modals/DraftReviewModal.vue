@@ -27,7 +27,9 @@
 				{{ error }}
 			</NcNoteCard>
 
-			<dl class="draft-review__recipients" data-testid="draft-review-recipients">
+			<dl
+				class="draft-review__recipients"
+				data-testid="draft-review-recipients">
 				<dt>{{ t('hermiq', 'Goes to') }}</dt>
 				<dd>{{ recipients }}</dd>
 			</dl>
@@ -116,7 +118,10 @@ export function draftEdits(held, now) {
 	const edits = {}
 	if (held?.kind === 'tool') {
 		const args = held.arguments || {}
-		const textField = Object.hasOwn(args, 'body') || !Object.hasOwn(args, 'message') ? 'body' : 'message'
+		const textField =
+			Object.hasOwn(args, 'body') || !Object.hasOwn(args, 'message')
+				? 'body'
+				: 'message'
 		if (now.text !== before.text) {
 			edits[textField] = now.text
 		}
@@ -188,7 +193,9 @@ export default {
 			const held = this.draft?.draft || {}
 			if (held.kind === 'tool') {
 				const args = held.arguments || {}
-				return String(args.to || args.room || args.recipient || held.toolId || '—')
+				return String(
+					args.to || args.room || args.recipient || held.toolId || '—',
+				)
 			}
 			return String(held.channel || '—')
 		},
@@ -200,7 +207,14 @@ export default {
 		 * @spec openspec/specs/human-approval-gate/spec.md#requirement-written-output-can-be-held-until-a-reviewer-releases-it-req-askhold-003
 		 */
 		edited() {
-			return Object.keys(draftEdits(this.draft?.draft, { subject: this.subject, text: this.text })).length > 0
+			return (
+				Object.keys(
+					draftEdits(this.draft?.draft, {
+						subject: this.subject,
+						text: this.text,
+					}),
+				).length > 0
+			)
 		},
 	},
 
@@ -241,7 +255,10 @@ export default {
 			this.error = ''
 			try {
 				const edits = withEdits
-					? draftEdits(this.draft.draft, { subject: this.subject, text: this.text })
+					? draftEdits(this.draft.draft, {
+							subject: this.subject,
+							text: this.text,
+						})
 					: {}
 				await releaseApproval(this.draft.id, edits)
 				this.$emit('released', this.draft)
@@ -263,7 +280,6 @@ export default {
 	padding: 20px;
 }
 
-
 .draft-review__recipients {
 	display: flex;
 	gap: 8px;
@@ -278,5 +294,4 @@ export default {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
 }
-
 </style>

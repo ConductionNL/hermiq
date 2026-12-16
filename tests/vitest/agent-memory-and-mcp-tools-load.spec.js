@@ -20,7 +20,9 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	createObjectStore: () => () => ({}),
 }))
 vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => store }))
-vi.mock('../../src/api/agents.js', () => ({ listTools: (...args) => listTools(...args) }))
+vi.mock('../../src/api/agents.js', () => ({
+	listTools: (...args) => listTools(...args),
+}))
 
 const AgentMemory = (await import('../../src/views/AgentMemory.vue')).default
 const McpTools = (await import('../../src/views/McpTools.vue')).default
@@ -46,7 +48,13 @@ function memoryPage(store) {
 
 describe('AgentMemory loadAgents', () => {
 	it('loads the agents and picks the first one', async () => {
-		const page = memoryPage({ fetchCollection: vi.fn().mockResolvedValue([{ name: 'Briefing', uuid: 'u-1' }, { name: 'Triage', uuid: 'u-2' }]), errors: {} })
+		const page = memoryPage({
+			fetchCollection: vi.fn().mockResolvedValue([
+				{ name: 'Briefing', uuid: 'u-1' },
+				{ name: 'Triage', uuid: 'u-2' },
+			]),
+			errors: {},
+		})
 
 		await AgentMemory.methods.loadAgents.call(page)
 
@@ -58,18 +66,27 @@ describe('AgentMemory loadAgents', () => {
 	})
 
 	it('shows the store error, and Unknown error when it carries no message', async () => {
-		const page = memoryPage({ fetchCollection: vi.fn().mockResolvedValue([]), errors: { agent: { message: 'Forbidden' } } })
+		const page = memoryPage({
+			fetchCollection: vi.fn().mockResolvedValue([]),
+			errors: { agent: { message: 'Forbidden' } },
+		})
 		await AgentMemory.methods.loadAgents.call(page)
 		expect(page.error).toBe('Forbidden')
 		expect(page.selectedAgent).toBeNull()
 
-		const silent = memoryPage({ fetchCollection: vi.fn().mockResolvedValue([]), errors: { agent: {} } })
+		const silent = memoryPage({
+			fetchCollection: vi.fn().mockResolvedValue([]),
+			errors: { agent: {} },
+		})
 		await AgentMemory.methods.loadAgents.call(silent)
 		expect(silent.error).toBe('Unknown error')
 	})
 
 	it('treats a non-list answer as no agents', async () => {
-		const page = memoryPage({ fetchCollection: vi.fn().mockResolvedValue({ results: [] }), errors: {} })
+		const page = memoryPage({
+			fetchCollection: vi.fn().mockResolvedValue({ results: [] }),
+			errors: {},
+		})
 
 		await AgentMemory.methods.loadAgents.call(page)
 
@@ -79,7 +96,11 @@ describe('AgentMemory loadAgents', () => {
 	})
 
 	it('shows the error of a failed request and stops loading', async () => {
-		const page = memoryPage({ fetchCollection: vi.fn().mockRejectedValue({ response: { data: { error: 'Server gone' } } }) })
+		const page = memoryPage({
+			fetchCollection: vi
+				.fn()
+				.mockRejectedValue({ response: { data: { error: 'Server gone' } } }),
+		})
 
 		await AgentMemory.methods.loadAgents.call(page)
 
@@ -115,7 +136,12 @@ describe('McpTools', () => {
 
 	it('names each tool and the app that provides it, with stand-ins for what is missing', () => {
 		const tools = [
-			{ id: 'openregister.find', name: 'Find objects', description: 'Search a register', appId: 'openregister' },
+			{
+				id: 'openregister.find',
+				name: 'Find objects',
+				description: 'Search a register',
+				appId: 'openregister',
+			},
 			{ name: 'docs.read', app: 'docs' },
 			{ id: 'x.only-id', provider: 'x' },
 			{ source: 'filinq' },
@@ -123,13 +149,25 @@ describe('McpTools', () => {
 		]
 
 		expect(McpTools.computed.rows.call({ tools, t })).toEqual([
-			{ id: 'openregister.find', name: 'Find objects', description: 'Search a register', source: 'openregister' },
+			{
+				id: 'openregister.find',
+				name: 'Find objects',
+				description: 'Search a register',
+				source: 'openregister',
+			},
 			{ id: 'docs.read', name: 'docs.read', description: '—', source: 'docs' },
 			{ id: 'x.only-id', name: 'x.only-id', description: '—', source: 'x' },
-			{ id: 'tool-3', name: 'Unnamed tool', description: '—', source: 'filinq' },
+			{
+				id: 'tool-3',
+				name: 'Unnamed tool',
+				description: '—',
+				source: 'filinq',
+			},
 			{ id: 'tool-4', name: 'Unnamed tool', description: '—', source: '—' },
 		])
-		expect(McpTools.computed.columns.call({ t }).map((column) => column.key)).toEqual(['name', 'description', 'source'])
+		expect(
+			McpTools.computed.columns.call({ t }).map((column) => column.key),
+		).toEqual(['name', 'description', 'source'])
 	})
 })
 
@@ -148,7 +186,11 @@ describe('the two pages as mounted', () => {
 
 		await flushPromises()
 
-		expect(store.registerObjectType).toHaveBeenCalledWith('agent', 'agent', 'hermiq')
+		expect(store.registerObjectType).toHaveBeenCalledWith(
+			'agent',
+			'agent',
+			'hermiq',
+		)
 		expect(page.vm.selectedAgent).toEqual({ label: 'Briefing', value: 'u-1' })
 		expect(page.findComponent({ name: 'AgentMemoryPanel' }).exists()).toBe(true)
 		expect(page.findComponent({ name: 'NcNoteCard' }).exists()).toBe(false)
@@ -166,7 +208,9 @@ describe('the two pages as mounted', () => {
 	})
 
 	it('the tools page loads on creation and shows the table, or its error', async () => {
-		listTools.mockResolvedValue([{ name: 'hermiq.searchMemory', appId: 'hermiq' }])
+		listTools.mockResolvedValue([
+			{ name: 'hermiq.searchMemory', appId: 'hermiq' },
+		])
 		const page = shallowMount(McpTools, { global: { mocks: { t } } })
 		await flushPromises()
 		expect(listTools).toHaveBeenCalledTimes(1)

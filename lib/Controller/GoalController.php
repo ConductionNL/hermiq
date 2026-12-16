@@ -75,6 +75,8 @@ class GoalController extends Controller {
 	 * @return JSONResponse
 	 *
 	 * @spec openspec/changes/agents-standing-goal/specs/agent-schedule/spec.md#requirement-a-person-can-give-an-agent-a-standing-goal-with-a-check-req-aggoal-001
+	 *
+	 * @no-admin-idor-exempt GoalService::forSession answers 404 unless the session's userId is the caller.
 	 */
 	#[NoAdminRequired]
 	public function show(string $uuid): JSONResponse {

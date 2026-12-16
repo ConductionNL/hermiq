@@ -54,6 +54,24 @@ another user's objects by ID.
 - THEN the system MUST deny the tool call
 - AND the system MUST NOT return any content from the inaccessible object
 
+### Requirement: A tool call never throws; it answers with an error envelope (REQ-NCNAT-001)
+`HermiqToolProvider::invokeTool` MUST NOT let an exception escape to OpenRegister's tool registry. Every
+failure, including a tool whose service is resolved from the container (user-scoped tools such as
+`hermiq.sendTalkMessage`, the workspace tools) and fails to resolve or throws while running, MUST be
+answered as `{"error": {"code", "message"}}`: `unauthenticated` without an acting user, `unknown_tool`
+for an id the provider does not know, and `tool_failed` with the generic message "The tool call
+failed." for a thrown failure, whose detail goes to the server log only.
+
+#### Scenario: A routed tool's service throws
+- **GIVEN** an agent acting for a signed-in user calls `hermiq.sendTalkMessage`
+- **WHEN** the Talk tool service cannot be resolved or throws
+- **THEN** the call answers `{"error": {"code": "tool_failed", "message": "The tool call failed."}}`
+- **AND** the exception message is logged as a warning, not returned to the agent
+
+#### Scenario: No acting user or an unknown tool
+- **WHEN** a tool is invoked without a signed-in user, or with an id the provider does not offer
+- **THEN** the call answers the `unauthenticated` or `unknown_tool` error envelope instead of throwing
+
 ### Requirement: Remote systems route through OpenConnector
 The system MUST NOT implement direct HTTP/API calls to third-party or remote systems
 inside Hermiq's tool providers; such calls MUST route through OpenConnector's
@@ -318,6 +336,187 @@ Rows: `tl-calendar`. Board: `hermiq/HmEditAgent`.
 - **WHEN** a person asks it to plan "Overleg bestemmingsplan" on Friday at 10:00
 - **THEN** the event appears on Friday at 10:00 in that person's calendar
 @e2e exclude A tool call made by the model on the server, and the shared e2e instance has no seeded calendar; covered by CalendarWriteServiceTest.
+
+### Requirement: Mail reading is read-only and scoped to the acting user (REQ-NCMAIL-001)
+
+hermiq SHALL offer `hermiq.listMailAccounts`, `hermiq.listMailMessages` and `hermiq.readMailMessage`
+over the acting user's own Nextcloud Mail accounts, scoping every call to that user before any
+data access. The mail surface SHALL offer no verb that deletes, moves, flags, marks read, drafts
+or sends, and reading a message SHALL NOT change its read state.
+
+Source: `openspec/changes/archive/2026-08-15-nc-mail-read-tools/` (hermiq#222). Code: `lib/Service/NcNative/MailReadService.php`, `lib/Mcp/NcMailToolDescriptors.php`.
+
+#### Scenario: An agent targets another user's account or mailbox
+- **WHEN** a mail tool targets an account, mailbox or message the acting user does not own
+- **THEN** the call is refused and no content or metadata from it is returned
+
+@e2e exclude Mail's own AccountService::find()/MailManager::getMailbox() are scoped to the acting uid, so another user's id resolves to not-found; no browser surface exists for a refused mailbox lookup.
+
+#### Scenario: The mail surface is audited for write verbs
+- **WHEN** the mail tools are enumerated
+- **THEN** none offers delete, move, flag, mark-read, draft or send
+
+@e2e exclude a structural absence, asserted by MailReadServiceTest::testServiceExposesNoWriteVerb.
+
+### Requirement: Mail responses carry no attachment bytes, credentials or unbounded listings (REQ-NCMAIL-002)
+
+Mail tool responses SHALL NOT contain attachment bytes, account credentials or server settings:
+an attachment is described by name, size and MIME type only, and an account by id, address and
+name only. A mailbox listing SHALL be clamped to the server-side `MAX_PAGE_SIZE`, which no tool
+argument can raise.
+
+#### Scenario: An agent requests a large page
+- **WHEN** a listing asks for more messages than the server-side maximum
+- **THEN** the listing is clamped to the maximum
+
+@e2e exclude a server-side clamp applied before any query; covered by MailReadServiceTest.
+
+#### Scenario: A message with attachments is read
+- **WHEN** a message carrying attachments is read
+- **THEN** each attachment's name, size and MIME type are returned and its bytes are not
+
+@e2e exclude needs a seeded IMAP message with attachments; enforced by attachmentMetadata() and asserted on the response shape.
+
+### Requirement: The HTML body is returned only on request and flagged unsanitised (REQ-NCMAIL-003)
+
+Reading a message SHALL return its text body by default. The HTML body SHALL be returned only when
+explicitly requested, marked as unsanitised, and never rendered by hermiq. Instructions inside a
+message SHALL NOT authorise any action: a write or send in the same run still passes its own grant
+and approval checks.
+
+#### Scenario: HTML is explicitly requested
+- **WHEN** a message is read with HTML requested
+- **THEN** the HTML body is returned, marked unsanitised, and hermiq neither renders it nor resolves its remote references
+
+@e2e exclude body selection is internal to readMessage() and never rendered; asserted on the returned shape.
+
+### Requirement: Reading mail into model context needs the mail-reading AI feature (REQ-NCMAIL-004)
+
+A tool grant SHALL NOT by itself authorise mail reading. The mail tools SHALL refuse unless the AI
+feature `mail-reading` is registered and explicitly enabled; a feature that is absent, unreadable or
+not enabled fails closed. A wildcard grant SHALL NOT reach a mail tool: each needs an exact-id grant.
+
+#### Scenario: The tool is granted but the AI feature is disabled
+- **GIVEN** an agent granted a mail tool and the `mail-reading` feature not enabled
+- **WHEN** the agent invokes the tool
+- **THEN** the call is refused and no mail is read
+
+@e2e exclude covered by MailReadServiceTest as a control pair with testEnabledFeaturePassesTheGateAndFailsOnMailInstead.
+
+### Requirement: A mail read is traced with its engine and without mail content (REQ-NCMAIL-005)
+
+The record of a mail read SHALL identify the account, mailbox, message id, counts, timing and
+outcome, and the run's trace SHALL identify the engine (provider and model) that processed the
+mail, so a read on a hosted engine is recognisable. The record SHALL NOT contain any subject, body,
+address or attachment name.
+
+#### Scenario: An operator reviews an agent's mail activity
+- **WHEN** the agent's tool invocation records are reviewed
+- **THEN** each mail read shows its identifiers, counts, outcome and engine, and no subject, body, address or attachment name
+
+@e2e exclude populating the oversight table needs a completed agent run against a live model; covered by FacadeToolInvokerTest.
+
+### Requirement: A missing or changed Mail app degrades softly (REQ-NCMAIL-006)
+
+Nextcloud Mail publishes no stable public contract, so hermiq SHALL resolve its services lazily
+and probe their shape before use. When Mail is absent or its internal API has a different shape,
+every mail tool SHALL return a structured error naming the cause, and the agent run SHALL continue.
+Any future capability that writes a mail object SHALL mark it as agent-authored (REQ-AILBL-001) and
+SHALL NOT be offered while it cannot.
+
+#### Scenario: Mail is not installed
+- **WHEN** an agent invokes a mail tool on an instance without Mail
+- **THEN** it receives a structured error naming the missing app and its turn continues
+
+@e2e exclude CI installs no Mail app, so every unit run takes this path; covered by MailReadServiceTest::testMailAbsentIsAStructuredErrorForEveryTool.
+
+### Requirement: Contacts and Notes have create/update tools scoped to the acting user (REQ-NCWRITE-001)
+
+hermiq SHALL offer `hermiq.upsertContact` and the Notes tools `hermiq.listNotes`,
+`hermiq.createNote` and `hermiq.updateNote`, resolving only resources the acting user owns before
+any data access. A contact upsert SHALL refuse the system address book, another user's (shared)
+address book and an unknown id, even when the agent's grant allows that argument value. Notes is
+optional: it is resolved lazily, and without the Notes app each Notes tool returns a structured
+error and the run continues. `hermiq.createCalendarEvent` (REQ-SPCOV-006) SHALL refuse a
+subscription or read-only calendar rather than write elsewhere.
+
+Source: `openspec/changes/archive/2026-08-15-nc-native-write-tools/` (hermiq#221). Code: `lib/Mcp/NcNativeWriteToolDescriptors.php`, `lib/Service/NcNative/`.
+
+#### Scenario: An agent targets an address book it does not own
+- **WHEN** a contact upsert names the system address book, a book shared with the user, or an unknown id
+- **THEN** the call is refused and no contact is written or returned
+
+@e2e exclude a service-internal ownership guard with no rendered surface; covered by three ContactWriteServiceTest cases.
+
+#### Scenario: The target calendar is not writable
+- **WHEN** an event is created in a subscription or a read-only share
+- **THEN** the call is refused with a structured error and no event is created elsewhere
+
+@e2e exclude covered by CalendarWriteServiceTest::testReadOnlyCalendarIsRefused.
+
+#### Scenario: Notes is not installed
+- **WHEN** an agent invokes a Notes tool on an instance without Notes
+- **THEN** it receives a structured error naming the missing app and its turn continues
+
+@e2e exclude CI installs no Notes app; covered by NotesWriteServiceTest::testUnresolvableNotesReturnsStructuredErrorForEveryTool.
+
+### Requirement: Creating an event with attendees is classified external and destructive (REQ-NCWRITE-002)
+
+Because attendees receive invitation emails that cannot be recalled, `hermiq.createCalendarEvent`
+SHALL declare reach `external` and `destructiveHint: true`, and its description SHALL say that
+adding attendees sends them invitations. The invocation record SHALL count the attendees and SHALL
+NOT contain their addresses. An event without attendees sends no invitation.
+
+#### Scenario: An operator inspects the tool before granting it
+- **WHEN** the calendar-event tool is shown in the tool catalogue
+- **THEN** it is classified destructive and its description says attendees receive invitations
+
+@e2e tests/e2e/spec-coverage/nc-native-write-tools.spec.ts
+
+#### Scenario: An agent creates an event with attendees
+- **WHEN** an event is created with attendees
+- **THEN** the record holds the number of attendees and not their addresses
+
+@e2e exclude a live run would send real invitations from CI; covered by CalendarWriteServiceTest::testAttendeesAreAcceptedAndOnlyCounted.
+
+### Requirement: Writes are recorded by identity, never by content, and nothing is deleted (REQ-NCWRITE-003)
+
+Each write SHALL be recorded with the identity of the object written (file id or object UID) and
+the acting agent, and SHALL NOT record the object's field values (no contact details, event
+description or note body). No NC-native tool SHALL delete a calendar event, contact, note, file or
+message.
+
+#### Scenario: The tool surface is audited for delete verbs
+- **WHEN** the NC-native write services are enumerated
+- **THEN** none offers a delete operation
+
+@e2e exclude a structural property, asserted by NotesWriteServiceTest::testNoWriteServiceExposesADeleteVerb.
+
+#### Scenario: An operator reviews an agent's write activity
+- **WHEN** the agent's invocation records are reviewed
+- **THEN** each write names the object and the agent, and no field value of the object
+
+@e2e exclude needs a completed agent run against a live model; covered by FacadeToolInvokerTest.
+
+### Requirement: Every write tool declares honest hints and is default-denied (REQ-NCWRITE-004)
+
+Each NC-native write tool SHALL declare `readOnlyHint: false` and a `destructiveHint` matching its
+real effect, and SHALL therefore be left out of an agent's tools until an operator grants it by
+exact id in the per-agent tool catalogue, where it is listed with its write classification. A
+granted write tool's invocation SHALL pass the approval gate before data is written.
+
+#### Scenario: An agent has no explicit grant
+- **GIVEN** an agent whose granted tool list is empty
+- **WHEN** its resolved tool set is computed
+- **THEN** no NC-native write tool is in it
+
+@e2e tests/e2e/spec-coverage/nc-native-write-tools.spec.ts
+
+#### Scenario: An operator reviews an agent's available tools
+- **WHEN** the per-agent tool catalogue is opened
+- **THEN** every NC-native write tool is listed with its write classification and can be granted or withheld on its own
+
+@e2e tests/e2e/spec-coverage/nc-native-write-tools.spec.ts
 
 ## User Stories
 

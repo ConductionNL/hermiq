@@ -28,7 +28,14 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { cleanupFamily, harvestToken, jsonHeaders, resolveRegisterSchema, seedAgent, TEST_PREFIX } from './_fixtures.ts'
+import {
+	cleanupFamily,
+	harvestToken,
+	jsonHeaders,
+	resolveRegisterSchema,
+	seedAgent,
+	TEST_PREFIX,
+} from './_fixtures.ts'
 
 const API = '/index.php/apps/hermiq/api'
 const TARGET_NAME = `${TEST_PREFIX}-Kestrel permit sorter`
@@ -44,14 +51,20 @@ test.describe('Domain tools in a live agent turn', () => {
 	test.beforeAll(async ({ browser }) => {
 		const page = await browser.newPage()
 		token = await harvestToken(page)
-		const health = await (await page.request.get(`${API}/chat/health`, { headers: jsonHeaders(token) })).json()
+		const health = await (
+			await page.request.get(`${API}/chat/health`, {
+				headers: jsonHeaders(token),
+			})
+		).json()
 		if (health.status === 'ok') {
 			await resolveRegisterSchema(page.request, token, 'agent')
 			await seedAgent(page.request, token, { name: TARGET_NAME })
-			companionId = (await seedAgent(page.request, token, {
-				name: `${TEST_PREFIX}-companion`,
-				tools: ['hermiq.listAgents', 'hermiq.listPendingApprovals'],
-			})).id
+			companionId = (
+				await seedAgent(page.request, token, {
+					name: `${TEST_PREFIX}-companion`,
+					tools: ['hermiq.listAgents', 'hermiq.listPendingApprovals'],
+				})
+			).id
 		}
 		await page.close()
 	})
@@ -59,7 +72,9 @@ test.describe('Domain tools in a live agent turn', () => {
 	test.afterAll(async ({ browser }) => {
 		const page = await browser.newPage()
 		const cleanupToken = await harvestToken(page)
-		await cleanupFamily(page.request, cleanupToken, 'agent').catch(() => undefined)
+		await cleanupFamily(page.request, cleanupToken, 'agent').catch(
+			() => undefined,
+		)
 		await page.close()
 	})
 
@@ -80,15 +95,28 @@ test.describe('Domain tools in a live agent turn', () => {
 		return String((await sent.json()).message ?? '')
 	}
 
-	test('asked what agents the user has, the answer names their agents', async ({ page }) => {
-		test.skip(companionId === '', 'no chat model is configured on this instance, so no turn can run')
+	test('asked what agents the user has, the answer names their agents', async ({
+		page,
+	}) => {
+		test.skip(
+			companionId === '',
+			'no chat model is configured on this instance, so no turn can run',
+		)
 
 		const answer = await ask(page, 'What agents do I have? List them by name.')
-		expect(answer, 'the answer comes from hermiq.listAgents, so it names the seeded agent').toContain('Kestrel permit sorter')
+		expect(
+			answer,
+			'the answer comes from hermiq.listAgents, so it names the seeded agent',
+		).toContain('Kestrel permit sorter')
 	})
 
-	test('asked about pending approvals, the answer is about approvals, not registers', async ({ page }) => {
-		test.skip(companionId === '', 'no chat model is configured on this instance, so no turn can run')
+	test('asked about pending approvals, the answer is about approvals, not registers', async ({
+		page,
+	}) => {
+		test.skip(
+			companionId === '',
+			'no chat model is configured on this instance, so no turn can run',
+		)
 
 		const answer = await ask(page, 'Do I have any pending approvals?')
 		expect(answer.toLowerCase()).toMatch(/approval/)

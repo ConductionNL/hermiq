@@ -165,7 +165,9 @@ export function sampleArguments(inputs, samples) {
 		if (name === '' || text === '') {
 			continue
 		}
-		args[name] = Object.hasOwn(SAMPLE_PARSERS, input.type) ? SAMPLE_PARSERS[input.type](text) : text
+		args[name] = Object.hasOwn(SAMPLE_PARSERS, input.type)
+			? SAMPLE_PARSERS[input.type](text)
+			: text
 	}
 	return args
 }

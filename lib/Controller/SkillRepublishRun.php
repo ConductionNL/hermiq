@@ -63,6 +63,19 @@ final class SkillRepublishRun {
 	}//end __construct()
 
 	/**
+	 * The skill's stored fields.
+	 *
+	 * Read off the entity already in hand: ObjectEntity::getObject() is a plain
+	 * array accessor and throws nothing.
+	 *
+	 * @return array<string, mixed> The skill's fields.
+	 */
+	private function fields(): array {
+		$entity = $this->skill;
+		return $entity->getObject();
+	}//end fields()
+
+	/**
 	 * The GitHub owner stamped on the skill at first publish ('' when never published).
 	 *
 	 * @return string The owner.
@@ -70,7 +83,7 @@ final class SkillRepublishRun {
 	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-a-skill-can-be-published-to-a-tagged-github-repository-as-the-primary-path
 	 */
 	public function owner(): string {
-		return (string)($this->skill->getObject()['githubOwner'] ?? '');
+		return (string)($this->fields()['githubOwner'] ?? '');
 	}//end owner()
 
 	/**
@@ -81,7 +94,7 @@ final class SkillRepublishRun {
 	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-a-skill-can-be-published-to-a-tagged-github-repository-as-the-primary-path
 	 */
 	public function repo(): string {
-		return (string)($this->skill->getObject()['githubRepo'] ?? '');
+		return (string)($this->fields()['githubRepo'] ?? '');
 	}//end repo()
 
 	/**

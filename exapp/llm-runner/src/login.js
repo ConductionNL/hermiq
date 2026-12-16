@@ -37,7 +37,9 @@ const { proxyEnvFor } = require('./proxyEnv')
  *
  * @type {number}
  */
-const LOGIN_TTL_MS = Number(process.env.RUNNER_LOGIN_TTL_MS || String(10 * 60 * 1000))
+const LOGIN_TTL_MS = Number(
+	process.env.RUNNER_LOGIN_TTL_MS || String(10 * 60 * 1000),
+)
 
 /**
  * How long `start()` waits for the CLI to print its sign-in URL.
@@ -72,7 +74,6 @@ const logins = new Map()
  * A refusal the route maps to a status, with a code a caller can branch on.
  */
 class LoginError extends Error {
-
 	/**
 	 * @param {string} code Machine-readable reason.
 	 * @param {string} message Human-readable reason (never carries a token).
@@ -83,7 +84,6 @@ class LoginError extends Error {
 		this.code = code
 		this.status = status
 	}
-
 }
 
 /**
@@ -162,7 +162,9 @@ function discard(loginId) {
  */
 function appendOutput(entry, chunk) {
 	if (entry.output.length < MAX_OUTPUT_BYTES) {
-		entry.output += chunk.toString('utf8').slice(0, MAX_OUTPUT_BYTES - entry.output.length)
+		entry.output += chunk
+			.toString('utf8')
+			.slice(0, MAX_OUTPUT_BYTES - entry.output.length)
 	}
 	for (const waiter of entry.waiters.splice(0)) {
 		waiter()
@@ -179,7 +181,13 @@ function appendOutput(entry, chunk) {
 function waitForUrl(entry) {
 	return new Promise((resolve, reject) => {
 		const deadline = setTimeout(() => {
-			reject(new LoginError('no_url', 'the CLI printed no sign-in URL in time', 502))
+			reject(
+				new LoginError(
+					'no_url',
+					'the CLI printed no sign-in URL in time',
+					502,
+				),
+			)
 		}, URL_WAIT_MS)
 		const check = () => {
 			const url = firstUrl(entry.output)
@@ -190,7 +198,13 @@ function waitForUrl(entry) {
 			}
 			if (entry.exited) {
 				clearTimeout(deadline)
-				reject(new LoginError('cli_exited', 'the CLI ended before it printed a sign-in URL', 502))
+				reject(
+					new LoginError(
+						'cli_exited',
+						'the CLI ended before it printed a sign-in URL',
+						502,
+					),
+				)
 				return
 			}
 			entry.waiters.push(check)
@@ -224,11 +238,24 @@ async function start(provider, runToken) {
 		})
 	} catch (err) {
 		fs.rmSync(home, { recursive: true, force: true })
-		throw new LoginError('spawn_failed', `failed to start the sign-in: ${err.message}`, 502)
+		throw new LoginError(
+			'spawn_failed',
+			`failed to start the sign-in: ${err.message}`,
+			502,
+		)
 	}
 
 	const loginId = crypto.randomUUID()
-	const entry = { child, home, login, output: '', exited: false, exitCode: null, waiters: [], timer: null }
+	const entry = {
+		child,
+		home,
+		login,
+		output: '',
+		exited: false,
+		exitCode: null,
+		waiters: [],
+		timer: null,
+	}
 	entry.timer = setTimeout(() => discard(loginId), LOGIN_TTL_MS)
 	logins.set(loginId, entry)
 
@@ -252,7 +279,12 @@ async function start(provider, runToken) {
 		throw err
 	}
 
-	return { loginId, url, mode: login.mode, userCode: deviceCode(login, entry.output) }
+	return {
+		loginId,
+		url,
+		mode: login.mode,
+		userCode: deviceCode(login, entry.output),
+	}
 }
 
 /**
@@ -304,12 +336,24 @@ function producedToken(entry) {
 async function finish(loginId, code) {
 	const entry = logins.get(loginId)
 	if (entry === undefined) {
-		throw new LoginError('unknown_login', 'no open sign-in has this id; it may have expired', 404)
+		throw new LoginError(
+			'unknown_login',
+			'no open sign-in has this id; it may have expired',
+			404,
+		)
 	}
 
 	if (entry.login.mode === 'code') {
-		if (typeof code !== 'string' || code.trim() === '' || /[\r\n]/.test(code.trim())) {
-			throw new LoginError('code_required', 'the code from the sign-in page is required', 400)
+		if (
+			typeof code !== 'string'
+			|| code.trim() === ''
+			|| /[\r\n]/.test(code.trim())
+		) {
+			throw new LoginError(
+				'code_required',
+				'the code from the sign-in page is required',
+				400,
+			)
 		}
 		entry.child.stdin.write(code.trim() + '\n')
 		entry.child.stdin.end()
@@ -319,7 +363,11 @@ async function finish(loginId, code) {
 		await waitForExit(entry)
 		const token = entry.exitCode === 0 ? producedToken(entry) : ''
 		if (token === '') {
-			throw new LoginError('not_signed_in', 'the sign-in did not complete; start it again', 502)
+			throw new LoginError(
+				'not_signed_in',
+				'the sign-in did not complete; start it again',
+				502,
+			)
 		}
 		return { token }
 	} finally {

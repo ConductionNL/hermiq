@@ -619,6 +619,9 @@ class Engine implements EngineInterface {
 	 * @return string
 	 *
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
 	 */
 	private function answerOrAbstain(array $turn, array &$timings): string {
 		if (($turn['ragContext']['retrievalScope']['abstained'] ?? false) !== true) {

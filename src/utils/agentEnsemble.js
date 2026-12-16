@@ -24,7 +24,9 @@ export const MAX_REFERENCES = 3
  * @spec openspec/specs/model-ensemble/spec.md#requirement-an-agent-owner-can-switch-on-ensemble-answers-req-mens-001
  */
 export function ensembleOf(ensemble) {
-	const references = Array.isArray(ensemble?.referenceModels) ? ensemble.referenceModels : []
+	const references = Array.isArray(ensemble?.referenceModels)
+		? ensemble.referenceModels
+		: []
 	return {
 		enabled: ensemble?.enabled === true,
 		referenceModels: references.map((entry) => ({
@@ -62,7 +64,10 @@ export function addReference(ensemble) {
 	if (ensemble.referenceModels.length >= MAX_REFERENCES) {
 		return ensemble
 	}
-	return { ...ensemble, referenceModels: [...ensemble.referenceModels, { provider: '', model: '' }] }
+	return {
+		...ensemble,
+		referenceModels: [...ensemble.referenceModels, { provider: '', model: '' }],
+	}
 }
 
 /**
@@ -74,7 +79,10 @@ export function addReference(ensemble) {
  * @spec openspec/specs/model-ensemble/spec.md#requirement-an-agent-owner-can-switch-on-ensemble-answers-req-mens-001
  */
 export function removeReference(ensemble, index) {
-	return { ...ensemble, referenceModels: ensemble.referenceModels.filter((row, at) => at !== index) }
+	return {
+		...ensemble,
+		referenceModels: ensemble.referenceModels.filter((row, at) => at !== index),
+	}
 }
 
 /**
@@ -96,7 +104,10 @@ export function setReference(ensemble, index, field, value) {
 				return row
 			}
 			if (field === 'provider') {
-				return { provider: value, model: row.provider === value ? row.model : '' }
+				return {
+					provider: value,
+					model: row.provider === value ? row.model : '',
+				}
 			}
 			return { ...row, model: value }
 		}),
@@ -152,5 +163,11 @@ export function ensembleSummary(ensemble, n, t) {
 	if (!setting.enabled || count === 0) {
 		return t('hermiq', 'Off')
 	}
-	return n('hermiq', 'Ensemble: {count} reference model', 'Ensemble: {count} reference models', count, { count })
+	return n(
+		'hermiq',
+		'Ensemble: {count} reference model',
+		'Ensemble: {count} reference models',
+		count,
+		{ count },
+	)
 }

@@ -172,8 +172,8 @@ final class ContextRetrievalVectorTest extends TestCase {
 	public function testAnUnavailableOrFailingFacadeFallsBackToKeyword(): void {
 		$views = [];
 		$this->objects->method('searchObjectsPaginated')->willReturnCallback(
-			function (array $query, bool $rbac = true, bool $multitenancy = true, bool $deleted = false, ?array $ids = null, ?string $uses = null, ?array $scope = null) use (&$views): array {
-				$views[] = $scope;
+			function (array $query, bool $rbac = true, bool $multitenancy = true, ?\OCA\OpenRegister\Contract\SearchOptions $options = null) use (&$views): array {
+				$views[] = $options?->views;
 				return ['results' => [['id' => 'kw-1', 'name' => 'Keyword hit', '_score' => 0.9]], 'total' => 1];
 			}
 		);

@@ -16,7 +16,11 @@
  * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
  */
 export function canShareSession(session) {
-	return Boolean(session?.uuid) && (session.role ?? 'owner') === 'owner' && !session.deletedAt
+	return (
+		Boolean(session?.uuid)
+		&& (session.role ?? 'owner') === 'owner'
+		&& !session.deletedAt
+	)
 }
 
 /**
@@ -66,7 +70,11 @@ export function shareKey(share) {
  */
 export function openShareOptions(options, shares, ownerUid) {
 	const taken = new Set(shares.map(shareKey))
-	return options.filter((option) => !taken.has(shareKey(option)) && !(option.type === 'user' && option.id === ownerUid))
+	return options.filter(
+		(option) =>
+			!taken.has(shareKey(option))
+			&& !(option.type === 'user' && option.id === ownerUid),
+	)
 }
 
 /**
@@ -77,7 +85,13 @@ export function openShareOptions(options, shares, ownerUid) {
  * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-a-share-recipient-can-read-and-do-nothing-else-req-sshare-002
  */
 export function sharedSourceName(source) {
-	return String(source?.title || source?.name || source?.fileName || source?.objectTitle || '')
+	return String(
+		source?.title
+			|| source?.name
+			|| source?.fileName
+			|| source?.objectTitle
+			|| '',
+	)
 }
 
 /**
@@ -94,8 +108,9 @@ export function sharedByParts(share, locale) {
 	}
 	const name = share.sharedByDisplayName || share.sharedBy || ''
 	const at = share.sharedAt ? new Date(share.sharedAt) : null
-	const date = at && !Number.isNaN(at.getTime())
-		? at.toLocaleDateString(locale, { day: 'numeric', month: 'long' })
-		: ''
+	const date =
+		at && !Number.isNaN(at.getTime())
+			? at.toLocaleDateString(locale, { day: 'numeric', month: 'long' })
+			: ''
 	return { name, date }
 }
