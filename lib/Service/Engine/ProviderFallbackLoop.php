@@ -423,11 +423,12 @@ final class ProviderFallbackLoop {
 	 * @spec openspec/specs/tenant-model-policy/spec.md#scenario-a-failure-after-a-tool-call-is-not-retried-elsewhere
 	 */
 	private static function whyNotMoved(ResponseTurnRun $run): ?string {
-		if ($run->channel?->toolCalled() === true || $run->trace?->hasToolStep() === true) {
+		$delivered = $run->channel?->delivered();
+		if (($delivered['tool'] ?? false) === true || $run->trace?->hasToolStep() === true) {
 			return self::TOOL_RAN;
 		}
 
-		if ($run->channel?->answerShown() === true) {
+		if (($delivered['answer'] ?? false) === true) {
 			return self::ANSWER_SHOWN;
 		}
 
