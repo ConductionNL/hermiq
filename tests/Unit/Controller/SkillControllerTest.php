@@ -381,6 +381,53 @@ class SkillControllerTest extends TestCase {
 	}//end testGithubInstallRefCredentialAndFailures()
 
 	/**
+	 * githubInstall() names the session user to the credential broker and as the new
+	 * skill's creator; identity fields in the request cannot stand in for it.
+	 *
+	 * @return void
+	 */
+	public function testGithubInstallActsAsTheSessionUserOnly(): void {
+		$actors = [];
+		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog->method('fetchPackageFile')->willReturnCallback(
+			static function (...$arguments) use (&$actors): string {
+				$actors[] = $arguments['actingUserId'] ?? $arguments[4];
+				return 'pkg';
+			}
+		);
+		$catalog->method('fetchAuxFiles')->willReturnCallback(
+			static function (...$arguments) use (&$actors): array {
+				$actors[] = $arguments['actingUserId'] ?? $arguments[4];
+				return [];
+			}
+		);
+		$marketplace = $this->createMock(originalClassName: SkillMarketplaceService::class);
+		$marketplace->expects($this->once())
+			->method('installFromSource')
+			->with('pkg', 'hub', 'alice')
+			->willReturn($this->skill(state: 'quarantined'));
+
+		$params = [
+			'owner' => 'acme',
+			'repo' => 'demo-skill',
+			'credentialId' => 'cred-of-bob',
+			'actingUserId' => 'bob',
+			'createdBy' => 'bob',
+			'userId' => 'bob',
+		];
+		$response = $this->controller(
+			session: $this->session(uid: 'alice'),
+			request: $this->request(params: $params),
+			catalog: $catalog,
+			marketplace: $marketplace
+		)->githubInstall();
+
+		$this->assertSame(expected: Http::STATUS_CREATED, actual: $response->getStatus());
+		$this->assertSame(expected: ['alice', 'alice'], actual: $actors);
+
+	}//end testGithubInstallActsAsTheSessionUserOnly()
+
+	/**
 	 * githubInstall() returns 401 for an unauthenticated caller, never reaching the catalog service.
 	 *
 	 * @return void

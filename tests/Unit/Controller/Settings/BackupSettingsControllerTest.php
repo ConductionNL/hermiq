@@ -24,6 +24,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller\Settings;
 
 use OCA\Hermiq\BackgroundJob\BackupNowJob;
 use OCA\Hermiq\Controller\Settings\BackupSettingsController;
+use OCA\Hermiq\Service\Backup\BackupNowQueue;
 use OCA\Hermiq\Service\Backup\BackupSettings;
 use OCA\Hermiq\Service\Backup\BackupSettingsStore;
 use OCA\Hermiq\Settings\AdminSettings;
@@ -45,6 +46,7 @@ use ReflectionMethod;
  *
  * @covers \OCA\Hermiq\Controller\Settings\BackupSettingsController
  * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
+ * @uses   \OCA\Hermiq\Service\Backup\BackupNowQueue
  */
 final class BackupSettingsControllerTest extends TestCase {
 
@@ -79,7 +81,7 @@ final class BackupSettingsControllerTest extends TestCase {
 		return new BackupSettingsController(
 			request: $this->request,
 			store: $this->store,
-			jobList: $this->jobs,
+			backupNow: new BackupNowQueue(store: $this->store, jobList: $this->jobs),
 			userSession: $session,
 			logger: $this->createMock(LoggerInterface::class),
 		);
