@@ -93,7 +93,7 @@ class ProviderFallbackLoopCoverageTest extends TestCase {
 
 		$this->assertSame('from ollama', $text);
 		$this->assertSame(['ollama'], $called);
-		$attempts = $run->trace->providerAttempts();
+		$attempts = $run->trace->providerRecord()->attempts();
 		$this->assertSame(['failed', 'cooling', 'answered'], array_column($attempts, 'outcome'));
 		$this->assertSame(
 			['provider' => 'openai', 'model' => 'gpt-5', 'outcome' => 'cooling', 'reason' => 'cooling', 'durationMs' => 0, 'received' => false],
@@ -119,6 +119,6 @@ class ProviderFallbackLoopCoverageTest extends TestCase {
 		);
 
 		$this->assertSame('from ollama', $text);
-		$this->assertSame([2500, 0], array_column($run->trace->providerAttempts(), 'durationMs'));
+		$this->assertSame([2500, 0], array_column($run->trace->providerRecord()->attempts(), 'durationMs'));
 	}//end testTheInjectedClockTimesTheAttempts()
 }//end class

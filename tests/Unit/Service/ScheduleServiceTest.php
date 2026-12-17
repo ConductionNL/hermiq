@@ -2197,7 +2197,7 @@ class ScheduleServiceTest extends TestCase {
 				$channel = null,
 				$trace = null,
 			): array {
-				$trace?->recordProviderDisclosure(
+				$trace?->providerRecord()->recordDisclosure(
 					disclosure: [
 						'feature' => '',
 						'provider' => 'anthropic',

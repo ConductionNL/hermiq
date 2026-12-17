@@ -515,7 +515,7 @@ class ResponseGenerationHandler {
 		);
 		$instance = $this->providerFactory->instanceModelDefaults();
 		if ($round->switchedOff(agentData: $run->agentData(), instance: $instance) === true) {
-			$run->trace?->recordEnsembleNote(note: ReferenceAnswerRound::SWITCHED_OFF, outcome: 'skipped');
+			$run->trace?->recordNote(type: 'ensemble', note: ReferenceAnswerRound::SWITCHED_OFF, outcome: 'skipped');
 			return [];
 		}
 
@@ -641,7 +641,7 @@ class ResponseGenerationHandler {
 			return $this->fallbackLoop(run: $run)->recover(run: $run, failure: $e, startedAt: $startedAt, driverFor: $driverFor, answer: $answer);
 		}
 
-		$run->trace?->recordProviderAttempt(
+		$run->trace?->providerRecord()->recordAttempt(
 			provider: $run->progress->driver->provider,
 			model: $run->progress->driver->model,
 			outcome: 'answered',
@@ -766,7 +766,7 @@ class ResponseGenerationHandler {
 			return;
 		}
 
-		$run->trace->recordProviderDisclosure(
+		$run->trace->providerRecord()->recordDisclosure(
 			disclosure: $this->featureResolver->disclosureFor(
 				featureSlug: (string)$run->progress->aiFeature,
 				provider: $run->progress->driver->provider,

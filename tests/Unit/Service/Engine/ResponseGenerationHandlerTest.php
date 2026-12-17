@@ -814,7 +814,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 
 		$this->assertSame('Answer from llama-small', $response);
 		$this->assertSame([[null, null], ['fireworks', 'llama-small']], $overrides);
-		$this->assertSame(['failed', 'answered'], array_column($trace->providerAttempts(), 'outcome'));
+		$this->assertSame(['failed', 'answered'], array_column($trace->providerRecord()->attempts(), 'outcome'));
 		$this->assertSame('Fireworks was rate limited. Answered by fireworks llama-small.', $trace->toArray()[0]['name']);
 	}//end testARateLimitedTurnIsAnsweredByTheNextHop()
 }//end class

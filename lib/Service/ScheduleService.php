@@ -3601,11 +3601,11 @@ class ScheduleService implements ScheduleServiceInterface {
 			// back to the envelope's `steps` key (identical content, per Engine's
 			// contract) only if a future engine swap ever stops accepting `$trace`.
 			$this->lastRunSteps = $trace->toArray();
-			$this->lastRunDisclosure = $trace->providerDisclosure();
+			$this->lastRunDisclosure = $trace->providerRecord()->disclosure();
 			// Oversight-ask-and-hold: the question this run asked, for the reviewer.
 			$this->lastRunQuestion = $trace->question();
-			$this->lastRunProviderAttempts = $trace->providerAttempts();
-			$this->lastRunReferenceAnswers = $trace->referenceAnswers();
+			$this->lastRunProviderAttempts = $trace->providerRecord()->attempts();
+			$this->lastRunReferenceAnswers = $trace->providerRecord()->referenceAnswers();
 			if ($this->lastRunSteps === []) {
 				// @phpstan-ignore-next-line -- deliberate defensive fallback, see above.
 				$envelopeSteps = ($result['steps'] ?? []);
