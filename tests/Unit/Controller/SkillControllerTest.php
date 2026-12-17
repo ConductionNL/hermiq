@@ -401,11 +401,11 @@ class SkillControllerTest extends TestCase {
 				return [];
 			}
 		);
-		$marketplace = $this->createMock(SkillMarketplaceService::class);
+		$marketplace = $this->createMock(originalClassName: SkillMarketplaceService::class);
 		$marketplace->expects($this->once())
 			->method('installFromSource')
 			->with('pkg', 'hub', 'alice')
-			->willReturn($this->skill('quarantined'));
+			->willReturn($this->skill(state: 'quarantined'));
 
 		$params = [
 			'owner' => 'acme',
