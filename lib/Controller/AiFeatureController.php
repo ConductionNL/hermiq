@@ -110,12 +110,8 @@ class AiFeatureController extends Controller {
 		try {
 			$features = array_map([$this, 'shape'], $this->aiFeatureService->listFeatures());
 			return new JSONResponse(['results' => $features, 'total' => count($features)]);
-		} catch (DoesNotExistException $e) {
-			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
-			throw $e;
 		} catch (Throwable $e) {
-			$this->logger->error('Hermiq AI-feature list failed: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(['error' => 'Could not load AI features'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->failed(e: $e, logPrefix: 'Hermiq AI-feature list failed: ', error: 'Could not load AI features');
 		}
 
 	}//end index()
@@ -145,12 +141,8 @@ class AiFeatureController extends Controller {
 			}
 
 			return new JSONResponse($this->shape(object: $feature));
-		} catch (DoesNotExistException $e) {
-			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
-			throw $e;
 		} catch (Throwable $e) {
-			$this->logger->error('Hermiq AI-feature acknowledge failed: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(['error' => 'Acknowledge failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->failed(e: $e, logPrefix: 'Hermiq AI-feature acknowledge failed: ', error: 'Acknowledge failed');
 		}
 
 	}//end acknowledge()
@@ -187,12 +179,8 @@ class AiFeatureController extends Controller {
 			);
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
-		} catch (DoesNotExistException $e) {
-			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
-			throw $e;
 		} catch (Throwable $e) {
-			$this->logger->error('Hermiq AI-feature bind failed: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(['error' => 'Binding failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->failed(e: $e, logPrefix: 'Hermiq AI-feature bind failed: ', error: 'Binding failed');
 		}
 
 		if ($feature === null) {
@@ -221,15 +209,32 @@ class AiFeatureController extends Controller {
 		try {
 			$rows = $this->bindingService->overview(resolver: $this->featureResolver);
 			return new JSONResponse(['results' => $rows, 'total' => count($rows)]);
-		} catch (DoesNotExistException $e) {
-			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
-			throw $e;
 		} catch (Throwable $e) {
-			$this->logger->error('Hermiq AI-feature residency overview failed: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(['error' => 'Could not load the AI feature residency overview'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->failed(e: $e, logPrefix: 'Hermiq AI-feature residency overview failed: ', error: 'Could not load the AI feature residency overview');
 		}
 
 	}//end residencyOverview()
+
+	/**
+	 * Translate a failure into a 500 JSON error, logging it; an unknown OpenRegister
+	 * object is rethrown so ApiContractMiddleware answers 404.
+	 *
+	 * @param Throwable $e         The failure.
+	 * @param string    $logPrefix The log message, before the exception message.
+	 * @param string    $error     The error the client reads.
+	 *
+	 * @return JSONResponse The 500 response.
+	 *
+	 * @throws DoesNotExistException When the failure is an unknown OpenRegister object.
+	 */
+	private function failed(Throwable $e, string $logPrefix, string $error): JSONResponse {
+		if ($e instanceof DoesNotExistException) {
+			throw $e;
+		}
+
+		$this->logger->error($logPrefix . $e->getMessage(), ['exception' => $e]);
+		return new JSONResponse(['error' => $error], Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end failed()
 
 	/**
 	 * Read one trimmed string request parameter, or null when it was not sent.
@@ -305,12 +310,8 @@ class AiFeatureController extends Controller {
 
 		try {
 			return $this->publish(id: $id);
-		} catch (DoesNotExistException $e) {
-			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
-			throw $e;
 		} catch (Throwable $e) {
-			$this->logger->error('Hermiq Algoritmeregister publish failed: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(['error' => 'Publish failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->failed(e: $e, logPrefix: 'Hermiq Algoritmeregister publish failed: ', error: 'Publish failed');
 		}
 
 	}//end publishToAlgoritmeregister()
@@ -481,12 +482,8 @@ class AiFeatureController extends Controller {
 			}
 
 			return $this->mapTransition(id: $id, result: $this->aiFeatureService->disable(id: $id));
-		} catch (DoesNotExistException $e) {
-			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
-			throw $e;
 		} catch (Throwable $e) {
-			$this->logger->error('Hermiq AI-feature transition failed: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(['error' => 'Transition failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->failed(e: $e, logPrefix: 'Hermiq AI-feature transition failed: ', error: 'Transition failed');
 		}
 
 	}//end drive()
