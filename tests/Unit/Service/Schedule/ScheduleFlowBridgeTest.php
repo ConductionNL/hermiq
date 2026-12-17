@@ -174,7 +174,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 		$this->publishFailure = null;
 		$this->flowVersions = $this->createMock(FlowVersionService::class);
 		$this->flowVersions->method('publish')->willReturnCallback(
-			function (Flow $flow, ?string $publishedBy = null): FlowVersion {
+			function (Flow $flow, mixed ...$publishArguments): FlowVersion {
 				$this->versionCalls[] = 'publish';
 				if ($this->publishFailure !== null) {
 					throw $this->publishFailure;
