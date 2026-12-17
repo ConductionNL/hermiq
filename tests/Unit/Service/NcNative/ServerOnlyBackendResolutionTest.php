@@ -61,6 +61,26 @@ class ServerOnlyBackendResolutionTest extends TestCase {
 	}//end declare()
 
 	/**
+	 * Make every registered autoloader refuse one class, as if its app were not installed.
+	 *
+	 * @param string $fqcn The class name to hide.
+	 *
+	 * @return void
+	 */
+	private static function hideFromAutoloaders(string $fqcn): void {
+		foreach (spl_autoload_functions() as $loader) {
+			spl_autoload_unregister($loader);
+			spl_autoload_register(
+				static function (string $class) use ($loader, $fqcn): void {
+					if (ltrim($class, '\\') !== $fqcn) {
+						$loader($class);
+					}
+				}
+			);
+		}
+	}//end hideFromAutoloaders()
+
+	/**
 	 * A container answering the given value, or throwing it.
 	 *
 	 * @param mixed $answer The value, or a Throwable to throw.
@@ -164,6 +184,11 @@ class ServerOnlyBackendResolutionTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTheDavAppThereIsNoBackend(): void {
+		// On a full Nextcloud run the server's DAV app is autoloadable; hide its backend
+		// class in this (separate) process so the run without the DAV app is what is tested.
+		self::hideFromAutoloaders('OCA\\DAV\\CalDAV\\CalDavBackend');
+		$this->assertFalse(class_exists('OCA\\DAV\\CalDAV\\CalDavBackend'));
+
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 

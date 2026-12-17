@@ -148,7 +148,9 @@ async function main() {
 		'Chat.vue keeps the reason on the page, next to the agent list',
 		() => {
 			const chat = read('src', 'views', 'Chat.vue')
-			const start = chat.indexOf('async startSession(agent, project, projects)')
+			const start = chat.indexOf(
+				'async startSession(agent, project, projects)',
+			)
 			assert.ok(start > -1, 'startSession() is gone from Chat.vue')
 			const body = chat.slice(start, chat.indexOf('\n\t\t},', start))
 			assert.match(

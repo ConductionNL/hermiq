@@ -43,6 +43,7 @@ on:
       - main
       - 'stable*'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*']
   workflow_dispatch:
 
@@ -122,7 +123,7 @@ permissions:
 
 jobs:
   quality:
-    if: (github.event_name != 'pull_request' || github.head_ref != 'development')
+    if: (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && (github.event_name != 'pull_request' || github.head_ref != 'development')
     # Permissions for the called quality pipeline. A reusable workflow can never
     # hold MORE than its caller grants, so this block is a CEILING, not a request:
     # any job in ConductionNL/.github's quality.yml that declares a permission
@@ -163,8 +164,8 @@ jobs:
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: hermiq
-      php-version: "8.3"
-      php-test-versions: '["8.3", "8.4"]'
+      php-version: "8.4"
+      php-test-versions: '["8.4"]'
       # No `nextcloud-test-refs` override: the shared quality.yml derives the
       # Nextcloud matrix from appinfo/info.xml (min-version..max-version), so the
       # declared range — now including stable35 — is exactly what gets tested.

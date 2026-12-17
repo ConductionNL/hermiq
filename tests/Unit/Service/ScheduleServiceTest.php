@@ -57,6 +57,7 @@ use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Mcp\Db\Conversation;
 use OCA\OpenRegister\Mcp\Db\ConversationMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ChatMessageRequest;
 use OCA\OpenRegister\Mcp\Service\ChatService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\BackgroundJob\IJobList;
@@ -4525,9 +4526,9 @@ class ScheduleServiceTest extends TestCase {
 		);
 		$this->chatService = $this->createMock(ChatService::class);
 		$this->chatService->expects($this->once())->method('processMessage')->with(
-			$this->anything(),
-			'alice',
-			'mail [REDACTED]'
+			$this->callback(
+				static fn (ChatMessageRequest $request): bool => $request->userId === 'alice' && $request->userMessage === 'mail [REDACTED]'
+			)
 		)->willReturn(['message' => 'done']);
 		$this->service = $this->makeService();
 		$this->objectService->method('findAll')->willReturn([]);

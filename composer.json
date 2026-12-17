@@ -21,7 +21,7 @@
         }
     ],
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "cweagans/composer-patches": "^2.0",
         "dragonmantank/cron-expression": "^3.6",
         "theodo-group/llphant": "^1.0"
@@ -96,7 +96,7 @@
         "optimize-autoloader": true,
         "sort-packages": true,
         "platform": {
-            "php": "8.3.16",
+            "php": "8.4.28",
             "ext-xsl": "1"
         }
     },

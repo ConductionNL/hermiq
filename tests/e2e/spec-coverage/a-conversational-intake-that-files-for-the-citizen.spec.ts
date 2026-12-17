@@ -42,7 +42,6 @@ import { createSecondUser, deleteSecondUser, harvestToken } from './_fixtures.ts
 const NC_USER = process.env.NC_USER || 'admin'
 const NC_PASS = process.env.NC_PASS || 'admin'
 
-
 /** The intake settings endpoint, which is admin-gated on the server. */
 const SETTINGS = '/index.php/apps/hermiq/api/settings/intake'
 
@@ -76,15 +75,12 @@ async function readSettings(
 	page: Page,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
 	return await page.evaluate(async (url) => {
-			const token =
-				(
-					document.querySelector(
-						'head[data-requesttoken]',
-					) as HTMLElement | null
-				)?.dataset.requesttoken
-				|| (window as unknown as { OC?: { requestToken?: string } }).OC
-					?.requestToken
-				|| ''
+		const token =
+			(document.querySelector('head[data-requesttoken]') as HTMLElement | null)
+				?.dataset.requesttoken
+			|| (window as unknown as { OC?: { requestToken?: string } }).OC
+				?.requestToken
+			|| ''
 		const res = await fetch(url, {
 			headers: { Accept: 'application/json', requesttoken: token },
 		})

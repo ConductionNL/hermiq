@@ -46,15 +46,15 @@ class EvalTemplateGuardListenerTest extends TestCase {
 	 * @return EvalTemplateGuardListener
 	 */
 	private function listener(string $register = 'hermiq'): EvalTemplateGuardListener {
-		$dataset = $this->createMock(originalClassName: Schema::class);
-		$dataset->method('getSlug')->willReturn('evaldataset');
-		$other = $this->createMock(originalClassName: Schema::class);
-		$other->method('getSlug')->willReturn('agent');
+		$dataset = new Schema();
+		$dataset->setSlug('evaldataset');
+		$other = new Schema();
+		$other->setSlug('agent');
 		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
 		$schemas->method('find')->willReturnMap([[7, $dataset], [8, $other]]);
 
-		$registerEntity = $this->createMock(originalClassName: Register::class);
-		$registerEntity->method('getSlug')->willReturn($register);
+		$registerEntity = new Register();
+		$registerEntity->setSlug($register);
 		$registers = $this->createMock(originalClassName: RegisterMapper::class);
 		$registers->method('find')->willReturn($registerEntity);
 

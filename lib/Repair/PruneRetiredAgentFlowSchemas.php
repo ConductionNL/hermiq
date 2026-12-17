@@ -200,7 +200,7 @@ class PruneRetiredAgentFlowSchemas implements IRepairStep {
 	private function unlinkFromRegisters(SchemaPruneRun $run, Schema $schema): void {
 		$schemaId = (int)$schema->getId();
 
-		foreach ($run->registerMapper->findAll(_rbac: false, _multitenancy: false) as $register) {
+		foreach ($run->registerMapper->findAll(_multitenancy: false) as $register) {
 			$remaining = $this->refsWithout(refs: $register->getSchemas(), schemaId: $schemaId);
 			if (count($remaining) === count($register->getSchemas())) {
 				continue;

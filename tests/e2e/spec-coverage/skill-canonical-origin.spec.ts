@@ -28,7 +28,12 @@ async function dismissOnboarding(page: Page): Promise<void> {
 	const modal = page.locator('[data-testid="cn-modal"]')
 	for (let attempt = 0; attempt < 8; attempt++) {
 		await page.waitForTimeout(600)
-		if (!(await modal.first().isVisible().catch(() => false))) {
+		if (
+			!(await modal
+				.first()
+				.isVisible()
+				.catch(() => false))
+		) {
 			break
 		}
 		await page.keyboard.press('Escape').catch(() => {})
@@ -38,9 +43,11 @@ async function dismissOnboarding(page: Page): Promise<void> {
 
 const SOURCE = 'https://github.com/ConductionNL/buildiq-hydra/skills/example-skill'
 
-test('a canonical source URL is stored, returned unchanged and shown on the detail page', async ({ page }) => {
+test('a canonical source URL is stored, returned unchanged and shown on the detail page', async ({
+	page,
+}) => {
 	const name = `e2e-canonical-${Date.now()}`
-	await page.goto('/apps/hermiq/skills', { waitUntil: 'networkidle' })
+	await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 
 	await page.getByRole('button', { name: 'Add Skill' }).click()
@@ -59,15 +66,30 @@ test('a canonical source URL is stored, returned unchanged and shown on the deta
 				'OCS-APIREQUEST': 'true',
 				requesttoken: (window as any).OC.requestToken,
 			}
-			const list = await (await fetch('/index.php/apps/hermiq/api/skills?_limit=1000', { headers })).json()
-			const skill = (list.results ?? list).find((row: any) => row.name === skillName)
-			const put = await fetch(`/index.php/apps/hermiq/api/skills/${skill.id}`, {
-				method: 'PUT',
-				headers,
-				body: JSON.stringify({ ...skill, sourceUrl }),
-			})
-			const again = await (await fetch('/index.php/apps/hermiq/api/skills?_limit=1000', { headers })).json()
-			const back = (again.results ?? again).find((row: any) => row.name === skillName)
+			const list = await (
+				await fetch('/index.php/apps/hermiq/api/skills?_limit=1000', {
+					headers,
+				})
+			).json()
+			const skill = (list.results ?? list).find(
+				(row: any) => row.name === skillName,
+			)
+			const put = await fetch(
+				`/index.php/apps/hermiq/api/skills/${skill.id}`,
+				{
+					method: 'PUT',
+					headers,
+					body: JSON.stringify({ ...skill, sourceUrl }),
+				},
+			)
+			const again = await (
+				await fetch('/index.php/apps/hermiq/api/skills?_limit=1000', {
+					headers,
+				})
+			).json()
+			const back = (again.results ?? again).find(
+				(row: any) => row.name === skillName,
+			)
 			return { status: put.status, sourceUrl: back?.sourceUrl }
 		},
 		{ skillName: name, sourceUrl: SOURCE },
@@ -75,8 +97,12 @@ test('a canonical source URL is stored, returned unchanged and shown on the deta
 	expect(stored.status).toBe(200)
 	expect(stored.sourceUrl).toBe(SOURCE)
 
-	await page.reload({ waitUntil: 'networkidle' })
+	await page.reload({ waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
-	await page.getByRole('row').filter({ hasText: name }).getByTestId('cn-row-link').click()
+	await page
+		.getByRole('row')
+		.filter({ hasText: name })
+		.getByTestId('cn-row-link')
+		.click()
 	await expect(page.getByRole('link', { name: SOURCE })).toBeVisible()
 })

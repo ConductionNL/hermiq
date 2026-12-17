@@ -30,7 +30,12 @@ async function dismissOnboarding(page: Page): Promise<void> {
 	const modal = page.locator('[data-testid="cn-modal"]')
 	for (let attempt = 0; attempt < 8; attempt++) {
 		await page.waitForTimeout(600)
-		if (!(await modal.first().isVisible().catch(() => false))) {
+		if (
+			!(await modal
+				.first()
+				.isVisible()
+				.catch(() => false))
+		) {
 			break
 		}
 		await page.keyboard.press('Escape').catch(() => {})
@@ -51,15 +56,18 @@ async function installFromSource(page: Page, name: string, source: string) {
 	return await page.evaluate(
 		async ({ skillName, src }) => {
 			const pkg = `---\nname: ${skillName}\ndescription: Quarantine landing fixture.\n---\n# ${skillName}\n\nSay hello.\n`
-			const res = await fetch('/index.php/apps/hermiq/api/skills/install-from-source', {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-					'OCS-APIREQUEST': 'true',
-					requesttoken: (window as any).OC.requestToken,
+			const res = await fetch(
+				'/index.php/apps/hermiq/api/skills/install-from-source',
+				{
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'OCS-APIREQUEST': 'true',
+						requesttoken: (window as any).OC.requestToken,
+					},
+					body: JSON.stringify({ package: pkg, source: src }),
 				},
-				body: JSON.stringify({ package: pkg, source: src }),
-			})
+			)
 			return { status: res.status, skill: await res.json().catch(() => null) }
 		},
 		{ skillName: name, src: source },
@@ -74,16 +82,18 @@ async function installFromSource(page: Page, name: string, source: string) {
  * @param source The source value to send.
  */
 async function landSkill(page: Page, name: string, source: string): Promise<void> {
-	await page.goto('/apps/hermiq/skills', { waitUntil: 'networkidle' })
+	await page.goto('/apps/hermiq/skills', { waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 	const installed = await installFromSource(page, name, source)
 	expect(installed.status).toBeLessThan(300)
-	await page.reload({ waitUntil: 'networkidle' })
+	await page.reload({ waitUntil: 'domcontentloaded' })
 	await dismissOnboarding(page)
 }
 
 // @e2e skills-marketplace::a-chat-authored-skill-lands-quarantined-with-local-provenance
-test('a locally authored skill lands quarantined with local provenance', async ({ page }) => {
+test('a locally authored skill lands quarantined with local provenance', async ({
+	page,
+}) => {
 	const name = `e2e-chatsaved-${Date.now()}`
 	await landSkill(page, name, 'local')
 
@@ -99,7 +109,9 @@ test('a locally authored skill lands quarantined with local provenance', async (
 })
 
 // @e2e skills-marketplace::an-unknown-source-value-still-defaults-safely
-test('an unknown source value falls back to hub and still lands quarantined', async ({ page }) => {
+test('an unknown source value falls back to hub and still lands quarantined', async ({
+	page,
+}) => {
 	const name = `e2e-unknown-${Date.now()}`
 	await landSkill(page, name, 'somewhere-else')
 

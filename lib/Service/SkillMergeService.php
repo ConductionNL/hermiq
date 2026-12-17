@@ -110,7 +110,7 @@ class SkillMergeService implements SkillMergeServiceInterface {
 			}
 		}
 
-		$active = array_values(array_filter($skills, static fn (ObjectEntity $s): bool => self::isActive(data: $s->getObject())));
+		$active = array_values(array_filter($skills, static fn (ObjectEntity $skill): bool => self::isActive(data: $skill->getObject())));
 		$proposed = 0;
 		$count = count($active);
 		for ($i = 0; $i < $count; $i++) {
@@ -328,7 +328,7 @@ class SkillMergeService implements SkillMergeServiceInterface {
 			->setSchema(self::SKILL_SCHEMA)
 			->findAll(config: ['limit' => 1000], _rbac: false, _multitenancy: false);
 
-		return array_values(array_filter($objects, static fn (mixed $o): bool => $o instanceof ObjectEntity));
+		return array_values(array_filter($objects, static fn (mixed $object): bool => $object instanceof ObjectEntity));
 	}//end loadSkills()
 
 	/**

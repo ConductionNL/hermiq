@@ -327,6 +327,12 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		};
 
 		$schemaMapper = new class extends SchemaMapper {
+			/**
+			 * Skips the real constructor: it needs a database connection and three services.
+			 */
+			public function __construct() {
+			}//end __construct()
+
 			public function find(string|int $id, ?array $_extend = [], bool $_rbac = true, bool $_multitenancy = true): Schema {
 				$schema = new Schema();
 				$schema->setId((int) $id);
@@ -334,9 +340,21 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 			}
 		};
 
+		$registerMapper = new class extends RegisterMapper {
+			/**
+			 * Skips the real constructor: it needs a database connection and three services.
+			 */
+			public function __construct() {
+			}//end __construct()
+
+			public function find(string|int $id, bool $_rbac = true, bool $_multitenancy = true): Register {
+				return new Register();
+			}
+		};
+
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			static function (string $id) use ($objectService, $magic, $schemaMapper): mixed {
+			static function (string $id) use ($objectService, $magic, $schemaMapper, $registerMapper): mixed {
 				if ($id === ObjectService::class) {
 					if ($objectService instanceof \Throwable) {
 						throw $objectService;
@@ -348,7 +366,7 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 				return match ($id) {
 					MagicMapper::class    => $magic,
 					SchemaMapper::class   => $schemaMapper,
-					RegisterMapper::class => new RegisterMapper(),
+					RegisterMapper::class => $registerMapper,
 				};
 			}
 		);

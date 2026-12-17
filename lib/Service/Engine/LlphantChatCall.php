@@ -172,6 +172,10 @@ final class LlphantChatCall {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
 	 * @spec openspec/changes/archive/2026-11-25-models-several-models-per-turn/tasks.md#task-2
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `UnofferedToolCall`, `ProviderCallFailedException` are a
+	 *   stateless parser of the provider's error text (pure function); the exception's own named
+	 *   constructors and status mapping.
 	 */
 	private function invokeChat(OpenAIChat|OllamaChat $chat, ResponseTurnRun $run): string {
 		try {

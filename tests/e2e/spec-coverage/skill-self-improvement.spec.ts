@@ -303,7 +303,9 @@ test.describe('skill self-improvement (skill-self-improvement)', () => {
 		const body = page.locator('#skill-draft-edit-body')
 		await expect(body).toBeVisible({ timeout: 30_000 })
 		await body.fill(`${await body.inputValue()}\n\n${marker}\n`)
-		await page.getByRole('button', { name: 'Save the edited draft and re-qualify' }).click()
+		await page
+			.getByRole('button', { name: 'Save the edited draft and re-qualify' })
+			.click()
 
 		// The review card now records the human curation and the proposal shows the edit.
 		await expect(
