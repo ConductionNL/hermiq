@@ -28,6 +28,7 @@ use OCA\Hermiq\Service\AiFeature\ResidencyViolationException;
 use OCA\Hermiq\Service\BudgetService;
 use OCA\Hermiq\Service\Engine\ReferenceAnswerRound;
 use OCA\Hermiq\Service\Engine\ResponseTurnRun;
+use OCA\Hermiq\Service\Engine\RunProviderRecord;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
@@ -44,6 +45,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ReferenceAnswerRound::class)]
 #[UsesClass(ResponseTurnRun::class)]
 #[UsesClass(RunTraceCollector::class)]
+#[UsesClass(RunProviderRecord::class)]
 #[UsesClass(ChatDriver::class)]
 #[UsesClass(ProviderCallFailedException::class)]
 #[UsesClass(ResidencyViolationException::class)]

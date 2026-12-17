@@ -46,6 +46,7 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\Engine\PromptVariableResolver
  * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
  * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
+ * @uses \OCA\Hermiq\Service\Engine\RunProviderRecord
  * @uses \OCA\Hermiq\Service\Engine\TurnPerformanceLog
  * @uses \OCA\Hermiq\Service\Engine\TurnSystemPrompt
  * @uses \OCA\Hermiq\Service\Llm\ChatDriver
