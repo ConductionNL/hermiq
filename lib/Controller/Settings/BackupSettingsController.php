@@ -29,8 +29,8 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Controller\Settings;
 
 use InvalidArgumentException;
-use OCA\Hermiq\BackgroundJob\BackupNowJob;
 use OCA\Hermiq\Kernel\AppIdentity;
+use OCA\Hermiq\Service\Backup\BackupNowQueue;
 use OCA\Hermiq\Service\Backup\BackupSettings;
 use OCA\Hermiq\Service\Backup\BackupSettingsStore;
 use OCA\Hermiq\Settings\AdminSettings;
@@ -38,7 +38,6 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\BackgroundJob\IJobList;
 use OCP\IRequest;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
@@ -56,14 +55,14 @@ class BackupSettingsController extends Controller {
 	 *
 	 * @param IRequest            $request     The request.
 	 * @param BackupSettingsStore $store       The backup settings.
-	 * @param IJobList            $jobList     Queues "Back up now".
+	 * @param BackupNowQueue      $backupNow   Queues "Back up now".
 	 * @param IUserSession        $userSession The administrator.
 	 * @param LoggerInterface     $logger      The logger.
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly BackupSettingsStore $store,
-		private readonly IJobList $jobList,
+		private readonly BackupNowQueue $backupNow,
 		private readonly IUserSession $userSession,
 		private readonly LoggerInterface $logger,
 	) {
@@ -118,11 +117,10 @@ class BackupSettingsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(AdminSettings::class)]
 	public function backupNow(): JSONResponse {
-		if ($this->store->get()->ownerUid === '') {
+		if ($this->backupNow->queue() === false) {
 			return new JSONResponse(['error' => 'Save the backup settings first, so the backup has a folder.'], Http::STATUS_CONFLICT);
 		}
 
-		$this->jobList->add(BackupNowJob::class);
 		return new JSONResponse(['queued' => true], Http::STATUS_ACCEPTED);
 	}//end backupNow()
 }//end class

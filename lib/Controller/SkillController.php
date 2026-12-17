@@ -445,6 +445,11 @@ class SkillController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-skill-through-the-skill-quarantine-gate
+	 *
+	 * @no-admin-idor-exempt touches no existing object: it creates a new quarantined skill with createdBy set to the session user. The only
+	 *   caller-supplied id, credentialId, reaches OpenRegister's CredentialBrokerService together with the session uid (never a request
+	 *   value), and the broker refuses a personal credential the caller does not own or an organisation credential outside the caller's
+	 *   organisation, so a caller can only read GitHub with their own or their organisation's access.
 	 */
 	public function githubInstall(): JSONResponse {
 		$user = $this->userSession->getUser();
