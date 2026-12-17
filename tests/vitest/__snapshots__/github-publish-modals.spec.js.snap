@@ -9,7 +9,7 @@ exports[`AgentTemplatePublishModal > publishes privately by default and shows a 
     <nc-select data-v-9543a063="" data-modelvalue="{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-9543a063="" data-modelvalue="{&quot;value&quot;:&quot;c-3&quot;}" data-options="[{&quot;label&quot;:&quot;Mine&quot;,&quot;value&quot;:&quot;c-1&quot;},{&quot;label&quot;:&quot;c-3&quot;,&quot;value&quot;:&quot;c-3&quot;}]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <!--v-if-->
-    <nc-button data-v-9543a063="" data-type="primary" data-disabled="true">Publishing…</nc-button>
+    <nc-button data-v-9543a063="" data-variant="primary" data-disabled="true">Publishing…</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -23,7 +23,7 @@ exports[`AgentTemplatePublishModal > publishes privately by default and shows a 
     <nc-select data-v-9543a063="" data-modelvalue="{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-9543a063="" data-modelvalue="{&quot;value&quot;:&quot;c-3&quot;}" data-options="[{&quot;label&quot;:&quot;Mine&quot;,&quot;value&quot;:&quot;c-1&quot;},{&quot;label&quot;:&quot;c-3&quot;,&quot;value&quot;:&quot;c-3&quot;}]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <!--v-if-->
-    <nc-button data-v-9543a063="" data-type="primary" data-disabled="false">Publish</nc-button>
+    <nc-button data-v-9543a063="" data-variant="primary" data-disabled="false">Publish</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -37,7 +37,7 @@ exports[`AgentTemplatePublishModal > publishes the trimmed coordinates and repor
     <nc-select data-v-9543a063="" data-modelvalue="{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-9543a063="" data-modelvalue="{&quot;label&quot;:&quot;Mine&quot;,&quot;value&quot;:&quot;c-1&quot;}" data-options="[{&quot;label&quot;:&quot;Mine&quot;,&quot;value&quot;:&quot;c-1&quot;},{&quot;label&quot;:&quot;c-3&quot;,&quot;value&quot;:&quot;c-3&quot;}]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <!--v-if-->
-    <nc-button data-v-9543a063="" data-type="primary" data-disabled="false">Publish</nc-button>
+    <nc-button data-v-9543a063="" data-variant="primary" data-disabled="false">Publish</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -51,7 +51,7 @@ exports[`AgentTemplatePublishModal > reads the broker credentials once and offer
     <nc-select data-v-9543a063="" data-modelvalue="{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-9543a063="" data-modelvalue="null" data-options="[{&quot;label&quot;:&quot;Mine&quot;,&quot;value&quot;:&quot;c-1&quot;},{&quot;label&quot;:&quot;c-3&quot;,&quot;value&quot;:&quot;c-3&quot;}]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <!--v-if-->
-    <nc-button data-v-9543a063="" data-type="primary" data-disabled="true">Publish</nc-button>
+    <nc-button data-v-9543a063="" data-variant="primary" data-disabled="true">Publish</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -65,7 +65,7 @@ exports[`AgentTemplatePublishModal > shows the hint when the credentials cannot 
     <nc-select data-v-9543a063="" data-modelvalue="{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-9543a063="" data-modelvalue="null" data-options="[]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <p data-v-9543a063="" class="agent-template-publish-modal__hint">No GitHub credential yet. Add a personal one under your Personal settings, or ask an organisation admin to add one under the Hermiq admin settings, then reopen this dialog.</p>
-    <nc-button data-v-9543a063="" data-type="primary" data-disabled="true">Publish</nc-button>
+    <nc-button data-v-9543a063="" data-variant="primary" data-disabled="true">Publish</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -79,7 +79,7 @@ exports[`AgentTemplatePublishModal > shows the hint while no credential is in th
     <nc-select data-v-9543a063="" data-modelvalue="{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-9543a063="" data-modelvalue="null" data-options="[]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <p data-v-9543a063="" class="agent-template-publish-modal__hint">No GitHub credential yet. Add a personal one under your Personal settings, or ask an organisation admin to add one under the Hermiq admin settings, then reopen this dialog.</p>
-    <nc-button data-v-9543a063="" data-type="primary" data-disabled="true">Publish</nc-button>
+    <nc-button data-v-9543a063="" data-variant="primary" data-disabled="true">Publish</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -93,7 +93,7 @@ exports[`SkillGithubPublishModal > publishes privately by default and shows a fa
     <nc-select data-v-4fd22fcf="" data-modelvalue="{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-4fd22fcf="" data-modelvalue="{&quot;value&quot;:&quot;c-3&quot;}" data-options="[{&quot;label&quot;:&quot;Mine&quot;,&quot;value&quot;:&quot;c-1&quot;},{&quot;label&quot;:&quot;c-3&quot;,&quot;value&quot;:&quot;c-3&quot;}]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <!--v-if-->
-    <nc-button data-v-4fd22fcf="" data-type="primary" data-disabled="true">Publishing…</nc-button>
+    <nc-button data-v-4fd22fcf="" data-variant="primary" data-disabled="true">Publishing…</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -107,7 +107,7 @@ exports[`SkillGithubPublishModal > publishes privately by default and shows a fa
     <nc-select data-v-4fd22fcf="" data-modelvalue="{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-4fd22fcf="" data-modelvalue="{&quot;value&quot;:&quot;c-3&quot;}" data-options="[{&quot;label&quot;:&quot;Mine&quot;,&quot;value&quot;:&quot;c-1&quot;},{&quot;label&quot;:&quot;c-3&quot;,&quot;value&quot;:&quot;c-3&quot;}]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <!--v-if-->
-    <nc-button data-v-4fd22fcf="" data-type="primary" data-disabled="false">Publish</nc-button>
+    <nc-button data-v-4fd22fcf="" data-variant="primary" data-disabled="false">Publish</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -121,7 +121,7 @@ exports[`SkillGithubPublishModal > publishes the trimmed coordinates and reports
     <nc-select data-v-4fd22fcf="" data-modelvalue="{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-4fd22fcf="" data-modelvalue="{&quot;label&quot;:&quot;Mine&quot;,&quot;value&quot;:&quot;c-1&quot;}" data-options="[{&quot;label&quot;:&quot;Mine&quot;,&quot;value&quot;:&quot;c-1&quot;},{&quot;label&quot;:&quot;c-3&quot;,&quot;value&quot;:&quot;c-3&quot;}]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <!--v-if-->
-    <nc-button data-v-4fd22fcf="" data-type="primary" data-disabled="false">Publish</nc-button>
+    <nc-button data-v-4fd22fcf="" data-variant="primary" data-disabled="false">Publish</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -135,7 +135,7 @@ exports[`SkillGithubPublishModal > reads the broker credentials once and offers 
     <nc-select data-v-4fd22fcf="" data-modelvalue="{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-4fd22fcf="" data-modelvalue="null" data-options="[{&quot;label&quot;:&quot;Mine&quot;,&quot;value&quot;:&quot;c-1&quot;},{&quot;label&quot;:&quot;c-3&quot;,&quot;value&quot;:&quot;c-3&quot;}]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <!--v-if-->
-    <nc-button data-v-4fd22fcf="" data-type="primary" data-disabled="true">Publish</nc-button>
+    <nc-button data-v-4fd22fcf="" data-variant="primary" data-disabled="true">Publish</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -149,7 +149,7 @@ exports[`SkillGithubPublishModal > shows the hint when the credentials cannot be
     <nc-select data-v-4fd22fcf="" data-modelvalue="{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-4fd22fcf="" data-modelvalue="null" data-options="[]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <p data-v-4fd22fcf="" class="skill-github-publish-modal__hint">No GitHub credential yet. Add a personal one under your Personal settings, or ask an organisation admin to add one under the Hermiq admin settings, then reopen this dialog.</p>
-    <nc-button data-v-4fd22fcf="" data-type="primary" data-disabled="true">Publish</nc-button>
+    <nc-button data-v-4fd22fcf="" data-variant="primary" data-disabled="true">Publish</nc-button>
   </div>
 </nc-dialog>"
 `;
@@ -163,7 +163,7 @@ exports[`SkillGithubPublishModal > shows the hint while no credential is in the 
     <nc-select data-v-4fd22fcf="" data-modelvalue="{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;}" data-options="[{&quot;label&quot;:&quot;Private&quot;,&quot;value&quot;:&quot;private&quot;},{&quot;label&quot;:&quot;Public&quot;,&quot;value&quot;:&quot;public&quot;}]" data-inputlabel="Visibility" data-clearable="false" data-label="label" data-trackby="value"></nc-select>
     <nc-select data-v-4fd22fcf="" data-modelvalue="null" data-options="[]" data-inputlabel="GitHub credential" data-loading="false" data-placeholder="Select a credential" data-label="label"></nc-select>
     <p data-v-4fd22fcf="" class="skill-github-publish-modal__hint">No GitHub credential yet. Add a personal one under your Personal settings, or ask an organisation admin to add one under the Hermiq admin settings, then reopen this dialog.</p>
-    <nc-button data-v-4fd22fcf="" data-type="primary" data-disabled="true">Publish</nc-button>
+    <nc-button data-v-4fd22fcf="" data-variant="primary" data-disabled="true">Publish</nc-button>
   </div>
 </nc-dialog>"
 `;

@@ -21,7 +21,7 @@
 		@click="toggle">
 		<template #icon>
 			<NcLoadingIcon v-if="state === 'transcribing'" :size="20" />
-			<Microphone v-else-if="state === 'listening'" :size="20" />
+			<MicrophoneIcon v-else-if="state === 'listening'" :size="20" />
 			<MicrophoneOutline v-else :size="20" />
 		</template>
 	</NcButton>
@@ -29,7 +29,7 @@
 
 <script>
 import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
-import Microphone from 'vue-material-design-icons/Microphone.vue'
+import MicrophoneIcon from 'vue-material-design-icons/Microphone.vue'
 import MicrophoneOutline from 'vue-material-design-icons/MicrophoneOutline.vue'
 import { transcribe } from '../api/speech.js'
 import { createDictation } from '../utils/speech.js'
@@ -69,7 +69,7 @@ export default {
 	name: 'DictateButton',
 
 	components: {
-		Microphone,
+		MicrophoneIcon,
 		MicrophoneOutline,
 		NcButton,
 		NcLoadingIcon,

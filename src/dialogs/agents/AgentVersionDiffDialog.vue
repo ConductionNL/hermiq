@@ -135,6 +135,7 @@ export default {
 
 	watch: {
 		/**
+		 * @param {boolean} open
 		 * @spec openspec/changes/archive/2026-07-13-agent-versioning/tasks.md#task-4-frontend-version-history-diff-and-one-click-rollback-on-agentdetail
 		 */
 		show(open) {
