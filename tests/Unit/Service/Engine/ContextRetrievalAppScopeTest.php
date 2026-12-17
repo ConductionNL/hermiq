@@ -69,7 +69,7 @@ final class ContextRetrievalAppScopeTest extends TestCase {
 		$mapper = $this->createMock(RegisterMapper::class);
 		$mapper->method('findAll')->willReturnCallback(
 			function (...$args) use ($registers): array {
-				$this->registerFilters[] = ($args['filters'] ?? $args[2] ?? []);
+				$this->registerFilters[] = ($args['filters'] ?? $args[0] ?? $args[2] ?? []);
 				return $registers;
 			}
 		);
