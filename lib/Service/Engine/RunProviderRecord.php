@@ -116,6 +116,8 @@ class RunProviderRecord {
 	 * @param bool   $received   Whether the provider was sent the prompt.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-every-attempt-is-on-the-run-record-req-mfail-005
 	 */
 	public function recordAttempt(string $provider, string $model, string $outcome, string $reason, int $durationMs, bool $received): void {
 		$this->attempts[] = [
@@ -132,6 +134,8 @@ class RunProviderRecord {
 	 * The attempts of the turn, in order.
 	 *
 	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-every-attempt-is-on-the-run-record-req-mfail-005
 	 */
 	public function attempts(): array {
 		return $this->attempts;
@@ -141,6 +145,8 @@ class RunProviderRecord {
 	 * Every provider and model that was sent the prompt, in order and once each.
 	 *
 	 * @return array<int, array{provider: string, model: string}>
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-every-attempt-is-on-the-run-record-req-mfail-005
 	 */
 	public function receivedBy(): array {
 		$seen = [];

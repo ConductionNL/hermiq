@@ -84,6 +84,8 @@ class RunTraceCollector {
 
 	/**
 	 * The providers this run used: disclosure, attempts and reference answers.
+	 *
+	 * @var RunProviderRecord
 	 */
 	private RunProviderRecord $providerRecord;
 
