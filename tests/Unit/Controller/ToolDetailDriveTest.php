@@ -83,6 +83,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses   \OCA\Hermiq\Service\Engine\TurnGuard
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
  * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
+ * @uses   \OCA\Hermiq\Service\Engine\RunProviderRecord
  * @uses   \OCA\Hermiq\Service\Chat\ChatRefusalFrame
  * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
  * @uses   \OCA\Hermiq\Service\RedactionService

@@ -151,19 +151,15 @@
     </InvalidOperand>
     <UnusedMethod>
       <code><![CDATA[agentRow]]></code>
-      <code><![CDATA[computerActions]]></code>
-      <code><![CDATA[computerFacts]]></code>
       <code><![CDATA[countRun]]></code>
       <code><![CDATA[displayName]]></code>
       <code><![CDATA[entryStamps]]></code>
-      <code><![CDATA[labelRows]]></code>
       <code><![CDATA[latency]]></code>
       <code><![CDATA[loadVisibleAgents]]></code>
       <code><![CDATA[newestFirst]]></code>
       <code><![CDATA[rate]]></code>
       <code><![CDATA[runFacts]]></code>
       <code><![CDATA[runRows]]></code>
-      <code><![CDATA[runUsage]]></code>
       <code><![CDATA[tallyRuns]]></code>
       <code><![CDATA[toRunRow]]></code>
       <code><![CDATA[tokens]]></code>
@@ -898,7 +894,6 @@
       <code><![CDATA[judgementEvent]]></code>
       <code><![CDATA[keyMatch]]></code>
       <code><![CDATA[keyedMatch]]></code>
-      <code><![CDATA[lastJoinedAt]]></code>
       <code><![CDATA[openGroups]]></code>
       <code><![CDATA[record]]></code>
       <code><![CDATA[scoredMatch]]></code>

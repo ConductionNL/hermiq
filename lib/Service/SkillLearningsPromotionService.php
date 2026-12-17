@@ -304,7 +304,12 @@ class SkillLearningsPromotionService implements SkillLearningsPromotionServiceIn
 	 */
 	private function candidateBucket(array $candidate): string {
 		if ($candidate['raw'] !== null) {
-			return $this->rawLineBucket(line: (string)$candidate['raw']);
+			// An unparseable/legacy line is never promoted; it only ages out by its loose date.
+			if ($this->rawLineExpired(line: (string)$candidate['raw']) === true) {
+				return 'dropped';
+			}
+
+			return 'kept';
 		}
 
 		if (count(array_unique($candidate['runs'])) >= self::CONFIRMATION_THRESHOLD || $candidate['evalFail'] !== '') {
@@ -318,23 +323,6 @@ class SkillLearningsPromotionService implements SkillLearningsPromotionServiceIn
 		return 'kept';
 
 	}//end candidateBucket()
-
-	/**
-	 * The bucket of an unparseable/legacy line: never destroyed by promotion, but it
-	 * ages out via the same expiry rule when a loose date is extractable.
-	 *
-	 * @param string $line The raw line.
-	 *
-	 * @return string `dropped` when expired, `kept` otherwise.
-	 */
-	private function rawLineBucket(string $line): string {
-		if ($this->rawLineExpired(line: $line) === true) {
-			return 'dropped';
-		}
-
-		return 'kept';
-
-	}//end rawLineBucket()
 
 	/**
 	 * Append promoted candidates to `learnings.md` under their tagged sections,
@@ -394,14 +382,12 @@ class SkillLearningsPromotionService implements SkillLearningsPromotionServiceIn
 	 * @spec openspec/specs/skill-learnings/spec.md#requirement-levelevidence-l6-activity-is-written-by-the-learnings-subsystem-only
 	 */
 	public function countLearningsEntries(string $content): int {
-		$count = 0;
-		foreach (explode("\n", $content) as $line) {
-			if (str_starts_with(trim($line), '- ') === true) {
-				$count++;
-			}
-		}
+		$entries = array_filter(
+			explode("\n", $content),
+			static fn (string $line): bool => str_starts_with(trim($line), '- ')
+		);
 
-		return $count;
+		return count($entries);
 	}//end countLearningsEntries()
 
 	/**
@@ -465,13 +451,12 @@ class SkillLearningsPromotionService implements SkillLearningsPromotionServiceIn
 	 * @return int|null The line index, or null when the file lacks the heading.
 	 */
 	private function entryPosition(array $lines, string $heading): ?int {
-		foreach ($lines as $index => $line) {
-			if (trim($line) === $heading) {
-				return $this->sectionEnd(lines: $lines, headingIndex: $index);
-			}
+		$index = array_search($heading, array_map('trim', $lines), true);
+		if ($index === false) {
+			return null;
 		}
 
-		return null;
+		return $this->sectionEnd(lines: $lines, headingIndex: (int)$index);
 
 	}//end entryPosition()
 

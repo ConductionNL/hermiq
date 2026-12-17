@@ -35,6 +35,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Detection, approval, rejection, and that nothing is ever deleted.
  *
  * @covers \OCA\Hermiq\Service\SkillMergeService
+ * @covers \OCA\Hermiq\Service\SkillDuplicateRule
  */
 class SkillMergeServiceTest extends TestCase {
 

@@ -19,6 +19,7 @@ use LLPhant\Chat\FunctionInfo\FunctionInfo;
 use LLPhant\Chat\OpenAIChat;
 use OCA\Hermiq\Service\AiFeature\FeatureProviderResolver;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\RunProviderRecord;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
@@ -129,8 +130,10 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 
 		$resolver = $this->createMock(FeatureProviderResolver::class);
 		$resolver->expects($this->atLeastOnce())->method('disclosureFor')->with('', 'openai', 'gpt-5')->willReturn(['provider' => 'openai']);
+		$record = $this->createMock(RunProviderRecord::class);
+		$record->expects($this->atLeastOnce())->method('recordDisclosure')->with(['provider' => 'openai']);
 		$trace = $this->createMock(RunTraceCollector::class);
-		$trace->expects($this->atLeastOnce())->method('recordProviderDisclosure')->with(['provider' => 'openai']);
+		$trace->method('providerRecord')->willReturn($record);
 		$trace->expects($this->once())->method('recordStopWhen')->with(true, $this->anything());
 
 		$runIds = [];

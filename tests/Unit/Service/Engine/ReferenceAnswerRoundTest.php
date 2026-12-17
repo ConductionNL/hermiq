@@ -28,6 +28,7 @@ use OCA\Hermiq\Service\AiFeature\ResidencyViolationException;
 use OCA\Hermiq\Service\BudgetService;
 use OCA\Hermiq\Service\Engine\ReferenceAnswerRound;
 use OCA\Hermiq\Service\Engine\ResponseTurnRun;
+use OCA\Hermiq\Service\Engine\RunProviderRecord;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
@@ -44,6 +45,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ReferenceAnswerRound::class)]
 #[UsesClass(ResponseTurnRun::class)]
 #[UsesClass(RunTraceCollector::class)]
+#[UsesClass(RunProviderRecord::class)]
 #[UsesClass(ChatDriver::class)]
 #[UsesClass(ProviderCallFailedException::class)]
 #[UsesClass(ResidencyViolationException::class)]
@@ -155,13 +157,13 @@ final class ReferenceAnswerRoundTest extends TestCase {
 			],
 			$result['answers']
 		);
-		self::assertSame($result['answers'], $run->trace->referenceAnswers());
+		self::assertSame($result['answers'], $run->trace->providerRecord()->referenceAnswers());
 		self::assertCount(2, $result['usages']);
 		self::assertSame(['Asked 2 models'], self::steps(run: $run));
-		self::assertSame(['answered', 'answered'], array_column($run->trace->providerAttempts(), 'outcome'));
+		self::assertSame(['answered', 'answered'], array_column($run->trace->providerRecord()->attempts(), 'outcome'));
 		self::assertSame(
 			[['provider' => 'anthropic', 'model' => 'claude-opus-4-8'], ['provider' => 'ollama', 'model' => 'qwen2.5']],
-			$run->trace->receivedBy()
+			$run->trace->providerRecord()->receivedBy()
 		);
 	}//end testTwoReferencesAnswerAndAreKeptOnTheRun()
 
@@ -178,7 +180,7 @@ final class ReferenceAnswerRoundTest extends TestCase {
 
 		self::assertSame(['anthropic'], array_column($result['answers'], 'provider'));
 		self::assertCount(1, $result['usages']);
-		$failed = $run->trace->providerAttempts()[1];
+		$failed = $run->trace->providerRecord()->attempts()[1];
 		self::assertSame(['ollama', 'failed', ProviderCallFailedException::SERVER, true], [$failed['provider'], $failed['outcome'], $failed['reason'], $failed['received']]);
 		self::assertSame(['Asked 2 models'], self::steps(run: $run));
 	}//end testAFailingReferenceIsLeftOutWithItsReason()
@@ -196,7 +198,7 @@ final class ReferenceAnswerRoundTest extends TestCase {
 
 		self::assertSame(['ollama'], $this->called);
 		self::assertSame(['ollama'], array_column($result['answers'], 'provider'));
-		$skipped = $run->trace->providerAttempts()[0];
+		$skipped = $run->trace->providerRecord()->attempts()[0];
 		self::assertSame(['anthropic', 'skipped', 'residency', false], [$skipped['provider'], $skipped['outcome'], $skipped['reason'], $skipped['received']]);
 		self::assertSame(['Asked 1 model'], self::steps(run: $run));
 	}//end testAReferenceOutsideTheResidencyIsSkippedWithoutACall()

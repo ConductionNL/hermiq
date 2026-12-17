@@ -46,6 +46,7 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\Engine\PromptVariableResolver
  * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
  * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
+ * @uses \OCA\Hermiq\Service\Engine\RunProviderRecord
  * @uses \OCA\Hermiq\Service\Engine\TurnPerformanceLog
  * @uses \OCA\Hermiq\Service\Engine\TurnSystemPrompt
  * @uses \OCA\Hermiq\Service\Llm\ChatDriver
@@ -158,7 +159,7 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 		self::assertSame(['ref-a', 'ref-b', 'llama-agent'], array_column($handler->lastUsage['usageByModel'], 'model'));
 
 		self::assertSame('Asked 2 models', $trace->toArray()[0]['name']);
-		self::assertSame(['Answer from ref-a', 'Answer from ref-b'], array_column($trace->referenceAnswers(), 'text'));
+		self::assertSame(['Answer from ref-a', 'Answer from ref-b'], array_column($trace->providerRecord()->referenceAnswers(), 'text'));
 	}//end testReferencesAnswerWithoutToolsAndTheAgentsModelMerges()
 
 	/**

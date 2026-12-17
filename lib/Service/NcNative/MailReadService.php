@@ -180,7 +180,7 @@ class MailReadService implements MailReadServiceInterface {
 			'mailboxId' => $listing->mailboxId,
 			'page' => $listing->page,
 			'pageSize' => $listing->pageSize,
-			'messages' => array_map([$this, 'envelope'], $found),
+			'messages' => array_map([new MailSummary(), 'envelope'], $found),
 		];
 
 	}//end listMessages()
@@ -356,9 +356,10 @@ class MailReadService implements MailReadServiceInterface {
 	 * @return array<string, mixed> The message.
 	 */
 	private function messageResult(MailMessageRead $read, object $imap): array {
-		$result = $this->envelope(message: $read->message);
+		$summary = new MailSummary();
+		$result = $summary->envelope(message: $read->message);
 		$result['body'] = $imap->getPlainBody();
-		$result['attachments'] = $this->attachmentMetadata(imap: $imap);
+		$result['attachments'] = $summary->attachments(imap: $imap);
 
 		if ($read->includeHtml === true) {
 			// Returned UNSANITISED and marked as such. We do not own an HTML
@@ -402,83 +403,6 @@ class MailReadService implements MailReadServiceInterface {
 		return true;
 
 	}//end canRead()
-
-	/**
-	 * Reduce a message to its envelope — never its body.
-	 *
-	 * @param object $message The Mail message entity.
-	 *
-	 * @return array<string, mixed> The envelope.
-	 */
-	private function envelope(object $message): array {
-		return [
-			'id' => $message->getId(),
-			'subject' => $message->getSubject(),
-			'from' => $this->addresses(list: $message->getFrom()),
-			'to' => $this->addresses(list: $message->getTo()),
-			'sentAt' => $message->getSentAt(),
-			'flags' => ['seen' => $message->getFlagSeen(), 'answered' => $message->getFlagAnswered()],
-			'hasAttachments' => ($message->getAttachments() !== []),
-		];
-
-	}//end envelope()
-
-	/**
-	 * Flatten an address list to plain strings.
-	 *
-	 * @param mixed $list The Mail AddressList.
-	 *
-	 * @return array<int, string> The addresses.
-	 */
-	private function addresses(mixed $list): array {
-		if (is_object($list) === false || method_exists($list, 'jsonSerialize') === false) {
-			return [];
-		}
-
-		$out = [];
-		foreach (($list->jsonSerialize() ?? []) as $entry) {
-			if (is_array($entry) === true) {
-				$out[] = (string)($entry['email'] ?? '');
-			}
-		}
-
-		return array_values(array_filter($out));
-
-	}//end addresses()
-
-	/**
-	 * Attachment METADATA only — name, size, MIME. Never bytes.
-	 *
-	 * Attachments are the densest personal data in a mailbox and the least
-	 * necessary for the driving use cases.
-	 *
-	 * @param object $imap The IMAP message.
-	 *
-	 * @return array<int, array<string, mixed>> The attachment metadata.
-	 */
-	private function attachmentMetadata(object $imap): array {
-		try {
-			$attachments = $imap->getAttachments();
-		} catch (Throwable) {
-			return [];
-		}
-
-		$out = [];
-		foreach ($attachments as $attachment) {
-			if (is_array($attachment) === false) {
-				continue;
-			}
-
-			$out[] = [
-				'name' => (string)($attachment['fileName'] ?? ''),
-				'size' => (int)($attachment['size'] ?? 0),
-				'mime' => (string)($attachment['mime'] ?? ''),
-			];
-		}
-
-		return $out;
-
-	}//end attachmentMetadata()
 
 	/**
 	 * The AI-feature gate. Returns an error envelope when reading is not authorised.

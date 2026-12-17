@@ -111,6 +111,7 @@ class SkillMergeService implements SkillMergeServiceInterface {
 		}
 
 		$active = array_values(array_filter($skills, static fn (ObjectEntity $skill): bool => self::isActive(data: $skill->getObject())));
+		$rule = new SkillDuplicateRule();
 		$proposed = 0;
 		$count = count($active);
 		for ($i = 0; $i < $count; $i++) {
@@ -121,7 +122,7 @@ class SkillMergeService implements SkillMergeServiceInterface {
 					continue;
 				}
 
-				$reason = self::duplicateReason(one: $one->getObject(), two: $two->getObject());
+				$reason = $rule->reason(one: $one->getObject(), two: $two->getObject());
 				if ($reason === null || self::wasRejected(one: $one, two: $two) === true) {
 					continue;
 				}
@@ -330,58 +331,6 @@ class SkillMergeService implements SkillMergeServiceInterface {
 
 		return array_values(array_filter($objects, static fn (mixed $object): bool => $object instanceof ObjectEntity));
 	}//end loadSkills()
-
-	/**
-	 * Why two skills duplicate each other, or null when they do not.
-	 *
-	 * @param array<string, mixed> $one A skill.
-	 * @param array<string, mixed> $two Another skill.
-	 *
-	 * @return string|null `same-name` or `same-instructions`.
-	 */
-	private static function duplicateReason(array $one, array $two): ?string {
-		$name = self::nameKey(value: ($one['name'] ?? null));
-		if ($name !== '' && $name === self::nameKey(value: ($two['name'] ?? null))) {
-			return 'same-name';
-		}
-
-		$body = self::bodyKey(value: ($one['body'] ?? null));
-		if ($body !== '' && $body === self::bodyKey(value: ($two['body'] ?? null))) {
-			return 'same-instructions';
-		}
-
-		return null;
-	}//end duplicateReason()
-
-	/**
-	 * A name with case, punctuation and spacing set aside.
-	 *
-	 * @param mixed $value The name.
-	 *
-	 * @return string
-	 */
-	private static function nameKey(mixed $value): string {
-		if (is_string($value) === false) {
-			return '';
-		}
-
-		return trim((string)preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($value)));
-	}//end nameKey()
-
-	/**
-	 * Instructions with case and spacing set aside.
-	 *
-	 * @param mixed $value The body.
-	 *
-	 * @return string
-	 */
-	private static function bodyKey(mixed $value): string {
-		if (is_string($value) === false) {
-			return '';
-		}
-
-		return trim((string)preg_replace('/\s+/u', ' ', mb_strtolower($value)));
-	}//end bodyKey()
 
 	/**
 	 * Whether a person rejected merging these two, in either direction.
