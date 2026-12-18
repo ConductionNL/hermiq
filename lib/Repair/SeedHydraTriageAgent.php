@@ -68,7 +68,6 @@ namespace OCA\Hermiq\Repair;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Service\ObjectSaver;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
-use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
@@ -468,7 +467,7 @@ class SeedHydraTriageAgent implements IRepairStep {
 			);
 
 		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
+			if (is_object($object) === false || method_exists($object, 'getObject') === false) {
 				continue;
 			}
 
