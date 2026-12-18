@@ -79,17 +79,6 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	private const MAX_MATCHES = 25;
 
 	/**
-	 * The app reported for tools with no app segment in their id.
-	 *
-	 * OpenRegister's own tools (`get_object`, `search_objects`, `list_registers`)
-	 * are the register/object surface itself rather than any app's, so they get a
-	 * name that says that instead of the first word of the verb.
-	 *
-	 * @var string
-	 */
-	private const CORE_TOOL_APP = ToolAccessApprovals::CORE_TOOL_APP;
-
-	/**
 	 * Register and schema holding the request records.
 	 *
 	 * @var string
