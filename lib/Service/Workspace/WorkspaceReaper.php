@@ -62,6 +62,8 @@ final class WorkspaceReaper {
 	 * @param string $base The workspaces' base directory.
 	 *
 	 * @return int How many workspaces were removed.
+	 *
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
 	public function reap(string $base): int {
 		return $this->reapWhere(
@@ -80,6 +82,8 @@ final class WorkspaceReaper {
 	 * @param callable $conversationGone Answers whether a conversation id no longer exists.
 	 *
 	 * @return int How many workspaces were removed.
+	 *
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	public function reapEndedSessions(string $base, callable $conversationGone): int {
 		return $this->reapWhere(

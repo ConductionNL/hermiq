@@ -47,6 +47,8 @@ final class WorkspaceTree {
 	 * @return void
 	 *
 	 * @throws WorkspaceException When the archive cannot be read or names a path outside the workspace.
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function extractArchive(string $archivePath, string $dir): void {
 		$zip = new ZipArchive();
@@ -94,6 +96,8 @@ final class WorkspaceTree {
 	 * @param string $root The repository root.
 	 *
 	 * @return array{bytes: int, files: int}
+	 *
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
 	public function usage(string $root): array {
 		$bytes = 0;
@@ -115,6 +119,8 @@ final class WorkspaceTree {
 	 * @param string $dir The workspace directory.
 	 *
 	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
 	public function readMeta(string $dir): ?array {
 		$file = $dir . '/meta.json';
@@ -137,6 +143,8 @@ final class WorkspaceTree {
 	 * @param array<string, mixed> $meta The metadata.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
 	public function writeMeta(string $dir, array $meta): void {
 		file_put_contents($dir . '/meta.json', (string)json_encode($meta));
@@ -148,6 +156,8 @@ final class WorkspaceTree {
 	 * @param string $path The directory.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
 	public function removeTree(string $path): void {
 		$iterator = new RecursiveIteratorIterator(
@@ -173,6 +183,8 @@ final class WorkspaceTree {
 	 * @param array<string, mixed> $tool The installed tool (manager, package, ...).
 	 *
 	 * @return array<string, mixed> The updated meta.
+	 *
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
 	 */
 	public function withTool(array $meta, array $tool): array {
 		$tools = [];
@@ -196,6 +208,8 @@ final class WorkspaceTree {
 	 * @param string $dir The workspace directory.
 	 *
 	 * @return boolean Whether it is open.
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function isOpen(string $dir): bool {
 		return $this->readMeta(dir: $dir) !== null && is_dir($dir . '/repo') === true;
@@ -207,6 +221,8 @@ final class WorkspaceTree {
 	 * @param string $dir The workspace directory.
 	 *
 	 * @return array<int, array<string, mixed>> The tool records; empty when the workspace has no meta.
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 	 */
 	public function toolsOf(string $dir): array {
 		$meta = $this->readMeta(dir: $dir);

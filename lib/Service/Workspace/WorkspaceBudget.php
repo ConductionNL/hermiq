@@ -51,6 +51,8 @@ final class WorkspaceBudget {
 	 * @param string                        $runKey The workspace key (session workspaces have their own file limit).
 	 *
 	 * @return boolean Whether it fits.
+	 *
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
 	public function fits(array $usage, string $runKey): bool {
 		return $usage['bytes'] <= $this->maxBytes() && $usage['files'] <= $this->maxFiles(runKey: $runKey);
@@ -60,6 +62,8 @@ final class WorkspaceBudget {
 	 * The quota refusal.
 	 *
 	 * @return WorkspaceException
+	 *
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
 	public function exceeded(): WorkspaceException {
 		return new WorkspaceException(
