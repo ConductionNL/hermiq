@@ -56,6 +56,7 @@ use OCA\Hermiq\Service\AiFeature\FeatureProviderResolver;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
 use OCA\Hermiq\Service\Llm\AttachmentPartBuilder;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use OCA\Hermiq\Service\Llm\ChatDriverRequest;
 use OCA\Hermiq\Service\Llm\ProviderCooldown;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
@@ -683,19 +684,21 @@ class ResponseGenerationHandler {
 	 */
 	private function hopDriver(ResponseTurnRun $run, string $provider, string $model): ChatDriver {
 		$inputs = new ChatDriverInputs(run: $run);
-		return $this->providerFactory->createChatDriver(
+		$request = new ChatDriverRequest(
 			llmConfig: $this->providerFactory->getLlmConfig(),
-			agentModel: $inputs->model(),
-			agentTemperature: $inputs->temperature(),
-			organisation: $inputs->organisation(),
-			agentMaxTokens: $inputs->maxTokens(),
-			aiFeature: $inputs->aiFeature(),
-			documentReference: $inputs->documentReference(),
-			agentCredentialIds: $inputs->credentialIds(),
-			attachmentReferences: $inputs->attachmentReferences(),
-			providerOverride: $provider,
-			modelOverride: $model
+			organisation: $inputs->organisation()
 		);
+		$request->agentModel = $inputs->model();
+		$request->agentTemperature = $inputs->temperature();
+		$request->agentMaxTokens = $inputs->maxTokens();
+		$request->aiFeature = $inputs->aiFeature();
+		$request->documentReference = $inputs->documentReference();
+		$request->agentCredentialIds = $inputs->credentialIds();
+		$request->attachmentReferences = $inputs->attachmentReferences();
+		$request->providerOverride = $provider;
+		$request->modelOverride = $model;
+
+		return $this->providerFactory->createChatDriverForRequest(request: $request);
 	}//end hopDriver()
 
 	/**
