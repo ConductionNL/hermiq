@@ -165,13 +165,8 @@ class DelegationService implements DelegationServiceInterface {
 		private readonly ToolGrantResolver $grantResolver = new ToolGrantResolver(),
 		private readonly ?ParallelDelegation $parallel = null,
 	) {
-		$this->checks = new DelegationChecks(
-			appConfig: $appConfig,
-			delegationContext: $delegationContext,
-			modelPolicy: $tenantModelPolicyService,
-			budgetService: $budgetService,
-			logger: $logger,
-		);
+		$this->checks = new DelegationChecks(appConfig: $appConfig, delegationContext: $delegationContext, modelPolicy: $tenantModelPolicyService,
+			budgetService: $budgetService, logger: $logger);
 	}//end __construct()
 
 	/**

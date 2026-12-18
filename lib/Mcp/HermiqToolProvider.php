@@ -775,11 +775,7 @@ class HermiqToolProvider implements IMcpToolProvider {
 		private readonly LoggerInterface $logger,
 		private readonly ?HandoffTools $handoffTools = null,
 	) {
-		$this->nextcloud = new NextcloudFileTools(
-			rootFolder: $rootFolder,
-			contactsManager: $contactsManager,
-			calendarManager: $calendarManager,
-		);
+		$this->nextcloud = new NextcloudFileTools($rootFolder, $contactsManager, $calendarManager);
 		$this->mailTool = new NextcloudMailTool(mailer: $mailer);
 		$this->deckTool = new NextcloudDeckTool(appManager: $appManager, container: $container, logger: $logger);
 	}//end __construct()

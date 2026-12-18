@@ -204,7 +204,6 @@
   <file src="lib/Service/ApprovalService.php">
     <UnusedMethod>
       <code><![CDATA[answeredPrompt]]></code>
-      <code><![CDATA[approvalsOfSource]]></code>
       <code><![CDATA[findPendingApprovalForToolInvocation]]></code>
       <code><![CDATA[isConsumed]]></code>
       <code><![CDATA[isWithinToolCallTtl]]></code>
@@ -342,7 +341,6 @@
   <file src="lib/Service/ComputerUse/ComputerRunGrant.php">
     <UnusedMethod>
       <code><![CDATA[isApprovedAction]]></code>
-      <code><![CDATA[moment]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Connection/LlmConnectionReport.php">
@@ -533,6 +531,11 @@
     <InvalidOperand>
       <code><![CDATA[(float)$passRate * 100]]></code>
     </InvalidOperand>
+  </file>
+  <file src="lib/Service/EvalRunService.php">
+    <UnusedMethod>
+      <code><![CDATA[agentTurn]]></code>
+    </UnusedMethod>
   </file>
   <file src="lib/Service/FederatedStoreCatalog.php">
     <UnusedMethod>

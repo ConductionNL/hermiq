@@ -71,12 +71,11 @@ final class ToolTraceBuilder {
 	 * empty for every other tool (zero behavior change).
 	 *
 	 * @param string $toolId The LLPhant-side function name.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 * @param mixed $result The facade's decoded tool result, from which an
-	 *                      `artefact` descriptor is lifted when the tool produced
-	 *                      one (ADR-088) — read from the RESULT because a newly
-	 *                      created artefact has no id until the write returns.
-	 * @param string|null $approvalId The approval the call ran under, if any.
+	 * @param array{arguments: array<string, mixed>, result?: mixed, approvalId?: string|null} $call The call:
+	 *        its decoded arguments object; the facade's decoded tool result, from which an `artefact`
+	 *        descriptor is lifted when the tool produced one (ADR-088) — read from the RESULT because a
+	 *        newly created artefact has no id until the write returns; and the approval the call ran
+	 *        under, if any.
 	 *
 	 * @return array<string, mixed> `['target' => string]` and/or `['artefact' => ...]`, or `[]`.
 	 *
@@ -87,7 +86,10 @@ final class ToolTraceBuilder {
 	 * @SuppressWarnings(PHPMD.StaticAccess) CustomToolDescriptors is used through its static API (a pure
 	 * helper or named constructor) with no state to inject.
 	 */
-	public function traceExtra(string $toolId, array $arguments, mixed $result = null, ?string $approvalId = null): array {
+	public function traceExtra(string $toolId, array $call): array {
+		$arguments = $call['arguments'];
+		$result = $call['result'] ?? null;
+		$approvalId = $call['approvalId'] ?? null;
 		// Tools-browser-and-computer-use D6: machine, action, coordinates, redacted
 		// text and approval id; a screenshot only as its hash and size.
 		$computer = ComputerActionRecord::traceExtra(
@@ -131,20 +133,21 @@ final class ToolTraceBuilder {
 			return array_merge($artefact, ToolInstallTrace::extra(result: $result));
 		}
 
-		return $this->withWebResearchTarget(toolId: $toolId, arguments: $arguments, artefact: $artefact);
+		return $this->withWebResearchTarget(call: ['toolId' => $toolId, 'arguments' => $arguments], artefact: $artefact);
 	}//end traceExtra()
 
 	/**
 	 * The trace extra with a web-research tool's target added; unchanged for any other tool,
 	 * or when the target cannot be resolved.
 	 *
-	 * @param string               $toolId    The dotted tool id.
-	 * @param array<string, mixed> $arguments The call's arguments.
-	 * @param array<string, mixed> $artefact  The trace extra so far.
+	 * @param array{toolId: string, arguments: array<string, mixed>} $call     The dotted tool id and the call's arguments.
+	 * @param array<string, mixed>                                   $artefact The trace extra so far.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function withWebResearchTarget(string $toolId, array $arguments, array $artefact): array {
+	private function withWebResearchTarget(array $call, array $artefact): array {
+		$toolId = $call['toolId'];
+		$arguments = $call['arguments'];
 		if (in_array($toolId, self::WEB_RESEARCH_TOOL_IDS, true) === false) {
 			return $artefact;
 		}

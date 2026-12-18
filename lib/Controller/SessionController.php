@@ -245,7 +245,7 @@ class SessionController extends Controller {
 			participation: $participation,
 			subject: $collaborators->subject,
 			provenanceWriter: $provenanceWriter,
-			shares: $shares,
+			shares: $shares
 		);
 	}//end __construct()
 

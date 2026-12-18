@@ -398,22 +398,9 @@ class FacadeToolInvoker {
 		private readonly string $runId = '',
 		?string $projectKey = null,
 	) {
-		$preAuthoriser = null;
-		if ($approvalService !== null) {
-			$preAuthoriser = $approvalService->computerRunPreAuthorisation(...);
-		}
-
-		$this->approvalSupport = new ApprovalCallSupport(
-			preAuthoriser: $preAuthoriser,
-			agentId: $agentId,
-			runId: $runId
-		);
-		$this->injector = new ToolArgumentInjector(
-			agentId: $agentId,
-			ownerUid: $ownerUid,
-			conversationId: $conversationId,
-			projectKey: $projectKey,
-		);
+		$preAuthoriser = fn (...$arguments): ?array => $approvalService?->computerRunPreAuthorisation(...$arguments);
+		$this->approvalSupport = new ApprovalCallSupport(preAuthoriser: $preAuthoriser, agentId: $agentId, runId: $runId);
+		$this->injector = new ToolArgumentInjector($agentId, $ownerUid, $conversationId, $projectKey);
 		$this->tracer = new ToolTraceBuilder(redactionService: $redactionService);
 		$this->turnGuard = new TurnGuard(maxToolCalls: $maxToolCalls, agentStillOn: $agentStillOn);
 	}//end __construct()
@@ -1214,9 +1201,7 @@ class FacadeToolInvoker {
 			dispatch: $dispatch,
 			traceExtra: $this->tracer->traceExtra(
 				toolId: $this->resolveToolId(name: $name),
-				arguments: $arguments,
-				result: $dispatch->envelope['result'],
-				approvalId: $call->approvalId
+				call: ['arguments' => $arguments, 'result' => $dispatch->envelope['result'], 'approvalId' => $call->approvalId]
 			)
 		);
 

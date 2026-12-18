@@ -212,20 +212,12 @@ class EvalRunService implements EvalRunServiceInterface {
 		SkillVersionService $skillVersionService,
 		IJobList $jobList,
 	) {
-		$this->caseRunner = new EvalCaseRunner(agentTurn: $this->agentTurn(...), scoringService: $scoringService, logger: $logger);
+		$agentTurn = fn (EvalCaseRun $run, string $prompt): array => $this->agentTurn(run: $run, prompt: $prompt);
+		$this->caseRunner = new EvalCaseRunner(agentTurn: $agentTurn, scoringService: $scoringService, logger: $logger);
 		$this->regression = new EvalRegressionCheck(objectService: $objectService, appConfig: $appConfig, logger: $logger);
 		$this->halves = new EvalHalves(caseRunner: $this->caseRunner);
-		$this->audit = new EvalRunAudit(
-			auditTrailMapper: $auditTrailMapper,
-			redactionService: $redactionService,
-			skillVersionService: $skillVersionService,
-			logger: $logger,
-		);
-		$this->evidence = new EvalRunEvidence(
-			objectService: $objectService,
-			jobList: $jobList,
-			logger: $logger,
-		);
+		$this->audit = new EvalRunAudit($auditTrailMapper, $redactionService, $skillVersionService, $logger);
+		$this->evidence = new EvalRunEvidence(objectService: $objectService, jobList: $jobList, logger: $logger);
 	}//end __construct()
 
 	/**
