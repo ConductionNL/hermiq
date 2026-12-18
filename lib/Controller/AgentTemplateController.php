@@ -65,10 +65,10 @@ use OCA\Hermiq\Kernel\Contracts\AgentTemplateServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\GitHubTemplateCatalogServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\GitHubTemplatePushServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\SeedCustodyServiceInterface;
+use OCA\Hermiq\Service\AgentTemplateOwnership;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Controller;
@@ -1010,14 +1010,8 @@ class AgentTemplateController extends Controller {
 	}//end nonEmptyStringParam()
 
 	/**
-	 * IDOR guard for `update()`/`destroy()`: the caller must own the template, or
-	 * be an instance admin acting as custodian of a `__system__`-seeded one (the
-	 * seeded starter templates have no human owner, so without the custodian arm
-	 * nobody could ever curate them). Same predicate the owner-guarded skill
-	 * routes already use.
-	 *
-	 * A refusal is a 404, never a 403 — the gallery is org-readable, but who owns
-	 * a template is not something a non-owner needs confirmed.
+	 * IDOR guard for `update()`/`destroy()`: the caller owns the template or is
+	 * the custodian of a seeded one (AgentTemplateOwnership).
 	 *
 	 * @param string $templateId The AgentTemplate UUID taken off the URL.
 	 *
@@ -1026,38 +1020,12 @@ class AgentTemplateController extends Controller {
 	 * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agenttemplate-carries-no-secrets-and-no-tenant-data
 	 */
 	private function requireTemplateOwnership(string $templateId): bool {
-		$user = $this->userSession->getUser();
-		if ($user === null) {
-			return false;
-		}
-
-		try {
-			// Read through OpenRegister directly (ADR-022/ADR-083) — the tenant-scoped
-			// read defaults `_rbac`/`_multitenancy` to TRUE, so a template outside the
-			// caller's tenant never reaches the ownership comparison below.
-			$template = $this->objectService->find(
-				id: $templateId,
-				options: new ObjectFindOptions(
-					register: AgentTemplateServiceInterface::REGISTER_SLUG,
-					schema: AgentTemplateServiceInterface::TEMPLATE_SCHEMA
-				)
-			);
-		} catch (Throwable $e) {
-			// `ObjectService::find()` throws when the object is absent and this
-			// guard runs OUTSIDE the caller's try block — an escape would be a
-			// framework 500 on a #[NoAdminRequired] route (gate-49).
-			$this->logger->warning(
-				'Hermiq agent-template lookup failed for ' . $templateId . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			return false;
-		}
-
-		if (($template instanceof ObjectEntity) === false) {
-			return false;
-		}
-
-		return $this->seedCustody->actsAsOwner(owner: $template->getOwner(), uid: $user->getUID());
+		return (new AgentTemplateOwnership(
+			userSession: $this->userSession,
+			objectService: $this->objectService,
+			seedCustody: $this->seedCustody,
+			logger: $this->logger
+		))->mayWrite(templateId: $templateId);
 	}//end requireTemplateOwnership()
 
 	/**
