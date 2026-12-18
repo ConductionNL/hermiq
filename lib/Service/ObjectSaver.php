@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
@@ -80,4 +81,20 @@ final class ObjectSaver {
 
 		return $objectService->saveObject(...$arguments);
 	}//end save()
+
+	/**
+	 * Find an object by id at a register and schema through OpenRegister's object service.
+	 *
+	 * @param object          $objectService OpenRegister's object service.
+	 * @param string          $id            The object's id or uuid.
+	 * @param int|string|null $register      The register id or slug.
+	 * @param int|string|null $schema        The schema id or slug.
+	 *
+	 * @return mixed The object as the object service returns it.
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
+	 */
+	public function find(object $objectService, string $id, int|string|null $register, int|string|null $schema): mixed {
+		return $objectService->find(id: $id, options: new ObjectFindOptions(register: $register, schema: $schema));
+	}//end find()
 }//end class

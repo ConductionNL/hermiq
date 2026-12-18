@@ -43,7 +43,6 @@ namespace OCA\Hermiq\Service\Talk;
 use OCA\Hermiq\Kernel\Contracts\TalkSessionRoomInterface;
 use OCA\Hermiq\Service\ObjectSaver;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
@@ -282,9 +281,11 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 	 */
 	private function reread(ObjectEntity $conversation): ObjectEntity {
 		try {
-			$fresh = $this->objectService->find(
+			$fresh = (new ObjectSaver())->find(
+				objectService: $this->objectService,
 				id: (string)$conversation->getUuid(),
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA)
+				register: self::REGISTER_SLUG,
+				schema: self::CONVERSATION_SCHEMA
 			);
 
 			if ($fresh instanceof ObjectEntity) {
