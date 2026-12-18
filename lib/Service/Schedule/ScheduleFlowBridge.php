@@ -181,22 +181,28 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 		$stats = $this->syncSchedules(schedules: $schedules, stats: $stats);
 		$stats['retired'] += $this->sweepOrphans(schedules: $schedules);
 		$this->runSideSync(
-			syncer: ScheduleOnceTimerSync::class,
-			schedules: $schedules,
-			identities: true,
-			failure: 'Once schedule timer sync failed; once schedules stay local'
+			syncer: [
+				'class' => ScheduleOnceTimerSync::class,
+				'identities' => true,
+				'failure' => 'Once schedule timer sync failed; once schedules stay local',
+			],
+			schedules: $schedules
 		);
 		$this->runSideSync(
-			syncer: ScheduleRetryTimerSync::class,
-			schedules: $schedules,
-			identities: true,
-			failure: 'Retry timer sync failed; retries stay local'
+			syncer: [
+				'class' => ScheduleRetryTimerSync::class,
+				'identities' => true,
+				'failure' => 'Retry timer sync failed; retries stay local',
+			],
+			schedules: $schedules
 		);
 		$this->runSideSync(
-			syncer: ScheduleEngineNextRunSync::class,
-			schedules: $schedules,
-			identities: false,
-			failure: 'Engine next-run sync failed; schedules keep their own next run'
+			syncer: [
+				'class' => ScheduleEngineNextRunSync::class,
+				'identities' => false,
+				'failure' => 'Engine next-run sync failed; schedules keep their own next run',
+			],
+			schedules: $schedules
 		);
 
 		return $stats;
@@ -205,25 +211,26 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	/**
 	 * Run one of the timer syncers over the schedules; a failure is logged, never thrown.
 	 *
-	 * @param class-string                $syncer     The syncer to resolve from the container.
-	 * @param array<int, mixed>           $schedules  Every loaded schedule.
-	 * @param bool                        $identities Whether the syncer wants this bridge as identity resolver.
-	 * @param string                      $failure    The warning when the syncer fails.
+	 * @param array{class: class-string, identities: bool, failure: string} $syncer    The syncer to resolve from the
+	 *                                                                                container, whether it wants this
+	 *                                                                                bridge as identity resolver, and
+	 *                                                                                the warning when it fails.
+	 * @param array<int, mixed>                                              $schedules Every loaded schedule.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
-	private function runSideSync(string $syncer, array $schedules, bool $identities, string $failure): void {
+	private function runSideSync(array $syncer, array $schedules): void {
 		try {
 			$arguments = ['schedules' => $schedules, 'now' => new DateTimeImmutable('now')];
-			if ($identities === true) {
+			if ($syncer['identities'] === true) {
 				$arguments['identities'] = $this;
 			}
 
-			$this->container->get($syncer)->syncSchedules(...$arguments);
+			$this->container->get($syncer['class'])->syncSchedules(...$arguments);
 		} catch (Throwable $e) {
-			$this->logger->warning('[hermiq] ' . $failure . ': ' . $e->getMessage(), ['exception' => $e]);
+			$this->logger->warning('[hermiq] ' . $syncer['failure'] . ': ' . $e->getMessage(), ['exception' => $e]);
 		}
 	}//end runSideSync()
 

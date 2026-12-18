@@ -285,7 +285,10 @@ class SessionController extends Controller {
 			$showDeleted = filter_var(($params['_deleted'] ?? false), FILTER_VALIDATE_BOOLEAN);
 			if (filter_var(($params['shared'] ?? false), FILTER_VALIDATE_BOOLEAN) === true) {
 				return new JSONResponse(
-					data: $this->serializer->sharedPage(sessions: $this->records->sharedWith(userId: $userId), userId: $userId, limit: $limit, offset: $offset),
+					data: $this->serializer->sharedPage(
+						sessions: $this->records->sharedWith(userId: $userId),
+						window: ['userId' => $userId, 'limit' => $limit, 'offset' => $offset]
+					),
 					statusCode: 200
 				);
 			}
@@ -314,10 +317,14 @@ class SessionController extends Controller {
 			if (SessionSearchService::searches(term: $term) === true) {
 				return new JSONResponse(
 					data: $this->serializer->searchPage(
-						userId: $userId,
-						term: trim($term),
 						hits: $this->records->search(userId: $userId, term: trim($term), sessions: $matching),
-						window: ['limit' => $limit, 'offset' => $offset, 'truncated' => count($all) >= self::MAX_CONVERSATION_SCAN]
+						window: [
+							'userId' => $userId,
+							'term' => trim($term),
+							'limit' => $limit,
+							'offset' => $offset,
+							'truncated' => count($all) >= self::MAX_CONVERSATION_SCAN,
+						]
 					),
 					statusCode: 200
 				);

@@ -242,16 +242,18 @@ final class SessionSerializer {
 	/**
 	 * A page of sessions shared with the caller.
 	 *
-	 * @param array<int, ObjectEntity> $sessions The shared sessions.
-	 * @param string                   $userId   The recipient.
-	 * @param int                      $limit    The page size.
-	 * @param int                      $offset   The page start.
+	 * @param array<int, ObjectEntity>                         $sessions The shared sessions.
+	 * @param array{userId: string, limit: int, offset: int} $window   The recipient and the page window.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/session-surface/spec.md
 	 */
-	public function sharedPage(array $sessions, string $userId, int $limit, int $offset): array {
+	public function sharedPage(array $sessions, array $window): array {
+		$userId = $window['userId'];
+		$limit = $window['limit'];
+		$offset = $window['offset'];
+
 		return [
 			'results' => array_map(
 				fn (ObjectEntity $conv): array => $this->serializeSharedConversation(conversation: $conv, userId: $userId),
@@ -266,16 +268,15 @@ final class SessionSerializer {
 	/**
 	 * A page of search hits.
 	 *
-	 * @param string                                                            $userId The searcher.
-	 * @param string                                                            $term   The search term.
-	 * @param array<int, array{session: ObjectEntity, match: mixed}>            $hits   Every hit.
-	 * @param array{limit: int, offset: int, truncated: bool}                   $window The page window.
+	 * @param array<int, array{session: ObjectEntity, match: mixed}>                              $hits   Every hit.
+	 * @param array{userId: string, term: string, limit: int, offset: int, truncated: bool} $window The searcher, the search term and the page window.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/session-surface/spec.md
 	 */
-	public function searchPage(string $userId, string $term, array $hits, array $window): array {
+	public function searchPage(array $hits, array $window): array {
+		$userId = $window['userId'];
 		$page = array_slice($hits, $window['offset'], $window['limit']);
 
 		return [
@@ -286,7 +287,7 @@ final class SessionSerializer {
 			'total' => count($hits),
 			'limit' => $window['limit'],
 			'offset' => $window['offset'],
-			'search' => $term,
+			'search' => $window['term'],
 			'truncated' => $window['truncated'],
 		];
 	}//end searchPage()

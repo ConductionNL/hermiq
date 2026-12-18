@@ -398,7 +398,16 @@ class FacadeToolInvoker {
 		private readonly string $runId = '',
 		?string $projectKey = null,
 	) {
-		$this->approvalSupport = new ApprovalCallSupport(approvalService: $approvalService, agentId: $agentId, runId: $runId);
+		$preAuthoriser = null;
+		if ($approvalService !== null) {
+			$preAuthoriser = $approvalService->computerRunPreAuthorisation(...);
+		}
+
+		$this->approvalSupport = new ApprovalCallSupport(
+			preAuthoriser: $preAuthoriser,
+			agentId: $agentId,
+			runId: $runId
+		);
 		$this->injector = new ToolArgumentInjector(
 			agentId: $agentId,
 			ownerUid: $ownerUid,
@@ -852,7 +861,7 @@ class FacadeToolInvoker {
 			return $this->refusals()->unavailable(call: $call);
 		}
 
-		$correlationId = $this->approvalSupport->toolCallCorrelationId(agentId: $this->agentId, toolId: $call->toolId, arguments: $arguments);
+		$correlationId = $this->approvalSupport->toolCallCorrelationId(toolId: $call->toolId, arguments: $arguments);
 
 		$authorised = $this->authorisedCall(approvals: $this->approvalService, toolId: $call->toolId, arguments: $arguments, correlationId: $correlationId);
 		if ($authorised !== null) {

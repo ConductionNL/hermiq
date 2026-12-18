@@ -212,7 +212,7 @@ class EvalRunService implements EvalRunServiceInterface {
 		SkillVersionService $skillVersionService,
 		IJobList $jobList,
 	) {
-		$this->caseRunner = new EvalCaseRunner(scheduleService: $scheduleService, scoringService: $scoringService, logger: $logger);
+		$this->caseRunner = new EvalCaseRunner(agentTurn: $this->agentTurn(...), scoringService: $scoringService, logger: $logger);
 		$this->regression = new EvalRegressionCheck(objectService: $objectService, appConfig: $appConfig, logger: $logger);
 		$this->halves = new EvalHalves(caseRunner: $this->caseRunner);
 		$this->audit = new EvalRunAudit(
@@ -227,6 +227,30 @@ class EvalRunService implements EvalRunServiceInterface {
 			logger: $logger,
 		);
 	}//end __construct()
+
+	/**
+	 * One eval agent turn on the schedule run path, with the usage and exposed skills it left behind.
+	 *
+	 * @param EvalCaseRun $run    The case execution (agent, owner, half's skill set).
+	 * @param string      $prompt The case's prompt.
+	 *
+	 * @return array{output: string, usage: array<string, mixed>, skills: array<int, string>}
+	 */
+	private function agentTurn(EvalCaseRun $run, string $prompt): array {
+		$output = $this->scheduleService->runAgentAsOwner(
+			owner: $run->owner,
+			agentId: $run->agentId,
+			prompt: $prompt,
+			organisation: $run->organisation,
+			skillSetOverride: $run->skillSetOverride
+		);
+
+		return [
+			'output' => $output,
+			'usage' => $this->scheduleService->getLastRunUsage(),
+			'skills' => $this->scheduleService->getLastRunSkillsUsed(),
+		];
+	}//end agentTurn()
 
 	/**
 	 * Run the given EvalDataset against the given Agent, applying the same

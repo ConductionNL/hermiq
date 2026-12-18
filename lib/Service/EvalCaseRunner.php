@@ -37,12 +37,13 @@ final class EvalCaseRunner {
 	/**
 	 * Constructor.
 	 *
-	 * @param ScheduleService    $scheduleService The agent run path.
-	 * @param EvalScoringService $scoringService  Scores a case output.
-	 * @param LoggerInterface    $logger          Diagnostics.
+	 * @param \Closure           $agentTurn      Runs one agent turn: (EvalCaseRun $run, string $prompt) to
+	 *                                           array{output: string, usage: array<string, mixed>, skills: array<int, string>}.
+	 * @param EvalScoringService $scoringService Scores a case output.
+	 * @param LoggerInterface    $logger         Diagnostics.
 	 */
 	public function __construct(
-		private readonly ScheduleService $scheduleService,
+		private readonly \Closure $agentTurn,
 		private readonly EvalScoringService $scoringService,
 		private readonly LoggerInterface $logger,
 	) {
@@ -132,7 +133,7 @@ final class EvalCaseRunner {
 		$case = $run->cases[$caseIndex];
 		$record = $this->caseRecord(case: $case, caseIndex: $caseIndex);
 		if ($record['expectationType'] === 'counterfactualPair') {
-			return $this->executePairCase(run: $run, case: $case, record: $record);
+			return $this->executePairCase(run: $run, record: $record);
 		}
 
 		try {
@@ -155,14 +156,15 @@ final class EvalCaseRunner {
 	 * an infra-error case, as for any other case.
 	 *
 	 * @param EvalCaseRun                                                $run    The case execution.
-	 * @param array<string,mixed>                                        $case   The EvalCase.
-	 * @param array{caseIndex:int,prompt:string,expectationType:string} $record The case's identifying fields.
+	 * @param array{caseIndex:int,prompt:string,expectationType:string} $record The case's identifying fields; its
+	 *                                                                          index names the EvalCase in the run.
 	 *
 	 * @return array<string,mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-test-case-can-compare-two-requests-that-differ-in-one-attribute-req-biaseval-001
 	 */
-	private function executePairCase(EvalCaseRun $run, array $case, array $record): array {
+	private function executePairCase(EvalCaseRun $run, array $record): array {
+		$case = $run->cases[$record['caseIndex']];
 		$inputA = (string)($case['inputA'] ?? $record['prompt']);
 		$inputB = (string)($case['inputB'] ?? '');
 		$record['prompt'] = $inputA;
@@ -214,19 +216,13 @@ final class EvalCaseRunner {
 	 * @return string The agent's output.
 	 */
 	private function runCaseTurn(EvalCaseRun $run, string $prompt): string {
-		$actualOutput = $this->scheduleService->runAgentAsOwner(
-			owner: $run->owner,
-			agentId: $run->agentId,
-			prompt: $prompt,
-			organisation: $run->organisation,
-			skillSetOverride: $run->skillSetOverride
-		);
-
-		$usage = $this->scheduleService->getLastRunUsage();
+		$turn = ($this->agentTurn)($run, $prompt);
+		$actualOutput = $turn['output'];
+		$usage = $turn['usage'];
 		$run->usage['promptTokens'] += (int)($usage['promptTokens'] ?? 0);
 		$run->usage['completionTokens'] += (int)($usage['completionTokens'] ?? 0);
 
-		$exposed = $this->scheduleService->getLastRunSkillsUsed();
+		$exposed = $turn['skills'];
 		$run->skillsUsed = array_values(array_unique(array_merge($run->skillsUsed, $exposed)));
 
 		return $actualOutput;

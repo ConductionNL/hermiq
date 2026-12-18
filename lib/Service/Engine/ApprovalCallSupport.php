@@ -25,7 +25,6 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Engine;
 
 use DateTimeImmutable;
-use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
 use OCA\Hermiq\Service\Approval\DraftRelease;
 
@@ -39,12 +38,13 @@ final class ApprovalCallSupport {
 	/**
 	 * Constructor.
 	 *
-	 * @param ApprovalService|null $approvalService The approval gate; null when none is wired.
-	 * @param string|null          $agentId         The acting agent.
-	 * @param string               $runId           The computer-use run id.
+	 * @param \Closure|null $preAuthoriser Reads a run's pre-authorisation (agentId, runId, target, now)
+	 *                                     from the approval gate; null when none is wired.
+	 * @param string|null   $agentId       The acting agent.
+	 * @param string        $runId         The computer-use run id.
 	 */
 	public function __construct(
-		private readonly ?ApprovalService $approvalService,
+		private readonly ?\Closure $preAuthoriser,
 		private readonly ?string $agentId,
 		private readonly string $runId,
 	) {
@@ -63,11 +63,11 @@ final class ApprovalCallSupport {
 	 */
 	public function computerRunPreAuthorisation(string $toolId, array $arguments): ?array {
 		$runId = $this->runIdFor(toolId: $toolId);
-		if ($runId === '' || $this->approvalService === null || $this->agentId === null) {
+		if ($runId === '' || $this->preAuthoriser === null || $this->agentId === null) {
 			return null;
 		}
 
-		return $this->approvalService->computerRunPreAuthorisation(
+		return ($this->preAuthoriser)(
 			agentId: $this->agentId,
 			runId: $runId,
 			target: (string)($arguments['target'] ?? ''),
@@ -98,7 +98,8 @@ final class ApprovalCallSupport {
 	 * (key-sorted) arguments, so an argument-IDENTICAL retry resolves to the
 	 * SAME correlationId regardless of PHP's array key order.
 	 *
-	 * @param string $agentId The acting agent's UUID.
+	 * The acting agent is the one this support was built for.
+	 *
 	 * @param string $toolId The dotted tool id.
 	 * @param array<string, mixed> $arguments Decoded arguments object.
 	 *
@@ -106,7 +107,8 @@ final class ApprovalCallSupport {
 	 *
 	 * @spec openspec/specs/ai-oversight/spec.md
 	 */
-	public function toolCallCorrelationId(string $agentId, string $toolId, array $arguments): string {
+	public function toolCallCorrelationId(string $toolId, array $arguments): string {
+		$agentId = (string)$this->agentId;
 		$sorted = $arguments;
 		ksort($sorted);
 

@@ -598,7 +598,11 @@ class EvalRunServiceTest extends TestCase {
 			->willReturn(['passed' => true, 'errorMessage' => null, 'score' => null, 'judgeRationale' => 'Same steps.']);
 
 		$runner = new \OCA\Hermiq\Service\EvalCaseRunner(
-			scheduleService: $schedule,
+			agentTurn: fn (\OCA\Hermiq\Service\EvalCaseRun $run, string $prompt): array => [
+				'output' => $schedule->runAgentAsOwner(owner: $run->owner, agentId: $run->agentId, prompt: $prompt),
+				'usage' => $schedule->getLastRunUsage(),
+				'skills' => $schedule->getLastRunSkillsUsed(),
+			],
 			scoringService: $scoring,
 			logger: new \Psr\Log\NullLogger()
 		);

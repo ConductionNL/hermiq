@@ -136,7 +136,7 @@ class EngineSwitchedOffTest extends TestCase {
 			[
 				'Flow/HermiqAgentNode.php',
 				'Service/DelegationService.php',
-				'Service/EvalCaseRunner.php',
+				'Service/EvalRunService.php',
 				'Service/FlowAgentRunService.php',
 				'Service/GoalService.php',
 				'Service/Handoff/HandoffDelivery.php',
