@@ -96,88 +96,6 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 	private const PROGRESSIVE_DISCLOSURE_LINES = 200;
 
 	/**
-	 * Verb-ish trigger words a well-triggering description starts with (EN + NL —
-	 * the one place to extend the phrase heuristics, design.md Risks).
-	 *
-	 * @var array<int, string>
-	 */
-	private const TRIGGER_START_VERBS = [
-		// English imperatives.
-		'use',
-		'triage',
-		'summarise',
-		'summarize',
-		'draft',
-		'guide',
-		'analyse',
-		'analyze',
-		'review',
-		'create',
-		'generate',
-		'write',
-		'extract',
-		'classify',
-		'clean',
-		'convert',
-		'translate',
-		'check',
-		'validate',
-		'plan',
-		'route',
-		'answer',
-		'help',
-		'find',
-		'search',
-		'fetch',
-		'monitor',
-		'prepare',
-		'compose',
-		'format',
-		'fix',
-		'run',
-		'build',
-		'assess',
-		'audit',
-		'detect',
-		'redact',
-		'anonymise',
-		'anonymize',
-		// Dutch imperatives.
-		'gebruik',
-		'beantwoord',
-		'stel',
-		'maak',
-		'genereer',
-		'controleer',
-		'vat',
-		'schrijf',
-		'analyseer',
-		'vertaal',
-		'zoek',
-		'verwerk',
-		'beoordeel',
-		'herschrijf',
-		'toets',
-	];
-
-	/**
-	 * When-to-use phrasings a well-triggering description contains (EN + NL,
-	 * matched case-insensitively as substrings).
-	 *
-	 * @var array<int, string>
-	 */
-	private const WHEN_TO_USE_PHRASES = [
-		'use when',
-		'use this when',
-		'when the user',
-		'trigger',
-		'gebruik wanneer',
-		'gebruik bij',
-		'wanneer de gebruiker',
-		' bij ',
-	];
-
-	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService OpenRegister object read/write (single write-path).
@@ -425,11 +343,11 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 
 		// The field checks only apply to a frontmatter block that exists at all.
 		$reasons = [];
-		if ($this->frontmatterField(frontmatter: $frontmatter, field: 'name') === '') {
+		if ((new SkillDescriptionReader())->frontmatterField(frontmatter: $frontmatter, field: 'name') === '') {
 			$reasons[] = 'frontmatter has no name';
 		}
 
-		if ($this->frontmatterField(frontmatter: $frontmatter, field: 'description') === '') {
+		if ((new SkillDescriptionReader())->frontmatterField(frontmatter: $frontmatter, field: 'description') === '') {
 			$reasons[] = 'frontmatter has no description';
 		}
 
@@ -480,11 +398,11 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 	 */
 	private function descriptionReasons(string $description): array {
 		$reasons = [];
-		if ($this->startsWithTriggerVerb(description: $description) === false) {
+		if ((new SkillDescriptionReader())->startsWithTriggerVerb(description: $description) === false) {
 			$reasons[] = 'description does not start with trigger phrasing';
 		}
 
-		if ($this->containsWhenToUsePhrase(description: $description) === false) {
+		if ((new SkillDescriptionReader())->containsWhenToUsePhrase(description: $description) === false) {
 			$reasons[] = 'description has no when-to-use phrasing';
 		}
 
@@ -501,7 +419,7 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 	 */
 	private function bodySizeReasons(array $data): array {
 		$reasons = [];
-		$bodyLines = $this->lineCount(text: $this->stringOf(value: ($data['body'] ?? '')));
+		$bodyLines = (new SkillDescriptionReader())->lineCount(text: $this->stringOf(value: ($data['body'] ?? '')));
 		if ($bodyLines >= self::BODY_MAX_LINES) {
 			$reasons[] = 'body is 500 lines or more';
 		}
@@ -693,43 +611,6 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 	}//end checkL7()
 
 	/**
-	 * Whether the description starts with a verb-ish trigger word (EN + NL).
-	 *
-	 * @param string $description The trimmed skill description.
-	 *
-	 * @return bool
-	 */
-	private function startsWithTriggerVerb(string $description): bool {
-		if ($description === '') {
-			return false;
-		}
-
-		$firstWord = strtolower(strtok($description, " \t\n"));
-		$firstWord = trim($firstWord, '.,:;!?"\'');
-
-		return in_array($firstWord, self::TRIGGER_START_VERBS, true);
-	}//end startsWithTriggerVerb()
-
-	/**
-	 * Whether the description contains a when-to-use phrasing (EN + NL).
-	 *
-	 * @param string $description The trimmed skill description.
-	 *
-	 * @return bool
-	 */
-	private function containsWhenToUsePhrase(string $description): bool {
-		$haystack = strtolower($description);
-
-		foreach (self::WHEN_TO_USE_PHRASES as $phrase) {
-			if (str_contains($haystack, $phrase) === true) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end containsWhenToUsePhrase()
-
-	/**
 	 * The skill's effective description: the frontmatter `description` when present,
 	 * falling back to the object-level `description` property.
 	 *
@@ -739,7 +620,7 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 	 */
 	private function descriptionOf(array $data): string {
 		$frontmatter = $this->stringOf(value: ($data['frontmatter'] ?? ''));
-		$description = $this->frontmatterField(frontmatter: $frontmatter, field: 'description');
+		$description = (new SkillDescriptionReader())->frontmatterField(frontmatter: $frontmatter, field: 'description');
 
 		if ($description !== '') {
 			return $description;
@@ -747,45 +628,6 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 
 		return $this->stringOf(value: ($data['description'] ?? ''));
 	}//end descriptionOf()
-
-	/**
-	 * Extract a scalar `field: value` from a raw frontmatter block (mirrors
-	 * SkillSerializer's extraction — the block is stored verbatim, never re-dumped).
-	 *
-	 * @param string $frontmatter The raw frontmatter block.
-	 * @param string $field The field name.
-	 *
-	 * @return string The trimmed, unquoted value (empty when absent).
-	 */
-	private function frontmatterField(string $frontmatter, string $field): string {
-		$pattern = '/^' . preg_quote($field, '/') . ':\s*(.*)$/m';
-		if (preg_match($pattern, $frontmatter, $matches) !== 1) {
-			return '';
-		}
-
-		return $this->withoutQuotes(value: trim($matches[1]));
-	}//end frontmatterField()
-
-	/**
-	 * A value without one pair of matching surrounding quotes (`"…"` or `'…'`).
-	 *
-	 * @param string $value The value.
-	 *
-	 * @return string The unquoted value.
-	 */
-	private function withoutQuotes(string $value): string {
-		if (strlen($value) < 2) {
-			return $value;
-		}
-
-		$first = $value[0];
-		if ($first === $value[(strlen($value) - 1)] && in_array($first, ['"', "'"], true) === true) {
-			return substr($value, 1, -1);
-		}
-
-		return $value;
-
-	}//end withoutQuotes()
 
 	/**
 	 * The auxiliary file names/paths of a skill. Supports both the schema's
@@ -852,21 +694,6 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 
 		return false;
 	}//end hasEntryUnder()
-
-	/**
-	 * Count the lines of a text block (empty text counts as zero lines).
-	 *
-	 * @param string $text The text.
-	 *
-	 * @return int
-	 */
-	private function lineCount(string $text): int {
-		if (trim($text) === '') {
-			return 0;
-		}
-
-		return (substr_count($text, "\n") + 1);
-	}//end lineCount()
 
 	/**
 	 * The `levelEvidence` map of a skill payload (empty array when absent/malformed).
