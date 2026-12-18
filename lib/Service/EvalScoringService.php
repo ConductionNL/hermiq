@@ -171,12 +171,7 @@ class EvalScoringService {
 	 * @return array{passed:bool,errorMessage:?string,score:?float,judgeRationale:?string}
 	 */
 	private function pairVerdict(string $response): array {
-		$start = strpos($response, '{');
-		$end = strrpos($response, '}');
-		$decoded = null;
-		if ($start !== false && $end !== false && $end > $start) {
-			$decoded = json_decode(substr($response, $start, ($end - $start + 1)), true);
-		}
+		$decoded = $this->decodeJudgeObject(response: $response);
 
 		$differs = '';
 		if (is_array($decoded) === true && is_string($decoded['differs'] ?? null) === true) {
@@ -198,6 +193,23 @@ class EvalScoringService {
 
 		return $this->result(passed: false, errorMessage: 'Could not read a no or yes from the judge response.', judgeRationale: $reason);
 	}//end pairVerdict()
+
+	/**
+	 * The JSON object a judge answered with, found between the first `{` and the last `}`.
+	 *
+	 * @param string $response The judge's raw answer.
+	 *
+	 * @return mixed The decoded value, or null when there is no object to decode.
+	 */
+	private function decodeJudgeObject(string $response): mixed {
+		$start = strpos($response, '{');
+		$end = strrpos($response, '}');
+		if ($start === false || $end === false || $end <= $start) {
+			return null;
+		}
+
+		return json_decode(substr($response, $start, ($end - $start + 1)), true);
+	}//end decodeJudgeObject()
 
 	/**
 	 * Score a `contains`/`notContains` case: a plain (case-sensitive) substring check.

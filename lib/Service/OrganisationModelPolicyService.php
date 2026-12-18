@@ -452,19 +452,33 @@ class OrganisationModelPolicyService implements OrganisationModelPolicyServiceIn
 				throw new InvalidArgumentException('Each fallback must be an object with provider/model');
 			}
 
-			$provider = trim((string)($entry['provider'] ?? ''));
-			$model = trim((string)($entry['model'] ?? ''));
-			if ($provider === '' || $model === ''
-				|| $this->effectivePolicy->matchesAllowed(allowed: $allowed, provider: $provider, model: $model) === false
-			) {
-				throw new InvalidArgumentException(self::FALLBACK_NOT_ALLOWED);
-			}
-
-			$chain[] = ['provider' => $provider, 'model' => $model];
+			$chain[] = $this->allowedHop(entry: $entry, allowed: $allowed);
 		}
 
 		return $chain;
 	}//end normaliseFallbackChain()
+
+	/**
+	 * One fallback entry, trimmed, when its provider and model are an allowed pair.
+	 *
+	 * @param array<string, mixed> $entry   The raw `{provider, model}` entry.
+	 * @param array<int, array{provider: string, models: array<int, string>}> $allowed The normalised allowlist.
+	 *
+	 * @return array{provider: string, model: string} The trimmed hop.
+	 *
+	 * @throws InvalidArgumentException When a field is empty or the pair is not allowed.
+	 */
+	private function allowedHop(array $entry, array $allowed): array {
+		$provider = trim((string)($entry['provider'] ?? ''));
+		$model = trim((string)($entry['model'] ?? ''));
+		if ($provider === '' || $model === ''
+			|| $this->effectivePolicy->matchesAllowed(allowed: $allowed, provider: $provider, model: $model) === false
+		) {
+			throw new InvalidArgumentException(self::FALLBACK_NOT_ALLOWED);
+		}
+
+		return ['provider' => $provider, 'model' => $model];
+	}//end allowedHop()
 
 	/**
 	 * Shape a ModelPolicy ObjectEntity into the API response payload.
