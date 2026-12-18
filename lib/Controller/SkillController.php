@@ -272,8 +272,14 @@ class SkillController extends Controller {
 			return new JSONResponse(['error' => 'Not found'], Http::STATUS_NOT_FOUND);
 		}
 
+		$data = array_filter(
+			$this->request->getParams(),
+			static fn (mixed $value, mixed $key): bool => is_string($key) === true && $key !== 'id' && $key !== '_route',
+			ARRAY_FILTER_USE_BOTH
+		);
+
 		try {
-			$skill = $this->skillService->updateSkill(skillId: $id, data: $this->updatePayload());
+			$skill = $this->skillService->updateSkill(skillId: $id, data: $data);
 			if ($skill === null) {
 				return new JSONResponse(['error' => 'Not found'], Http::STATUS_NOT_FOUND);
 			}
@@ -288,22 +294,6 @@ class SkillController extends Controller {
 		}
 
 	}//end update()
-
-	/**
-	 * The request's named parameters, without the route id and the route marker.
-	 *
-	 * @return array<string, mixed> The fields of the update.
-	 */
-	private function updatePayload(): array {
-		$data = [];
-		foreach ($this->request->getParams() as $key => $value) {
-			if (is_string($key) === true && $key !== 'id' && $key !== '_route') {
-				$data[$key] = $value;
-			}
-		}
-
-		return $data;
-	}//end updatePayload()
 
 	/**
 	 * Install a Skill onto an agent (records the agent on installedOn).
