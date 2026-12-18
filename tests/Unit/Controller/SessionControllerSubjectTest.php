@@ -54,6 +54,7 @@ use ReflectionMethod;
  * @spec openspec/changes/session-about-a-subject/specs/session-surface/spec.md#requirement-the-session-list-can-be-narrowed-to-one-record
  * @uses   \OCA\Hermiq\Service\Chat\SessionRecords
  * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
+ * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
  */
 class SessionControllerSubjectTest extends TestCase {
 
