@@ -320,7 +320,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	private function runTriggered(EvalRunTrigger $trigger): array {
 		// Paired mode requires linked skills — rejected BEFORE any gate-skip run is
 		// ever persisted (the controller mirrors this as a 400).
-		$linkedSkills = $this->linkedSkillIds(dataset: $trigger->dataset);
+		$linkedSkills = $trigger->linkedSkillIds();
 		if ($trigger->baseline === true && $linkedSkills === []) {
 			throw new InvalidArgumentException('Baseline mode requires a dataset with linked skills (skillRefs).');
 		}
@@ -592,26 +592,6 @@ class EvalRunService implements EvalRunServiceInterface {
 	}//end recordDraftComparison()
 
 	/**
-	 * The dataset's linked skill uuids (`skillRefs`), filtered to non-empty strings.
-	 *
-	 * @param ObjectEntity $dataset The EvalDataset.
-	 *
-	 * @return array<int, string> The linked skill uuids (deduplicated, reindexed).
-	 *
-	 * @spec openspec/specs/agent-evals/spec.md#requirement-an-evaldataset-links-skills-via-skillrefs-per-the-relation-dialect
-	 */
-	private function linkedSkillIds(ObjectEntity $dataset): array {
-		$refs = ($dataset->getObject()['skillRefs'] ?? []);
-		if (is_array($refs) === false) {
-			return [];
-		}
-
-		$ids = array_filter($refs, static fn ($ref): bool => is_string($ref) === true && $ref !== '');
-
-		return array_values(array_unique($ids));
-	}//end linkedSkillIds()
-
-	/**
 	 * Execute every case in the dataset sequentially (never in parallel —
 	 * `IUserSession::setUser()` impersonation is not concurrency-safe, spec.md
 	 * Non-Functional Requirements), score each, compute the regression gate, persist
@@ -644,7 +624,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	 */
 	private function runContext(EvalRunTrigger $trigger): array {
 		return [
-			'cases' => $this->datasetCases(dataset: $trigger->dataset),
+			'cases' => $trigger->cases(),
 			'owner' => $trigger->owner,
 			'agentId' => $trigger->agentId,
 			'organisation' => $trigger->organisation,
@@ -655,23 +635,6 @@ class EvalRunService implements EvalRunServiceInterface {
 		];
 
 	}//end runContext()
-
-	/**
-	 * The dataset's cases, or none when `cases` is not a list.
-	 *
-	 * @param ObjectEntity $dataset The EvalDataset.
-	 *
-	 * @return array<int|string, mixed>
-	 */
-	private function datasetCases(ObjectEntity $dataset): array {
-		$cases = ($dataset->getObject()['cases'] ?? []);
-		if (is_array($cases) === false) {
-			return [];
-		}
-
-		return $cases;
-
-	}//end datasetCases()
 
 	/**
 	 * What `run()` returns for a recorded run.
