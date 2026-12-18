@@ -136,9 +136,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Engine;
 
 use Closure;
-use DateTimeImmutable;
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
-use OCA\Hermiq\Service\Approval\DraftRelease;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Handoff\FlowTurn;
 use OCA\Hermiq\Service\Handoff\TurnHandoffs;
@@ -205,6 +203,13 @@ class FacadeToolInvoker {
 	 * @var TurnGuard
 	 */
 	private readonly TurnGuard $turnGuard;
+
+	/**
+	 * Approval correlation, pre-authorisation and held-draft helpers.
+	 *
+	 * @var ApprovalCallSupport
+	 */
+	private readonly ApprovalCallSupport $approvalSupport;
 
 	/**
 	 * Adds the run's own identity to a tool call's arguments.
@@ -393,6 +398,7 @@ class FacadeToolInvoker {
 		private readonly string $runId = '',
 		?string $projectKey = null,
 	) {
+		$this->approvalSupport = new ApprovalCallSupport(approvalService: $approvalService, agentId: $agentId, runId: $runId);
 		$this->injector = new ToolArgumentInjector(
 			agentId: $agentId,
 			ownerUid: $ownerUid,
@@ -471,7 +477,7 @@ class FacadeToolInvoker {
 	 * @spec openspec/changes/archive/2026-07-13-agent-guardrails/tasks.md#task-5-tool-classification-autodeny-enforced-in-facadetoolinvoker
 	 */
 	private function route(string $name, array $arguments): string {
-		if ($this->isSearchToolsCall(name: $name) === true) {
+		if (($this->toolSearchService !== null && in_array($name, self::SEARCH_TOOLS_NAMES, true) === true)) {
 			return $this->handleSearchTools(arguments: $arguments);
 		}
 
@@ -535,61 +541,11 @@ class FacadeToolInvoker {
 			agentId: $this->agentId,
 			toolId: $call->toolId,
 			arguments: $arguments,
-			editable: $this->editableArguments(name: $name)
+			editable: $this->approvalSupport->editableArguments(descriptor: $this->descriptorFor(name: $name))
 		);
 
-		return $this->refusals()->confirm(call: $call, confirm: self::heldDraft(approvalId: (string)$approval->getUuid()));
+		return $this->refusals()->confirm(call: $call, confirm: $this->approvalSupport->heldDraft(approvalId: (string)$approval->getUuid()));
 	}//end holdMessageDraft()
-
-	/**
-	 * The arguments of a message tool a reviewer may edit, from its descriptor.
-	 *
-	 * @param string $name The tool function name the LLM called.
-	 *
-	 * @return list<string> The editable argument names.
-	 *
-	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-written-output-can-be-held-until-a-reviewer-releases-it-req-askhold-003
-	 */
-	private function editableArguments(string $name): array {
-		$editable = $this->descriptorFor(name: $name)['editable'] ?? DraftRelease::DEFAULT_EDITABLE;
-		if (is_array($editable) === false) {
-			$editable = DraftRelease::DEFAULT_EDITABLE;
-		}
-
-		return array_values(array_filter($editable, 'is_string'));
-	}//end editableArguments()
-
-	/**
-	 * The `held` outcome the model reads after its message was held as a draft.
-	 *
-	 * @param string $approvalId The draft Approval.
-	 *
-	 * @return ConfirmRefusal The outcome.
-	 *
-	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-written-output-can-be-held-until-a-reviewer-releases-it-req-askhold-003
-	 */
-	private static function heldDraft(string $approvalId): ConfirmRefusal {
-		$held = new ConfirmRefusal(
-			status: 'held',
-			message: 'Draft held for review. A reviewer reads it before it is sent; do not send it again.'
-		);
-		$held->approvalId = $approvalId;
-		$held->outcome = 'held';
-
-		return $held;
-	}//end heldDraft()
-
-	/**
-	 * Whether a call is the tool-search tool and tool search is available.
-	 *
-	 * @param string $name The tool function name the LLM called.
-	 *
-	 * @return bool True for a tool-search call.
-	 */
-	private function isSearchToolsCall(string $name): bool {
-		return $this->toolSearchService !== null && in_array($name, self::SEARCH_TOOLS_NAMES, true) === true;
-
-	}//end isSearchToolsCall()
 
 	/**
 	 * Route a call the organisation does not deny through the grant gates: its
@@ -896,7 +852,7 @@ class FacadeToolInvoker {
 			return $this->refusals()->unavailable(call: $call);
 		}
 
-		$correlationId = $this->toolCallCorrelationId(agentId: $this->agentId, toolId: $call->toolId, arguments: $arguments);
+		$correlationId = $this->approvalSupport->toolCallCorrelationId(agentId: $this->agentId, toolId: $call->toolId, arguments: $arguments);
 
 		$authorised = $this->authorisedCall(approvals: $this->approvalService, toolId: $call->toolId, arguments: $arguments, correlationId: $correlationId);
 		if ($authorised !== null) {
@@ -916,7 +872,7 @@ class FacadeToolInvoker {
 			toolId: $call->toolId,
 			arguments: $arguments,
 			correlationId: $correlationId,
-			runId: $this->runIdFor(toolId: $call->toolId)
+			runId: $this->approvalSupport->runIdFor(toolId: $call->toolId)
 		);
 
 		return $this->refusals()->confirm(
@@ -941,7 +897,7 @@ class FacadeToolInvoker {
 	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-every-computer-action-passes-the-approval-gate-req-computer-003
 	 */
 	private function authorisedCall(ApprovalService $approvals, string $toolId, array $arguments, string $correlationId): ?FacadeCall {
-		$preauthorised = $this->computerRunPreAuthorisation(toolId: $toolId, arguments: $arguments);
+		$preauthorised = $this->approvalSupport->computerRunPreAuthorisation(toolId: $toolId, arguments: $arguments);
 		if ($preauthorised !== null) {
 			return new FacadeCall(
 				arguments: $arguments,
@@ -962,70 +918,6 @@ class FacadeToolInvoker {
 			approvalId: (string)$approvedUnconsumed->getUuid()
 		);
 	}//end authorisedCall()
-
-	/**
-	 * The reviewer's pre-authorisation of the actions on this call's machine for
-	 * this run, when it is approved and has not ended; null for any other call.
-	 *
-	 * @param string               $toolId    The dotted tool id.
-	 * @param array<string, mixed> $arguments The call's arguments, naming its `target`.
-	 *
-	 * @return array{uuid: string, decidedBy: string, expiresAt: string}|null
-	 *
-	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-every-computer-action-passes-the-approval-gate-req-computer-003
-	 */
-	private function computerRunPreAuthorisation(string $toolId, array $arguments): ?array {
-		$runId = $this->runIdFor(toolId: $toolId);
-		if ($runId === '' || $this->approvalService === null || $this->agentId === null) {
-			return null;
-		}
-
-		return $this->approvalService->computerRunPreAuthorisation(
-			agentId: $this->agentId,
-			runId: $runId,
-			target: (string)($arguments['target'] ?? ''),
-			now: new DateTimeImmutable()
-		);
-	}//end computerRunPreAuthorisation()
-
-	/**
-	 * The run a computer action's approval is scoped to; '' for every other tool.
-	 *
-	 * @param string $toolId The dotted tool id.
-	 *
-	 * @return string
-	 */
-	private function runIdFor(string $toolId): string {
-		if (in_array($toolId, ComputerToolDescriptors::ACTION_IDS, true) === false) {
-			return '';
-		}
-
-		return $this->runId;
-	}//end runIdFor()
-
-	/**
-	 * Compute the `confirm`-classified tool call's idempotency/authorization
-	 * key (design.md Decision 4): a stable hash of the agent, tool, and
-	 * (key-sorted) arguments, so an argument-IDENTICAL retry resolves to the
-	 * SAME correlationId regardless of PHP's array key order.
-	 *
-	 * @param string $agentId The acting agent's UUID.
-	 * @param string $toolId The dotted tool id.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 *
-	 * @return string A sha256 hex digest.
-	 */
-	private function toolCallCorrelationId(string $agentId, string $toolId, array $arguments): string {
-		$sorted = $arguments;
-		ksort($sorted);
-
-		$encoded = json_encode([$agentId, $toolId, $sorted], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-		if (is_string($encoded) === false) {
-			$encoded = $agentId . '|' . $toolId;
-		}
-
-		return hash('sha256', $encoded);
-	}//end toolCallCorrelationId()
 
 	/**
 	 * The `hermiq.searchTools` meta-tool: ranks this run's resolved (already
