@@ -37,21 +37,11 @@ namespace OCA\Hermiq\Service;
 
 use DateTime;
 use DateTimeInterface;
-use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\SessionShareServiceInterface;
-use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
+use OCA\Hermiq\Service\SessionShare\SessionShareNotifier;
+use OCA\Hermiq\Service\SessionShare\SessionSharePeople;
+use OCA\Hermiq\Service\SessionShare\SessionShareRecords;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Service\ObjectService;
-use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\IGroupManager;
-use OCP\IUserManager;
-use OCP\Notification\IManager as INotificationManager;
-use OCP\Share\IManager as IShareManager;
-use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Read-only shares on a session.
@@ -59,12 +49,6 @@ use Throwable;
  * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
  */
 class SessionShareService implements SessionShareServiceInterface {
-	use SanitizesForSaveTrait;
-
-	private const REGISTER_SLUG = 'hermiq';
-
-	private const SESSION_SCHEMA = 'agentsession';
-
 	/**
 	 * The notification subject a new recipient gets.
 	 */
@@ -76,29 +60,18 @@ class SessionShareService implements SessionShareServiceInterface {
 	public const TYPES = ['user', 'group'];
 
 	/**
-	 * How many shared sessions one listing reads per share key.
-	 */
-	private const MAX_SHARED_SCAN = 200;
-
-	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService        $objectService OpenRegister object access.
-	 * @param IUserManager         $userManager   Resolves users and display names.
-	 * @param IGroupManager        $groupManager  Resolves groups and memberships.
-	 * @param IShareManager        $shareManager  The instance's sharing settings.
-	 * @param INotificationManager $notifications Sends the notification to a new recipient.
-	 * @param LoggerInterface      $logger        Logs a notification that could not be sent.
+	 * @param SessionShareRecords  $records  Finds sessions and stores their shares.
+	 * @param SessionSharePeople   $people   Sharing settings, memberships and display names.
+	 * @param SessionShareNotifier $notifier Tells a new recipient.
 	 *
 	 * @return void
 	 */
 	public function __construct(
-		private readonly ObjectService $objectService,
-		private readonly IUserManager $userManager,
-		private readonly IGroupManager $groupManager,
-		private readonly IShareManager $shareManager,
-		private readonly INotificationManager $notifications,
-		private readonly LoggerInterface $logger,
+		private readonly SessionShareRecords $records,
+		private readonly SessionSharePeople $people,
+		private readonly SessionShareNotifier $notifier,
 	) {
 	}//end __construct()
 
@@ -115,7 +88,7 @@ class SessionShareService implements SessionShareServiceInterface {
 	public function list(string $uuid, string $callerUid): array {
 		$session = $this->ownedSession(uuid: $uuid, callerUid: $callerUid);
 
-		return $this->describe(shares: self::shares(sessionData: $session->getObject()));
+		return $this->people->describe(shares: self::shares(sessionData: $session->getObject()));
 	}//end list()
 
 	/**
@@ -141,11 +114,11 @@ class SessionShareService implements SessionShareServiceInterface {
 			throw new SessionShareException('A share is with a user or a group.', 400);
 		}
 
-		$this->assertMayShare(callerUid: $callerUid, type: $type, id: $id);
+		$this->people->assertMayShare(callerUid: $callerUid, type: $type, id: $id);
 
 		$shares = self::shares(sessionData: $payload);
 		if (self::indexOf(shares: $shares, type: $type, id: $id) !== null) {
-			return $this->describe(shares: $shares);
+			return $this->people->describe(shares: $shares);
 		}
 
 		$shares[] = [
@@ -154,10 +127,10 @@ class SessionShareService implements SessionShareServiceInterface {
 			'sharedBy' => $callerUid,
 			'sharedAt' => (new DateTime())->format(DateTimeInterface::ATOM),
 		];
-		$this->saveShares(uuid: $uuid, payload: $payload, shares: $shares);
-		$this->notifyRecipients(type: $type, id: $id, callerUid: $callerUid, uuid: $uuid, title: (string)($payload['title'] ?? ''));
+		$this->records->saveShares(uuid: $uuid, payload: $payload, shares: $shares);
+		$this->notifier->notifyRecipients(type: $type, id: $id, callerUid: $callerUid, uuid: $uuid, title: (string)($payload['title'] ?? ''));
 
-		return $this->describe(shares: $shares);
+		return $this->people->describe(shares: $shares);
 	}//end add()
 
 	/**
@@ -182,10 +155,10 @@ class SessionShareService implements SessionShareServiceInterface {
 		$index = self::indexOf(shares: $shares, type: $type, id: $id);
 		if ($index !== null) {
 			array_splice($shares, $index, 1);
-			$this->saveShares(uuid: $uuid, payload: $payload, shares: $shares);
+			$this->records->saveShares(uuid: $uuid, payload: $payload, shares: $shares);
 		}
 
-		return $this->describe(shares: $shares);
+		return $this->people->describe(shares: $shares);
 	}//end remove()
 
 	/**
@@ -207,15 +180,15 @@ class SessionShareService implements SessionShareServiceInterface {
 		$shares = self::shares(sessionData: $sessionData);
 		$direct = self::indexOf(shares: $shares, type: 'user', id: $uid);
 		if ($direct !== null) {
-			return $this->withSharer(share: $shares[$direct]);
+			return $this->people->withSharer(share: $shares[$direct]);
 		}
 
-		$share = self::groupShare(shares: $shares, groups: $this->groupsOf(uid: $uid));
+		$share = self::groupShare(shares: $shares, groups: $this->people->groupsOf(uid: $uid));
 		if ($share === null) {
 			return null;
 		}
 
-		return $this->withSharer(share: $share);
+		return $this->people->withSharer(share: $share);
 	}//end shareFor()
 
 	/**
@@ -235,19 +208,6 @@ class SessionShareService implements SessionShareServiceInterface {
 
 		return null;
 	}//end groupShare()
-
-	/**
-	 * The share with the display name of the owner who made it, for "Shared by".
-	 *
-	 * @param array<string, string> $share The share.
-	 *
-	 * @return array<string, string>
-	 */
-	private function withSharer(array $share): array {
-		$share['sharedByDisplayName'] = ($this->userManager->get($share['sharedBy'])?->getDisplayName() ?? $share['sharedBy']);
-
-		return $share;
-	}//end withSharer()
 
 	/**
 	 * The session when the user may read it through a share, else null. The
@@ -282,15 +242,7 @@ class SessionShareService implements SessionShareServiceInterface {
 	 * @return ObjectEntity|null
 	 */
 	private function findSession(string $uuid): ?ObjectEntity {
-		try {
-			return $this->objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SESSION_SCHEMA),
-				_rbac: false
-			);
-		} catch (Throwable) {
-			return null;
-		}
+		return $this->records->any(uuid: $uuid);
 	}//end findSession()
 
 	/**
@@ -308,7 +260,7 @@ class SessionShareService implements SessionShareServiceInterface {
 		}
 
 		$keys = ['user:' . $uid];
-		foreach ($this->groupsOf(uid: $uid) as $gid) {
+		foreach ($this->people->groupsOf(uid: $uid) as $gid) {
 			$keys[] = 'group:' . $gid;
 		}
 
@@ -336,17 +288,7 @@ class SessionShareService implements SessionShareServiceInterface {
 	 */
 	private function sharedUnder(string $key, string $uid): array {
 		$sessions = [];
-		$found = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema(self::SESSION_SCHEMA)
-			->findAll(
-				config: [
-					'filters' => ['shareKeys' => $key],
-					'sort' => ['_updated' => 'DESC'],
-					'limit' => self::MAX_SHARED_SCAN,
-				],
-				_rbac: false
-			);
+		$found = $this->records->withShareKey(key: $key);
 		foreach ($found as $session) {
 			// The filter narrows; the share entry decides.
 			if ($session instanceof ObjectEntity && $this->shareFor(sessionData: $session->getObject(), uid: $uid) !== null) {
@@ -414,113 +356,13 @@ class SessionShareService implements SessionShareServiceInterface {
 	 * @throws SessionShareException 404 for anyone but the owner.
 	 */
 	private function ownedSession(string $uuid, string $callerUid): ObjectEntity {
-		try {
-			$session = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SESSION_SCHEMA));
-		} catch (DoesNotExistException) {
-			// OpenRegister answers an unknown or unreadable id with this exception as well as with null.
-			throw new SessionShareException('Session not found.', 404);
-		}
-
+		$session = $this->records->readable(uuid: $uuid);
 		if ($session === null || $callerUid === '' || ($session->getObject()['userId'] ?? null) !== $callerUid) {
 			throw new SessionShareException('Session not found.', 404);
 		}
 
 		return $session;
 	}//end ownedSession()
-
-	/**
-	 * Refuse a share Nextcloud's sharing settings do not allow the owner.
-	 *
-	 * @param string $callerUid The owner.
-	 * @param string $type      `user` or `group`.
-	 * @param string $id        The user id or group id.
-	 *
-	 * @return void
-	 *
-	 * @throws SessionShareException 400 for an unknown recipient, 403 for a refused share.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
-	 */
-	private function assertMayShare(string $callerUid, string $type, string $id): void {
-		if ($this->shareManager->shareApiEnabled() === false || $this->shareManager->sharingDisabledForUser($callerUid) === true) {
-			throw new SessionShareException('Sharing is switched off for your account.', 403);
-		}
-
-		if ($type === 'user') {
-			$this->assertMayShareWithUser(callerUid: $callerUid, uid: $id);
-			return;
-		}
-
-		if ($this->shareManager->allowGroupSharing() === false) {
-			throw new SessionShareException('Sharing with groups is switched off.', 403);
-		}
-
-		if ($id === '' || $this->groupManager->groupExists($id) === false) {
-			throw new SessionShareException('There is no group with that name.', 400);
-		}
-
-		if ($this->shareManager->shareWithGroupMembersOnly() === true
-			&& in_array($id, $this->restrictingGroupsOf(uid: $callerUid), true) === false
-		) {
-			throw new SessionShareException('You can only share with groups you are a member of.', 403);
-		}
-	}//end assertMayShare()
-
-	/**
-	 * Refuse a share with a user the owner may not share with.
-	 *
-	 * @param string $callerUid The owner.
-	 * @param string $uid       The recipient.
-	 *
-	 * @return void
-	 *
-	 * @throws SessionShareException 400 or 403.
-	 */
-	private function assertMayShareWithUser(string $callerUid, string $uid): void {
-		if ($uid === $callerUid) {
-			throw new SessionShareException('You own this session already.', 400);
-		}
-
-		if ($uid === '' || $this->userManager->get($uid) === null) {
-			throw new SessionShareException('There is no user with that name.', 400);
-		}
-
-		if ($this->shareManager->shareWithGroupMembersOnly() === true
-			&& array_intersect($this->restrictingGroupsOf(uid: $callerUid), $this->groupsOf(uid: $uid)) === []
-		) {
-			throw new SessionShareException('You can only share with members of your groups.', 403);
-		}
-	}//end assertMayShareWithUser()
-
-	/**
-	 * The user's groups that count for "share only with group members": all of
-	 * them but the groups the instance excludes from that rule.
-	 *
-	 * @param string $uid The user.
-	 *
-	 * @return list<string>
-	 */
-	private function restrictingGroupsOf(string $uid): array {
-		$excluded = $this->shareManager->shareWithGroupMembersOnlyExcludeGroupsList();
-
-		return array_values(array_diff($this->groupsOf(uid: $uid), $excluded));
-	}//end restrictingGroupsOf()
-
-	/**
-	 * The user's group ids.
-	 *
-	 * @param string $uid The user.
-	 *
-	 * @return list<string>
-	 */
-	private function groupsOf(string $uid): array {
-		$user = $this->userManager->get($uid);
-		if ($user === null) {
-			return [];
-		}
-
-		return array_values(array_map('strval', $this->groupManager->getUserGroupIds($user)));
-	}//end groupsOf()
 
 	/**
 	 * The position of a share in the list, or null.
@@ -541,90 +383,4 @@ class SessionShareService implements SessionShareServiceInterface {
 		return null;
 	}//end indexOf()
 
-	/**
-	 * Save the shares and their keys onto the session, with its full payload.
-	 *
-	 * @param string                      $uuid    The session uuid.
-	 * @param array<string, mixed>        $payload The session's data.
-	 * @param list<array<string, string>> $shares  The shares to store.
-	 *
-	 * @return void
-	 */
-	private function saveShares(string $uuid, array $payload, array $shares): void {
-		unset($payload['@self'], $payload['id']);
-		$payload['sharedWith'] = array_values($shares);
-		$payload['shareKeys']  = array_values(
-			array_map(static fn (array $share): string => $share['type'] . ':' . $share['id'], $shares)
-		);
-		$this->objectService->saveObject(
-			object: $this->sanitizeForSave(data: $payload),
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SESSION_SCHEMA),
-				uuid: $uuid
-			)
-		);
-	}//end saveShares()
-
-	/**
-	 * The shares with the recipient's display name; a group says it reaches
-	 * its members now and later.
-	 *
-	 * @param list<array<string, string>> $shares The shares.
-	 *
-	 * @return list<array<string, mixed>>
-	 */
-	private function describe(array $shares): array {
-		$list = [];
-		foreach ($shares as $share) {
-			$found  = match ($share['type']) {
-				'user' => $this->userManager->get($share['id']),
-				default => $this->groupManager->get($share['id']),
-			};
-			$list[] = $share + ['displayName' => ($found?->getDisplayName() ?? $share['id'])];
-		}
-
-		return $list;
-	}//end describe()
-
-	/**
-	 * Tell the new recipient, or each member of the new group but the owner.
-	 *
-	 * @param string $type      `user` or `group`.
-	 * @param string $id        The user id or group id.
-	 * @param string $callerUid The owner.
-	 * @param string $uuid      The session uuid.
-	 * @param string $title     The session title.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
-	 */
-	private function notifyRecipients(string $type, string $id, string $callerUid, string $uuid, string $title): void {
-		$uids = [$id];
-		if ($type === 'group') {
-			$uids = [];
-			foreach (($this->groupManager->get($id)?->getUsers() ?? []) as $member) {
-				$uids[] = $member->getUID();
-			}
-		}
-
-		$owner = ($this->userManager->get($callerUid)?->getDisplayName() ?? $callerUid);
-		foreach (array_unique($uids) as $uid) {
-			if ($uid === $callerUid) {
-				continue;
-			}
-
-			try {
-				$notification = $this->notifications->createNotification();
-				$notification->setApp(AppIdentity::APP_ID)
-					->setUser($uid)
-					->setDateTime(new DateTime())
-					->setObject('session', $uuid)
-					->setSubject(self::SUBJECT_SHARED, ['owner' => $owner, 'name' => $title]);
-				$this->notifications->notify($notification);
-			} catch (Throwable $e) {
-				$this->logger->warning('[SessionShareService] notification failed: ' . $e->getMessage());
-			}
-		}
-	}//end notifyRecipients()
 }//end class
