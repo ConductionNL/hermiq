@@ -680,7 +680,7 @@ class HermiqToolProvider implements IMcpToolProvider {
 	/**
 	 * The Nextcloud file, contact and calendar read tools.
 	 *
-	 * @var NextcloudReadTools
+	 * @var NextcloudFileTools
 	 */
 	private readonly NextcloudFileTools $nextcloud;
 

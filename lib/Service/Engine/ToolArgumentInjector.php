@@ -368,7 +368,7 @@ final class ToolArgumentInjector {
 	 * @param string $toolId The LLPhant-side function name.
 	 * @param array<string, mixed> $arguments Decoded arguments object.
 	 *
-	 * @return string JSON-encoded refusal for the follow-up LLM turn.
+	 * @return ToolRefusal The refusal for the follow-up LLM turn.
 	 *
 	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#requirement-a-flow-invoked-as-an-agent-tool-is-attributed-to-an-owning-uid
 	 */
