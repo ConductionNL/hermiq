@@ -272,13 +272,11 @@ class SkillController extends Controller {
 			return new JSONResponse(['error' => 'Not found'], Http::STATUS_NOT_FOUND);
 		}
 
-		$params = $this->request->getParams();
-		$data = [];
-		foreach ($params as $key => $value) {
-			if (is_string($key) === true && $key !== 'id' && $key !== '_route') {
-				$data[$key] = $value;
-			}
-		}
+		$data = array_filter(
+			$this->request->getParams(),
+			static fn (mixed $value, mixed $key): bool => is_string($key) === true && $key !== 'id' && $key !== '_route',
+			ARRAY_FILTER_USE_BOTH
+		);
 
 		try {
 			$skill = $this->skillService->updateSkill(skillId: $id, data: $data);

@@ -31,6 +31,7 @@ use LLPhant\Chat\Enums\ChatRole;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use OCA\Hermiq\Service\Llm\ChatDriverRequest;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use LLPhant\Chat\OpenAIChat;
@@ -787,10 +788,15 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$factory->method('getLlmConfig')->willReturn(['chatProvider' => 'fireworks']);
 		$factory->method('fallbackChainFor')->willReturn([['provider' => 'fireworks', 'model' => 'llama-small']]);
 		$factory->method('createChatDriver')->willReturnCallback(
-			function (array $llmConfig, ...$rest) use (&$overrides): ChatDriver {
-				$args = func_get_args();
-				$overrides[] = [($args[9] ?? null), ($args[10] ?? null)];
-				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($args[10] ?? 'llama-big'), credentialId: 'c', baseUrl: 'https://x');
+			function () use (&$overrides): ChatDriver {
+				$overrides[] = [null, null];
+				return new ChatDriver(provider: 'fireworks', chat: null, model: 'llama-big', credentialId: 'c', baseUrl: 'https://x');
+			}
+		);
+		$factory->method('createChatDriverForRequest')->willReturnCallback(
+			function (ChatDriverRequest $request) use (&$overrides): ChatDriver {
+				$overrides[] = [$request->providerOverride, $request->modelOverride];
+				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($request->modelOverride ?? 'llama-big'), credentialId: 'c', baseUrl: 'https://x');
 			}
 		);
 		$factory->method('callFireworksChat')->willReturnCallback(

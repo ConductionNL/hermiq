@@ -684,8 +684,6 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 *                               provider is used first and never bypassed.
 	 * @param array<int, string> $attachmentReferences The file ids attached to this turn,
 	 *                               each checked by the feature's gates on its own.
-	 * @param string|null $providerOverride A fallback hop's provider; the gates run for it as for the first.
-	 * @param string|null $modelOverride    That hop's model.
 	 *
 	 * @return ChatDriver The resolved driver.
 	 *
@@ -719,12 +717,8 @@ class ProviderFactory implements ProviderFactoryInterface {
 		?string $documentReference = null,
 		?array $agentCredentialIds = null,
 		array $attachmentReferences = [],
-		?string $providerOverride = null,
-		?string $modelOverride = null,
 	): ChatDriver {
 		$request = new ChatDriverRequest(llmConfig: $llmConfig, organisation: $organisation);
-		$request->providerOverride = $providerOverride;
-		$request->modelOverride = $modelOverride;
 		$request->agentModel = $agentModel;
 		$request->agentTemperature = $agentTemperature;
 		$request->agentMaxTokens = $agentMaxTokens;
@@ -733,8 +727,27 @@ class ProviderFactory implements ProviderFactoryInterface {
 		$request->agentCredentialIds = $agentCredentialIds;
 		$request->attachmentReferences = $attachmentReferences;
 
-		return $this->resolveChatDriver(request: $request);
+		return $this->createChatDriverForRequest(request: $request);
 	}//end createChatDriver()
+
+	/**
+	 * Resolve a chat driver for a fully built request.
+	 *
+	 * The route for callers that set what `createChatDriver()` has no parameter for, such as
+	 * the provider and model of a failover hop.
+	 *
+	 * @param ChatDriverRequest $request What the driver is asked for.
+	 *
+	 * @return ChatDriver The resolved driver.
+	 *
+	 * @throws ProviderUnavailableException When no provider is configured or it cannot be built.
+	 * @throws ModelPolicyViolationException When the resolved model is outside the effective policy.
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
+	 */
+	public function createChatDriverForRequest(ChatDriverRequest $request): ChatDriver {
+		return $this->resolveChatDriver(request: $request);
+	}//end createChatDriverForRequest()
 
 	/**
 	 * The gates a resolved chat driver passes, built on first use.

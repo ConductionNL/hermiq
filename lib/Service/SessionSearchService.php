@@ -110,13 +110,7 @@ class SessionSearchService {
 	 */
 	public function search(string $userId, string $term, array $sessions): array {
 		$term = trim($term);
-		$own = [];
-		foreach ($sessions as $session) {
-			if (($session instanceof ObjectEntity) === true && ($session->getObject()['userId'] ?? null) === $userId) {
-				$own[(string)$session->getUuid()] = $session;
-			}
-		}
-
+		$own = self::ownSessions(userId: $userId, sessions: $sessions);
 		if ($own === [] || self::searches(term: $term) === false) {
 			return [];
 		}
@@ -137,6 +131,25 @@ class SessionSearchService {
 
 		return $hits;
 	}//end search()
+
+	/**
+	 * The sessions that belong to the caller, by uuid.
+	 *
+	 * @param string         $userId   The caller.
+	 * @param ObjectEntity[] $sessions The sessions offered.
+	 *
+	 * @return array<string, ObjectEntity> The caller's own sessions.
+	 */
+	private static function ownSessions(string $userId, array $sessions): array {
+		$own = [];
+		foreach ($sessions as $session) {
+			if (($session instanceof ObjectEntity) === true && ($session->getObject()['userId'] ?? null) === $userId) {
+				$own[(string)$session->getUuid()] = $session;
+			}
+		}
+
+		return $own;
+	}//end ownSessions()
 
 	/**
 	 * The first matching turn per session, among the caller's own turns in the given sessions.
