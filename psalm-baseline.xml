@@ -1099,23 +1099,18 @@
       <code><![CDATA[checkL6]]></code>
       <code><![CDATA[checkL7]]></code>
       <code><![CDATA[checkOutcome]]></code>
-      <code><![CDATA[containsWhenToUsePhrase]]></code>
       <code><![CDATA[descriptionOf]]></code>
       <code><![CDATA[descriptionReasons]]></code>
       <code><![CDATA[fileNameOf]]></code>
       <code><![CDATA[fileNames]]></code>
-      <code><![CDATA[frontmatterField]]></code>
       <code><![CDATA[frontmatterReasons]]></code>
       <code><![CDATA[hasEntryUnder]]></code>
       <code><![CDATA[isCompleteEvalEvidence]]></code>
       <code><![CDATA[isNumericEntry]]></code>
       <code><![CDATA[levelEntry]]></code>
-      <code><![CDATA[lineCount]]></code>
       <code><![CDATA[now]]></code>
       <code><![CDATA[persistQualification]]></code>
-      <code><![CDATA[startsWithTriggerVerb]]></code>
       <code><![CDATA[stringOf]]></code>
-      <code><![CDATA[withoutQuotes]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/SkillMergeService.php">
@@ -1149,17 +1144,20 @@
       <code><![CDATA[slug]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ToolAccessRequestService.php">
+  <file src="lib/Service/ToolAccessApprovals.php">
     <UnusedMethod>
       <code><![CDATA[approvalEntry]]></code>
-      <code><![CDATA[collectPendingApprovals]]></code>
       <code><![CDATA[findPendingRequests]]></code>
       <code><![CDATA[logPendingApprovalsFailure]]></code>
-      <code><![CDATA[openRegisterAvailable]]></code>
       <code><![CDATA[pendingApproval]]></code>
       <code><![CDATA[requestIdOf]]></code>
       <code><![CDATA[requestToolOf]]></code>
       <code><![CDATA[resolvePath]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/ToolAccessRequestService.php">
+    <UnusedMethod>
+      <code><![CDATA[openRegisterAvailable]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/ToolInvocationRows.php">
