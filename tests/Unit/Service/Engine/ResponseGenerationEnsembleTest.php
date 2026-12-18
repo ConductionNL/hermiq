@@ -83,11 +83,11 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 		$factory->method('createChatDriver')->willReturnCallback(
 			static function (array $llmConfig, ...$rest): ChatDriver {
 				$args = func_get_args();
-				if (($args[10] ?? '') === 'blocked') {
+				if (($args[9]['model'] ?? '') === 'blocked') {
 					throw new ModelPolicyViolationException(message: 'Refused', code: 422);
 				}
 
-				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($args[10] ?? 'llama-agent'), credentialId: 'c', baseUrl: 'https://x');
+				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($args[9]['model'] ?? 'llama-agent'), credentialId: 'c', baseUrl: 'https://x');
 			}
 		);
 		$factory->method('callFireworksChat')->willReturnCallback(

@@ -684,8 +684,8 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 *                               provider is used first and never bypassed.
 	 * @param array<int, string> $attachmentReferences The file ids attached to this turn,
 	 *                               each checked by the feature's gates on its own.
-	 * @param string|null $providerOverride A fallback hop's provider; the gates run for it as for the first.
-	 * @param string|null $modelOverride    That hop's model.
+	 * @param array{provider: string, model: string}|null $hopOverride A fallback hop's provider and
+	 *                               model; the gates run for it as for the first.
 	 *
 	 * @return ChatDriver The resolved driver.
 	 *
@@ -719,12 +719,11 @@ class ProviderFactory implements ProviderFactoryInterface {
 		?string $documentReference = null,
 		?array $agentCredentialIds = null,
 		array $attachmentReferences = [],
-		?string $providerOverride = null,
-		?string $modelOverride = null,
+		?array $hopOverride = null,
 	): ChatDriver {
 		$request = new ChatDriverRequest(llmConfig: $llmConfig, organisation: $organisation);
-		$request->providerOverride = $providerOverride;
-		$request->modelOverride = $modelOverride;
+		$request->providerOverride = $hopOverride['provider'] ?? null;
+		$request->modelOverride = $hopOverride['model'] ?? null;
 		$request->agentModel = $agentModel;
 		$request->agentTemperature = $agentTemperature;
 		$request->agentMaxTokens = $agentMaxTokens;

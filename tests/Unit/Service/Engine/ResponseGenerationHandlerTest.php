@@ -545,8 +545,8 @@ class ResponseGenerationHandlerTest extends TestCase {
 			}
 		}
 
-		$this->assertSame([[], null, null, '', null, null, null, [], [], null, null], $seen[0]);
-		$this->assertSame([[], null, null, null, null, null, null, [], [], null, null], $seen[1]);
+		$this->assertSame([[], null, null, '', null, null, null, [], [], null], $seen[0]);
+		$this->assertSame([[], null, null, null, null, null, null, [], [], null], $seen[1]);
 
 	}//end testUnsetAgentSettingsReachTheFactoryAsNull()
 
@@ -789,8 +789,8 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$factory->method('createChatDriver')->willReturnCallback(
 			function (array $llmConfig, ...$rest) use (&$overrides): ChatDriver {
 				$args = func_get_args();
-				$overrides[] = [($args[9] ?? null), ($args[10] ?? null)];
-				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($args[10] ?? 'llama-big'), credentialId: 'c', baseUrl: 'https://x');
+				$overrides[] = [($args[9]['provider'] ?? null), ($args[9]['model'] ?? null)];
+				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($args[9]['model'] ?? 'llama-big'), credentialId: 'c', baseUrl: 'https://x');
 			}
 		);
 		$factory->method('callFireworksChat')->willReturnCallback(

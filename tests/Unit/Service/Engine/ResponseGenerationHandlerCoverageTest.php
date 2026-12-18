@@ -162,7 +162,7 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 		$factory->method('fallbackChainFor')->willReturn([['provider' => 'anthropic', 'model' => 'claude-small']]);
 		$factory->method('createChatDriver')->willReturnCallback(
 			static function (...$arguments): ChatDriver {
-				if (($arguments[9] ?? null) === 'anthropic') {
+				if (($arguments[9]['provider'] ?? null) === 'anthropic') {
 					return new ChatDriver(provider: 'anthropic', chat: null, model: 'claude-small', credentialId: 'c', baseUrl: 'https://a');
 				}
 

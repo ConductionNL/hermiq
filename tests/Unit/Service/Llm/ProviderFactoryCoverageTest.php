@@ -136,7 +136,7 @@ class ProviderFactoryCoverageTest extends TestCase {
 		$manager = $this->createMock(IManager::class);
 		$manager->method('hasProviders')->willReturn(true);
 
-		$driver = $this->factory(manager: $manager)->createChatDriver(llmConfig: ['chatProvider' => 'openai'], providerOverride: 'nextcloud', modelOverride: 'x');
+		$driver = $this->factory(manager: $manager)->createChatDriver(llmConfig: ['chatProvider' => 'openai'], hopOverride: ['provider' => 'nextcloud', 'model' => 'x']);
 
 		$this->assertSame('nextcloud', $driver->provider);
 	}//end testHopOverrideReplacesTheProvider()

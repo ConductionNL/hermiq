@@ -693,8 +693,7 @@ class ResponseGenerationHandler {
 			documentReference: $inputs->documentReference(),
 			agentCredentialIds: $inputs->credentialIds(),
 			attachmentReferences: $inputs->attachmentReferences(),
-			providerOverride: $provider,
-			modelOverride: $model
+			hopOverride: ['provider' => $provider, 'model' => $model]
 		);
 	}//end hopDriver()
 
