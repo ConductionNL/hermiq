@@ -92,9 +92,14 @@ final class AgentTemplateGithubRequest {
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-template-through-the-existing-quarantine-gate
 	 */
-	public function install(string $userId): JSONResponse {
-		return $this->githubCoordinatesRefusal() ?? $this->installFromGithub(userId: $userId);
-	}//end install()
+	public function installTemplate(string $userId): JSONResponse {
+		$refusal = $this->githubCoordinatesRefusal();
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->installFromGithub(userId: $userId);
+	}//end installTemplate()
 
 	/**
 	 * Publish a template to the requested new repository: refuse an incomplete request, else push and record it.

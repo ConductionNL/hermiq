@@ -714,7 +714,13 @@ class AgentTemplateController extends Controller {
 			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		return $this->githubRequest()->install(userId: $user->getUID());
+		return (new AgentTemplateGithubRequest(
+			request: $this->request,
+			templateService: $this->templateService,
+			catalogService: $this->catalogService,
+			pushService: $this->pushService,
+			logger: $this->logger
+		))->installTemplate(userId: $user->getUID());
 
 	}//end githubInstall()
 
@@ -747,7 +753,13 @@ class AgentTemplateController extends Controller {
 			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		return $this->githubRequest()->publish(id: $id, userId: $user->getUID());
+		return (new AgentTemplateGithubRequest(
+			request: $this->request,
+			templateService: $this->templateService,
+			catalogService: $this->catalogService,
+			pushService: $this->pushService,
+			logger: $this->logger
+		))->publish(id: $id, userId: $user->getUID());
 	}//end publishGithub()
 
 	/**
@@ -766,21 +778,6 @@ class AgentTemplateController extends Controller {
 		return null;
 
 	}//end nonEmptyStringParam()
-
-	/**
-	 * The GitHub install and publish of this request.
-	 *
-	 * @return AgentTemplateGithubRequest
-	 */
-	private function githubRequest(): AgentTemplateGithubRequest {
-		return new AgentTemplateGithubRequest(
-			request: $this->request,
-			templateService: $this->templateService,
-			catalogService: $this->catalogService,
-			pushService: $this->pushService,
-			logger: $this->logger
-		);
-	}//end githubRequest()
 
 	/**
 	 * IDOR guard for `export()`: the package it returns carries the Agent's
