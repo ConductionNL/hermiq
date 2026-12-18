@@ -137,22 +137,14 @@ namespace OCA\Hermiq\Service\Engine;
 
 use Closure;
 use DateTimeImmutable;
-use OCA\Hermiq\Mcp\BrowserToolDescriptors;
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
-use OCA\Hermiq\Mcp\CustomToolDescriptors;
 use OCA\Hermiq\Service\Approval\DraftRelease;
 use OCA\Hermiq\Service\ApprovalService;
-use OCA\Hermiq\Mcp\CodeSandboxToolDescriptors;
-use OCA\Hermiq\Service\CodeSandbox\CodeRunTrace;
-use OCA\Hermiq\Service\CodeSandbox\ToolInstallTrace;
 use OCA\Hermiq\Service\Handoff\FlowTurn;
 use OCA\Hermiq\Service\Handoff\TurnHandoffs;
-use OCA\Hermiq\Service\ComputerUse\ComputerActionRecord;
 use OCA\Hermiq\Service\RedactionService;
-use OCA\Hermiq\Service\Research\ResearchTool;
 use OCA\Hermiq\Service\ToolClassificationService;
 use OCA\Hermiq\Service\ToolSearchService;
-use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Audit\ActingAgentContext;
 // 🔴 THESE TWO USED TO NEED NO IMPORT. `ToolGrantResolver` and
 // `ToolReachResolver` lived in this very namespace until ADR-099 §5 moved the
@@ -208,141 +200,25 @@ class FacadeToolInvoker {
 	private const HELD_MESSAGE_TOOLS = ['hermiq.sendMail'];
 
 	/**
-	 * The three agent-memory-tools registry ids that need to know which agent is
-	 * running. `HermiqToolProvider::invokeTool(toolId, arguments)` has no other way
-	 * to learn this: the `IMcpToolProvider` ABI threads no acting-agent identity
-	 * into `invokeTool()` itself (documented on that class — the same limitation
-	 * `agent-tool-governance-and-disclosure`'s oversight surface already works
-	 * around by correlating via ownership instead), yet `Memory`/`UserProfile`
-	 * objects are keyed by `agentId`. This class already holds `$agentId` for the
-	 * approval gate, so injecting it into `$arguments` here — for exactly these
-	 * three ids, mirroring this class's existing `SEARCH_TOOLS_NAMES` special-case
-	 * — is the minimal, non-ABI-breaking fix; every other tool's arguments are
-	 * untouched.
-	 *
-	 * @var array<int, string>
-	 */
-	private const MEMORY_TOOL_IDS = ['hermiq.rememberMemory', 'hermiq.recallMemory', 'hermiq.forgetMemory'];
-
-	/**
-	 * The `hermiq.delegateAgent` registry id (sub-agent-delegation), which needs the
-	 * SAME "which agent is running" identity `MEMORY_TOOL_IDS` already gets injected
-	 * for — `DelegationService::delegate()` treats this run-injected `agentId` as the
-	 * ONLY trusted "calling agent" identity (never a value the LLM could supply
-	 * itself), exactly mirroring `MEMORY_TOOL_IDS`' rationale above.
-	 *
-	 * @var string
-	 */
-	private const DELEGATE_AGENT_TOOL_ID = 'hermiq.delegateAgent';
-
-	/**
-	 * `hermiq.delegateAgents` (delegation-runs-in-parallel): the same trusted
-	 * calling-agent identity as `DELEGATE_AGENT_TOOL_ID`.
-	 *
-	 * @var string
-	 */
-	private const DELEGATE_AGENTS_TOOL_ID = 'hermiq.delegateAgents';
-
-	/**
-	 * The six integriq agent tools (approval-verification-contract, hermiq#1045)
-	 * that get the running agent's id as `agentId`, overwriting whatever the model
-	 * sent: integriq records it on a staged batch and names it as `actingAgent`
-	 * when it asks Hermiq for a verdict.
-	 *
-	 * @var array<int, string>
-	 */
-	private const INTEGRIQ_AGENT_TOOL_IDS = [
-		'integriq.runSynchronization',
-		'integriq.replayDeadLetters',
-		'integriq.discardDeadLetters',
-		'integriq.testSynchronization',
-		'integriq.testSource',
-		'integriq.listDeadLetters',
-	];
-
-	/**
-	 * The two web-research-tool ids whose trace step carries an additional redacted
-	 * `target` (see class docblock and `resolveWebResearchTarget()`).
-	 *
-	 * @var array<int, string>
-	 */
-	private const WEB_RESEARCH_TOOL_IDS = ['hermiq.webSearch', 'hermiq.webFetch'];
-
-	/**
-	 * The NC-native write tools that need the run's agent identity injected, for
-	 * the SAME reason `MEMORY_TOOL_IDS` does: the ADR-088 mark records WHICH agent
-	 * authored the artefact, and that identity must come from the run — never from
-	 * a value the LLM could supply for itself.
-	 *
-	 * The note tools are deliberately ABSENT. A note is marked with a system tag,
-	 * and a tag is a shared label that cannot carry per-agent data — so there is
-	 * nothing for an injected agent id to do there, and injecting it anyway would
-	 * imply an attribution the artefact does not actually carry. For notes the
-	 * agent attribution lives only in the trace step, beside the file id.
-	 *
-	 * @var array<int, string>
-	 */
-	private const ARTEFACT_WRITE_TOOL_IDS = [
-		'hermiq.createCalendarEvent',
-		'hermiq.upsertContact',
-		'hermiq.createTask',
-		'hermiq.completeTask',
-		// Tools-post-a-talk-message: the message is posted as THIS agent's bot,
-		// and only where that bot is a member, so the agent must come from the run.
-		'hermiq.sendTalkMessage',
-	];
-
-	/**
-	 * The maximum characters of a `webSearch` query recorded as its trace target —
-	 * a defensive bound against trace bloat, not a spec requirement (a search query
-	 * is not itself a URL, so there is no host+path to reduce it to).
-	 *
-	 * @var int
-	 */
-	private const MAX_SEARCH_QUERY_TARGET_LENGTH = 200;
-
-	/**
-	 * Registry ids of tools that QUEUE A FLOW RUN and therefore require a
-	 * resolvable owning Nextcloud UID before they may be dispatched
-	 * (hydra-console-agent-leaves).
-	 *
-	 * The list is deliberately explicit rather than derived from a hint: a hint is
-	 * an untrusted UX signal (`ToolGrantResolver` class docblock), and "does this
-	 * call end up commanding something on somebody's behalf" is not a question a
-	 * provider's own annotation may answer for us.
-	 *
-	 * @var array<int, string>
-	 */
-	private const FLOW_QUEUEING_TOOL_IDS = ['openregister.runFlow'];
-
-	/**
-	 * The argument the owning UID is carried in for a flow-queueing tool.
-	 *
-	 * OpenRegister's `FlowRunService::queue()` already accepts an optional `$user`
-	 * it records as the run's `triggeredBy`; `FlowMcpToolProvider::runFlow()` simply
-	 * does not pass one (ConductionNL/openregister#2158). Injecting the resolved
-	 * owner under this key means the attribution lands the moment that upstream gap
-	 * closes, with no Hermiq change — and until then the REFUSAL half of this rule
-	 * is what actually holds the line, which is why refusing (not defaulting) is the
-	 * specified behaviour.
-	 *
-	 * @var string
-	 */
-	private const FLOW_OWNER_ARGUMENT = 'triggeredBy';
-
-	/**
-	 * The argument a custom tool receives this run's agent and conversation in
-	 * (CustomToolInvoker::TURN_ARGUMENT), so a tool that waits for its workflow's
-	 * result can open the handoff the result comes back to (flows-hand-off-and-wait D4).
-	 */
-	private const CUSTOM_TOOL_TURN_ARGUMENT = 'hermiqTurn';
-
-	/**
 	 * The stop rule of this turn (agents-switch-off-and-stop).
 	 *
 	 * @var TurnGuard
 	 */
 	private readonly TurnGuard $turnGuard;
+
+	/**
+	 * Adds the run's own identity to a tool call's arguments.
+	 *
+	 * @var ToolArgumentInjector
+	 */
+	private readonly ToolArgumentInjector $injector;
+
+	/**
+	 * Builds the trace record of a tool call.
+	 *
+	 * @var ToolTraceBuilder
+	 */
+	private readonly ToolTraceBuilder $tracer;
 
 	/**
 	 * Constructor.
@@ -504,7 +380,7 @@ class FacadeToolInvoker {
 		private readonly bool $dryRun = false,
 		private readonly ?ToolClassificationService $classifier = new ToolClassificationService(),
 		private readonly array $descriptorsByName = [],
-		private readonly ?RedactionService $redactionService = null,
+		?RedactionService $redactionService = null,
 		private readonly array $argumentConstraints = [],
 		private readonly ?string $ownerUid = null,
 		private readonly array $waivedConstraintSets = [],
@@ -515,8 +391,15 @@ class FacadeToolInvoker {
 		private readonly ?TurnHandoffs $handoffs = null,
 		private readonly string $conversationId = '',
 		private readonly string $runId = '',
-		private readonly ?string $projectKey = null,
+		?string $projectKey = null,
 	) {
+		$this->injector = new ToolArgumentInjector(
+			agentId: $agentId,
+			ownerUid: $ownerUid,
+			conversationId: $conversationId,
+			projectKey: $projectKey,
+		);
+		$this->tracer = new ToolTraceBuilder(redactionService: $redactionService);
 		$this->turnGuard = new TurnGuard(maxToolCalls: $maxToolCalls, agentStillOn: $agentStillOn);
 	}//end __construct()
 
@@ -732,8 +615,10 @@ class FacadeToolInvoker {
 			);
 		}
 
-		if ($this->refusesForUnresolvedOwner(name: $name) === true) {
-			return $this->handleOwnerUnresolved(name: $name, arguments: $arguments);
+		if ($this->injector->refusesForUnresolvedOwner(toolId: $this->resolveToolId(name: $name)) === true) {
+			return $this->refusals()->refuse(
+				refusal: $this->injector->unresolvedOwnerRefusal(toolId: $this->resolveToolId(name: $name), arguments: $arguments)
+			);
 		}
 
 		return $this->routeGranted(name: $name, arguments: $arguments);
@@ -872,111 +757,6 @@ class FacadeToolInvoker {
 
 		return $this->refusals()->refuse(refusal: $refusal);
 	}//end handleConstraintViolation()
-
-	/**
-	 * Whether this call queues a flow run but has no resolvable owning UID, and
-	 * must therefore be refused (hydra-console-agent-leaves).
-	 *
-	 * @param string $name The LLPhant-side function name.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#scenario-an-unresolvable-owner-refuses-the-invocation
-	 */
-	private function refusesForUnresolvedOwner(string $name): bool {
-		if ($this->queuesFlowRun(name: $name) === false) {
-			return false;
-		}
-
-		return (trim((string)$this->ownerUid) === '');
-	}//end refusesForUnresolvedOwner()
-
-	/**
-	 * Whether `$name` resolves to a tool that queues a flow run.
-	 *
-	 * @param string $name The LLPhant-side function name.
-	 *
-	 * @return bool
-	 */
-	private function queuesFlowRun(string $name): bool {
-		return in_array($this->resolveToolId(name: $name), self::FLOW_QUEUEING_TOOL_IDS, true);
-	}//end queuesFlowRun()
-
-	/**
-	 * Refuse a flow-queueing invocation that could not be attributed: nothing is
-	 * queued and the condition is recorded, never defaulted to an empty or system
-	 * owner.
-	 *
-	 * @param string $name The LLPhant-side function name.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 *
-	 * @return string JSON-encoded refusal for the follow-up LLM turn.
-	 *
-	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#requirement-a-flow-invoked-as-an-agent-tool-is-attributed-to-an-owning-uid
-	 */
-	private function handleOwnerUnresolved(string $name, array $arguments): string {
-		$toolId = $this->resolveToolId(name: $name);
-
-		$refusal = new ToolRefusal(
-			call: new ToolCall(toolId: $toolId, arguments: $arguments),
-			envelope: [
-				'ok' => false,
-				'isError' => true,
-				'error' => 'owner_unresolved',
-				'toolId' => $toolId,
-				'message' => 'This run has no identified owner, so it cannot queue a flow run on anyone\'s behalf.',
-			]
-		);
-		$refusal->traceExtra = ['error' => 'owner_unresolved'];
-
-		return $this->refusals()->refuse(refusal: $refusal);
-	}//end handleOwnerUnresolved()
-
-	/**
-	 * Carry this run's owning UID into a flow-queueing call, so the queued run is
-	 * attributable to a person (hydra-console-agent-leaves).
-	 *
-	 * Mirrors `withAgentId()`: the value is server-side run state, never something
-	 * the LLM may supply, so any caller-supplied key of the same name is
-	 * OVERWRITTEN rather than trusted. `refusesForUnresolvedOwner()` has already
-	 * refused the call when no owner exists, so reaching here with an empty owner
-	 * is impossible; the guard is kept anyway because a silently empty owner is the
-	 * exact failure this requirement exists to prevent.
-	 *
-	 * @param string $name The LLPhant-side function name.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 *
-	 * @return array<string, mixed> Arguments, with the owner set when applicable, and for a
-	 *                              custom tool also the run's agent and conversation.
-	 *
-	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#scenario-an-agent-queued-flow-run-names-the-acting-owner
-	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-a-webhook-workflow-returns-its-result-to-a-one-time-address-req-handoff-004
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) CustomToolDescriptors is used through its static API (a pure
-	 * helper or named constructor) with no state to inject.
-	 */
-	private function withFlowOwner(string $name, array $arguments): array {
-		// A custom tool may run a flow, so it carries the owner too; its invoker
-		// refuses a flow target without one (tools-custom-tools-without-code D4).
-		$custom = (CustomToolDescriptors::slugOf(toolId: $this->resolveToolId(name: $name)) !== null);
-		if ($this->queuesFlowRun(name: $name) === false && $custom === false) {
-			return $arguments;
-		}
-
-		$owner = trim((string)$this->ownerUid);
-		// Never let a model-supplied owner or turn stand in for the run's own.
-		unset($arguments[self::FLOW_OWNER_ARGUMENT], $arguments[self::CUSTOM_TOOL_TURN_ARGUMENT]);
-		if ($owner === '') {
-			return $arguments;
-		}
-
-		$arguments[self::FLOW_OWNER_ARGUMENT] = $owner;
-		if ($custom === true) {
-			$arguments[self::CUSTOM_TOOL_TURN_ARGUMENT] = ['agentId' => (string)$this->agentId, 'conversationId' => $this->conversationId];
-		}
-
-		return $arguments;
-	}//end withFlowOwner()
 
 	/**
 	 * Classify `$name` per the effective GuardrailPolicy's resolved
@@ -1468,105 +1248,6 @@ class FacadeToolInvoker {
 	}//end resolveToolId()
 
 	/**
-	 * Inject this run's own `agentId` into `$arguments` for the three
-	 * agent-memory-tools ids (see `MEMORY_TOOL_IDS` docblock) and
-	 * `hermiq.delegateAgent` (see `DELEGATE_AGENT_TOOL_ID` docblock) ONLY —
-	 * every other tool's arguments pass through byte-for-byte unchanged.
-	 * Always overwrites any caller-supplied `agentId` key (the LLM's declared
-	 * input schema for these tools never includes one, but defense-in-depth
-	 * never trusts a caller-supplied identity field, matching this app's IDOR
-	 * posture elsewhere): the run's own agentId is the only authoritative
-	 * source — for `delegateAgent`, this is precisely what makes the
-	 * "calling agent" identity `DelegationService` gates on trusted server-side
-	 * state, never a tool-call argument the LLM could set. With no agent
-	 * context (`$this->agentId === null`, agent-less chat), arguments are left
-	 * unchanged — `HermiqToolProvider` then returns a structured "no agent
-	 * context" error rather than guessing.
-	 *
-	 * @param string $name The LLPhant-side function name.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 *
-	 * @return array<string, mixed> Arguments, with `agentId` set when applicable.
-	 *
-	 * @spec openspec/changes/archive/2026-07-13-agent-memory-tools/tasks.md#task-5
-	 * @spec openspec/specs/sub-agent-delegation/spec.md#requirement-self-delegation-and-delegation-cycles-are-refused
-	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-hermiq-passes-the-acting-agent-to-integriqs-agent-tools-req-apver-003
-	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
-	 */
-	private function withAgentId(string $name, array $arguments): array {
-		if ($this->agentId === null) {
-			return $arguments;
-		}
-
-		if ($this->needsAgentId(toolId: $this->resolveToolId(name: $name)) === false) {
-			return $arguments;
-		}
-
-		$arguments['agentId'] = $this->agentId;
-
-		// A browser tool also gets its conversation: each conversation has its own
-		// browser context (tools-browser-and-computer-use D1).
-		// A research run also gets its conversation: its plan and report are posted
-		// there (tools-deep-research-report D6).
-		if (in_array($this->resolveToolId(name: $name), [...BrowserToolDescriptors::IDS, ResearchTool::ID], true) === true) {
-			$arguments['conversationId'] = $this->conversationId;
-		}
-
-		return $arguments;
-	}//end withAgentId()
-
-	/**
-	 * Set this run's own project key on the three memory tool calls, or remove
-	 * one the caller supplied when the session has no project: which project's
-	 * memory a call reads or writes is server-side session state, never a tool
-	 * argument the model chooses (memory-project-scopes, design D4). Every other
-	 * tool's arguments pass through unchanged.
-	 *
-	 * @param string               $name      The LLPhant-side function name.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 *
-	 * @return array<string, mixed> Arguments, with `projectKey` set or removed for a memory tool.
-	 *
-	 * @spec openspec/specs/agent-memory/spec.md#requirement-writes-go-to-the-project-memory-unless-marked-shared-req-pmem-003
-	 */
-	private function withProjectKey(string $name, array $arguments): array {
-		if (in_array($this->resolveToolId(name: $name), self::MEMORY_TOOL_IDS, true) === false) {
-			return $arguments;
-		}
-
-		unset($arguments['projectKey']);
-		$key = trim((string)$this->projectKey);
-		if ($key !== '') {
-			$arguments['projectKey'] = $key;
-		}
-
-		return $arguments;
-	}//end withProjectKey()
-
-	/**
-	 * Whether a tool acts for the run's agent: the memory, artefact-write and integriq
-	 * agent tools, and delegation.
-	 *
-	 * @param string $toolId The registry tool id.
-	 *
-	 * @return bool True when the tool receives the agent id.
-	 *
-	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
-	 */
-	private function needsAgentId(string $toolId): bool {
-		$agentTools = array_merge(
-			self::MEMORY_TOOL_IDS,
-			self::ARTEFACT_WRITE_TOOL_IDS,
-			self::INTEGRIQ_AGENT_TOOL_IDS,
-			[self::DELEGATE_AGENT_TOOL_ID, self::DELEGATE_AGENTS_TOOL_ID, ResearchTool::ID],
-			BrowserToolDescriptors::IDS
-		);
-
-		return in_array($toolId, $agentTools, true) === true;
-
-	}//end needsAgentId()
-
-	/**
 	 * The pre-existing plain dispatch: forward the call to
 	 * `ToolRegistryFacade::invokeTool()`, emitting channel frames / trace step.
 	 *
@@ -1613,13 +1294,7 @@ class FacadeToolInvoker {
 
 		// The facade's return shape is a documented contract:
 		// {result: array, isError: bool} (ai-mcp REQ-006).
-		$invokeArguments = $this->withFlowOwner(
-			name: $name,
-			arguments: $this->withProjectKey(
-				name: $name,
-				arguments: $this->withAgentId(name: $name, arguments: $arguments)
-			)
-		);
+		$invokeArguments = $this->injector->inject(toolId: $this->resolveToolId(name: $name), arguments: $arguments);
 		$dispatch->envelope = $this->asActingAgent(
 			call: fn (): array => $this->facade->invokeTool(toolId: $name, arguments: $invokeArguments)
 		);
@@ -1636,7 +1311,12 @@ class FacadeToolInvoker {
 
 		$reporter->finished(
 			dispatch: $dispatch,
-			traceExtra: $this->traceExtraFor(name: $name, arguments: $arguments, result: $dispatch->envelope['result'], approvalId: $call->approvalId)
+			traceExtra: $this->tracer->traceExtra(
+				toolId: $this->resolveToolId(name: $name),
+				arguments: $arguments,
+				result: $dispatch->envelope['result'],
+				approvalId: $call->approvalId
+			)
 		);
 
 		return $dispatch->encodedResult();
@@ -1714,235 +1394,6 @@ class FacadeToolInvoker {
 	}//end withStagedBatchApproval()
 
 	/**
-	 * The `endStep()` `$extra` payload for `$name`'s trace step — `['target' =>
-	 * ...]` for exactly `hermiq.webSearch`/`hermiq.webFetch` (web-research-tool),
-	 * empty for every other tool (zero behavior change).
-	 *
-	 * @param string $name The LLPhant-side function name.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 * @param mixed $result The facade's decoded tool result, from which an
-	 *                      `artefact` descriptor is lifted when the tool produced
-	 *                      one (ADR-088) — read from the RESULT because a newly
-	 *                      created artefact has no id until the write returns.
-	 * @param string|null $approvalId The approval the call ran under, if any.
-	 *
-	 * @return array<string, mixed> `['target' => string]` and/or `['artefact' => ...]`, or `[]`.
-	 *
-	 * @spec openspec/specs/run-audit-log/spec.md#requirement-every-run-and-tool-call-is-audited-mvp
-	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-the-run-records-actions-and-never-stores-screenshots-req-computer-004
-	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) CustomToolDescriptors is used through its static API (a pure
-	 * helper or named constructor) with no state to inject.
-	 */
-	private function traceExtraFor(string $name, array $arguments, mixed $result = null, ?string $approvalId = null): array {
-		$toolId = $this->resolveToolId(name: $name);
-
-		// Tools-browser-and-computer-use D6: machine, action, coordinates, redacted
-		// text and approval id; a screenshot only as its hash and size.
-		$computer = ComputerActionRecord::traceExtra(
-			toolId: $toolId,
-			arguments: $arguments,
-			result: $result,
-			approvalId: $approvalId,
-			redact: $this->redactText(...)
-		);
-		if ($computer !== []) {
-			return array_merge($this->resolveArtefactDescriptor(result: $result), $computer);
-		}
-
-		// ADR-088 §3: a write must be recorded with the identity of the artefact
-		// it produced, or the oversight surface can say a tool succeeded without
-		// saying on WHAT — a record an overseer cannot follow to the thing that
-		// changed. Read from the RESULT, not the arguments, because the id of a
-		// newly created artefact does not exist until the write returns.
-		//
-		// Deliberately app-agnostic: any tool from any app that returns an
-		// `artefact` descriptor gets it recorded, so DocuDesk's document tools
-		// need no change here. Only `type` and `id` are lifted, and only as
-		// scalars — the no-content rule is enforced by the shape, not by trusting
-		// each tool to omit content.
-		$artefact = $this->resolveArtefactDescriptor(result: $result);
-
-		// A custom tool's step names the tool, its version and what it called
-		// (tools-custom-tools-without-code REQ-CUSTOOL-004).
-		if (CustomToolDescriptors::slugOf(toolId: $toolId) !== null) {
-			return array_merge($artefact, self::customToolTrace(toolId: $toolId, result: $result));
-		}
-
-		// The tools-code-sandbox D6 record: the code, its limits and outcome, outputs capped and redacted.
-		if ($toolId === CodeSandboxToolDescriptors::RUN_CODE) {
-			return array_merge($artefact, CodeRunTrace::extra(arguments: $arguments, result: $result, redaction: $this->redactionService));
-		}
-
-		// An install records the package, its version and the layer's hash
-		// (tools-agent-workspace-and-installed-tools D4).
-		if ($toolId === CodeSandboxToolDescriptors::INSTALL_TOOL) {
-			return array_merge($artefact, ToolInstallTrace::extra(result: $result));
-		}
-
-		return $this->withWebResearchTarget(toolId: $toolId, arguments: $arguments, artefact: $artefact);
-	}//end traceExtraFor()
-
-	/**
-	 * The trace extra with a web-research tool's target added; unchanged for any other tool,
-	 * or when the target cannot be resolved.
-	 *
-	 * @param string               $toolId    The dotted tool id.
-	 * @param array<string, mixed> $arguments The call's arguments.
-	 * @param array<string, mixed> $artefact  The trace extra so far.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function withWebResearchTarget(string $toolId, array $arguments, array $artefact): array {
-		if (in_array($toolId, self::WEB_RESEARCH_TOOL_IDS, true) === false) {
-			return $artefact;
-		}
-
-		$target = $this->resolveWebResearchTarget(toolId: $toolId, arguments: $arguments);
-		if ($target === null) {
-			return $artefact;
-		}
-
-		return array_merge($artefact, ['target' => $target]);
-	}//end withWebResearchTarget()
-
-	/**
-	 * A computer action's typed text, redacted; a placeholder without a redaction service.
-	 *
-	 * @param string $text The typed text.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-the-run-records-actions-and-never-stores-screenshots-req-computer-004
-	 */
-	private function redactText(string $text): string {
-		return ($this->redactionService?->redact($text) ?? '«redacted»');
-	}//end redactText()
-
-	/**
-	 * The trace fragment of a custom tool call: its id, name, version and target, scalars only.
-	 *
-	 * @param string $toolId The `hermiq.custom_<slug>` id.
-	 * @param mixed  $result The tool's decoded result.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/specs/custom-tools/spec.md#requirement-a-custom-tool-passes-the-same-governance-as-every-tool-req-custool-004
-	 */
-	private static function customToolTrace(string $toolId, mixed $result): array {
-		$meta = [];
-		if (is_array($result) === true && is_array($result['customTool'] ?? null) === true) {
-			$meta = $result['customTool'];
-		}
-
-		$trace = ['id' => $toolId, 'name' => '', 'version' => '', 'target' => ''];
-		foreach (['name', 'version', 'target'] as $key) {
-			if (is_scalar($meta[$key] ?? null) === true) {
-				$trace[$key] = (string)$meta[$key];
-			}
-		}
-
-		$fragment = ['customTool' => $trace];
-		if ($trace['target'] !== '') {
-			$fragment['target'] = $trace['target'];
-		}
-
-		return $fragment;
-	}//end customToolTrace()
-
-	/**
-	 * Lift an `artefact` descriptor out of a tool result for the audit record.
-	 *
-	 * Returns `['artefact' => ['type' => string, 'id' => string]]` when the result
-	 * carries one, `[]` otherwise. Non-scalar members are dropped rather than
-	 * stringified, so a tool cannot smuggle a body into the trace by nesting it
-	 * under a key this method reads.
-	 *
-	 * @param mixed $result The facade's decoded tool result.
-	 *
-	 * @return array<string, mixed> The trace extra fragment.
-	 *
-	 * @spec openspec/changes/archive/2026-08-15-nc-native-write-tools/specs/nc-native-tools/spec.md#requirement-every-write-is-recorded-with-the-objects-identity-and-without-its-content
-	 */
-	private function resolveArtefactDescriptor(mixed $result): array {
-		$artefact = $this->artefactOf(result: $result);
-		$type = ($artefact['type'] ?? null);
-		$id = ($artefact['id'] ?? null);
-		if (is_scalar($type) === false || is_scalar($id) === false) {
-			return [];
-		}
-
-		return ['artefact' => ['type' => (string)$type, 'id' => (string)$id]];
-	}//end resolveArtefactDescriptor()
-
-	/**
-	 * The `artefact` map a tool result names, or none.
-	 *
-	 * @param mixed $result The tool's result payload.
-	 *
-	 * @return array<string, mixed> The artefact map, empty when the result names none.
-	 */
-	private function artefactOf(mixed $result): array {
-		if (is_array($result) === false || is_array($result['artefact'] ?? null) === false) {
-			return [];
-		}
-
-		return $result['artefact'];
-
-	}//end artefactOf()
-
-	/**
-	 * Reduce a web-research tool call's arguments to its auditable target:
-	 * `webFetch`'s URL reduced to host+path (query string dropped ENTIRELY, never
-	 * selectively masked — a search/fetch query string is exactly where a
-	 * secret-shaped value could accidentally end up); `webSearch`'s raw query text
-	 * (not a URL, so there is no host+path to reduce it to), length-capped.
-	 *
-	 * @param string $toolId The dotted tool id (`hermiq.webSearch` or
-	 *                       `hermiq.webFetch`).
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 *
-	 * @return string|null The target, or null when the relevant argument is absent/empty.
-	 *
-	 * @spec openspec/specs/run-audit-log/spec.md#requirement-every-run-and-tool-call-is-audited-mvp
-	 */
-	private function resolveWebResearchTarget(string $toolId, array $arguments): ?string {
-		if ($toolId === 'hermiq.webFetch') {
-			return $this->reduceUrlToHostAndPath(url: (string)($arguments['url'] ?? ''));
-		}
-
-		$query = trim((string)($arguments['query'] ?? ''));
-		if ($query === '') {
-			return null;
-		}
-
-		if (strlen($query) > self::MAX_SEARCH_QUERY_TARGET_LENGTH) {
-			return substr($query, 0, self::MAX_SEARCH_QUERY_TARGET_LENGTH) . '…';
-		}
-
-		return $query;
-	}//end resolveWebResearchTarget()
-
-	/**
-	 * Reduce a URL to `host` + `path` only — the query string is dropped entirely,
-	 * never selectively masked (design.md: simpler and safer than
-	 * `RedactionService::redactQueryString()`'s per-field masking).
-	 *
-	 * @param string $url The URL to reduce.
-	 *
-	 * @return string|null The `host+path`, or null when `$url` has no parseable host.
-	 */
-	private function reduceUrlToHostAndPath(string $url): ?string {
-		$parts = parse_url($url);
-		if (is_array($parts) === false || empty($parts['host']) === true) {
-			return null;
-		}
-
-		return $parts['host'] . (string)($parts['path'] ?? '');
-	}//end reduceUrlToHostAndPath()
-
-	/**
 	 * Whether `$name` is side-effecting per the resolved `ToolClassificationService`
 	 * (run-replay-and-dry-run) — fail-safe closed when no classifier is wired
 	 * (should not happen given the constructor default, but never trust that
@@ -1984,7 +1435,7 @@ class FacadeToolInvoker {
 		$arguments = $call->arguments;
 		$traceToken = $call->traceToken;
 		$toolId = $this->resolveToolId(name: $name);
-		$redactedArguments = $this->redactArguments(arguments: $arguments);
+		$redactedArguments = $this->tracer->redactArguments(arguments: $arguments);
 
 		if ($this->trace !== null && $traceToken !== null) {
 			$this->trace->endStep(
@@ -2016,45 +1467,6 @@ class FacadeToolInvoker {
 
 		return $encoded;
 	}//end recordWouldHaveCalled()
-
-	/**
-	 * Redact a tool call's arguments before they reach the trace/audit record
-	 * (ADR-004 redaction-before-persist, extended to the ONE step outcome that
-	 * carries arguments at all — see class docblock). JSON-encodes the
-	 * argument object, redacts the encoded blob with the same
-	 * `RedactionService::redact()` every other free-text audit field already
-	 * passes through, then decodes it back so the trace keeps a structured
-	 * `arguments` object rather than an opaque string wherever possible.
-	 *
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 *
-	 * @return array<string, mixed> The redacted arguments (or a single opaque
-	 *                              placeholder key when redaction could not be
-	 *                              round-tripped as JSON — never the raw values).
-	 *
-	 * @spec openspec/specs/run-audit-log/spec.md#requirement-downloadable-redacted-run-trace-mvp
-	 */
-	private function redactArguments(array $arguments): array {
-		if ($this->redactionService === null) {
-			// Fail-safe: no redactor wired — never expose raw values.
-			return array_fill_keys(array_keys($arguments), '«redacted»');
-		}
-
-		$encoded = json_encode($arguments, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-		if (is_string($encoded) === false) {
-			return array_fill_keys(array_keys($arguments), '«redacted»');
-		}
-
-		$redactedEncoded = $this->redactionService->redact($encoded);
-		$decoded = json_decode($redactedEncoded, true);
-		if (is_array($decoded) === true) {
-			return $decoded;
-		}
-
-		// The redaction pass altered the JSON shape (rare) — fall back to a
-		// single opaque string rather than losing the redaction outcome.
-		return ['_redacted' => $redactedEncoded];
-	}//end redactArguments()
 
 	/**
 	 * Run a tool call inside OpenRegister's acting-agent frame, so every audit
