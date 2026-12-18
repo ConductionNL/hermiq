@@ -525,25 +525,22 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 	 * @param string $conversationId Conversation UUID.
 	 * @param string $role Message role (system|user|assistant|tool).
 	 * @param string $content Message content.
-	 * @param array|null $sources Optional RAG sources.
-	 * @param array|null $context Optional AI Chat Companion context snapshot.
 	 * @param string|null $authorId Uid of the human who produced this turn — `role=user` only.
 	 * @param string|null $authorDisplayName That human's display name AT SEND TIME (talk-shared-sessions).
-	 * @param array $attachments The turn's attachments as references (fileId, name, mimeType,
-	 *                           size, origin), resolved as the speaker; never bytes or text.
-	 * @param array|null $provenance How an assistant answer came about: model, sources and step
-	 *                               outcomes, never content (chat-how-an-answer-came-about).
-	 * @param array|null $retrievalScope The scope an answer was given (memory-retrieval-scope), stored on the turn.
-	 * @param array|null $translation The record of a translated recording: the languages and
-	 *                                the engines used (chat-translate-a-recording).
 	 * @param string|null $channel Where a human turn was typed: `talk` or `hermiq`; stored on
 	 *                             role=user turns only, anything else is left unset.
-	 * @param array|null $answerCache The answer-cache entry that served an assistant answer,
-	 *                                `{layer, entryId}`; null when the model gave it
-	 *                                (models-prompt-and-answer-cache).
 	 * @param string|null $reasoning The model's reasoning, already filtered and redacted;
 	 *                               null or '' stores none (chat-how-an-answer-came-about D3).
 	 * @param bool $reasoningWithheld True when the output filter blocked the reasoning.
+	 * @param array<string, mixed> $extras The optional parts, all keyed and all nullable: `sources`
+	 *        (RAG sources), `context` (AI Chat Companion snapshot), `attachments` (the turn's
+	 *        attachments as references: fileId, name, mimeType, size, origin; resolved as the
+	 *        speaker, never bytes or text), `provenance` (how an assistant answer came about:
+	 *        model, sources and step outcomes, never content; chat-how-an-answer-came-about),
+	 *        `retrievalScope` (the scope an answer was given; memory-retrieval-scope),
+	 *        `translation` (the languages and engines of a translated recording;
+	 *        chat-translate-a-recording) and `answerCache` (`{layer, entryId}` of the cache
+	 *        entry that served the answer; models-prompt-and-answer-cache).
 	 *
 	 * @return ObjectEntity The persisted Message object.
 	 *
@@ -563,22 +560,16 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 		string $conversationId,
 		string $role,
 		string $content,
-		?array $sources = null,
-		?array $context = null,
 		?string $authorId = null,
 		?string $authorDisplayName = null,
-		array $attachments = [],
-		?array $provenance = null,
-		?array $retrievalScope = null,
-		?array $translation = null,
 		?string $channel = null,
-		?array $answerCache = null,
 		?string $reasoning = null,
 		bool $reasoningWithheld = false,
+		array $extras = [],
 	): ObjectEntity {
 		$payload = $this->messagePayload(
 			message: ['sessionId' => $conversationId, 'role' => $role, 'content' => $content],
-			extras: compact('sources', 'context', 'attachments', 'provenance', 'retrievalScope', 'translation', 'answerCache')
+			extras: $this->turnExtras(extras: $extras)
 		);
 
 		// Chat-how-an-answer-came-about D3: the reasoning arrives filtered and redacted.
@@ -601,6 +592,29 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 
 		return $this->saveMessage(payload: $payload);
 	}//end storeMessage()
+
+	/**
+	 * The optional turn parts with every absent one defaulted, so the payload builder reads them all.
+	 *
+	 * @param array<string, mixed> $extras The parts the caller gave.
+	 *
+	 * @return array<string, mixed> The parts, defaulted.
+	 */
+	private function turnExtras(array $extras): array {
+		return array_merge(
+			[
+				'sources'        => null,
+				'context'        => null,
+				'attachments'    => [],
+				'provenance'     => null,
+				'retrievalScope' => null,
+				'translation'    => null,
+				'answerCache'    => null,
+			],
+			$extras
+		);
+
+	}//end turnExtras()
 
 	/**
 	 * The Message payload: the session, role and content, plus each optional

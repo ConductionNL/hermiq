@@ -239,8 +239,7 @@ class AssistantService implements AssistantServiceInterface {
 			conversationId: $conversationId,
 			role: 'user',
 			content: $message,
-			sources: null,
-			context: $context
+			extras: ['context' => $context]
 		);
 
 		// The earlier turns only: generateResponse() appends this turn itself
@@ -280,8 +279,7 @@ class AssistantService implements AssistantServiceInterface {
 		$this->historyHandler->storeMessage(
 			conversationId: $conversationId,
 			role: 'assistant',
-			content: $reply,
-			sources: null
+			content: $reply
 		);
 
 		return [
