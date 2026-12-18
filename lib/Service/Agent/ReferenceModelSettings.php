@@ -123,6 +123,26 @@ class ReferenceModelSettings {
 	}//end normalise()
 
 	/**
+	 * Normalise the `ensemble` entry of an agent payload, reporting a refusal as a message.
+	 *
+	 * @param array<string, mixed> $data         The agent payload.
+	 * @param string               $organisation The organisation whose policy applies.
+	 *
+	 * @return array{data: array<string, mixed>, error: string|null} The payload with its ensemble normalised, or the refusal.
+	 *
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-an-agent-owner-can-switch-on-ensemble-answers-req-mens-001
+	 */
+	public function applyEnsemble(array $data, string $organisation): array {
+		try {
+			$data['ensemble'] = $this->normalise(raw: $data['ensemble'], organisation: $organisation);
+		} catch (InvalidArgumentException $e) {
+			return ['data' => $data, 'error' => $e->getMessage()];
+		}
+
+		return ['data' => $data, 'error' => null];
+	}//end applyEnsemble()
+
+	/**
 	 * Whether an ensemble without picks of its own can use the instance's
 	 * reference models: the instance names at least two, and the organisation's
 	 * policy allows each of them.
