@@ -47,7 +47,6 @@ namespace OCA\Hermiq\Repair;
 
 use OCA\Hermiq\Kernel\Contracts\SeedFreshnessServiceInterface;
 use OCA\Hermiq\Repair\Seed\LearningsSeedTarget;
-use OCA\Hermiq\Repair\Seed\SeedClock;
 use OCA\Hermiq\Service\NamedObjectRows;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -574,7 +573,7 @@ class SeedMaturityExampleSkills implements IRepairStep {
 	 * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
 	 */
 	private static function seedDate(): string {
-		return (new SeedClock())->now(format: 'Y-m-d');
+		return gmdate('Y-m-d');
 	}//end seedDate()
 
 	/**
