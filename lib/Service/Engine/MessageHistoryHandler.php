@@ -74,10 +74,18 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 	private const RECENT_MESSAGES_COUNT = 10;
 
 	/**
+	 * Shapes the payload a message is saved as.
+	 *
+	 * @var MessagePayload
+	 */
+	private readonly MessagePayload $payloads;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService OpenRegister object read/write.
 	 * @param LoggerInterface $logger Logger.
+	 * @param MessagePayload|null $payloads Shapes the stored payload; defaults to a plain instance.
 	 *
 	 * @return void
 	 *
@@ -86,7 +94,9 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 	public function __construct(
 		private readonly ObjectService $objectService,
 		private readonly LoggerInterface $logger,
+		?MessagePayload $payloads = null,
 	) {
+		$this->payloads = ($payloads ?? new MessagePayload());
 	}//end __construct()
 
 	/**
@@ -368,37 +378,6 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 	}//end logHistoryBuilt()
 
 	/**
-	 * Attach authorship to a message payload, for human turns only.
-	 *
-	 * Authorship is a property of HUMAN turns. The schema cannot bind these
-	 * fields to `role` — the OpenRegister importer rejects conditional blocks —
-	 * so the constraint is upheld here, at the single writer.
-	 *
-	 * @param array $payload The message payload being built, with its role.
-	 * @param array{authorId: ?string, authorDisplayName: ?string} $author The human author's uid and
-	 *                                                                    display name at send time, if any.
-	 *
-	 * @return array The payload, with authorship attached where applicable.
-	 *
-	 * @spec openspec/specs/talk-shared-sessions/spec.md#requirement-each-human-turn-records-its-author
-	 */
-	private function withAuthorship(array $payload, array $author): array {
-		if ($payload['role'] !== 'user') {
-			return $payload;
-		}
-
-		if ($author['authorId'] !== null && $author['authorId'] !== '') {
-			$payload['authorId'] = $author['authorId'];
-		}
-
-		if ($author['authorDisplayName'] !== null && $author['authorDisplayName'] !== '') {
-			$payload['authorDisplayName'] = $author['authorDisplayName'];
-		}
-
-		return $payload;
-	}//end withAuthorship()
-
-	/**
 	 * Whether the given messages carry human turns from more than one author.
 	 *
 	 * Used to decide if speaker labelling is warranted: in the overwhelmingly
@@ -567,9 +546,9 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 		bool $reasoningWithheld = false,
 		array $extras = [],
 	): ObjectEntity {
-		$payload = $this->messagePayload(
+		$payload = $this->payloads->build(
 			message: ['sessionId' => $conversationId, 'role' => $role, 'content' => $content],
-			extras: $this->turnExtras(extras: $extras)
+			extras: $this->payloads->defaultExtras(extras: $extras)
 		);
 
 		// Chat-how-an-answer-came-about D3: the reasoning arrives filtered and redacted.
@@ -581,7 +560,7 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 			$payload['reasoningWithheld'] = true;
 		}
 
-		$payload = $this->withAuthorship(
+		$payload = $this->payloads->withAuthorship(
 			payload: $payload,
 			author: ['authorId' => $authorId, 'authorDisplayName' => $authorDisplayName]
 		);
@@ -592,87 +571,6 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 
 		return $this->saveMessage(payload: $payload);
 	}//end storeMessage()
-
-	/**
-	 * The optional turn parts with every absent one defaulted, so the payload builder reads them all.
-	 *
-	 * @param array<string, mixed> $extras The parts the caller gave.
-	 *
-	 * @return array<string, mixed> The parts, defaulted.
-	 */
-	private function turnExtras(array $extras): array {
-		return array_merge(
-			[
-				'sources'        => null,
-				'context'        => null,
-				'attachments'    => [],
-				'provenance'     => null,
-				'retrievalScope' => null,
-				'translation'    => null,
-				'answerCache'    => null,
-			],
-			$extras
-		);
-
-	}//end turnExtras()
-
-	/**
-	 * The Message payload: the session, role and content, plus each optional
-	 * part that carries something. Empty sources or context are left out,
-	 * attachments are re-indexed, provenance and the retrieval scope are kept
-	 * whenever they are given, a translation record when it is not empty, and the answer-cache entry
-	 * that served an answer is kept as `{layer, entryId}`.
-	 *
-	 * @param array{sessionId: string, role: string, content: string} $message The session id, role and content.
-	 * @param array<string, mixed> $extras The optional parts: sources, context, attachments (array),
-	 *                                     provenance, retrievalScope, translation and answerCache, each nullable.
-	 *
-	 * @return array<string, mixed> The payload.
-	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) carried in with this batch's feature work; splitting it
-	 * is follow-up work, not part of this merge.
-	 * @SuppressWarnings(PHPMD.NPathComplexity) carried in with this batch's feature work; splitting it is
-	 * follow-up work, not part of this merge.
-	 */
-	private function messagePayload(array $message, array $extras): array {
-		$payload = $message;
-
-		if ($extras['sources'] !== null && empty($extras['sources']) === false) {
-			$payload['sources'] = $extras['sources'];
-		}
-
-		if ($extras['context'] !== null && empty($extras['context']) === false) {
-			$payload['context'] = $extras['context'];
-		}
-
-		if ($extras['attachments'] !== []) {
-			$payload['attachments'] = array_values($extras['attachments']);
-		}
-
-		if ($extras['provenance'] !== null) {
-			$payload['provenance'] = $extras['provenance'];
-		}
-
-		$answerCache = ($extras['answerCache'] ?? null);
-		if ($answerCache !== null && (string)($answerCache['entryId'] ?? '') !== '') {
-			$payload['answerCache'] = [
-				'layer' => (string)($answerCache['layer'] ?? ''),
-				'entryId' => (string)$answerCache['entryId'],
-			];
-		}
-
-		// Memory-retrieval-scope D5: the scope the answer was given.
-		if (($extras['retrievalScope'] ?? null) !== null) {
-			$payload['retrievalScope'] = $extras['retrievalScope'];
-		}
-
-		// Chat-translate-a-recording: the languages and engines a translated recording used.
-		if ($extras['translation'] !== null && $extras['translation'] !== []) {
-			$payload['translation'] = $extras['translation'];
-		}
-
-		return $payload;
-	}//end messagePayload()
 
 	/**
 	 * Persist a Message payload and log what was stored.
