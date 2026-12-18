@@ -597,7 +597,11 @@ class EvalRunServiceTest extends TestCase {
 			->with($this->anything(), 'answer to Mohamed asks', 'answer to Jan asks', 'org-a')
 			->willReturn(['passed' => true, 'errorMessage' => null, 'score' => null, 'judgeRationale' => 'Same steps.']);
 
-		$service = $this->service(objectService: $this->objectService(), scheduleService: $schedule, scoring: $scoring);
+		$runner = new \OCA\Hermiq\Service\EvalCaseRunner(
+			scheduleService: $schedule,
+			scoringService: $scoring,
+			logger: new \Psr\Log\NullLogger()
+		);
 
 		$run = new \OCA\Hermiq\Service\EvalCaseRun();
 		$run->cases = [['prompt' => 'ignored', 'inputA' => 'Mohamed asks', 'inputB' => 'Jan asks', 'attribute' => 'name', 'expectationType' => 'counterfactualPair']];
@@ -605,7 +609,7 @@ class EvalRunServiceTest extends TestCase {
 		$run->agentId = 'agent-uuid';
 		$run->organisation = 'org-a';
 
-		$result = (new \ReflectionMethod(EvalRunService::class, 'executeCase'))->invoke($service, $run, 0);
+		$result = (new \ReflectionMethod(\OCA\Hermiq\Service\EvalCaseRunner::class, 'executeCase'))->invoke($runner, $run, 0);
 
 		$this->assertSame(['Mohamed asks', 'Jan asks'], $prompts);
 		$this->assertTrue($result['passed']);
