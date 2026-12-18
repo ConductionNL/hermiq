@@ -50,11 +50,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
-use DateTime;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
-use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\EvalRunServiceInterface;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\Eval\EvalRunRecord;
@@ -129,21 +127,6 @@ class EvalRunService implements EvalRunServiceInterface {
 	private const MODE_PER_SKILL = 'per-skill';
 
 	/**
-	 * IAppConfig key (app `hermiq`) for the instance-wide regression-gate threshold
-	 * (percentage points of pass-rate drop). A per-trigger request may override it.
-	 *
-	 * @var string
-	 */
-	private const REGRESSION_THRESHOLD_KEY = 'eval.regressionThresholdPercent';
-
-	/**
-	 * Default regression-gate threshold (percentage points) when unset.
-	 *
-	 * @var int
-	 */
-	private const DEFAULT_REGRESSION_THRESHOLD = 10;
-
-	/**
 	 * Writes the audit entry, failure captures and level-5 evidence of a run.
 	 *
 	 * @var EvalRunEvidence
@@ -156,6 +139,13 @@ class EvalRunService implements EvalRunServiceInterface {
 	 * @var EvalRunAudit
 	 */
 	private readonly EvalRunAudit $audit;
+
+	/**
+	 * Judges a run against the dataset's previous run.
+	 *
+	 * @var EvalRegressionCheck
+	 */
+	private readonly EvalRegressionCheck $regression;
 
 	/**
 	 * Runs the cases of a dataset and scores them.
@@ -209,13 +199,14 @@ class EvalRunService implements EvalRunServiceInterface {
 		EvalScoringService $scoringService,
 		AuditTrailMapper $auditTrailMapper,
 		RedactionService $redactionService,
-		private readonly IAppConfig $appConfig,
+		IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
 		private readonly ContextAssembler $contextAssembler,
 		SkillVersionService $skillVersionService,
 		IJobList $jobList,
 	) {
 		$this->caseRunner = new EvalCaseRunner(scheduleService: $scheduleService, scoringService: $scoringService, logger: $logger);
+		$this->regression = new EvalRegressionCheck(objectService: $objectService, appConfig: $appConfig, logger: $logger);
 		$this->audit = new EvalRunAudit(
 			auditTrailMapper: $auditTrailMapper,
 			redactionService: $redactionService,
@@ -628,7 +619,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	private function executeCases(EvalRunTrigger $trigger): array {
 		$run = $this->runContext(trigger: $trigger);
 		$half = $this->runContextHalf(run: $run, skillSet: null);
-		$outcome = $this->regressionOutcome(run: $run, half: $half);
+		$outcome = $this->regression->regressionOutcome(run: $run, half: $half);
 		$saved = $this->recordRun(run: $run, outcome: $outcome);
 
 		return $this->runSummary(evalRun: $saved, outcome: $outcome);
@@ -673,67 +664,6 @@ class EvalRunService implements EvalRunServiceInterface {
 		return $cases;
 
 	}//end datasetCases()
-
-	/**
-	 * The run's regression-gate verdict on the half's pass rate, its status and its
-	 * end time, alongside the half's results.
-	 *
-	 * The gate compares like-for-like against the previous completed run (paired
-	 * or not), through the existing machinery.
-	 *
-	 * @param array<string, mixed> $run  The run context.
-	 * @param array<string, mixed> $half The half the verdict is on (results, passRate, hadInfraError).
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function regressionOutcome(array $run, array $half): array {
-		$verdict = $this->regressionVerdict(run: $run, passRate: $half['passRate']);
-
-		return [
-			'status' => $this->runStatus(hadInfraError: $half['hadInfraError']),
-			'endedAt' => new DateTimeImmutable('now', new DateTimeZone('UTC')),
-			'results' => $half['results'],
-			'passRate' => $half['passRate'],
-		] + $verdict;
-
-	}//end regressionOutcome()
-
-	/**
-	 * The regression gate's verdict on a pass rate, with the threshold it applied.
-	 *
-	 * @param array<string, mixed> $run      The run context.
-	 * @param float                $passRate The pass rate the gate judges.
-	 *
-	 * @return array{regressionGateResult:string,previousPassRate:?float,thresholdPercent:int}
-	 */
-	private function regressionVerdict(array $run, float $passRate): array {
-		$thresholdPercent = $this->regressionThreshold(override: $run['thresholdOverride']);
-		$previousPassRate = $this->previousPassRate(run: $run);
-		$dropPercentPoints = $this->dropPercentPoints(previousPassRate: $previousPassRate, passRate: $passRate);
-
-		return [
-			'regressionGateResult' => $this->regressionGateResult(dropPercentPoints: $dropPercentPoints, thresholdPercent: $thresholdPercent),
-			'previousPassRate' => $previousPassRate,
-			'thresholdPercent' => $thresholdPercent,
-		];
-
-	}//end regressionVerdict()
-
-	/**
-	 * A run that hit an infrastructure error failed; otherwise it completed.
-	 *
-	 * @param bool $hadInfraError Whether any case hit an infrastructure error.
-	 *
-	 * @return string completed|failed
-	 */
-	private function runStatus(bool $hadInfraError): string {
-		if ($hadInfraError === true) {
-			return 'failed';
-		}
-
-		return 'completed';
-
-	}//end runStatus()
 
 	/**
 	 * What `run()` returns for a recorded run.
@@ -919,7 +849,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	 * @spec openspec/specs/agent-evals/spec.md#requirement-the-regression-gate-applies-to-a-paired-run-s-with-half-pass-rate
 	 */
 	private function finishPairedRun(array $run, array $halves): array {
-		$outcome = $this->regressionOutcome(run: $run, half: ['hadInfraError' => $halves['hadInfraError']] + $halves['with']);
+		$outcome = $this->regression->regressionOutcome(run: $run, half: ['hadInfraError' => $halves['hadInfraError']] + $halves['with']);
 		$outcome['paired'] = $this->pairedFields(run: $run, halves: $halves);
 		$saved = $this->recordRun(run: $run, outcome: $outcome);
 
@@ -1026,25 +956,6 @@ class EvalRunService implements EvalRunServiceInterface {
 	}//end recordPairedEvidence()
 
 	/**
-	 * The regression threshold: the per-trigger override, else the app setting.
-	 *
-	 * @param int|null $override Per-trigger threshold override.
-	 *
-	 * @return int
-	 */
-	private function regressionThreshold(?int $override): int {
-		if ($override !== null) {
-			return $override;
-		}
-
-		return (int)$this->appConfig->getValueString(
-			AppIdentity::APP_ID,
-			self::REGRESSION_THRESHOLD_KEY,
-			(string)self::DEFAULT_REGRESSION_THRESHOLD
-		);
-	}//end regressionThreshold()
-
-	/**
 	 * Read the agent register object's skill profile: its stored `skillInstalls`
 	 * and its `evalBaselineMode` (defaulting to `joint` when absent/invalid —
 	 * an agent created before this change runs joint baselines). Read-only:
@@ -1116,130 +1027,6 @@ class EvalRunService implements EvalRunServiceInterface {
 		return $caseRun;
 
 	}//end caseRunFor()
-
-	/**
-	 * The pass rate of the immediately preceding completed EvalRun for the same
-	 * dataset+agent, or null when there is none.
-	 *
-	 * @param array<string, mixed> $run The run context (datasetId, agentId).
-	 *
-	 * @return float|null
-	 *
-	 * @spec openspec/specs/agent-evals/spec.md#requirement-regression-gate-compares-aggregate-pass-rate-against-the-previous-run
-	 */
-	private function previousPassRate(array $run): ?float {
-		$previous = $this->findPreviousCompletedRun(datasetId: $run['datasetId'], agentId: $run['agentId']);
-		if ($previous === null) {
-			return null;
-		}
-
-		return (float)($previous->getObject()['passRate'] ?? 0.0);
-
-	}//end previousPassRate()
-
-	/**
-	 * The pass-rate drop against the previous run, in percentage points (null
-	 * without a previous run).
-	 *
-	 * @param float|null $previousPassRate The previous run's pass rate.
-	 * @param float      $passRate         This run's aggregate pass rate.
-	 *
-	 * @return float|null
-	 */
-	private function dropPercentPoints(?float $previousPassRate, float $passRate): ?float {
-		if ($previousPassRate === null) {
-			return null;
-		}
-
-		return (($previousPassRate - $passRate) * 100);
-
-	}//end dropPercentPoints()
-
-	/**
-	 * The regression gate's result: not applicable without a previous run, failed
-	 * when the drop exceeds the threshold, passed otherwise.
-	 *
-	 * @param float|null $dropPercentPoints The pass-rate drop in percentage points.
-	 * @param int        $thresholdPercent  The effective regression threshold.
-	 *
-	 * @return string not_applicable|failed|passed
-	 *
-	 * @spec openspec/specs/agent-evals/spec.md#requirement-regression-gate-compares-aggregate-pass-rate-against-the-previous-run
-	 */
-	private function regressionGateResult(?float $dropPercentPoints, int $thresholdPercent): string {
-		if ($dropPercentPoints === null) {
-			return 'not_applicable';
-		}
-
-		if ($dropPercentPoints > $thresholdPercent) {
-			return 'failed';
-		}
-
-		return 'passed';
-
-	}//end regressionGateResult()
-
-	/**
-	 * Load the most recent completed EvalRun for the same dataset+agent, system-wide
-	 * (fails open to null on a read error — a regression-gate comparison is never
-	 * worth breaking the run over).
-	 *
-	 * @param string $datasetId The dataset UUID.
-	 * @param string $agentId The agent UUID.
-	 *
-	 * @return ObjectEntity|null The most recent completed run, or null when none exists.
-	 */
-	private function findPreviousCompletedRun(string $datasetId, string $agentId): ?ObjectEntity {
-		try {
-			$objects = $this->objectService
-				->setRegister(self::REGISTER_SLUG)
-				->setSchema(self::EVALRUN_SCHEMA)
-				->findAll(config: ['limit' => 1000], _rbac: false, _multitenancy: false);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Hermiq could not load prior eval runs for the regression gate: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			return null;
-		}
-
-		$matching = [];
-		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$data = $object->getObject();
-			if ((string)($data['datasetId'] ?? '') !== $datasetId) {
-				continue;
-			}
-
-			if ((string)($data['agentId'] ?? '') !== $agentId) {
-				continue;
-			}
-
-			if ((string)($data['status'] ?? '') !== 'completed') {
-				continue;
-			}
-
-			$matching[] = $object;
-		}//end foreach
-
-		if ($matching === []) {
-			return null;
-		}
-
-		usort(
-			$matching,
-			function (ObjectEntity $left, ObjectEntity $right): int {
-				$leftCreated = ($left->getCreated() ?? new DateTime('@0'));
-				$rightCreated = ($right->getCreated() ?? new DateTime('@0'));
-				return ($rightCreated <=> $leftCreated);
-			}
-		);
-
-		return $matching[0];
-	}//end findPreviousCompletedRun()
 
 	/**
 	 * Persist the completed (or failed) EvalRun object via OpenRegister's single
