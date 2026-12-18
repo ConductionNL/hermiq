@@ -66,6 +66,10 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\Engine\FacadeCall
  * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
  * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
+ * @uses   \OCA\Hermiq\Controller\McpRunShapes
+ * @uses   \OCA\Hermiq\Service\Engine\ApprovalCallSupport
+ * @uses   \OCA\Hermiq\Service\Engine\ToolArgumentInjector
+ * @uses   \OCA\Hermiq\Service\Engine\ToolTraceBuilder
  */
 final class McpRunControllerToolPolicyTest extends TestCase {
 

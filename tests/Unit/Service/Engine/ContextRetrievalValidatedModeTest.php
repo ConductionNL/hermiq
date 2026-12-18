@@ -31,6 +31,7 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
  * @uses \OCA\Hermiq\Service\Chat\TurnScope
  * @uses \OCA\Hermiq\Service\Engine\RetrievalSourceCollector
+ * @uses   \OCA\Hermiq\Service\Engine\RetrievalSources
  */
 class ContextRetrievalValidatedModeTest extends TestCase {
 

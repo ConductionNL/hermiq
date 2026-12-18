@@ -38,6 +38,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
  * The handoff record: what it opens with, and its one-way trip out of `waiting`.
  *
  * @covers \OCA\Hermiq\Service\Handoff\HandoffService
+ * @uses   \OCA\Hermiq\Service\Handoff\HandoffRecords
  */
 class HandoffServiceTest extends TestCase {
 

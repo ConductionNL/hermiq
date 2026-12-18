@@ -32,6 +32,8 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\Engine\TurnPerformanceLog
  * @uses \OCA\Hermiq\Service\Engine\TurnSystemPrompt
  * @uses \OCA\Hermiq\Service\Llm\ChatDriver
+ * @uses   \OCA\Hermiq\Service\Engine\ProviderCalls
+ * @uses   \OCA\Hermiq\Service\Engine\ScopedNoMatch
  */
 class ResponseGenerationValidatedToolsTest extends TestCase {
 

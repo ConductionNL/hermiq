@@ -54,6 +54,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Controller\AgentTemplateController
  *
  * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agenttemplate-carries-no-secrets-and-no-tenant-data
+ * @uses   \OCA\Hermiq\Service\AgentTemplateOwnership
  */
 final class AgentTemplateControllerUncoveredPathsTest extends TestCase {
 

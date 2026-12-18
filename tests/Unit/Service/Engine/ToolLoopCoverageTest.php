@@ -44,6 +44,9 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Engine\TurnGuard
  * @uses   \OCA\Hermiq\Service\ToolSearchService
  * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
+ * @uses   \OCA\Hermiq\Service\Engine\ApprovalCallSupport
+ * @uses   \OCA\Hermiq\Service\Engine\ToolArgumentInjector
+ * @uses   \OCA\Hermiq\Service\Engine\ToolTraceBuilder
  */
 final class ToolLoopCoverageTest extends TestCase {
 

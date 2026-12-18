@@ -51,6 +51,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\Hermiq\Mcp\NextcloudDeckTool;
+use OCA\Hermiq\Mcp\NextcloudFileTools;
+use OCA\Hermiq\Mcp\NextcloudMailTool;
 
 /**
  * An agent's native tools act only as the signed-in user and answer every bad input with an error envelope.
@@ -61,6 +64,9 @@ use RuntimeException;
 #[UsesClass(ToolErrorEnvelope::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Research\ResearchTool::class)]
+#[UsesClass(NextcloudDeckTool::class)]
+#[UsesClass(NextcloudFileTools::class)]
+#[UsesClass(NextcloudMailTool::class)]
 final class HermiqToolProviderNativeToolsCoverageTest extends TestCase {
 
 	private IUser&MockObject $user;

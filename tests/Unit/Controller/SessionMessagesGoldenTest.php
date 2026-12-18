@@ -58,6 +58,9 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-1
+ * @uses   \OCA\Hermiq\Service\Chat\SessionRecords
+ * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
+ * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
  */
 class SessionMessagesGoldenTest extends TestCase {
 

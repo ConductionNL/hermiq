@@ -40,12 +40,14 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\Hermiq\Service\Agent\AgentStore;
 
 /**
  * Saving an agent with an ensemble.
  */
 #[CoversClass(AgentsController::class)]
 #[UsesClass(ReferenceModelSettings::class)]
+#[UsesClass(AgentStore::class)]
 final class AgentsControllerEnsembleTest extends TestCase {
 
 	/**

@@ -49,6 +49,7 @@ use Stringable;
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-1-3
+ * @uses   \OCA\Hermiq\Service\Engine\RetrievalSources
  */
 class ContextRetrievalGoldenTest extends TestCase {
 

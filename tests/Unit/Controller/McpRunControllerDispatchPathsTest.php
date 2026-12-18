@@ -63,6 +63,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
  *
  * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-tool-call-is-governed-not-passed-through
+ * @uses   \OCA\Hermiq\Controller\McpRunShapes
  */
 final class McpRunControllerDispatchPathsTest extends TestCase {
 

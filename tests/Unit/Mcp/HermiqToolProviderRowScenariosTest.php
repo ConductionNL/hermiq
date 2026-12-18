@@ -50,6 +50,9 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
  * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
  * @uses \OCA\Hermiq\Mcp\NativeToolCall
+ * @uses   \OCA\Hermiq\Mcp\NextcloudDeckTool
+ * @uses   \OCA\Hermiq\Mcp\NextcloudFileTools
+ * @uses   \OCA\Hermiq\Mcp\NextcloudMailTool
  */
 class HermiqToolProviderRowScenariosTest extends TestCase {
 

@@ -53,6 +53,9 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
  * @uses \OCA\Hermiq\Mcp\CodeSandboxToolDescriptors
+ * @uses   \OCA\Hermiq\Mcp\NextcloudDeckTool
+ * @uses   \OCA\Hermiq\Mcp\NextcloudFileTools
+ * @uses   \OCA\Hermiq\Mcp\NextcloudMailTool
  */
 class HermiqToolProviderOptionalServicesTest extends TestCase {
 

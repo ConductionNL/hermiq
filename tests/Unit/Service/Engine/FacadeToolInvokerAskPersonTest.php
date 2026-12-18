@@ -41,6 +41,9 @@ use ReflectionClass;
  * @covers \OCA\Hermiq\Service\Engine\TurnGuard
  * @covers \OCA\Hermiq\Service\Engine\RunTraceCollector
  * @uses \OCA\Hermiq\Controller\ChatStreamController
+ * @uses   \OCA\Hermiq\Service\Engine\ApprovalCallSupport
+ * @uses   \OCA\Hermiq\Service\Engine\ToolArgumentInjector
+ * @uses   \OCA\Hermiq\Service\Engine\ToolTraceBuilder
  */
 class FacadeToolInvokerAskPersonTest extends TestCase {
 

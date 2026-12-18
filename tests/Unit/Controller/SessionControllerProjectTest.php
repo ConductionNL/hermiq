@@ -42,6 +42,8 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\Hermiq\Service\Chat\SessionRecords;
+use OCA\Hermiq\Service\Chat\SessionSerializer;
 
 /**
  * A session names its project when it starts and keeps it.
@@ -55,6 +57,8 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(ConversationParticipation::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\SessionShareService::class)]
+#[UsesClass(SessionRecords::class)]
+#[UsesClass(SessionSerializer::class)]
 class SessionControllerProjectTest extends TestCase {
 
 	/**

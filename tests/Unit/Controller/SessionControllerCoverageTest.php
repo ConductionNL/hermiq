@@ -44,6 +44,9 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Chat\SessionCollaborators
  * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses   \OCA\Hermiq\Service\Chat\SessionRecords
+ * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
+ * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
  */
 class SessionControllerCoverageTest extends TestCase {
 

@@ -59,6 +59,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses \OCA\Hermiq\Service\Chat\TurnScope
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+ * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
  */
 final class ChatControllerUncoveredPathsTest extends TestCase {
 

@@ -51,6 +51,9 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\SessionSearchService
  * @uses \OCA\Hermiq\Service\SessionShareService
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses   \OCA\Hermiq\Service\Chat\SessionRecords
+ * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
+ * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
  */
 final class SessionControllerLinksTest extends TestCase {
 

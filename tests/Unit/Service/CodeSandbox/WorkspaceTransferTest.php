@@ -48,6 +48,8 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\Hermiq\Service\Workspace\GitProcess
  * @uses \OCA\Hermiq\Service\Workspace\CheckoutRequest
  * @uses \OCA\Hermiq\Service\Workspace\WorkspaceException
+ * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceBudget
+ * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceTree
  */
 final class WorkspaceTransferTest extends TestCase {
 

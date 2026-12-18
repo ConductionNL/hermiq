@@ -41,6 +41,7 @@ use RuntimeException;
 #[CoversClass(ContextRetrievalHandler::class)]
 #[UsesClass(TurnScope::class)]
 #[UsesClass(ValidatedMode::class)]
+#[UsesClass(RetrievalSources::class)]
 class ContextRetrievalFailureTest extends TestCase {
 
 	/**

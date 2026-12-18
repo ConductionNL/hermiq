@@ -54,6 +54,9 @@ use stdClass;
  * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
  * @uses   \OCA\Hermiq\Mcp\AgentMemoryTools
  * @uses   \OCA\Hermiq\Service\Research\ResearchTool
+ * @uses   \OCA\Hermiq\Mcp\NextcloudDeckTool
+ * @uses   \OCA\Hermiq\Mcp\NextcloudFileTools
+ * @uses   \OCA\Hermiq\Mcp\NextcloudMailTool
  */
 final class HermiqToolProviderRemainingRoutesTest extends TestCase {
 
