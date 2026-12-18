@@ -45,13 +45,9 @@ use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ScheduleFlowBridgeInterface;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\OpenRegister\Db\Flow;
-use OCA\OpenRegister\Db\Flow\FlowSelection;
 use OCA\OpenRegister\Db\FlowMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\ListQuery;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
-use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -87,26 +83,19 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	private const SCHEMA_SLUG = 'schedule';
 
 	/**
-	 * OpenRegister schema slug for agent objects (actingUser resolution).
-	 *
-	 * @var string
-	 */
-	private const AGENT_SCHEMA = 'agent';
-
-	/**
 	 * The applicationSlug every mirror flow carries, so mirrors are
 	 * selectable as one family and never mistaken for authored flows.
 	 *
 	 * @var string
 	 */
-	private const APPLICATION_SLUG = 'hermiq-schedules';
+	public const APPLICATION_SLUG = 'hermiq-schedules';
 
 	/**
 	 * How many schedules, and mirror flows, one sync pass reads. A pass that
 	 * reads a full page of schedules sweeps no orphans: a partial list cannot
 	 * prove that a schedule is gone.
 	 */
-	private const LOAD_LIMIT = 1000;
+	public const LOAD_LIMIT = 1000;
 
 	/**
 	 * Constructor.
@@ -126,7 +115,8 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 *                                         engine's version pin accepts them.
 	 * @param ScheduleMirrorDefinition $definition The mirror flow's shape:
 	 *                                             nodes, edges, uuid, runAs.
-	 * @param IUserManager $userManager Proves a resolved runAs names a live user.
+	 * @param ScheduleRunAsResolver $runAsResolver Resolves the live user a mirrored run declares.
+	 * @param ScheduleOrphanFinder $orphanFinder Lists mirror flows whose schedule is gone.
 	 * @param LoggerInterface $logger Sync diagnostics.
 	 */
 	public function __construct(
@@ -136,7 +126,8 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 		private readonly ContainerInterface $container,
 		private readonly ScheduleFlowPublisher $publisher,
 		private readonly ScheduleMirrorDefinition $definition,
-		private readonly IUserManager $userManager,
+		private readonly ScheduleRunAsResolver $runAsResolver,
+		private readonly ScheduleOrphanFinder $orphanFinder,
 		private readonly LoggerInterface $logger,
 	) {
 
@@ -254,50 +245,14 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-3-1
 	 */
 	private function sweepOrphans(array $schedules): int {
-		if (count($schedules) >= self::LOAD_LIMIT) {
-			return 0;
-		}
-
-		$live = [];
-		foreach ($schedules as $schedule) {
-			if (($schedule instanceof ObjectEntity) === true) {
-				$live[(string)$schedule->getUuid()] = true;
-			}
-		}
-
 		$swept = 0;
-		foreach ($this->mirrorFlows() as $flow) {
-			$scheduleId = $this->definition->dispatchedScheduleId(nodes: $flow->getNodes());
-			if ($scheduleId === '' || isset($live[$scheduleId]) === true) {
-				continue;
-			}
-
-			$this->deleteFlow(flowId: (string)$flow->getUuid());
+		foreach ($this->orphanFinder->orphanFlowIds(schedules: $schedules) as $flowId) {
+			$this->deleteFlow(flowId: $flowId);
 			$swept++;
 		}
 
 		return $swept;
 	}//end sweepOrphans()
-
-	/**
-	 * Every mirror flow hermiq made, or none (logged) when they cannot be listed.
-	 *
-	 * @return array<int, Flow>
-	 */
-	private function mirrorFlows(): array {
-		try {
-			return $this->container->get(FlowMapper::class)->findAllFlows(
-				selection: new FlowSelection(app: AppIdentity::APP_ID, applicationSlug: self::APPLICATION_SLUG),
-				query: new ListQuery(limit: self::LOAD_LIMIT, offset: 0)
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'[hermiq] Schedule flow sync could not list mirror flows; no orphans swept: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			return [];
-		}
-	}//end mirrorFlows()
 
 	/**
 	 * Every schedule, system-wide; a read failure is logged.
@@ -462,88 +417,8 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function resolveRunAs(ObjectEntity $schedule): ?string {
-		$data = $schedule->getObject();
-
-		$actingUser = $this->liveUserOrNull(uid: $this->agentActingUser(agentId: (string)($data['agentId'] ?? '')));
-		if ($actingUser !== null) {
-			return $actingUser;
-		}
-
-		$owner = trim((string)($schedule->getOwner() ?? ''));
-		if ($owner === '') {
-			return null;
-		}
-
-		return $this->liveUserOrNull(uid: $owner);
+		return $this->runAsResolver->resolve(schedule: $schedule);
 	}//end resolveRunAs()
-
-	/**
-	 * A uid when it names a live user, null otherwise.
-	 *
-	 * @param string|null $uid The uid.
-	 *
-	 * @return string|null The live uid, or null.
-	 */
-	private function liveUserOrNull(?string $uid): ?string {
-		if ($uid !== null && $this->isLiveUser(uid: $uid) === true) {
-			return $uid;
-		}
-
-		return null;
-
-	}//end liveUserOrNull()
-
-	/**
-	 * The bound agent's raw actingUser, or null when unset or unreadable.
-	 *
-	 * @param string $agentId The agent uuid.
-	 *
-	 * @return string|null The actingUser, or null.
-	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
-	 */
-	private function agentActingUser(string $agentId): ?string {
-		if ($agentId === '') {
-			return null;
-		}
-
-		try {
-			$agent = $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if ($agent === null) {
-			return null;
-		}
-
-		$actingUser = trim((string)($agent->getObject()['actingUser'] ?? ''));
-		if ($actingUser === '') {
-			return null;
-		}
-
-		return $actingUser;
-	}//end agentActingUser()
-
-	/**
-	 * Whether the uid names an existing, enabled user.
-	 *
-	 * @param string $uid The uid to check.
-	 *
-	 * @return boolean Whether the user is live.
-	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
-	 */
-	private function isLiveUser(string $uid): bool {
-		$user = $this->userManager->get($uid);
-
-		return ($user !== null && $user->isEnabled() === true);
-	}//end isLiveUser()
 
 	/**
 	 * Create the mirror flow, publish it, and hand the clock to the engine.

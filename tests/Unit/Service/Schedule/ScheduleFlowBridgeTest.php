@@ -29,6 +29,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Schedule;
 use OCA\Hermiq\Service\Schedule\ScheduleCadenceMapper;
 use OCA\Hermiq\Service\Schedule\ScheduleEngineNextRunSync;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowBridge;
+use OCA\Hermiq\Service\Schedule\ScheduleOrphanFinder;
+use OCA\Hermiq\Service\Schedule\ScheduleRunAsResolver;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowPublisher;
 use OCA\Hermiq\Service\Schedule\ScheduleMirrorDefinition;
 use OCA\Hermiq\Service\Schedule\ScheduleOnceTimerSync;
@@ -272,7 +274,8 @@ class ScheduleFlowBridgeTest extends TestCase {
 			container: $container,
 			publisher: new ScheduleFlowPublisher(container: $container),
 			definition: new ScheduleMirrorDefinition(),
-			userManager: $this->userManager,
+			runAsResolver: new ScheduleRunAsResolver(objectService: $this->objectService, userManager: $this->userManager),
+			orphanFinder: new ScheduleOrphanFinder(container: $container, definition: new ScheduleMirrorDefinition(), logger: ($this->loggerOverride ?? $this->createMock(LoggerInterface::class))),
 			logger: ($this->loggerOverride ?? $this->createMock(LoggerInterface::class)),
 		);
 	}//end bridge()
