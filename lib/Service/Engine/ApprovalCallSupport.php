@@ -67,12 +67,8 @@ final class ApprovalCallSupport {
 			return null;
 		}
 
-		return ($this->preAuthoriser)(
-			agentId: $this->agentId,
-			runId: $runId,
-			target: (string)($arguments['target'] ?? ''),
-			now: new DateTimeImmutable()
-		);
+		// Positional: the closure forwards (agentId, runId, target, now) variadically.
+		return ($this->preAuthoriser)($this->agentId, $runId, (string)($arguments['target'] ?? ''), new DateTimeImmutable());
 	}//end computerRunPreAuthorisation()
 
 	/**

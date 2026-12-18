@@ -761,13 +761,12 @@ class Engine implements EngineInterface {
 	 * Store the answer of a turn with its provenance and reasoning, and record how full the context is.
 	 *
 	 * @param array<string, mixed> $turn     The turn so far.
-	 * @param array<string, mixed> $answered The model's `aiResponse`, the turn's `ragContext` and its `guardrail`.
+	 * @param array<string, mixed> $answered The `aiResponse`, `ragContext` and `guardrail`.
 	 *
 	 * @return array<string, mixed> The turn with its stored answer.
 	 */
 	private function finishTurn(array $turn, array $answered): array {
-		// Chat-attachments-and-images D8: an image the agent created in this turn
-		// is stored on the answer, so the thread shows it where it was asked for.
+		// Chat-attachments-and-images D8: an image created in this turn is stored on the answer.
 		$turn += [
 			'aiResponse' => $answered['aiResponse'],
 			'answerAttachments' => ($this->images?->takeCreated() ?? []),
@@ -777,16 +776,12 @@ class Engine implements EngineInterface {
 		// Chat-how-an-answer-came-about D1: identities and outcomes, never content.
 		$turn['provenance'] = (new AnswerProvenance())->build(trace: $turn['trace'], sources: $turn['sources']);
 		// D3: the model's reasoning, filtered and redacted before it is stored.
-		$turn += (new TurnReasoning(guardrail: $answered['guardrail'], redaction: $this->redaction))->review(
-			raw: $this->responseHandler->lastReasoning
-		);
+		$reasoning = new TurnReasoning(guardrail: $answered['guardrail'], redaction: $this->redaction);
+		$turn     += $reasoning->review(raw: $this->responseHandler->lastReasoning);
 		$turn['assistantStored'] = $this->storeAnswer(turn: $turn);
 		// D4: how full the model's context is, kept on the session.
 		$turn['contextUsage'] = $this->contextUsage(turn: $turn);
-		$this->conversationHandler->recordContextUsage(
-			conversationId: $turn['conversationId'],
-			contextUsage: $turn['contextUsage']
-		);
+		$this->conversationHandler->recordContextUsage(conversationId: $turn['conversationId'], contextUsage: $turn['contextUsage']);
 
 		return $turn;
 	}//end finishTurn()
