@@ -199,15 +199,21 @@ class ToolAccessApprovals {
 	 * @return array<int, mixed> The request rows.
 	 */
 	private function findPendingRequests(string $agentId): array {
-		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-		return $objectService->findAll([
-			'filters' => [
-				'register' => self::REGISTER_SLUG,
-				'schema' => self::REQUEST_SCHEMA,
-				'agentId' => $agentId,
-				'status' => 'pending',
-			],
-		]);
+		try {
+			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			return $objectService->findAll([
+				'filters' => [
+					'register' => self::REGISTER_SLUG,
+					'schema' => self::REQUEST_SCHEMA,
+					'agentId' => $agentId,
+					'status' => 'pending',
+				],
+			]);
+		} catch (Throwable $e) {
+			$this->logPendingApprovalsFailure(error: $e);
+
+			return [];
+		}
 
 	}//end findPendingRequests()
 
