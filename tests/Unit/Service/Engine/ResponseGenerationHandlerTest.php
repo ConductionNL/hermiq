@@ -281,7 +281,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 	public function testThePromptCharactersCountEveryMessage(): void {
 		$this->assertSame(
 			8,
-			ResponseGenerationHandler::promptCharacters(
+			\OCA\Hermiq\Service\Engine\ProviderCalls::promptCharacters(
 				messageHistory: [\LLPhant\Chat\Message::system('ééé'), \LLPhant\Chat\Message::user('hello'), 'not a message']
 			)
 		);
