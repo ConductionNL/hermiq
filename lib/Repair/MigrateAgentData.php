@@ -74,6 +74,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Repair;
 
 use OCA\Hermiq\Kernel\AppIdentity;
+use OCA\Hermiq\Repair\Migration\AgentRowValues;
 use OCA\Hermiq\Repair\Migration\MigratedAgentRow;
 use OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -246,6 +247,13 @@ class MigrateAgentData implements IRepairStep {
 	];
 
 	/**
+	 * The stateless column coercions of a source row.
+	 *
+	 * @var AgentRowValues
+	 */
+	private AgentRowValues $values;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IDBConnection $db Core DB connection — reads OR's source tables directly.
@@ -263,6 +271,7 @@ class MigrateAgentData implements IRepairStep {
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->values = new AgentRowValues();
 	}//end __construct()
 
 	/**
@@ -413,7 +422,7 @@ class MigrateAgentData implements IRepairStep {
 	 * @return int 1 when the row was written, 0 when it was skipped.
 	 */
 	private function migrateRow(AgentDataMigrationRun $run, array $row): int {
-		$uuid = $this->rowUuid(row: $row);
+		$uuid = $this->values->rowUuid(row: $row);
 		if ($uuid === null) {
 			return 0;
 		}
@@ -526,7 +535,7 @@ class MigrateAgentData implements IRepairStep {
 	 * @return string|null
 	 */
 	private function conversationAgentUuid(AgentDataMigrationRun $run): ?string {
-		$agentSourceId = $this->intOrNull(value: ($run->row['agent_id'] ?? null));
+		$agentSourceId = $this->values->intOrNull(value: ($run->row['agent_id'] ?? null));
 		if ($agentSourceId === null || $agentSourceId === 0) {
 			return null;
 		}
@@ -613,7 +622,7 @@ class MigrateAgentData implements IRepairStep {
 	 */
 	private function resolveFk(AgentDataMigrationRun $run, string $label): ?string {
 		[$column, $schema] = self::FOREIGN_KEYS[$label];
-		$sourceId = $this->intOrNull(value: ($run->row[$column] ?? null));
+		$sourceId = $this->values->intOrNull(value: ($run->row[$column] ?? null));
 		if ($sourceId === null || $sourceId === 0) {
 			return null;
 		}
@@ -665,12 +674,12 @@ class MigrateAgentData implements IRepairStep {
 		$data = $migrated->data;
 		$row = $migrated->row;
 		$self = [];
-		$organisation = $this->stringOrNull(value: ($row['organisation'] ?? null));
+		$organisation = $this->values->stringOrNull(value: ($row['organisation'] ?? null));
 		if ($organisation !== null) {
 			$self['organisation'] = $organisation;
 		}
 
-		$created = $this->stringOrNull(value: ($row['created'] ?? null));
+		$created = $this->values->stringOrNull(value: ($row['created'] ?? null));
 		if ($created !== null) {
 			$self['created'] = $created;
 		}
@@ -771,7 +780,7 @@ class MigrateAgentData implements IRepairStep {
 	 * @spec openspec/changes/agent-data-migration/specs/agent-data-migration/spec.md#an-agent-row-is-migrated-with-its-uuid-preserved
 	 */
 	private function existingOwner(array $row, string $schema, string $uuid): ?string {
-		$owner = $this->stringOrNull(value: ($row['owner'] ?? null));
+		$owner = $this->values->stringOrNull(value: ($row['owner'] ?? null));
 		if ($owner === null) {
 			return null;
 		}
@@ -893,121 +902,23 @@ class MigrateAgentData implements IRepairStep {
 				continue;
 			}
 
-			$value = $this->convertValue(value: $row[$column], type: $type);
+			$value = $this->values->convertValue(value: $row[$column], type: $type);
 			if ($value === null) {
 				continue;
 			}
 
-			$property = (self::PROPERTY_OVERRIDES[$column] ?? $this->camelCase(column: $column));
+			$property = (self::PROPERTY_OVERRIDES[$column] ?? $this->values->camelCase(column: $column));
 			$data[$property] = $value;
 		}
 
 		return $data;
 	}//end buildData()
 
-	/**
-	 * Convert a raw DB value to the schema-declared type (null-safe).
-	 *
-	 * @param mixed $value The raw DB value.
-	 * @param string $type One of string|int|float|bool|json.
-	 *
-	 * @return mixed The converted value, or null when the source is null / undecodable JSON.
-	 */
-	private function convertValue(mixed $value, string $type): mixed {
-		if ($value === null) {
-			return null;
-		}
 
-		return match ($type) {
-			'int' => (int)$value,
-			'float' => (float)$value,
-			'bool' => (bool)$value,
-			'json' => $this->decodeJson(value: $value),
-			default => (string)$value,
-		};
 
-	}//end convertValue()
 
-	/**
-	 * Decode a JSON column value to its structured form.
-	 *
-	 * @param mixed $value The raw column value (JSON string, or already-decoded array).
-	 *
-	 * @return mixed The decoded array/scalar, or null when empty/undecodable.
-	 */
-	private function decodeJson(mixed $value): mixed {
-		if (is_array($value) === true) {
-			return $value;
-		}
 
-		if (is_string($value) === false || $value === '') {
-			return null;
-		}
 
-		try {
-			return json_decode($value, associative: true, depth: 512, flags: JSON_THROW_ON_ERROR);
-		} catch (\JsonException) {
-			return null;
-		}
-
-	}//end decodeJson()
-
-	/**
-	 * The preserved uuid of a source row, or null when absent (row skipped).
-	 *
-	 * @param array<string, mixed> $row The source DB row.
-	 *
-	 * @return string|null The uuid, or null when the row has none.
-	 */
-	private function rowUuid(array $row): ?string {
-		return $this->stringOrNull(value: ($row['uuid'] ?? null));
-	}//end rowUuid()
-
-	/**
-	 * Normalise a raw value to a non-empty string, or null.
-	 *
-	 * @param mixed $value The raw value.
-	 *
-	 * @return string|null The trimmed non-empty string, or null.
-	 */
-	private function stringOrNull(mixed $value): ?string {
-		if ($value === null) {
-			return null;
-		}
-
-		$string = (string)$value;
-		if ($string === '') {
-			return null;
-		}
-
-		return $string;
-	}//end stringOrNull()
-
-	/**
-	 * Normalise a raw value to an integer, or null when unset/empty.
-	 *
-	 * @param mixed $value The raw value.
-	 *
-	 * @return int|null The integer value, or null.
-	 */
-	private function intOrNull(mixed $value): ?int {
-		if ($value === null || $value === '') {
-			return null;
-		}
-
-		return (int)$value;
-	}//end intOrNull()
-
-	/**
-	 * Convert a snake_case DB column to its camelCase schema-property name.
-	 *
-	 * @param string $column The snake_case column name.
-	 *
-	 * @return string The camelCase property name.
-	 */
-	private function camelCase(string $column): string {
-		return lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', $column))));
-	}//end camelCase()
 
 	/**
 	 * The conversation uuids already reported as unmigratable in earlier runs.
