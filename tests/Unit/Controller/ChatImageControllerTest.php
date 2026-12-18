@@ -47,7 +47,7 @@ use Psr\Log\NullLogger;
 class ChatImageControllerTest extends TestCase {
 
 	/**
-	 * The storeMessage calls, positional in its parameter order.
+	 * The storeMessage calls, positional in its parameter order (the optional parts sit in the last, keyed argument).
 	 *
 	 * @var list<array<string, mixed>>
 	 */
@@ -161,10 +161,10 @@ class ChatImageControllerTest extends TestCase {
 		$this->assertCount(2, $this->stored);
 		$this->assertSame('user', $this->stored[0][1]);
 		$this->assertSame('Een fietsenstalling bij station Zwolle in de ochtendzon', $this->stored[0][2]);
-		$this->assertSame('anne', $this->stored[0][5]);
+		$this->assertSame('anne', $this->stored[0][3]);
 		$this->assertSame('assistant', $this->stored[1][1]);
 		$image = ['fileId' => 902, 'name' => 'image-1.png', 'mimeType' => 'image/png', 'size' => 2048, 'origin' => 'generated'];
-		$this->assertSame([$image], $this->stored[1][7]);
+		$this->assertSame([$image], $this->stored[1][8]['attachments']);
 
 		$data = $response->getData();
 		$this->assertSame('turn-2', $data['assistantTurn']['id']);
@@ -181,7 +181,7 @@ class ChatImageControllerTest extends TestCase {
 		$response = $this->controller('bram')->create(sessionId: 'sess-1', prompt: 'Een kaart van de wijk');
 
 		$this->assertSame(200, $response->getStatus());
-		$this->assertSame('bram', $this->stored[0][5]);
+		$this->assertSame('bram', $this->stored[0][3]);
 	}//end testAParticipantMayCreateAnImageInASharedSession()
 
 	/**
