@@ -274,8 +274,8 @@ class SkillController extends Controller {
 
 		$data = array_filter(
 			$this->request->getParams(),
-			static fn (mixed $value, mixed $key): bool => is_string($key) === true && $key !== 'id' && $key !== '_route',
-			ARRAY_FILTER_USE_BOTH
+			static fn (mixed $key): bool => is_string($key) === true && $key !== 'id' && $key !== '_route',
+			ARRAY_FILTER_USE_KEY
 		);
 
 		try {
