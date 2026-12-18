@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\EgressAuthorizeController;
+use OCA\Hermiq\Service\Llm\EgressVerdict;
 use OCA\Hermiq\Service\Llm\GovernedMcpEndpoint;
 use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\WebResearch\WebResearchEgressGuard;
@@ -175,7 +176,7 @@ final class EgressAuthorizeControllerTest extends TestCase {
 				$forge,
 				private string $rawBody,
 			) {
-				parent::__construct($request, $tokens, $guard, $settings, $throttler, $mcpEndpoint, $forge);
+				parent::__construct($request, $tokens, new EgressVerdict($guard, $settings, $mcpEndpoint, $forge), $throttler);
 			}
 			protected function readRawBody(): string {
 				return $this->rawBody;

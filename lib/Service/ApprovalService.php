@@ -962,7 +962,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @param ObjectEntity      $approval   The approved computer-action approval.
 	 * @param string            $deciderUid The reviewer.
-	 * @param DateTimeImmutable $now        The moment of the decision.
+	 * @param DateTimeImmutable|null $now   The moment of the decision; now when null.
 	 *
 	 * @return array{uuid: string, expiresAt: string}|null The pre-authorisation, or null when this approval cannot carry one.
 	 *
@@ -971,8 +971,8 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) `ComputerRunGrant` is a stateless helper over the grant's
 	 *   constants (pure functions, no collaborators).
 	 */
-	public function preauthoriseComputerRun(ObjectEntity $approval, string $deciderUid, DateTimeImmutable $now): ?array {
-		$data = ComputerRunGrant::recordFor(data: $approval->getObject(), deciderUid: $deciderUid, now: $now);
+	public function preauthoriseComputerRun(ObjectEntity $approval, string $deciderUid, ?DateTimeImmutable $now = null): ?array {
+		$data = ComputerRunGrant::recordFor(data: $approval->getObject(), deciderUid: $deciderUid, now: ($now ?? new DateTimeImmutable()));
 		if ($data === null) {
 			return null;
 		}

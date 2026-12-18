@@ -38,7 +38,7 @@ namespace OCA\Hermiq\Controller;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Service\PublicChat\PublicChannelStore;
 use OCA\Hermiq\Service\PublicChat\PublicChatRefusedException;
-use OCA\Hermiq\Service\PublicChat\PublicChatService;
+use OCA\Hermiq\Service\PublicChat\PublicChatTurn;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
@@ -48,8 +48,6 @@ use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
-use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * The public chat endpoint and its preflight.
@@ -68,8 +66,7 @@ class PublicChatController extends Controller {
 	 *
 	 * @param IRequest           $request The request.
 	 * @param PublicChannelStore $store   Finds the channel by its token.
-	 * @param PublicChatService  $chat    Runs the turn.
-	 * @param LoggerInterface    $logger  Records a failed turn.
+	 * @param PublicChatTurn     $turn    Runs the turn and answers a refusal or failure.
 	 *
 	 * @return void
 	 *
@@ -78,8 +75,7 @@ class PublicChatController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private readonly PublicChannelStore $store,
-		private readonly PublicChatService $chat,
-		private readonly LoggerInterface $logger,
+		private readonly PublicChatTurn $turn,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -116,24 +112,13 @@ class PublicChatController extends Controller {
 			return new JSONResponse(['message' => 'This website may not use this chat.'], Http::STATUS_FORBIDDEN);
 		}
 
-		try {
-			$answer   = $this->chat->answer(
-				channel: $channel,
-				question: (string)$this->request->getParam('question', ''),
-				locale: self::locale(value: $this->request->getParam('locale', 'en')),
-				sourceScope: null,
-				conversationToken: $this->tokenOrNull(value: $this->request->getParam('conversationToken'))
-			);
-			$response = new JSONResponse($answer->toArray());
-		} catch (PublicChatRefusedException $e) {
-			$response = new JSONResponse(['message' => $e->getMessage(), 'available' => ($e->isUnavailable() === false)], $e->getStatus());
-		} catch (Throwable $e) {
-			$this->logger->error(
-				message: '[PublicChatController] A public chat turn failed',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
-			);
-			$response = new JSONResponse(['message' => PublicChatRefusedException::NOT_AVAILABLE, 'available' => false], Http::STATUS_SERVICE_UNAVAILABLE);
-		}
+		[$body, $status] = $this->turn->run(
+			channel: $channel,
+			question: (string)$this->request->getParam('question', ''),
+			locale: self::locale(value: $this->request->getParam('locale', 'en')),
+			conversationToken: $this->tokenOrNull(value: $this->request->getParam('conversationToken'))
+		);
+		$response = new JSONResponse($body, $status);
 
 		$this->addCors(response: $response, origin: $origin);
 

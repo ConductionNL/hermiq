@@ -94,7 +94,7 @@ final class MessageAnswerCacheRecordTest extends TestCase {
 			conversationId: 'conv-1',
 			role: 'assistant',
 			content: 'Op maandag.',
-			answerCache: $answerCache
+			extras: ['answerCache' => $answerCache]
 		);
 
 		return $saved;

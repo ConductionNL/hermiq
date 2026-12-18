@@ -70,8 +70,8 @@ class EngineSharedSessionAuthorTest extends TestCase {
 		$history->method('storeMessage')->willReturnCallback(
 			static function (...$args) use (&$captured): void {
 				// PHPUnit hands the callback the arguments by position, in the order of
-				// MessageHistoryHandler::storeMessage(): authorId is 6th, the name 7th.
-				$captured = [$args[5] ?? null, $args[6] ?? null];
+				// MessageHistoryHandler::storeMessage(): authorId is 4th, the name 5th.
+				$captured = [$args[3] ?? null, $args[4] ?? null];
 				throw new RuntimeException('stop after the user turn is stored');
 			}
 		);

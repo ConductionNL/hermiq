@@ -742,35 +742,6 @@
   <file src="lib/Service/PublicChat/PublicChannelStore.php">
     <UnusedMethod>
       <code><![CDATA[firstChannel]]></code>
-      <code><![CDATA[read]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/PublicChat/PublicChatGate.php">
-    <UnusedMethod>
-      <code><![CDATA[agentRefusal]]></code>
-      <code><![CDATA[channelRefusal]]></code>
-      <code><![CDATA[countDurably]]></code>
-      <code><![CDATA[counter]]></code>
-      <code><![CDATA[featureEnabled]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/PublicChat/PublicChatService.php">
-    <UnusedMethod>
-      <code><![CDATA[contextOf]]></code>
-      <code><![CDATA[historyOf]]></code>
-      <code><![CDATA[policyFor]]></code>
-      <code><![CDATA[validQuestion]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/PublicChat/PublicRetrievalService.php">
-    <UnusedMethod>
-      <code><![CDATA[anonymously]]></code>
-      <code><![CDATA[excerptOf]]></code>
-      <code><![CDATA[firstString]]></code>
-      <code><![CDATA[linkOf]]></code>
-      <code><![CDATA[narrower]]></code>
-      <code><![CDATA[rowsOf]]></code>
-      <code><![CDATA[sourceOf]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Redaction/AssignmentRedactor.php">
@@ -1036,19 +1007,18 @@
       <code><![CDATA[saveRoster]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/SessionShare/SessionSharePeople.php">
+    <UnusedMethod>
+      <code><![CDATA[assertMayShareWithUser]]></code>
+      <code><![CDATA[restrictingGroupsOf]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/SessionShareService.php">
     <UnusedMethod>
-      <code><![CDATA[assertMayShare]]></code>
-      <code><![CDATA[assertMayShareWithUser]]></code>
       <code><![CDATA[findSession]]></code>
       <code><![CDATA[groupShare]]></code>
-      <code><![CDATA[groupsOf]]></code>
       <code><![CDATA[indexOf]]></code>
-      <code><![CDATA[notifyRecipients]]></code>
-      <code><![CDATA[restrictingGroupsOf]]></code>
-      <code><![CDATA[saveShares]]></code>
       <code><![CDATA[sharedUnder]]></code>
-      <code><![CDATA[withSharer]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/SkillBundleInstaller.php">

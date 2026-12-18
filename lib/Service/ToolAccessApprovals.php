@@ -27,6 +27,10 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -74,6 +78,93 @@ class ToolAccessApprovals {
 	}//end __construct()
 
 	/**
+	 * The agent as a record, empty when it cannot be read.
+	 *
+	 * @param string $agentId The agent UUID.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-12-tool-discovery-and-access-requests/specs/tool-discovery-and-access-requests/spec.md
+	 */
+	public function agentRecord(string $agentId): array {
+		try {
+			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			$object = $objectService->find(id: $agentId, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'Agent'));
+			if ($object === null) {
+				return [];
+			}
+
+			return $this->asRecord(value: $object);
+		} catch (Throwable $e) {
+			return [];
+		}
+	}//end agentRecord()
+
+	/**
+	 * The agent's existing request for a tool, or null when there is none.
+	 *
+	 * @param string $agentId The agent UUID.
+	 * @param string $toolId  The tool id.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-12-tool-discovery-and-access-requests/specs/tool-discovery-and-access-requests/spec.md
+	 */
+	public function requestFor(string $agentId, string $toolId): ?array {
+		try {
+			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			$results = $objectService->findAll([
+				'filters' => [
+					'register' => self::REGISTER_SLUG,
+					'schema' => self::REQUEST_SCHEMA,
+					'agentId' => $agentId,
+					'toolId' => $toolId,
+				],
+			]);
+
+			foreach ($results as $row) {
+				return $this->asRecord(value: $row);
+			}
+		} catch (Throwable $e) {
+			$this->logger->warning('[ToolAccessRequestService] request lookup failed: ' . $e->getMessage());
+		}
+
+		return null;
+	}//end requestFor()
+
+	/**
+	 * Save a request record, system-owned; empty when it could not be saved.
+	 *
+	 * @param array<string, mixed> $data The request record.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-12-tool-discovery-and-access-requests/specs/tool-discovery-and-access-requests/spec.md
+	 */
+	public function saveRequest(array $data): array {
+		try {
+			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			// System path, system-owned: status, toolId, agentId and requestedBy are
+			// admin-only through the object API, and OpenRegister admits an owner
+			// before every rule, so the requester must not own the request.
+			$saved = $objectService->saveObject(
+				object: $data,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::REQUEST_SCHEMA),
+					actor: new SaveActor(unowned: true)
+				),
+				_rbac: false
+			);
+
+			return $this->asRecord(value: $saved);
+		} catch (Throwable $e) {
+			$this->logger->error('[ToolAccessRequestService] could not save request: ' . $e->getMessage());
+
+			return [];
+		}
+	}//end saveRequest()
+
+	/**
 	 * The agent's pending requests as approvals; a failure part-way is logged and
 	 * keeps the approvals already collected.
 	 *
@@ -108,15 +199,21 @@ class ToolAccessApprovals {
 	 * @return array<int, mixed> The request rows.
 	 */
 	private function findPendingRequests(string $agentId): array {
-		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-		return $objectService->findAll([
-			'filters' => [
-				'register' => self::REGISTER_SLUG,
-				'schema' => self::REQUEST_SCHEMA,
-				'agentId' => $agentId,
-				'status' => 'pending',
-			],
-		]);
+		try {
+			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+			return $objectService->findAll([
+				'filters' => [
+					'register' => self::REGISTER_SLUG,
+					'schema' => self::REQUEST_SCHEMA,
+					'agentId' => $agentId,
+					'status' => 'pending',
+				],
+			]);
+		} catch (Throwable $e) {
+			$this->logPendingApprovalsFailure(error: $e);
+
+			return [];
+		}
 
 	}//end findPendingRequests()
 

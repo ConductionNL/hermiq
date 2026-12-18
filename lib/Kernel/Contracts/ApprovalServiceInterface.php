@@ -161,11 +161,11 @@ interface ApprovalServiceInterface {
 	 *
 	 * @param ObjectEntity       $approval   The approved computer-action approval.
 	 * @param string             $deciderUid The reviewer.
-	 * @param \DateTimeImmutable $now        The moment of the decision.
+	 * @param \DateTimeImmutable|null $now   The moment of the decision; now when null.
 	 *
 	 * @return array{uuid: string, expiresAt: string}|null
 	 *
 	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-every-computer-action-passes-the-approval-gate-req-computer-003
 	 */
-	public function preauthoriseComputerRun(ObjectEntity $approval, string $deciderUid, \DateTimeImmutable $now): ?array;
+	public function preauthoriseComputerRun(ObjectEntity $approval, string $deciderUid, ?\DateTimeImmutable $now = null): ?array;
 }//end interface
