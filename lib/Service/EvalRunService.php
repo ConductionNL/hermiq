@@ -155,6 +155,13 @@ class EvalRunService implements EvalRunServiceInterface {
 	private readonly EvalCaseRunner $caseRunner;
 
 	/**
+	 * Runs the with and without halves of a run.
+	 *
+	 * @var EvalHalves
+	 */
+	private readonly EvalHalves $halves;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService Loads the dataset's cases source-of-truth
@@ -207,6 +214,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	) {
 		$this->caseRunner = new EvalCaseRunner(scheduleService: $scheduleService, scoringService: $scoringService, logger: $logger);
 		$this->regression = new EvalRegressionCheck(objectService: $objectService, appConfig: $appConfig, logger: $logger);
+		$this->halves = new EvalHalves(caseRunner: $this->caseRunner);
 		$this->audit = new EvalRunAudit(
 			auditTrailMapper: $auditTrailMapper,
 			redactionService: $redactionService,
@@ -431,7 +439,7 @@ class EvalRunService implements EvalRunServiceInterface {
 		$run = $this->draftComparisonRun(trigger: $trigger, draft: $draft);
 
 		// ACTIVE half: the stored skill content, same effective set.
-		$activeHalf = $this->runContextHalf(run: $run, skillSet: $run['withSet']);
+		$activeHalf = $this->halves->runContextHalf(run: $run, skillSet: $run['withSet']);
 		$draftHalf = $this->draftHalf(run: $run, draft: $draft);
 
 		return $this->recordDraftComparison(run: $run, halves: ['active' => $activeHalf, 'draft' => $draftHalf]);
@@ -469,7 +477,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	private function draftHalf(array &$run, SkillDraftOverride $draft): array {
 		$this->contextAssembler->setTransientSkillContentOverride(override: [$draft->skillId => $draft->content]);
 		try {
-			return $this->runContextHalf(run: $run, skillSet: $run['withSet']);
+			return $this->halves->runContextHalf(run: $run, skillSet: $run['withSet']);
 		} finally {
 			$this->contextAssembler->setTransientSkillContentOverride(override: null);
 		}
@@ -618,7 +626,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	 */
 	private function executeCases(EvalRunTrigger $trigger): array {
 		$run = $this->runContext(trigger: $trigger);
-		$half = $this->runContextHalf(run: $run, skillSet: null);
+		$half = $this->halves->runContextHalf(run: $run, skillSet: null);
 		$outcome = $this->regression->regressionOutcome(run: $run, half: $half);
 		$saved = $this->recordRun(run: $run, outcome: $outcome);
 
@@ -723,120 +731,11 @@ class EvalRunService implements EvalRunServiceInterface {
 			'withSet' => array_values(array_unique(array_merge($installedSkills, $linkedSkills))),
 		];
 
-		$halves = $this->runPairedHalves(run: $run);
+		$halves = $this->halves->runPairedHalves(run: $run);
 
 		return $this->finishPairedRun(run: $run, halves: $halves);
 
 	}//end executePairedRun()
-
-	/**
-	 * Runs the WITH half and the WITHOUT half(s) of a paired run, sequentially.
-	 *
-	 * WITHOUT halves use per-run, in-memory overrides ONLY; never a stored write.
-	 * Every half's usage and exposed skills accumulate on `$run`.
-	 *
-	 * @param array<string, mixed> $run The paired-run context (see executePairedRun()).
-	 *
-	 * @return array{with: array, hadInfraError: bool, baselineResults: ?array, baselinePassRate: ?float, skillResults: array<int, array<string, mixed>>}
-	 *
-	 * @spec openspec/specs/agent-evals/spec.md#requirement-a-paired-baseline-run-executes-with-and-without-halves-per-evalbaselinemode
-	 */
-	private function runPairedHalves(array &$run): array {
-		$withHalf = $this->runContextHalf(run: $run, skillSet: $run['withSet']);
-		$halves = [
-			'with' => $withHalf,
-			'hadInfraError' => $withHalf['hadInfraError'],
-			'baselineResults' => null,
-			'baselinePassRate' => null,
-			'skillResults' => [],
-		];
-
-		if ($run['mode'] === self::MODE_PER_SKILL) {
-			return $this->perSkillHalves(run: $run, halves: $halves);
-		}
-
-		return $this->jointHalf(run: $run, halves: $halves);
-	}//end runPairedHalves()
-
-	/**
-	 * Per-skill mode: one WITHOUT half per linked skill at with-set ∖ {skill}, each
-	 * entry carrying its own marginal and that half's case results.
-	 *
-	 * @param array<string, mixed> $run The paired-run context.
-	 * @param array<string, mixed> $halves The halves so far (see runPairedHalves()).
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function perSkillHalves(array &$run, array $halves): array {
-		$passRate = $halves['with']['passRate'];
-		foreach ($run['linked'] as $skillId) {
-			$withoutHalf = $this->runContextHalf(run: $run, skillSet: array_values(array_diff($run['withSet'], [$skillId])));
-			if ($withoutHalf['hadInfraError'] === true) {
-				$halves['hadInfraError'] = true;
-			}
-
-			$halves['skillResults'][] = [
-				'skillId' => $skillId,
-				'passRateWith' => $passRate,
-				'passRateWithout' => $withoutHalf['passRate'],
-				'baselineDelta' => ($passRate - $withoutHalf['passRate']),
-				'baselineResults' => $withoutHalf['results'],
-			];
-		}
-
-		return $halves;
-	}//end perSkillHalves()
-
-	/**
-	 * Joint mode: ONE WITHOUT half at installed ∖ linked. Every entry carries the
-	 * SAME numbers: the delta is the joint contribution of the linked set, shared,
-	 * never split.
-	 *
-	 * @param array<string, mixed> $run The paired-run context.
-	 * @param array<string, mixed> $halves The halves so far (see runPairedHalves()).
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function jointHalf(array &$run, array $halves): array {
-		$passRate = $halves['with']['passRate'];
-		$withoutHalf = $this->runContextHalf(run: $run, skillSet: array_values(array_diff($run['installed'], $run['linked'])));
-		if ($withoutHalf['hadInfraError'] === true) {
-			$halves['hadInfraError'] = true;
-		}
-
-		$halves['baselineResults'] = $withoutHalf['results'];
-		$halves['baselinePassRate'] = $withoutHalf['passRate'];
-		foreach ($run['linked'] as $skillId) {
-			$halves['skillResults'][] = [
-				'skillId' => $skillId,
-				'passRateWith' => $passRate,
-				'passRateWithout' => $withoutHalf['passRate'],
-				'baselineDelta' => ($passRate - $withoutHalf['passRate']),
-			];
-		}
-
-		return $halves;
-	}//end jointHalf()
-
-	/**
-	 * Runs one half of a run (a paired half, a draft-comparison half or the
-	 * whole plain run) at the given skill set.
-	 *
-	 * @param array<string, mixed>    $run      The run context; its `usage` and
-	 *                                          `skillsUsed` accumulate in place.
-	 * @param array<int, string>|null $skillSet The per-run skill-set override (null =
-	 *                                          the plain path: stored installs).
-	 *
-	 * @return array{results: array<int,array<string,mixed>>, passRate: float, hadInfraError: bool}
-	 */
-	private function runContextHalf(array &$run, ?array $skillSet): array {
-		$caseRun = $this->caseRunFor(run: $run);
-		$half = $this->caseRunner->runHalf(run: $caseRun, skillSetOverride: $skillSet);
-		$run['usage'] = $caseRun->usage;
-		$run['skillsUsed'] = $caseRun->skillsUsed;
-
-		return $half;
-	}//end runContextHalf()
 
 	/**
 	 * Evaluates the regression gate on the with-half pass rate and records the run.
@@ -850,34 +749,11 @@ class EvalRunService implements EvalRunServiceInterface {
 	 */
 	private function finishPairedRun(array $run, array $halves): array {
 		$outcome = $this->regression->regressionOutcome(run: $run, half: ['hadInfraError' => $halves['hadInfraError']] + $halves['with']);
-		$outcome['paired'] = $this->pairedFields(run: $run, halves: $halves);
+		$outcome['paired'] = $this->halves->pairedFields(run: $run, halves: $halves);
 		$saved = $this->recordRun(run: $run, outcome: $outcome);
 
 		return $this->runSummary(evalRun: $saved, outcome: $outcome);
 	}//end finishPairedRun()
-
-	/**
-	 * The paired-mode fields the EvalRun carries: the attribution mode, the
-	 * per-skill results and, in joint mode, the without-half's results.
-	 *
-	 * @param array<string, mixed> $run The paired-run context.
-	 * @param array<string, mixed> $halves The executed halves (see runPairedHalves()).
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function pairedFields(array $run, array $halves): array {
-		$paired = [
-			'baselineMode' => true,
-			'attributionMode' => $run['mode'],
-			'skillResults' => $halves['skillResults'],
-		];
-		if ($run['mode'] === self::MODE_JOINT) {
-			$paired['baselineResults'] = $halves['baselineResults'];
-			$paired['baselinePassRate'] = $halves['baselinePassRate'];
-		}
-
-		return $paired;
-	}//end pairedFields()
 
 	/**
 	 * Persists a finished run, writes its audit entry, enqueues the fail
@@ -1005,28 +881,6 @@ class EvalRunService implements EvalRunServiceInterface {
 
 		return [$installed, $mode];
 	}//end agentSkillProfile()
-
-	/**
-	 * The case execution of a run context (paired run or draft comparison), carrying
-	 * the usage and exposed skills accumulated so far.
-	 *
-	 * @param array<string,mixed> $run The run context: cases, owner, agentId,
-	 *                                 organisation and, optionally, usage and skillsUsed.
-	 *
-	 * @return EvalCaseRun
-	 */
-	private function caseRunFor(array $run): EvalCaseRun {
-		$caseRun = new EvalCaseRun();
-		$caseRun->cases = array_values($run['cases']);
-		$caseRun->owner = $run['owner'];
-		$caseRun->agentId = $run['agentId'];
-		$caseRun->organisation = $run['organisation'];
-		$caseRun->usage = ($run['usage'] ?? $caseRun->usage);
-		$caseRun->skillsUsed = ($run['skillsUsed'] ?? []);
-
-		return $caseRun;
-
-	}//end caseRunFor()
 
 	/**
 	 * Persist the completed (or failed) EvalRun object via OpenRegister's single
