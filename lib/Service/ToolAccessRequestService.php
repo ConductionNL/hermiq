@@ -43,10 +43,6 @@ use DateTimeImmutable;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
 use OCA\Hermiq\Service\ToolAccess\AccessMatchQuery;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCP\Notification\IManager as INotificationManager;
 use Psr\Container\ContainerInterface;
@@ -77,20 +73,6 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	 * @var int
 	 */
 	private const MAX_MATCHES = 25;
-
-	/**
-	 * Register and schema holding the request records.
-	 *
-	 * @var string
-	 */
-	private const REGISTER_SLUG = ToolAccessApprovals::REGISTER_SLUG;
-
-	/**
-	 * Schema slug for a raised request.
-	 *
-	 * @var string
-	 */
-	private const REQUEST_SCHEMA = ToolAccessApprovals::REQUEST_SCHEMA;
 
 	/**
 	 * Constructor.
@@ -247,7 +229,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 			$out[] = [
 				'id' => $id,
 				'description' => $description,
-				'app' => (new ToolAccessApprovals($this->container, $this->logger))->appOf(toolId: $id),
+				'app' => $this->approvals()->appOf(toolId: $id),
 				'reach' => $this->reachOf(descriptor: $descriptor),
 				'held' => isset($held[$id]),
 			];
@@ -444,7 +426,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	 * @return bool True when the user may see it.
 	 */
 	private function userMaySee(string $uid, string $toolId): bool {
-		$app = (new ToolAccessApprovals($this->container, $this->logger))->appOf(toolId: $toolId);
+		$app = $this->approvals()->appOf(toolId: $toolId);
 		if ($app === '' || $app === AppIdentity::APP_ID) {
 			return true;
 		}
@@ -493,17 +475,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 			return [];
 		}
 
-		try {
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$object = $objectService->find(id: $agentId, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'Agent'));
-			if ($object === null) {
-				return [];
-			}
-
-			return (new ToolAccessApprovals($this->container, $this->logger))->asRecord(value: $object);
-		} catch (Throwable $e) {
-			return [];
-		}
+		return $this->approvals()->agentRecord(agentId: $agentId);
 	}//end loadAgent()
 
 	/**
@@ -515,25 +487,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	 * @return array<string, mixed>|null The request, or null.
 	 */
 	private function findRequest(string $agentId, string $toolId): ?array {
-		try {
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$results = $objectService->findAll([
-				'filters' => [
-					'register' => self::REGISTER_SLUG,
-					'schema' => self::REQUEST_SCHEMA,
-					'agentId' => $agentId,
-					'toolId' => $toolId,
-				],
-			]);
-
-			foreach ($results as $row) {
-				return (new ToolAccessApprovals($this->container, $this->logger))->asRecord(value: $row);
-			}
-		} catch (Throwable $e) {
-			$this->logger->warning('[ToolAccessRequestService] request lookup failed: ' . $e->getMessage());
-		}
-
-		return null;
+		return $this->approvals()->requestFor(agentId: $agentId, toolId: $toolId);
 	}//end findRequest()
 
 	/**
@@ -570,7 +524,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 			return [];
 		}
 
-		return (new ToolAccessApprovals($this->container, $this->logger))->collectPendingApprovals(agentId: $agentId);
+		return $this->approvals()->collectPendingApprovals(agentId: $agentId);
 
 	}//end pendingApprovals()
 
@@ -608,26 +562,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	 * @return array<string, mixed> The saved object.
 	 */
 	private function save(array $data): array {
-		try {
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			// System path, system-owned: status, toolId, agentId and requestedBy are
-			// admin-only through the object API, and OpenRegister admits an owner
-			// before every rule, so the requester must not own the request.
-			$saved = $objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::REQUEST_SCHEMA),
-					actor: new SaveActor(unowned: true)
-				),
-				_rbac: false
-			);
-
-			return (new ToolAccessApprovals($this->container, $this->logger))->asRecord(value: $saved);
-		} catch (Throwable $e) {
-			$this->logger->error('[ToolAccessRequestService] could not save request: ' . $e->getMessage());
-
-			return [];
-		}
+		return $this->approvals()->saveRequest(data: $data);
 	}//end save()
 
 	/**
@@ -676,4 +611,13 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 		}
 	}//end notifyOwner()
 
+
+	/**
+	 * The pending-approval and request-record helper over the same container.
+	 *
+	 * @return ToolAccessApprovals
+	 */
+	private function approvals(): ToolAccessApprovals {
+		return new ToolAccessApprovals($this->container, $this->logger);
+	}//end approvals()
 }//end class
