@@ -49,7 +49,6 @@ use OCA\OpenRegister\Db\Flow\FlowSelection;
 use OCA\OpenRegister\Db\FlowMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\ListQuery;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
@@ -87,13 +86,6 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	private const SCHEMA_SLUG = 'schedule';
 
 	/**
-	 * OpenRegister schema slug for agent objects (actingUser resolution).
-	 *
-	 * @var string
-	 */
-	private const AGENT_SCHEMA = 'agent';
-
-	/**
 	 * The applicationSlug every mirror flow carries, so mirrors are
 	 * selectable as one family and never mistaken for authored flows.
 	 *
@@ -107,6 +99,13 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 * prove that a schedule is gone.
 	 */
 	private const LOAD_LIMIT = 1000;
+
+	/**
+	 * Resolves the identity a mirrored run acts as.
+	 *
+	 * @var ScheduleRunAsResolver
+	 */
+	private readonly ScheduleRunAsResolver $runAsResolver;
 
 	/**
 	 * Constructor.
@@ -139,7 +138,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 		private readonly IUserManager $userManager,
 		private readonly LoggerInterface $logger,
 	) {
-
+		$this->runAsResolver = new ScheduleRunAsResolver(objectService: $objectService, userManager: $userManager);
 	}//end __construct()
 
 	/**
@@ -175,71 +174,52 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 
 		$stats = $this->syncSchedules(schedules: $schedules, stats: $stats);
 		$stats['retired'] += $this->sweepOrphans(schedules: $schedules);
-		$this->syncOnceTimers(schedules: $schedules);
-		$this->syncRetryTimers(schedules: $schedules);
-		$this->syncEngineNextRuns(schedules: $schedules);
+		$this->runSideSync(
+			syncer: ScheduleOnceTimerSync::class,
+			schedules: $schedules,
+			identities: true,
+			failure: 'Once schedule timer sync failed; once schedules stay local'
+		);
+		$this->runSideSync(
+			syncer: ScheduleRetryTimerSync::class,
+			schedules: $schedules,
+			identities: true,
+			failure: 'Retry timer sync failed; retries stay local'
+		);
+		$this->runSideSync(
+			syncer: ScheduleEngineNextRunSync::class,
+			schedules: $schedules,
+			identities: false,
+			failure: 'Engine next-run sync failed; schedules keep their own next run'
+		);
 
 		return $stats;
 	}//end syncAll()
 
 	/**
-	 * Hand the schedules this pass read to the next-run sync (task 3.3), so a
-	 * flow-delegated schedule shows the engine's next run instead of one
-	 * hermiq computes. A failure is logged and leaves every `nextRun` as it is.
+	 * Run one of the timer syncers over the schedules; a failure is logged, never thrown.
 	 *
-	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
+	 * @param class-string                $syncer     The syncer to resolve from the container.
+	 * @param array<int, mixed>           $schedules  Every loaded schedule.
+	 * @param bool                        $identities Whether the syncer wants this bridge as identity resolver.
+	 * @param string                      $failure    The warning when the syncer fails.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
-	private function syncEngineNextRuns(array $schedules): void {
+	private function runSideSync(string $syncer, array $schedules, bool $identities, string $failure): void {
 		try {
-			$this->container->get(ScheduleEngineNextRunSync::class)->syncSchedules(schedules: $schedules, now: new DateTimeImmutable('now'));
-		} catch (Throwable $e) {
-			$this->logger->warning('[hermiq] Engine next-run sync failed; schedules keep their own next run: ' . $e->getMessage(), ['exception' => $e]);
-		}
-	}//end syncEngineNextRuns()
+			$arguments = ['schedules' => $schedules, 'now' => new DateTimeImmutable('now')];
+			if ($identities === true) {
+				$arguments['identities'] = $this;
+			}
 
-	/**
-	 * Hand the schedules this pass read to the once-schedule timer sync
-	 * (task 2.1), so a tick reads the schedules once. Resolved lazily like the
-	 * flow store; a failure is logged and leaves every once schedule on the
-	 * local dispatcher.
-	 *
-	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
-	 */
-	private function syncOnceTimers(array $schedules): void {
-		try {
-			$this->container->get(ScheduleOnceTimerSync::class)->syncSchedules(schedules: $schedules, identities: $this, now: new DateTimeImmutable('now'));
+			$this->container->get($syncer)->syncSchedules(...$arguments);
 		} catch (Throwable $e) {
-			$this->logger->warning('[hermiq] Once schedule timer sync failed; once schedules stay local: ' . $e->getMessage(), ['exception' => $e]);
+			$this->logger->warning('[hermiq] ' . $failure . ': ' . $e->getMessage(), ['exception' => $e]);
 		}
-	}//end syncOnceTimers()
-
-	/**
-	 * Hand the schedules this pass read to the retry timer sync (task 2.4),
-	 * after the mirrors are in step, so a schedule mirrored this pass can wait
-	 * on the engine for its retry too. A failure is logged and leaves every
-	 * retry on the local dispatcher.
-	 *
-	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
-	 */
-	private function syncRetryTimers(array $schedules): void {
-		try {
-			$this->container->get(ScheduleRetryTimerSync::class)->syncSchedules(schedules: $schedules, identities: $this, now: new DateTimeImmutable('now'));
-		} catch (Throwable $e) {
-			$this->logger->warning('[hermiq] Retry timer sync failed; retries stay local: ' . $e->getMessage(), ['exception' => $e]);
-		}
-	}//end syncRetryTimers()
+	}//end runSideSync()
 
 	/**
 	 * Delete the mirror flows whose schedule no longer exists (deleted in the
@@ -462,88 +442,8 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function resolveRunAs(ObjectEntity $schedule): ?string {
-		$data = $schedule->getObject();
-
-		$actingUser = $this->liveUserOrNull(uid: $this->agentActingUser(agentId: (string)($data['agentId'] ?? '')));
-		if ($actingUser !== null) {
-			return $actingUser;
-		}
-
-		$owner = trim((string)($schedule->getOwner() ?? ''));
-		if ($owner === '') {
-			return null;
-		}
-
-		return $this->liveUserOrNull(uid: $owner);
+		return $this->runAsResolver->resolveRunAs(schedule: $schedule);
 	}//end resolveRunAs()
-
-	/**
-	 * A uid when it names a live user, null otherwise.
-	 *
-	 * @param string|null $uid The uid.
-	 *
-	 * @return string|null The live uid, or null.
-	 */
-	private function liveUserOrNull(?string $uid): ?string {
-		if ($uid !== null && $this->isLiveUser(uid: $uid) === true) {
-			return $uid;
-		}
-
-		return null;
-
-	}//end liveUserOrNull()
-
-	/**
-	 * The bound agent's raw actingUser, or null when unset or unreadable.
-	 *
-	 * @param string $agentId The agent uuid.
-	 *
-	 * @return string|null The actingUser, or null.
-	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
-	 */
-	private function agentActingUser(string $agentId): ?string {
-		if ($agentId === '') {
-			return null;
-		}
-
-		try {
-			$agent = $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if ($agent === null) {
-			return null;
-		}
-
-		$actingUser = trim((string)($agent->getObject()['actingUser'] ?? ''));
-		if ($actingUser === '') {
-			return null;
-		}
-
-		return $actingUser;
-	}//end agentActingUser()
-
-	/**
-	 * Whether the uid names an existing, enabled user.
-	 *
-	 * @param string $uid The uid to check.
-	 *
-	 * @return boolean Whether the user is live.
-	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
-	 */
-	private function isLiveUser(string $uid): bool {
-		$user = $this->userManager->get($uid);
-
-		return ($user !== null && $user->isEnabled() === true);
-	}//end isLiveUser()
 
 	/**
 	 * Create the mirror flow, publish it, and hand the clock to the engine.
