@@ -486,4 +486,52 @@ class SessionLinks {
 	private static function now(): string {
 		return (new DateTimeImmutable())->format(DateTimeInterface::ATOM);
 	}//end now()
+
+	/**
+	 * The entity the session list is scoped to, from `linkedType` and `linkedId`.
+	 *
+	 * @param array<string, mixed> $params The query.
+	 *
+	 * @return array{type: string, id: string}
+	 *
+	 * @spec openspec/specs/session-entity-links/spec.md
+	 */
+	public static function scopeFromParams(array $params): array {
+		$scope = ['type' => '', 'id' => ''];
+		foreach (['type' => 'linkedType', 'id' => 'linkedId'] as $key => $param) {
+			if (is_scalar($params[$param] ?? null) === true) {
+				$scope[$key] = trim((string)$params[$param]);
+			}
+		}
+
+		return $scope;
+	}//end scopeFromParams()
+
+	/**
+	 * What a scoped list is scoped to, with the label it is headed with: the
+	 * label of the most recently used matching link, null when no session is
+	 * linked yet (the client then names the entity itself).
+	 *
+	 * @param array{type: string, id: string} $scope    The scope.
+	 * @param array<int, ObjectEntity>         $sessions The scoped sessions, most recently used first.
+	 *
+	 * @return array{type: string, id: string, label: string|null}
+	 *
+	 * @spec openspec/specs/session-entity-links/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SessionLinks is a set of pure functions over session data; it
+	 * holds no state to inject.
+	 */
+	public static function scopeWithLabel(array $scope, array $sessions): array {
+		$label = null;
+		foreach ($sessions as $session) {
+			$link = self::linkTo(sessionData: $session->getObject(), type: $scope['type'], id: $scope['id']);
+			if ($link !== null && $link['label'] !== '') {
+				$label = $link['label'];
+				break;
+			}
+		}
+
+		return $scope + ['label' => $label];
+	}//end scopeWithLabel()
 }//end class

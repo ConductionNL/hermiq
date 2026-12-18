@@ -238,4 +238,56 @@ final class SessionSerializer {
 
 		return $this->provenanceWriter->sentences(record: $record);
 	}//end provenanceAccount()
+
+	/**
+	 * A page of sessions shared with the caller.
+	 *
+	 * @param array<int, ObjectEntity> $sessions The shared sessions.
+	 * @param string                   $userId   The recipient.
+	 * @param int                      $limit    The page size.
+	 * @param int                      $offset   The page start.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/session-surface/spec.md
+	 */
+	public function sharedPage(array $sessions, string $userId, int $limit, int $offset): array {
+		return [
+			'results' => array_map(
+				fn (ObjectEntity $conv): array => $this->serializeSharedConversation(conversation: $conv, userId: $userId),
+				array_slice($sessions, $offset, $limit)
+			),
+			'total' => count($sessions),
+			'limit' => $limit,
+			'offset' => $offset,
+		];
+	}//end sharedPage()
+
+	/**
+	 * A page of search hits.
+	 *
+	 * @param string                                                            $userId The searcher.
+	 * @param string                                                            $term   The search term.
+	 * @param array<int, array{session: ObjectEntity, match: mixed}>            $hits   Every hit.
+	 * @param array{limit: int, offset: int, truncated: bool}                   $window The page window.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/session-surface/spec.md
+	 */
+	public function searchPage(string $userId, string $term, array $hits, array $window): array {
+		$page = array_slice($hits, $window['offset'], $window['limit']);
+
+		return [
+			'results' => array_map(
+				fn (array $hit): array => $this->serializeConversation(conversation: $hit['session'], userId: $userId) + ['match' => $hit['match']],
+				$page
+			),
+			'total' => count($hits),
+			'limit' => $window['limit'],
+			'offset' => $window['offset'],
+			'search' => $term,
+			'truncated' => $window['truncated'],
+		];
+	}//end searchPage()
 }//end class

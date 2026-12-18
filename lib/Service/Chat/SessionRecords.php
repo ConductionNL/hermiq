@@ -24,12 +24,18 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Chat;
 
+use Exception;
+use OCA\Hermiq\Kernel\Contracts\SessionShareServiceInterface;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
+use OCA\Hermiq\Service\SessionSearchService;
+use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 
 /**
  * Storage-side helpers of the session controller.
@@ -76,12 +82,23 @@ final class SessionRecords {
 	private const MAX_CONVERSATION_SCAN = 1000;
 
 	/**
+	 * Lazy session search.
+	 *
+	 * @var SessionSearchService|null
+	 */
+	private ?SessionSearchService $sessionSearch = null;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService $objectService OpenRegister object read/write.
+	 * @param ObjectService                     $objectService OpenRegister object read/write.
+	 * @param ConversationParticipation         $participation Who takes part in a session.
+	 * @param SessionShareServiceInterface|null $shares        The read-only shares of a session.
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
+		private readonly ConversationParticipation $participation,
+		private readonly ?SessionShareServiceInterface $shares,
 	) {
 	}//end __construct()
 
@@ -262,4 +279,162 @@ final class SessionRecords {
 
 		return (int)($paginated['total'] ?? 0);
 	}//end countMessages()
+	/**
+	 * Every session the user may read: the ones they own, then the ones they are listed
+	 * in, de-duplicated, newest first. The participants filter is a JSON-array contains
+	 * match in OpenRegister; the permission is re-checked here, so a wider match can
+	 * never list a session the user may not read.
+	 *
+	 * @param string $userId The caller.
+	 *
+	 * @return ObjectEntity[] The sessions.
+	 *
+	 * @spec openspec/specs/session-participants/spec.md#requirement-an-invited-colleague-reads-and-takes-turns-req-spart-002
+	 */
+	public function listReadableSessions(string $userId): array {
+		$sessions = [];
+		foreach (['userId', 'participants'] as $field) {
+			$found = $this->objectService
+				->setRegister(self::REGISTER_SLUG)
+				->setSchema(self::CONVERSATION_SCHEMA)
+				->findAll(
+					config: [
+						'filters' => [$field => $userId],
+						'sort' => ['_updated' => 'DESC'],
+						'limit' => self::MAX_CONVERSATION_SCAN,
+					]
+				);
+			foreach ($found as $session) {
+				if (($session instanceof ObjectEntity) === true
+					&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === true
+				) {
+					$sessions[(string)$session->getUuid()] = $session;
+				}
+			}
+		}
+
+		$sessions = array_values($sessions);
+		usort(
+			$sessions,
+			static fn (ObjectEntity $a, ObjectEntity $b): int => ($b->getUpdated()?->getTimestamp() ?? 0) <=> ($a->getUpdated()?->getTimestamp() ?? 0)
+		);
+
+		return $sessions;
+	}//end listReadableSessions()
+
+	/**
+	 * How the caller reads the session through a share. `owner` covers the
+	 * owner and a participant, who read through the normal path below;
+	 * `recipient` is a user the session is shared with, directly or through a
+	 * group, who reads and does nothing else; `refused` is anyone else, who
+	 * gets the same 404 as a session that does not exist. A session that
+	 * cannot be read at all is left to the normal path too.
+	 *
+	 * @param string $uuid   The session uuid.
+	 * @param string $userId The caller.
+	 *
+	 * @return array{0: string, 1: ObjectEntity|null} The way in and, for a recipient, the session.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-a-share-recipient-can-read-and-do-nothing-else-req-sshare-002
+	 */
+	public function readThroughShare(string $uuid, string $userId): array {
+		if ($this->shares === null) {
+			return ['owner', null];
+		}
+
+		// An unreadable session is left to the owner path, which answers it as before.
+		$session = $this->findUnchecked(uuid: $uuid);
+		if ($session === null || $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === true) {
+			return ['owner', null];
+		}
+
+		if ($this->shares->shareFor(sessionData: $session->getObject(), uid: $userId) !== null) {
+			return ['recipient', $session];
+		}
+
+		return ['refused', null];
+	}//end readThroughShare()
+
+	/**
+	 * The session as the caller may read it, or null when there is none with that id.
+	 *
+	 * OpenRegister's find answers an unknown or unreadable id either with null or with a
+	 * DoesNotExistException; both read as not found, never as a server error.
+	 *
+	 * @param string $uuid The session uuid.
+	 *
+	 * @return ObjectEntity|null
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function findSession(string $uuid): ?ObjectEntity {
+		try {
+			return $this->objectService->find(
+				id: $uuid,
+				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA)
+			);
+		} catch (DoesNotExistException) {
+			return null;
+		}
+	}//end findSession()
+
+	/**
+	 * The session read past the caller's rights; null when absent or the read fails.
+	 *
+	 * @param string $uuid The session uuid.
+	 *
+	 * @return ObjectEntity|null
+	 *
+	 * @spec openspec/specs/session-surface/spec.md
+	 */
+	public function findUnchecked(string $uuid): ?ObjectEntity {
+		try {
+			return $this->objectService->find(
+				id: $uuid,
+				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
+				_rbac: false
+			);
+		} catch (Exception) {
+			return null;
+		}
+	}//end findUnchecked()
+
+	/**
+	 * The sessions shared with a user that they do not take part in and that are not archived.
+	 *
+	 * @param string $userId The recipient.
+	 *
+	 * @return array<int, ObjectEntity>
+	 *
+	 * @spec openspec/specs/session-surface/spec.md
+	 */
+	public function sharedWith(string $userId): array {
+		$shared = [];
+		foreach (($this->shares?->sharedWith(uid: $userId) ?? []) as $session) {
+			if ($this->isArchived(conversation: $session) === false
+				&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === false
+			) {
+				$shared[] = $session;
+			}
+		}
+
+		return $shared;
+	}//end sharedWith()
+
+	/**
+	 * Search the user's sessions.
+	 *
+	 * @param string                  $userId   The searcher.
+	 * @param string                  $term     The search term.
+	 * @param array<int, ObjectEntity> $sessions The sessions to search.
+	 *
+	 * @return array<int, array{session: ObjectEntity, match: mixed}> The hits.
+	 *
+	 * @spec openspec/specs/session-surface/spec.md
+	 */
+	public function search(string $userId, string $term, array $sessions): array {
+		$this->sessionSearch ??= new SessionSearchService(objectService: $this->objectService);
+
+		return $this->sessionSearch->search(userId: $userId, term: $term, sessions: $sessions);
+	}//end search()
 }//end class
