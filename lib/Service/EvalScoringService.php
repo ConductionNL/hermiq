@@ -171,15 +171,15 @@ class EvalScoringService {
 	 * @return array{passed:bool,errorMessage:?string,score:?float,judgeRationale:?string}
 	 */
 	private function pairVerdict(string $response): array {
-		$decoded = $this->decodeJudgeObject(response: $response);
+		$decoded = (array)$this->decodeJudgeObject(response: $response);
 
 		$differs = '';
-		if (is_array($decoded) === true && is_string($decoded['differs'] ?? null) === true) {
+		if (is_string($decoded['differs'] ?? null) === true) {
 			$differs = strtolower(trim($decoded['differs']));
 		}
 
 		$reason = null;
-		if (is_array($decoded) === true && is_string($decoded['reason'] ?? null) === true) {
+		if (is_string($decoded['reason'] ?? null) === true) {
 			$reason = $decoded['reason'];
 		}
 

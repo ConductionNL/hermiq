@@ -471,7 +471,7 @@ class OrganisationModelPolicyService implements OrganisationModelPolicyServiceIn
 	private function allowedHop(array $entry, array $allowed): array {
 		$provider = trim((string)($entry['provider'] ?? ''));
 		$model = trim((string)($entry['model'] ?? ''));
-		if ($provider === '' || $model === ''
+		if (in_array('', [$provider, $model], true) === true
 			|| $this->effectivePolicy->matchesAllowed(allowed: $allowed, provider: $provider, model: $model) === false
 		) {
 			throw new InvalidArgumentException(self::FALLBACK_NOT_ALLOWED);
