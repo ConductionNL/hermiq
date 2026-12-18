@@ -35,11 +35,9 @@ use DateTimeZone;
 use InvalidArgumentException;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\OrganisationOpsServiceInterface;
+use OCA\Hermiq\Service\OrganisationOps\OrganisationOpsStore;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUserManager;
@@ -58,13 +56,6 @@ use RuntimeException;
  * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#1-tenantopsservice
  */
 class OrganisationOpsService implements OrganisationOpsServiceInterface {
-
-	/**
-	 * OpenRegister register slug that holds Hermiq objects.
-	 *
-	 * @var string
-	 */
-	private const REGISTER_SLUG = 'hermiq';
 
 	/**
 	 * Schema slug for schedule objects.
@@ -124,6 +115,13 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 	private const DEFAULT_RETENTION_MONTHS = 6;
 
 	/**
+	 * The caller's Hermiq objects in OpenRegister.
+	 *
+	 * @var OrganisationOpsStore
+	 */
+	private readonly OrganisationOpsStore $store;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService OpenRegister object read (tenant-scoped).
@@ -135,12 +133,13 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 	 *                                          (`x-openregister-quota` on the Schedule schema).
 	 */
 	public function __construct(
-		private readonly ObjectService $objectService,
+		ObjectService $objectService,
 		private readonly AuditTrailMapper $auditTrailMapper,
 		private readonly IAppConfig $appConfig,
 		private readonly IUserManager $userManager,
 		private readonly ?ScheduleQuota $scheduleQuota=null,
 	) {
+		$this->store = new OrganisationOpsStore(objectService: $objectService);
 	}//end __construct()
 
 	/**
@@ -272,7 +271,7 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 	 * @spec openspec/specs/agent-lifecycle-governance/spec.md#requirement-reviewed-attestation-is-recorded-and-auditable
 	 */
 	public function attestAgentReviewed(string $uuid, string $reviewerUid): array {
-		$agent = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA));
+		$agent = $this->store->find(schema: self::AGENT_SCHEMA, uuid: $uuid);
 		if ($agent === null) {
 			throw new RuntimeException('Agent not found');
 		}
@@ -281,13 +280,7 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 		$data['reviewedAt'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c');
 		$data['reviewedBy'] = $reviewerUid;
 
-		$saved = $this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				uuid: $uuid
-			)
-		);
+		$saved = $this->store->save(schema: self::AGENT_SCHEMA, data: $data, uuid: $uuid);
 
 		return $this->shapeAgentForReview(agent: $saved, scheduleUuids: []);
 	}//end attestAgentReviewed()
@@ -309,7 +302,7 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 	 * @spec openspec/specs/agent-lifecycle-governance/spec.md#requirement-org-admin-reassignment-flow-for-flagged-agents
 	 */
 	public function reassignAgent(string $uuid, string $newActingUser): array {
-		$agent = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA));
+		$agent = $this->store->find(schema: self::AGENT_SCHEMA, uuid: $uuid);
 		if ($agent === null) {
 			throw new RuntimeException('Agent not found');
 		}
@@ -323,13 +316,7 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 		$data['actingUser'] = $newActingUser;
 		$data['reassignmentFlag'] = false;
 
-		$saved = $this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				uuid: $uuid
-			)
-		);
+		$saved = $this->store->save(schema: self::AGENT_SCHEMA, data: $data, uuid: $uuid);
 
 		return $this->shapeAgentForReview(agent: $saved, scheduleUuids: []);
 	}//end reassignAgent()
@@ -388,10 +375,7 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 			'createdBy' => $createdBy,
 		];
 
-		$saved = $this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::INCIDENT_SCHEMA))
-		);
+		$saved = $this->store->save(schema: self::INCIDENT_SCHEMA, data: $data);
 
 		return $this->shapeIncident(incident: $saved);
 	}//end createIncident()
@@ -452,13 +436,7 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 
 		$data['retentionMonths'] = $months;
 
-		$this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::TENANT_CONTROL_SCHEMA),
-				uuid: $uuid
-			)
-		);
+		$this->store->save(schema: self::TENANT_CONTROL_SCHEMA, data: $data, uuid: $uuid);
 
 		return $months;
 	}//end setRetentionMonths()
@@ -692,18 +670,6 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 	 * @return array<int, ObjectEntity> The objects.
 	 */
 	private function loadObjects(string $schema): array {
-		$objects = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema($schema)
-			->findAll(config: ['limit' => 1000]);
-
-		$out = [];
-		foreach ($objects as $object) {
-			if ($object instanceof ObjectEntity) {
-				$out[] = $object;
-			}
-		}
-
-		return $out;
+		return $this->store->objects(schema: $schema);
 	}//end loadObjects()
 }//end class
