@@ -81,7 +81,7 @@ class EgressAuthorizeController extends Controller {
 	 * @param RunTokenServiceInterface $runTokenService Verifies the per-run bearer token
 	 *                                         (the SAME token Endpoint 1 uses).
 	 * @param EgressVerdict $verdicts The shared egress policy's verdict on a destination
-	 *                                 (the same allowlist `hermiq.webFetch` reads).
+	 *                                (the same allowlist `hermiq.webFetch` reads).
 	 * @param IThrottler $throttler Brute-force protection for rejected per-run tokens.
 	 */
 	public function __construct(
