@@ -67,6 +67,14 @@ class ApprovalScreen {
 		}
 
 		$args = (array)($approval['toolArguments'] ?? []);
+		// A stored coordinate as a number, or null when the action has none.
+		$coordinate = static function (mixed $value): ?int {
+			if (is_int($value) === true || (is_string($value) === true && ctype_digit($value) === true)) {
+				return (int)$value;
+			}
+
+			return null;
+		};
 		$shot = $this->computerUse->invoke(
 			uid: $uid,
 			toolId: ComputerToolDescriptors::SCREENSHOT,
@@ -81,23 +89,8 @@ class ApprovalScreen {
 			'mimeType' => (string)($shot['mimeType'] ?? 'image/png'),
 			'width'    => (int)($shot['width'] ?? 0),
 			'height'   => (int)($shot['height'] ?? 0),
-			'x'        => self::coordinate(value: ($args['x'] ?? null)),
-			'y'        => self::coordinate(value: ($args['y'] ?? null)),
+			'x'        => $coordinate($args['x'] ?? null),
+			'y'        => $coordinate($args['y'] ?? null),
 		];
 	}//end read()
-
-	/**
-	 * A stored coordinate as a number, or null when the action has none.
-	 *
-	 * @param mixed $value The stored value.
-	 *
-	 * @return int|null
-	 */
-	private static function coordinate(mixed $value): ?int {
-		if (is_int($value) === true || (is_string($value) === true && ctype_digit($value) === true)) {
-			return (int)$value;
-		}
-
-		return null;
-	}//end coordinate()
 }//end class
