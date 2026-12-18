@@ -26,6 +26,7 @@ use OCA\Hermiq\Kernel\Contracts\ApprovalServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\ComputerUseServiceInterface;
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
 use OCA\Hermiq\Service\Approval\ApprovalInbox;
+use OCA\Hermiq\Service\Approval\ApprovalScreen;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
@@ -81,7 +82,7 @@ class ApprovalControllerCoverageTest extends TestCase {
 			$this->session,
 			$this->logger,
 			$this->inbox,
-			$this->computerUse
+			new ApprovalScreen($this->computerUse)
 		);
 	}//end controller()
 
