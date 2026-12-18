@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 use OCA\Hermiq\Service\Chat\ScopedPassageSource;
 use OCA\Hermiq\Service\Chat\TurnScope;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\RetrievalScope\ValidatedMode;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -109,7 +110,7 @@ class ContextRetrievalFailureTest extends TestCase {
 				$this->callback(static fn (array $context): bool => $context['error'] === 'unreadable')
 			);
 
-		$handler = new ContextRetrievalHandler(objectService: $objects, logger: $logger, scopedSource: $source);
+		$handler = new ContextRetrievalHandler(objectService: $objects, logger: $logger, sources: new RetrievalSources(scopedSource: $source));
 		$context = $handler->retrieveContext(
 			query: 'q',
 			agent: null,

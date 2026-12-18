@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use Exception;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\Graph\GraphContextRetriever;
 use OCA\Hermiq\Service\KnowledgeBase\KnowledgeBaseRetrieval;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -72,7 +73,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->expects($this->never())->method('searchObjectsPaginated');
 
-		$handler = new ContextRetrievalHandler($objectService, new NullLogger());
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger());
 		$context = $handler->retrieveContext(
 			query: 'leave policy',
 			agent: $this->agent(['ragSearchMode' => 'keyword', 'views' => []])
@@ -110,7 +111,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 			}
 		);
 
-		$handler = new ContextRetrievalHandler($objectService, new NullLogger());
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger());
 		$context = $handler->retrieveContext(
 			query: 'leave policy',
 			agent: $this->agent(['ragSearchMode' => 'keyword', 'ragNumSources' => 5])
@@ -151,7 +152,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 				[['entity_type' => 'file', 'entity_id' => 7, 'chunk_text' => 'Betaling binnen 30 dagen', 'metadata' => ['file_id' => 7, 'file_name' => 'inkoopvoorwaarden-2026.pdf']]]
 			);
 
-		$handler = new ContextRetrievalHandler($objectService, new NullLogger(), knowledgeBases: $knowledgeBases);
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger(), sources: new RetrievalSources(knowledgeBases: $knowledgeBases));
 		$context = $handler->retrieveContext(
 			query: 'betalingstermijn',
 			agent: $this->agent(['ragSearchMode' => 'keyword', 'ragNumSources' => 5, 'knowledgeBaseRefs' => ['kb-1']]),
@@ -187,7 +188,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 			}
 		);
 
-		$handler = new ContextRetrievalHandler($objectService, $logger);
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: $logger);
 		$context = $handler->retrieveContext(
 			query: 'anything',
 			agent: $this->agent(['ragSearchMode' => 'semantic'])
@@ -229,7 +230,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 			]
 		);
 
-		$handler = new ContextRetrievalHandler($objectService, new NullLogger());
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger());
 		$context = $handler->retrieveContext(
 			query: 'docs',
 			agent: $this->agent(['ragNumSources' => 2])
@@ -257,7 +258,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 			]
 		);
 
-		$handler = new ContextRetrievalHandler($objectService, new NullLogger());
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger());
 		$context = $handler->retrieveContext(
 			query: 'docs',
 			agent: null,
@@ -281,7 +282,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('searchObjectsPaginated')->willThrowException(new Exception('index down'));
 
-		$handler = new ContextRetrievalHandler($objectService, new NullLogger());
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger());
 		$context = $handler->retrieveContext(query: 'anything', agent: null);
 
 		$this->assertSame(
@@ -316,7 +317,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 			]
 		);
 
-		$handler = new ContextRetrievalHandler($objectService, new NullLogger());
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger());
 		// No agent, but the caller supplies the scope — `resolveViewFilters()`
 		// falls back to `selectedViews` when the agent has none, so retrieval is
 		// still in scope and the gate does not skip it. This test is about
@@ -374,7 +375,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 			]
 		);
 
-		$handler = new ContextRetrievalHandler($objectService, new NullLogger(), $graph);
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger(), sources: new RetrievalSources(graphRetriever: $graph));
 		$context = $handler->retrieveContext(query: 'Jan Jansen', agent: $this->agent(['ragSearchMode' => 'graph', 'graphEnabled' => true]));
 
 		$this->assertCount(1, $context['sources']);
@@ -404,7 +405,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 				['results' => [['id' => 'obj-1', 'name' => 'Leave policy']], 'total' => 1]
 			);
 
-			$handler = new ContextRetrievalHandler($objectService, new NullLogger(), $graph);
+			$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger(), sources: new RetrievalSources(graphRetriever: $graph));
 			$context = $handler->retrieveContext(query: 'leave', agent: $this->agent(['ragSearchMode' => 'graph', 'graphEnabled' => $enabled]));
 
 			$this->assertCount(1, $context['sources'], $name);
