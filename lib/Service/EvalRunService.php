@@ -54,7 +54,6 @@ use DateTime;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
-use OCA\Hermiq\BackgroundJob\SkillLearningsCaptureJob;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\EvalRunServiceInterface;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
@@ -62,7 +61,6 @@ use OCA\Hermiq\Service\Eval\EvalRunRecord;
 use OCA\Hermiq\Service\Eval\EvalRunScores;
 use OCA\Hermiq\Service\Eval\EvalRunSubject;
 use OCA\Hermiq\Service\Eval\L5EvidenceContext;
-use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -115,14 +113,6 @@ class EvalRunService implements EvalRunServiceInterface {
 	private const AGENT_SCHEMA = 'agent';
 
 	/**
-	 * OpenRegister schema slug for Skill objects (l5 evidence write-back target;
-	 * namespaced to avoid a cross-app slug collision).
-	 *
-	 * @var string
-	 */
-	private const SKILL_SCHEMA = 'agentskill';
-
-	/**
 	 * Baseline attribution mode: ONE without-half detaching all linked skills
 	 * together — joint delta, ~2× cost (the default, also when unset).
 	 *
@@ -139,15 +129,6 @@ class EvalRunService implements EvalRunServiceInterface {
 	private const MODE_PER_SKILL = 'per-skill';
 
 	/**
-	 * The audit action written per run — the SAME action
-	 * `BudgetService::loadScheduleUuidsForScope()` unions EvalRun UUIDs against, so
-	 * eval spend rolls into the same budget total a Schedule's usage does.
-	 *
-	 * @var string
-	 */
-	private const RUN_ACTION = 'run';
-
-	/**
 	 * IAppConfig key (app `hermiq`) for the instance-wide regression-gate threshold
 	 * (percentage points of pass-rate drop). A per-trigger request may override it.
 	 *
@@ -161,6 +142,20 @@ class EvalRunService implements EvalRunServiceInterface {
 	 * @var int
 	 */
 	private const DEFAULT_REGRESSION_THRESHOLD = 10;
+
+	/**
+	 * Writes the audit entry, failure captures and level-5 evidence of a run.
+	 *
+	 * @var EvalRunEvidence
+	 */
+	private readonly EvalRunEvidence $evidence;
+
+	/**
+	 * Writes the audit entry of a run.
+	 *
+	 * @var EvalRunAudit
+	 */
+	private readonly EvalRunAudit $audit;
 
 	/**
 	 * Constructor.
@@ -205,14 +200,25 @@ class EvalRunService implements EvalRunServiceInterface {
 		private readonly ScheduleService $scheduleService,
 		private readonly BudgetService $budgetService,
 		private readonly EvalScoringService $scoringService,
-		private readonly AuditTrailMapper $auditTrailMapper,
-		private readonly RedactionService $redactionService,
+		AuditTrailMapper $auditTrailMapper,
+		RedactionService $redactionService,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
 		private readonly ContextAssembler $contextAssembler,
-		private readonly SkillVersionService $skillVersionService,
-		private readonly IJobList $jobList,
+		SkillVersionService $skillVersionService,
+		IJobList $jobList,
 	) {
+		$this->audit = new EvalRunAudit(
+			auditTrailMapper: $auditTrailMapper,
+			redactionService: $redactionService,
+			skillVersionService: $skillVersionService,
+			logger: $logger,
+		);
+		$this->evidence = new EvalRunEvidence(
+			objectService: $objectService,
+			jobList: $jobList,
+			logger: $logger,
+		);
 	}//end __construct()
 
 	/**
@@ -573,7 +579,7 @@ class EvalRunService implements EvalRunServiceInterface {
 		$recorded = $this->recordedRun(evalRun: $saved, run: $run);
 		$recorded->status = $status;
 		$recorded->passRate = $draftPassRate;
-		$this->writeRunAudit(recorded: $recorded);
+		$this->audit->writeRunAudit(recorded: $recorded);
 
 		return ['evalRunId' => (string)$saved->getUuid(), 'status' => $status, 'draftPassRate' => $draftPassRate, 'activePassRate' => $activePassRate];
 	}//end recordDraftComparison()
@@ -975,12 +981,12 @@ class EvalRunService implements EvalRunServiceInterface {
 
 		// Every half's usage in the ONE per-run audit entry: BudgetService sums it
 		// into the SAME per-org/per-agent budget a scheduled run uses.
-		$this->writeRunAudit(recorded: $recorded);
+		$this->audit->writeRunAudit(recorded: $recorded);
 
 		// Skill-learnings Decision 8 producer over the (WITH-half) results — the real
 		// configuration — after the audit write (the capture job reads the trace from
 		// that entry), failure-isolated.
-		$this->enqueueEvalFailCaptures(recorded: $recorded);
+		$this->evidence->enqueueEvalFailCaptures(recorded: $recorded);
 
 		$this->recordPairedEvidence(run: $run, outcome: $outcome);
 
@@ -1001,7 +1007,7 @@ class EvalRunService implements EvalRunServiceInterface {
 			return;
 		}
 
-		$this->writeL5Evidence(
+		$this->evidence->writeL5Evidence(
 			skillResults: $outcome['paired']['skillResults'],
 			l5Context: new L5EvidenceContext(
 				datasetId: $run['datasetId'],
@@ -1549,7 +1555,7 @@ class EvalRunService implements EvalRunServiceInterface {
 
 		$recorded = new RecordedEvalRun(evalRun: $saved, startedAt: $trigger->startedAt);
 		$recorded->status = $status;
-		$this->writeRunAudit(recorded: $recorded);
+		$this->audit->writeRunAudit(recorded: $recorded);
 
 		return [
 			'evalRunId' => (string)$saved->getUuid(),
@@ -1560,103 +1566,6 @@ class EvalRunService implements EvalRunServiceInterface {
 		];
 
 	}//end persistGateSkip()
-
-	/**
-	 * Write one redacted `action='run'` AuditTrail entry on the persisted EvalRun —
-	 * mirrors `ScheduleService::writeRunAudit()`'s redaction-before-persist contract
-	 * and `action` value, so `BudgetService::loadScheduleUuidsForScope()`'s widened
-	 * scan counts this run's usage toward the same budget total a Schedule's does.
-	 * Non-fatal: an audit-write failure never fails the eval run itself.
-	 *
-	 * @param RecordedEvalRun $recorded The persisted run: its status
-	 *                                  (completed|failed|blocked_killswitch|blocked_budget),
-	 *                                  pass rate, start time, usage (for a paired run, ALL
-	 *                                  halves' usage in this ONE entry — same budgets, no
-	 *                                  separate meter) and exposed skills.
-	 *
-	 * @return void
-	 */
-	private function writeRunAudit(RecordedEvalRun $recorded): void {
-		try {
-			$this->auditTrailMapper->recordObjectEvent(event: $this->runAuditEvent(recorded: $recorded));
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				sprintf('Hermiq could not write eval-run audit for %s: %s', (string)$recorded->evalRun->getUuid(), $e->getMessage()),
-				['exception' => $e]
-			);
-		}
-
-	}//end writeRunAudit()
-
-	/**
-	 * The redacted `action='run'` audit event on the persisted EvalRun.
-	 *
-	 * @param RecordedEvalRun $recorded The persisted run.
-	 *
-	 * @return ObjectAuditEvent
-	 */
-	private function runAuditEvent(RecordedEvalRun $recorded): ObjectAuditEvent {
-		return new ObjectAuditEvent(
-			object: $recorded->evalRun,
-			action: self::RUN_ACTION,
-			context: $this->runAuditContext(recorded: $recorded)
-		);
-
-	}//end runAuditEvent()
-
-	/**
-	 * The run audit entry's context.
-	 *
-	 * @param RecordedEvalRun $recorded The persisted run.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function runAuditContext(RecordedEvalRun $recorded): array {
-		$summary = sprintf('Eval run %s — pass rate %.2f', $recorded->status, $recorded->passRate);
-
-		return [
-			'status' => $recorded->status,
-			// Skill-learnings: the run's own identity INSIDE the context — the
-			// capture pass's trace loader matches entries on `context.runId`
-			// (an EvalRun's audit anchor object IS the run, so uuid = runId).
-			'runId' => (string)$recorded->evalRun->getUuid(),
-		] + $this->runTiming(startedAt: $recorded->startedAt) + [
-			// Run-analytics/cost-guardrails: the SAME shape ScheduleService::writeRunAudit()
-			// records, so BudgetService's existing `currentUsageTokens()` reader needs no
-			// eval-specific branch.
-			'usage' => $recorded->usage,
-			// Skill-evals: which skill uuids the run(s) actually exposed — the same
-			// key ScheduleService::writeRunAudit() records for scheduled runs.
-			'skillsUsed' => $recorded->skillsUsed,
-			// Skill-self-improvement: pin each exposed skill's version as of run
-			// start (AuditTrail entry UUID) alongside the existing agent-version
-			// pin. Never fatal — an unresolvable skill is simply absent.
-			'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $recorded->skillsUsed),
-			// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write
-			// (ADR-004). The raw, unredacted per-case output only ever lives on the
-			// EvalRun object itself (tenant/RBAC-scoped like any other Hermiq object).
-			'summary' => $this->redactionService->redact($summary),
-		];
-
-	}//end runAuditContext()
-
-	/**
-	 * The run's start, end (now) and duration, as the audit context records them.
-	 *
-	 * @param DateTimeImmutable $startedAt When the run began.
-	 *
-	 * @return array{startedAt:string,endedAt:string,durationMs:int}
-	 */
-	private function runTiming(DateTimeImmutable $startedAt): array {
-		$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-
-		return [
-			'startedAt' => $startedAt->format('c'),
-			'endedAt' => $endedAt->format('c'),
-			'durationMs' => (((int)$endedAt->format('U') - (int)$startedAt->format('U')) * 1000),
-		];
-
-	}//end runTiming()
 
 	/**
 	 * The persisted run with the run context's start time, usage, exposed skills
@@ -1678,175 +1587,4 @@ class EvalRunService implements EvalRunServiceInterface {
 
 	}//end recordedRun()
 
-	/**
-	 * Skill-learnings design.md Decision 8 PRODUCER: for every FAILING case of a
-	 * COMPLETED eval run that actually exercised skills, enqueue the post-run
-	 * learnings capture job carrying the failed-eval marker
-	 * `<evalRunUuid>#<caseIndex>` — the promotion pass promotes a candidate with
-	 * this marker regardless of confirmation count ("explains a failed eval case").
-	 *
-	 * Deliberately NEVER called from `runDraftComparison()` (its `draft-comparison`
-	 * status would be filtered here anyway): a draft's transient content must never
-	 * write learnings. Runs AFTER the audit write (the capture job reads the trace
-	 * from that entry via `context.runId`), and mirrors
-	 * `ScheduleService::enqueueLearningsCapture()`'s hard non-fatal contract — an
-	 * enqueue failure is logged and swallowed, never failing the eval run.
-	 *
-	 * The capture pass is idempotent per (skill, runId): with several failing
-	 * cases the first executed job captures and stamps the run id, later jobs
-	 * no-op — one marker per run's candidates, exactly what promotion needs.
-	 *
-	 * @param RecordedEvalRun $recorded The persisted run: its final status, (with-half)
-	 *                                  case results, exposed skills, agent and
-	 *                                  organisation (budget scope).
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-promotion-is-a-mechanical-two-stage-background-pass
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-capture-is-failure-isolated-from-the-run
-	 */
-	private function enqueueEvalFailCaptures(RecordedEvalRun $recorded): void {
-		if ($recorded->status !== 'completed' || $recorded->skillsUsed === []) {
-			return;
-		}
-
-		foreach ($recorded->results as $result) {
-			// Entries are built in-process by executeCase(), so the shape is
-			// guaranteed — only the pass/fail verdict needs checking.
-			if (($result['passed'] ?? null) === false) {
-				$this->enqueueEvalFailCapture(recorded: $recorded, caseIndex: (int)($result['caseIndex'] ?? 0));
-			}
-		}
-
-	}//end enqueueEvalFailCaptures()
-
-	/**
-	 * Enqueue the learnings capture job for one failing case; a failure is logged
-	 * and swallowed.
-	 *
-	 * @param RecordedEvalRun $recorded  The persisted run.
-	 * @param int             $caseIndex The failing case's index.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-capture-is-failure-isolated-from-the-run
-	 */
-	private function enqueueEvalFailCapture(RecordedEvalRun $recorded, int $caseIndex): void {
-		try {
-			$this->jobList->add(SkillLearningsCaptureJob::class, $this->evalFailCaptureArgument(recorded: $recorded, caseIndex: $caseIndex));
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				sprintf(
-					'Hermiq could not enqueue eval-fail learnings capture for run %s: %s',
-					(string)$recorded->evalRun->getUuid(),
-					$e->getMessage()
-				),
-				['exception' => $e]
-			);
-		}
-
-	}//end enqueueEvalFailCapture()
-
-	/**
-	 * The capture job's argument for one failing case.
-	 *
-	 * @param RecordedEvalRun $recorded  The persisted run.
-	 * @param int             $caseIndex The failing case's index.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function evalFailCaptureArgument(RecordedEvalRun $recorded, int $caseIndex): array {
-		$evalRunUuid = (string)$recorded->evalRun->getUuid();
-
-		return [
-			'runId' => $evalRunUuid,
-			// The trace anchor: the audit entry lives ON the EvalRun
-			// object (same lookup shape a Schedule's runs use).
-			'scheduleUuid' => $evalRunUuid,
-			'agentId' => $recorded->agentId,
-			'skillIds' => $recorded->skillsUsed,
-			'organisation' => $recorded->organisation,
-			'evalFail' => $evalRunUuid . '#' . $caseIndex,
-		];
-
-	}//end evalFailCaptureArgument()
-
-	/**
-	 * Write `levelEvidence.l5` on each linked skill after a COMPLETED paired run —
-	 * the codebase's ONLY l5 writer (client writes stay silently preserved-over per
-	 * the skill-maturity-model contract). Per skill: read the CURRENT stored
-	 * object, patch ONLY `levelEvidence.l5` (OR saveObject is PUT-semantic — every
-	 * other field is carried forward verbatim), never touching `body`,
-	 * `frontmatter`, `files`, `state`, `installedOn`, or `maturityLevel`; the
-	 * level itself updates on the next qualify, never here. The `mode` marker
-	 * keeps joint evidence honest: a `joint` delta is the joint contribution of
-	 * the linked set, `per-skill` is that skill's true marginal. Per-skill
-	 * failures are logged, never fatal — one unresolvable skill must not void the
-	 * others' evidence.
-	 *
-	 * @param array<int,array<string,mixed>> $skillResults The run's per-skill entries.
-	 * @param L5EvidenceContext $l5Context The dataset, attribution and time the level-5 evidence belongs to.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/agent-evals/spec.md#requirement-a-completed-paired-run-is-the-only-writer-of-l5-evidence
-	 */
-	private function writeL5Evidence(array $skillResults, L5EvidenceContext $l5Context): void {
-		$datasetId = $l5Context->datasetId;
-		$attributionMode = $l5Context->attributionMode;
-		$endedAt = $l5Context->endedAt;
-		foreach ($skillResults as $entry) {
-			$skillId = (string)($entry['skillId'] ?? '');
-			if ($skillId === '') {
-				continue;
-			}
-
-			try {
-				$skill = $this->objectService->find(
-					id: $skillId,
-					options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-					_rbac: false,
-					_multitenancy: false
-				);
-				if (($skill instanceof ObjectEntity) === false) {
-					$this->logger->warning(
-						sprintf('Hermiq paired eval could not resolve skill %s for l5 evidence — skipped.', $skillId)
-					);
-					continue;
-				}
-
-				$data = $skill->getObject();
-				$evidence = ($data['levelEvidence'] ?? []);
-				if (is_array($evidence) === false) {
-					$evidence = [];
-				}
-
-				$evidence['l5'] = [
-					'evalDatasetId' => $datasetId,
-					'passRate' => (float)($entry['passRateWith'] ?? 0.0),
-					'baselineDelta' => (float)($entry['baselineDelta'] ?? 0.0),
-					'lastValidated' => $endedAt->format('c'),
-					'mode' => $attributionMode,
-				];
-
-				$data['levelEvidence'] = $evidence;
-
-				$this->objectService->saveObject(
-					object: $data,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-						uuid: $skillId
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
-			} catch (Throwable $e) {
-				$this->logger->warning(
-					sprintf('Hermiq could not write l5 evidence on skill %s: %s', $skillId, $e->getMessage()),
-					['exception' => $e]
-				);
-			}//end try
-		}//end foreach
-
-	}//end writeL5Evidence()
 }//end class
