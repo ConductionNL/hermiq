@@ -213,6 +213,7 @@ export (CSV + JSON). The system MUST NOT fabricate rows when no invocations have
 - **WHEN** the oversight view loads
 - **THEN** the system MUST degrade to the coarser `run`/tool-call audit entries already available
 - **AND** the system MUST indicate the reduced detail rather than erroring or fabricating rows
+- @e2e exclude covered by ToolOversightControllerTest::testToolInvocationsDegradesGracefullyWhenRichShapeAbsent (phpunit)
 
 #### Scenario: An agent has no recorded invocations
 

@@ -43,6 +43,7 @@ field of the migrated `hermiq`-register object.
 - **WHEN** an `openregister_conversations` row has `agentId=7` and the `openregister_agents` row
   with `id=7` has uuid `U` and has already been migrated
 - **THEN** the migrated `Conversation` object's `agentId` field MUST be set to `U`, not `7`
+- @e2e exclude covered by MigrateAgentDataTest::testConversationAgentIdResolvedToUuid (phpunit)
 
 #### Scenario: An unresolvable foreign key is skipped, not fatal
 
