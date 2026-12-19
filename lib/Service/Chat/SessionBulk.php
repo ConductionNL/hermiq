@@ -115,7 +115,15 @@ class SessionBulk {
 		}
 
 		try {
-			$this->applyBulkAction(action: $action, conversation: $conversation, userId: $userId);
+			// Archiving an archived session changes nothing.
+			$sessionUuid = (string)$conversation->getUuid();
+			if ($action === 'delete') {
+				$this->archive->purgeConversation(uuid: $sessionUuid);
+			} else if ($action === 'restore') {
+				$this->archive->clearArchiveMarker(conversation: $conversation, uuid: $sessionUuid);
+			} else if ($this->archive->isArchived(conversation: $conversation) === false) {
+				$this->archive->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
+			}
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[SessionController] Bulk action failed on a session',
@@ -132,35 +140,4 @@ class SessionBulk {
 
 		return 'ok';
 	}//end bulkOne()
-
-	/**
-	 * Apply one bulk action to an owned session. Archiving an archived session
-	 * changes nothing.
-	 *
-	 * @param string       $action       `archive`, `restore` or `delete`.
-	 * @param ObjectEntity $conversation The owned session.
-	 * @param string       $userId       The caller.
-	 *
-	 * @return void
-	 *
-	 * @throws Exception If the write failed; bulkOne() reports it as `refused`.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
-	 */
-	private function applyBulkAction(string $action, ObjectEntity $conversation, string $userId): void {
-		$uuid = (string)$conversation->getUuid();
-		if ($action === 'delete') {
-			$this->archive->purgeConversation(uuid: $uuid);
-			return;
-		}
-
-		if ($action === 'restore') {
-			$this->archive->clearArchiveMarker(conversation: $conversation, uuid: $uuid);
-			return;
-		}
-
-		if ($this->archive->isArchived(conversation: $conversation) === false) {
-			$this->archive->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
-		}
-	}//end applyBulkAction()
 }//end class

@@ -144,39 +144,8 @@ class GrantArgumentConstraints {
 			return false;
 		}
 
-		return $this->isWaived(toolId: $toolId, arguments: $arguments);
-	}//end waivable()
-
-	/**
-	 * Whether this exact invocation is covered by a `#noapproval` grant entry.
-	 *
-	 * 🔴 What a waiver may and may not do, stated where it is read:
-	 *
-	 * It suppresses the human CONFIRMATION for a tool the owner has already
-	 * granted, argument-constrained, and explicitly marked. It does NOT widen
-	 * the grant (resolution ran before this and does not consult waivers), does
-	 * NOT relax an argument constraint (`constraintViolationFor()` refused
-	 * first), does NOT override an organisation's `deny` classification (that
-	 * returned earlier), and does NOT touch OpenRegister RBAC, which authorises
-	 * at invoke time and never sees this flag. A waiver on a tool the agent was
-	 * never granted is inert, because an ungranted tool is never offered to the
-	 * model in the first place.
-	 *
-	 * The arguments matter: a waiver rides on ONE grant entry, so
-	 * `runFlow?flowId=A#noapproval` waives flow A and leaves a sibling grant for
-	 * flow B still meeting a human.
-	 *
-	 * @param string $toolId The resolved registry tool id.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 *
-	 * @return bool
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `ToolGrantResolver::waivedBy()` / `waives()` is a PURE
-	 *   decision over the grant grammar, exactly like `violationFor()` beside it.
-	 *
-	 * @spec openspec/specs/agent-capability-reach/spec.md#requirement-the-waiver-suppresses-the-approval-gate-and-nothing-else
-	 */
-	private function isWaived(string $toolId, array $arguments): bool {
+		// Waivers ride on ONE grant entry: suppress the confirmation only, never widen
+		// the grant, relax a constraint or touch an organisation `deny` (decided earlier).
 		if ($this->waivedSets === []) {
 			return false;
 		}
@@ -187,6 +156,5 @@ class GrantArgumentConstraints {
 			($this->waivedSets[$toolId] ?? []),
 			$arguments
 		);
-
-	}//end isWaived()
+	}//end waivable()
 }//end class
