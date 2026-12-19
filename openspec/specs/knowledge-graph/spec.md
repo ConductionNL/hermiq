@@ -30,6 +30,7 @@ as the acting user.
   `{register, schema, uuid}`
 - **AND** the node MUST NOT contain the object's data beyond its label, type,
   aliases, and provenance fields
+- @e2e exclude covered by GraphServiceTest::testANodeIsAReferenceNeverACopy (phpunit)
 
 #### Scenario: The underlying record changes after extraction
 
@@ -44,6 +45,7 @@ as the acting user.
 - **WHEN** any read path encounters that node
 - **THEN** the system MUST treat the node as not visible (fail closed)
 - **AND** MUST NOT raise an error to the caller
+- @e2e exclude covered by GraphVisibilityTest::testUnresolvableRecordsFailClosed (phpunit)
 
 ### Requirement: An edge is visible only when both endpoints are
 The system MUST derive graph visibility from the underlying records: a node is
@@ -60,6 +62,7 @@ as not visible.
 - **GIVEN** an edge whose two endpoint records the acting user can read
 - **WHEN** the user's agent traverses the graph
 - **THEN** the edge and both endpoints MUST be returned
+- @e2e exclude covered by GraphServiceTest::testBothEndpointsReadableReturnsTheEdge (phpunit)
 
 #### Scenario: One protected endpoint hides the edge
 
