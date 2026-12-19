@@ -156,17 +156,26 @@ and `AI::Assistance`, permissions `admin.ai_provider` and
 
 #### Scenario: Two features, two providers
 
+@e2e exclude covered by FeatureProviderResolverTest::testTwoFeaturesResolveToTheirOwnProviders (phpunit)
+
+
 - **GIVEN** an organisation whose `ModelPolicy` permits both `ollama` and `openai`
 - **WHEN** one feature is bound to `ollama` and another to `openai`
 - **THEN** each feature's runs MUST use its own provider
 
 #### Scenario: A binding outside the policy is refused at write time
 
+@e2e exclude covered by AiFeatureBindingServiceTest::testABindingOutsideThePolicyIsRefusedAtWriteTime (phpunit)
+
+
 - **GIVEN** an organisation whose `ModelPolicy` permits only `ollama`
 - **WHEN** a feature is bound to `openai`
 - **THEN** the write MUST be refused, naming the policy
 
 #### Scenario: An unbound feature keeps today's behaviour
+
+@e2e exclude covered by FeatureProviderResolverTest::testAnUnboundFeatureFallsBackToThePolicyDefault (phpunit)
+
 
 - **GIVEN** a feature with no provider or model set
 - **WHEN** it runs
@@ -209,12 +218,18 @@ can rely on, and reliance is the whole purpose of the field.
 
 #### Scenario: Residency is a statement, not a guess
 
+@e2e exclude covered by ProviderResidencyRegistryTest::testAnUndeclaredProviderIsUndeclaredNotGuessed (phpunit)
+
+
 - **WHEN** a provider is configured with an endpoint whose hostname suggests one
   region
 - **THEN** the system MUST NOT set a residency from that hostname, and MUST require
   the administrator to state it
 
 #### Scenario: The detail an enum cannot carry is kept
+
+@e2e exclude covered by ProviderResidencyRegistryTest::testTheLocationAnEnumCannotCarryIsKept (phpunit)
+
 
 - **GIVEN** a provider declared `eu`
 - **WHEN** its location is read
@@ -321,6 +336,9 @@ The `AiFeature` schema SHALL carry `outputsLabelled` (boolean, default `false`) 
 - @e2e exclude covered by SeedMessageTranslationFeatureTest::testAnOlderRowIsBackfilledOnce (phpunit)
 
 #### Scenario: A row that already records labelling is left alone
+
+@e2e exclude covered by SeedMessageTranslationFeatureTest::testReRunIsIdempotent (phpunit)
+
 
 - GIVEN a `message-translation` row with `outputsLabelled: true`
 - WHEN the repair step runs
