@@ -67,6 +67,9 @@ MUST acknowledge receipt within that request so the sender knows their message l
 
 #### Scenario: A message send is not held open by an agent turn
 
+@e2e exclude covered by TalkBotInvokeListenerTest::testAddressedMessageIsAcknowledgedAndHandedOff (phpunit)
+
+
 - GIVEN an agent turn that takes tens of seconds
 - WHEN a user sends the message that triggers it
 - THEN their message send MUST complete promptly
@@ -222,6 +225,9 @@ binding rather than assuming a single result.
 
 #### Scenario: Duplicate bindings resolve deterministically
 
+@e2e exclude covered by TalkRoomBindingSyncTest::testTheRoomLookupReadsTheNewestBoundSession (phpunit)
+
+
 - **GIVEN** two conversations carrying the same `talkRoomToken`
 - **WHEN** a message arrives in that room
 - **THEN** the system MUST resolve to the most recently bound conversation
@@ -267,6 +273,9 @@ result in no turn and MUST NOT raise an error.
 @e2e exclude Requires driving Talk's own client; covered by the live round-trip task in tasks.md.
 
 #### Scenario: A multi-word name with trailing punctuation still matches
+
+@e2e exclude covered by TalkMentionMatcherTest::testToleratesCaseAndTrailingPunctuation (phpunit)
+
 
 - **GIVEN** an agent whose name is more than one word
 - **WHEN** a participant types that name after an `@` in a different case and follows it with a comma
