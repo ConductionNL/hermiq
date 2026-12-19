@@ -79,6 +79,7 @@ Secrets and PII MUST be redacted from audit payloads **before** they are written
 - GIVEN a tool result containing an API-key-shaped token
 - WHEN the audit entry is created
 - THEN the persisted payload MUST show the token masked, because redaction runs before the hash-chained write (which cannot be edited afterwards)
+- @e2e exclude covered by ScheduleServiceTest::testRunAuditSummaryIsRedactedBeforeWrite (phpunit)
 
 ### Requirement: View run history [MVP]
 A user MUST be able to see the run history for an agent/schedule they own, with status, timing, and a link to the audit detail.
@@ -163,6 +164,7 @@ preview step. -->
 - GIVEN a dry-run whose neutralised tool call included a value matching a known secret/PII pattern
 - WHEN the owner retrieves that run's trace
 - THEN the `would-have-called` step's arguments MUST show that value masked, never in the clear
+- @e2e exclude covered by FacadeToolInvokerTest::testDryRunNeutralisesSideEffectingToolWithRedactedArguments (phpunit)
 
 ### Requirement: The delivery trace step reflects the channel actually used [MVP]
 

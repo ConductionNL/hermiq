@@ -149,6 +149,7 @@ must not be somebody's memory.
 
 - **WHEN** the audit is read after a disable-all
 - **THEN** it MUST name the administrator and the time
+- @e2e exclude covered by AssistantPromptLibraryTest::testEverythingStopsInOneRecordedAct (phpunit)
 
 #### Scenario: Coming back is deliberate
 

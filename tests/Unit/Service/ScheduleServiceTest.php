@@ -1261,6 +1261,7 @@ class ScheduleServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/run-audit-log/tasks.md#task-2-4
+	 * @spec openspec/specs/run-audit-log/spec.md#scenario-an-api-key-in-tool-output-is-masked
 	 */
 	public function testRunAuditSummaryIsRedactedBeforeWrite(): void {
 		// The agent output leaks an API-key-shaped token.
@@ -1297,6 +1298,8 @@ class ScheduleServiceTest extends TestCase {
 			$summary,
 			'The raw API key must never reach the immutable audit context.'
 		);
+		$this->assertStringStartsWith('done, key=', $summary, 'The token is masked in place, not the whole output dropped.');
+		$this->assertStringEndsWith(' used', $summary, 'The text after the token survives the mask.');
 
 	}//end testRunAuditSummaryIsRedactedBeforeWrite()
 

@@ -51,6 +51,7 @@ that. The two existing exceptions are unchanged and no new one is added. -->
 - THEN the system MUST delegate the outbound call to OpenConnector's `CallService`
 - AND Hermiq's own code MUST NOT open a direct HTTP client connection to the third-party
   system
+- @e2e exclude covered by ToolProvidersOpenNoDirectHttpClientTest::testNoToolProviderOutsideTheExceptionOpensAnHttpClient (phpunit)
 
 #### Scenario: web.search or web.fetch calls a destination directly
 - GIVEN an agent invokes `hermiq.webSearch` or `hermiq.webFetch`
@@ -68,6 +69,7 @@ that. The two existing exceptions are unchanged and no new one is added. -->
 - AND merely resembling `hermiq.webSearch`/`hermiq.webFetch` MUST NOT be treated as
   sufficient justification to bypass `CallService` without an equivalent, explicitly
   documented spec change
+- @e2e exclude covered by ToolProvidersOpenNoDirectHttpClientTest::testNoToolProviderOutsideTheExceptionOpensAnHttpClient (phpunit)
 
 #### Scenario: A remote WRITE cannot use the read exception
 - GIVEN a capability that must mutate a third-party system, such as writing a label on a

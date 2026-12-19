@@ -106,6 +106,7 @@ at call time," which the requirement did not previously contemplate. -->
 - THEN the system MUST delegate the outbound call to OpenConnector's `CallService`
 - AND Hermiq's own code MUST NOT open a direct HTTP client connection to the third-party
   system
+- @e2e exclude covered by ToolProvidersOpenNoDirectHttpClientTest::testNoToolProviderOutsideTheExceptionOpensAnHttpClient (phpunit)
 
 #### Scenario: web.search or web.fetch calls a destination directly
 - GIVEN an agent invokes `hermiq.webSearch` or `hermiq.webFetch`
@@ -123,6 +124,7 @@ at call time," which the requirement did not previously contemplate. -->
 - AND merely resembling `hermiq.webSearch`/`hermiq.webFetch` MUST NOT be treated as
   sufficient justification to bypass `CallService` without an equivalent, explicitly
   documented spec change
+- @e2e exclude covered by ToolProvidersOpenNoDirectHttpClientTest::testNoToolProviderOutsideTheExceptionOpensAnHttpClient (phpunit)
 
 ### Requirement: An agent can list the acting user's tasks (REQ-NCTASK-001)
 
