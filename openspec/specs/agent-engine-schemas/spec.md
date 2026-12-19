@@ -88,6 +88,7 @@ MUST NOT be declared as a schema property.
   existing schemas
 - **AND** a `Feedback` object created with valid uuid references for `messageId`, `conversationId`,
   and `agentId`, plus a `userId` and `type`, MUST persist successfully
+- @e2e exclude covered by AgentEngineSchemasShapeTest::testFeedbackRequiresItsReferencesAndType (phpunit)
 
 #### Scenario: Feedback requires its uuid references and type
 

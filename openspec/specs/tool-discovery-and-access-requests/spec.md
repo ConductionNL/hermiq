@@ -91,6 +91,7 @@ and a reason. Raising it MUST create a `pending` request and MUST NOT change the
 - **GIVEN** a raised request
 - **WHEN** the agent replies to the user
 - **THEN** it MUST be able to state that access was requested and is pending
+- @e2e exclude covered by ToolAccessRequestServiceTest::testRequestWritesARequestAndNeverTheAgentsGrants (phpunit)
 
 ### Requirement: Only the agent's owner MUST be able to grant a request
 
@@ -122,6 +123,7 @@ the agent and the tool id. An agent without an owner is logged; nobody is notifi
 - **GIVEN** an owner grants a pending request
 - **WHEN** the decision is written
 - **THEN** the owner MUST receive a notification naming the agent and the tool
+- @e2e exclude covered by ToolAccessRequestServiceTest::testNotifyOwnerTellsTheOwnerWhichToolWasGranted (phpunit)
 
 ### Requirement: Requests MUST NOT be duplicated and a refusal MUST persist
 
