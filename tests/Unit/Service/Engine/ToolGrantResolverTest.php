@@ -807,4 +807,23 @@ class ToolGrantResolverTest extends TestCase {
 		);
 
 	}//end testAWaivedWildcardIsRefused()
+
+	/**
+	 * The resolver keeps no helper that hands out the catalog under default-deny
+	 * (the removed whole-catalog path), and takes no configuration that could
+	 * widen an empty grant list; the classification helper stays.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-no-unreachable-code-may-grant-tools
+	 */
+	public function testNoWholeCatalogHelperSurvivesAndClassificationStays(): void {
+		$class = new \ReflectionClass(ToolGrantResolver::class);
+
+		$this->assertFalse($class->hasMethod('applyDefaultDeny'), 'The whole-catalog helper must be removed, not left unreachable.');
+		$this->assertTrue($class->hasMethod('isWriteOrDestructive'), 'Wildcard expansion and the approval gate still classify through it.');
+		$constructor = $class->getConstructor();
+		$this->assertSame(0, ($constructor?->getNumberOfParameters() ?? 0), 'No injected configuration can widen what an empty grant list resolves to.');
+
+	}//end testNoWholeCatalogHelperSurvivesAndClassificationStays()
 }//end class

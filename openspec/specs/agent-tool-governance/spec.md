@@ -441,6 +441,7 @@ nobody made, and it widens by itself as apps are installed.
 - **WHEN** an agent with empty grants is resolved
 - **THEN** the result MUST still be empty
 - **AND** no code path MUST exist that returns the catalog for an empty grant list
+- @e2e exclude covered by ToolGrantResolverTest::testEmptyGrantsResolveToNoToolsAtAll (phpunit)
 
 #### Scenario: An unconfigured agent is tool-less, not broken
 
@@ -472,6 +473,7 @@ and is one call site away from becoming one again.
 - **WHEN** the resolver is inspected
 - **THEN** no method MUST remain whose purpose is to return the catalog under default-deny
 - **AND** the classification helper `isWriteOrDestructive()` MUST remain, because wildcard expansion and the approval gate still use it
+- @e2e exclude covered by ToolGrantResolverTest::testNoWholeCatalogHelperSurvivesAndClassificationStays (phpunit)
 
 ### Requirement: Affected agents MUST be reportable
 
