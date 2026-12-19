@@ -15,12 +15,18 @@ new property. A property per kind makes every new kind a schema migration and ma
 
 #### Scenario: A session links to a file
 
+@e2e exclude covered by SessionLinksTest::testASentTurnOnAFileLinksTheSessionToItByDisplayNameOnly (phpunit)
+
+
 - **GIVEN** a session started from a page showing file `24753`
 - **WHEN** the user sends a turn
 - **THEN** the session MUST carry a link of type `file` with id `24753`
 - **AND** the link MUST carry a label naming the file
 
 #### Scenario: A session links to entities of different kinds at once
+
+@e2e exclude covered by SessionLinksTest::testLinksOfDifferentKindsLiveSideBySide (phpunit)
+
 
 - **GIVEN** a session already linked to a file
 - **WHEN** a turn is sent from a page showing an OpenRegister object
@@ -51,6 +57,9 @@ through, and turns an assistant into a record of what a user looked at.
 
 #### Scenario: Re-sending in the same context does not duplicate
 
+@e2e exclude covered by SessionLinksTest::testReSendingInTheSameContextKeepsOneLinkAndTouchesItsTime (phpunit)
+
+
 - **GIVEN** a session already linked to file `24753`
 - **WHEN** a second turn is sent from the same page
 - **THEN** the session MUST still carry exactly one link to `24753`
@@ -73,6 +82,9 @@ is scoped reads an empty one as "I have no sessions", not as "none about this".
 - **AND** an unscoped "view all sessions" entry MUST be present
 
 #### Scenario: The filter is applied server-side
+
+@e2e exclude covered by SessionLinksTest::testTheScopedListFindsALinkedSessionFarDownTheList (phpunit)
+
 
 - **GIVEN** 60 sessions exist, of which the only one linked to file `24753` is the 55th most recent
 - **WHEN** the scoped list is requested
@@ -110,6 +122,9 @@ reader of the session; a path leaks folder structure that a reader may have no a
 to.
 
 #### Scenario: A file label carries no path
+
+@e2e exclude covered by SessionLinksTest::testASentTurnOnAFileLinksTheSessionToItByDisplayNameOnly (phpunit)
+
 
 - **GIVEN** a session linked to a file in a nested folder
 - **WHEN** its link label is stored
