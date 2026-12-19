@@ -131,7 +131,7 @@ class SessionBulk {
 	 *
 	 * @return ObjectEntity|null The owned session.
 	 */
-	private function ownedSession(string $uuid, string $userId): ?ObjectEntity {
+	protected function ownedSession(string $uuid, string $userId): ?ObjectEntity {
 		try {
 			$conversation = $this->archive->findSession(uuid: $uuid);
 		} catch (Exception $e) {
@@ -156,7 +156,7 @@ class SessionBulk {
 	 *
 	 * @throws Exception When the write fails.
 	 */
-	private function apply(string $action, ObjectEntity $conversation, string $userId): void {
+	protected function apply(string $action, ObjectEntity $conversation, string $userId): void {
 		$sessionUuid = (string)$conversation->getUuid();
 		if ($action === 'delete') {
 			$this->archive->purgeConversation(uuid: $sessionUuid);
