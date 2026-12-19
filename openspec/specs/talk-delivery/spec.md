@@ -106,6 +106,7 @@ the run/schedule state that was already recorded and MUST NOT fail the tick.
   `paused_circuit_breaker`) MUST remain unchanged
 - AND the delivery failure MUST only be logged, never re-thrown to the
   dispatcher
+- @e2e exclude covered by ScheduleServiceTest::testDeadLetterAlertFailuresNeverBreakTheCircuitBreaker (phpunit)
 
 ### Requirement: Deliver run output via email [MVP]
 

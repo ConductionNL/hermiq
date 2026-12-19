@@ -28,6 +28,7 @@ acting user is authorized to read.
 - **WHEN** Hermiq's code is inspected
 - **THEN** it MUST contain no reference to OpenRegister's internal vectorization
   classes, only to the public facade
+- @e2e exclude covered by NoInternalVectorizationTest::testNoInternalVectorizationClassIsReferenced (phpunit)
 
 #### Scenario: A passage from a file the person may not read stays out of the answer
 - **GIVEN** an agent grounded in the folder "Woo-werkinstructies", which holds `personeelsdossier-jansen.pdf` that only the HR team may read
