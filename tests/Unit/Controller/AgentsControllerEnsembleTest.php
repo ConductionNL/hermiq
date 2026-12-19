@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\AgentsController;
 use OCA\Hermiq\Kernel\Contracts\AgentAccessServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\AgentCatalogInterface;
+use OCA\Hermiq\Service\Agent\AgentShape;
 use OCA\Hermiq\Service\Agent\ReferenceModelSettings;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -48,6 +49,7 @@ use OCA\Hermiq\Service\Agent\AgentStore;
 #[CoversClass(AgentsController::class)]
 #[UsesClass(ReferenceModelSettings::class)]
 #[UsesClass(AgentStore::class)]
+#[UsesClass(AgentShape::class)]
 final class AgentsControllerEnsembleTest extends TestCase {
 
 	/**
