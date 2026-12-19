@@ -145,32 +145,13 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 		$dir = $this->dirFor(runKey: $runKey);
 		$meta = $this->files->readMeta(dir: $dir);
 		if ($meta !== null) {
-			$this->assertSameCheckout(meta: $meta, checkout: $checkout);
+			$checkout->assertMatches(meta: $meta);
 			$this->touch(dir: $dir, meta: $meta);
 			return $this->summary(runKey: $runKey, dir: $dir, meta: $meta);
 		}
 
 		return $this->summary(runKey: $runKey, dir: $dir, meta: $this->checkOut(dir: $dir, checkout: $checkout, runKey: $runKey));
 	}//end open()
-
-	/**
-	 * Refuse a second checkout in one run: the existing workspace must be on the same repository and ref.
-	 *
-	 * @param array<string, mixed> $meta     The existing workspace's metadata.
-	 * @param CheckoutRequest      $checkout The checkout asked for.
-	 *
-	 * @return void
-	 *
-	 * @throws WorkspaceException invalid_argument when the repository or the ref differs.
-	 */
-	private function assertSameCheckout(array $meta, CheckoutRequest $checkout): void {
-		if ($meta['repository'] !== $checkout->repository || $meta['ref'] !== $checkout->ref) {
-			throw new WorkspaceException(
-				errorCode: WorkspaceException::INVALID_ARGUMENT,
-				message: 'This run already has a workspace on another repository or ref. One run works on one checkout.'
-			);
-		}
-	}//end assertSameCheckout()
 
 	/**
 	 * Clone into a fresh directory, check the budget and record the workspace.
@@ -192,44 +173,10 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 		$this->cloneInto(dir: $dir, checkout: $checkout);
 		$this->assertWithinBudget(dir: $dir, runKey: $runKey);
 
-		$meta = $this->freshMeta(checkout: $checkout, runKey: $runKey);
+		$meta = $checkout->freshMeta(runKey: $runKey, now: $this->time->getTime());
 		$this->files->writeMeta(dir: $dir, meta: $meta);
 		return $meta;
 	}//end checkOut()
-
-	/**
-	 * The metadata of a just-cloned workspace: what it holds, created and last used now.
-	 *
-	 * A conversation-long workspace also records its lifetime and conversation,
-	 * so the reaper can give it the session retention and end it with its
-	 * conversation without reversing the hashed directory name.
-	 *
-	 * @param CheckoutRequest $checkout The checkout cloned.
-	 * @param string          $runKey   The workspace key.
-	 *
-	 * @return array<string, int|string> The metadata.
-	 *
-	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SessionWorkspaceKey is used through its static API (a pure helper
-	 * or named constructor) with no state to inject.
-	 */
-	private function freshMeta(CheckoutRequest $checkout, string $runKey): array {
-		$meta = [
-			'repository' => $checkout->repository,
-			'ref' => $checkout->ref,
-			'createdAt' => $this->time->getTime(),
-			'lastUsedAt' => $this->time->getTime(),
-		];
-
-		$conversationId = SessionWorkspaceKey::conversationOf(key: $runKey);
-		if ($conversationId !== null) {
-			$meta['lifetime']       = SessionWorkspaceKey::MODE_SESSION;
-			$meta['conversationId'] = $conversationId;
-		}
-
-		return $meta;
-	}//end freshMeta()
 
 	/**
 	 * Clone the ref; a failed clone leaves nothing behind.
@@ -427,7 +374,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 		$this->assertWithinBudget(dir: $dir, runKey: $runKey);
 
 		$checkout = new CheckoutRequest(repository: (string)($origin['repository'] ?? ''), ref: (string)($origin['ref'] ?? ''));
-		$meta = $this->freshMeta(checkout: $checkout, runKey: $runKey);
+		$meta = $checkout->freshMeta(runKey: $runKey, now: $this->time->getTime());
 		$meta['buildId'] = (string)($origin['buildId'] ?? '');
 		$this->files->writeMeta(dir: $dir, meta: $meta);
 	}//end restore()

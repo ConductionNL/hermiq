@@ -34,6 +34,7 @@ use RuntimeException;
  * Failure path of listing an agent's builds.
  *
  * @covers \OCA\Hermiq\Controller\AgentVersionController
+ * @uses \OCA\Hermiq\Service\Agent\AgentShape
  */
 class AgentVersionControllerCoverageTest extends TestCase {
 

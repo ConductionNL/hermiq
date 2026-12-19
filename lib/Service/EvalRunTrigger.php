@@ -102,4 +102,39 @@ final class EvalRunTrigger {
 	public function datasetId(): string {
 		return (string)$this->dataset->getUuid();
 	}//end datasetId()
+
+	/**
+	 * The dataset's linked skill uuids (`skillRefs`), filtered to non-empty strings.
+	 *
+	 * @return array<int, string> The linked skill uuids (deduplicated, reindexed).
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#requirement-an-evaldataset-links-skills-via-skillrefs-per-the-relation-dialect
+	 */
+	public function linkedSkillIds(): array {
+		$refs = ($this->dataset->getObject()['skillRefs'] ?? []);
+		if (is_array($refs) === false) {
+			return [];
+		}
+
+		$ids = array_filter($refs, static fn ($ref): bool => is_string($ref) === true && $ref !== '');
+
+		return array_values(array_unique($ids));
+	}//end linkedSkillIds()
+
+	/**
+	 * The dataset's cases, or none when `cases` is not a list.
+	 *
+	 * @return array<int|string, mixed>
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md
+	 */
+	public function cases(): array {
+		$cases = ($this->dataset->getObject()['cases'] ?? []);
+		if (is_array($cases) === false) {
+			return [];
+		}
+
+		return $cases;
+
+	}//end cases()
 }//end class

@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\AgentsController;
 use OCA\Hermiq\Kernel\Contracts\AgentAccessServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\AgentCatalogInterface;
+use OCA\Hermiq\Service\Agent\AgentShape;
 use OCA\Hermiq\Service\Agent\ReferenceModelSettings;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -40,12 +41,15 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\Hermiq\Service\Agent\AgentStore;
 
 /**
  * Saving an agent with an ensemble.
  */
 #[CoversClass(AgentsController::class)]
 #[UsesClass(ReferenceModelSettings::class)]
+#[UsesClass(AgentStore::class)]
+#[UsesClass(AgentShape::class)]
 final class AgentsControllerEnsembleTest extends TestCase {
 
 	/**

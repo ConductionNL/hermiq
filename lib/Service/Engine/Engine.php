@@ -387,26 +387,9 @@ class Engine implements EngineInterface {
 				timings: $timings
 			);
 
-			// Chat-attachments-and-images D8: an image the agent created in this turn
-			// is stored on the answer, so the thread shows it where it was asked for.
-			$turn += [
-				'aiResponse' => $aiResponse,
-				'answerAttachments' => ($this->images?->takeCreated() ?? []),
-				'sources' => $ragContext['sources'],
-				'retrievalScope' => ($ragContext['retrievalScope'] ?? null),
-			];
-			// Chat-how-an-answer-came-about D1: identities and outcomes, never content.
-			$turn['provenance'] = (new AnswerProvenance())->build(trace: $trace, sources: $turn['sources']);
-			// D3: the model's reasoning, filtered and redacted before it is stored.
-			$turn += (new TurnReasoning(guardrail: $guardrail, redaction: $this->redaction))->review(
-				raw: $this->responseHandler->lastReasoning
-			);
-			$turn['assistantStored'] = $this->storeAnswer(turn: $turn);
-			// D4: how full the model's context is, kept on the session.
-			$turn['contextUsage'] = $this->contextUsage(turn: $turn);
-			$this->conversationHandler->recordContextUsage(
-				conversationId: $turn['conversationId'],
-				contextUsage: $turn['contextUsage']
+			$turn = $this->finishTurn(
+				turn: $turn,
+				answered: ['aiResponse' => $aiResponse, 'ragContext' => $ragContext, 'guardrail' => $guardrail]
 			);
 
 			return $this->exportTurn(turn: $turn, envelope: $this->turnEnvelope(turn: $turn, timings: $timings), timings: $timings);
@@ -773,6 +756,35 @@ class Engine implements EngineInterface {
 			'skillsUsed' => $turn['skillsUsed'],
 		];
 	}//end turnEnvelope()
+
+	/**
+	 * Store the answer of a turn with its provenance and reasoning, and record how full the context is.
+	 *
+	 * @param array<string, mixed> $turn     The turn so far.
+	 * @param array<string, mixed> $answered The `aiResponse`, `ragContext` and `guardrail`.
+	 *
+	 * @return array<string, mixed> The turn with its stored answer.
+	 */
+	private function finishTurn(array $turn, array $answered): array {
+		// Chat-attachments-and-images D8: an image created in this turn is stored on the answer.
+		$turn += [
+			'aiResponse' => $answered['aiResponse'],
+			'answerAttachments' => ($this->images?->takeCreated() ?? []),
+			'sources' => $answered['ragContext']['sources'],
+			'retrievalScope' => ($answered['ragContext']['retrievalScope'] ?? null),
+		];
+		// Chat-how-an-answer-came-about D1: identities and outcomes, never content.
+		$turn['provenance'] = (new AnswerProvenance())->build(trace: $turn['trace'], sources: $turn['sources']);
+		// D3: the model's reasoning, filtered and redacted before it is stored.
+		$reasoning = new TurnReasoning(guardrail: $answered['guardrail'], redaction: $this->redaction);
+		$turn     += $reasoning->review(raw: $this->responseHandler->lastReasoning);
+		$turn['assistantStored'] = $this->storeAnswer(turn: $turn);
+		// D4: how full the model's context is, kept on the session.
+		$turn['contextUsage'] = $this->contextUsage(turn: $turn);
+		$this->conversationHandler->recordContextUsage(conversationId: $turn['conversationId'], contextUsage: $turn['contextUsage']);
+
+		return $turn;
+	}//end finishTurn()
 
 	/**
 	 * Hand the finished chat turn to trace export (observability-export-traces D5).

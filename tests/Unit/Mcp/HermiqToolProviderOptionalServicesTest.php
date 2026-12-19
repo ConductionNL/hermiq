@@ -23,6 +23,9 @@ namespace OCA\Hermiq\Tests\Unit\Mcp;
 use OCA\Hermiq\Kernel\Contracts\ImageGenerationServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\TaskWriteServiceInterface;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\NextcloudDeckTool;
+use OCA\Hermiq\Mcp\NextcloudFileTools;
+use OCA\Hermiq\Mcp\NextcloudMailTool;
 use OCA\Hermiq\Mcp\ImageToolDescriptors;
 use OCA\Hermiq\Mcp\NcTaskToolDescriptors;
 use OCA\Hermiq\Service\Chat\ImageGenerationService;
@@ -53,6 +56,9 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
  * @uses \OCA\Hermiq\Mcp\CodeSandboxToolDescriptors
+ * @uses   \OCA\Hermiq\Mcp\NextcloudDeckTool
+ * @uses   \OCA\Hermiq\Mcp\NextcloudFileTools
+ * @uses   \OCA\Hermiq\Mcp\NextcloudMailTool
  */
 class HermiqToolProviderOptionalServicesTest extends TestCase {
 
@@ -71,11 +77,9 @@ class HermiqToolProviderOptionalServicesTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
-			$this->createMock(IAppManager::class),
+			new NextcloudFileTools($this->createMock(IRootFolder::class), $this->createMock(IContactsManager::class), $this->createMock(ICalendarManager::class)),
+			new NextcloudMailTool(mailer: $this->createMock(IMailer::class)),
+			new NextcloudDeckTool(appManager: $this->createMock(IAppManager::class), container: $container, logger: $this->createMock(LoggerInterface::class)),
 			$container,
 			$this->createMock(CourseRecommendationEngine::class),
 			$this->createMock(MemoryService::class),

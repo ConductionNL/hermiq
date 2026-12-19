@@ -38,6 +38,7 @@ namespace OCA\Hermiq\Service;
 use DateTime;
 use DateTimeInterface;
 use OCA\Hermiq\Kernel\Contracts\SessionShareServiceInterface;
+use OCA\Hermiq\Service\Chat\SessionOrder;
 use OCA\Hermiq\Service\SessionShare\SessionShareNotifier;
 use OCA\Hermiq\Service\SessionShare\SessionSharePeople;
 use OCA\Hermiq\Service\SessionShare\SessionShareRecords;
@@ -269,13 +270,7 @@ class SessionShareService implements SessionShareServiceInterface {
 			$sessions = array_merge($sessions, $this->sharedUnder(key: $key, uid: $uid));
 		}
 
-		$sessions = array_values($sessions);
-		usort(
-			$sessions,
-			static fn (ObjectEntity $a, ObjectEntity $b): int => ($b->getUpdated()?->getTimestamp() ?? 0) <=> ($a->getUpdated()?->getTimestamp() ?? 0)
-		);
-
-		return $sessions;
+		return (new SessionOrder())->newestFirst(sessions: $sessions);
 	}//end sharedWith()
 
 	/**

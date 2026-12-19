@@ -96,9 +96,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Mcp;
 
-use DateInterval;
-use DateTimeImmutable;
-use DateTimeInterface;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ComputerUseServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\CourseRecommendationEngineInterface;
@@ -126,14 +123,9 @@ use OCA\Hermiq\Service\Workspace\WorkspaceToolset;
 use OCA\Hermiq\Service\Workspace\WorkspaceWrites;
 use OCA\OpenRegister\Mcp\IMcpToolProvider;
 use OCA\OpenRegister\Service\Capability\ToolReachResolver;
-use OCP\App\IAppManager;
-use OCP\Calendar\IManager as ICalendarManager;
-use OCP\Contacts\IManager as IContactsManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
-use OCP\Files\IRootFolder;
 use OCP\IUserSession;
-use OCP\Mail\IMailer;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -173,13 +165,6 @@ use Throwable;
  *   keeping the two in one file is what makes that mismatch visible in review.
  */
 class HermiqToolProvider implements IMcpToolProvider {
-
-	/**
-	 * Maximum bytes returned by readFile (avoid dumping large binaries into a prompt).
-	 *
-	 * @var int
-	 */
-	private const MAX_READ_BYTES = 20000;
 
 	/**
 	 * The tool catalogue this provider exposes (each id namespaced `hermiq.`).
@@ -691,11 +676,9 @@ class HermiqToolProvider implements IMcpToolProvider {
 	 * Constructor.
 	 *
 	 * @param IUserSession $userSession The current user session (auth + scoping).
-	 * @param IRootFolder $rootFolder Files root (scoped per user).
-	 * @param IContactsManager $contactsManager Contacts search (acting user's books).
-	 * @param ICalendarManager $calendarManager Calendar query (acting user's calendars).
-	 * @param IMailer $mailer Outbound email.
-	 * @param IAppManager $appManager App availability (Deck) + describe.
+	 * @param NextcloudFileTools $nextcloud The file, contact and calendar read tools (acting user's scope).
+	 * @param NextcloudMailTool $mailTool The outbound mail tool.
+	 * @param NextcloudDeckTool $deckTool The Deck tools (app availability, lazy BoardService).
 	 * @param ContainerInterface $container Lazy Deck BoardService resolution.
 	 * @param CourseRecommendationEngineInterface $courseEngine Shared engine backing `recommendCourses`
 	 *                                                 (ai-course-recommendations) — no
@@ -747,11 +730,9 @@ class HermiqToolProvider implements IMcpToolProvider {
 		// is why a live tool call still succeeded, but phpstan/psalm correctly
 		// flagged the reads and writes as undefined.
 		private readonly IUserSession $userSession,
-		private readonly IRootFolder $rootFolder,
-		private readonly IContactsManager $contactsManager,
-		private readonly ICalendarManager $calendarManager,
-		private readonly IMailer $mailer,
-		private readonly IAppManager $appManager,
+		private readonly NextcloudFileTools $nextcloud,
+		private readonly NextcloudMailTool $mailTool,
+		private readonly NextcloudDeckTool $deckTool,
 		private readonly ContainerInterface $container,
 		private readonly CourseRecommendationEngineInterface $courseEngine,
 		private readonly MemoryServiceInterface $memoryService,
@@ -1096,11 +1077,11 @@ class HermiqToolProvider implements IMcpToolProvider {
 	 */
 	private function invokeFileOrPimTool(string $toolId, NativeToolCall $call): ?array {
 		return match ($toolId) {
-			AppIdentity::APP_ID . '.listFiles' => $this->listFiles(uid: $call->uid, path: $call->text(name: 'path')),
-			AppIdentity::APP_ID . '.readFile' => $this->readFile(uid: $call->uid, path: $call->text(name: 'path')),
-			AppIdentity::APP_ID . '.searchContacts' => $this->searchContacts(query: $call->text(name: 'query')),
-			AppIdentity::APP_ID . '.listCalendarEvents' => $this->listCalendarEvents(uid: $call->uid, days: (int)($call->arguments['days'] ?? 7)),
-			AppIdentity::APP_ID . '.sendMail' => $this->sendMail(user: $call->user, arguments: $call->arguments),
+			AppIdentity::APP_ID . '.listFiles' => $this->nextcloud->listFiles(uid: $call->uid, path: $call->text(name: 'path')),
+			AppIdentity::APP_ID . '.readFile' => $this->nextcloud->readFile(uid: $call->uid, path: $call->text(name: 'path')),
+			AppIdentity::APP_ID . '.searchContacts' => $this->nextcloud->searchContacts(query: $call->text(name: 'query')),
+			AppIdentity::APP_ID . '.listCalendarEvents' => $this->nextcloud->listCalendarEvents(uid: $call->uid, days: (int)($call->arguments['days'] ?? 7)),
+			AppIdentity::APP_ID . '.sendMail' => $this->mailTool->sendMail(user: $call->user, arguments: $call->arguments),
 			default => null,
 		};
 	}//end invokeFileOrPimTool()
@@ -1163,7 +1144,7 @@ class HermiqToolProvider implements IMcpToolProvider {
 	 */
 	private function invokeLookupOrDelegationTool(string $toolId, NativeToolCall $call): ?array {
 		return match ($toolId) {
-			AppIdentity::APP_ID . '.listDeckBoards' => $this->listDeckBoards(),
+			AppIdentity::APP_ID . '.listDeckBoards' => $this->deckTool->listDeckBoards(),
 			AppIdentity::APP_ID . '.recommendCourses' => $this->courseEngine->getOrRegenerate(learnerUid: $call->uid),
 			AppIdentity::APP_ID . '.webSearch' => $this->webSearch(uid: $call->uid, query: $call->text(name: 'query')),
 			AppIdentity::APP_ID . '.webFetch' => $this->webFetch(url: $call->text(name: 'url')),
@@ -1214,369 +1195,6 @@ class HermiqToolProvider implements IMcpToolProvider {
 			default => null,
 		};
 	}//end invokeToolAccessTool()
-
-	/**
-	 * List files in the acting user's folder at $path (IDOR: user folder only).
-	 *
-	 * @param string $uid The acting user id.
-	 * @param string $path The folder path relative to the user root.
-	 *
-	 * @return array<string, mixed> The listing, or an error envelope.
-	 * @spec openspec/specs/nc-native-tools/spec.md#REQ-SPCOV-005
-	 */
-	private function listFiles(string $uid, string $path): array {
-		$target = $this->listingTarget(userFolder: $this->rootFolder->getUserFolder($uid), path: $path);
-		if (($target instanceof Folder) === false) {
-			return $target;
-		}
-
-		$reportedPath = '/';
-		if ($path !== '') {
-			$reportedPath = $path;
-		}
-
-		return ['path' => $reportedPath, 'entries' => $this->folderEntries(folder: $target)];
-	}//end listFiles()
-
-	/**
-	 * The folder a listing reads: the user's root for an empty path, else the folder
-	 * at the path, or the error for a missing path or one that is not a folder.
-	 *
-	 * @param Folder $userFolder The acting user's folder.
-	 * @param string $path The requested path.
-	 *
-	 * @return Folder|array<string, mixed> The folder, or an error envelope.
-	 */
-	private function listingTarget(Folder $userFolder, string $path): Folder|array {
-		if (trim($path, '/') === '') {
-			return $userFolder;
-		}
-
-		if ($userFolder->nodeExists($path) === false) {
-			return $this->error(code: 'not_found', message: 'Path not found in your files.');
-		}
-
-		$node = $userFolder->get($path);
-		if (($node instanceof Folder) === false) {
-			return $this->error(code: 'not_a_folder', message: 'Path is not a folder.');
-		}
-
-		return $node;
-
-	}//end listingTarget()
-
-	/**
-	 * Each entry of a folder with its name, type (file or folder) and size.
-	 *
-	 * @param Folder $folder The folder.
-	 *
-	 * @return array<int, array<string, mixed>> The entries.
-	 */
-	private function folderEntries(Folder $folder): array {
-		$entries = [];
-		foreach ($folder->getDirectoryListing() as $node) {
-			$type = 'file';
-			if (($node instanceof Folder) === true) {
-				$type = 'folder';
-			}
-
-			$entries[] = [
-				'name' => $node->getName(),
-				'type' => $type,
-				'size' => $node->getSize(),
-			];
-		}
-
-		return $entries;
-
-	}//end folderEntries()
-
-	/**
-	 * Read a text file from the acting user's folder (IDOR: user folder only; size-capped).
-	 *
-	 * @param string $uid The acting user id.
-	 * @param string $path The file path relative to the user root.
-	 *
-	 * @return array<string, mixed> The content, or an error envelope.
-	 * @spec openspec/specs/nc-native-tools/spec.md#REQ-SPCOV-005
-	 */
-	private function readFile(string $uid, string $path): array {
-		if (trim($path, '/') === '') {
-			return $this->error(code: 'invalid_argument', message: 'A file path is required.');
-		}
-
-		$userFolder = $this->rootFolder->getUserFolder($uid);
-		if ($userFolder->nodeExists($path) === false) {
-			return $this->error(code: 'not_found', message: 'File not found in your files.');
-		}
-
-		$node = $userFolder->get($path);
-		if (($node instanceof File) === false) {
-			return $this->error(code: 'not_a_file', message: 'Path is not a file.');
-		}
-
-		$content = (string)$node->getContent();
-		$truncated = false;
-		if (strlen($content) > self::MAX_READ_BYTES) {
-			$content = substr($content, 0, self::MAX_READ_BYTES);
-			$truncated = true;
-		}
-
-		return [
-			'path' => $path,
-			'content' => $content,
-			'truncated' => $truncated,
-		];
-
-	}//end readFile()
-
-	/**
-	 * Search the acting user's address books (IDOR: IManager uses the user context).
-	 *
-	 * @param string $query The search term.
-	 *
-	 * @return array<string, mixed> The matches, or an error envelope.
-	 */
-	private function searchContacts(string $query): array {
-		if (trim($query) === '') {
-			return $this->error(code: 'invalid_argument', message: 'A search query is required.');
-		}
-
-		$matches = $this->contactsManager->search($query, ['FN', 'EMAIL'], ['limit' => 25]);
-
-		$results = [];
-		foreach ($matches as $contact) {
-			$email = ($contact['EMAIL'] ?? '');
-			if (is_array($email) === true) {
-				$email = reset($email);
-			}
-
-			$results[] = [
-				'name' => (string)($contact['FN'] ?? ''),
-				'email' => (string)$email,
-			];
-		}
-
-		return ['query' => $query, 'results' => $results];
-	}//end searchContacts()
-
-	/**
-	 * List upcoming events from the acting user's calendars (IDOR: user's principal).
-	 *
-	 * @param string $uid The acting user id.
-	 * @param int $days The look-ahead window in days.
-	 *
-	 * @return array<string, mixed> The events, or an error envelope.
-	 * @spec openspec/specs/nc-native-tools/spec.md#REQ-SPCOV-006
-	 */
-	private function listCalendarEvents(string $uid, int $days): array {
-		$window = max(1, min(90, $days));
-		$principal = 'principals/users/' . $uid;
-		$calendars = $this->calendarManager->getCalendarsForPrincipal($principal);
-
-		$start = new DateTimeImmutable();
-		$range = ['timerange' => ['start' => $start, 'end' => $start->add(new DateInterval('P' . $window . 'D'))]];
-
-		$events = [];
-		foreach ($calendars as $calendar) {
-			foreach ($calendar->search('', [], $range, 50) as $event) {
-				$object = ($event['objects'][0] ?? []);
-				$events[] = [
-					'calendar' => $calendar->getDisplayName(),
-					'summary' => (string)($object['SUMMARY'][0] ?? ''),
-					'start' => $this->eventStart(value: ($object['DTSTART'][0] ?? null)),
-				];
-			}
-		}
-
-		return ['windowDays' => $window, 'events' => $events];
-	}//end listCalendarEvents()
-
-	/**
-	 * An event's start as ISO 8601, or '' when it has none.
-	 *
-	 * CalDAV search returns a once-only property as ONE `[value, parameters]` pair
-	 * (CalDavBackend::transformSearchData()), and a date-time value as a
-	 * DateTimeInterface, so the value is index 0, not `[0][0]`.
-	 *
-	 * @param mixed $value The DTSTART value from the search result.
-	 *
-	 * @return string The start, or ''.
-	 */
-	private function eventStart(mixed $value): string {
-		if ($value instanceof DateTimeInterface) {
-			return $value->format(DateTimeInterface::ATOM);
-		}
-
-		return '';
-	}//end eventStart()
-
-	/**
-	 * Send an email from the acting user (IDOR: From is the caller's own identity).
-	 *
-	 * @param \OCP\IUser $user The acting user.
-	 * @param array<string, mixed> $arguments The tool arguments (to, subject, body).
-	 *
-	 * @return array<string, mixed> The send result, or an error envelope.
-	 */
-	private function sendMail(\OCP\IUser $user, array $arguments): array {
-		$mail = $this->requestedMail(arguments: $arguments);
-		$refusal = $this->mailRefusal(mail: $mail);
-		if ($refusal !== null) {
-			return $refusal;
-		}
-
-		$mail['from'] = (string)$user->getEMailAddress();
-		if ($mail['from'] === '') {
-			return $this->error(code: 'no_sender', message: 'Your account has no email address to send from.');
-		}
-
-		return $this->deliverMail(mail: $mail, senderName: $user->getDisplayName());
-	}//end sendMail()
-
-	/**
-	 * The mail the tool call asks for: a trimmed recipient, the subject and the body.
-	 *
-	 * @param array<string, mixed> $arguments The tool arguments.
-	 *
-	 * @return array{to: string, subject: string, body: string} The requested mail.
-	 */
-	private function requestedMail(array $arguments): array {
-		return [
-			'to' => trim((string)($arguments['to'] ?? '')),
-			'subject' => (string)($arguments['subject'] ?? ''),
-			'body' => (string)($arguments['body'] ?? ''),
-		];
-
-	}//end requestedMail()
-
-	/**
-	 * Refuse a mail without a recipient, subject or body, or to an invalid address.
-	 *
-	 * @param array{to: string, subject: string, body: string} $mail The requested mail.
-	 *
-	 * @return array<string, mixed>|null The error envelope, or null when the mail may be sent.
-	 */
-	private function mailRefusal(array $mail): ?array {
-		if (in_array('', [$mail['to'], $mail['subject'], $mail['body']], true) === true) {
-			return $this->error(code: 'invalid_argument', message: 'to, subject and body are all required.');
-		}
-
-		if ($this->mailer->validateMailAddress($mail['to']) === false) {
-			return $this->error(code: 'invalid_argument', message: 'The recipient address is not a valid email.');
-		}
-
-		return null;
-
-	}//end mailRefusal()
-
-	/**
-	 * Compose and send a plain-text mail from the acting user.
-	 *
-	 * @param array{to: string, subject: string, body: string, from: string} $mail The mail.
-	 * @param string $senderName The sender's display name.
-	 *
-	 * @return array{sent: bool, failedRecipients: array<int, string>} The send outcome.
-	 */
-	private function deliverMail(array $mail, string $senderName): array {
-		$message = $this->mailer->createMessage();
-		$message->setFrom([$mail['from'] => $senderName]);
-		$message->setTo([$mail['to']]);
-		$message->setSubject($mail['subject']);
-		$message->setPlainBody($mail['body']);
-
-		$failed = $this->mailer->send($message);
-
-		return ['sent' => ($failed === []), 'failedRecipients' => $failed];
-
-	}//end deliverMail()
-
-	/**
-	 * List the acting user's Deck boards (lazy dependency; error when Deck is absent).
-	 *
-	 * @return array<string, mixed> The boards, or an error envelope.
-	 */
-	private function listDeckBoards(): array {
-		if ($this->appManager->isEnabledForUser('deck') === false) {
-			return $this->error(code: 'deck_unavailable', message: 'The Deck app is not installed or enabled.');
-		}
-
-		try {
-			// Resolve Deck's BoardService lazily so the class is never a hard dependency.
-			$boardService = $this->container->get('OCA\\Deck\\Service\\BoardService');
-			$boards = $boardService->findAll();
-		} catch (Throwable $e) {
-			$this->logger->warning('Hermiq Deck board listing failed: ' . $e->getMessage(), ['exception' => $e]);
-			return $this->error(code: 'deck_unavailable', message: 'Could not read Deck boards.');
-		}
-
-		return ['boards' => $this->boardTitles(boards: $boards)];
-	}//end listDeckBoards()
-
-	/**
-	 * The scalar titles of the readable boards, in order.
-	 *
-	 * @param iterable<mixed> $boards The boards Deck returned.
-	 *
-	 * @return array<int, array{title: string}> The titles.
-	 */
-	private function boardTitles(iterable $boards): array {
-		$results = [];
-		foreach ($boards as $board) {
-			$title = $this->boardTitle(board: $board);
-			if ($title !== null) {
-				$results[] = ['title' => $title];
-			}
-		}
-
-		return $results;
-
-	}//end boardTitles()
-
-	/**
-	 * Whether a value is a Deck board entity carrying a title.
-	 *
-	 * @param mixed $board One board.
-	 *
-	 * @return bool True for a board with a title.
-	 */
-	private function isDeckBoard(mixed $board): bool {
-		return is_object($board) === true && property_exists($board, 'title') === true;
-
-	}//end isDeckBoard()
-
-	/**
-	 * One board's title; a board that is not a Deck entity, cannot be read, or has a
-	 * non-scalar title yields none.
-	 *
-	 * @param mixed $board One board.
-	 *
-	 * @return string|null The title, or null.
-	 */
-	private function boardTitle(mixed $board): ?string {
-		// 🔴 Was `method_exists($board, 'getTitle')`, which is false for every getter
-		// reached through `Entity::__call()`, so this listed NOTHING for its whole
-		// life. `property_exists()` is what `Entity::getter()` itself consults;
-		// `is_callable()` would only invert the silence. See DeckBoardMagicAccessorTest.
-		if ($this->isDeckBoard(board: $board) === false) {
-			return null;
-		}
-
-		try {
-			// Dynamic because it IS dynamic — `__call()` materialises the method.
-			$title = call_user_func([$board, 'getTitle']);
-		} catch (Throwable $e) {
-			$this->logger->warning('Hermiq skipped an unreadable Deck board: ' . $e->getMessage());
-			return null;
-		}
-
-		if (is_scalar($title) === true) {
-			return (string)$title;
-		}
-
-		return null;
-
-	}//end boardTitle()
 
 	/**
 	 * Search the configured web-research backend (web-research-tool). The acting

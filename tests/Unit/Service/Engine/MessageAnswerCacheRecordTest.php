@@ -36,6 +36,7 @@ use Psr\Log\NullLogger;
  * @covers \OCA\Hermiq\Service\Engine\MessageHistoryHandler
  *
  * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
+ * @uses   \OCA\Hermiq\Service\Engine\MessagePayload
  */
 final class MessageAnswerCacheRecordTest extends TestCase {
 

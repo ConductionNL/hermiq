@@ -50,6 +50,9 @@ use OCA\Hermiq\Kernel\Contracts\SessionShareServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\TalkSessionRoomInterface;
 use OCA\Hermiq\Service\Chat\SessionCollaborators;
 use OCA\Hermiq\Service\Chat\SessionLinks;
+use OCA\Hermiq\Service\Chat\SessionRecords;
+use OCA\Hermiq\Service\Chat\SessionResponses;
+use OCA\Hermiq\Service\Chat\SessionSerializer;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\Hermiq\Service\MemoryService;
@@ -157,6 +160,27 @@ class SessionController extends Controller {
 	private readonly SessionSubject $subject;
 
 	/**
+	 * Archive markers and related-object helpers.
+	 *
+	 * @var SessionRecords
+	 */
+	private readonly SessionRecords $records;
+
+	/**
+	 * Serialises sessions and turns.
+	 *
+	 * @var SessionSerializer
+	 */
+	private readonly SessionSerializer $serializer;
+
+	/**
+	 * Error responses and request validation.
+	 *
+	 * @var SessionResponses
+	 */
+	private readonly SessionResponses $responses;
+
+	/**
 	 * The approvals a session's agent waits on.
 	 *
 	 * @var SessionPendingApprovalsInterface
@@ -168,7 +192,6 @@ class SessionController extends Controller {
 	 *
 	 * @var SessionSearchService|null
 	 */
-	private ?SessionSearchService $sessionSearch = null;
 
 	/**
 	 * Records and removes what a session is about (session-entity-links).
@@ -176,20 +199,6 @@ class SessionController extends Controller {
 	 * @var SessionLinks|null
 	 */
 	private readonly ?SessionLinks $links;
-
-	/**
-	 * The actions `POST /api/sessions/bulk` accepts.
-	 *
-	 * @var list<string>
-	 */
-	private const BULK_ACTIONS = ['archive', 'restore', 'delete'];
-
-	/**
-	 * The most sessions one bulk request names.
-	 *
-	 * @var integer
-	 */
-	private const BULK_LIMIT = 100;
 
 	/**
 	 * Constructor.
@@ -225,12 +234,29 @@ class SessionController extends Controller {
 		private readonly ?MemoryServiceInterface $memoryService = null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
-		$this->sessionRoom = $collaborators->sessionRoom;
-		$this->agentAccess = $collaborators->agentAccess;
-		$this->subject = $collaborators->subject;
-		$this->pendingApprovals = $collaborators->pendingApprovals;
-		$this->links = $collaborators->links;
+		[$this->sessionRoom, $this->agentAccess, $this->subject, $this->pendingApprovals, $this->links] = $collaborators->parts();
+		[$this->records, $this->responses, $this->serializer] = $this->getHelpers(subject: $collaborators->subject);
 	}//end __construct()
+
+	/**
+	 * The record, response and serializer helpers, built from the injected services.
+	 *
+	 * @param SessionSubject $subject The subject resolver the serializer names a session's record with
+	 *
+	 * @return array{0: SessionRecords, 1: SessionResponses, 2: SessionSerializer}
+	 */
+	private function getHelpers(SessionSubject $subject): array {
+		return [
+			new SessionRecords(objectService: $this->objectService, participation: $this->participation, shares: $this->shares),
+			new SessionResponses(logger: $this->logger),
+			new SessionSerializer(
+				participation: $this->participation,
+				subject: $subject,
+				provenanceWriter: $this->provenanceWriter,
+				shares: $this->shares
+			),
+		];
+	}//end getHelpers()
 
 	/**
 	 * List conversations for the current user.
@@ -267,124 +293,63 @@ class SessionController extends Controller {
 			$offset = (int)($params['offset'] ?? $params['_offset'] ?? 0);
 			$showDeleted = filter_var(($params['_deleted'] ?? false), FILTER_VALIDATE_BOOLEAN);
 			if (filter_var(($params['shared'] ?? false), FILTER_VALIDATE_BOOLEAN) === true) {
-				return $this->sharedIndex(userId: $userId, limit: $limit, offset: $offset);
+				return new JSONResponse(
+					data: $this->serializer->sharedPage(
+						sessions: $this->records->sharedWith(userId: $userId),
+						window: ['userId' => $userId, 'limit' => $limit, 'offset' => $offset]
+					),
+					statusCode: 200
+				);
 			}
 
 			// Fetch the caller's conversations (org-scoped by ObjectService
 			// multitenancy, user-scoped by the payload filter) and partition
 			// on the archive marker.
 			$all = $this->subject->about(
-				sessions: $this->listReadableSessions(userId: $userId),
+				sessions: $this->records->listReadableSessions(userId: $userId),
 				objectUuid: ($params['subject'] ?? null)
 			);
 			// Session-entity-links D3: the scoped list is filtered here, over every
 			// readable session, never over a page the client already has.
-			$scope = self::linkScope(params: $params);
+			$scope = SessionLinks::scopeFromParams(params: $params);
 			$all = SessionLinks::about(sessions: $all, type: $scope['type'], id: $scope['id']);
 
 			$matching = [];
 			foreach ($all as $conversation) {
 
-				if ($this->isArchived(conversation: $conversation) === $showDeleted) {
+				if ($this->records->isArchived(conversation: $conversation) === $showDeleted) {
 					$matching[] = $conversation;
 				}
 			}
 
 			$term = (string)($params['search'] ?? '');
 			if (SessionSearchService::searches(term: $term) === true) {
-				return $this->searchResponse(
-					userId: $userId,
-					term: trim($term),
-					sessions: $matching,
-					window: ['limit' => $limit, 'offset' => $offset, 'truncated' => count($all) >= self::MAX_CONVERSATION_SCAN]
+				return new JSONResponse(
+					data: $this->serializer->searchPage(
+						hits: $this->records->search(query: ['userId' => $userId, 'term' => trim($term), 'sessions' => $matching]),
+						window: [
+							'userId' => $userId,
+							'term' => trim($term),
+							'limit' => $limit,
+							'offset' => $offset,
+							'truncated' => count($all) >= self::MAX_CONVERSATION_SCAN,
+						]
+					),
+					statusCode: 200
 				);
 			}
 
-			$total = count($matching);
-			$page = array_slice($matching, $offset, $limit);
-
-			$data = [
-				'results' => array_map(
-					fn (ObjectEntity $conv): array => $this->serializeConversation(conversation: $conv, userId: $userId),
-					$page
-				),
-				'total' => $total,
-				'limit' => $limit,
-				'offset' => $offset,
-			];
-			if ($scope['type'] !== '' && $scope['id'] !== '') {
-				$data['scope'] = self::scopeOf(scope: $scope, sessions: $matching);
-			}
-
-			return new JSONResponse(data: $data, statusCode: 200);
-		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Failed to list conversations',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
+			return $this->serializer->listPage(
+				matching: $matching,
+				window: ['userId' => $userId, 'limit' => $limit, 'offset' => $offset, 'scope' => $scope]
 			);
-
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to fetch conversations',
-					'message' => $e->getMessage(),
-				],
-				statusCode: 500
+		} catch (Exception $e) {
+			return $this->responses->failure(
+				error: $e,
+				messages: ['log' => '[SessionController] Failed to list conversations', 'public' => 'Failed to fetch conversations']
 			);
 		}//end try
 	}//end index()
-
-	/**
-	 * The entity the session list is scoped to, from `linkedType` and `linkedId`.
-	 *
-	 * @param array<string, mixed> $params The query.
-	 *
-	 * @return array{type: string, id: string}
-	 *
-	 * @spec openspec/specs/session-entity-links/spec.md
-	 */
-	private static function linkScope(array $params): array {
-		$scope = ['type' => '', 'id' => ''];
-		foreach (['type' => 'linkedType', 'id' => 'linkedId'] as $key => $param) {
-			if (is_scalar($params[$param] ?? null) === true) {
-				$scope[$key] = trim((string)$params[$param]);
-			}
-		}
-
-		return $scope;
-	}//end linkScope()
-
-	/**
-	 * What a scoped list is scoped to, with the label it is headed with: the
-	 * label of the most recently used matching link, null when no session is
-	 * linked yet (the client then names the entity itself).
-	 *
-	 * @param array{type: string, id: string} $scope    The scope.
-	 * @param array<int, ObjectEntity>         $sessions The scoped sessions, most recently used first.
-	 *
-	 * @return array{type: string, id: string, label: string|null}
-	 *
-	 * @spec openspec/specs/session-entity-links/spec.md
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SessionLinks is a set of pure functions over session data; it
-	 * holds no state to inject.
-	 */
-	private static function scopeOf(array $scope, array $sessions): array {
-		$label = null;
-		foreach ($sessions as $session) {
-			$link = SessionLinks::linkTo(sessionData: $session->getObject(), type: $scope['type'], id: $scope['id']);
-			if ($link !== null && $link['label'] !== '') {
-				$label = $link['label'];
-				break;
-			}
-		}
-
-		return $scope + ['label' => $label];
-	}//end scopeOf()
 
 	/**
 	 * Remove one link from a session (DELETE /api/sessions/{uuid}/links?type=&id=).
@@ -402,21 +367,24 @@ class SessionController extends Controller {
 	 * @NoAdminRequired
 	 *
 	 * @spec openspec/specs/session-entity-links/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SessionLinks is a set of pure functions over session data; it
+	 * holds no state to inject.
 	 */
 	public function removeLink(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$session = $this->findSession(uuid: $uuid);
+			$session = $this->records->findSession(uuid: $uuid);
 			if ($session === null) {
-				return $this->notFoundResponse();
+				return $this->responses->notFound();
 			}
 
 			// Modify guard (gate-7): only the owning user may change what a session says it is about.
 			if (($session->getObject()['userId'] ?? null) !== $userId) {
-				return $this->accessDeniedResponse(action: 'modify');
+				return $this->responses->accessDenied(action: 'modify');
 			}
 
-			$scope = self::linkScope(params: ['linkedType' => $this->request->getParam('type'), 'linkedId' => $this->request->getParam('id')]);
+			$scope = SessionLinks::scopeFromParams(params: ['linkedType' => $this->request->getParam('type'), 'linkedId' => $this->request->getParam('id')]);
 			if ($scope['type'] === '' || $scope['id'] === '') {
 				return new JSONResponse(
 					data: ['error' => 'Bad request', 'message' => 'Name the link to remove with type and id.'],
@@ -439,7 +407,7 @@ class SessionController extends Controller {
 				);
 			}
 
-			return new JSONResponse(data: $this->serializeConversation(conversation: $updated, userId: $userId), statusCode: 200);
+			return new JSONResponse(data: $this->serializer->serializeConversation(conversation: $updated, userId: $userId), statusCode: 200);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[SessionController] Could not remove a session link',
@@ -457,40 +425,6 @@ class SessionController extends Controller {
 			);
 		}//end try
 	}//end removeLink()
-
-	/**
-	 * The list envelope of a search: the caller's own matching sessions in the
-	 * tab, each serialised with its `match`.
-	 *
-	 * @param string                                          $userId   The caller.
-	 * @param string                                          $term     The search term.
-	 * @param ObjectEntity[]                                  $sessions The sessions of the current tab.
-	 * @param array{limit: int, offset: int, truncated: bool} $window   The page, and whether the session scan hit its cap.
-	 *
-	 * @return JSONResponse The list envelope.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-search-their-own-sessions-by-title-and-content-req-ssrch-001
-	 */
-	private function searchResponse(string $userId, string $term, array $sessions, array $window): JSONResponse {
-		$this->sessionSearch ??= new SessionSearchService(objectService: $this->objectService);
-		$hits = $this->sessionSearch->search(userId: $userId, term: $term, sessions: $sessions);
-		$page = array_slice($hits, $window['offset'], $window['limit']);
-
-		return new JSONResponse(
-			data: [
-				'results' => array_map(
-					fn (array $hit): array => $this->serializeConversation(conversation: $hit['session'], userId: $userId) + ['match' => $hit['match']],
-					$page
-				),
-				'total' => count($hits),
-				'limit' => $window['limit'],
-				'offset' => $window['offset'],
-				'search' => $term,
-				'truncated' => $window['truncated'],
-			],
-			statusCode: 200
-		);
-	}//end searchResponse()
 
 	/**
 	 * Get a single conversation (without messages).
@@ -512,20 +446,20 @@ class SessionController extends Controller {
 				return $sharedResponse;
 			}
 
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->records->findSession(uuid: $uuid);
 			if ($conversation === null) {
-				return $this->notFoundResponse();
+				return $this->responses->notFound();
 			}
 
 			// Ownership guard (gate-7): only the owner or a listed participant may read the thread.
 			if ($this->participation->mayTakeTurn(conversationData: $conversation->getObject(), userId: $userId) === false) {
-				return $this->accessDeniedResponse(action: 'access');
+				return $this->responses->accessDenied(action: 'access');
 			}
 
 			// Build response without messages; message count fetched separately.
-			$response = $this->serializeConversation(conversation: $conversation, userId: $userId);
+			$response = $this->serializer->serializeConversation(conversation: $conversation, userId: $userId);
 
-			$response['messageCount'] = $this->countMessages(conversationId: $uuid);
+			$response['messageCount'] = $this->records->countMessages(conversationId: $uuid);
 
 			return new JSONResponse(data: $response, statusCode: 200);
 		} catch (Exception $e) {
@@ -571,14 +505,14 @@ class SessionController extends Controller {
 				return $sharedResponse;
 			}
 
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->records->findSession(uuid: $uuid);
 			if ($conversation === null) {
-				return $this->notFoundResponse();
+				return $this->responses->notFound();
 			}
 
 			// Ownership guard (gate-7): only the owner or a listed participant may read the thread.
 			if ($this->participation->mayTakeTurn(conversationData: $conversation->getObject(), userId: $userId) === false) {
-				return $this->accessDeniedResponse(action: 'access');
+				return $this->responses->accessDenied(action: 'access');
 			}
 
 			return $this->messagePage(
@@ -650,10 +584,10 @@ class SessionController extends Controller {
 		return new JSONResponse(
 			data: [
 				'results' => array_map(
-					fn (ObjectEntity $msg): array => $this->serializeMessage(message: $msg),
+					fn (ObjectEntity $msg): array => $this->serializer->serializeMessage(message: $msg),
 					$messages
 				),
-				'total' => $this->countMessages(conversationId: $uuid),
+				'total' => $this->records->countMessages(conversationId: $uuid),
 				'limit' => $limit,
 				'offset' => $offset,
 				'pendingApprovals' => $pendingApprovals,
@@ -749,7 +683,7 @@ class SessionController extends Controller {
 					'error' => 'Failed to create conversation',
 					'message' => $e->getMessage(),
 				],
-				statusCode: $this->failureStatus(error: $e)
+				statusCode: $this->responses->failureStatus(error: $e)
 			);
 		}//end try
 	}//end create()
@@ -929,30 +863,8 @@ class SessionController extends Controller {
 			]
 		);
 
-		return new JSONResponse(data: $this->serializeConversation(conversation: $conversation), statusCode: 201);
+		return new JSONResponse(data: $this->serializer->serializeConversation(conversation: $conversation), statusCode: 201);
 	}//end createdResponse()
-
-	/**
-	 * The HTTP status a failed write answers with.
-	 *
-	 * An exception that carries a 4xx code (401 from requireUserId(), a 403 refusal,
-	 * a 422 validation failure) keeps it, so the client can tell "you may not" and
-	 * "this input is wrong" from a server fault. Anything else is a 500.
-	 *
-	 * @param Exception $error The failure.
-	 *
-	 * @return int The status code.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function failureStatus(Exception $error): int {
-		$code = (int)$error->getCode();
-		if ($code >= 400 && $code < 500) {
-			return $code;
-		}
-
-		return 500;
-	}//end failureStatus()
 
 	/**
 	 * Update a conversation (e.g., rename).
@@ -972,14 +884,14 @@ class SessionController extends Controller {
 	public function update(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->records->findSession(uuid: $uuid);
 			if ($conversation === null) {
-				return $this->notFoundResponse();
+				return $this->responses->notFound();
 			}
 
 			// Modify guard (gate-7): only the owning user may modify.
 			if (($conversation->getObject()['userId'] ?? null) !== $userId) {
-				return $this->accessDeniedResponse(action: 'modify');
+				return $this->responses->accessDenied(action: 'modify');
 			}
 
 			// Get request data.
@@ -1008,7 +920,7 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(data: $this->serializeConversation(conversation: $updated), statusCode: 200);
+			return new JSONResponse(data: $this->serializer->serializeConversation(conversation: $updated), statusCode: 200);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[SessionController] Failed to update conversation',
@@ -1047,18 +959,18 @@ class SessionController extends Controller {
 	public function destroy(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->records->findSession(uuid: $uuid);
 			if ($conversation === null) {
-				return $this->notFoundResponse();
+				return $this->responses->notFound();
 			}
 
 			// Modify guard (gate-7): only the owning user may delete.
 			if (($conversation->getObject()['userId'] ?? null) !== $userId) {
-				return $this->accessDeniedResponse(action: 'delete');
+				return $this->responses->accessDenied(action: 'delete');
 			}
 
 			// Already archived: a second delete is permanent.
-			if ($this->isArchived(conversation: $conversation) === true) {
+			if ($this->records->isArchived(conversation: $conversation) === true) {
 				$this->logger->info(
 					message: '[SessionController] Permanently deleting archived conversation',
 					context: [
@@ -1073,7 +985,7 @@ class SessionController extends Controller {
 			}
 
 			// First delete - perform soft delete (archive marker on the payload).
-			$this->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
+			$this->records->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
 			return $this->archivedResponse(uuid: $uuid);
 		} catch (Exception $e) {
 			$this->logger->error(
@@ -1111,17 +1023,17 @@ class SessionController extends Controller {
 	public function restore(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->records->findSession(uuid: $uuid);
 			if ($conversation === null) {
-				return $this->notFoundResponse();
+				return $this->responses->notFound();
 			}
 
 			// Modify guard (gate-7): only the owning user may restore.
 			if (($conversation->getObject()['userId'] ?? null) !== $userId) {
-				return $this->accessDeniedResponse(action: 'restore');
+				return $this->responses->accessDenied(action: 'restore');
 			}
 
-			$restored = $this->clearArchiveMarker(conversation: $conversation, uuid: $uuid);
+			$restored = $this->records->clearArchiveMarker(conversation: $conversation, uuid: $uuid);
 
 			$this->logger->info(
 				message: '[SessionController] Conversation restored',
@@ -1132,7 +1044,7 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(data: $this->serializeConversation(conversation: $restored), statusCode: 200);
+			return new JSONResponse(data: $this->serializer->serializeConversation(conversation: $restored), statusCode: 200);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[SessionController] Failed to restore conversation',
@@ -1154,40 +1066,6 @@ class SessionController extends Controller {
 			);
 		}//end try
 	}//end restore()
-
-	/**
-	 * Clear a conversation's archive marker and save it.
-	 *
-	 * @param ObjectEntity $conversation The archived conversation.
-	 * @param string       $uuid         Its uuid.
-	 *
-	 * @return ObjectEntity The saved conversation.
-	 *
-	 * @throws Exception If the conversation could not be saved; the callers translate it.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function clearArchiveMarker(ObjectEntity $conversation, string $uuid): ObjectEntity {
-		$data = $conversation->getObject();
-		$metadata = ($data['metadata'] ?? []);
-		if (is_array($metadata) === false) {
-			$metadata = [];
-		}
-
-		unset($metadata['deletedAt'], $metadata['deletedBy']);
-		$data['metadata'] = $metadata;
-		if ($metadata === []) {
-			$data['metadata'] = null;
-		}
-
-		return $this->objectService->saveObject(
-			object: $this->sanitizeForSave(data: $data),
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-				uuid: $uuid
-			)
-		);
-	}//end clearArchiveMarker()
 
 	/**
 	 * Archive, restore or permanently delete several of the caller's sessions.
@@ -1213,7 +1091,7 @@ class SessionController extends Controller {
 
 		$action = $this->request->getParam('action');
 		$uuids = $this->request->getParam('uuids');
-		$refusal = $this->bulkRefusal(action: $action, uuids: $uuids);
+		$refusal = $this->responses->bulkRefusal(action: $action, uuids: $uuids);
 		if ($refusal !== null) {
 			return new JSONResponse(data: ['error' => $refusal], statusCode: 400);
 		}
@@ -1225,34 +1103,6 @@ class SessionController extends Controller {
 
 		return new JSONResponse(data: ['action' => $action, 'results' => $results], statusCode: 200);
 	}//end bulk()
-
-	/**
-	 * Why a bulk request cannot run, or null when it can.
-	 *
-	 * @param mixed $action The requested action.
-	 * @param mixed $uuids  The requested uuids.
-	 *
-	 * @return string|null The refusal.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
-	 */
-	private function bulkRefusal(mixed $action, mixed $uuids): ?string {
-		if (in_array($action, self::BULK_ACTIONS, true) === false) {
-			return 'action must be one of: ' . implode(', ', self::BULK_ACTIONS);
-		}
-
-		if (is_array($uuids) === false || $uuids === [] || count($uuids) > self::BULK_LIMIT) {
-			return 'uuids must name 1 to ' . self::BULK_LIMIT . ' sessions';
-		}
-
-		foreach ($uuids as $uuid) {
-			if (is_string($uuid) === false || trim($uuid) === '') {
-				return 'uuids must be non-empty strings';
-			}
-		}
-
-		return null;
-	}//end bulkRefusal()
 
 	/**
 	 * Run one bulk action on one session the caller owns.
@@ -1267,7 +1117,7 @@ class SessionController extends Controller {
 	 */
 	private function bulkOne(string $action, string $uuid, string $userId): string {
 		try {
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->records->findSession(uuid: $uuid);
 		} catch (Exception $e) {
 			return 'not_found';
 		}
@@ -1318,12 +1168,12 @@ class SessionController extends Controller {
 		}
 
 		if ($action === 'restore') {
-			$this->clearArchiveMarker(conversation: $conversation, uuid: $uuid);
+			$this->records->clearArchiveMarker(conversation: $conversation, uuid: $uuid);
 			return;
 		}
 
-		if ($this->isArchived(conversation: $conversation) === false) {
-			$this->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
+		if ($this->records->isArchived(conversation: $conversation) === false) {
+			$this->records->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
 		}
 	}//end applyBulkAction()
 
@@ -1344,14 +1194,14 @@ class SessionController extends Controller {
 	public function destroyPermanent(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->records->findSession(uuid: $uuid);
 			if ($conversation === null) {
-				return $this->notFoundResponse();
+				return $this->responses->notFound();
 			}
 
 			// Modify guard (gate-7): only the owning user may delete.
 			if (($conversation->getObject()['userId'] ?? null) !== $userId) {
-				return $this->accessDeniedResponse(action: 'delete');
+				return $this->responses->accessDenied(action: 'delete');
 			}
 
 			return $this->purgeConversation(uuid: $uuid);
@@ -1393,8 +1243,8 @@ class SessionController extends Controller {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 */
 	private function purgeConversation(string $uuid): JSONResponse {
-		$this->deleteRelatedObjects(schema: self::FEEDBACK_SCHEMA, conversationId: $uuid);
-		$this->deleteRelatedObjects(schema: self::MESSAGE_SCHEMA, conversationId: $uuid);
+		$this->records->deleteRelatedObjects(schema: self::FEEDBACK_SCHEMA, conversationId: $uuid);
+		$this->records->deleteRelatedObjects(schema: self::MESSAGE_SCHEMA, conversationId: $uuid);
 		$this->objectService->deleteObject(
 			new ObjectDeletion(
 				uuid: $uuid,
@@ -1450,337 +1300,6 @@ class SessionController extends Controller {
 	}//end archivedResponse()
 
 	/**
-	 * Whether a conversation carries the payload-level archive marker.
-	 *
-	 * @param ObjectEntity $conversation The conversation object.
-	 *
-	 * @return bool True when archived.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function isArchived(ObjectEntity $conversation): bool {
-		$metadata = ($conversation->getObject()['metadata'] ?? null);
-		if (is_array($metadata) === false) {
-			return false;
-		}
-
-		return empty($metadata['deletedAt']) === false;
-	}//end isArchived()
-
-	/**
-	 * Write the payload-level archive marker onto a conversation.
-	 *
-	 * @param ObjectEntity $conversation The conversation to archive.
-	 * @param string $deletedBy The archiving user id.
-	 *
-	 * @return void
-	 *
-	 * @throws Exception If the archive marker could not be persisted
-	 *                   (`ObjectService::saveObject()` documents
-	 *                   `@throws Exception If there is an error during save`).
-	 *                   Propagation is deliberate: the sole caller, `destroy()`,
-	 *                   invokes this INSIDE its own `try { … } catch (Exception
-	 *                   $e)` and translates the failure into a logged error
-	 *                   envelope. Catching it here would instead report
-	 *                   "Conversation archived successfully" for a conversation
-	 *                   that still carries no marker — and, because `destroy()`
-	 *                   permanently deletes an already-archived conversation on
-	 *                   the next call, a silently-missing marker also means the
-	 *                   second delete never escalates.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function setArchiveMarker(ObjectEntity $conversation, string $deletedBy): void {
-		$data = $conversation->getObject();
-		$metadata = ($data['metadata'] ?? []);
-		if (is_array($metadata) === false) {
-			$metadata = [];
-		}
-
-		$metadata['deletedAt'] = gmdate('c');
-		$metadata['deletedBy'] = $deletedBy;
-		$data['metadata'] = $metadata;
-
-		$this->objectService->saveObject(
-			object: $this->sanitizeForSave(data: $data),
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-				uuid: (string)$conversation->getUuid()
-			)
-		);
-	}//end setArchiveMarker()
-
-	/**
-	 * Delete every object of a schema bound to a conversation (bounded scan).
-	 *
-	 * @param string $schema Schema slug (message or feedback).
-	 * @param string $conversationId Conversation UUID.
-	 *
-	 * @return void
-	 *
-	 * @throws Exception If a related object could not be deleted
-	 *                   (`ObjectService::deleteObject()` documents
-	 *                   `@throws \Exception If user does not have delete
-	 *                   permission`, plus `DoesNotExistException`).
-	 *                   Propagation is deliberate: both callers, `destroy()` and
-	 *                   `destroyPermanent()`, invoke this INSIDE their own
-	 *                   `try { … } catch (Exception $e)` and translate the
-	 *                   failure into a logged error envelope. Catching it here
-	 *                   would report a permanent delete as complete while
-	 *                   messages or feedback survive it — the conversation row
-	 *                   is deleted on the very next line, so those rows would be
-	 *                   orphaned with no remaining handle to reach them.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function deleteRelatedObjects(string $schema, string $conversationId): void {
-		// 🔴 THE TWO SCHEMAS NAME THE PARENT DIFFERENTLY, and this method serves both.
-		// A turn points at its session through `sessionId`; Feedback still carries
-		// `conversationId`, because feedback objects are not part of the session rename.
-		// Filtering both on one key silently matches nothing for one of them, which here
-		// would mean deleting a session and leaving its turns behind as orphans with no
-		// remaining handle to reach them.
-		$parentKey = 'sessionId';
-		if ($schema === self::FEEDBACK_SCHEMA) {
-			$parentKey = 'conversationId';
-		}
-
-		$related = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema($schema)
-			->findAll(
-				config: [
-					'filters' => [$parentKey => $conversationId],
-					'limit' => self::MAX_CONVERSATION_SCAN,
-				]
-			);
-
-		foreach ($related as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$this->objectService->deleteObject(
-				new ObjectDeletion(
-					uuid: (string)$object->getUuid(),
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: $schema)
-				)
-			);
-		}
-	}//end deleteRelatedObjects()
-
-	/**
-	 * Count the messages in a conversation via the paginated search total.
-	 *
-	 * @param string $conversationId Conversation UUID.
-	 *
-	 * @return int Message count.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function countMessages(string $conversationId): int {
-		$paginated = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema(self::MESSAGE_SCHEMA)
-			->searchObjectsPaginated(
-				query: [
-					'sessionId' => $conversationId,
-					'_limit' => 1,
-				],
-				_rbac: false
-			);
-
-		return (int)($paginated['total'] ?? 0);
-	}//end countMessages()
-
-	/**
-	 * Serialize a conversation object to the OR-compatible response shape.
-	 *
-	 * @param ObjectEntity $conversation The conversation object.
-	 * @param string       $userId       The caller, to tell owner from participant.
-	 *
-	 * @return array<string, mixed> Serialized conversation.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 * @spec openspec/specs/session-surface/spec.md#requirement-a-session-may-name-the-record-it-is-about
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SessionLinks is a set of pure functions over session data; it
-	 * holds no state to inject.
-	 */
-	private function serializeConversation(ObjectEntity $conversation, string $userId = ''): array {
-		$data = $conversation->getObject();
-		$shareCount = 0;
-		if ($this->roleOf(data: $data, userId: $userId) === 'owner') {
-			$shareCount = count(SessionShareService::shares(sessionData: $data));
-		}
-
-		$deletedAt = null;
-		$metadata = ($data['metadata'] ?? null);
-		if (is_array($metadata) === true) {
-			$deletedAt = ($metadata['deletedAt'] ?? null);
-		}
-
-		$serialized = [
-			'id' => $conversation->getUuid(),
-			'uuid' => $conversation->getUuid(),
-			'title' => ($data['title'] ?? null),
-			'userId' => ($data['userId'] ?? null),
-			'organisation' => $conversation->getOrganisation(),
-			'agentId' => ($data['agentId'] ?? null),
-			// What started this session: `human`, `cron`, `event` or `flow`. The
-			// session list splits on it, so a session that omits the property must
-			// still land in a group rather than vanishing from both — every session
-			// predating the property was started by a person, which is what the
-			// `human` fallback records.
-			'triggerOrigin' => ($data['triggerOrigin'] ?? 'human'),
-			// Chat-work-together-in-one-session: who else is in it, and whether the
-			// caller owns it or was invited, so /chat can group "Shared with me".
-			'participants' => $this->participation->roster(conversationData: $data),
-			'role' => $this->roleOf(data: $data, userId: $userId),
-			'talkRoomToken' => ($data['talkRoomToken'] ?? null),
-			'metadata' => $metadata,
-			'subject' => $this->subject->subjectOf(sessionData: $data),
-			// Session-entity-links: what this session is about, each link with its label.
-			'links' => SessionLinks::linksOf(sessionData: $data),
-			// Agents-instruction-variables: the answers to the agent's start fields,
-			// shown in the session header.
-			'startValues' => (array)($data['startValues'] ?? []),
-			'deletedAt' => $deletedAt,
-			// Chat-fork-and-share-link: the session and answer a fork was made from.
-			'forkedFrom' => ($data['forkedFrom'] ?? null),
-			// Chat-fork-and-share-link: how many read-only shares the owner made; others see 0.
-			'shareCount' => $shareCount,
-			'created' => $conversation->getCreated()?->format('c'),
-			'updated' => $conversation->getUpdated()?->format('c'),
-		];
-
-		// Memory-project-scopes: a session in a project names it; any other keeps its shape.
-		if (is_string($data['projectKey'] ?? null) === true && $data['projectKey'] !== '') {
-			$serialized['projectKey'] = $data['projectKey'];
-		}
-
-		return $serialized;
-	}//end serializeConversation()
-
-	/**
-	 * Every session the user may read: the ones they own, then the ones they are listed
-	 * in, de-duplicated, newest first. The participants filter is a JSON-array contains
-	 * match in OpenRegister; the permission is re-checked here, so a wider match can
-	 * never list a session the user may not read.
-	 *
-	 * @param string $userId The caller.
-	 *
-	 * @return ObjectEntity[] The sessions.
-	 *
-	 * @spec openspec/specs/session-participants/spec.md#requirement-an-invited-colleague-reads-and-takes-turns-req-spart-002
-	 */
-	private function listReadableSessions(string $userId): array {
-		$sessions = [];
-		foreach (['userId', 'participants'] as $field) {
-			$found = $this->objectService
-				->setRegister(self::REGISTER_SLUG)
-				->setSchema(self::CONVERSATION_SCHEMA)
-				->findAll(
-					config: [
-						'filters' => [$field => $userId],
-						'sort' => ['_updated' => 'DESC'],
-						'limit' => self::MAX_CONVERSATION_SCAN,
-					]
-				);
-			foreach ($found as $session) {
-				if (($session instanceof ObjectEntity) === true
-					&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === true
-				) {
-					$sessions[(string)$session->getUuid()] = $session;
-				}
-			}
-		}
-
-		$sessions = array_values($sessions);
-		usort(
-			$sessions,
-			static fn (ObjectEntity $a, ObjectEntity $b): int => ($b->getUpdated()?->getTimestamp() ?? 0) <=> ($a->getUpdated()?->getTimestamp() ?? 0)
-		);
-
-		return $sessions;
-	}//end listReadableSessions()
-
-	/**
-	 * How the caller reads the session through a share. `owner` covers the
-	 * owner and a participant, who read through the normal path below;
-	 * `recipient` is a user the session is shared with, directly or through a
-	 * group, who reads and does nothing else; `refused` is anyone else, who
-	 * gets the same 404 as a session that does not exist. A session that
-	 * cannot be read at all is left to the normal path too.
-	 *
-	 * @param string $uuid   The session uuid.
-	 * @param string $userId The caller.
-	 *
-	 * @return array{0: string, 1: ObjectEntity|null} The way in and, for a recipient, the session.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-a-share-recipient-can-read-and-do-nothing-else-req-sshare-002
-	 */
-	private function readThroughShare(string $uuid, string $userId): array {
-		if ($this->shares === null) {
-			return ['owner', null];
-		}
-
-		// An unreadable session is left to the owner path, which answers it as before.
-		$session = $this->findUnchecked(uuid: $uuid);
-		if ($session === null || $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === true) {
-			return ['owner', null];
-		}
-
-		if ($this->shares->shareFor(sessionData: $session->getObject(), uid: $userId) !== null) {
-			return ['recipient', $session];
-		}
-
-		return ['refused', null];
-	}//end readThroughShare()
-
-	/**
-	 * The session as the caller may read it, or null when there is none with that id.
-	 *
-	 * OpenRegister's find answers an unknown or unreadable id either with null or with a
-	 * DoesNotExistException; both read as not found, never as a server error.
-	 *
-	 * @param string $uuid The session uuid.
-	 *
-	 * @return ObjectEntity|null
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function findSession(string $uuid): ?ObjectEntity {
-		try {
-			return $this->objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA)
-			);
-		} catch (DoesNotExistException) {
-			return null;
-		}
-	}//end findSession()
-
-	/**
-	 * The session read past the caller's rights; null when absent or the read fails.
-	 *
-	 * @param string $uuid The session uuid.
-	 *
-	 * @return ObjectEntity|null
-	 */
-	private function findUnchecked(string $uuid): ?ObjectEntity {
-		try {
-			return $this->objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-				_rbac: false
-			);
-		} catch (Exception) {
-			return null;
-		}
-	}//end findUnchecked()
-
-	/**
 	 * The answer of `show` for a caller who is not the owner: not found when
 	 * refused, the shared read-only view for a share recipient, else null so
 	 * the owner path runs.
@@ -1791,17 +1310,17 @@ class SessionController extends Controller {
 	 * @return JSONResponse|null
 	 */
 	private function sharedShow(string $uuid, string $userId): ?JSONResponse {
-		[$readAs, $shared] = $this->readThroughShare(uuid: $uuid, userId: $userId);
+		[$readAs, $shared] = $this->records->readThroughShare(uuid: $uuid, userId: $userId);
 		if ($readAs === 'refused') {
-			return $this->notFoundResponse();
+			return $this->responses->notFound();
 		}
 
 		if ($readAs !== 'recipient' || $shared === null) {
 			return null;
 		}
 
-		$response = $this->serializeSharedConversation(conversation: $shared, userId: $userId);
-		$response['messageCount'] = $this->countMessages(conversationId: $uuid);
+		$response = $this->serializer->serializeSharedConversation(conversation: $shared, userId: $userId);
+		$response['messageCount'] = $this->records->countMessages(conversationId: $uuid);
 
 		return new JSONResponse(data: $response, statusCode: 200);
 	}//end sharedShow()
@@ -1817,9 +1336,9 @@ class SessionController extends Controller {
 	 * @return JSONResponse|null
 	 */
 	private function sharedMessages(string $uuid, string $userId): ?JSONResponse {
-		[$readAs] = $this->readThroughShare(uuid: $uuid, userId: $userId);
+		[$readAs] = $this->records->readThroughShare(uuid: $uuid, userId: $userId);
 		if ($readAs === 'refused') {
-			return $this->notFoundResponse();
+			return $this->responses->notFound();
 		}
 
 		if ($readAs === 'recipient') {
@@ -1831,199 +1350,6 @@ class SessionController extends Controller {
 	}//end sharedMessages()
 
 	/**
-	 * The sessions shared with the caller, for the "Shared with you" group on /chat.
-	 *
-	 * @param string $userId The caller.
-	 * @param int    $limit  The page size.
-	 * @param int    $offset The page start.
-	 *
-	 * @return JSONResponse
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-a-share-recipient-can-read-and-do-nothing-else-req-sshare-002
-	 */
-	private function sharedIndex(string $userId, int $limit, int $offset): JSONResponse {
-		$shared = [];
-		foreach (($this->shares?->sharedWith(uid: $userId) ?? []) as $session) {
-			if ($this->isArchived(conversation: $session) === false
-				&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === false
-			) {
-				$shared[] = $session;
-			}
-		}
-
-		return new JSONResponse(
-			data: [
-				'results' => array_map(
-					fn (ObjectEntity $conv): array => $this->serializeSharedConversation(conversation: $conv, userId: $userId),
-					array_slice($shared, $offset, $limit)
-				),
-				'total' => count($shared),
-				'limit' => $limit,
-				'offset' => $offset,
-			],
-			statusCode: 200
-		);
-	}//end sharedIndex()
-
-	/**
-	 * A session as its share recipient sees it: the thread's header with the
-	 * share that admits them, and nothing about who else it is shared with
-	 * or who takes part.
-	 *
-	 * @param ObjectEntity $conversation The session.
-	 * @param string       $userId       The recipient.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-a-share-recipient-can-read-and-do-nothing-else-req-sshare-002
-	 */
-	private function serializeSharedConversation(ObjectEntity $conversation, string $userId): array {
-		$response = $this->serializeConversation(conversation: $conversation, userId: $userId);
-		$response['role'] = 'recipient';
-		$response['participants'] = [];
-		$response['shareCount'] = 0;
-		$response['share'] = $this->shares?->shareFor(sessionData: $conversation->getObject(), uid: $userId);
-
-		return $response;
-	}//end serializeSharedConversation()
-
-	/**
-	 * Whether the caller owns a session or was invited into it.
-	 *
-	 * @param array<string, mixed> $data The session payload.
-	 * @param string $userId The caller ('' when unknown).
-	 *
-	 * @return string `owner` or `participant`.
-	 *
-	 * @spec openspec/specs/session-participants/spec.md#requirement-an-invited-colleague-reads-and-takes-turns-req-spart-002
-	 */
-	private function roleOf(array $data, string $userId): string {
-		if ($userId !== '' && ($data['userId'] ?? null) !== $userId) {
-			return 'participant';
-		}
-
-		return 'owner';
-	}//end roleOf()
-
-	/**
-	 * Serialize a message object to the OR-compatible response shape.
-	 *
-	 * @param ObjectEntity $message The message object.
-	 *
-	 * @return array<string, mixed> Serialized message.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 * @spec openspec/specs/chat-attachments/spec.md#requirement-a-person-can-attach-a-file-they-already-have-in-files-req-catt-002
-	 * @spec openspec/specs/answer-transparency/spec.md#requirement-every-answer-records-how-it-came-about-req-atrn-001
-	 * @spec openspec/specs/speech-services/spec.md#scenario-a-reviewer-can-see-what-was-used
-	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-an-exact-repeat-within-one-organisation-gets-the-stored-answer-req-acache-002
-	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-each-answer-records-the-scope-it-was-given-req-rscope-004
-	 */
-	private function serializeMessage(ObjectEntity $message): array {
-		$data = $message->getObject();
-
-		return [
-			'id' => $message->getUuid(),
-			'uuid' => $message->getUuid(),
-			// 🔴 THE STORED FIELD IS `sessionId`; THE RESPONSE KEY STAYS `conversationId`
-			// FOR NOW. session-api-rename moves the backend and explicitly does NOT move
-			// the frontend, which is the next spec — so reading the new field while still
-			// emitting the old key is what keeps the Chat page working unchanged through
-			// this deploy. `sessionId` is emitted alongside it so the frontend has
-			// something to move ONTO, and `conversationId` is dropped there.
-			// Falling back to the old field keeps a turn written before the migration
-			// readable.
-			'sessionId' => ($data['sessionId'] ?? $data['conversationId'] ?? null),
-			'conversationId' => ($data['sessionId'] ?? $data['conversationId'] ?? null),
-			'role' => ($data['role'] ?? null),
-			'content' => ($data['content'] ?? null),
-			'sources' => ($data['sources'] ?? []),
-			// Who asked this turn (null on the agent's own turns), so a shared session shows it.
-			'authorId' => ($data['authorId'] ?? null),
-			'authorDisplayName' => ($data['authorDisplayName'] ?? null),
-			// Where a human turn was typed, `talk` or `hermiq`; null on the agent's own
-			// turns and on turns stored before it was recorded (chat-carry-a-conversation-across-channels).
-			'channel' => ($data['channel'] ?? null),
-			// The files attached to this turn, as references (chat-attachments-and-images).
-			'attachments' => ($data['attachments'] ?? []),
-			// How the answer came about (chat-how-an-answer-came-about): the stored record
-			// and its sentences in the reader's language; null on a turn without one.
-			'provenance' => ($data['provenance'] ?? null),
-			'provenanceAccount' => $this->provenanceAccount(record: ($data['provenance'] ?? null)),
-			// The model's reasoning as stored (filtered and redacted), or null, and whether
-			// the organisation's filter withheld it (chat-how-an-answer-came-about D3).
-			'reasoning' => ($data['reasoning'] ?? null),
-			'reasoningWithheld' => (($data['reasoningWithheld'] ?? false) === true),
-			// The record of a translated recording (chat-translate-a-recording), null otherwise.
-			'translation' => ($data['translation'] ?? null),
-			// Models-prompt-and-answer-cache: an answer the cache served says so, so the
-			// chat can show "Answered from cache" with "Ask the model again".
-			'fromCache' => ((string)(((array)($data['answerCache'] ?? []))['entryId'] ?? '') !== ''),
-			// The scope the answer was given (memory-retrieval-scope D5); null on a turn without one.
-			'retrievalScope' => ($data['retrievalScope'] ?? null),
-			'created' => $message->getCreated()?->format('c'),
-		];
-	}//end serializeMessage()
-
-	/**
-	 * The sentences saying how an answer came about, or none without a record.
-	 *
-	 * @param mixed $record The turn's stored provenance record.
-	 *
-	 * @return list<string> The sentences.
-	 *
-	 * @spec openspec/specs/answer-transparency/spec.md#requirement-a-person-can-read-how-an-answer-came-about-in-plain-language-req-atrn-002
-	 */
-	private function provenanceAccount(mixed $record): array {
-		if ($this->provenanceWriter === null) {
-			return [];
-		}
-
-		return $this->provenanceWriter->sentences(record: $record);
-	}//end provenanceAccount()
-
-	/**
-	 * The 404 "conversation not found" response.
-	 *
-	 * @return JSONResponse 404 response.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function notFoundResponse(): JSONResponse {
-		return new JSONResponse(
-			data: [
-				'error' => 'Conversation not found',
-				'message' => 'The requested conversation does not exist',
-			],
-			statusCode: 404
-		);
-	}//end notFoundResponse()
-
-	/**
-	 * The 403 "access denied" response.
-	 *
-	 * @param string $action The refused action (for the message).
-	 *
-	 * @return JSONResponse 403 response.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function accessDeniedResponse(string $action): JSONResponse {
-		$message = 'You do not have access to this conversation';
-		if ($action !== 'access') {
-			$message = 'You do not have permission to ' . $action . ' this conversation';
-		}
-
-		return new JSONResponse(
-			data: [
-				'error' => 'Access denied',
-				'message' => $message,
-			],
-			statusCode: 403
-		);
-	}//end accessDeniedResponse()
-
-	/**
 	 * Resolve the current user id or throw a 401-coded exception.
 	 *
 	 * @return string The current user id.
@@ -2033,7 +1359,7 @@ class SessionController extends Controller {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 */
 	private function requireUserId(): string {
-		$this->noteDeprecatedAlias();
+		$this->responses->logDeprecatedPath(path: (string)$this->request->getPathInfo());
 
 		$user = $this->userSession->getUser();
 		if ($user === null) {
@@ -2043,36 +1369,4 @@ class SessionController extends Controller {
 		return $user->getUID();
 	}//end requireUserId()
 
-	/**
-	 * Record that a caller reached this controller through a deprecated path.
-	 *
-	 * 🔑 HERE, IN `requireUserId()`, RATHER THAN IN EACH ENDPOINT. Every endpoint on this
-	 * controller calls it, so the alias cannot be forgotten when an endpoint is added, and
-	 * there is exactly one line to delete when the old family is finally retired.
-	 *
-	 * Retirement should be decided on this signal rather than on optimism: `/api/sessions`
-	 * being available says nothing about whether anything still calls
-	 * `/api/conversations`, and removing it while an integration depends on it 404s that
-	 * integration with no warning.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-10-07-session-api-rename/tasks.md#3-add-the-new-routes-and-keep-the-old-ones-as-aliases
-	 */
-	private function noteDeprecatedAlias(): void {
-		$path = (string) $this->request->getPathInfo();
-		if (str_contains($path, '/api/conversations') === false) {
-			return;
-		}
-
-		$this->logger->info(
-			message: '[SessionController] deprecated /api/conversations path used',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'path' => $path,
-				'replacement' => str_replace('/api/conversations', '/api/sessions', $path),
-			]
-		);
-	}//end noteDeprecatedAlias()
 }//end class

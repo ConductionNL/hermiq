@@ -54,6 +54,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * Room creation, recording and owned-only renaming.
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkSessionRoom
+ * @uses   \OCA\Hermiq\Service\ObjectSaver
  */
 class TalkSessionRoomTest extends TestCase {
 

@@ -45,6 +45,7 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\PublicChat\PublicAnswer
  * @uses   \OCA\Hermiq\Service\PublicChat\PublicChatRefusedException
  * @uses   \OCA\Hermiq\Service\PublicChat\PublicChannelStore
+ * @uses   \OCA\Hermiq\Service\PublicChat\PublicChatTurn
  */
 class PublicChatControllerTest extends TestCase {
 

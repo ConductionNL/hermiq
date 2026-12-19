@@ -5,10 +5,8 @@
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedHtml>
     <TaintedTextWithQuotes>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
@@ -63,6 +61,11 @@
       <code><![CDATA[changes]]></code>
       <code><![CDATA[pulledFields]]></code>
       <code><![CDATA[stampedAgent]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Agent/AgentStore.php">
+    <UnusedMethod>
+      <code><![CDATA[filterValue]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Agent/AppAssistantService.php">
@@ -204,7 +207,6 @@
   <file src="lib/Service/ApprovalService.php">
     <UnusedMethod>
       <code><![CDATA[answeredPrompt]]></code>
-      <code><![CDATA[approvalsOfSource]]></code>
       <code><![CDATA[findPendingApprovalForToolInvocation]]></code>
       <code><![CDATA[isConsumed]]></code>
       <code><![CDATA[isWithinToolCallTtl]]></code>
@@ -299,6 +301,35 @@
       <code><![CDATA[toolCalls]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/Chat/SessionRecords.php">
+    <UnusedMethod>
+      <code><![CDATA[deleteAll]]></code>
+      <code><![CDATA[findBounded]]></code>
+      <code><![CDATA[metadataOf]]></code>
+      <code><![CDATA[readableOf]]></code>
+      <code><![CDATA[saveConversation]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Chat/SessionResponses.php">
+    <UnusedMethod>
+      <code><![CDATA[allNonEmptyStrings]]></code>
+      <code><![CDATA[isBulkSize]]></code>
+      <code><![CDATA[uuidsRefusal]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Chat/SessionSerializer.php">
+    <UnusedMethod>
+      <code><![CDATA[answerFields]]></code>
+      <code><![CDATA[contextFields]]></code>
+      <code><![CDATA[conversationPage]]></code>
+      <code><![CDATA[deletedAtOf]]></code>
+      <code><![CDATA[identityFields]]></code>
+      <code><![CDATA[provenanceAccount]]></code>
+      <code><![CDATA[roleOf]]></code>
+      <code><![CDATA[shareCount]]></code>
+      <code><![CDATA[trailFields]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/Chat/SessionSubject.php">
     <UnusedMethod>
       <code><![CDATA[lastActivity]]></code>
@@ -336,7 +367,6 @@
   <file src="lib/Service/ComputerUse/ComputerRunGrant.php">
     <UnusedMethod>
       <code><![CDATA[isApprovedAction]]></code>
-      <code><![CDATA[moment]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Connection/LlmConnectionReport.php">
@@ -468,6 +498,28 @@
       <code><![CDATA[screenToolDetail]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/Engine/ToolArgumentInjector.php">
+    <UnusedMethod>
+      <code><![CDATA[customToolTurn]]></code>
+      <code><![CDATA[needsAgentId]]></code>
+      <code><![CDATA[withAgentId]]></code>
+      <code><![CDATA[withFlowOwner]]></code>
+      <code><![CDATA[withProjectKey]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Engine/ToolTraceBuilder.php">
+    <UnusedMethod>
+      <code><![CDATA[artefactOf]]></code>
+      <code><![CDATA[customToolMeta]]></code>
+      <code><![CDATA[customToolTrace]]></code>
+      <code><![CDATA[redactText]]></code>
+      <code><![CDATA[reduceUrlToHostAndPath]]></code>
+      <code><![CDATA[resolveArtefactDescriptor]]></code>
+      <code><![CDATA[resolveWebResearchTarget]]></code>
+      <code><![CDATA[toolSpecificExtra]]></code>
+      <code><![CDATA[withWebResearchTarget]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/Engine/TurnPerformanceLog.php">
     <InvalidOperand>
       <code><![CDATA[round($run->progress->llmTime, 2)]]></code>
@@ -494,16 +546,25 @@
       <code><![CDATA[view]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/EvalCaseRunner.php">
+    <InvalidOperand>
+      <code><![CDATA[(float)$passedCount / $totalCases]]></code>
+    </InvalidOperand>
+  </file>
+  <file src="lib/Service/EvalRegressionCheck.php">
+    <InvalidOperand>
+      <code><![CDATA[($previousPassRate - $passRate) * 100]]></code>
+    </InvalidOperand>
+  </file>
   <file src="lib/Service/EvalRegressionNotifier.php">
     <InvalidOperand>
       <code><![CDATA[(float)$passRate * 100]]></code>
     </InvalidOperand>
   </file>
   <file src="lib/Service/EvalRunService.php">
-    <InvalidOperand>
-      <code><![CDATA[($previousPassRate - $passRate) * 100]]></code>
-      <code><![CDATA[(float)$passedCount / $totalCases]]></code>
-    </InvalidOperand>
+    <UnusedMethod>
+      <code><![CDATA[agentTurn]]></code>
+    </UnusedMethod>
   </file>
   <file src="lib/Service/FederatedStoreCatalog.php">
     <UnusedMethod>

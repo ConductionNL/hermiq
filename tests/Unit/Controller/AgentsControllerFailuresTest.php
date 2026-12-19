@@ -53,6 +53,8 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\AgentAccessService
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#4-mirror-the-routes
+ * @uses   \OCA\Hermiq\Service\Agent\AgentStore
+ * @uses   \OCA\Hermiq\Service\Agent\AgentShape
  */
 final class AgentsControllerFailuresTest extends TestCase {
 

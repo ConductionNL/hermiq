@@ -40,6 +40,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\Engine\ContextAssembler
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+ * @uses   \OCA\Hermiq\Service\Engine\ContextFileReader
  */
 class ContextAssemblerEdgesTest extends TestCase {
 

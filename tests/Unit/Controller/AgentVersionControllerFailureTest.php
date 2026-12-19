@@ -35,6 +35,7 @@ use RuntimeException;
 /**
  * @covers \OCA\Hermiq\Controller\AgentVersionController
  * @uses \OCA\Hermiq\Service\AgentAccessService
+ * @uses \OCA\Hermiq\Service\Agent\AgentShape
  */
 class AgentVersionControllerFailureTest extends TestCase {
 

@@ -40,17 +40,12 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Controller;
 
 use Exception;
-use InvalidArgumentException;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\AgentAccessServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\AgentCatalogInterface;
+use OCA\Hermiq\Service\Agent\AgentStore;
 use OCA\Hermiq\Service\Agent\ReferenceModelSettings;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
-use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Controller;
@@ -71,20 +66,6 @@ use Psr\Log\LoggerInterface;
  */
 class AgentsController extends Controller {
 	use SanitizesForSaveTrait;
-
-	/**
-	 * OpenRegister register slug that holds Hermiq agent-engine objects.
-	 *
-	 * @var string
-	 */
-	private const REGISTER_SLUG = 'hermiq';
-
-	/**
-	 * Schema slug for agent objects.
-	 *
-	 * @var string
-	 */
-	private const AGENT_SCHEMA = 'agent';
 
 	/**
 	 * The tool grants a NEW agent starts with.
@@ -140,6 +121,13 @@ class AgentsController extends Controller {
 	];
 
 	/**
+	 * Reads and writes agent objects.
+	 *
+	 * @var AgentStore
+	 */
+	private readonly AgentStore $store;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request object.
@@ -155,7 +143,7 @@ class AgentsController extends Controller {
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly ObjectService $objectService,
+		ObjectService $objectService,
 		private readonly ToolRegistryFacade $toolRegistry,
 		private readonly IUserSession $userSession,
 		private readonly LoggerInterface $logger,
@@ -164,6 +152,7 @@ class AgentsController extends Controller {
 		private readonly ReferenceModelSettings $referenceModels,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
+		$this->store = new AgentStore(objectService: $objectService);
 	}//end __construct()
 
 	/**
@@ -238,10 +227,7 @@ class AgentsController extends Controller {
 	public function show(string $id): JSONResponse {
 		try {
 			$userId = (string)$this->userSession->getUser()?->getUID();
-			$agent = $this->objectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)
-			);
+			$agent = $this->store->find(id: $id);
 			if ($agent === null) {
 				return new JSONResponse(
 					data: ['error' => 'Agent not found'],
@@ -325,14 +311,12 @@ class AgentsController extends Controller {
 			// (models-several-models-per-turn REQ-MENS-001).
 			if (array_key_exists('ensemble', $data) === true) {
 				$uid = (string)$this->userSession->getUser()?->getUID();
-				try {
-					$data['ensemble'] = $this->referenceModels->normalise(
-						raw: $data['ensemble'],
-						organisation: $this->referenceModels->organisationOf(uid: $uid)
-					);
-				} catch (InvalidArgumentException $e) {
-					return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
+				$ensemble = $this->referenceModels->applyEnsemble(data: $data, organisation: $this->referenceModels->organisationOf(uid: $uid));
+				if ($ensemble['error'] !== null) {
+					return new JSONResponse(data: ['error' => $ensemble['error']], statusCode: Http::STATUS_BAD_REQUEST);
 				}
+
+				$data = $ensemble['data'];
 			}
 
 			// Give a new agent the capability meta-tools so it can build up from
@@ -344,10 +328,7 @@ class AgentsController extends Controller {
 
 			// Create the agent object (uuid/timestamps/owner/organisation are
 			// assigned by ObjectService).
-			$agent = $this->objectService->saveObject(
-				object: $this->sanitizeForSave(data: $data),
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA))
-			);
+			$agent = $this->store->save(object: $this->sanitizeForSave(data: $data));
 
 			$this->logger->info(
 				message: '[AgentsController] Agent created successfully',
@@ -361,7 +342,7 @@ class AgentsController extends Controller {
 			);
 
 			return new JSONResponse(
-				data: $this->serializeAgent(agent: $agent),
+				data: $this->store->serialize(agent: $agent),
 				statusCode: Http::STATUS_CREATED
 			);
 		} catch (Exception $e) {
@@ -403,10 +384,7 @@ class AgentsController extends Controller {
 	public function update(string $id): JSONResponse {
 		try {
 			$userId = (string)$this->userSession->getUser()?->getUID();
-			$agent = $this->objectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)
-			);
+			$agent = $this->store->find(id: $id);
 			if ($agent === null) {
 				return new JSONResponse(
 					data: ['error' => 'Agent not found'],
@@ -427,27 +405,19 @@ class AgentsController extends Controller {
 			// The agent's own organisation's policy decides its reference
 			// models; a refused one leaves the agent unchanged (REQ-MENS-001).
 			if (array_key_exists('ensemble', $data) === true) {
-				try {
-					$data['ensemble'] = $this->referenceModels->normalise(
-						raw: $data['ensemble'],
-						organisation: (string)($agent->getOrganisation() ?? '')
-					);
-				} catch (InvalidArgumentException $e) {
-					return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
+				$ensemble = $this->referenceModels->applyEnsemble(data: $data, organisation: (string)($agent->getOrganisation() ?? ''));
+				if ($ensemble['error'] !== null) {
+					return new JSONResponse(data: ['error' => $ensemble['error']], statusCode: Http::STATUS_BAD_REQUEST);
 				}
+
+				$data = $ensemble['data'];
 			}
 
 			// Update agent properties via merge (hydrate semantics: partial
 			// update over the existing payload).
 			$payload = array_merge($agent->getObject(), $data);
 
-			$updatedAgent = $this->objectService->saveObject(
-				object: $this->sanitizeForSave(data: $payload),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-					uuid: $id
-				)
-			);
+			$updatedAgent = $this->store->save(object: $this->sanitizeForSave(data: $payload), uuid: $id);
 
 			$this->logger->info(
 				message: '[AgentsController] Agent updated successfully',
@@ -459,7 +429,7 @@ class AgentsController extends Controller {
 			);
 
 			return new JSONResponse(
-				data: $this->serializeAgent(agent: $updatedAgent),
+				data: $this->store->serialize(agent: $updatedAgent),
 				statusCode: Http::STATUS_OK
 			);
 		} catch (Exception $e) {
@@ -524,10 +494,7 @@ class AgentsController extends Controller {
 				);
 			}
 
-			$agent = $this->objectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)
-			);
+			$agent = $this->store->find(id: $id);
 			if ($agent === null) {
 				return new JSONResponse(
 					data: ['error' => 'Failed to delete agent'],
@@ -543,12 +510,7 @@ class AgentsController extends Controller {
 				);
 			}
 
-			$this->objectService->deleteObject(
-				new ObjectDeletion(
-					uuid: $id,
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)
-				)
-			);
+			$this->store->delete(uuid: $id);
 
 			$this->logger->info(
 				message: '[AgentsController] Agent deleted successfully',
@@ -742,61 +704,6 @@ class AgentsController extends Controller {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#4-mirror-the-routes
 	 */
 	private function countAgents(array $filters): int {
-		// Booleans MUST be normalised to the literal strings 'true'/'false'.
-		// The filter value reaches OpenRegister's query builder as a bound
-		// parameter, and PHP's string cast of a bool gives '1' for true and the
-		// EMPTY STRING for false — so `['active' => false]` bound '' against a
-		// boolean column and Postgres rejected the whole statement with
-		// SQLSTATE[22P02] "invalid input syntax for type boolean". stats() was
-		// therefore a hard 500 on every call (both the active and the inactive
-		// count go through here), which is why the dashboard's agent counters
-		// showed nothing.
-		$normalised = [];
-		foreach ($filters as $key => $value) {
-			if (is_bool($value) === true) {
-				// Written without `else` (phpmd ElseExpression) and without an
-				// inline ternary (phpcs): an earlier pass traded one for the
-				// other and each linter then rejected the other's fix.
-				$normalised[$key] = 'false';
-				if ($value === true) {
-					$normalised[$key] = 'true';
-				}
-
-				continue;
-			}
-
-			$normalised[$key] = $value;
-		}
-
-		$paginated = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema(self::AGENT_SCHEMA)
-			->searchObjectsPaginated(query: array_merge($normalised, ['_limit' => 1]));
-
-		return (int)($paginated['total'] ?? 0);
+		return $this->store->count(filters: $filters);
 	}//end countAgents()
-
-	/**
-	 * Serialize an agent object to the OR-compatible response shape
-	 * (payload merged with entity identity/ownership metadata).
-	 *
-	 * @param ObjectEntity $agent The agent object.
-	 *
-	 * @return array<string, mixed> Serialized agent.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#4-mirror-the-routes
-	 */
-	private function serializeAgent(ObjectEntity $agent): array {
-		return array_merge(
-			$agent->getObject(),
-			[
-				'id' => $agent->getUuid(),
-				'uuid' => $agent->getUuid(),
-				'owner' => $agent->getOwner(),
-				'organisation' => $agent->getOrganisation(),
-				'created' => $agent->getCreated()?->format('c'),
-				'updated' => $agent->getUpdated()?->format('c'),
-			]
-		);
-	}//end serializeAgent()
 }//end class

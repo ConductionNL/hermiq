@@ -52,6 +52,9 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\Engine\TurnSystemPrompt
  * @uses \OCA\Hermiq\Service\Llm\ChatDriver
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses   \OCA\Hermiq\Service\Engine\ProviderCalls
+ * @uses   \OCA\Hermiq\Service\Engine\ScopedNoMatch
+ * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
  */
 final class ResponseGenerationEnsembleTest extends TestCase {
 

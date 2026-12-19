@@ -37,6 +37,7 @@ use RuntimeException;
 /**
  * @covers \OCA\Hermiq\Service\Agent\AgentAvailabilityService
  * @uses   \OCA\Hermiq\Service\AgentAccessService
+ * @uses   \OCA\Hermiq\Service\Agent\AgentRecords
  */
 class AgentAvailabilityAccessTest extends TestCase {
 

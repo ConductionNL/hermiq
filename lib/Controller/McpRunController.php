@@ -361,14 +361,7 @@ class McpRunController extends Controller {
 	private function dispatchInRunWorkspace(array $body, array $binding): Response {
 		$this->enterRunWorkspace(binding: $binding);
 		try {
-			return $this->dispatch(
-				id: $body['id'],
-				method: (string)$body['method'],
-				params: $this->requestParams(body: $body),
-				agentId: $binding['agentId'],
-				conversationId: $binding['conversationId'],
-				projectKey: (string)($binding['projectKey'] ?? '')
-			);
+			return $this->dispatch(body: $body, binding: $binding);
 		} finally {
 			$this->workspaceScope?->leave();
 		}
@@ -482,27 +475,21 @@ class McpRunController extends Controller {
 	/**
 	 * Dispatch a session-scoped method to its handler.
 	 *
-	 * @param mixed $id The JSON-RPC request id.
-	 * @param string $method The JSON-RPC method.
-	 * @param array<string, mixed> $params The method params.
-	 * @param string $agentId The run's agent UUID (from the token).
-	 * @param string $conversationId The conversation this run belongs to, so a step
-	 *                               published on the bus reaches the right stream.
-	 * @param string $projectKey The run's project, from the token (memory-project-scopes).
+	 * @param array<string, mixed> $body The JSON-RPC request: its id, method and params.
+	 * @param array<string, mixed> $binding The verified token's run binding: the run's agent UUID, the
+	 *                                      conversation this run belongs to (so a step published on the bus
+	 *                                      reaches the right stream) and the run's project
+	 *                                      (memory-project-scopes), all from the token.
 	 *
 	 * @return Response The JSON-RPC response.
 	 *
 	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-tool-call-is-governed-not-passed-through
 	 * @spec openspec/specs/agent-memory/spec.md#requirement-writes-go-to-the-project-memory-unless-marked-shared-req-pmem-003
 	 */
-	private function dispatch(
-		mixed $id,
-		string $method,
-		array $params,
-		string $agentId,
-		string $conversationId = '',
-		string $projectKey = '',
-	): Response {
+	private function dispatch(array $body, array $binding): Response {
+		$id = $body['id'];
+		$method = (string)$body['method'];
+		$agentId = $binding['agentId'];
 		if ($method === 'tools/list') {
 			return $this->shapes->jsonRpcSuccess(id: $id, result: ['tools' => $this->resolveMcpTools(agentId: $agentId)]);
 		}
@@ -511,10 +498,10 @@ class McpRunController extends Controller {
 			return $this->handleToolCall(
 				id: $id,
 				call: new ToolCallRequest(
-					params: $params,
+					params: $this->requestParams(body: $body),
 					agentId: $agentId,
-					conversationId: $conversationId,
-					projectKey: $projectKey
+					conversationId: $binding['conversationId'],
+					projectKey: (string)($binding['projectKey'] ?? '')
 				)
 			);
 		}

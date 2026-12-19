@@ -24,6 +24,9 @@ namespace OCA\Hermiq\Tests\Unit\Mcp;
 use OCA\Hermiq\Kernel\Contracts\GraphToolsInterface;
 use OCA\Hermiq\Mcp\GraphToolDescriptors;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\NextcloudDeckTool;
+use OCA\Hermiq\Mcp\NextcloudFileTools;
+use OCA\Hermiq\Mcp\NextcloudMailTool;
 use OCA\Hermiq\Mcp\WorkspaceToolDescriptors;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
@@ -148,11 +151,9 @@ final class HermiqToolProviderWorkspaceRoutingTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
-			$this->createMock(IAppManager::class),
+			new NextcloudFileTools($this->createMock(IRootFolder::class), $this->createMock(IContactsManager::class), $this->createMock(ICalendarManager::class)),
+			new NextcloudMailTool(mailer: $this->createMock(IMailer::class)),
+			new NextcloudDeckTool(appManager: $this->createMock(IAppManager::class), container: $container, logger: $this->createMock(LoggerInterface::class)),
 			$container,
 			$this->createMock(CourseRecommendationEngine::class),
 			$this->createMock(MemoryService::class),

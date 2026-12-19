@@ -36,6 +36,9 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\BudgetService;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\EvalRunService;
+use OCA\Hermiq\Service\EvalRunEvidence;
+use OCA\Hermiq\Service\EvalRunAudit;
+use OCA\Hermiq\Service\EvalRegressionCheck;
 use OCA\Hermiq\Service\EvalScoringService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ScheduleService;
@@ -446,13 +449,11 @@ class EvalRunServicePairedTest extends TestCase {
 			scheduleService: $schedule,
 			budgetService: ($budget ?? $this->createMock(BudgetService::class)),
 			scoringService: ($scoring ?? $this->scoring()),
-			auditTrailMapper: $audit,
-			redactionService: $redaction,
-			appConfig: $appConfig,
 			logger: $this->createMock(LoggerInterface::class),
 			contextAssembler: $this->createMock(ContextAssembler::class),
-			skillVersionService: $this->createMock(SkillVersionService::class),
-			jobList: $this->jobList(),
+			regression: new EvalRegressionCheck(objectService: $objectService, appConfig: $appConfig, logger: $this->createMock(LoggerInterface::class)),
+			audit: new EvalRunAudit($audit, $redaction, $this->createMock(SkillVersionService::class), $this->createMock(LoggerInterface::class)),
+			evidence: new EvalRunEvidence(objectService: $objectService, jobList: $this->jobList(), logger: $this->createMock(LoggerInterface::class)),
 		);
 
 	}//end service()
@@ -1516,13 +1517,11 @@ class EvalRunServicePairedTest extends TestCase {
 			scheduleService: $schedule,
 			budgetService: $budget,
 			scoringService: $scoring,
-			auditTrailMapper: $audit,
-			redactionService: $redaction,
-			appConfig: $this->createMock(IAppConfig::class),
 			logger: $this->createMock(LoggerInterface::class),
 			contextAssembler: $contextAssembler,
-			skillVersionService: $this->createMock(SkillVersionService::class),
-			jobList: $jobList,
+			regression: new EvalRegressionCheck(objectService: $objectService, appConfig: $this->createMock(IAppConfig::class), logger: $this->createMock(LoggerInterface::class)),
+			audit: new EvalRunAudit($audit, $redaction, $this->createMock(SkillVersionService::class), $this->createMock(LoggerInterface::class)),
+			evidence: new EvalRunEvidence(objectService: $objectService, jobList: $jobList, logger: $this->createMock(LoggerInterface::class)),
 		);
 
 		$cases = match ($scenario['cases']) {

@@ -41,6 +41,9 @@ use PHPUnit\Framework\TestCase;
  * @uses   \OCA\Hermiq\Service\Engine\TurnGuard
  * @uses   \OCA\Hermiq\Service\Engine\WouldHaveCalled
  * @uses   \OCA\Hermiq\Service\Handoff\FlowTurn
+ * @uses   \OCA\Hermiq\Service\Engine\ApprovalCallSupport
+ * @uses   \OCA\Hermiq\Service\Engine\ToolArgumentInjector
+ * @uses   \OCA\Hermiq\Service\Engine\ToolTraceBuilder
  */
 final class FacadeToolInvokerCoverageTest extends TestCase {
 

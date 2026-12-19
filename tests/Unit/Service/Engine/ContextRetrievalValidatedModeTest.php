@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\Graph\GraphContextRetriever;
 use OCA\Hermiq\Service\KnowledgeBase\KnowledgeBaseRetrieval;
 use OCA\Hermiq\Service\RetrievalScope\FileScopeResolver;
@@ -30,6 +31,7 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
  * @uses \OCA\Hermiq\Service\Chat\TurnScope
  * @uses \OCA\Hermiq\Service\Engine\RetrievalSourceCollector
+ * @uses   \OCA\Hermiq\Service\Engine\RetrievalSources
  */
 class ContextRetrievalValidatedModeTest extends TestCase {
 
@@ -69,7 +71,7 @@ class ContextRetrievalValidatedModeTest extends TestCase {
 		$agent->setUuid('agent-uuid');
 		$agent->setObject($agentData + ['name' => 'Informatiepunt', 'views' => ['view-1'], 'ragSearchMode' => 'graph', 'graphEnabled' => true]);
 
-		$handler = new ContextRetrievalHandler($this->createMock(ObjectService::class), new NullLogger(), $graph, null, $resolver, null, $validated, $knowledgeBases);
+		$handler = new ContextRetrievalHandler(objectService: $this->createMock(ObjectService::class), logger: new NullLogger(), sources: new RetrievalSources(graphRetriever: $graph, appScope: null, fileScope: $resolver, scopedSource: null, validatedFiles: $validated, knowledgeBases: $knowledgeBases));
 
 		return $handler->retrieveContext(query: 'openingstijden', agent: $agent, selectedViews: ['extra-view'], ragSettings: $ragSettings);
 	}//end retrieve()

@@ -30,6 +30,9 @@ namespace OCA\Hermiq\Tests\Unit\Mcp;
 
 use BadFunctionCallException;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\NextcloudDeckTool;
+use OCA\Hermiq\Mcp\NextcloudFileTools;
+use OCA\Hermiq\Mcp\NextcloudMailTool;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\Hermiq\Service\MemoryService;
@@ -166,11 +169,9 @@ class DeckBoardMagicAccessorTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
-			$apps,
+			new NextcloudFileTools($this->createMock(IRootFolder::class), $this->createMock(IContactsManager::class), $this->createMock(ICalendarManager::class)),
+			new NextcloudMailTool(mailer: $this->createMock(IMailer::class)),
+			new NextcloudDeckTool(appManager: $apps, container: $container, logger: $this->createMock(LoggerInterface::class)),
 			$container,
 			$this->createMock(CourseRecommendationEngine::class),
 			$this->createMock(MemoryService::class),

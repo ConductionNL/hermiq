@@ -24,6 +24,9 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Mcp;
 
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\NextcloudDeckTool;
+use OCA\Hermiq\Mcp\NextcloudFileTools;
+use OCA\Hermiq\Mcp\NextcloudMailTool;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\Hermiq\Service\MemoryService;
@@ -50,6 +53,9 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
  * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
  * @uses \OCA\Hermiq\Mcp\NativeToolCall
+ * @uses   \OCA\Hermiq\Mcp\NextcloudDeckTool
+ * @uses   \OCA\Hermiq\Mcp\NextcloudFileTools
+ * @uses   \OCA\Hermiq\Mcp\NextcloudMailTool
  */
 class HermiqToolProviderRowScenariosTest extends TestCase {
 
@@ -71,11 +77,9 @@ class HermiqToolProviderRowScenariosTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$contacts,
-			$this->createMock(ICalendarManager::class),
-			$mailer,
-			$this->createMock(IAppManager::class),
+			new NextcloudFileTools($this->createMock(IRootFolder::class), $contacts, $this->createMock(ICalendarManager::class)),
+			new NextcloudMailTool(mailer: $mailer),
+			new NextcloudDeckTool(appManager: $this->createMock(IAppManager::class), container: $this->createMock(ContainerInterface::class), logger: $this->createMock(LoggerInterface::class)),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(CourseRecommendationEngine::class),
 			$this->createMock(MemoryService::class),

@@ -41,6 +41,9 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\Hermiq\Service\Engine\ToolRefusal
  * @uses \OCA\Hermiq\Service\Engine\ToolRefusals
  * @uses \OCA\Hermiq\Service\Engine\TurnGuard
+ * @uses   \OCA\Hermiq\Service\Engine\ApprovalCallSupport
+ * @uses   \OCA\Hermiq\Service\Engine\ToolArgumentInjector
+ * @uses   \OCA\Hermiq\Service\Engine\ToolTraceBuilder
  */
 final class FacadeToolInvokerComputerTest extends TestCase {
 
