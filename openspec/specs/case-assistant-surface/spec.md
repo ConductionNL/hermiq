@@ -63,6 +63,7 @@ applies identically to `chat#sendMessage`.
 - **WHEN** user B posts to `/api/assistant/converse` with `sessionId: C`
 - **THEN** the system MUST return 403 and MUST NOT process the message
   against C
+- @e2e exclude covered by AssistantServiceTest::testForeignSessionReturns403 (service) and AssistantControllerTest::testForeignSessionMapsTo403 (HTTP) (phpunit)
 
 ### Requirement: Input length caps
 The system MUST reject (400) a `message` longer than 8000 characters or a
