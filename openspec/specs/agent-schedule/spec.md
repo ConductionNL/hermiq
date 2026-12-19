@@ -56,6 +56,7 @@ A single Nextcloud `TimedJob` MUST poll for due schedules and, for each, commit 
 - AND the worker MUST claim the occurrence before it marks the schedule `running` and invokes the agent
 - AND run the agent impersonating `Schedule.owner` so file search, tools, and delivery stay tenant-scoped
 - AND record `lastStatus` and, for finite `repeat`, increment `repeat.completed` and delete the schedule when the limit is reached
+- @e2e exclude covered by ScheduleServiceTest::testCommitBeforeRun (phpunit)
 
 ### Requirement: Pause, resume, and delete schedules [MVP]
 The system MUST let a user disable/enable or delete a schedule without touching the underlying agent.
@@ -89,6 +90,7 @@ poll (no new background job or per-item scheduled task).
   earlier than 120 seconds after that
 - AND a third consecutive failure MUST exhaust the retry budget for that
   occurrence (the attempt count reaches `retryMaxAttempts`)
+- @e2e exclude covered by ScheduleServiceTest::testSecondFailureDoublesBackoff (phpunit)
 
 #### Scenario: Retry disabled is unaffected (backward compatibility)
 
@@ -96,6 +98,7 @@ poll (no new background job or per-item scheduled task).
 - WHEN its agent run throws
 - THEN the system MUST record `lastStatus='error'` exactly as before this
   change, with no retry scheduled
+- @e2e exclude covered by ScheduleServiceTest::testRetryDisabledLeavesNoRetryState (phpunit)
 
 ### Requirement: Dead-letter state after retries are exhausted, with manual re-run [MVP]
 
@@ -116,6 +119,7 @@ re-run it through the existing owner-guarded run-now action.
 - WHEN the last retry attempt fails
 - THEN the system MUST write a run-history entry with `status='dead_letter'`
 - AND the schedule's `lastStatus` MUST read `dead_letter`
+- @e2e exclude covered by ScheduleServiceTest::testRetryBudgetExhaustedMarksDeadLetterAndAlertsOwner (phpunit)
 
 #### Scenario: A one-shot schedule stays runnable while retries are pending
 
@@ -125,6 +129,7 @@ re-run it through the existing owner-guarded run-now action.
   commit-before-run time
 - THEN the schedule MUST remain `enabled=true` until its retry sequence
   resolves, so the next scheduled retry attempt is not silently skipped
+- @e2e exclude covered by ScheduleServiceTest::testOnceScheduleStaysEnabledWhileRetryPending (phpunit)
 
 #### Scenario: Owner re-runs a dead-lettered schedule
 
@@ -160,6 +165,7 @@ and its reason.
   owner re-enables it
 - AND the owner MUST receive a failure notification identifying the schedule
   and the auto-pause reason
+- @e2e exclude covered by ScheduleServiceTest::testCircuitBreakerTripsAndAlertsOwnerDistinctly (phpunit)
 
 #### Scenario: A success resets the consecutive-dead-letter streak
 
@@ -168,6 +174,7 @@ and its reason.
   having been used along the way)
 - THEN `consecutiveDeadLetters` MUST reset to 0, so an unrelated future failure
   does not immediately trip the breaker
+- @e2e exclude covered by ScheduleServiceTest::testSuccessResetsRetryStateAndDeadLetterStreak (phpunit)
 
 ### Requirement: A retried run is a new governed dispatch [MVP]
 
@@ -183,6 +190,7 @@ re-run MUST NOT bypass either gate.
   kill-switch engaged
 - THEN the retry MUST NOT invoke the agent — it is halted exactly like any
   other kill-switch-gated occurrence
+- @e2e exclude covered by ScheduleServiceTest::testKillSwitchHaltsPendingRetryWithoutCountingAsDeadLetter (phpunit)
 
 #### Scenario: An approval-gated schedule's retry still requires approval
 
@@ -191,6 +199,7 @@ re-run MUST NOT bypass either gate.
 - THEN the system MUST NOT invoke the agent directly — it MUST follow the
   existing approval-gate path (ensure a pending `Approval`, notify the
   reviewer) rather than running the retry unattended
+- @e2e exclude covered by ScheduleServiceTest::testApprovalGateStillAppliesToPendingRetry (phpunit)
 
 ### Requirement: A person can give an agent a standing goal with a check (REQ-AGGOAL-001)
 
