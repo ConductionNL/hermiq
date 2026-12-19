@@ -29,6 +29,9 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\BudgetService;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\EvalRunService;
+use OCA\Hermiq\Service\EvalRunEvidence;
+use OCA\Hermiq\Service\EvalRunAudit;
+use OCA\Hermiq\Service\EvalRegressionCheck;
 use OCA\Hermiq\Service\EvalScoringService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ScheduleService;
@@ -183,13 +186,11 @@ class EvalRunServiceTest extends TestCase {
 			scheduleService: ($scheduleService ?? $this->createMock(ScheduleService::class)),
 			budgetService: ($budgetService ?? $this->createMock(BudgetService::class)),
 			scoringService: ($scoring ?? $this->createMock(EvalScoringService::class)),
-			auditTrailMapper: $this->createMock(AuditTrailMapper::class),
-			redactionService: $redaction,
-			appConfig: $appConfig,
 			logger: $this->createMock(LoggerInterface::class),
 			contextAssembler: $this->createMock(ContextAssembler::class),
-			skillVersionService: $this->createMock(SkillVersionService::class),
-			jobList: $this->jobList,
+			regression: new EvalRegressionCheck(objectService: $objectService, appConfig: $appConfig, logger: $this->createMock(LoggerInterface::class)),
+			audit: new EvalRunAudit($this->createMock(AuditTrailMapper::class), $redaction, $this->createMock(SkillVersionService::class), $this->createMock(LoggerInterface::class)),
+			evidence: new EvalRunEvidence(objectService: $objectService, jobList: $this->jobList, logger: $this->createMock(LoggerInterface::class)),
 		);
 
 	}//end service()
@@ -543,13 +544,11 @@ class EvalRunServiceTest extends TestCase {
 			scheduleService: $schedule,
 			budgetService: $this->createMock(BudgetService::class),
 			scoringService: $scoring,
-			auditTrailMapper: $audit,
-			redactionService: $redaction,
-			appConfig: $appConfig,
 			logger: $logger,
 			contextAssembler: $this->createMock(ContextAssembler::class),
-			skillVersionService: $this->createMock(SkillVersionService::class),
-			jobList: $jobList,
+			regression: new EvalRegressionCheck(objectService: $this->objectService(), appConfig: $appConfig, logger: $logger),
+			audit: new EvalRunAudit($audit, $redaction, $this->createMock(SkillVersionService::class), $logger),
+			evidence: new EvalRunEvidence(objectService: $this->objectService(), jobList: $jobList, logger: $logger),
 		);
 
 		$result = $service->run(

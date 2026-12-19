@@ -59,15 +59,12 @@ use OCA\Hermiq\Service\Eval\EvalRunRecord;
 use OCA\Hermiq\Service\Eval\EvalRunScores;
 use OCA\Hermiq\Service\Eval\EvalRunSubject;
 use OCA\Hermiq\Service\Eval\L5EvidenceContext;
-use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Service\ObjectService;
-use OCP\BackgroundJob\IJobList;
-use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -127,27 +124,6 @@ class EvalRunService implements EvalRunServiceInterface {
 	private const MODE_PER_SKILL = 'per-skill';
 
 	/**
-	 * Writes the audit entry, failure captures and level-5 evidence of a run.
-	 *
-	 * @var EvalRunEvidence
-	 */
-	private readonly EvalRunEvidence $evidence;
-
-	/**
-	 * Writes the audit entry of a run.
-	 *
-	 * @var EvalRunAudit
-	 */
-	private readonly EvalRunAudit $audit;
-
-	/**
-	 * Judges a run against the dataset's previous run.
-	 *
-	 * @var EvalRegressionCheck
-	 */
-	private readonly EvalRegressionCheck $regression;
-
-	/**
 	 * Runs the cases of a dataset and scores them.
 	 *
 	 * @var EvalCaseRunner
@@ -179,22 +155,14 @@ class EvalRunService implements EvalRunServiceInterface {
 	 * @param BudgetService $budgetService Reused budget hard-cap gate + soft-threshold
 	 *                                     warning (cost-guardrails).
 	 * @param EvalScoringService $scoringService Deterministic + LLM-as-judge case scoring.
-	 * @param AuditTrailMapper $auditTrailMapper OR audit write-path for the redacted
-	 *                                           per-run entry.
-	 * @param RedactionService $redactionService Masks secrets/PII before the audit write.
-	 * @param IAppConfig $appConfig Reads the instance-wide regression-gate
-	 *                              threshold default.
 	 * @param LoggerInterface $logger Logs gate skips + non-fatal failures.
 	 * @param ContextAssembler $contextAssembler The engine's skill-exposure seam —
 	 *                                           the draft comparison sets its
 	 *                                           transient CONTENT override around
 	 *                                           the draft half (skill-self-improvement).
-	 * @param SkillVersionService $skillVersionService Never-fatal skill version pins for the
-	 *                                                 run audit entry (skill-self-improvement).
-	 * @param IJobList $jobList Enqueues the post-run learnings capture
-	 *                          job for failing cases of a COMPLETED
-	 *                          run (skill-learnings design.md
-	 *                          Decision 8 marker producer).
+	 * @param EvalRegressionCheck $regression The regression gate read before a run is recorded as passing.
+	 * @param EvalRunAudit $audit The redacted audit write and the skill version pins of a run.
+	 * @param EvalRunEvidence $evidence The run's evidence objects and the post-run learnings capture.
 	 *
 	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Constructor DI: each parameter is
 	 *   a distinct injected collaborator, not a logic-bearing argument list.
@@ -204,20 +172,14 @@ class EvalRunService implements EvalRunServiceInterface {
 		private readonly ScheduleService $scheduleService,
 		private readonly BudgetService $budgetService,
 		EvalScoringService $scoringService,
-		AuditTrailMapper $auditTrailMapper,
-		RedactionService $redactionService,
-		IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
 		private readonly ContextAssembler $contextAssembler,
-		SkillVersionService $skillVersionService,
-		IJobList $jobList,
+		private readonly EvalRegressionCheck $regression,
+		private readonly EvalRunAudit $audit,
+		private readonly EvalRunEvidence $evidence,
 	) {
-		$agentTurn = fn (EvalCaseRun $run, string $prompt): array => $this->agentTurn(run: $run, prompt: $prompt);
-		$this->caseRunner = new EvalCaseRunner(agentTurn: $agentTurn, scoringService: $scoringService, logger: $logger);
-		$this->regression = new EvalRegressionCheck(objectService: $objectService, appConfig: $appConfig, logger: $logger);
+		$this->caseRunner = new EvalCaseRunner(agentTurn: $this->agentTurn(...), scoringService: $scoringService, logger: $logger);
 		$this->halves = new EvalHalves(caseRunner: $this->caseRunner);
-		$this->audit = new EvalRunAudit($auditTrailMapper, $redactionService, $skillVersionService, $logger);
-		$this->evidence = new EvalRunEvidence(objectService: $objectService, jobList: $jobList, logger: $logger);
 	}//end __construct()
 
 	/**
