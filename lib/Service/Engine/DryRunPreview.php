@@ -66,32 +66,9 @@ class DryRunPreview {
 	 * @spec openspec/specs/run-audit-log/spec.md#requirement-downloadable-redacted-run-trace-mvp
 	 */
 	public function record(string $toolId, WouldHaveCalled $call): string {
-		$arguments = $call->arguments;
-		$traceToken = $call->traceToken;
-		$redactedArguments = $this->redactArguments(arguments: $arguments);
-
-		if ($this->trace !== null && $traceToken !== null) {
-			$this->trace->endStep(
-				token: $traceToken,
-				outcome: 'would-have-called',
-				extra: ['arguments' => $redactedArguments]
-			);
-		}
-
-		$envelope = [
-			'preview' => true,
-			'toolId' => $toolId,
-			'message' => "Dry-run preview: '{$toolId}' was NOT actually invoked — this is a simulated result.",
-		];
-
-		$this->channel?->emitToolResult(
-			payload: [
-				'toolId' => $toolId,
-				'result' => $envelope,
-				'isError' => false,
-				'preview' => true,
-			]
-		);
+		$this->closeStep(call: $call);
+		$envelope = $this->previewEnvelope(toolId: $toolId);
+		$this->channel?->emitToolResult(payload: ['toolId' => $toolId, 'result' => $envelope, 'isError' => false, 'preview' => true]);
 
 		$encoded = json_encode($envelope);
 		if (is_string($encoded) === false) {
@@ -100,6 +77,44 @@ class DryRunPreview {
 
 		return $encoded;
 	}//end record()
+
+	/**
+	 * Close the call's trace step as `would-have-called`, with its arguments redacted.
+	 *
+	 * @param WouldHaveCalled $call The arguments a dry run would have called a tool with.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/run-audit-log/spec.md#requirement-downloadable-redacted-run-trace-mvp
+	 */
+	private function closeStep(WouldHaveCalled $call): void {
+		if ($this->trace === null || $call->traceToken === null) {
+			return;
+		}
+
+		$this->trace->endStep(
+			token: $call->traceToken,
+			outcome: 'would-have-called',
+			extra: ['arguments' => $this->redactArguments(arguments: $call->arguments)]
+		);
+	}//end closeStep()
+
+	/**
+	 * The synthetic, clearly labelled result a dry run answers with.
+	 *
+	 * @param string $toolId The resolved registry tool id.
+	 *
+	 * @return array<string, mixed> The preview envelope.
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-dry-run-neutralises-side-effecting-tool-calls
+	 */
+	private function previewEnvelope(string $toolId): array {
+		return [
+			'preview' => true,
+			'toolId' => $toolId,
+			'message' => "Dry-run preview: '{$toolId}' was NOT actually invoked — this is a simulated result.",
+		];
+	}//end previewEnvelope()
 
 	/**
 	 * Redact a tool call's arguments before they reach the trace/audit record
