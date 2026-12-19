@@ -1158,10 +1158,11 @@ class FacadeToolInvoker {
 		$reporter->finished(
 			dispatch: $dispatch,
 			traceExtra: (new ToolTraceExtra(redactionService: $this->redactionService))->extra(
-				toolId: $this->resolveToolId(name: $name),
-				arguments: $arguments,
-				result: $dispatch->envelope['result'],
-				approvalId: $call->approvalId
+				step: new ToolStepRecord(
+					call: new ToolCall(toolId: $this->resolveToolId(name: $name), arguments: $arguments),
+					result: $dispatch->envelope['result'],
+					approvalId: $call->approvalId
+				)
 			)
 		);
 

@@ -75,13 +75,11 @@ class ToolTraceExtra {
 	 * ...]` for exactly `hermiq.webSearch`/`hermiq.webFetch` (web-research-tool),
 	 * empty for every other tool (zero behavior change).
 	 *
-	 * @param string $toolId The resolved registry tool id.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 * @param mixed $result The facade's decoded tool result, from which an
-	 *                      `artefact` descriptor is lifted when the tool produced
-	 *                      one (ADR-088) — read from the RESULT because a newly
-	 *                      created artefact has no id until the write returns.
-	 * @param string|null $approvalId The approval the call ran under, if any.
+	 * @param ToolStepRecord $step The call (resolved tool id, decoded arguments), the facade's
+	 *                             decoded result — from which an `artefact` descriptor is lifted
+	 *                             when the tool produced one (ADR-088; read from the RESULT
+	 *                             because a newly created artefact has no id until the write
+	 *                             returns) — and the approval the call ran under, if any.
 	 *
 	 * @return array<string, mixed> `['target' => string]` and/or `['artefact' => ...]`, or `[]`.
 	 *
@@ -92,18 +90,19 @@ class ToolTraceExtra {
 	 * @SuppressWarnings(PHPMD.StaticAccess) CustomToolDescriptors is used through its static API (a pure
 	 * helper or named constructor) with no state to inject.
 	 */
-	public function extra(string $toolId, array $arguments, mixed $result = null, ?string $approvalId = null): array {
+	public function extra(ToolStepRecord $step): array {
+		$call = $step->call;
 		// Tools-browser-and-computer-use D6: machine, action, coordinates, redacted
 		// text and approval id; a screenshot only as its hash and size.
 		$computer = ComputerActionRecord::traceExtra(
-			toolId: $toolId,
-			arguments: $arguments,
-			result: $result,
-			approvalId: $approvalId,
+			toolId: $call->toolId,
+			arguments: $call->arguments,
+			result: $step->result,
+			approvalId: $step->approvalId,
 			redact: $this->redactText(...)
 		);
 		if ($computer !== []) {
-			return array_merge($this->resolveArtefactDescriptor(result: $result), $computer);
+			return array_merge($this->resolveArtefactDescriptor(result: $step->result), $computer);
 		}
 
 		// ADR-088 §3: a write must be recorded with the identity of the artefact
@@ -117,27 +116,44 @@ class ToolTraceExtra {
 		// need no change here. Only `type` and `id` are lifted, and only as
 		// scalars — the no-content rule is enforced by the shape, not by trusting
 		// each tool to omit content.
-		$artefact = $this->resolveArtefactDescriptor(result: $result);
+		return $this->typedTrace(step: $step, artefact: $this->resolveArtefactDescriptor(result: $step->result));
+	}//end extra()
 
+	/**
+	 * What a custom tool, a code run, an install or a web-research call adds to the artefact.
+	 *
+	 * @param ToolStepRecord       $step     The call, its result and approval.
+	 * @param array<string, mixed> $artefact The artefact descriptor lifted from the result.
+	 *
+	 * @return array<string, mixed> The trace extra.
+	 *
+	 * @spec openspec/specs/run-audit-log/spec.md#requirement-every-run-and-tool-call-is-audited-mvp
+	 * @spec openspec/specs/agent-workspace/spec.md#scenario-an-agent-installs-csvkit
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CustomToolDescriptors is used through its static API (a pure
+	 * helper or named constructor) with no state to inject.
+	 */
+	private function typedTrace(ToolStepRecord $step, array $artefact): array {
+		$toolId = $step->call->toolId;
 		// A custom tool's step names the tool, its version and what it called
 		// (tools-custom-tools-without-code REQ-CUSTOOL-004).
 		if (CustomToolDescriptors::slugOf(toolId: $toolId) !== null) {
-			return array_merge($artefact, self::customToolTrace(toolId: $toolId, result: $result));
+			return array_merge($artefact, self::customToolTrace(toolId: $toolId, result: $step->result));
 		}
 
 		// The tools-code-sandbox D6 record: the code, its limits and outcome, outputs capped and redacted.
 		if ($toolId === CodeSandboxToolDescriptors::RUN_CODE) {
-			return array_merge($artefact, CodeRunTrace::extra(arguments: $arguments, result: $result, redaction: $this->redactionService));
+			return array_merge($artefact, CodeRunTrace::extra(arguments: $step->call->arguments, result: $step->result, redaction: $this->redactionService));
 		}
 
 		// An install records the package, its version and the layer's hash
 		// (tools-agent-workspace-and-installed-tools D4).
 		if ($toolId === CodeSandboxToolDescriptors::INSTALL_TOOL) {
-			return array_merge($artefact, ToolInstallTrace::extra(result: $result));
+			return array_merge($artefact, ToolInstallTrace::extra(result: $step->result));
 		}
 
-		return $this->withWebResearchTarget(toolId: $toolId, arguments: $arguments, artefact: $artefact);
-	}//end extra()
+		return $this->withWebResearchTarget(toolId: $toolId, arguments: $step->call->arguments, artefact: $artefact);
+	}//end typedTrace()
 
 	/**
 	 * The trace extra with a web-research tool's target added; unchanged for any other tool,
