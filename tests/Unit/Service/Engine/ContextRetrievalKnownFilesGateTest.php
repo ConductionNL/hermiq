@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\Engine\VectorSearch;
 use OCA\Hermiq\Service\RetrievalScope\FileScopeResolver;
 use OCA\Hermiq\Service\RetrievalScope\ValidatedFileSet;
@@ -78,13 +79,7 @@ final class ContextRetrievalKnownFilesGateTest extends TestCase {
 			)
 		);
 
-		$handler = new ContextRetrievalHandler(
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			logger: new NullLogger(),
-			fileScope: $resolver,
-			validatedFiles: $validated,
-			vectorSearch: new VectorSearch(container: $container, logger: new NullLogger(), facadeClass: VectorSearchFacadeStub::class)
-		);
+		$handler = new ContextRetrievalHandler(objectService: $this->createMock(originalClassName: ObjectService::class), logger: new NullLogger(), sources: new RetrievalSources(fileScope: $resolver, validatedFiles: $validated, vectorSearch: new VectorSearch(container: $container, logger: new NullLogger(), facadeClass: VectorSearchFacadeStub::class)));
 
 		return $handler->retrieveContext(query: 'When does the library open on Sundays?', agent: $agent);
 	}//end retrieve()
