@@ -247,11 +247,7 @@ class SessionController extends Controller {
 	 */
 	private function getHelpers(SessionSubject $subject): array {
 		return [
-			new SessionRecords(
-				objectService: $this->objectService,
-				participation: $this->participation,
-				shares: $this->shares
-			),
+			new SessionRecords(objectService: $this->objectService, participation: $this->participation, shares: $this->shares),
 			new SessionResponses(logger: $this->logger),
 			new SessionSerializer(
 				participation: $this->participation,
