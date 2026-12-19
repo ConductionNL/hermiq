@@ -39,6 +39,7 @@ rate-limit indicator when the anonymous GitHub call is rate-limited or fails, ra
 surfacing a 5xx to the caller, and MUST hint that supplying a GitHub credential raises the limit.
 
 #### Scenario: Anonymous rate limit is hit
+@e2e exclude covered by GitHubTemplateCatalogEngineSearchTest::testARateLimitedEngineSearchSaysSo (phpunit)
 - GIVEN no `github`-provider credential is configured for the caller
 - WHEN the anonymous GitHub search call returns HTTP 403/429
 - THEN the search endpoint responds 200 with `cards: []`, `outcome: "github_rate_limited"`,
@@ -88,6 +89,7 @@ from `AgentTemplateSerializer::toPackage()` — the same package shape `exportTe
 produces.
 
 #### Scenario: Publish creates a repo and commits the package
+@e2e exclude covered by GitHubTemplatePushEngineTest::testAFirstPublishCommitsThroughTheEngine (phpunit)
 - GIVEN the caller owns/can view an active `AgentTemplate` and supplies a broker `github`
   credential, target owner, repo name, and visibility
 - WHEN the caller publishes the template
@@ -119,6 +121,7 @@ MUST refuse the publish with a clear error when it does, rather than force-pushi
 content.
 
 #### Scenario: Publishing to an existing repo is refused
+@e2e exclude covered by GitHubTemplatePushEngineTest::testAFirstPublishStillRefusesAnExistingRepository (phpunit)
 - GIVEN a repository already exists at the caller-chosen owner/repo
 - WHEN the caller attempts to publish an `AgentTemplate` there
 - THEN the system refuses with an "already exists" error and creates nothing
@@ -176,6 +179,7 @@ No new quarantine or scanning logic MUST be introduced; coordinate validation MU
 call exactly as for template installs.
 
 #### Scenario: Installing a GitHub skill lands it quarantined
+@e2e exclude covered by SkillMarketplaceServiceTest::testInstallFromSourceQuarantines (phpunit)
 - GIVEN a search result card of kind `skill` is installable
 - WHEN the user clicks "Install" on that card
 - THEN the system fetches the repo's skill package file, calls
