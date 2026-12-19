@@ -49,7 +49,10 @@ use OCA\Hermiq\Kernel\Contracts\SessionPendingApprovalsInterface;
 use OCA\Hermiq\Kernel\Contracts\SessionShareServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\TalkSessionRoomInterface;
 use OCA\Hermiq\Service\Chat\SessionArchive;
+use OCA\Hermiq\Service\Chat\SessionBulk;
 use OCA\Hermiq\Service\Chat\SessionCollaborators;
+use OCA\Hermiq\Service\Chat\SessionLinkScope;
+use OCA\Hermiq\Service\Chat\SessionProjects;
 use OCA\Hermiq\Service\Chat\SessionResponses;
 use OCA\Hermiq\Service\Chat\SessionSchemas;
 use OCA\Hermiq\Service\Chat\SessionSerializer;
@@ -203,18 +206,25 @@ class SessionController extends Controller {
 	private readonly SessionResponses $responses;
 
 	/**
-	 * The actions `POST /api/sessions/bulk` accepts.
+	 * The project a new conversation starts in.
 	 *
-	 * @var list<string>
+	 * @var SessionProjects
 	 */
-	private const BULK_ACTIONS = ['archive', 'restore', 'delete'];
+	private readonly SessionProjects $projects;
 
 	/**
-	 * The most sessions one bulk request names.
+	 * The scope a list is narrowed to by a linked object.
 	 *
-	 * @var integer
+	 * @var SessionLinkScope
 	 */
-	private const BULK_LIMIT = 100;
+	private readonly SessionLinkScope $linkScope;
+
+	/**
+	 * Bulk archive, restore and delete.
+	 *
+	 * @var SessionBulk
+	 */
+	private readonly SessionBulk $bulk;
 
 	/**
 	 * Constructor.
@@ -263,6 +273,9 @@ class SessionController extends Controller {
 			shares: $shares
 		);
 		$this->responses = new SessionResponses();
+		$this->bulk = new SessionBulk(archive: $this->archive, logger: $logger);
+		$this->linkScope = new SessionLinkScope();
+		$this->projects = new SessionProjects(memoryService: $memoryService);
 	}//end __construct()
 
 	/**
@@ -312,7 +325,7 @@ class SessionController extends Controller {
 			);
 			// Session-entity-links D3: the scoped list is filtered here, over every
 			// readable session, never over a page the client already has.
-			$scope = self::linkScope(params: $params);
+			$scope = $this->linkScope->linkScope(params: $params);
 			$all = SessionLinks::about(sessions: $all, type: $scope['type'], id: $scope['id']);
 
 			$matching = [];
@@ -346,7 +359,7 @@ class SessionController extends Controller {
 				'offset' => $offset,
 			];
 			if ($scope['type'] !== '' && $scope['id'] !== '') {
-				$data['scope'] = self::scopeOf(scope: $scope, sessions: $matching);
+				$data['scope'] = $this->linkScope->scopeOf(scope: $scope, sessions: $matching);
 			}
 
 			return new JSONResponse(data: $data, statusCode: 200);
@@ -372,54 +385,6 @@ class SessionController extends Controller {
 	}//end index()
 
 	/**
-	 * The entity the session list is scoped to, from `linkedType` and `linkedId`.
-	 *
-	 * @param array<string, mixed> $params The query.
-	 *
-	 * @return array{type: string, id: string}
-	 *
-	 * @spec openspec/specs/session-entity-links/spec.md
-	 */
-	private static function linkScope(array $params): array {
-		$scope = ['type' => '', 'id' => ''];
-		foreach (['type' => 'linkedType', 'id' => 'linkedId'] as $key => $param) {
-			if (is_scalar($params[$param] ?? null) === true) {
-				$scope[$key] = trim((string)$params[$param]);
-			}
-		}
-
-		return $scope;
-	}//end linkScope()
-
-	/**
-	 * What a scoped list is scoped to, with the label it is headed with: the
-	 * label of the most recently used matching link, null when no session is
-	 * linked yet (the client then names the entity itself).
-	 *
-	 * @param array{type: string, id: string} $scope    The scope.
-	 * @param array<int, ObjectEntity>         $sessions The scoped sessions, most recently used first.
-	 *
-	 * @return array{type: string, id: string, label: string|null}
-	 *
-	 * @spec openspec/specs/session-entity-links/spec.md
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SessionLinks is a set of pure functions over session data; it
-	 * holds no state to inject.
-	 */
-	private static function scopeOf(array $scope, array $sessions): array {
-		$label = null;
-		foreach ($sessions as $session) {
-			$link = SessionLinks::linkTo(sessionData: $session->getObject(), type: $scope['type'], id: $scope['id']);
-			if ($link !== null && $link['label'] !== '') {
-				$label = $link['label'];
-				break;
-			}
-		}
-
-		return $scope + ['label' => $label];
-	}//end scopeOf()
-
-	/**
 	 * Remove one link from a session (DELETE /api/sessions/{uuid}/links?type=&id=).
 	 *
 	 * A link is recorded automatically when a turn is sent, so the person it
@@ -439,7 +404,7 @@ class SessionController extends Controller {
 	public function removeLink(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$session = $this->findSession(uuid: $uuid);
+			$session = $this->archive->findSession(uuid: $uuid);
 			if ($session === null) {
 				return $this->responses->notFoundResponse();
 			}
@@ -449,7 +414,7 @@ class SessionController extends Controller {
 				return $this->responses->accessDeniedResponse(action: 'modify');
 			}
 
-			$scope = self::linkScope(params: ['linkedType' => $this->request->getParam('type'), 'linkedId' => $this->request->getParam('id')]);
+			$scope = $this->linkScope->linkScope(params: ['linkedType' => $this->request->getParam('type'), 'linkedId' => $this->request->getParam('id')]);
 			if ($scope['type'] === '' || $scope['id'] === '') {
 				return new JSONResponse(
 					data: ['error' => 'Bad request', 'message' => 'Name the link to remove with type and id.'],
@@ -545,7 +510,7 @@ class SessionController extends Controller {
 				return $sharedResponse;
 			}
 
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->archive->findSession(uuid: $uuid);
 			if ($conversation === null) {
 				return $this->responses->notFoundResponse();
 			}
@@ -604,7 +569,7 @@ class SessionController extends Controller {
 				return $sharedResponse;
 			}
 
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->archive->findSession(uuid: $uuid);
 			if ($conversation === null) {
 				return $this->responses->notFoundResponse();
 			}
@@ -754,7 +719,7 @@ class SessionController extends Controller {
 
 			$project = self::requestedProject(data: $data);
 			if ($project === false) {
-				return self::invalidProjectResponse();
+				return $this->projects->invalidProjectResponse();
 			}
 
 			$start = [
@@ -763,7 +728,7 @@ class SessionController extends Controller {
 				'metadata' => $this->subject->checkedMetadata(metadata: ($data['metadata'] ?? []), stored: null),
 			];
 
-			$conversation = $this->startSession(userId: $userId, start: $this->inProject(start: $start, project: $project));
+			$conversation = $this->startSession(userId: $userId, start: $this->projects->inProject(start: $start, project: $project));
 
 			return $this->createdResponse(conversation: $conversation, userId: $userId);
 		} catch (Exception $e) {
@@ -842,47 +807,6 @@ class SessionController extends Controller {
 			agentId: $agentId
 		);
 	}//end startSession()
-
-	/**
-	 * The session start in its project, with the project's memory named; unchanged without a project.
-	 *
-	 * @param array{agentId: string, title: mixed, metadata: mixed}  $start   The session start.
-	 * @param array{projectKey: string, projectName: string}|null    $project The requested project, or null.
-	 *
-	 * @return array{agentId: string, title: mixed, metadata: mixed, projectKey?: string}
-	 *
-	 * @spec openspec/specs/agent-memory/spec.md#requirement-an-agent-has-one-shared-memory-and-a-memory-per-project-req-pmem-001
-	 */
-	private function inProject(array $start, ?array $project): array {
-		if ($project === null) {
-			return $start;
-		}
-
-		$this->memoryService?->ensureProjectMemory(
-			agentId: $start['agentId'],
-			projectKey: $project['projectKey'],
-			projectName: $project['projectName']
-		);
-
-		return $start + ['projectKey' => $project['projectKey']];
-	}//end inProject()
-
-	/**
-	 * The 400 answer to a malformed project key.
-	 *
-	 * @return JSONResponse
-	 *
-	 * @spec openspec/specs/agent-memory/spec.md#requirement-an-agent-has-one-shared-memory-and-a-memory-per-project-req-pmem-001
-	 */
-	private static function invalidProjectResponse(): JSONResponse {
-		return new JSONResponse(
-			data: [
-				'error' => 'Invalid project',
-				'message' => 'A project key is a short slug of lower-case letters, digits and hyphens.',
-			],
-			statusCode: 400
-		);
-	}//end invalidProjectResponse()
 
 	/**
 	 * The project a new session asks for: none (null), a key and name, or false
@@ -983,7 +907,7 @@ class SessionController extends Controller {
 	public function update(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->archive->findSession(uuid: $uuid);
 			if ($conversation === null) {
 				return $this->responses->notFoundResponse();
 			}
@@ -1058,7 +982,7 @@ class SessionController extends Controller {
 	public function destroy(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->archive->findSession(uuid: $uuid);
 			if ($conversation === null) {
 				return $this->responses->notFoundResponse();
 			}
@@ -1122,7 +1046,7 @@ class SessionController extends Controller {
 	public function restore(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->archive->findSession(uuid: $uuid);
 			if ($conversation === null) {
 				return $this->responses->notFoundResponse();
 			}
@@ -1190,119 +1114,18 @@ class SessionController extends Controller {
 
 		$action = $this->request->getParam('action');
 		$uuids = $this->request->getParam('uuids');
-		$refusal = $this->bulkRefusal(action: $action, uuids: $uuids);
+		$refusal = $this->bulk->bulkRefusal(action: $action, uuids: $uuids);
 		if ($refusal !== null) {
 			return new JSONResponse(data: ['error' => $refusal], statusCode: 400);
 		}
 
 		$results = [];
 		foreach (array_values(array_unique(array_map('strval', $uuids))) as $uuid) {
-			$results[] = ['uuid' => $uuid, 'status' => $this->bulkOne(action: (string)$action, uuid: $uuid, userId: $userId)];
+			$results[] = ['uuid' => $uuid, 'status' => $this->bulk->bulkOne(action: (string)$action, uuid: $uuid, userId: $userId)];
 		}
 
 		return new JSONResponse(data: ['action' => $action, 'results' => $results], statusCode: 200);
 	}//end bulk()
-
-	/**
-	 * Why a bulk request cannot run, or null when it can.
-	 *
-	 * @param mixed $action The requested action.
-	 * @param mixed $uuids  The requested uuids.
-	 *
-	 * @return string|null The refusal.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
-	 */
-	private function bulkRefusal(mixed $action, mixed $uuids): ?string {
-		if (in_array($action, self::BULK_ACTIONS, true) === false) {
-			return 'action must be one of: ' . implode(', ', self::BULK_ACTIONS);
-		}
-
-		if (is_array($uuids) === false || $uuids === [] || count($uuids) > self::BULK_LIMIT) {
-			return 'uuids must name 1 to ' . self::BULK_LIMIT . ' sessions';
-		}
-
-		foreach ($uuids as $uuid) {
-			if (is_string($uuid) === false || trim($uuid) === '') {
-				return 'uuids must be non-empty strings';
-			}
-		}
-
-		return null;
-	}//end bulkRefusal()
-
-	/**
-	 * Run one bulk action on one session the caller owns.
-	 *
-	 * @param string $action `archive`, `restore` or `delete`.
-	 * @param string $uuid   The session.
-	 * @param string $userId The caller.
-	 *
-	 * @return string `ok`, `not_found` (missing or not the caller's) or `refused` (the write failed).
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
-	 */
-	private function bulkOne(string $action, string $uuid, string $userId): string {
-		try {
-			$conversation = $this->findSession(uuid: $uuid);
-		} catch (Exception $e) {
-			return 'not_found';
-		}
-
-		// Modify guard (gate-7): only the owning user; anyone else's reads as missing.
-		if ($conversation === null || ($conversation->getObject()['userId'] ?? null) !== $userId) {
-			return 'not_found';
-		}
-
-		try {
-			$this->applyBulkAction(action: $action, conversation: $conversation, userId: $userId);
-		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Bulk action failed on a session',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'action' => $action,
-					'uuid' => $uuid,
-					'error' => $e->getMessage(),
-				]
-			);
-			return 'refused';
-		}
-
-		return 'ok';
-	}//end bulkOne()
-
-	/**
-	 * Apply one bulk action to an owned session. Archiving an archived session
-	 * changes nothing.
-	 *
-	 * @param string       $action       `archive`, `restore` or `delete`.
-	 * @param ObjectEntity $conversation The owned session.
-	 * @param string       $userId       The caller.
-	 *
-	 * @return void
-	 *
-	 * @throws Exception If the write failed; bulkOne() reports it as `refused`.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
-	 */
-	private function applyBulkAction(string $action, ObjectEntity $conversation, string $userId): void {
-		$uuid = (string)$conversation->getUuid();
-		if ($action === 'delete') {
-			$this->archive->purgeConversation(uuid: $uuid);
-			return;
-		}
-
-		if ($action === 'restore') {
-			$this->archive->clearArchiveMarker(conversation: $conversation, uuid: $uuid);
-			return;
-		}
-
-		if ($this->archive->isArchived(conversation: $conversation) === false) {
-			$this->archive->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
-		}
-	}//end applyBulkAction()
 
 	/**
 	 * Hard delete a conversation permanently.
@@ -1321,7 +1144,7 @@ class SessionController extends Controller {
 	public function destroyPermanent(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$conversation = $this->findSession(uuid: $uuid);
+			$conversation = $this->archive->findSession(uuid: $uuid);
 			if ($conversation === null) {
 				return $this->responses->notFoundResponse();
 			}
@@ -1418,7 +1241,7 @@ class SessionController extends Controller {
 		}
 
 		// An unreadable session is left to the owner path, which answers it as before.
-		$session = $this->findUnchecked(uuid: $uuid);
+		$session = $this->archive->findUnchecked(uuid: $uuid);
 		if ($session === null || $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === true) {
 			return ['owner', null];
 		}
@@ -1429,48 +1252,6 @@ class SessionController extends Controller {
 
 		return ['refused', null];
 	}//end readThroughShare()
-
-	/**
-	 * The session as the caller may read it, or null when there is none with that id.
-	 *
-	 * OpenRegister's find answers an unknown or unreadable id either with null or with a
-	 * DoesNotExistException; both read as not found, never as a server error.
-	 *
-	 * @param string $uuid The session uuid.
-	 *
-	 * @return ObjectEntity|null
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function findSession(string $uuid): ?ObjectEntity {
-		try {
-			return $this->objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA)
-			);
-		} catch (DoesNotExistException) {
-			return null;
-		}
-	}//end findSession()
-
-	/**
-	 * The session read past the caller's rights; null when absent or the read fails.
-	 *
-	 * @param string $uuid The session uuid.
-	 *
-	 * @return ObjectEntity|null
-	 */
-	private function findUnchecked(string $uuid): ?ObjectEntity {
-		try {
-			return $this->objectService->find(
-				id: $uuid,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-				_rbac: false
-			);
-		} catch (Exception) {
-			return null;
-		}
-	}//end findUnchecked()
 
 	/**
 	 * The answer of `show` for a caller who is not the owner: not found when

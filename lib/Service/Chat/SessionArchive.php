@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Chat;
 
 use Exception;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -306,4 +307,48 @@ class SessionArchive {
 
 		return (int)($paginated['total'] ?? 0);
 	}//end countMessages()
+
+	/**
+	 * The session as the caller may read it, or null when there is none with that id.
+	 *
+	 * OpenRegister's find answers an unknown or unreadable id either with null or with a
+	 * DoesNotExistException; both read as not found, never as a server error.
+	 *
+	 * @param string $uuid The session uuid.
+	 *
+	 * @return ObjectEntity|null
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function findSession(string $uuid): ?ObjectEntity {
+		try {
+			return $this->objectService->find(
+				id: $uuid,
+				options: new ObjectFindOptions(register: SessionSchemas::REGISTER_SLUG, schema: SessionSchemas::CONVERSATION_SCHEMA)
+			);
+		} catch (DoesNotExistException) {
+			return null;
+		}
+	}//end findSession()
+
+	/**
+	 * The session read past the caller's rights; null when absent or the read fails.
+	 *
+	 * @param string $uuid The session uuid.
+	 *
+	 * @return ObjectEntity|null
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md
+	 */
+	public function findUnchecked(string $uuid): ?ObjectEntity {
+		try {
+			return $this->objectService->find(
+				id: $uuid,
+				options: new ObjectFindOptions(register: SessionSchemas::REGISTER_SLUG, schema: SessionSchemas::CONVERSATION_SCHEMA),
+				_rbac: false
+			);
+		} catch (Exception) {
+			return null;
+		}
+	}//end findUnchecked()
 }//end class
