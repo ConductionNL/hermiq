@@ -1,0 +1,1598 @@
+{
+	"info": {
+		"name": "hermiq-api-success-paths-11",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "admin_user",
+			"value": "admin"
+		},
+		{
+			"key": "admin_password",
+			"value": "admin"
+		}
+	],
+	"item": [
+		{
+			"name": "00 setup",
+			"item": [
+				{
+					"name": "create the second user",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('hqt_user', 'newman-hq-ops2');",
+									"pm.collectionVariables.set('hqt_password', 'Newman-Hq-Ops2-2026x');"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200/400', () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"userid\": \"{{hqt_user}}\", \"password\": \"{{hqt_password}}\"}"
+						}
+					}
+				},
+				{
+					"name": "create an agent to review",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 201', () => pm.response.to.have.status(201));",
+									"const b = pm.response.json();",
+									"pm.collectionVariables.set('hqt_agent', b.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/agents",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"Newman review agent\", \"systemPrompt\": \"x\"}"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "01 quota, incidents and audit export",
+			"item": [
+				{
+					"name": "GET quota reports the limits",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"schedules\", () => { pm.expect(b.schedules).to.have.keys('count', 'limit', 'atLimit'); pm.expect(b.schedules.limit).to.be.above(0); pm.expect(b.schedules.atLimit).to.eql(false); });",
+									"pm.test(\"agents\", () => { pm.expect(b.agents).to.have.keys('count', 'limit', 'atLimit', 'note'); pm.expect(b.agents.limit).to.be.above(0); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/quota",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "POST an incident stores it",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 201', () => pm.response.to.have.status(201));",
+									"const b = pm.response.json();",
+									"pm.test(\"fields\", () => { pm.expect(b.description).to.eql('Newman outage'); pm.expect(b.impact).to.eql('low'); pm.expect(b.actionsTaken).to.eql('restarted'); pm.expect(b.createdBy).to.eql('admin'); pm.expect(b.linkedRunIds).to.eql(['r1', 'r2']); pm.expect(b.linkedAgentId).to.eql(null); });",
+									"pm.test(\"uuid and time\", () => { pm.expect(b.uuid).to.match(/^[0-9a-f-]{36}$/); pm.expect(new Date(b.createdAt).getTime()).to.be.above(0); });",
+									"pm.collectionVariables.set('hqt_incident', b.uuid);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/incidents",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"Newman outage\", \"impact\": \"low\", \"actionsTaken\": \"restarted\", \"linkedRunIds\": [\"r1\", \"r2\"]}"
+						}
+					}
+				},
+				{
+					"name": "POST an incident linked to an agent keeps the link",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 201', () => pm.response.to.have.status(201));",
+									"const b = pm.response.json();",
+									"pm.test(\"linked\", () => { pm.expect(b.linkedAgentId).to.eql(pm.collectionVariables.get('hqt_agent')); pm.expect(b.linkedRunIds).to.eql([]); });",
+									"pm.collectionVariables.set('hqt_incident2', b.uuid);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/incidents",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"Newman agent outage\", \"impact\": \"none\", \"actionsTaken\": \"none needed\", \"linkedAgentId\": \"{{hqt_agent}}\"}"
+						}
+					}
+				},
+				{
+					"name": "GET incidents lists both",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"both stored\", () => { const ids = b.incidents.map(x => x.uuid); pm.expect(ids).to.include(pm.collectionVariables.get('hqt_incident')); pm.expect(ids).to.include(pm.collectionVariables.get('hqt_incident2')); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/incidents",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "POST an incident without description is 422",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 422', () => pm.response.to.have.status(422));",
+									"const b = pm.response.json();",
+									"pm.test(\"names the three\", () => { pm.expect(b.error).to.eql('description, impact, and actionsTaken are required'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/incidents",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"impact\": \"i\", \"actionsTaken\": \"a\"}"
+						}
+					}
+				},
+				{
+					"name": "POST an incident without impact is 422",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 422', () => pm.response.to.have.status(422));",
+									"const b = pm.response.json();",
+									"pm.test(\"names the three\", () => { pm.expect(b.error).to.eql('description, impact, and actionsTaken are required'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/incidents",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"d\", \"actionsTaken\": \"a\"}"
+						}
+					}
+				},
+				{
+					"name": "POST an incident without actionsTaken is 422",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 422', () => pm.response.to.have.status(422));",
+									"const b = pm.response.json();",
+									"pm.test(\"names the three\", () => { pm.expect(b.error).to.eql('description, impact, and actionsTaken are required'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/incidents",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"d\", \"impact\": \"i\"}"
+						}
+					}
+				},
+				{
+					"name": "GET audit-export carries the incident",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"export shape\", () => { pm.expect(b.export).to.eql('eu-ai-act-audit'); pm.expect(b.recordCount).to.eql(b.records.length); });",
+									"pm.test(\"incident record\", () => { const r = b.records.filter(x => x.objectType === 'incident' && x.objectUuid === pm.collectionVariables.get('hqt_incident')); pm.expect(r.length).to.eql(1); pm.expect(r[0].action).to.eql('incident_recorded'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/audit-export",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "02 access review",
+			"item": [
+				{
+					"name": "GET access-review lists the agent as never reviewed",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"listed\", () => { const m = b.agents.filter(x => x.uuid === pm.collectionVariables.get('hqt_agent')); pm.expect(m.length).to.eql(1); pm.expect(m[0].owner).to.eql('admin'); pm.expect(m[0].reviewedAt).to.eql(null); pm.expect(m[0].reviewedBy).to.eql(null); pm.expect(m[0].actingUser).to.eql(null); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "POST attest stamps the review",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"reviewed by the admin\", () => { pm.expect(b.uuid).to.eql(pm.collectionVariables.get('hqt_agent')); pm.expect(b.reviewedBy).to.eql('admin'); pm.expect(new Date(b.reviewedAt).getTime()).to.be.above(0); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review/{{hqt_agent}}/attest",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					}
+				},
+				{
+					"name": "GET access-review shows the attestation",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"stored\", () => { const m = b.agents.filter(x => x.uuid === pm.collectionVariables.get('hqt_agent')); pm.expect(m[0].reviewedBy).to.eql('admin'); pm.expect(m[0].reviewedAt).to.be.a('string'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "POST reassign without a user is 422",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 422', () => pm.response.to.have.status(422));",
+									"const b = pm.response.json();",
+									"pm.test(\"required\", () => { pm.expect(b.error).to.eql('actingUser is required'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review/{{hqt_agent}}/reassign",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					}
+				},
+				{
+					"name": "POST reassign to an unknown user is 422",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 422', () => pm.response.to.have.status(422));",
+									"const b = pm.response.json();",
+									"pm.test(\"unknown\", () => { pm.expect(b.error).to.eql('Target user does not exist or is not active'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review/{{hqt_agent}}/reassign",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"actingUser\": \"newman-no-such-user\"}"
+						}
+					}
+				},
+				{
+					"name": "POST reassign to the second user sets the acting user",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"reassigned\", () => { pm.expect(b.actingUser).to.eql(pm.collectionVariables.get('hqt_user')); pm.expect(b.owner).to.eql('admin'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review/{{hqt_agent}}/reassign",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"actingUser\": \"{{hqt_user}}\"}"
+						}
+					}
+				},
+				{
+					"name": "GET access-review shows the acting user",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"stored\", () => { const m = b.agents.filter(x => x.uuid === pm.collectionVariables.get('hqt_agent')); pm.expect(m[0].actingUser).to.eql(pm.collectionVariables.get('hqt_user')); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "03 refusals",
+			"item": [
+				{
+					"name": "another user can read the incidents",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"list\", () => { pm.expect(b.incidents).to.be.an('array'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/incidents",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{hqt_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{hqt_password}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "another user can read the quota",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"shape\", () => { pm.expect(b.schedules.limit).to.be.above(0); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/quota",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{hqt_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{hqt_password}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "another user cannot create an incident",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 403', () => pm.response.to.have.status(403));",
+									"const b = pm.response.json();",
+									"pm.test(\"needs admin\", () => { pm.expect(b.error).to.eql(\"Action 'tenantops.create-incident' requires admin rights\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/incidents",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{hqt_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{hqt_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"d\", \"impact\": \"i\", \"actionsTaken\": \"a\"}"
+						}
+					}
+				},
+				{
+					"name": "another user cannot attest a review",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 403', () => pm.response.to.have.status(403));",
+									"const b = pm.response.json();",
+									"pm.test(\"needs admin\", () => { pm.expect(b.error).to.eql(\"Action 'tenantops.attest-review' requires admin rights\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review/{{hqt_agent}}/attest",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{hqt_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{hqt_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					}
+				},
+				{
+					"name": "another user cannot reassign an agent",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 403', () => pm.response.to.have.status(403));",
+									"const b = pm.response.json();",
+									"pm.test(\"needs admin\", () => { pm.expect(b.error).to.eql(\"Action 'tenantops.reassign-agent' requires admin rights\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review/{{hqt_agent}}/reassign",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{hqt_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{hqt_password}}"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"actingUser\": \"admin\"}"
+						}
+					}
+				},
+				{
+					"name": "the acting user is still the second user",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));",
+									"const b = pm.response.json();",
+									"pm.test(\"unchanged\", () => { const m = b.agents.filter(x => x.uuid === pm.collectionVariables.get('hqt_agent')); pm.expect(m[0].actingUser).to.eql(pm.collectionVariables.get('hqt_user')); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "anonymous cannot read quota",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 401', () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/quota",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "anonymous cannot read incidents",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 401', () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/incidents",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "anonymous cannot read audit export",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 401', () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/audit-export",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "anonymous cannot read access review",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 401', () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "anonymous cannot create an incident",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 401', () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/incidents",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"d\", \"impact\": \"i\", \"actionsTaken\": \"a\"}"
+						}
+					}
+				},
+				{
+					"name": "anonymous cannot attest",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 401', () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/tenant-ops/access-review/{{hqt_agent}}/attest",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "99 teardown",
+			"item": [
+				{
+					"name": "delete the agent",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200', () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/hermiq/api/agents/{{hqt_agent}}",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "delete the second user",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('status 200/404', () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/ocs/v2.php/cloud/users/{{hqt_user}}?format=json",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}"
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

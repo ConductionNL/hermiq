@@ -547,8 +547,8 @@ class ResponseGenerationHandlerTest extends TestCase {
 			}
 		}
 
-		$this->assertSame([[], null, null, '', null, null, null, [], [], null, null], $seen[0]);
-		$this->assertSame([[], null, null, null, null, null, null, [], [], null, null], $seen[1]);
+		$this->assertSame([[], null, null, '', null, null, null, [], []], $seen[0]);
+		$this->assertSame([[], null, null, null, null, null, null, [], []], $seen[1]);
 
 	}//end testUnsetAgentSettingsReachTheFactoryAsNull()
 
