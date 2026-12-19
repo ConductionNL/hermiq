@@ -645,6 +645,7 @@ The system MUST persist auxiliary files supplied with an installed skill into th
 - WHEN the package is parsed and then re-serialised
 - THEN the emitted `SKILL.md` frontmatter MUST be byte-identical to the input
 - AND the auxiliary file set MUST be unchanged in both names and contents
+- @e2e exclude covered by SkillSerializerTest::testDirectoryFormKeepsFrontmatterAndFilesByteForByte (phpunit)
 
 ### Requirement: Auxiliary file paths are validated on install
 The system MUST reject an auxiliary file whose name is absolute, contains a `.` or `..` or empty path segment, contains a backslash, or exceeds 200 characters. The system MUST reject the offending entry rather than rewriting it to a safe form, and MUST record that the entry was rejected.
