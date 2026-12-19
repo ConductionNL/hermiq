@@ -47,6 +47,7 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Workspace\CheckoutRequest
  * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceBudget
  * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceTree
+ * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceReaper
  */
 final class RunCodeToolWorkspaceTest extends TestCase {
 
