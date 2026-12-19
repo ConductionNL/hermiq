@@ -287,20 +287,37 @@ class AgentVersionService implements AgentVersionServiceInterface {
 	 */
 	public function versionIdAt(string $agentUuid, DateTimeInterface $at): ?string {
 		try {
-			$moment = $at->getTimestamp();
-			foreach ($this->fetchVersionEntries(agentUuid: $agentUuid) as $entry) {
-				$created = $entry->getCreated();
-				if ($created !== null && $created->getTimestamp() <= $moment) {
-					return $entry->getUuid();
-				}
-			}
-
-			return null;
+			$entries = $this->fetchVersionEntries(agentUuid: $agentUuid);
 		} catch (Throwable $e) {
 			return null;
 		}
 
+		foreach ($entries as $entry) {
+			if ($this->existedAt(entry: $entry, at: $at) === true) {
+				return $entry->getUuid();
+			}
+		}
+
+		return null;
+
 	}//end versionIdAt()
+
+	/**
+	 * Whether a version entry had been created at (or before) a moment.
+	 *
+	 * @param AuditTrail        $entry The version entry.
+	 * @param DateTimeInterface $at    The moment.
+	 *
+	 * @return bool True when the entry carries a creation time no later than $at.
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-a-runs-audit-entry-pins-the-exact-agent-version-that-executed-it
+	 */
+	private function existedAt(AuditTrail $entry, DateTimeInterface $at): bool {
+		$created = $entry->getCreated();
+
+		return $created !== null && $created->getTimestamp() <= $at->getTimestamp();
+
+	}//end existedAt()
 
 	/**
 	 * Fetch an Agent's `create`/`update` AuditTrail entries, newest-first.
