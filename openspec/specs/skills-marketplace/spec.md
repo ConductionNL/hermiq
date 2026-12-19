@@ -175,6 +175,9 @@ suite — fail-closed posture covered by
 SkillMarketplaceControllerTest::testGithubPublishFailsClosedWhenBrokerUnavailable.
 
 #### Scenario: Publish refuses to overwrite an existing repository
+
+@e2e exclude covered by FederatedStorePublisherWireTest::testPushRefusesARepositoryThatAlreadyExists (phpunit)
+
 - GIVEN the target owner/repo already exists on GitHub
 - AND it is NOT the repo stamped on this skill's own `githubOwner`/`githubRepo` provenance
 - WHEN a user attempts to publish a skill to it
@@ -547,6 +550,9 @@ stays with the existing quarantine review gate.
 The system MUST be able to publish a set of skills to one repository, laying each skill out under `skills/<name>/` with its `SKILL.md` and its auxiliary files at their own relative paths, and MUST write a root `hermiq-skills.json` manifest describing the set.
 
 #### Scenario: A set of skills publishes as one artefact
+
+@e2e exclude covered by SkillBundleSerializerGoldenTest::testToBundleWritesExactFilesAndDrops (phpunit)
+
 - GIVEN three skills, one of which carries auxiliary files
 - WHEN the set is published to a bundle repository
 - THEN the repository MUST contain `hermiq-skills.json` at its root
@@ -554,6 +560,9 @@ The system MUST be able to publish a set of skills to one repository, laying eac
 - AND the auxiliary files MUST appear under that same skill's directory at their original relative paths
 
 #### Scenario: An existing bundle repository is updated, not refused
+
+@e2e exclude covered by FederatedStorePublisherGoldenTest::testBundlePublish (phpunit)
+
 - GIVEN a bundle repository that already exists
 - WHEN the same set is published again with a changed skill
 - THEN the publish MUST succeed
