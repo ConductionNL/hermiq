@@ -313,13 +313,7 @@ final class SessionRecords {
 			}
 		}
 
-		$sessions = array_values($sessions);
-		usort(
-			$sessions,
-			static fn (ObjectEntity $a, ObjectEntity $b): int => ($b->getUpdated()?->getTimestamp() ?? 0) <=> ($a->getUpdated()?->getTimestamp() ?? 0)
-		);
-
-		return $sessions;
+		return (new SessionOrder())->newestFirst(sessions: $sessions);
 	}//end listReadableSessions()
 
 	/**
