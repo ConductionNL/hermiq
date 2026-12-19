@@ -267,7 +267,7 @@ class SkillVersionService implements SkillVersionServiceInterface {
 	public function pinsFor(array $skillUuids, ?DateTimeInterface $at=null): array {
 		$pins = [];
 		foreach ($skillUuids as $skillUuid) {
-			if (is_string($skillUuid) === false || $skillUuid === '') {
+			if (self::isSkillUuid(value: $skillUuid) === false) {
 				continue;
 			}
 
@@ -281,6 +281,21 @@ class SkillVersionService implements SkillVersionServiceInterface {
 
 		return $pins;
 	}//end pinsFor()
+
+	/**
+	 * Whether a stored run-metadata entry is a usable skill UUID (a non-empty string).
+	 *
+	 * @param mixed $value The entry.
+	 *
+	 * @return bool True for a non-empty string.
+	 *
+	 * @psalm-assert-if-true non-empty-string $value
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-runs-pin-the-exact-skill-versions-that-executed
+	 */
+	private static function isSkillUuid(mixed $value): bool {
+		return is_string($value) === true && $value !== '';
+	}//end isSkillUuid()
 
 	/**
 	 * The version identifier current for a Skill at a moment (null = now). Never
