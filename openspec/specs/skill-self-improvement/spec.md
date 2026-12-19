@@ -56,6 +56,7 @@ FORCED import so existing installs gain both.
 - WHEN the bumped register is force-imported on upgrade
 - THEN the existing `Skill` MUST remain valid without modification
 - AND its `lastAcceptedVersionAt` MUST read as absent with no backfill
+- @e2e exclude covered by SkillDraftSchemaShapeTest::testAnExistingSkillStaysValidWithoutLastAcceptedVersionAt (phpunit)
 
 #### Scenario: The upgraded register exposes the SkillDraft schema
 
@@ -63,6 +64,7 @@ FORCED import so existing installs gain both.
 - WHEN the repair step runs the forced configuration import
 - THEN the `agentskilldraft` schema MUST exist with the properties and enums above
 - AND only `skillId` MUST be listed as required
+- @e2e exclude covered by SkillDraftSchemaShapeTest::testTheRegisterExposesTheSkillDraftSchema (phpunit)
 
 ### Requirement: Consolidation proposes a draft version and never edits the active skill
 
@@ -261,6 +263,7 @@ yield 404 before any action check.
 - WHEN the caller posts to `/api/skill-drafts/{id}/accept`
 - THEN the system MUST respond `403 Forbidden`
 - AND the draft, its Approval, and the skill MUST be unchanged
+- @e2e exclude covered by SkillDraftControllerTest::testUnauthorizedReviewerIs403WithNothingChanged (phpunit)
 
 #### Scenario: Approving from the generic approval inbox applies the draft
 

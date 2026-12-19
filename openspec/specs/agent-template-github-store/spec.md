@@ -72,6 +72,7 @@ logic MUST be introduced.
 - WHEN a reviewer attempts to approve it without `force`
 - THEN the approval is refused (409) exactly as `AgentTemplateController::approve()` already
   refuses a pasted-package import with the same verdict
+- @e2e exclude covered by AgentTemplateControllerTest::testApproveConflictNotFoundAndFailure (the approve path is the same for a GitHub-installed template) (phpunit)
 
 ### Requirement: The system MUST validate repo coordinates before any GitHub call
 `owner`, `repo`, and an optional `ref` MUST be validated against safe patterns
@@ -118,6 +119,7 @@ token-shaped string.
 - WHEN the failure is logged
 - THEN the log entry contains only the HTTP method and path, never the request body or any
   token-shaped string
+- @e2e exclude covered by GitHubBrokerClientTest::testAFailedBrokerCallNeverLogsTheBodyOrTheToken (phpunit)
 
 ### Requirement: The system MUST refuse to overwrite an existing GitHub repository
 Publish MUST check that the target `owner/repo` does not already exist before creating it, and
@@ -198,6 +200,7 @@ call exactly as for template installs.
 - WHEN a reviewer attempts to approve it without `force`
 - THEN the approval is refused exactly as `SkillMarketplaceController::approve()` already refuses a
   dangerous-verdict skill, requiring the `skill.override-scan-verdict` action (ADR-023)
+- @e2e exclude covered by SkillMarketplaceControllerGoldenTest::testApproveAnswers and ::testApproveActionChecks (the approve path is the same for a GitHub-installed skill) (phpunit)
 
 ### Requirement: The store MUST reach GitHub only through OpenRegister's federated config engine, keeping its wire behaviour
 
