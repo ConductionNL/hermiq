@@ -234,20 +234,48 @@ class SessionController extends Controller {
 		private readonly ?MemoryServiceInterface $memoryService = null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
-		$this->sessionRoom = $collaborators->sessionRoom;
-		$this->agentAccess = $collaborators->agentAccess;
-		$this->subject = $collaborators->subject;
-		$this->pendingApprovals = $collaborators->pendingApprovals;
-		$this->links = $collaborators->links;
-		$this->records = new SessionRecords(objectService: $objectService, participation: $participation, shares: $shares);
-		$this->responses = new SessionResponses(logger: $logger);
-		$this->serializer = new SessionSerializer(
-			participation: $participation,
-			subject: $collaborators->subject,
-			provenanceWriter: $provenanceWriter,
-			shares: $shares
-		);
+		$this->adoptCollaborators(collaborators: $collaborators);
+		$this->buildHelpers();
 	}//end __construct()
+
+	/**
+	 * Take the session collaborators the container wired into one bundle.
+	 *
+	 * @param SessionCollaborators $collaborators The room, access, subject, approvals and links services
+	 *
+	 * @return void
+	 */
+	private function adoptCollaborators(SessionCollaborators $collaborators): void
+	{
+		$this->sessionRoom      = $collaborators->sessionRoom;
+		$this->agentAccess      = $collaborators->agentAccess;
+		$this->subject          = $collaborators->subject;
+		$this->pendingApprovals = $collaborators->pendingApprovals;
+		$this->links            = $collaborators->links;
+	}//end adoptCollaborators()
+
+	/**
+	 * Build the record, response and serializer helpers from the injected services.
+	 *
+	 * Runs after adoptCollaborators(), because the serializer needs the subject.
+	 *
+	 * @return void
+	 */
+	private function buildHelpers(): void
+	{
+		$this->records    = new SessionRecords(
+			objectService: $this->objectService,
+			participation: $this->participation,
+			shares: $this->shares
+		);
+		$this->responses  = new SessionResponses(logger: $this->logger);
+		$this->serializer = new SessionSerializer(
+			participation: $this->participation,
+			subject: $this->subject,
+			provenanceWriter: $this->provenanceWriter,
+			shares: $this->shares
+		);
+	}//end buildHelpers()
 
 	/**
 	 * List conversations for the current user.

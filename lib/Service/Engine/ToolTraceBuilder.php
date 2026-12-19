@@ -116,6 +116,24 @@ final class ToolTraceBuilder {
 		// each tool to omit content.
 		$artefact = $this->resolveArtefactDescriptor(result: $result);
 
+		return $this->toolSpecificExtra(call: ['toolId' => $toolId, 'arguments' => $arguments, 'result' => $result], artefact: $artefact);
+	}//end traceExtra()
+
+	/**
+	 * The trace extra of a custom tool, a code run, an install or a web-research call, on top of
+	 * the artefact descriptor; the artefact descriptor alone for any other tool.
+	 *
+	 * @param array{toolId: string, arguments: array<string, mixed>, result: mixed} $call     The dotted tool id, the call's arguments and its result.
+	 * @param array<string, mixed>                                                   $artefact The artefact descriptor lifted from the result.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CustomToolDescriptors, CodeRunTrace and ToolInstallTrace are used
+	 * through their static API (pure helpers) with no state to inject.
+	 */
+	private function toolSpecificExtra(array $call, array $artefact): array {
+		$toolId = $call['toolId'];
+		$result = $call['result'];
 		// A custom tool's step names the tool, its version and what it called
 		// (tools-custom-tools-without-code REQ-CUSTOOL-004).
 		if (CustomToolDescriptors::slugOf(toolId: $toolId) !== null) {
@@ -124,7 +142,7 @@ final class ToolTraceBuilder {
 
 		// The tools-code-sandbox D6 record: the code, its limits and outcome, outputs capped and redacted.
 		if ($toolId === CodeSandboxToolDescriptors::RUN_CODE) {
-			return array_merge($artefact, CodeRunTrace::extra(arguments: $arguments, result: $result, redaction: $this->redactionService));
+			return array_merge($artefact, CodeRunTrace::extra(arguments: $call['arguments'], result: $result, redaction: $this->redactionService));
 		}
 
 		// An install records the package, its version and the layer's hash
@@ -133,8 +151,8 @@ final class ToolTraceBuilder {
 			return array_merge($artefact, ToolInstallTrace::extra(result: $result));
 		}
 
-		return $this->withWebResearchTarget(call: ['toolId' => $toolId, 'arguments' => $arguments], artefact: $artefact);
-	}//end traceExtra()
+		return $this->withWebResearchTarget(call: ['toolId' => $toolId, 'arguments' => $call['arguments']], artefact: $artefact);
+	}//end toolSpecificExtra()
 
 	/**
 	 * The trace extra with a web-research tool's target added; unchanged for any other tool,

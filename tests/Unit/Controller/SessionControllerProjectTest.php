@@ -61,6 +61,7 @@ use OCA\Hermiq\Service\Chat\SessionSerializer;
 #[UsesClass(SessionSerializer::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionOrder::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\MessageCore::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionResponses::class)]
 class SessionControllerProjectTest extends TestCase {
 
 	/**
