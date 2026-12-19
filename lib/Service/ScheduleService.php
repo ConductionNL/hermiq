@@ -2639,9 +2639,10 @@ class ScheduleService implements ScheduleServiceInterface {
 				// that skill's pin (the run itself is unaffected).
 				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->lastRunSkillsUsed),
 				// Agent-versioning: the version of the agent config that actually ran
-				// this occurrence, captured at write time (null when unresolvable —
+				// this occurrence: the version current when the run STARTED, so an edit
+				// accepted mid-run is not recorded as what ran (null when unresolvable —
 				// never fatal to the run).
-				'agentVersion' => $this->agentVersionService->currentVersionId(agentUuid: $agentId),
+				'agentVersion' => $this->agentVersionService->versionIdAt(agentUuid: $agentId, at: $startedAt),
 				// The build the agent pinned when this run was recorded, next to the
 				// version (tools-agent-workspace-and-installed-tools); null when none.
 				'buildId' => $this->agentBuilds?->pinnedBuildIdOf(agentUuid: $agentId),
