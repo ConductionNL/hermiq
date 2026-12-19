@@ -267,6 +267,8 @@ class SkillVersionServiceTest extends TestCase {
 		$this->assertSame('BODY v2', $diff['body']['old']);
 		$this->assertSame('BODY v3', $diff['body']['new']);
 		$this->assertArrayNotHasKey('state', $diff, 'state is not versioned-config and must never appear in a diff.');
+		$this->assertSame(['frontmatter', 'body', 'files'], SkillVersionService::VERSIONED_FIELDS);
+		$this->assertSame([], array_diff(array_keys($diff), SkillVersionService::VERSIONED_FIELDS));
 
 	}//end testDiffCoversOnlyVersionedFields()
 
