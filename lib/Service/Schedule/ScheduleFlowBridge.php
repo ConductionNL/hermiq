@@ -91,14 +91,14 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 *
 	 * @var string
 	 */
-	private const APPLICATION_SLUG = 'hermiq-schedules';
+	public const APPLICATION_SLUG = 'hermiq-schedules';
 
 	/**
 	 * How many schedules, and mirror flows, one sync pass reads. A pass that
 	 * reads a full page of schedules sweeps no orphans: a partial list cannot
 	 * prove that a schedule is gone.
 	 */
-	private const LOAD_LIMIT = 1000;
+	public const LOAD_LIMIT = 1000;
 
 	/**
 	 * Constructor.
