@@ -258,18 +258,27 @@ class SessionController extends Controller {
 		$this->subject = $collaborators->subject;
 		$this->pendingApprovals = $collaborators->pendingApprovals;
 		$this->links = $collaborators->links;
-		$this->archive = new SessionArchive(objectService: $objectService, logger: $logger);
+		$this->buildHelpers();
+	}//end __construct()
+
+	/**
+	 * Build the session helpers (archive, serializer, responses, bulk, link scope, projects).
+	 *
+	 * @return void
+	 */
+	private function buildHelpers(): void {
+		$this->archive = new SessionArchive(objectService: $this->objectService, logger: $this->logger);
 		$this->serializer = new SessionSerializer(
-			participation: $participation,
+			participation: $this->participation,
 			subject: $this->subject,
-			provenanceWriter: $provenanceWriter,
-			shares: $shares
+			provenanceWriter: $this->provenanceWriter,
+			shares: $this->shares
 		);
 		$this->responses = new SessionResponses();
-		$this->bulk = new SessionBulk(archive: $this->archive, logger: $logger);
+		$this->bulk = new SessionBulk(archive: $this->archive, logger: $this->logger);
 		$this->linkScope = new SessionLinkScope();
-		$this->projects = new SessionProjects(memoryService: $memoryService);
-	}//end __construct()
+		$this->projects = new SessionProjects(memoryService: $this->memoryService);
+	}//end buildHelpers()
 
 	/**
 	 * List conversations for the current user.

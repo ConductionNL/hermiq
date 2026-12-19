@@ -218,18 +218,27 @@ class EvalRunService implements EvalRunServiceInterface {
 		private readonly SkillVersionService $skillVersionService,
 		private readonly IJobList $jobList,
 	) {
-		$this->audit = new EvalRunAudit(
-			auditTrailMapper: $auditTrailMapper,
-			logger: $logger,
-			redactionService: $redactionService,
-			skillVersionService: $skillVersionService
-		);
-		$this->failCapture = new EvalFailCapture(jobList: $jobList, logger: $logger);
-		$this->store = new EvalRunStore(objectService: $objectService, logger: $logger);
-		$this->cases = new EvalCaseRunner(scoringService: $scoringService, scheduleService: $scheduleService, logger: $logger);
-		$this->regression = new EvalRegression(appConfig: $appConfig, store: $this->store);
-		$this->gate = new EvalGate(budgetService: $budgetService, scheduleService: $scheduleService, logger: $logger);
+		$this->buildParts();
 	}//end __construct()
+
+	/**
+	 * Build the run's parts (audit, store, cases, regression, gate) from the injected services.
+	 *
+	 * @return void
+	 */
+	private function buildParts(): void {
+		$this->audit = new EvalRunAudit(
+			auditTrailMapper: $this->auditTrailMapper,
+			logger: $this->logger,
+			redactionService: $this->redactionService,
+			skillVersionService: $this->skillVersionService
+		);
+		$this->failCapture = new EvalFailCapture(jobList: $this->jobList, logger: $this->logger);
+		$this->store = new EvalRunStore(objectService: $this->objectService, logger: $this->logger);
+		$this->cases = new EvalCaseRunner(scoringService: $this->scoringService, scheduleService: $this->scheduleService, logger: $this->logger);
+		$this->regression = new EvalRegression(appConfig: $this->appConfig, store: $this->store);
+		$this->gate = new EvalGate(budgetService: $this->budgetService, scheduleService: $this->scheduleService, logger: $this->logger);
+	}//end buildParts()
 
 	/**
 	 * Run the given EvalDataset against the given Agent, applying the same
