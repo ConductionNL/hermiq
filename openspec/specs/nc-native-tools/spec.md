@@ -36,12 +36,14 @@ The system MUST register Files (`IRootFolder`), Contacts (addressbook `IManager`
 - **GIVEN** an agent granted `hermiq.searchContacts`, acting for a case handler whose address book holds "Jansen Bouw BV"
 - **WHEN** the case handler asks "What is the email address of Jansen Bouw?"
 - **THEN** the agent searches the address books the case handler can read and answers with the contact's email address
+- @e2e exclude covered by HermiqToolProviderRowScenariosTest::testAnAgentLooksUpAContact (phpunit)
 
 #### Scenario: An agent sends an email
 - **GIVEN** an agent granted `hermiq.sendMail`, acting for a case handler
 - **WHEN** the case handler asks it to mail "Uw aanvraag is compleet" to the applicant
 - **THEN** the mail goes out through the instance's mail server with that text
 - **AND** the sender is the case handler's own address
+- @e2e exclude covered by HermiqToolProviderRowScenariosTest::testAnAgentSendsAnEmailFromTheCaseHandlersAddress (phpunit)
 
 ### Requirement: Per-object IDOR guard on every provider
 Every NC-native tool provider MUST enforce a per-object authorization guard before acting on a
@@ -262,6 +264,7 @@ Rows: `dm-ai-label`. Board: `hermiq/HmOversight`.
 - **GIVEN** four agent-authored files the viewer can read, one marked as reviewed
 - **WHEN** the viewer opens the AI oversight page
 - **THEN** the label section shows 4 files and a reviewed share of 25%
+- @e2e exclude covered by AiLabelStatsServiceTest::testFourFilesOneReviewedIsAQuarter (phpunit)
 
 
 #### Scenario: Marking a file someone cannot read is refused

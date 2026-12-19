@@ -22,12 +22,14 @@ dropped or modified by this repair step.
   corresponding `Agent` object yet exists in the `hermiq` register
 - **THEN** an `Agent` object with uuid `U` MUST be created in the `hermiq` register, with `owner`/
   `organisation` matching the source row
+- @e2e exclude covered by MigrateAgentDataTest::testAgentMigratedWithUuidAndOwnerPreserved (phpunit)
 
 #### Scenario: Re-running the repair step is a no-op on migrated records
 
 - **WHEN** the repair step runs a second time against the same OR data
 - **THEN** no additional `Agent`/`Conversation`/`Message`/`Feedback` objects MUST be created or
   modified for records already migrated in a prior run
+- @e2e exclude covered by MigrateAgentDataTest::testAlreadyMigratedRecordIsSkipped (phpunit)
 
 ### Requirement: Integer foreign keys are resolved to uuid references during migration
 
@@ -48,6 +50,7 @@ field of the migrated `hermiq`-register object.
   dangling reference)
 - **THEN** the repair step MUST log the skipped record and continue processing remaining records
 - **AND** MUST NOT abort the repair step or fail the app upgrade as a whole
+- @e2e exclude covered by MigrateAgentDataTest::testAConversationWithAMissingAgentIsReportedAndSkipped (phpunit)
 
 ### Requirement: Message.context is preserved exactly
 
@@ -59,6 +62,7 @@ source `openregister_messages` row's `context` value.
 - **WHEN** a source `Message` row has a `context` value containing `appId`, `pageKind`, and
   `capturedAt`
 - **THEN** the migrated `Message` object's `context` MUST deep-equal the source value exactly
+- @e2e exclude covered by MigrateAgentDataTest::testMessageContextPreservedExactly (phpunit)
 
 ### Requirement: A pre-existing Schedule reference to a migrated Agent continues to resolve
 

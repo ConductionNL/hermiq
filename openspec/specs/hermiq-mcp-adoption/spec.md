@@ -35,6 +35,7 @@ emitted, which is a stronger guarantee than one enforced at invoke time.
 - GIVEN every `x-openregister-mcp` block in `hermiq_register.json`
 - WHEN the derived catalog for app id `hermiq` is built
 - THEN it MUST contain no tool id ending in `.create`, `.update` or `.delete`
+- @e2e exclude covered by McpReadOnlySurfaceTest::testNoWriteVerbAndNoGovernanceSchema (phpunit)
 
 #### Scenario: An agent cannot grant itself a tool
 - GIVEN an agent whose grants list resolves to Hermiq's derived read tools
