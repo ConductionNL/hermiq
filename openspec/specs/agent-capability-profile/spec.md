@@ -40,6 +40,7 @@ naming an identity that has gone.
 - **WHEN** the schedule fires (engine-enabled path)
 - **THEN** the system MUST impersonate `actingUser` for the agent turn
 - **AND** the run's audit entry MUST record `actingUser` as the identity that ran
+- @e2e exclude covered by ScheduleServiceTest::testActingUserOverridesOwnerImpersonation (phpunit)
 
 #### Scenario: actingUser is unset
 - **GIVEN** an `Agent` with no `actingUser`
