@@ -103,41 +103,73 @@ class SessionBulk {
 	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
 	 */
 	public function bulkOne(string $action, string $uuid, string $userId): string {
-		try {
-			$conversation = $this->archive->findSession(uuid: $uuid);
-		} catch (Exception $e) {
-			return 'not_found';
-		}
-
-		// Modify guard (gate-7): only the owning user; anyone else's reads as missing.
-		if ($conversation === null || ($conversation->getObject()['userId'] ?? null) !== $userId) {
+		$conversation = $this->ownedSession(uuid: $uuid, userId: $userId);
+		if ($conversation === null) {
 			return 'not_found';
 		}
 
 		try {
-			// Archiving an archived session changes nothing.
-			$sessionUuid = (string)$conversation->getUuid();
-			if ($action === 'delete') {
-				$this->archive->purgeConversation(uuid: $sessionUuid);
-			} else if ($action === 'restore') {
-				$this->archive->clearArchiveMarker(conversation: $conversation, uuid: $sessionUuid);
-			} else if ($this->archive->isArchived(conversation: $conversation) === false) {
-				$this->archive->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
-			}
+			$this->apply(action: $action, conversation: $conversation, userId: $userId);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[SessionController] Bulk action failed on a session',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'action' => $action,
-					'uuid' => $uuid,
-					'error' => $e->getMessage(),
-				]
+				context: ['action' => $action, 'uuid' => $uuid, 'error' => $e->getMessage()]
 			);
 			return 'refused';
 		}
 
 		return 'ok';
 	}//end bulkOne()
+
+	/**
+	 * The session when the caller owns it; null when it is missing or someone else's.
+	 *
+	 * Modify guard (gate-7): anyone else's session reads as missing.
+	 *
+	 * @param string $uuid   The session.
+	 * @param string $userId The caller.
+	 *
+	 * @return ObjectEntity|null The owned session.
+	 */
+	private function ownedSession(string $uuid, string $userId): ?ObjectEntity {
+		try {
+			$conversation = $this->archive->findSession(uuid: $uuid);
+		} catch (Exception $e) {
+			return null;
+		}
+
+		if ($conversation === null || ($conversation->getObject()['userId'] ?? null) !== $userId) {
+			return null;
+		}
+
+		return $conversation;
+	}//end ownedSession()
+
+	/**
+	 * Apply one bulk action; archiving an archived session changes nothing.
+	 *
+	 * @param string       $action       `archive`, `restore` or `delete`.
+	 * @param ObjectEntity $conversation The owned session.
+	 * @param string       $userId       The caller.
+	 *
+	 * @return void
+	 *
+	 * @throws Exception When the write fails.
+	 */
+	private function apply(string $action, ObjectEntity $conversation, string $userId): void {
+		$sessionUuid = (string)$conversation->getUuid();
+		if ($action === 'delete') {
+			$this->archive->purgeConversation(uuid: $sessionUuid);
+			return;
+		}
+
+		if ($action === 'restore') {
+			$this->archive->clearArchiveMarker(conversation: $conversation, uuid: $sessionUuid);
+			return;
+		}
+
+		if ($this->archive->isArchived(conversation: $conversation) === false) {
+			$this->archive->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
+		}
+	}//end apply()
 }//end class
