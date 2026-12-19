@@ -45,10 +45,12 @@ use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ScheduleFlowBridgeInterface;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\OpenRegister\Db\Flow;
+use OCA\OpenRegister\Db\Flow\FlowSelection;
 use OCA\OpenRegister\Db\FlowMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
-use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -89,33 +91,19 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 *
 	 * @var string
 	 */
-	public const APPLICATION_SLUG = 'hermiq-schedules';
+	private const APPLICATION_SLUG = 'hermiq-schedules';
 
 	/**
 	 * How many schedules, and mirror flows, one sync pass reads. A pass that
 	 * reads a full page of schedules sweeps no orphans: a partial list cannot
 	 * prove that a schedule is gone.
 	 */
-	public const LOAD_LIMIT = 1000;
-
-	/**
-	 * Resolves the identity a mirrored run acts as.
-	 *
-	 * @var ScheduleRunAsResolver
-	 */
-	private readonly ScheduleRunAsResolver $runAsResolver;
-
-	/**
-	 * Finds mirror flows whose schedule is gone.
-	 *
-	 * @var ScheduleOrphanFinder
-	 */
-	private readonly ScheduleOrphanFinder $orphanFinder;
+	private const LOAD_LIMIT = 1000;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService $objectService Reads schedules and agents.
+	 * @param ObjectService $objectService Reads schedules.
 	 * @param ScheduleService $scheduleService Writes/clears the delegation marker
 	 *                                         through the sanitised persist.
 	 * @param ScheduleCadenceMapper $cadenceMapper The shape map: which timing
@@ -130,7 +118,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 *                                         engine's version pin accepts them.
 	 * @param ScheduleMirrorDefinition $definition The mirror flow's shape:
 	 *                                             nodes, edges, uuid, runAs.
-	 * @param IUserManager $userManager Proves a resolved runAs names a live user.
+	 * @param ScheduleRunAsResolver $runAs Resolves the live identity a mirrored run acts as.
 	 * @param LoggerInterface $logger Sync diagnostics.
 	 */
 	public function __construct(
@@ -140,11 +128,10 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 		private readonly ContainerInterface $container,
 		private readonly ScheduleFlowPublisher $publisher,
 		private readonly ScheduleMirrorDefinition $definition,
-		private readonly IUserManager $userManager,
+		private readonly ScheduleRunAsResolver $runAs,
 		private readonly LoggerInterface $logger,
 	) {
-		$this->runAsResolver = new ScheduleRunAsResolver(objectService: $objectService, userManager: $userManager);
-		$this->orphanFinder = new ScheduleOrphanFinder(container: $container, definition: $definition, logger: $logger);
+
 	}//end __construct()
 
 	/**
@@ -180,78 +167,124 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 
 		$stats = $this->syncSchedules(schedules: $schedules, stats: $stats);
 		$stats['retired'] += $this->sweepOrphans(schedules: $schedules);
-		$this->runSideSync(
-			syncer: [
-				'class' => ScheduleOnceTimerSync::class,
-				'identities' => true,
-				'failure' => 'Once schedule timer sync failed; once schedules stay local',
-			],
-			schedules: $schedules
+		$this->syncIdentityTimers(
+			syncClass: ScheduleOnceTimerSync::class,
+			schedules: $schedules,
+			failure: 'Once schedule timer sync failed; once schedules stay local'
 		);
-		$this->runSideSync(
-			syncer: [
-				'class' => ScheduleRetryTimerSync::class,
-				'identities' => true,
-				'failure' => 'Retry timer sync failed; retries stay local',
-			],
-			schedules: $schedules
+		$this->syncIdentityTimers(
+			syncClass: ScheduleRetryTimerSync::class,
+			schedules: $schedules,
+			failure: 'Retry timer sync failed; retries stay local'
 		);
-		$this->runSideSync(
-			syncer: [
-				'class' => ScheduleEngineNextRunSync::class,
-				'identities' => false,
-				'failure' => 'Engine next-run sync failed; schedules keep their own next run',
-			],
-			schedules: $schedules
-		);
+		$this->syncEngineNextRuns(schedules: $schedules);
 
 		return $stats;
 	}//end syncAll()
 
 	/**
-	 * Run one of the timer syncers over the schedules; a failure is logged, never thrown.
+	 * Hand the schedules this pass read to the next-run sync (task 3.3), so a
+	 * flow-delegated schedule shows the engine's next run instead of one
+	 * hermiq computes. A failure is logged and leaves every `nextRun` as it is.
 	 *
-	 * @param array{class: class-string, identities: bool, failure: string} $syncer    The syncer to resolve from the
-	 *                                                                                container, whether it wants this
-	 *                                                                                bridge as identity resolver, and
-	 *                                                                                the warning when it fails.
-	 * @param array<int, mixed>                                              $schedules Every loaded schedule.
+	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedule-shows-the-engines-next-run
 	 */
-	private function runSideSync(array $syncer, array $schedules): void {
+	private function syncEngineNextRuns(array $schedules): void {
 		try {
-			$arguments = ['schedules' => $schedules, 'now' => new DateTimeImmutable('now')];
-			if ($syncer['identities'] === true) {
-				$arguments['identities'] = $this;
-			}
-
-			$this->container->get($syncer['class'])->syncSchedules(...$arguments);
+			$this->container->get(ScheduleEngineNextRunSync::class)->syncSchedules(schedules: $schedules, now: new DateTimeImmutable('now'));
 		} catch (Throwable $e) {
-			$this->logger->warning('[hermiq] ' . $syncer['failure'] . ': ' . $e->getMessage(), ['exception' => $e]);
+			$this->logger->warning('[hermiq] Engine next-run sync failed; schedules keep their own next run: ' . $e->getMessage(), ['exception' => $e]);
 		}
-	}//end runSideSync()
+	}//end syncEngineNextRuns()
 
 	/**
-	 * Delete every mirror flow whose schedule is gone; skipped when the schedule list may be partial.
+	 * Run one identity-aware timer sync (once or retry) over the loaded schedules.
 	 *
-	 * @param array<int, mixed> $schedules Every loaded schedule.
+	 * A failure is logged and swallowed: the schedules it covers keep their
+	 * local clock, and the rest of the pass carries on.
 	 *
-	 * @return int How many mirror flows were deleted.
+	 * @param class-string<TimerClockSync> $syncClass The timer sync to run.
+	 * @param array<int, mixed>            $schedules The schedules this pass loaded.
+	 * @param string                       $failure   The log line's lead when it fails.
 	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 * @return void
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
+	 */
+	private function syncIdentityTimers(string $syncClass, array $schedules, string $failure): void {
+		try {
+			$this->container->get($syncClass)->syncSchedules(
+				schedules: $schedules,
+				identities: $this,
+				now: new DateTimeImmutable('now')
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] ' . $failure . ': ' . $e->getMessage(), ['exception' => $e]);
+		}
+	}//end syncIdentityTimers()
+
+	/**
+	 * Delete the mirror flows whose schedule no longer exists (deleted in the
+	 * UI), from the flow side, instead of waiting for the dispatch node's loud
+	 * refusal when the engine next fires them. Only when the pass read every
+	 * schedule; a listing failure sweeps nothing.
+	 *
+	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
+	 *
+	 * @return int How many orphaned mirrors were deleted.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-3-1
 	 */
 	private function sweepOrphans(array $schedules): int {
+		if (count($schedules) >= self::LOAD_LIMIT) {
+			return 0;
+		}
+
+		$live = [];
+		foreach ($schedules as $schedule) {
+			if (($schedule instanceof ObjectEntity) === true) {
+				$live[(string)$schedule->getUuid()] = true;
+			}
+		}
+
 		$swept = 0;
-		foreach ($this->orphanFinder->orphans(schedules: $schedules) as $flow) {
+		foreach ($this->mirrorFlows() as $flow) {
+			$scheduleId = $this->definition->dispatchedScheduleId(nodes: $flow->getNodes());
+			if ($scheduleId === '' || isset($live[$scheduleId]) === true) {
+				continue;
+			}
+
 			$this->deleteFlow(flowId: (string)$flow->getUuid());
 			$swept++;
 		}
 
 		return $swept;
 	}//end sweepOrphans()
+
+	/**
+	 * Every mirror flow hermiq made, or none (logged) when they cannot be listed.
+	 *
+	 * @return array<int, Flow>
+	 */
+	private function mirrorFlows(): array {
+		try {
+			return $this->container->get(FlowMapper::class)->findAllFlows(
+				selection: new FlowSelection(app: AppIdentity::APP_ID, applicationSlug: self::APPLICATION_SLUG),
+				query: new ListQuery(limit: self::LOAD_LIMIT, offset: 0)
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'[hermiq] Schedule flow sync could not list mirror flows; no orphans swept: ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return [];
+		}
+	}//end mirrorFlows()
 
 	/**
 	 * Every schedule, system-wide; a read failure is logged.
@@ -416,7 +449,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function resolveRunAs(ObjectEntity $schedule): ?string {
-		return $this->runAsResolver->resolveRunAs(schedule: $schedule);
+		return $this->runAs->resolveRunAs(schedule: $schedule);
 	}//end resolveRunAs()
 
 	/**

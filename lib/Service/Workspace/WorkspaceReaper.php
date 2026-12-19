@@ -1,9 +1,10 @@
 <?php
 
 /**
- * Hermiq WorkspaceReaper.
+ * Hermiq WorkspaceReaper
  *
- * Removes workspaces that have ended: idle past their retention, or tied to a conversation that is gone.
+ * Removes server-side workspaces whose retention ran out, or whose
+ * conversation is gone.
  *
  * @category Service
  * @package  OCA\Hermiq\Service\Workspace
@@ -29,34 +30,38 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 
 /**
- * Sweeps the workspace base directory for ended workspaces.
+ * Reaps ended workspaces for ServerSideWorkspaceProvider.
  *
- * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+ * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
  */
 final class WorkspaceReaper {
 
 	/**
+	 * Archive, metadata and directory-tree file operations.
+	 *
+	 * @var WorkspaceTree
+	 */
+	private readonly WorkspaceTree $files;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param IAppConfig   $appConfig The app config holding the retention windows.
-	 * @param ITimeFactory $time      The clock.
-	 * @param WorkspaceTree $tree     The directory helpers.
-	 *
-	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
+	 * @param IAppConfig   $appConfig Reads the retention settings.
+	 * @param ITimeFactory $time      The clock retention is measured against.
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
 		private readonly ITimeFactory $time,
-		private readonly WorkspaceTree $tree = new WorkspaceTree(),
 	) {
+		$this->files = new WorkspaceTree();
 	}//end __construct()
 
 	/**
-	 * Remove every workspace idle for longer than the retention window.
+	 * Remove every workspace unused for longer than its retention.
 	 *
-	 * @param string $base The directory holding every workspace.
+	 * @param string $base The workspaces' base directory.
 	 *
-	 * @return int The number removed.
+	 * @return int How many workspaces were removed.
 	 *
 	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
@@ -73,14 +78,12 @@ final class WorkspaceReaper {
 	/**
 	 * Remove every conversation-long workspace whose conversation is gone.
 	 *
-	 * A run workspace is never touched here: it ends by idleness alone.
-	 *
-	 * @param string                 $base             The directory holding every workspace.
-	 * @param callable(string): bool $conversationGone Whether a conversation id no longer exists.
+	 * @param string   $base             The workspaces' base directory.
+	 * @param callable $conversationGone Answers whether a conversation id no longer exists.
 	 *
 	 * @return int How many workspaces were removed.
 	 *
-	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	public function reapEndedSessions(string $base, callable $conversationGone): int {
 		return $this->reapWhere(
@@ -97,7 +100,7 @@ final class WorkspaceReaper {
 	/**
 	 * Remove every workspace the predicate says has ended.
 	 *
-	 * @param string                               $base  The directory holding every workspace.
+	 * @param string   $base  The workspaces' base directory.
 	 * @param callable(array<string, mixed>): bool $ended Judges one workspace's metadata.
 	 *
 	 * @return int How many workspaces were removed.
@@ -114,8 +117,8 @@ final class WorkspaceReaper {
 				continue;
 			}
 
-			if ($ended((array)$this->tree->readMeta(dir: $dir)) === true) {
-				$this->tree->remove(path: $dir);
+			if ($ended((array)$this->files->readMeta(dir: $dir)) === true) {
+				$this->files->removeTree(path: $dir);
 				$removed++;
 			}
 		}
@@ -129,6 +132,8 @@ final class WorkspaceReaper {
 	 * @param array<string, mixed> $meta The workspace metadata.
 	 *
 	 * @return int Seconds.
+	 *
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	private function retentionFor(array $meta): int {
 		if (($meta['lifetime'] ?? null) === SessionWorkspaceKey::MODE_SESSION) {

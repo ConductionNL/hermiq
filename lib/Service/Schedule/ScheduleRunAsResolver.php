@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Hermiq ScheduleRunAsResolver.
+ * Resolves the live identity a mirrored schedule run acts as.
  *
- * The identity a mirrored schedule run acts as: the bound agent's live
- * actingUser, else the schedule owner.
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  *
  * @category Service
  * @package  OCA\Hermiq\Service\Schedule
@@ -12,9 +12,6 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://conduction.nl
  *
@@ -32,21 +29,22 @@ use OCP\IUserManager;
 use Throwable;
 
 /**
- * Resolves the live identity a mirrored schedule run acts as.
+ * The bound agent's actingUser when it names a live user, otherwise the
+ * schedule's owner when live, otherwise nobody.
  *
  * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
  */
-final class ScheduleRunAsResolver {
+class ScheduleRunAsResolver {
 
 	/**
-	 * The register slug.
+	 * OpenRegister register slug that holds hermiq agent objects.
 	 *
 	 * @var string
 	 */
 	private const REGISTER_SLUG = 'hermiq';
 
 	/**
-	 * The agent schema slug.
+	 * OpenRegister schema slug for agent objects (actingUser resolution).
 	 *
 	 * @var string
 	 */
@@ -56,20 +54,20 @@ final class ScheduleRunAsResolver {
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService Reads the bound agent.
-	 * @param IUserManager  $userManager   Proves a resolved runAs names a live user.
+	 * @param IUserManager  $userManager   Proves a resolved uid names a live user.
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
 		private readonly IUserManager $userManager,
 	) {
+
 	}//end __construct()
 
 	/**
 	 * The identity a mirrored run acts as, or null when nobody live resolves.
 	 *
-	 * The bound agent's `actingUser` when it names a live, enabled user,
-	 * otherwise the schedule's owner. This mirrors EXISTING consent; it never
-	 * widens (ADR-099).
+	 * See ScheduleFlowBridge::resolveRunAs() for why this mirrors existing
+	 * consent and never widens it (ADR-099).
 	 *
 	 * @param ObjectEntity $schedule The schedule.
 	 *

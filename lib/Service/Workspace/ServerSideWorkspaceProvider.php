@@ -81,6 +81,20 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	private const CLONE_TIMEOUT_SECONDS = 60;
 
 	/**
+	 * Archive, metadata and directory-tree file operations.
+	 *
+	 * @var WorkspaceTree
+	 */
+	private readonly WorkspaceTree $files;
+
+	/**
+	 * Removes ended workspaces.
+	 *
+	 * @var WorkspaceReaper
+	 */
+	private readonly WorkspaceReaper $reaper;
+
+	/**
 	 * The size and file-count budget.
 	 *
 	 * @var WorkspaceBudget
@@ -95,7 +109,6 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 * @param GitRunner    $git       The hardened git runner.
 	 * @param ITimeFactory $time      Clock.
 	 * @param string|null  $baseDir   Override of the workspace base directory (tests).
-	 * @param WorkspaceTree $tree     Directory helpers.
 	 */
 	public function __construct(
 		private readonly IConfig $config,
@@ -103,9 +116,10 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 		private readonly GitRunner $git,
 		private readonly ITimeFactory $time,
 		private readonly ?string $baseDir = null,
-		private readonly WorkspaceTree $tree = new WorkspaceTree(),
 	) {
-		$this->budget = new WorkspaceBudget(appConfig: $appConfig, tree: $tree);
+		$this->files = new WorkspaceTree();
+		$this->reaper = new WorkspaceReaper(appConfig: $appConfig, time: $time);
+		$this->budget = new WorkspaceBudget(appConfig: $appConfig);
 	}//end __construct()
 
 	/**
@@ -129,15 +143,34 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 		$checkout->depth = $depth;
 
 		$dir = $this->dirFor(runKey: $runKey);
-		$meta = $this->tree->readMeta(dir: $dir);
+		$meta = $this->files->readMeta(dir: $dir);
 		if ($meta !== null) {
-			$checkout->assertMatches(meta: $meta);
+			$this->assertSameCheckout(meta: $meta, checkout: $checkout);
 			$this->touch(dir: $dir, meta: $meta);
 			return $this->summary(runKey: $runKey, dir: $dir, meta: $meta);
 		}
 
 		return $this->summary(runKey: $runKey, dir: $dir, meta: $this->checkOut(dir: $dir, checkout: $checkout, runKey: $runKey));
 	}//end open()
+
+	/**
+	 * Refuse a second checkout in one run: the existing workspace must be on the same repository and ref.
+	 *
+	 * @param array<string, mixed> $meta     The existing workspace's metadata.
+	 * @param CheckoutRequest      $checkout The checkout asked for.
+	 *
+	 * @return void
+	 *
+	 * @throws WorkspaceException invalid_argument when the repository or the ref differs.
+	 */
+	private function assertSameCheckout(array $meta, CheckoutRequest $checkout): void {
+		if ($meta['repository'] !== $checkout->repository || $meta['ref'] !== $checkout->ref) {
+			throw new WorkspaceException(
+				errorCode: WorkspaceException::INVALID_ARGUMENT,
+				message: 'This run already has a workspace on another repository or ref. One run works on one checkout.'
+			);
+		}
+	}//end assertSameCheckout()
 
 	/**
 	 * Clone into a fresh directory, check the budget and record the workspace.
@@ -152,17 +185,51 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 */
 	private function checkOut(string $dir, CheckoutRequest $checkout, string $runKey): array {
 		if (is_dir($dir) === true) {
-			$this->tree->remove(path: $dir);
+			$this->files->removeTree(path: $dir);
 		}
 
 		mkdir($dir, 0700, true);
 		$this->cloneInto(dir: $dir, checkout: $checkout);
 		$this->assertWithinBudget(dir: $dir, runKey: $runKey);
 
-		$meta = $checkout->freshMeta(runKey: $runKey, now: $this->time->getTime());
-		$this->writeMeta(dir: $dir, meta: $meta);
+		$meta = $this->freshMeta(checkout: $checkout, runKey: $runKey);
+		$this->files->writeMeta(dir: $dir, meta: $meta);
 		return $meta;
 	}//end checkOut()
+
+	/**
+	 * The metadata of a just-cloned workspace: what it holds, created and last used now.
+	 *
+	 * A conversation-long workspace also records its lifetime and conversation,
+	 * so the reaper can give it the session retention and end it with its
+	 * conversation without reversing the hashed directory name.
+	 *
+	 * @param CheckoutRequest $checkout The checkout cloned.
+	 * @param string          $runKey   The workspace key.
+	 *
+	 * @return array<string, int|string> The metadata.
+	 *
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SessionWorkspaceKey is used through its static API (a pure helper
+	 * or named constructor) with no state to inject.
+	 */
+	private function freshMeta(CheckoutRequest $checkout, string $runKey): array {
+		$meta = [
+			'repository' => $checkout->repository,
+			'ref' => $checkout->ref,
+			'createdAt' => $this->time->getTime(),
+			'lastUsedAt' => $this->time->getTime(),
+		];
+
+		$conversationId = SessionWorkspaceKey::conversationOf(key: $runKey);
+		if ($conversationId !== null) {
+			$meta['lifetime']       = SessionWorkspaceKey::MODE_SESSION;
+			$meta['conversationId'] = $conversationId;
+		}
+
+		return $meta;
+	}//end freshMeta()
 
 	/**
 	 * Clone the ref; a failed clone leaves nothing behind.
@@ -181,7 +248,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 			timeoutSeconds: self::CLONE_TIMEOUT_SECONDS
 		);
 		if ($result['exit'] !== 0) {
-			$this->tree->remove(path: $dir);
+			$this->files->removeTree(path: $dir);
 			throw new WorkspaceException(
 				errorCode: WorkspaceException::GIT_FAILED,
 				message: 'The repository could not be opened. Check the repository name and the ref.'
@@ -215,9 +282,9 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 * @throws WorkspaceException workspace_quota when the tree is over budget.
 	 */
 	private function assertWithinBudget(string $dir, string $runKey): void {
-		if ($this->budget->exceeds(root: $dir . '/repo', runKey: $runKey) === true) {
-			$this->tree->remove(path: $dir);
-			throw $this->budget->quota();
+		if ($this->budget->fits(usage: $this->files->usage(root: $dir . '/repo'), runKey: $runKey) === false) {
+			$this->files->removeTree(path: $dir);
+			throw $this->budget->exceeded();
 		}
 	}//end assertWithinBudget()
 
@@ -250,7 +317,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 */
 	public function root(string $runKey): string {
 		$dir = $this->dirFor(runKey: $runKey);
-		$meta = $this->tree->readMeta(dir: $dir);
+		$meta = $this->files->readMeta(dir: $dir);
 		if ($meta === null || is_dir($dir . '/repo') === false) {
 			throw new WorkspaceException(
 				errorCode: WorkspaceException::WORKSPACE_ABSENT,
@@ -275,7 +342,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 */
 	public function describe(string $runKey): array {
 		$this->root(runKey: $runKey);
-		$meta = (array)$this->tree->readMeta(dir: $this->dirFor(runKey: $runKey));
+		$meta = (array)$this->files->readMeta(dir: $this->dirFor(runKey: $runKey));
 		return ['repository' => (string)($meta['repository'] ?? ''), 'ref' => (string)($meta['ref'] ?? '')];
 	}//end describe()
 
@@ -293,8 +360,10 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
 	public function reserve(string $runKey, int $addBytes, int $addFiles): void {
-		if ($this->budget->exceeds(root: $this->root(runKey: $runKey), runKey: $runKey, addBytes: $addBytes, addFiles: $addFiles) === true) {
-			throw $this->budget->quota();
+		$usage = $this->files->usage(root: $this->root(runKey: $runKey));
+		$after = ['bytes' => ($usage['bytes'] + $addBytes), 'files' => ($usage['files'] + $addFiles)];
+		if ($this->budget->fits(usage: $after, runKey: $runKey) === false) {
+			throw $this->budget->exceeded();
 		}
 	}//end reserve()
 
@@ -312,7 +381,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	public function discard(string $runKey): void {
 		$dir = $this->dirFor(runKey: $runKey);
 		if (is_dir($dir) === true) {
-			$this->tree->remove(path: $dir);
+			$this->files->removeTree(path: $dir);
 		}
 	}//end discard()
 
@@ -326,8 +395,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function exists(string $runKey): bool {
-		$dir = $this->dirFor(runKey: $runKey);
-		return $this->tree->readMeta(dir: $dir) !== null && is_dir($dir . '/repo') === true;
+		return $this->files->isOpen(dir: $this->dirFor(runKey: $runKey));
 	}//end exists()
 
 	/**
@@ -354,14 +422,14 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 		}
 
 		$dir = $this->dirFor(runKey: $runKey);
-		$this->tree->extractArchive(archivePath: $archivePath, dir: $dir);
+		$this->files->extractArchive(archivePath: $archivePath, dir: $dir);
 
 		$this->assertWithinBudget(dir: $dir, runKey: $runKey);
 
 		$checkout = new CheckoutRequest(repository: (string)($origin['repository'] ?? ''), ref: (string)($origin['ref'] ?? ''));
-		$meta = $checkout->freshMeta(runKey: $runKey, now: $this->time->getTime());
+		$meta = $this->freshMeta(checkout: $checkout, runKey: $runKey);
 		$meta['buildId'] = (string)($origin['buildId'] ?? '');
-		$this->writeMeta(dir: $dir, meta: $meta);
+		$this->files->writeMeta(dir: $dir, meta: $meta);
 	}//end restore()
 
 	/**
@@ -374,7 +442,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
 	 */
 	public function buildOf(string $runKey): ?string {
-		$buildId = (string)($this->tree->readMeta(dir: $this->dirFor(runKey: $runKey))['buildId'] ?? '');
+		$buildId = (string)($this->files->readMeta(dir: $this->dirFor(runKey: $runKey))['buildId'] ?? '');
 		if ($buildId === '') {
 			return null;
 		}
@@ -421,20 +489,9 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	public function recordInstalledTool(string $runKey, array $tool): void {
 		$this->root(runKey: $runKey);
 		$dir = $this->dirFor(runKey: $runKey);
-		$meta = (array)$this->tree->readMeta(dir: $dir);
-		$tools = [];
-		foreach ((array)($meta['tools'] ?? []) as $known) {
-			$same = (is_array($known) === true
-				&& ($known['manager'] ?? null) === ($tool['manager'] ?? null)
-				&& ($known['package'] ?? null) === ($tool['package'] ?? null));
-			if ($same === false) {
-				$tools[] = $known;
-			}
-		}
-
-		$tools[] = $tool;
-		$meta['tools'] = $tools;
-		$this->writeMeta(dir: $dir, meta: $meta);
+		$meta = (array)$this->files->readMeta(dir: $dir);
+		$meta = $this->files->withTool(meta: $meta, tool: $tool);
+		$this->files->writeMeta(dir: $dir, meta: $meta);
 	}//end recordInstalledTool()
 
 	/**
@@ -447,12 +504,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 * @spec openspec/specs/agent-versioning/spec.md#requirement-an-agent-owner-can-publish-a-build-that-pins-files-and-installed-tools-req-build-001
 	 */
 	public function installedTools(string $runKey): array {
-		$meta = $this->tree->readMeta(dir: $this->dirFor(runKey: $runKey));
-		if ($meta === null) {
-			return [];
-		}
-
-		return array_values(array_filter((array)($meta['tools'] ?? []), 'is_array'));
+		return $this->files->toolsOf(dir: $this->dirFor(runKey: $runKey));
 	}//end installedTools()
 
 	/**
@@ -463,7 +515,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
 	public function reap(): int {
-		return $this->reaper()->reap(base: $this->base());
+		return $this->reaper->reap(base: $this->base());
 	}//end reap()
 
 	/**
@@ -478,17 +530,8 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-can-keep-a-workspace-for-the-whole-conversation-req-wksp-001
 	 */
 	public function reapEndedSessions(callable $conversationGone): int {
-		return $this->reaper()->reapEndedSessions(base: $this->base(), conversationGone: $conversationGone);
+		return $this->reaper->reapEndedSessions(base: $this->base(), conversationGone: $conversationGone);
 	}//end reapEndedSessions()
-
-	/**
-	 * The sweeper for ended workspaces.
-	 *
-	 * @return WorkspaceReaper
-	 */
-	private function reaper(): WorkspaceReaper {
-		return new WorkspaceReaper(appConfig: $this->appConfig, time: $this->time, tree: $this->tree);
-	}//end reaper()
 
 	/**
 	 * The workspace directory for a run key.
@@ -545,18 +588,6 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	}//end summary()
 
 	/**
-	 * Write a workspace's metadata.
-	 *
-	 * @param string               $dir  The workspace directory.
-	 * @param array<string, mixed> $meta The metadata.
-	 *
-	 * @return void
-	 */
-	private function writeMeta(string $dir, array $meta): void {
-		file_put_contents($dir . '/meta.json', (string)json_encode($meta));
-	}//end writeMeta()
-
-	/**
 	 * Record that the workspace was used now.
 	 *
 	 * @param string               $dir  The workspace directory.
@@ -566,7 +597,7 @@ class ServerSideWorkspaceProvider implements WorkspaceProvider, ServerSideWorksp
 	 */
 	private function touch(string $dir, array $meta): void {
 		$meta['lastUsedAt'] = $this->time->getTime();
-		$this->writeMeta(dir: $dir, meta: $meta);
+		$this->files->writeMeta(dir: $dir, meta: $meta);
 	}//end touch()
 
 }//end class

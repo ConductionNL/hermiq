@@ -43,10 +43,10 @@ namespace OCA\Hermiq\Service;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\DelegationServiceInterface;
 use OCA\Hermiq\Service\Delegation\DelegatedTurn;
-use OCA\Hermiq\Service\Delegation\DelegationChecks;
+use OCA\Hermiq\Service\Delegation\DelegationChainGuard;
+use OCA\Hermiq\Service\Delegation\DelegationPolicyGuard;
 use OCA\Hermiq\Service\Delegation\DelegationAuditEntry;
 use OCA\Hermiq\Service\Delegation\DelegationPart;
 use OCA\Hermiq\Service\Delegation\DelegationSlots;
@@ -60,7 +60,6 @@ use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
-use OCA\OpenRegister\Service\Capability\ToolReachResolver;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUserSession;
@@ -111,11 +110,18 @@ class DelegationService implements DelegationServiceInterface {
 	private const RUN_ACTION = 'run';
 
 	/**
-	 * The refusal checks a delegation passes before it runs.
+	 * Self/cycle, allowlist and depth/fan-out gates.
 	 *
-	 * @var DelegationChecks
+	 * @var DelegationChainGuard
 	 */
-	private readonly DelegationChecks $checks;
+	private readonly DelegationChainGuard $chainGuard;
+
+	/**
+	 * Model-policy and budget gates, and the effective reach.
+	 *
+	 * @var DelegationPolicyGuard
+	 */
+	private readonly DelegationPolicyGuard $policyGuard;
 
 	/**
 	 * Constructor.
@@ -165,8 +171,8 @@ class DelegationService implements DelegationServiceInterface {
 		private readonly ToolGrantResolver $grantResolver = new ToolGrantResolver(),
 		private readonly ?ParallelDelegation $parallel = null,
 	) {
-		$this->checks = new DelegationChecks(appConfig: $appConfig, delegationContext: $delegationContext, modelPolicy: $tenantModelPolicyService,
-			budgetService: $budgetService, logger: $logger);
+		$this->chainGuard = new DelegationChainGuard(delegationContext: $delegationContext, appConfig: $appConfig);
+		$this->policyGuard = new DelegationPolicyGuard(modelPolicy: $tenantModelPolicyService, budgetService: $budgetService);
 	}//end __construct()
 
 	/**
@@ -476,18 +482,18 @@ class DelegationService implements DelegationServiceInterface {
 		$callerFrame = $this->delegationContext->current();
 		$callerOrganisation = ($callerFrame->organisation ?? '');
 
-		$refusal = $this->checks->checkSelfAndCycle(callerAgentId: $callerAgentId, targetAgentId: $targetAgentId);
+		$refusal = $this->chainGuard->checkSelfAndCycle(callerAgentId: $callerAgentId, targetAgentId: $targetAgentId);
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
 		$callerAgent = $this->findAgent(agentId: $callerAgentId);
-		$refusal = $this->checks->checkAllowlist(callerAgent: $callerAgent, targetAgentId: $targetAgentId);
+		$refusal = $this->chainGuard->checkAllowlist(callerAgent: $callerAgent, targetAgentId: $targetAgentId);
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
-		$refusal = $this->checks->checkBounds(frame: $callerFrame, pending: $pending);
+		$refusal = $this->chainGuard->checkBounds(frame: $callerFrame, pending: $pending);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -509,7 +515,7 @@ class DelegationService implements DelegationServiceInterface {
 			);
 		}
 
-		$refusal = $this->checks->checkModelPolicy(organisation: $callerOrganisation, targetData: $targetData);
+		$refusal = $this->policyGuard->checkModelPolicy(organisation: $callerOrganisation, targetData: $targetData);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -521,7 +527,7 @@ class DelegationService implements DelegationServiceInterface {
 			);
 		}
 
-		$refusal = $this->checks->checkBudget(organisation: $callerOrganisation, targetAgentId: $targetAgentId);
+		$refusal = $this->checkBudget(organisation: $callerOrganisation, targetAgentId: $targetAgentId);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -546,61 +552,36 @@ class DelegationService implements DelegationServiceInterface {
 				task: $task,
 				organisation: $callerOrganisation,
 				callerFrame: $callerFrame,
-				effectiveReach: $this->effectiveReachFor(targetData: $targetData)
+				effectiveReach: $this->policyGuard->effectiveReachFor(targetData: $targetData, grantResolver: $this->grantResolver)
 			)
 		);
 
 	}//end gate()
 
 	/**
-	 * The effective reach of a delegation: the MAXIMUM of the delegation tool's
-	 * own reach and the highest reach among the target agent's grants.
+	 * GATE 6 — the SAME budget hard-cap/soft-threshold check a scheduled or
+	 * flow-triggered run already applies, scoped to the target agent within
+	 * the caller's organisation.
 	 *
-	 * 🔴 A delegation cannot launder reach. An agent whose own grants are all
-	 * `user` does not become harmless by handing the work to an agent that can
-	 * send mail — the mail still leaves the building, and the caller still
-	 * caused it. Reporting this delegation as an `instance` action because
-	 * `hermiq.delegateAgent` is itself `instance` would describe the tool rather
-	 * than the act.
+	 * @param string $organisation The caller's organisation.
+	 * @param string $targetAgentId The target agent's UUID.
 	 *
-	 * Grants are resolved from their ids alone, with no catalogue descriptor, so
-	 * `ToolReachResolver` falls to its inference and fail-closed rules: a
-	 * 3-segment derived id infers from its verb, and a 2-segment curated id —
-	 * `hermiq.sendMail` — resolves `external`. Failing closed is the right
-	 * direction here, because the alternative is under-reporting the reach of a
-	 * target whose grants we could not read precisely.
+	 * @return array<string, mixed>|null The refusal envelope, or null when not blocked.
 	 *
-	 * An EMPTY grant list means "every discovered tool, default-denied", which
-	 * after the union rule contains nothing above `user` — so it yields the
-	 * delegation tool's own `instance`, not `external`.
-	 *
-	 * @param array<string, mixed> $targetData The target agent's stored object.
-	 *
-	 * @return string One of the `ToolReachResolver::ORDER` constants.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `ToolReachResolver` is a pure classification
-	 *   function, called statically wherever reach is decided so the answers cannot drift.
-	 *
-	 * @spec openspec/specs/agent-capability-reach/spec.md#requirement-a-delegation-cannot-launder-reach
+	 * @spec openspec/specs/sub-agent-delegation/spec.md#requirement-delegation-is-refused-when-gated-by-kill-switch-budget-or-a-target-requiring-approval
 	 */
-	private function effectiveReachFor(array $targetData): string {
-		// The delegation tool's own reach is the floor.
-		$reach = ToolReachResolver::REACH_INSTANCE;
-
-		$grants = ($targetData['tools'] ?? []);
-		if (is_array($grants) === false) {
-			return $reach;
-		}
-
-		foreach ($this->grantResolver->baseToolIds(grants: $grants) as $toolId) {
-			$reach = ToolReachResolver::max(
-				$reach,
-				ToolReachResolver::resolve(toolId: $toolId)
+	private function checkBudget(string $organisation, string $targetAgentId): ?array {
+		try {
+			$this->budgetService->checkAndDeliverWarnings(organisation: $organisation, agentId: $targetAgentId);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'Hermiq delegation budget soft-threshold check failed: ' . $e->getMessage(),
+				['exception' => $e]
 			);
 		}
 
-		return $reach;
-	}//end effectiveReachFor()
+		return $this->policyGuard->checkBudget(organisation: $organisation, targetAgentId: $targetAgentId);
+	}//end checkBudget()
 
 	/**
 	 * Every gate passed — actually invoke the target agent via the EXISTING

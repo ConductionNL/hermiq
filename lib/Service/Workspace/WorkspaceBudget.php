@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Hermiq WorkspaceBudget.
+ * Hermiq WorkspaceBudget
  *
- * The size and file-count ceilings of a workspace and the check against them.
+ * The size and file-count budget of a server-side workspace.
  *
  * @category Service
  * @package  OCA\Hermiq\Service\Workspace
@@ -28,7 +28,7 @@ use OCA\Hermiq\Kernel\AppIdentity;
 use OCP\IAppConfig;
 
 /**
- * Size and file-count budget of one workspace.
+ * Answers whether a workspace's usage fits its budget.
  *
  * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
  */
@@ -37,31 +37,26 @@ final class WorkspaceBudget {
 	/**
 	 * Constructor.
 	 *
-	 * @param IAppConfig    $appConfig The app config holding the ceilings.
-	 * @param WorkspaceTree $tree      The directory helpers.
+	 * @param IAppConfig $appConfig Reads the size and file-count limits.
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
-		private readonly WorkspaceTree $tree,
 	) {
 	}//end __construct()
 
 	/**
-	 * Whether the tree, plus what is about to be added, is over the budget.
+	 * Whether a usage stays within the workspace's byte and file budget.
 	 *
-	 * @param string $root     The repository root.
-	 * @param string $runKey   The workspace key.
-	 * @param int    $addBytes Bytes about to be added.
-	 * @param int    $addFiles Files about to be added.
+	 * @param array{bytes: int, files: int} $usage  The usage to judge.
+	 * @param string                        $runKey The workspace key (session workspaces have their own file limit).
 	 *
-	 * @return bool
+	 * @return boolean Whether it fits.
 	 *
 	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
-	public function exceeds(string $root, string $runKey, int $addBytes=0, int $addFiles=0): bool {
-		$usage = $this->tree->usage(root: $root);
-		return ($usage['bytes'] + $addBytes) > $this->maxBytes() || ($usage['files'] + $addFiles) > $this->maxFiles(runKey: $runKey);
-	}//end exceeds()
+	public function fits(array $usage, string $runKey): bool {
+		return $usage['bytes'] <= $this->maxBytes() && $usage['files'] <= $this->maxFiles(runKey: $runKey);
+	}//end fits()
 
 	/**
 	 * The quota refusal.
@@ -70,13 +65,12 @@ final class WorkspaceBudget {
 	 *
 	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#requirement-each-run-gets-a-bounded-workspace-on-the-governed-side-that-the-model-cannot-address-by-path
 	 */
-	public function quota(): WorkspaceException {
+	public function exceeded(): WorkspaceException {
 		return new WorkspaceException(
 			errorCode: WorkspaceException::WORKSPACE_QUOTA,
 			message: 'The workspace would exceed its size or file budget.'
 		);
-	}//end quota()
-
+	}//end exceeded()
 	/**
 	 * The size ceiling in bytes.
 	 *

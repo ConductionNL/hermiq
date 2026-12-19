@@ -44,7 +44,7 @@ class WorkspaceTreeTest extends TestCase {
 
 	protected function tearDown(): void {
 		if (is_dir($this->base) === true) {
-			$this->tree->remove(path: $this->base);
+			$this->tree->removeTree(path: $this->base);
 		}
 	}//end tearDown()
 
@@ -66,7 +66,7 @@ class WorkspaceTreeTest extends TestCase {
 		file_put_contents($inside . '/nested/f.txt', 'f');
 		symlink($outside, $inside . '/link');
 
-		$this->tree->remove(path: $inside);
+		$this->tree->removeTree(path: $inside);
 
 		self::assertDirectoryDoesNotExist($inside);
 		self::assertFileExists($outside . '/keep.txt');

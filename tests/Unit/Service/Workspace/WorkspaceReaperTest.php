@@ -56,7 +56,7 @@ class WorkspaceReaperTest extends TestCase {
 	}//end setUp()
 
 	protected function tearDown(): void {
-		(new WorkspaceTree())->remove(path: $this->base);
+		(new WorkspaceTree())->removeTree(path: $this->base);
 	}//end tearDown()
 
 	public function testReapOfMissingBaseRemovesNothing(): void {
