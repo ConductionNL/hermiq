@@ -202,12 +202,18 @@ the response handler SHALL hold the turns before the current one only; the
 response handler SHALL be the single place that appends the current turn.
 
 #### Scenario: The latest question is sent once
+
+@e2e exclude covered by UserTurnSentOnceTest::testOpenAiReceivesTheLatestQuestionOnce and UserTurnSentOnceTest::testOllamaReceivesTheLatestQuestionOnce and UserTurnSentOnceTest::testFireworksReceivesTheLatestQuestionOnce and UserTurnSentOnceTest::testAnthropicReceivesTheLatestQuestionOnce (phpunit)
+
 - **GIVEN** a conversation on the openai, ollama, fireworks or anthropic provider
 - **WHEN** a person asks a question
 - **THEN** the provider request carries that question once
 - **AND** it is the last message of the request
 
 #### Scenario: A multi-turn conversation keeps its earlier turns
+
+@e2e exclude covered by UserTurnSentOnceTest::testOpenAiReceivesTheLatestQuestionOnce (phpunit)
+
 - **GIVEN** a conversation where the person asked a question and the agent answered
 - **WHEN** the person asks a second question
 - **THEN** the provider request carries the first question, then the answer, then the second question
