@@ -1102,8 +1102,7 @@ class FacadeToolInvoker {
 		// and never in a dry run, which sends nothing anyway.
 		if ($this->dryRun === false && $this->holdsMessage(name: $name) === true) {
 			return (new HeldMessageDraft(refusals: $this->refusals(), approvalService: $this->approvalService, agentId: $this->agentId))->hold(
-				toolId: $this->resolveToolId(name: $name),
-				arguments: $call->arguments,
+				call: new ToolCall(toolId: $this->resolveToolId(name: $name), arguments: $call->arguments),
 				descriptor: $this->descriptorFor(name: $name)
 			);
 		}
@@ -1139,8 +1138,7 @@ class FacadeToolInvoker {
 			projectKey: $this->projectKey,
 			ownerUid: $this->ownerUid
 		))->apply(
-			toolId: $this->resolveToolId(name: $name),
-			arguments: $arguments,
+			call: new ToolCall(toolId: $this->resolveToolId(name: $name), arguments: $arguments),
 			queuesFlow: in_array($this->resolveToolId(name: $name), self::FLOW_QUEUEING_TOOL_IDS, true)
 		);
 		$dispatch->envelope = $this->asActingAgent(

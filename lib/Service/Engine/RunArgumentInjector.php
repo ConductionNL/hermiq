@@ -157,20 +157,22 @@ class RunArgumentInjector {
 	/**
 	 * The arguments of a tool call with the run's own identity set on them.
 	 *
-	 * @param string               $toolId     The resolved registry tool id.
-	 * @param array<string, mixed> $arguments  Decoded arguments object.
-	 * @param bool                 $queuesFlow Whether the tool queues a flow run.
+	 * @param ToolCall $call       The resolved registry tool id and the decoded arguments.
+	 * @param bool     $queuesFlow Whether the tool queues a flow run.
 	 *
 	 * @return array<string, mixed> The arguments to invoke the tool with.
 	 *
 	 * @spec openspec/specs/agent-tool-governance/spec.md
 	 */
-	public function apply(string $toolId, array $arguments, bool $queuesFlow): array {
+	public function apply(ToolCall $call, bool $queuesFlow): array {
+		$toolId = $call->toolId;
 		return $this->withFlowOwner(
-			toolId: $toolId,
-			arguments: $this->withProjectKey(
+			call: new ToolCall(
 				toolId: $toolId,
-				arguments: $this->withAgentId(toolId: $toolId, arguments: $arguments)
+				arguments: $this->withProjectKey(
+					toolId: $toolId,
+					arguments: $this->withAgentId(toolId: $toolId, arguments: $call->arguments)
+				)
 			),
 			queuesFlow: $queuesFlow
 		);
@@ -187,9 +189,8 @@ class RunArgumentInjector {
 	 * is impossible; the guard is kept anyway because a silently empty owner is the
 	 * exact failure this requirement exists to prevent.
 	 *
-	 * @param string $toolId The resolved registry tool id.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 * @param bool                 $queuesFlow Whether the tool queues a flow run.
+	 * @param ToolCall $call       The resolved registry tool id and the decoded arguments.
+	 * @param bool     $queuesFlow Whether the tool queues a flow run.
 	 *
 	 * @return array<string, mixed> Arguments, with the owner set when applicable, and for a
 	 *                              custom tool also the run's agent and conversation.
@@ -200,10 +201,11 @@ class RunArgumentInjector {
 	 * @SuppressWarnings(PHPMD.StaticAccess) CustomToolDescriptors is used through its static API (a pure
 	 * helper or named constructor) with no state to inject.
 	 */
-	private function withFlowOwner(string $toolId, array $arguments, bool $queuesFlow): array {
+	private function withFlowOwner(ToolCall $call, bool $queuesFlow): array {
+		$arguments = $call->arguments;
 		// A custom tool may run a flow, so it carries the owner too; its invoker
 		// refuses a flow target without one (tools-custom-tools-without-code D4).
-		$custom = (CustomToolDescriptors::slugOf(toolId: $toolId) !== null);
+		$custom = (CustomToolDescriptors::slugOf(toolId: $call->toolId) !== null);
 		if ($queuesFlow === false && $custom === false) {
 			return $arguments;
 		}
@@ -216,12 +218,26 @@ class RunArgumentInjector {
 		}
 
 		$arguments[self::FLOW_OWNER_ARGUMENT] = $owner;
-		if ($custom === true) {
-			$arguments[self::CUSTOM_TOOL_TURN_ARGUMENT] = ['agentId' => (string)$this->agentId, 'conversationId' => $this->conversationId];
+
+		return ($arguments + $this->customToolTurn(custom: $custom));
+	}//end withFlowOwner()
+
+	/**
+	 * The turn a custom tool's step records, which only a custom tool carries.
+	 *
+	 * @param bool $custom Whether the tool is a custom tool.
+	 *
+	 * @return array<string, array<string, string>> The turn argument, or nothing.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-a-webhook-workflow-returns-its-result-to-a-one-time-address-req-handoff-004
+	 */
+	private function customToolTurn(bool $custom): array {
+		if ($custom === false) {
+			return [];
 		}
 
-		return $arguments;
-	}//end withFlowOwner()
+		return [self::CUSTOM_TOOL_TURN_ARGUMENT => ['agentId' => (string)$this->agentId, 'conversationId' => $this->conversationId]];
+	}//end customToolTurn()
 
 	/**
 	 * Inject this run's own `agentId` into `$arguments` for the three

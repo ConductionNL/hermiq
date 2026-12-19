@@ -57,16 +57,14 @@ class HeldMessageDraft {
 	 * Without an approval service or agent it is refused, never sent: holding
 	 * is the owner's instruction, so it fails closed.
 	 *
-	 * @param string $toolId The resolved registry tool id.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
+	 * @param ToolCall $call The resolved tool id and the decoded arguments.
 	 * @param array<string, mixed>|null $descriptor The tool's descriptor, if it has one.
 	 *
 	 * @return string JSON-encoded outcome for the follow-up LLM turn.
 	 *
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-written-output-can-be-held-until-a-reviewer-releases-it-req-askhold-003
 	 */
-	public function hold(string $toolId, array $arguments, ?array $descriptor): string {
-		$call = new ToolCall(toolId: $toolId, arguments: $arguments);
+	public function hold(ToolCall $call, ?array $descriptor): string {
 		if ($this->approvalService === null || $this->agentId === null) {
 			return $this->refusals->unavailable(call: $call);
 		}
@@ -74,7 +72,7 @@ class HeldMessageDraft {
 		$approval = $this->approvalService->ensurePendingToolDraft(
 			agentId: $this->agentId,
 			toolId: $call->toolId,
-			arguments: $arguments,
+			arguments: $call->arguments,
 			editable: $this->editableArguments(descriptor: $descriptor)
 		);
 

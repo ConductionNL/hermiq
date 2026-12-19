@@ -109,7 +109,7 @@ class SessionBulk {
 		}
 
 		try {
-			$this->apply(action: $action, conversation: $conversation, userId: $userId);
+			$this->apply(action: $action, conversation: $conversation);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[SessionController] Bulk action failed on a session',
@@ -151,8 +151,7 @@ class SessionBulk {
 	 * Apply one bulk action; archiving an archived session changes nothing.
 	 *
 	 * @param string       $action       `archive`, `restore` or `delete`.
-	 * @param ObjectEntity $conversation The owned session.
-	 * @param string       $userId       The caller.
+	 * @param ObjectEntity $conversation The owned session; its owner is the caller (see ownedSession()).
 	 *
 	 * @return void
 	 *
@@ -160,7 +159,7 @@ class SessionBulk {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
 	 */
-	protected function apply(string $action, ObjectEntity $conversation, string $userId): void {
+	protected function apply(string $action, ObjectEntity $conversation): void {
 		$sessionUuid = (string)$conversation->getUuid();
 		if ($action === 'delete') {
 			$this->archive->purgeConversation(uuid: $sessionUuid);
@@ -173,7 +172,7 @@ class SessionBulk {
 		}
 
 		if ($this->archive->isArchived(conversation: $conversation) === false) {
-			$this->archive->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
+			$this->archive->setArchiveMarker(conversation: $conversation, deletedBy: (string)($conversation->getObject()['userId'] ?? ''));
 		}
 	}//end apply()
 }//end class
