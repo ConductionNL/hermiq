@@ -40,6 +40,8 @@ use Psr\Log\LoggerInterface;
  * Unknown-object coverage for the agent-template controller.
  *
  * @covers \OCA\Hermiq\Controller\AgentTemplateController
+ * @uses   \OCA\Hermiq\Service\AgentTemplateGithubRequest
+ * @uses   \OCA\Hermiq\Service\AgentTemplateOwnership
  */
 class AgentTemplateControllerCoverageTest extends TestCase {
 

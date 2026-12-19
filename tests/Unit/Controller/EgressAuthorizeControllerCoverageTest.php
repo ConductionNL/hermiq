@@ -34,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  * The real request-body read of the egress authorizer.
  *
  * @covers \OCA\Hermiq\Controller\EgressAuthorizeController
+ * @uses   \OCA\Hermiq\Service\Llm\EgressVerdict
  */
 class EgressAuthorizeControllerCoverageTest extends TestCase {
 

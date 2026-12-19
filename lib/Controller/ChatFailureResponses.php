@@ -193,20 +193,16 @@ final class ChatFailureResponses
 	 */
 	public function serializeMessage(ObjectEntity $message): array {
 		$data = $message->getObject();
+		// The stored field is `sessionId`; the response keeps `conversationId` until the
+		// frontend moves (session-api-rename). A turn written before the migration still
+		// carries only the old field.
+		$session = ($data['sessionId'] ?? $data['conversationId'] ?? null);
 
 		return [
 			'id' => $message->getUuid(),
 			'uuid' => $message->getUuid(),
-			// 🔴 THE STORED FIELD IS `sessionId`; THE RESPONSE KEY STAYS `conversationId`
-			// FOR NOW. session-api-rename moves the backend and explicitly does NOT move
-			// the frontend, which is the next spec — so reading the new field while still
-			// emitting the old key is what keeps the Chat page working unchanged through
-			// this deploy. `sessionId` is emitted alongside it so the frontend has
-			// something to move ONTO, and `conversationId` is dropped there.
-			// Falling back to the old field keeps a turn written before the migration
-			// readable.
-			'sessionId' => ($data['sessionId'] ?? $data['conversationId'] ?? null),
-			'conversationId' => ($data['sessionId'] ?? $data['conversationId'] ?? null),
+			'sessionId' => $session,
+			'conversationId' => $session,
 			'role' => ($data['role'] ?? null),
 			'content' => ($data['content'] ?? null),
 			'sources' => ($data['sources'] ?? []),

@@ -47,6 +47,7 @@ use RuntimeException;
  * @uses \OCA\Hermiq\Service\Chat\TurnScope
  * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
  */
 final class ChatControllerSessionLinksTest extends TestCase {
 

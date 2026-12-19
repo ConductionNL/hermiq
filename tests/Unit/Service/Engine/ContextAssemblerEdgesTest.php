@@ -38,6 +38,7 @@ use RuntimeException;
  * Tests for the skill-content override, unreadable skills and the Context flag write.
  *
  * @covers \OCA\Hermiq\Service\Engine\ContextAssembler
+ * @uses   \OCA\Hermiq\Service\Engine\ContextFileReader
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
  */
