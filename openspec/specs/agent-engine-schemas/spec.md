@@ -28,6 +28,7 @@ introduced by this schema declaration.
   the existing schemas (union import, no regression)
 - **AND** an `Agent` object with only `name` set MUST validate and persist successfully with
   `active=true`, `isPrivate=true`, and `tools=[]` as defaults
+- @e2e exclude covered by AgentEngineSchemasShapeTest::testAnAgentWithOnlyANameValidatesWithItsDefaults (phpunit)
 
 #### Scenario: Agent tool whitelist defaults to allow-all
 
@@ -52,6 +53,7 @@ and MUST NOT be declared as schema properties.
   altering existing schemas
 - **AND** a `Conversation` object created with `agentId` set to a valid uuid string MUST persist
   successfully
+- @e2e exclude covered by AgentEngineSchemasShapeTest::testAConversationReferencesItsAgentByUuid (phpunit)
 
 ### Requirement: Declare the Message OpenRegister schema
 
@@ -68,6 +70,7 @@ snapshot per hydra ADR-034 Decision 5, captured at the moment the message was se
   `content` set, and `context` set to an object containing `appId`/`pageKind`/`capturedAt`
 - **THEN** the object MUST persist with `context` retained verbatim as JSON
 - **AND** a `Message` with a `role` value outside the four allowed enum values MUST be rejected
+- @e2e exclude covered by AgentEngineSchemasShapeTest::testAMessageKeepsItsContextAndRefusesAnUnknownRole (phpunit)
 
 ### Requirement: Declare the Feedback OpenRegister schema
 
@@ -90,4 +93,5 @@ MUST NOT be declared as a schema property.
 
 - **WHEN** a `Feedback` object is created missing `messageId`, `agentId`, `userId`, or `type`
 - **THEN** OpenRegister MUST reject the object as failing required-field validation
+- @e2e exclude covered by AgentEngineSchemasShapeTest::testFeedbackRequiresItsReferencesAndType (phpunit)
 
