@@ -48,6 +48,8 @@ default-denied) set.
 
 #### Scenario: A resolved catalog exceeds the disclosure threshold
 
+@e2e exclude covered by ToolLoopTest::testDisclosureActivatesAboveThreshold (phpunit)
+
 - **GIVEN** an agent whose resolved (grant-filtered) tool catalog contains more tools than the
   configured disclosure threshold
 - **WHEN** the engine assembles the agent's turn
@@ -81,6 +83,8 @@ default-denied) set.
 
 #### Scenario: A small catalog does not trigger disclosure
 
+@e2e exclude covered by ToolLoopTest::testDisclosureDoesNotActivateBelowThreshold (phpunit)
+
 - **GIVEN** an agent whose resolved catalog does not exceed the threshold
 - **WHEN** the engine assembles the turn
 - **THEN** the system MAY place all resolved descriptors directly into context
@@ -104,6 +108,8 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 
 #### Scenario: A schema wildcard grants read verbs only
 
+@e2e exclude covered by ToolGrantResolverTest::testWildcardGrantsReadVerbsOnly (phpunit)
+
 - **GIVEN** an agent whose `Agent.tools` contains `{app}.{schema}.*`
 - **WHEN** the resolver expands the grant against the derived catalog
 - **THEN** the resolved set MUST include that schema's read tools (`search`, `get`)
@@ -112,6 +118,8 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 @e2e exclude Resolver-internal expansion with no UI surface; asserted by existing unit tests on the grant resolver.
 
 #### Scenario: A write tool is granted only when named explicitly
+
+@e2e exclude covered by ToolGrantResolverTest::testExplicitWriteVerbGrantedAlongsideWildcard (phpunit)
 
 - **GIVEN** an agent whose `Agent.tools` contains `{app}.{schema}.*` and `{app}.{schema}.delete`
 - **WHEN** the resolver expands the grants
@@ -130,6 +138,8 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 
 #### Scenario: A declared hint overrides a conflicting verb suffix
 
+@e2e exclude covered by ToolGrantResolverTest::testHintOverridesConflictingVerbSuffix (phpunit)
+
 - **GIVEN** a 3-segment derived id whose verb suffix would classify it read (e.g. `.get`) but whose
   catalog descriptor declares `destructiveHint: true`
 - **WHEN** the resolver classifies the id
@@ -137,6 +147,8 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 @e2e exclude Classification-precedence assertion; asserted by existing unit tests on the grant resolver.
 
 #### Scenario: A hint-less curated tool fails closed
+
+@e2e exclude covered by ToolGrantResolverTest::testIsWriteOrDestructiveHintlessClassification and FacadeToolInvokerTest::testUngrantedCuratedTwoSegmentToolNowRoutesThroughApprovalGate (phpunit)
 
 - **GIVEN** a 2-segment curated/hand-written tool id whose catalog descriptor sets none of
   `scope`/`destructiveHint`/`readOnlyHint`
@@ -293,6 +305,8 @@ product to an agent outside it, not an assistant inside it."
 
 #### Scenario: A write tool is denied unless granted
 
+@e2e exclude covered by OutsideAgentGatewayTest::testAWriteToolIsDeniedUnlessGranted (phpunit)
+
 - **GIVEN** a registration that names no tools explicitly
 - **WHEN** it calls a tool that writes
 - **THEN** the call MUST be refused
@@ -329,12 +343,16 @@ pass. Neither MUST be treated as sufficient alone.
 
 #### Scenario: A permitted caller without the grant is refused
 
+@e2e exclude covered by OutsideAgentGatewayTest::testAPermittedCallerWithoutTheGrantIsRefused (phpunit)
+
 - **GIVEN** a principal who may write a case and a registration not granted the write
   tool
 - **WHEN** the write is attempted
 - **THEN** it MUST be refused by the grant check
 
 #### Scenario: A granted agent without the right is refused
+
+@e2e exclude covered by OutsideAgentGatewayTest::testAGrantedAgentWithoutTheRightIsRefused (phpunit)
 
 - **GIVEN** a registration granted every tool and a principal who may not read the
   case
@@ -352,11 +370,15 @@ model, and a field renamed in that app would then silently produce a wrong shape
 
 #### Scenario: A reading agent does not receive every field
 
+@e2e exclude covered by OutsideAgentGatewayTest::testAReadingAgentDoesNotReceiveEveryField (phpunit)
+
 - **GIVEN** a registration allowing three fields of a case
 - **WHEN** it reads a case carrying twelve
 - **THEN** the response MUST carry those three and no others
 
 #### Scenario: Nothing is renamed on the way out
+
+@e2e exclude covered by OutsideAgentGatewayTest::testNothingIsRenamedOnTheWayOut (phpunit)
 
 - **WHEN** a filtered response is compared to the owning app's own field names
 - **THEN** every field present MUST carry the owning app's name for it

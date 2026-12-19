@@ -68,6 +68,8 @@ argument-scoped form closes that; the schema-wildcard and exact-id forms are unc
 
 #### Scenario: A schema wildcard grants read verbs only
 
+@e2e exclude covered by ToolGrantResolverTest::testWildcardGrantsReadVerbsOnly (phpunit)
+
 - **GIVEN** an agent whose `Agent.tools` contains `{app}.{schema}.*`
 - **WHEN** the resolver expands the grant against the derived catalog
 - **THEN** the resolved set MUST include that schema's read tools (`search`, `get`)
@@ -75,6 +77,8 @@ argument-scoped form closes that; the schema-wildcard and exact-id forms are unc
   (`create`/`update`/`delete`)
 
 #### Scenario: A write tool is granted only when named explicitly
+
+@e2e exclude covered by ToolGrantResolverTest::testExplicitWriteVerbGrantedAlongsideWildcard (phpunit)
 
 - **GIVEN** an agent whose `Agent.tools` contains `{app}.{schema}.*` and `{app}.{schema}.delete`
 - **WHEN** the resolver expands the grants
@@ -91,12 +95,16 @@ argument-scoped form closes that; the schema-wildcard and exact-id forms are unc
 
 #### Scenario: A declared hint overrides a conflicting verb suffix
 
+@e2e exclude covered by ToolGrantResolverTest::testHintOverridesConflictingVerbSuffix (phpunit)
+
 - **GIVEN** a 3-segment derived id whose verb suffix would classify it read (e.g. `.get`) but whose
   catalog descriptor declares `destructiveHint: true`
 - **WHEN** the resolver classifies the id
 - **THEN** the descriptor's `destructiveHint` MUST win — the id is classified write/destructive
 
 #### Scenario: A hint-less curated tool fails closed
+
+@e2e exclude covered by ToolGrantResolverTest::testIsWriteOrDestructiveHintlessClassification and FacadeToolInvokerTest::testUngrantedCuratedTwoSegmentToolNowRoutesThroughApprovalGate (phpunit)
 
 - **GIVEN** a 2-segment curated/hand-written tool id whose catalog descriptor sets none of
   `scope`/`destructiveHint`/`readOnlyHint`
@@ -169,6 +177,8 @@ be able to widen it.
 
 #### Scenario: A pinned argument that differs is refused before dispatch
 
+@e2e exclude covered by FacadeToolInvokerConstraintTest::testADifferentPinnedValueIsRefusedBeforeDispatch (phpunit)
+
 - **GIVEN** the same agent
 - **WHEN** it invokes the tool naming a different target
 - **THEN** the call MUST be refused with a structured error
@@ -182,6 +192,8 @@ be able to widen it.
 - **THEN** the call MUST be refused before dispatch
 
 #### Scenario: Text the model read cannot widen the constraint
+
+@e2e exclude covered by FacadeToolInvokerConstraintTest::testAnInjectedInstructionCannotWidenTheConstraint (phpunit)
 
 - **GIVEN** object text instructing the agent to use a target or value the grant does not permit
 - **WHEN** the agent invokes the tool accordingly
@@ -207,6 +219,8 @@ answerable from the record.
 - **AND** the flow's steps MUST execute as that owner
 
 #### Scenario: An unresolvable owner refuses the invocation
+
+@e2e exclude covered by FacadeToolInvokerConstraintTest::testAnUnresolvableOwnerRefusesTheInvocation (phpunit)
 
 - **GIVEN** an agent run with no resolvable owning UID
 - **WHEN** the agent invokes the flow-running tool
@@ -245,6 +259,8 @@ out-of-vocabulary label independently.
 - **THEN** the invocation MUST be refused before dispatch
 
 #### Scenario: An out-of-vocabulary label is refused before any forge contact
+
+@e2e exclude covered by FacadeToolInvokerConstraintTest::testAnOutOfVocabularyLabelIsRefusedBeforeDispatch (phpunit)
 
 - **GIVEN** the triage agent invoking the pinned flow with a label outside the declared vocabulary
 - **WHEN** the invocation is checked

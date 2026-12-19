@@ -222,6 +222,9 @@ class RunRetentionCleanerTest extends TestCase {
 		$this->assertStringNotContainsString('De Vries', $flattened);
 		$this->assertStringNotContainsString('123456789', $flattened);
 		$this->assertArrayNotHasKey('steps', $tombstone);
+		$this->assertArrayNotHasKey('summary', $tombstone);
+		$this->assertArrayNotHasKey('prompt', $tombstone);
+		$this->assertStringNotContainsString('Vat deze zaak samen', $flattened);
 		$this->assertArrayNotHasKey('input', $tombstone['providerDisclosure']);
 	}//end testNoPersonalDataSurvivesTheTombstone()
 

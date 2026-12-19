@@ -109,6 +109,8 @@ testApproveForceSucceedsWithOverrideAction.
 - **AND** the skill's `state` MUST remain `quarantined`
 
 #### Scenario: An admin overrides a dangerous scan verdict
+
+@e2e exclude covered by SkillMarketplaceServiceTest::testApproveBlocksDangerousUntilForced (phpunit)
 - **GIVEN** a `quarantined` `Skill` with a `dangerous` scan verdict
 - **AND** an instance admin caller
 - **WHEN** the admin calls `POST /api/skills/{id}/approve` with `force=true`
@@ -275,6 +277,8 @@ bundle-install screens already covered — see SkillBundleSerializerTest below.
 
 #### Scenario: A bundle with both skills and agents installs both
 
+@e2e exclude covered by SkillBundleInstallerFromRepoTest::testInstallsSkillsAndAgentsAndSummarisesTheResult (phpunit)
+
 - GIVEN a GitHub repository whose `hermiq-skills.json` manifest declares both `skills[]`
   and `agents[]`, each with matching `skills/<name>/` or `agents/<name>.json` content
 - WHEN `SkillBundleInstaller::installFromRepo()` runs
@@ -284,6 +288,8 @@ bundle-install screens already covered — see SkillBundleSerializerTest below.
 
 #### Scenario: Reinstalling a bundle never overwrites an existing agent
 
+@e2e exclude covered by SkillBundleInstallerTest::testInstallAgentsNeverOverwritesAnExistingAgent (phpunit)
+
 - GIVEN an agent named "Hydra Triage" already exists on this instance, hand-tuned since
   its last import
 - WHEN a bundle also declaring an agent named "Hydra Triage" is installed again
@@ -291,6 +297,8 @@ bundle-install screens already covered — see SkillBundleSerializerTest below.
   outcome MUST report `unchanged` for that agent, never `installed` or a silent overwrite
 
 #### Scenario: A 1.0 bundle with no agents key still installs its skills
+
+@e2e exclude covered by SkillBundleSerializerTest::testLegacyBundleWithNoAgentsKeyParsesAsAgentless (phpunit)
 
 - GIVEN a bundle published before this requirement existed (no `agents` key in its manifest)
 - WHEN it is installed
@@ -316,18 +324,24 @@ hard-delete either skill.
 Rows: `sk-curator` (hermiq matrix).
 
 #### Scenario: Two duplicate skills get one merge proposal
+
+@e2e exclude covered by SkillMergeServiceTest::testTwoDuplicateSkillsGetOneProposal (phpunit)
 - **GIVEN** two active skills that do the same thing
 - **WHEN** the curator job runs
 - **THEN** one merge proposal names the skill that stays and the skill that goes
 - **AND** both skills stay active until a person decides
 
 #### Scenario: An approved merge archives the duplicate and moves its agents
+
+@e2e exclude covered by SkillMergeServiceTest::testAnApprovedMergeArchivesTheDuplicateAndMovesItsAgents (phpunit)
 - **GIVEN** a merge proposal and an agent that uses the duplicate skill
 - **WHEN** a person approves the merge
 - **THEN** the duplicate is archived, not deleted
 - **AND** the agent now uses the surviving skill
 
 #### Scenario: A rejected merge changes nothing
+
+@e2e exclude covered by SkillMergeServiceTest::testARejectedMergeChangesNothingAndIsNotProposedAgain (phpunit)
 - **WHEN** a person rejects a merge proposal
 - **THEN** both skills stay active and the curator does not propose the same pair again
 
@@ -359,6 +373,8 @@ installs. Answering "has anything changed since we last synced?" against it woul
 therefore always answer no, so the install direction SHALL have its own field.
 
 #### Scenario: The two clocks are independent
+
+@e2e exclude covered by SkillUpsertPolicyTest::testTheLearningsClockIsSourceUpdatedAtNotPublishedAt (phpunit)
 - **WHEN** a skill has `sourceUpdatedAt` set and `publishedAt` empty
 - **THEN** both values are stored as given, and neither is derived from the other
 
@@ -374,18 +390,24 @@ match the resolved `sourceUrl` SHALL be stamped, so every later install matches
 exactly and the fallback is never needed twice for the same skill.
 
 #### Scenario: Re-installing a bundle does not duplicate its skills
+
+@e2e exclude covered by SkillMarketplaceServiceTest::testReinstallFromTheSameSourceUpdatesInPlace (phpunit)
 - **WHEN** a bundle of 94 skills is installed onto an instance that already holds
   those 94 skills
 - **THEN** no new skill objects are created
 - **AND** the total skill count is unchanged
 
 #### Scenario: A skill installed before identity existed is matched once by name
+
+@e2e exclude covered by SkillIdentityResolverTest::testSkillWithoutIdentityIsMatchedByName (phpunit)
 - **WHEN** a skill exists with no `sourceUrl` and the same normalised name as an
   incoming skill
 - **THEN** the existing skill is updated rather than duplicated
 - **AND** its `sourceUrl` is stamped with the incoming canonical URL
 
 #### Scenario: A name collision against an already-identified skill does not match
+
+@e2e exclude covered by SkillIdentityResolverTest::testNameFallbackDoesNotMatchAnAlreadyIdentifiedSkill (phpunit)
 - **WHEN** an incoming skill shares a normalised name with an existing skill that
   ALREADY carries a DIFFERENT `sourceUrl`
 - **THEN** the name fallback does not match it
@@ -398,6 +420,8 @@ is compared or stored, so that a skill installed from a mirror and one installed
 from the origin resolve to one object. Repositories are mirrored across hosts.
 
 #### Scenario: A mirrored origin resolves to the canonical one
+
+@e2e exclude covered by SkillIdentityResolverTest::testMirrorHostResolvesToTheCanonicalOne (phpunit)
 - **WHEN** a skill previously installed from `https://github.com/OWNER/REPO/skills/example`
   is installed again from the equivalent mirrored host
 - **THEN** it matches the existing skill and updates it
@@ -414,6 +438,8 @@ Those record human decisions and earned history. An app shipping new content has
 standing to reset them.
 
 #### Scenario: An update leaves curation untouched
+
+@e2e exclude covered by SkillUpsertPolicyTest::testCurationSurvivesAnUpdate (phpunit)
 - **WHEN** a skill with a maturity level, evidence and two agent installations is
   updated from its bundle
 - **THEN** its body and files reflect the bundle
@@ -428,11 +454,15 @@ Preserving an approval across a content change would allow unreviewed content to
 under a decision made about different content.
 
 #### Scenario: An approved skill whose content changed is re-quarantined
+
+@e2e exclude covered by SkillUpsertPolicyTest::testContentChangeReQuarantines (phpunit)
 - **WHEN** an `active` skill is updated and the incoming body differs
 - **THEN** its state becomes `quarantined`
 - **AND** the quarantine reason identifies that the content changed on update
 
 #### Scenario: An unchanged skill keeps its state
+
+@e2e exclude covered by SkillUpsertPolicyTest::testIdenticalContentLeavesStateUntouched (phpunit)
 - **WHEN** a skill is re-installed and the incoming content is identical
 - **THEN** its state is unchanged
 - **AND** it is reported as unchanged rather than updated
@@ -453,6 +483,8 @@ and is empty on an instance that only installs — a check against it would sile
 never fire.
 
 #### Scenario: Local learnings survive an update that would replace them
+
+@e2e exclude covered by SkillUpsertPolicyTest::testLocalLearningsAreKeptAndTheRestStillUpdates (phpunit)
 - **WHEN** a skill whose `lastAcceptedVersionAt` postdates its `sourceUpdatedAt` is
   updated from a bundle carrying a DIFFERENT `learnings.md`
 - **THEN** the stored `learnings.md` is unchanged
@@ -460,6 +492,8 @@ never fire.
 - **AND** the outcome reports the local learnings were kept
 
 #### Scenario: A skill with no local learnings takes the incoming ones
+
+@e2e exclude covered by SkillUpsertPolicyTest::testWithoutLocalLearningsTheIncomingOnesAreTaken (phpunit)
 - **WHEN** a skill whose `lastAcceptedVersionAt` does NOT postdate `sourceUpdatedAt`
   is updated from a bundle carrying a different `learnings.md`
 - **THEN** the incoming `learnings.md` is stored
@@ -471,6 +505,8 @@ On every successful install or update from a bundle, `sourceUpdatedAt` SHALL be
 stamped. Without it the learnings comparison has no clock and would never fire twice.
 
 #### Scenario: The refresh clock advances on update
+
+@e2e exclude covered by SkillUpsertPolicyTest::testIdentityAndRefreshClockAreStamped (phpunit)
 - **WHEN** a skill is updated from its bundle
 - **THEN** its `sourceUpdatedAt` reflects that update
 - **AND** its `lastAcceptedVersionAt` is unchanged
@@ -546,6 +582,8 @@ The system MUST install every skill in a bundle through the same per-skill path 
 - AND the response MUST identify which skill was flagged
 
 #### Scenario: A partial failure is reported, not hidden
+
+@e2e exclude covered by SkillBundleInstallerFromRepoTest::testAnUnresolvableRegisterFailsOnlyThatSkill (phpunit)
 - GIVEN a bundle in which one entry cannot be parsed
 - WHEN the bundle is installed
 - THEN the response MUST report a non-zero `failed` count
@@ -556,6 +594,8 @@ The system MUST install every skill in a bundle through the same per-skill path 
 The system MUST validate each skill name from the bundle manifest as a kebab-case slug before using it as a directory component, and MUST reject any entry whose resolved path escapes its own `skills/<name>/` prefix. Rejection MUST drop the entry rather than rewrite it to a safe form.
 
 #### Scenario: A crafted skill name cannot escape the bundle
+
+@e2e exclude covered by SkillBundleSerializerTest::testCraftedManifestNameIsRejected and SkillBundleSerializerTest::testTraversalCharactersCannotReachAPath (phpunit)
 - GIVEN a bundle manifest declaring a skill named `../../etc`
 - WHEN the bundle is installed
 - THEN that entry MUST be rejected
@@ -563,6 +603,8 @@ The system MUST validate each skill name from the bundle manifest as a kebab-cas
 - AND no file MUST be written outside the skill objects
 
 #### Scenario: A bundle bounded by size reports truncation
+
+@e2e exclude covered by SkillBundleSerializerTest::testSkillCapIsEnforced (phpunit)
 - GIVEN a bundle exceeding the per-bundle skill or byte bound
 - WHEN it is installed
 - THEN the response MUST report `truncated: true`

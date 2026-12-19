@@ -11,6 +11,8 @@ entry's own UUID), a timestamp, the acting user, and the action
 (`create`/`update`).
 
 #### Scenario: An agent owner views their agent's version history
+
+@e2e exclude covered by AgentVersionServiceTest::testListVersionsReturnsNewestFirst (phpunit)
 - GIVEN an Agent has been edited three times since creation (four AuditTrail
   entries: one `create`, three `update`)
 - WHEN the agent's owner requests its version history
@@ -25,6 +27,8 @@ entry's own UUID), a timestamp, the acting user, and the action
 - AND no version data is returned
 
 #### Scenario: A newly created agent has exactly one version
+
+@e2e exclude covered by AgentVersionServiceTest::testSingleCreateEntryYieldsOneVersion (phpunit)
 - GIVEN an Agent was just created and has never been edited
 - WHEN its version history is requested
 - THEN exactly one version is returned, corresponding to the `create` entry
@@ -39,6 +43,8 @@ Agent, limited to the fixed versioned-config field set (`prompt`, `model`,
 between the two versions.
 
 #### Scenario: Diffing two versions where only the prompt changed
+
+@e2e exclude covered by AgentVersionServiceTest::testDiffReturnsOnlyChangedAllowlistedFields (phpunit)
 - GIVEN version A has `prompt = "Draft permits"` and version B (a later
   version of the same agent) has `prompt = "Draft permits concisely"`, with
   no other versioned-config field changed between them
@@ -48,6 +54,8 @@ between the two versions.
 - AND no unrelated field (e.g. `name`, `isPrivate`) appears in the diff
 
 #### Scenario: Diffing two versions that also differ in tools and skills
+
+@e2e exclude covered by AgentVersionServiceTest::testDiffSurfacesToolsAndSkillInstalls (phpunit)
 - GIVEN version A allows tools `["opencatalogi.search"]` and version B adds
   `"openconnector.fetch"`, and version A has no `skillInstalls` while version
   B has one skill installed
@@ -56,6 +64,8 @@ between the two versions.
 - AND the diff includes `skillInstalls` showing the old and new arrays
 
 #### Scenario: Diffing a version against itself yields no changes
+
+@e2e exclude covered by AgentVersionServiceTest::testDiffAgainstSelfIsEmpty (phpunit)
 - GIVEN a single version id is given as both the "from" and "to" version
 - WHEN the diff is requested
 - THEN the diff contains no changed fields
@@ -68,6 +78,8 @@ values; existing AuditTrail entries MUST NOT be altered or deleted by a
 rollback.
 
 #### Scenario: An agent owner rolls back to a previous version
+
+@e2e exclude covered by AgentVersionServiceTest::testRollbackMergesTargetFieldsOntoCurrentPayload (phpunit)
 - GIVEN an Agent's current prompt differs from the prompt recorded in an
   earlier version V
 - WHEN the owner rolls the agent back to version V
@@ -78,6 +90,8 @@ rollback.
   version history exactly as it was before the rollback
 
 #### Scenario: Rolling back does not touch identity, visibility, or quota fields
+
+@e2e exclude covered by AgentVersionServiceTest::testRollbackMergesTargetFieldsOntoCurrentPayload (phpunit)
 - GIVEN an Agent's `name`, `isPrivate`, and `tokenQuota` differ between the
   current state and the target rollback version
 - WHEN the owner rolls the agent back to that version
@@ -116,6 +130,8 @@ produced it.
   agent's version identifier
 
 #### Scenario: A version pin is never fatal to the run itself
+
+@e2e exclude covered by AgentVersionServiceTest::testCurrentVersionIdReturnsNullOnFailure (phpunit)
 - GIVEN the version-lookup used to pin the agent version fails unexpectedly
   (e.g. the AuditTrail table is temporarily unavailable)
 - WHEN a run completes

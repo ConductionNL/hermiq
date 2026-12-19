@@ -190,6 +190,8 @@ organisation's policy does not allow is skipped and recorded, never called.
 - THEN the turn moves to `openai` `gpt-4o-mini` and the instance chain is not used
 
 #### Scenario: A hop for a provider that is not connected is refused on save
+
+@e2e exclude covered by InstanceModelDefaultsTest::testRefusals (phpunit)
 - GIVEN an instance with no Fireworks connection
 - WHEN the instance admin adds `fireworks` with a model to the fallback chain and saves
 - THEN the save is refused with "A fallback names a provider that is not connected." and the stored settings are unchanged
@@ -208,6 +210,8 @@ next hop. A rate limit MUST move the turn at once. Every attempt MUST be on the 
 - @e2e exclude needs a provider that times out on demand; covered by ProviderFallbackLoopTest
 
 #### Scenario: A rate limit is not retried
+
+@e2e exclude covered by ProviderFallbackLoopTest::testARateLimitIsNotRetried (phpunit)
 - GIVEN the same instance
 - WHEN the first provider answers HTTP 429
 - THEN the turn moves to the fallback at once and the first provider is called only once

@@ -12,6 +12,8 @@ unavailable via a structured error rather than failing silently or returning a f
 result.
 
 #### Scenario: An admin configures a self-hosted SearXNG instance
+
+@e2e exclude covered by WebSearchClientTest::testParsesSearxngNativeShape (phpunit)
 - GIVEN an admin sets `searchProvider=searxng` and a `searchEndpoint` pointing at a
   self-hosted SearXNG instance
 - WHEN an agent invokes `hermiq.webSearch` with a query
@@ -19,6 +21,8 @@ result.
   `{title, url, snippet}` results parsed from SearXNG's native JSON response shape
 
 #### Scenario: No search backend is configured
+
+@e2e exclude covered by WebSearchClientTest::testReportsUnavailableWithNoBackendConfigured (phpunit)
 - GIVEN no `searchProvider` has been configured (the default state)
 - WHEN an agent invokes `hermiq.webSearch`
 - THEN the system MUST return a structured error indicating the tool is unavailable
@@ -26,6 +30,8 @@ result.
 - AND the system MUST NOT fabricate or return placeholder search results
 
 #### Scenario: An admin wires a non-SearXNG JSON search API
+
+@e2e exclude covered by WebSearchClientTest::testParsesGenericJsonUsingFieldMapping (phpunit)
 - GIVEN an admin sets `searchProvider=generic-json`, a `searchEndpoint`, and a
   `searchFieldMapping` describing where results/title/url/snippet live in that API's
   response shape
@@ -41,6 +47,8 @@ truncates the result to a configured byte cap with a `truncated` flag — mirror
 existing `hermiq.readFile` truncation convention.
 
 #### Scenario: An agent fetches an HTML page
+
+@e2e exclude covered by WebFetchServiceTest::testSuccessfulFetchIsDelimitedAsUntrusted and ReadableTextExtractorTest::testStripsScriptStyleNavAndFooter (phpunit)
 - GIVEN a URL that passes the egress guard (see below) and returns `text/html`
 - WHEN an agent invokes `hermiq.webFetch` with that URL
 - THEN the system MUST return the extracted readable text, the source URL, and a
@@ -48,6 +56,8 @@ existing `hermiq.readFile` truncation convention.
 - AND script/style/navigation markup MUST NOT appear in the extracted text
 
 #### Scenario: An agent fetches a non-text resource
+
+@e2e exclude covered by WebFetchServiceTest::testRejectsNonTextContentType (phpunit)
 - GIVEN a URL that returns a `Content-Type` other than `text/html`, `text/plain`, or
   `text/markdown` (e.g. `application/pdf`, `image/png`)
 - WHEN an agent invokes `hermiq.webFetch` with that URL
@@ -55,6 +65,8 @@ existing `hermiq.readFile` truncation convention.
 - AND the system MUST NOT attempt to extract or return any binary content
 
 #### Scenario: A response exceeds the configured size cap
+
+@e2e exclude covered by WebFetchServiceTest::testOversizedResponseIsTruncated (phpunit)
 - GIVEN a fetched response body larger than the configured `maxResponseBytes`
 - WHEN `hermiq.webFetch` processes the response
 - THEN the system MUST truncate the extracted text to the configured cap
@@ -66,6 +78,8 @@ fixed textual marker identifying it as untrusted external content, distinct from
 agent's own instructions or prior conversation.
 
 #### Scenario: An agent's tool-call result is passed back into the conversation
+
+@e2e exclude covered by WebFetchServiceTest::testSuccessfulFetchIsDelimitedAsUntrusted (phpunit)
 - GIVEN a successful `hermiq.webFetch` call
 - WHEN the result is returned to the LLM as a tool-result message
 - THEN the extracted text MUST be wrapped between fixed begin/end markers identifying it
@@ -82,6 +96,8 @@ an admin-configured host allowlist/denylist and MUST reject non-HTTPS URLs unles
 admin has explicitly enabled an insecure-HTTP opt-in.
 
 #### Scenario: An agent-chosen URL resolves to a private address
+
+@e2e exclude covered by WebResearchEgressGuardTest::testRejectsResolvedPrivateAddress (phpunit)
 - GIVEN a `hermiq.webFetch` call with a URL whose hostname resolves to an RFC 1918
   private address (e.g. `10.0.0.5`)
 - WHEN the egress guard validates the target
@@ -89,22 +105,30 @@ admin has explicitly enabled an insecure-HTTP opt-in.
 - AND the system MUST NOT issue any outbound request to that address
 
 #### Scenario: An agent-chosen URL resolves to the cloud metadata address
+
+@e2e exclude covered by WebResearchEgressGuardTest::testRejectsCloudMetadataAddressEvenWhenAllowlisted (phpunit)
 - GIVEN a `hermiq.webFetch` call with a URL whose hostname resolves to `169.254.169.254`
 - WHEN the egress guard validates the target
 - THEN the system MUST reject the call unconditionally, regardless of any allowlist entry
 
 #### Scenario: A denylisted host is requested
+
+@e2e exclude covered by WebResearchEgressGuardTest::testRejectsDenylistedHostBeforeResolution (phpunit)
 - GIVEN an admin has added a hostname to `fetchDenylist`
 - WHEN `hermiq.webFetch` is called with a URL on that host
 - THEN the system MUST reject the call before any DNS resolution or request is made
 
 #### Scenario: An allowlist is configured and the target is not on it
+
+@e2e exclude covered by WebResearchEgressGuardTest::testRejectsNotAllowlistedHost (phpunit)
 - GIVEN an admin has configured a non-empty `fetchAllowlist`
 - WHEN `hermiq.webFetch` is called with a URL whose host is not in that allowlist
 - THEN the system MUST reject the call, even if the host would otherwise pass the SSRF
   address checks
 
 #### Scenario: A fetch target returns a redirect
+
+@e2e exclude covered by WebFetchServiceTest::testRedirectIsNotFollowedAndTargetIsSurfaced (phpunit)
 - GIVEN a `hermiq.webFetch` target that passes the guard but responds with an HTTP 3xx
 - WHEN the system processes the response
 - THEN the system MUST NOT automatically follow the redirect
@@ -118,6 +142,8 @@ search backend on an internal address), while still enforcing the cloud-metadata
 HTTPS-or-explicit-opt-in, response size cap, and timeout on that endpoint.
 
 #### Scenario: A self-hosted SearXNG instance is on an internal Docker network address
+
+@e2e exclude covered by WebResearchEgressGuardTest::testSearchEndpointExemptFromPrivateAddressBlock (phpunit)
 - GIVEN an admin configures `searchEndpoint=http://searxng:8080` (an internal hostname)
   with `allowInsecureHttp=true`
 - WHEN an agent invokes `hermiq.webSearch`

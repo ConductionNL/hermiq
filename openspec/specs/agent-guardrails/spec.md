@@ -13,6 +13,8 @@ no organisation-less instance default exists either, the system MUST behave as i
 is `off` and every tool is classified `auto` — identical to the behavior before this change.
 
 #### Scenario: An organisation with no configured policy is fully unaffected
+
+@e2e exclude covered by GuardrailPolicyServiceTest::testFallbackPolicyIsFullyOpenNotFailClosed (phpunit)
 - **GIVEN** an organisation with no `GuardrailPolicy` object and no organisation-less instance
   default
 - **WHEN** any agent turn runs for that organisation
@@ -20,6 +22,8 @@ is `off` and every tool is classified `auto` — identical to the behavior befor
 - **AND** every tool call MUST be classified `auto` and invoked without any additional gate
 
 #### Scenario: An organisation's own policy takes precedence over the instance default
+
+@e2e exclude covered by GuardrailPolicyServiceTest::testEffectivePolicyPrefersTheOrganisationsOwnEnabledPolicy (phpunit)
 - **GIVEN** an organisation-less instance-default `GuardrailPolicy` and organisation A's own
   `GuardrailPolicy`, with different `toolPolicy` entries for the same tool
 - **WHEN** an agent turn runs for organisation A
@@ -35,12 +39,16 @@ prompt-injection pattern MUST refuse the turn before the LLM is ever called when
 to the LLM and persisted, when the action is `redact`.
 
 #### Scenario: PII in the input is redacted, not blocked
+
+@e2e exclude covered by GuardrailPolicyServiceTest::testFilterInputRedactsSensitiveContentWithoutBlocking (phpunit)
 - **GIVEN** an organisation's policy sets `inputFilters.piiAction: redact`
 - **WHEN** a user's message contains a detectable secret or PII pattern
 - **THEN** the system MUST send the redacted (masked) text to the LLM
 - **AND** the persisted copy of the message MUST also be the redacted text, never the original
 
 #### Scenario: A detected prompt-injection pattern blocks the turn before the LLM runs
+
+@e2e exclude covered by GuardrailPolicyServiceTest::testFilterInputBlocksAPromptInjectionMatch (phpunit)
 - **GIVEN** an organisation's policy sets `inputFilters.promptInjectionAction: block`
 - **WHEN** an incoming prompt matches a known instruction-override pattern
 - **THEN** the system MUST NOT call the LLM at all for this turn
@@ -83,6 +91,8 @@ fall back to another policy.
 With the output filter off, the tool call details MUST be shown exactly as before.
 
 #### Scenario: Secrets in the output are redacted before the chat message is stored
+
+@e2e exclude covered by GuardrailPolicyServiceTest::testFilterOutputRedactsSensitiveContent (phpunit)
 - **GIVEN** an organisation's policy sets `outputFilters.piiAction: redact`
 - **WHEN** the LLM's response contains a detectable secret pattern
 - **THEN** the persisted assistant `Message` MUST contain the redacted text, never the raw
