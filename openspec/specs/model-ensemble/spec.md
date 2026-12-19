@@ -89,6 +89,7 @@ at run time. Such an agent MAY only be saved while the instance names at least t
 - GIVEN an instance with no OpenAI connection
 - WHEN the instance admin adds `openai` with a model as a reference model and saves
 - THEN the save is refused with "A model names a provider that is not connected." and the stored settings are unchanged
+- @e2e exclude covered by InstanceModelDefaultsTest::testRefusals (phpunit)
 
 ### Requirement: The instance names a merging model (REQ-MENS-007)
 
