@@ -21,12 +21,14 @@ indistinguishable from a clean run.
 - **GIVEN** a repository whose default branch is `main`
 - **WHEN** a stage asks for `development`
 - **THEN** the checkout resolves it as `origin/development` and succeeds
+- @e2e exclude covered by 'a remote-only branch checks out, and the exit code comes back verbatim' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 #### Scenario: The scratch tree does not survive a failure
 
 - **GIVEN** a stage whose clone fails
 - **WHEN** the stage returns
 - **THEN** no scratch directory remains
+- @e2e exclude covered by 'the scratch tree is removed after a successful run AND after a failed one' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 ### Requirement: The command is an allowlist, checked before the clone
 
@@ -42,6 +44,7 @@ for the attack.
 - **GIVEN** a stage naming a command that is not on the allowlist
 - **WHEN** it is dispatched
 - **THEN** it is refused, and nothing is cloned
+- @e2e exclude covered by 'the refusal happens BEFORE anything is cloned' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 #### Scenario: Arguments are not part of the match
 
