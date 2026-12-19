@@ -43,7 +43,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Engine;
 
-use OCA\Hermiq\Service\RetrievalScope\ValidatedMode;
 use Exception;
 use LLPhant\Chat\Message as LLPhantMessage;
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
@@ -140,6 +139,13 @@ class ResponseGenerationHandler {
 	public array $lastCache = [];
 
 	/**
+	 * Per-turn setup and logging.
+	 *
+	 * @var TurnSetup
+	 */
+	private readonly TurnSetup $setup;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ProviderFactory $providerFactory LLM provider resolution (`hermiq.llm`).
@@ -179,6 +185,7 @@ class ResponseGenerationHandler {
 		private readonly ?BudgetHardCapInterface $budget = null,
 		private readonly ?AnswerCacheService $answerCache = null,
 	) {
+		$this->setup = new TurnSetup(toolLoop: $toolLoop, logger: $logger, featureResolver: $featureResolver);
 	}//end __construct()
 
 	/**
@@ -353,8 +360,8 @@ class ResponseGenerationHandler {
 	 *   and descriptors (constants and pure functions).
 	 */
 	private function runTurn(ResponseTurnRun $run): string {
-		$this->logTurnStart(run: $run);
-		$this->loadFunctions(run: $run);
+		$this->setup->logTurnStart(run: $run);
+		$this->setup->loadFunctions(run: $run);
 
 		try {
 			$this->resolveDriver(run: $run);
@@ -411,64 +418,6 @@ class ResponseGenerationHandler {
 	}//end runTurn()
 
 	/**
-	 * Log the start of a turn with the size of its inputs.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return void
-	 */
-	private function logTurnStart(ResponseTurnRun $run): void {
-		$this->logger->info(
-			message: '[ResponseGenerationHandler] Generating response',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'messageLength' => strlen($run->userMessage),
-				'contextLength' => strlen($run->context['text']),
-				'historyCount' => count($run->messageHistory),
-				'selectedTools' => count($run->selectedTools),
-			]
-		);
-	}//end logTurnStart()
-
-	/**
-	 * Get the agent's enabled tool functions, filtered by the selected tools.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return void
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
-	 *   validated-mode constants (pure functions, no collaborators).
-	 */
-	private function loadFunctions(ResponseTurnRun $run): void {
-		$toolsStartTime = microtime(true);
-		// Validated mode (memory-retrieval-scope D3): the turn resolves no tools,
-		// so the model cannot fetch anything beyond the validated passages.
-		if (ValidatedMode::isOn(agentData: ($run->agent?->getObject() ?? [])) === true) {
-			$run->progress->functions = [];
-			$run->progress->toolsTime = microtime(true) - $toolsStartTime;
-			return;
-		}
-
-		$run->progress->functions = $this->toolLoop->listAgentFunctions(agent: $run->agent, selectedTools: $run->selectedTools);
-		$run->progress->toolsTime = microtime(true) - $toolsStartTime;
-		if (empty($run->progress->functions) === true) {
-			return;
-		}
-
-		$this->logger->info(
-			message: '[ResponseGenerationHandler] Agent has tools enabled',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'toolCount' => count($run->progress->functions),
-				'tools' => array_map(static fn (array $function): string => (string)($function['name'] ?? ''), $run->progress->functions),
-			]
-		);
-	}//end loadFunctions()
-
-	/**
 	 * Resolve the provider driver (agent model/temperature overrides applied),
 	 * and record which model saw the turn.
 	 *
@@ -486,8 +435,8 @@ class ResponseGenerationHandler {
 		$run->progress->aiFeature = $inputs->aiFeature();
 		$run->progress->driver = $this->createDriver(llmConfig: $llmConfig, inputs: $inputs);
 
-		$this->recordProviderDisclosure(run: $run);
-		$this->logProvider(run: $run);
+		$this->setup->recordProviderDisclosure(run: $run);
+		$this->setup->logProvider(run: $run);
 	}//end resolveDriver()
 
 	/**
@@ -545,7 +494,7 @@ class ResponseGenerationHandler {
 		}
 
 		$run->progress->driver = $merge;
-		$this->recordProviderDisclosure(run: $run);
+		$this->setup->recordProviderDisclosure(run: $run);
 	}//end useMergeModel()
 
 	/**
@@ -713,7 +662,7 @@ class ResponseGenerationHandler {
 	private function answerWith(ResponseTurnRun $run, ChatDriver $driver, array $history): string {
 		$run->progress->driver = $driver;
 		$run->messageHistory = $history;
-		$this->recordProviderDisclosure(run: $run);
+		$this->setup->recordProviderDisclosure(run: $run);
 		// A hop to a model path that cannot read a screenshot drops the computer tools too.
 		$run->progress->functions = ComputerToolDescriptors::forDriver(
 			functions: $run->progress->functions,
@@ -748,50 +697,6 @@ class ResponseGenerationHandler {
 			attachmentReferences: $inputs->attachmentReferences()
 		);
 	}//end createDriver()
-
-	/**
-	 * Which model saw this case, where, and what it declared about training.
-	 * Copied onto the run rather than referenced, so relabelling the provider
-	 * later cannot rewrite it. Recorded for every run, with `feature` empty when
-	 * the run names none (models-no-training-guarantee).
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return void
-	 */
-	private function recordProviderDisclosure(ResponseTurnRun $run): void {
-		if ($run->trace === null || $this->featureResolver === null) {
-			return;
-		}
-
-		$run->trace->providerRecord()->recordDisclosure(
-			disclosure: $this->featureResolver->disclosureFor(
-				featureSlug: (string)$run->progress->aiFeature,
-				provider: $run->progress->driver->provider,
-				model: $run->progress->driver->model
-			)
-		);
-	}//end recordProviderDisclosure()
-
-	/**
-	 * Log the provider and model the turn runs on.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return void
-	 */
-	private function logProvider(ResponseTurnRun $run): void {
-		$this->logger->info(
-			message: '[ResponseGenerationHandler] Using chat provider',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'provider' => $run->progress->driver->provider,
-				'model' => $run->progress->driver->model,
-				'hasTools' => empty($run->progress->functions) === false,
-			]
-		);
-	}//end logProvider()
 
 	/**
 	 * Put the system prompt in front of the earlier turns and the current user
