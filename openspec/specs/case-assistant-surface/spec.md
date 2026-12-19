@@ -50,6 +50,7 @@ resolves to "every tool allowed" elsewhere in Hermiq.
   something
 - **THEN** the system MUST respond conversationally only — no tool is
   invoked, no side effect occurs
+- @e2e exclude covered by AssistantServiceTest::testNoneSentinelAgentResolvesZeroToolsRegardlessOfSelection (phpunit)
 
 ### Requirement: Ownership-scoped session reuse
 The system MUST verify that a supplied `sessionId` belongs to the requesting
@@ -72,6 +73,7 @@ silently truncating either.
 - **GIVEN** an authenticated user
 - **WHEN** they POST a `message` longer than 8000 characters
 - **THEN** the system MUST return 400 and MUST NOT call the LLM provider
+- @e2e exclude covered by AssistantServiceTest::testOversizedMessageIsRejected (phpunit)
 
 ### Requirement: Guardrail and audit parity with chat#sendMessage
 The system MUST apply the same effective `GuardrailPolicy` input/output
@@ -85,3 +87,4 @@ existing automatic audit trail and by the existing `chat#getHistory`/
 - **WHEN** a user's message matches that pattern
 - **THEN** the system MUST return 422 with `errorCode: guardrail_blocked`
 - **AND** the system MUST NOT persist an assistant message or call the LLM
+- @e2e exclude covered by AssistantServiceTest::testGuardrailBlockedInputNeverCallsLlm (phpunit)
