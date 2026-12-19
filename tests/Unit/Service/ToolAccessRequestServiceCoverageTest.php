@@ -37,6 +37,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Service\ToolAccessRequestService
  * @uses   \OCA\Hermiq\Service\ToolAccess\AccessMatchQuery
+ * @uses   \OCA\Hermiq\Service\ToolAccessApprovals
  */
 final class ToolAccessRequestServiceCoverageTest extends TestCase {
 

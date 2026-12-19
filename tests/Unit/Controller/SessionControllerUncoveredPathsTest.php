@@ -61,6 +61,11 @@ use OCP\AppFramework\Db\DoesNotExistException;
  * @uses   \OCA\Hermiq\Service\Engine\AnswerProvenanceWriter
  * @uses \OCA\Hermiq\Service\Chat\SessionLinks
  * @uses \OCA\Hermiq\Service\SessionShareService
+ * @uses   \OCA\Hermiq\Service\Chat\SessionArchive
+ * @uses   \OCA\Hermiq\Service\Chat\SessionBulk
+ * @uses   \OCA\Hermiq\Service\Chat\SessionProjects
+ * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
+ * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
  */

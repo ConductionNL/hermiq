@@ -109,6 +109,12 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
  * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
  * @uses \OCA\Hermiq\Service\ToolSearchService
+ * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
+ * @uses   \OCA\Hermiq\Controller\McpRunShapes
+ * @uses   \OCA\Hermiq\Service\Engine\GrantArgumentConstraints
+ * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
+ * @uses   \OCA\Hermiq\Service\Engine\ToolRefusals
+ * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
  */
 final class ToolDetailDriveTest extends TestCase {
 

@@ -91,6 +91,11 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses \OCA\Hermiq\Service\Engine\ToolStep
  * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
  * @uses \OCA\Hermiq\Service\ToolSearchService
+ * @uses   \OCA\Hermiq\Controller\McpRunShapes
+ * @uses   \OCA\Hermiq\Service\Engine\GrantArgumentConstraints
+ * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
+ * @uses   \OCA\Hermiq\Service\Engine\ToolRefusals
+ * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
  */
 final class ToolDetailOutputFilterTest extends TestCase {
 

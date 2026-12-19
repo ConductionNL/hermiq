@@ -47,6 +47,7 @@ use Stringable;
  * @covers \OCA\Hermiq\Service\Engine\RetrievalSourceCollector
  * @uses \OCA\Hermiq\Service\Chat\TurnScope
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses   \OCA\Hermiq\Service\Engine\RetrievalSources
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-1-3
  */

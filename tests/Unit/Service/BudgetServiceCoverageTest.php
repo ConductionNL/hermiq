@@ -36,6 +36,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\BudgetService
  * @uses   \OCA\Hermiq\Service\BudgetLimits
  * @uses   \OCA\Hermiq\Service\BudgetScopes
+ * @uses   \OCA\Hermiq\Service\BudgetPayloadRules
  */
 final class BudgetServiceCoverageTest extends TestCase {
 

@@ -36,6 +36,8 @@ use RuntimeException;
  * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
  * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
  * @uses \OCA\Hermiq\Service\Engine\TurnGuard
+ * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
+ * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
  */
 class FacadeToolInvokerActingAgentTest extends TestCase {
 

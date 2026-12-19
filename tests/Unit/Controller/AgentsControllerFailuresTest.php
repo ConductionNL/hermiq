@@ -51,6 +51,7 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Agent\AgentCatalog
  * @uses   \OCA\Hermiq\Service\Agent\CatalogViewer
  * @uses   \OCA\Hermiq\Service\AgentAccessService
+ * @uses   \OCA\Hermiq\Service\Agent\AgentCrudRecords
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#4-mirror-the-routes
  */

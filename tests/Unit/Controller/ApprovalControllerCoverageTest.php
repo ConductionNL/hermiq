@@ -41,6 +41,7 @@ use RuntimeException;
  * Failure-path coverage for the approval inbox controller.
  *
  * @covers \OCA\Hermiq\Controller\ApprovalController
+ * @uses   \OCA\Hermiq\Service\Approval\ApprovalScreen
  */
 class ApprovalControllerCoverageTest extends TestCase {
 
