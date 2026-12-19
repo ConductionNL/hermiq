@@ -32,6 +32,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Per-turn setup and logging for the response handler.
+ *
+ * @spec openspec/specs/agent-engine-port/spec.md#requirement-hermiq-owns-a-feature-flagged-agent-execution-engine
  */
 class TurnSetup {
 
@@ -55,6 +57,8 @@ class TurnSetup {
 	 * @param ResponseTurnRun $run The turn.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-hermiq-owns-a-feature-flagged-agent-execution-engine
 	 */
 	public function logTurnStart(ResponseTurnRun $run): void {
 		$this->logger->info(
@@ -76,6 +80,8 @@ class TurnSetup {
 	 * @param ResponseTurnRun $run The turn.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-tool-loop-consumes-the-or-tool-registry-facade-only
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
 	 *   validated-mode constants (pure functions, no collaborators).
@@ -116,6 +122,8 @@ class TurnSetup {
 	 * @param ResponseTurnRun $run The turn.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-feature-governance/spec.md#requirement-every-run-must-record-the-feature-the-provider-and-the-residency-in-force
 	 */
 	public function recordProviderDisclosure(ResponseTurnRun $run): void {
 		if ($run->trace === null || $this->featureResolver === null) {
@@ -137,6 +145,8 @@ class TurnSetup {
 	 * @param ResponseTurnRun $run The turn.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-hermiq-owns-a-feature-flagged-agent-execution-engine
 	 */
 	public function logProvider(ResponseTurnRun $run): void {
 		$this->logger->info(
