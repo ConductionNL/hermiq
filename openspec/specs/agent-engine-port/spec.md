@@ -224,12 +224,14 @@ response handler SHALL be the single place that appends the current turn.
 - **WHEN** the history is built for the model
 - **THEN** the stored copy of the current turn is left out of the history
 - **AND** the stored turn itself is unchanged
+- @e2e exclude covered by MessageHistoryHandlerTest::testTurnHistoryLeavesTheCurrentTurnOutAndKeepsItsSpeaker (phpunit)
 
 #### Scenario: A shared session still names who is asking
 - **GIVEN** a session where two people have taken turns
 - **WHEN** one of them asks a question
 - **THEN** the provider request carries that question once, prefixed with the asker's name
 - **AND** the earlier turns keep their speakers' names as before
+- @e2e exclude covered by MessageHistoryHandlerTest::testTurnHistoryLeavesTheCurrentTurnOutAndKeepsItsSpeaker (phpunit)
 
 ### Requirement: The chat page streams the answer as the agent writes it (REQ-CHSTRM-001)
 
@@ -278,11 +280,13 @@ Rows: `ch-feedback`. Board: `hermiq/HmChat`.
 - **GIVEN** a person rated an answer thumbs down
 - **WHEN** they choose thumbs up on the same answer
 - **THEN** the same `Feedback` object now holds type `positive` and no second object exists
+- @e2e exclude covered by ChatControllerTest::testSendFeedbackUpdatesExistingFeedback (phpunit)
 
 #### Scenario: Someone outside the conversation cannot rate
 - **GIVEN** a conversation a user does not take part in
 - **WHEN** that user posts feedback for one of its answers
 - **THEN** the request is refused with 403 and no `Feedback` object is stored
+- @e2e exclude covered by ChatControllerUncoveredPathsTest::testSendFeedbackOnAForeignConversationIsForbidden (phpunit)
 
 ### Requirement: A long conversation is summarised so it can continue (REQ-SPCOV-009)
 
