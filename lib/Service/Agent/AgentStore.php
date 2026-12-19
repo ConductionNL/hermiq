@@ -125,19 +125,7 @@ class AgentStore {
 	 * @spec openspec/specs/agent-management-ui/spec.md
 	 */
 	public function count(array $filters): int {
-		$normalised = [];
-		foreach ($filters as $key => $value) {
-			if (is_bool($value) === true) {
-				$normalised[$key] = 'false';
-				if ($value === true) {
-					$normalised[$key] = 'true';
-				}
-
-				continue;
-			}
-
-			$normalised[$key] = $value;
-		}
+		$normalised = array_map(self::filterValue(...), $filters);
 
 		$paginated = $this->objectService
 			->setRegister(self::REGISTER_SLUG)
@@ -146,6 +134,28 @@ class AgentStore {
 
 		return (int)($paginated['total'] ?? 0);
 	}//end count()
+
+	/**
+	 * A filter value as the search expects it: a boolean as the string `true` or `false`,
+	 * anything else unchanged.
+	 *
+	 * @param mixed $value The filter value.
+	 *
+	 * @return mixed The normalised value.
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md
+	 */
+	private static function filterValue(mixed $value): mixed {
+		if (is_bool($value) === false) {
+			return $value;
+		}
+
+		if ($value === true) {
+			return 'true';
+		}
+
+		return 'false';
+	}//end filterValue()
 	/**
 	 * Serialize an agent object to the OR-compatible response shape
 	 * (payload merged with entity identity/ownership metadata).

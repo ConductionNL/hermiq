@@ -28,6 +28,7 @@ namespace OCA\Hermiq\Mcp;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
+use OCP\Calendar\ICalendar;
 use OCP\Calendar\IManager as ICalendarManager;
 use OCP\Contacts\IManager as IContactsManager;
 use OCP\Files\File;
@@ -152,6 +153,32 @@ final class NextcloudFileTools {
 			return $this->error(code: 'invalid_argument', message: 'A file path is required.');
 		}
 
+		$node = $this->userFile(uid: $uid, path: $path);
+		if (is_array($node) === true) {
+			return $node;
+		}
+
+		$content = (string)$node->getContent();
+
+		return [
+			'path' => $path,
+			'content' => substr($content, 0, self::MAX_READ_BYTES),
+			'truncated' => strlen($content) > self::MAX_READ_BYTES,
+		];
+
+	}//end readFile()
+
+	/**
+	 * A file in the acting user's folder, or the error envelope saying why there is none.
+	 *
+	 * @param string $uid  The acting user id.
+	 * @param string $path The file path relative to the user root.
+	 *
+	 * @return File|array<string, mixed> The file, or an error envelope.
+	 *
+	 * @spec openspec/specs/nc-native-tools/spec.md#REQ-SPCOV-005
+	 */
+	private function userFile(string $uid, string $path): File|array {
 		$userFolder = $this->rootFolder->getUserFolder($uid);
 		if ($userFolder->nodeExists($path) === false) {
 			return $this->error(code: 'not_found', message: 'File not found in your files.');
@@ -162,20 +189,8 @@ final class NextcloudFileTools {
 			return $this->error(code: 'not_a_file', message: 'Path is not a file.');
 		}
 
-		$content = (string)$node->getContent();
-		$truncated = false;
-		if (strlen($content) > self::MAX_READ_BYTES) {
-			$content = substr($content, 0, self::MAX_READ_BYTES);
-			$truncated = true;
-		}
-
-		return [
-			'path' => $path,
-			'content' => $content,
-			'truncated' => $truncated,
-		];
-
-	}//end readFile()
+		return $node;
+	}//end userFile()
 
 	/**
 	 * Search the acting user's address books (IDOR: IManager uses the user context).
@@ -193,21 +208,29 @@ final class NextcloudFileTools {
 
 		$matches = $this->contactsManager->search($query, ['FN', 'EMAIL'], ['limit' => 25]);
 
-		$results = [];
-		foreach ($matches as $contact) {
-			$email = ($contact['EMAIL'] ?? '');
-			if (is_array($email) === true) {
-				$email = reset($email);
-			}
+		return ['query' => $query, 'results' => array_values(array_map($this->contactResult(...), $matches))];
+	}//end searchContacts()
 
-			$results[] = [
-				'name' => (string)($contact['FN'] ?? ''),
-				'email' => (string)$email,
-			];
+	/**
+	 * One contact match as the tool returns it: its name and its first email address.
+	 *
+	 * @param array<string, mixed> $contact The address-book match.
+	 *
+	 * @return array{name: string, email: string}
+	 *
+	 * @spec openspec/specs/nc-native-tools/spec.md
+	 */
+	private function contactResult(array $contact): array {
+		$email = ($contact['EMAIL'] ?? '');
+		if (is_array($email) === true) {
+			$email = reset($email);
 		}
 
-		return ['query' => $query, 'results' => $results];
-	}//end searchContacts()
+		return [
+			'name' => (string)($contact['FN'] ?? ''),
+			'email' => (string)$email,
+		];
+	}//end contactResult()
 
 	/**
 	 * List upcoming events from the acting user's calendars (IDOR: user's principal).
@@ -228,18 +251,35 @@ final class NextcloudFileTools {
 
 		$events = [];
 		foreach ($calendars as $calendar) {
-			foreach ($calendar->search('', [], $range, 50) as $event) {
-				$object = ($event['objects'][0] ?? []);
-				$events[] = [
-					'calendar' => $calendar->getDisplayName(),
-					'summary' => (string)($object['SUMMARY'][0] ?? ''),
-					'start' => $this->eventStart(value: ($object['DTSTART'][0] ?? null)),
-				];
-			}
+			array_push($events, ...$this->calendarEvents(calendar: $calendar, range: $range));
 		}
 
 		return ['windowDays' => $window, 'events' => $events];
 	}//end listCalendarEvents()
+
+	/**
+	 * The events of one calendar in a time range: calendar name, summary and start.
+	 *
+	 * @param ICalendar            $calendar The calendar.
+	 * @param array<string, mixed> $range    The search options with the time range.
+	 *
+	 * @return list<array{calendar: string|null, summary: string, start: string}>
+	 *
+	 * @spec openspec/specs/nc-native-tools/spec.md#REQ-SPCOV-006
+	 */
+	private function calendarEvents(ICalendar $calendar, array $range): array {
+		$events = [];
+		foreach ($calendar->search('', [], $range, 50) as $event) {
+			$object = ($event['objects'][0] ?? []);
+			$events[] = [
+				'calendar' => $calendar->getDisplayName(),
+				'summary' => (string)($object['SUMMARY'][0] ?? ''),
+				'start' => $this->eventStart(value: ($object['DTSTART'][0] ?? null)),
+			];
+		}
+
+		return $events;
+	}//end calendarEvents()
 
 	/**
 	 * An event's start as ISO 8601, or '' when it has none.
