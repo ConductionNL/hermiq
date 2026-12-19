@@ -110,6 +110,7 @@ a request without (or lying about) `Content-Length` cannot bypass the cap.
 - **WHEN** a request arrives with a body larger than 64 KiB
 - **THEN** the system MUST respond `413 Request Entity Too Large`
 - **AND** MUST NOT enqueue a run or invoke the agent
+- @e2e exclude covered by WebhookTriggerControllerTest::testOversizedActualBodyRejectedWithoutHonestContentLength (phpunit)
 
 ### Requirement: The trigger endpoint is rate-limited
 
@@ -122,6 +123,7 @@ using Nextcloud's built-in per-IP request limiting.
 - **WHEN** a caller exceeds it within the configured window
 - **THEN** the system MUST respond `429 Too Many Requests` for subsequent
   requests until the window resets
+- @e2e exclude covered by WebhookTriggerControllerTest::testTheTriggerIsRateLimitedForAnonymousCallers (phpunit)
 
 ### Requirement: A triggered run reuses the existing governed dispatch rails
 
@@ -167,6 +169,7 @@ request is enqueued as a background job and the endpoint returns
   `WebhookAgentRunService::run(payload: webhookContext, bypassApprovalGate: true)`
 - **AND** it MUST NOT touch `ScheduleService::runNow()` or
   `FlowAgentRunService::run()`
+- @e2e exclude covered by ApprovalServiceTest::testApproveWebhookSourceTypeRunsWebhookAgentRunServiceBypassed (phpunit)
 
 #### Scenario: The agent turn reuses ScheduleService's engine-routed dispatch
 

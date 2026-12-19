@@ -173,4 +173,21 @@ class AgentEngineSchemasShapeTest extends TestCase {
 		}
 
 	}//end testFeedbackRequiresItsReferencesAndType()
+
+
+	/**
+	 * An AI feature that says nothing about labelling reads as not labelled.
+	 *
+	 * @spec openspec/specs/ai-feature-governance/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAnAiFeatureDefaultsToNotLabelled(): void {
+		$feature = $this->register->components->schemas->AiFeature;
+
+		$this->assertSame('boolean', $feature->properties->outputsLabelled->type);
+		$this->assertFalse($feature->properties->outputsLabelled->default);
+		$this->assertNotContains('outputsLabelled', ($feature->required ?? []));
+
+	}//end testAnAiFeatureDefaultsToNotLabelled()
 }//end class

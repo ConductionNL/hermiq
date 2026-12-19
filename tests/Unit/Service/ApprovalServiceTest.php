@@ -608,7 +608,8 @@ class ApprovalServiceTest extends TestCase {
 			->method('run')
 			->with($webhookContext, true)
 			->willReturn(true);
-		$this->container->method('get')->willReturn($webhookAgentRunService);
+		// Only the webhook run service is fetched: a schedule or flow run is never touched.
+		$this->container->method('get')->with(WebhookAgentRunService::class)->willReturn($webhookAgentRunService);
 
 		$result = $this->service()->approve($approval, 'carol');
 

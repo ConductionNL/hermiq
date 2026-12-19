@@ -349,6 +349,7 @@ The `AiFeature` schema SHALL carry `outputsLabelled` (boolean, default `false`) 
 - GIVEN an `AiFeature` row created without `outputsLabelled`
 - WHEN the register is read
 - THEN `outputsLabelled` MUST default to `false`
+- @e2e exclude covered by AgentEngineSchemasShapeTest::testAnAiFeatureDefaultsToNotLabelled (phpunit)
 
 ### Requirement: An app can run an AI feature on a document it names, and the gates apply to that document
 
