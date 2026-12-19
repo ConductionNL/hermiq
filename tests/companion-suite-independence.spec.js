@@ -62,14 +62,17 @@ function stripComments(source) {
 
 		if (ch === '/' && next === '*') {
 			i += 2
-			while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) {
+			while (
+				i < source.length
+				&& !(source[i] === '*' && source[i + 1] === '/')
+			) {
 				i++
 			}
 			i++
 			continue
 		}
 
-		if (ch === '\'' || ch === '"' || ch === '`') {
+		if (ch === "'" || ch === '"' || ch === '`') {
 			quote = ch
 		}
 		out += ch
@@ -115,12 +118,16 @@ check('the detector finds a branch on a named suite', () => {
 })
 
 check('the detector ignores a suite named only in a comment', () => {
-	const commented = "// `/apps/eurooffice/24753` carries the id\n/* richdocuments uses ?fileId */\nconst id = last"
+	const commented =
+		'// `/apps/eurooffice/24753` carries the id\n/* richdocuments uses ?fileId */\nconst id = last'
 	assert.deepStrictEqual(suitesNamedInCode(commented), [])
 })
 
 check('the companion mount names no office suite in code', () => {
-	const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'companion.js'), 'utf8')
+	const source = fs.readFileSync(
+		path.join(__dirname, '..', 'src', 'companion.js'),
+		'utf8',
+	)
 	assert.deepStrictEqual(
 		suitesNamedInCode(source),
 		[],

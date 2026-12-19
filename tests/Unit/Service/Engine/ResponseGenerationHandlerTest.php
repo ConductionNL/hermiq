@@ -28,9 +28,11 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use Exception;
 use LLPhant\Chat\Enums\ChatRole;
+use OCA\Hermiq\Service\Engine\ProviderTurnCall;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use OCA\Hermiq\Service\Llm\ChatDriverRequest;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use LLPhant\Chat\OpenAIChat;
@@ -280,7 +282,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 	public function testThePromptCharactersCountEveryMessage(): void {
 		$this->assertSame(
 			8,
-			ResponseGenerationHandler::promptCharacters(
+			ProviderTurnCall::promptCharacters(
 				messageHistory: [\LLPhant\Chat\Message::system('ééé'), \LLPhant\Chat\Message::user('hello'), 'not a message']
 			)
 		);
@@ -545,8 +547,8 @@ class ResponseGenerationHandlerTest extends TestCase {
 			}
 		}
 
-		$this->assertSame([[], null, null, '', null, null, null, [], [], null, null], $seen[0]);
-		$this->assertSame([[], null, null, null, null, null, null, [], [], null, null], $seen[1]);
+		$this->assertSame([[], null, null, '', null, null, null, [], []], $seen[0]);
+		$this->assertSame([[], null, null, null, null, null, null, [], []], $seen[1]);
 
 	}//end testUnsetAgentSettingsReachTheFactoryAsNull()
 
@@ -787,10 +789,15 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$factory->method('getLlmConfig')->willReturn(['chatProvider' => 'fireworks']);
 		$factory->method('fallbackChainFor')->willReturn([['provider' => 'fireworks', 'model' => 'llama-small']]);
 		$factory->method('createChatDriver')->willReturnCallback(
-			function (array $llmConfig, ...$rest) use (&$overrides): ChatDriver {
-				$args = func_get_args();
-				$overrides[] = [($args[9] ?? null), ($args[10] ?? null)];
-				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($args[10] ?? 'llama-big'), credentialId: 'c', baseUrl: 'https://x');
+			function () use (&$overrides): ChatDriver {
+				$overrides[] = [null, null];
+				return new ChatDriver(provider: 'fireworks', chat: null, model: 'llama-big', credentialId: 'c', baseUrl: 'https://x');
+			}
+		);
+		$factory->method('createChatDriverForRequest')->willReturnCallback(
+			function (ChatDriverRequest $request) use (&$overrides): ChatDriver {
+				$overrides[] = [$request->providerOverride, $request->modelOverride];
+				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($request->modelOverride ?? 'llama-big'), credentialId: 'c', baseUrl: 'https://x');
 			}
 		);
 		$factory->method('callFireworksChat')->willReturnCallback(
@@ -814,7 +821,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 
 		$this->assertSame('Answer from llama-small', $response);
 		$this->assertSame([[null, null], ['fireworks', 'llama-small']], $overrides);
-		$this->assertSame(['failed', 'answered'], array_column($trace->providerAttempts(), 'outcome'));
+		$this->assertSame(['failed', 'answered'], array_column($trace->providerRecord()->attempts(), 'outcome'));
 		$this->assertSame('Fireworks was rate limited. Answered by fireworks llama-small.', $trace->toArray()[0]['name']);
 	}//end testARateLimitedTurnIsAnsweredByTheNextHop()
 }//end class

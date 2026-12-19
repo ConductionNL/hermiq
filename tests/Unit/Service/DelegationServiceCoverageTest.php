@@ -56,6 +56,8 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Redaction\FormBodyRedactor
  * @uses   \OCA\Hermiq\Service\Redaction\PhoneRedactor
  * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
+ * @uses   \OCA\Hermiq\Service\Delegation\DelegationChainGuard
+ * @uses   \OCA\Hermiq\Service\Delegation\DelegationPolicyGuard
  */
 final class DelegationServiceCoverageTest extends TestCase {
 

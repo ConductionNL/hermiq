@@ -684,8 +684,6 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 *                               provider is used first and never bypassed.
 	 * @param array<int, string> $attachmentReferences The file ids attached to this turn,
 	 *                               each checked by the feature's gates on its own.
-	 * @param string|null $providerOverride A fallback hop's provider; the gates run for it as for the first.
-	 * @param string|null $modelOverride    That hop's model.
 	 *
 	 * @return ChatDriver The resolved driver.
 	 *
@@ -719,12 +717,8 @@ class ProviderFactory implements ProviderFactoryInterface {
 		?string $documentReference = null,
 		?array $agentCredentialIds = null,
 		array $attachmentReferences = [],
-		?string $providerOverride = null,
-		?string $modelOverride = null,
 	): ChatDriver {
 		$request = new ChatDriverRequest(llmConfig: $llmConfig, organisation: $organisation);
-		$request->providerOverride = $providerOverride;
-		$request->modelOverride = $modelOverride;
 		$request->agentModel = $agentModel;
 		$request->agentTemperature = $agentTemperature;
 		$request->agentMaxTokens = $agentMaxTokens;
@@ -733,8 +727,27 @@ class ProviderFactory implements ProviderFactoryInterface {
 		$request->agentCredentialIds = $agentCredentialIds;
 		$request->attachmentReferences = $attachmentReferences;
 
-		return $this->resolveChatDriver(request: $request);
+		return $this->createChatDriverForRequest(request: $request);
 	}//end createChatDriver()
+
+	/**
+	 * Resolve a chat driver for a fully built request.
+	 *
+	 * The route for callers that set what `createChatDriver()` has no parameter for, such as
+	 * the provider and model of a failover hop.
+	 *
+	 * @param ChatDriverRequest $request What the driver is asked for.
+	 *
+	 * @return ChatDriver The resolved driver.
+	 *
+	 * @throws ProviderUnavailableException When no provider is configured or it cannot be built.
+	 * @throws ModelPolicyViolationException When the resolved model is outside the effective policy.
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
+	 */
+	public function createChatDriverForRequest(ChatDriverRequest $request): ChatDriver {
+		return $this->resolveChatDriver(request: $request);
+	}//end createChatDriverForRequest()
 
 	/**
 	 * The gates a resolved chat driver passes, built on first use.
@@ -851,6 +864,9 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-2-1
 	 * @spec openspec/changes/archive/2026-11-25-models-several-models-per-turn/tasks.md#task-2
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ProviderCallFailedException` is the exception's own named
+	 *   constructors and status mapping.
 	 */
 	public function callFireworksChat(
 		string $credentialId,
@@ -1597,6 +1613,9 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @return AnthropicCacheBreakpoints|null
 	 *
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/provider-prompt-caching/spec.md#requirement-anthropic-requests-carry-cache-breakpoints-by-default-req-pcache-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `AnthropicCacheBreakpoints` is the value object's own
+	 *   named constructor.
 	 */
 	private function anthropicCacheBreakpoints(): ?AnthropicCacheBreakpoints {
 		try {
@@ -2002,6 +2021,9 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 *
 	 * @spec openspec/specs/anthropic-agent-provider/spec.md#requirement-both-api-key-and-claude-max-oauth-auth-modes-are-supported
 	 * @spec openspec/changes/archive/2026-11-25-models-several-models-per-turn/tasks.md#task-2
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ProviderCallFailedException` is the exception's own named
+	 *   constructors and status mapping.
 	 */
 	private function postToAnthropic(AnthropicToolLoop $loop, array $payload): array {
 		$psrResponse = $this->sendToAnthropic(loop: $loop, payload: $payload);
@@ -2071,6 +2093,9 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @return ProviderCallFailedException
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-models-several-models-per-turn/tasks.md#task-2
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ProviderCallFailedException` is the exception's own named
+	 *   constructors and status mapping.
 	 */
 	private static function transportFailure(string $prefix, Throwable $failure): ProviderCallFailedException {
 		$typed = ProviderCallFailedException::fromThrowable(failure: $failure);

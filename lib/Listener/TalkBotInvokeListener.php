@@ -380,7 +380,7 @@ class TalkBotInvokeListener implements IEventListener {
 			$speakerUid = substr($speakerUid, strlen('users/'));
 		}
 
-		if ($roomToken === '' || $speakerUid === '' || trim($content) === '') {
+		if (in_array('', [$roomToken, $speakerUid, trim($content)], true) === true) {
 			return null;
 		}
 

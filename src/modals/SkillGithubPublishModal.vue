@@ -16,7 +16,9 @@
   @spec openspec/specs/skills-marketplace/spec.md#requirement-a-skill-can-be-published-to-a-tagged-github-repository-as-the-primary-path
 -->
 <template>
-	<CnDialog :name="t('hermiq', 'Publish skill to GitHub')" @closing="$emit('close')">
+	<CnDialog
+		:name="t('hermiq', 'Publish skill to GitHub')"
+		@closing="$emit('close')">
 		<div class="skill-github-publish-modal">
 			<NcNoteCard v-if="publishError" type="error">
 				{{ publishError }}
@@ -58,9 +60,7 @@
 				:disabled="publishing || !canPublish"
 				@click="doPublish">
 				{{
-					publishing
-						? t('hermiq', 'Publishing…')
-						: t('hermiq', 'Publish')
+					publishing ? t('hermiq', 'Publishing…') : t('hermiq', 'Publish')
 				}}
 			</NcButton>
 		</div>

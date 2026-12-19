@@ -418,6 +418,25 @@ export async function dismissTour(page: Page): Promise<void> {
 			.waitFor({ state: 'hidden', timeout: 10_000 })
 			.catch(() => undefined)
 	}
+
+	// The shared support prompt can open over a fresh instance and swallow clicks.
+	const support = page.locator('[data-testid-modal="cn-support-dialog"]')
+	await support
+		.first()
+		.waitFor({ state: 'visible', timeout: 3_000 })
+		.catch(() => undefined)
+	if (
+		await support
+			.first()
+			.isVisible()
+			.catch(() => false)
+	) {
+		await page.keyboard.press('Escape')
+		await support
+			.first()
+			.waitFor({ state: 'hidden', timeout: 10_000 })
+			.catch(() => undefined)
+	}
 }
 
 /**

@@ -213,6 +213,9 @@ class SkillController extends Controller {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-skills-catalog/tasks.md#4-controller-routes
 	 * @spec openspec/specs/skills-catalog/spec.md#REQ-SPCOV-010
+	 *
+	 * @no-admin-idor-exempt SkillService::exportSkill reads through getSkill, the OpenRegister find with RBAC and multitenancy on (the same read
+	 *   SkillOwnership::visible uses), so only a skill the caller can see is exported, and unvetted learning-candidates.md never leaves.
 	 */
 	public function export(string $id): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -269,13 +272,11 @@ class SkillController extends Controller {
 			return new JSONResponse(['error' => 'Not found'], Http::STATUS_NOT_FOUND);
 		}
 
-		$params = $this->request->getParams();
-		$data = [];
-		foreach ($params as $key => $value) {
-			if (is_string($key) === true && $key !== 'id' && $key !== '_route') {
-				$data[$key] = $value;
-			}
-		}
+		$data = array_filter(
+			$this->request->getParams(),
+			static fn (mixed $key): bool => is_string($key) === true && $key !== 'id' && $key !== '_route',
+			ARRAY_FILTER_USE_KEY
+		);
 
 		try {
 			$skill = $this->skillService->updateSkill(skillId: $id, data: $data);
@@ -442,6 +443,11 @@ class SkillController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-install-a-discovered-skill-through-the-skill-quarantine-gate
+	 *
+	 * @no-admin-idor-exempt touches no existing object: it creates a new quarantined skill with createdBy set to the session user. The only
+	 *   caller-supplied id, credentialId, reaches OpenRegister's CredentialBrokerService together with the session uid (never a request
+	 *   value), and the broker refuses a personal credential the caller does not own or an organisation credential outside the caller's
+	 *   organisation, so a caller can only read GitHub with their own or their organisation's access.
 	 */
 	public function githubInstall(): JSONResponse {
 		$user = $this->userSession->getUser();

@@ -162,6 +162,13 @@ class McpRunController extends Controller {
 	private string $runId = '';
 
 	/**
+	 * The JSON-RPC and MCP shapes the run endpoint reads and writes.
+	 *
+	 * @var McpRunShapes
+	 */
+	private McpRunShapes $shapes;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request object.
@@ -208,6 +215,7 @@ class McpRunController extends Controller {
 		private readonly ?AgentBuildService $agentBuilds = null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
+		$this->shapes = new McpRunShapes();
 
 	}//end __construct()
 
@@ -264,11 +272,11 @@ class McpRunController extends Controller {
 	 */
 	private function jsonRpcRefusal(mixed $body): ?Response {
 		if (is_array($body) === false) {
-			return $this->jsonRpcError(id: null, code: -32700, message: 'Parse error', status: Http::STATUS_BAD_REQUEST);
+			return $this->shapes->jsonRpcError(id: null, code: -32700, message: 'Parse error', status: Http::STATUS_BAD_REQUEST);
 		}
 
 		if (($body['jsonrpc'] ?? null) !== '2.0' || isset($body['method']) === false) {
-			return $this->jsonRpcError(
+			return $this->shapes->jsonRpcError(
 				id: ($body['id'] ?? null),
 				code: -32600,
 				message: 'Invalid request',
@@ -464,7 +472,7 @@ class McpRunController extends Controller {
 			'serverInfo' => ['name' => 'Hermiq', 'version' => '1.0.0'],
 		];
 
-		$response = $this->jsonRpcSuccess(id: $id, result: $result);
+		$response = $this->shapes->jsonRpcSuccess(id: $id, result: $result);
 		// A stable, opaque session id derived from (but not revealing) the token.
 		$response->addHeader('Mcp-Session-Id', substr($this->bearerSessionId(), 0, 32));
 
@@ -496,7 +504,7 @@ class McpRunController extends Controller {
 		string $projectKey = '',
 	): Response {
 		if ($method === 'tools/list') {
-			return $this->jsonRpcSuccess(id: $id, result: ['tools' => $this->resolveMcpTools(agentId: $agentId)]);
+			return $this->shapes->jsonRpcSuccess(id: $id, result: ['tools' => $this->resolveMcpTools(agentId: $agentId)]);
 		}
 
 		if ($method === 'tools/call') {
@@ -511,7 +519,7 @@ class McpRunController extends Controller {
 			);
 		}
 
-		return $this->jsonRpcError(
+		return $this->shapes->jsonRpcError(
 			id: $id,
 			code: -32601,
 			message: 'Method not found',
@@ -596,7 +604,7 @@ class McpRunController extends Controller {
 		$conversationId = $call->conversationId;
 		$name = (string)($params['name'] ?? '');
 		if ($name === '') {
-			return $this->jsonRpcError(id: $id, code: -32602, message: 'Invalid params', status: Http::STATUS_BAD_REQUEST);
+			return $this->shapes->jsonRpcError(id: $id, code: -32602, message: 'Invalid params', status: Http::STATUS_BAD_REQUEST);
 		}
 
 		$arguments = $this->callArguments(params: $params, agentId: $agentId);
@@ -606,9 +614,9 @@ class McpRunController extends Controller {
 		// transport, so the turn's tool call cap is counted per run id.
 		$cap = (new AgentAvailability())->maxToolCalls(agent: $agent);
 		if ($this->toolCallCounter?->admit(runId: $this->runId, cap: $cap) === false) {
-			return $this->jsonRpcSuccess(
+			return $this->shapes->jsonRpcSuccess(
 				id: $id,
-				result: $this->toolError(text: TurnGuard::LIMIT_REACHED . '. Do not call another tool; answer with what you have.')
+				result: $this->shapes->toolError(text: TurnGuard::LIMIT_REACHED . '. Do not call another tool; answer with what you have.')
 			);
 		}
 
@@ -618,8 +626,8 @@ class McpRunController extends Controller {
 		// the model must see it and adapt. `$descriptors` is the resolved
 		// (grant-filtered, default-denied) set, so a name absent from it is
 		// ungranted by construction.
-		if ($this->isDescriptorGranted(name: $name, descriptors: $descriptors) === false) {
-			return $this->jsonRpcSuccess(id: $id, result: $this->toolError(text: "Tool '{$name}' is not available to this agent."));
+		if ($this->shapes->isDescriptorGranted(name: $name, descriptors: $descriptors) === false) {
+			return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolError(text: "Tool '{$name}' is not available to this agent."));
 		}
 
 		// Register the resolved set so the invoker's grant/approval-gate check
@@ -632,7 +640,7 @@ class McpRunController extends Controller {
 		$functionInfos = $this->toolLoop->buildFunctionInfos(
 			functions: $descriptors,
 			agent: $agent,
-			organisation: $this->organisationOf(agent: $agent),
+			organisation: $this->shapes->organisationOf(agent: $agent),
 			conversationId: $conversationId,
 			runId: $this->runId,
 			projectKey: $call->projectKey
@@ -669,7 +677,7 @@ class McpRunController extends Controller {
 					outcome: RunStepBusInterface::OUTCOME_ERROR
 				);
 
-				return $this->jsonRpcSuccess(id: $id, result: $this->toolError(text: 'The tool call could not be completed.'));
+				return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolError(text: 'The tool call could not be completed.'));
 			}
 
 			$this->runStepBus->record(
@@ -680,12 +688,12 @@ class McpRunController extends Controller {
 				durationMs: (int)round((microtime(true) - $startedAt) * 1000)
 			);
 
-			return $this->jsonRpcSuccess(id: $id, result: $this->toolResultFromInvoker(resultJson: $resultJson));
+			return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolResultFromInvoker(resultJson: $resultJson));
 		}
 
 		// Granted but no FunctionInfo built (e.g. a descriptor the loop skipped) —
 		// treat as ungranted rather than executing an unbuilt path.
-		return $this->jsonRpcSuccess(id: $id, result: $this->toolError(text: "Tool '{$name}' is not available to this agent."));
+		return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolError(text: "Tool '{$name}' is not available to this agent."));
 	}//end handleToolCall()
 
 	/**
@@ -713,7 +721,7 @@ class McpRunController extends Controller {
 			return [];
 		}
 
-		$grants = $this->grantsOf(agent: $agent);
+		$grants = $this->shapes->grantsOf(agent: $agent);
 		$catalog = $this->toolRegistryFacade->listTools(toolWhitelist: []);
 		$allowed = array_flip($this->resolvedToolIds(grants: $grants, catalog: $catalog));
 
@@ -725,22 +733,6 @@ class McpRunController extends Controller {
 		);
 	}//end resolvedDescriptorsFor()
 
-	/**
-	 * An agent's tool grants; a non-array value grants nothing.
-	 *
-	 * @param ObjectEntity $agent The agent.
-	 *
-	 * @return array<mixed> The grants.
-	 */
-	private function grantsOf(ObjectEntity $agent): array {
-		$grants = ($agent->getObject()['tools'] ?? []);
-		if (is_array($grants) === false) {
-			return [];
-		}
-
-		return $grants;
-
-	}//end grantsOf()
 
 	/**
 	 * The catalogue tool ids the grants resolve to. Hermiq-runner-git-capability: a
@@ -777,23 +769,6 @@ class McpRunController extends Controller {
 
 	}//end isAllowedDescriptor()
 
-	/**
-	 * Whether an MCP tool name matches a granted descriptor (by `name` or `mcpId`).
-	 *
-	 * @param string $name The requested tool name.
-	 * @param array<int, array<string, mixed>> $descriptors The resolved descriptors.
-	 *
-	 * @return bool
-	 */
-	private function isDescriptorGranted(string $name, array $descriptors): bool {
-		foreach ($descriptors as $descriptor) {
-			if (($descriptor['name'] ?? null) === $name || ($descriptor['mcpId'] ?? null) === $name) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end isDescriptorGranted()
 
 	/**
 	 * Load the run's agent under the (already impersonated) user's RBAC.
@@ -943,61 +918,8 @@ class McpRunController extends Controller {
 		return null;
 	}//end conversationOrganisation()
 
-	/**
-	 * The agent's organisation (for the guardrail policy), or '' when unset.
-	 * OpenRegister keeps it on the object entity, not in the object data.
-	 *
-	 * @param ObjectEntity|null $agent The agent object.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/specs/agent-guardrails/spec.md#requirement-per-tool-risk-classification-enforced-before-invocation
-	 */
-	private function organisationOf(?ObjectEntity $agent): string {
-		if ($agent === null) {
-			return '';
-		}
 
-		return (string)($agent->getOrganisation() ?? '');
-	}//end organisationOf()
 
-	/**
-	 * Wrap a `FacadeToolInvoker` result string as an MCP `tools/call` result. The
-	 * invoker returns a JSON string; a governed refusal carries `isError: true`,
-	 * which becomes the MCP result's `isError`.
-	 *
-	 * @param string $resultJson The invoker's JSON-encoded result.
-	 *
-	 * @return array<string, mixed> The MCP result envelope.
-	 */
-	private function toolResultFromInvoker(string $resultJson): array {
-		$isError = false;
-		$decoded = json_decode($resultJson, true);
-		if (is_array($decoded) === true && ($decoded['isError'] ?? false) === true) {
-			$isError = true;
-		}
-
-		return [
-			'content' => [['type' => 'text', 'text' => $resultJson]],
-			'isError' => $isError,
-		];
-
-	}//end toolResultFromInvoker()
-
-	/**
-	 * Build a tool-level error result (HTTP 200, `isError: true`) for the model.
-	 *
-	 * @param string $text The explanatory message the model sees.
-	 *
-	 * @return array<string, mixed> The MCP result envelope.
-	 */
-	private function toolError(string $text): array {
-		return [
-			'content' => [['type' => 'text', 'text' => $text]],
-			'isError' => true,
-		];
-
-	}//end toolError()
 
 	/**
 	 * Run `$work` with the token's user set on the session, restoring the prior
@@ -1071,39 +993,4 @@ class McpRunController extends Controller {
 
 		return $body;
 	}//end readRawBody()
-
-	/**
-	 * Build a JSON-RPC 2.0 success response (HTTP 200).
-	 *
-	 * @param mixed $id The request id.
-	 * @param mixed $result The result payload.
-	 *
-	 * @return JSONResponse
-	 */
-	private function jsonRpcSuccess(mixed $id, mixed $result): JSONResponse {
-		return new JSONResponse(
-			['jsonrpc' => '2.0', 'id' => $id, 'result' => $result],
-			Http::STATUS_OK
-		);
-
-	}//end jsonRpcSuccess()
-
-	/**
-	 * Build a JSON-RPC 2.0 error response. Messages are static and generic per
-	 * ADR-005 — never `$e->getMessage()`, never a token value.
-	 *
-	 * @param mixed $id The request id.
-	 * @param int $code The JSON-RPC error code.
-	 * @param string $message A static, generic message.
-	 * @param int $status The HTTP status.
-	 *
-	 * @return JSONResponse
-	 */
-	private function jsonRpcError(mixed $id, int $code, string $message, int $status): JSONResponse {
-		return new JSONResponse(
-			['jsonrpc' => '2.0', 'id' => $id, 'error' => ['code' => $code, 'message' => $message]],
-			$status
-		);
-
-	}//end jsonRpcError()
 }//end class

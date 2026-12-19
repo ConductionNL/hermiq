@@ -26,6 +26,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \OCA\Hermiq\Service\Engine\RunTraceCollector
+ * @uses \OCA\Hermiq\Service\Engine\RunProviderRecord
  */
 class RunTraceCollectorCoverageTest extends TestCase {
 
@@ -52,15 +53,15 @@ class RunTraceCollectorCoverageTest extends TestCase {
 	 */
 	public function testDisclosureCarriesReceivedByOnceThereAreAttempts(): void {
 		$trace = new RunTraceCollector();
-		$this->assertNull($trace->providerDisclosure());
+		$this->assertNull($trace->providerRecord()->disclosure());
 
-		$trace->recordProviderDisclosure(disclosure: ['feature' => 'chat', 'provider' => 'ollama', 'model' => 'qwen2.5']);
-		$this->assertArrayNotHasKey('receivedBy', $trace->providerDisclosure());
+		$trace->providerRecord()->recordDisclosure(disclosure: ['feature' => 'chat', 'provider' => 'ollama', 'model' => 'qwen2.5']);
+		$this->assertArrayNotHasKey('receivedBy', $trace->providerRecord()->disclosure());
 
-		$trace->recordProviderAttempt(provider: 'anthropic', model: 'claude', outcome: 'failed', reason: 'rate_limit', durationMs: 5, received: true);
-		$trace->recordProviderAttempt(provider: 'ollama', model: 'qwen2.5', outcome: 'answered', reason: '', durationMs: 7, received: true);
+		$trace->providerRecord()->recordAttempt(provider: 'anthropic', model: 'claude', outcome: 'failed', reason: 'rate_limit', durationMs: 5, received: true);
+		$trace->providerRecord()->recordAttempt(provider: 'ollama', model: 'qwen2.5', outcome: 'answered', reason: '', durationMs: 7, received: true);
 
-		$disclosure = $trace->providerDisclosure();
+		$disclosure = $trace->providerRecord()->disclosure();
 		$this->assertSame('ollama', $disclosure['provider']);
 		$this->assertSame(
 			[['provider' => 'anthropic', 'model' => 'claude'], ['provider' => 'ollama', 'model' => 'qwen2.5']],
@@ -75,19 +76,19 @@ class RunTraceCollectorCoverageTest extends TestCase {
 	 */
 	public function testEnsembleNoteAndReferenceAnswers(): void {
 		$trace = new RunTraceCollector();
-		$trace->recordEnsembleNote(note: 'Merged two references', outcome: 'ok');
+		$trace->recordNote(type: 'ensemble', note: 'Merged two references', outcome: 'ok');
 		$steps = $trace->toArray();
 		$this->assertSame(['ensemble', 'Merged two references', 'ok'], [$steps[0]['type'], $steps[0]['name'], $steps[0]['outcome']]);
 
-		$this->assertSame([], $trace->referenceAnswers());
-		$trace->recordReferenceAnswer(provider: 'openai', model: 'gpt-5', text: 'One');
-		$trace->recordReferenceAnswer(provider: 'mistral', model: 'large', text: 'Two');
+		$this->assertSame([], $trace->providerRecord()->referenceAnswers());
+		$trace->providerRecord()->recordReferenceAnswer(provider: 'openai', model: 'gpt-5', text: 'One');
+		$trace->providerRecord()->recordReferenceAnswer(provider: 'mistral', model: 'large', text: 'Two');
 		$this->assertSame(
 			[
 				['provider' => 'openai', 'model' => 'gpt-5', 'text' => 'One'],
 				['provider' => 'mistral', 'model' => 'large', 'text' => 'Two'],
 			],
-			$trace->referenceAnswers()
+			$trace->providerRecord()->referenceAnswers()
 		);
 	}//end testEnsembleNoteAndReferenceAnswers()
 

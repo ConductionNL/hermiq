@@ -72,7 +72,10 @@ test.describe('the agent form serves both create and edit', () => {
 
 		const index = page.getByTestId('cn-index-page')
 		await expect(index).toBeVisible({ timeout: 30_000 })
-		await index.getByRole('button', { name: /add|new|create/i }).first().click()
+		await index
+			.getByRole('button', { name: /add|new|create/i })
+			.first()
+			.click()
 
 		const dialog = agentDialog(page, 'Create agent')
 		await expect(dialog).toBeVisible({ timeout: 20_000 })
@@ -87,9 +90,9 @@ test.describe('the agent form serves both create and edit', () => {
 		await expect(dialog).toBeHidden({ timeout: 30_000 })
 
 		// The list now carries the new agent, without a manual reload.
-		await expect(
-			page.getByRole('row').filter({ hasText: created }),
-		).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByRole('row').filter({ hasText: created })).toBeVisible(
+			{ timeout: 30_000 },
+		)
 	})
 
 	// @e2e manifest-driven-pages::edit-agent-reuses-the-create-flow-modal
@@ -97,16 +100,18 @@ test.describe('the agent form serves both create and edit', () => {
 		page,
 	}) => {
 		const root = await appRoot(page)
-		await page.goto(`${root}/agents/${agent.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/agents/${agent.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 
 		const form = await openAgentForm(page)
 		const dialog = agentDialog(page, 'Edit agent')
 		await expect(dialog).toBeVisible()
 		await expect(dialog.locator('.agent-form')).toHaveCount(1)
-		await expect(form.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
-			agent.name,
-		)
+		await expect(
+			form.getByRole('textbox', { name: 'Name', exact: true }),
+		).toHaveValue(agent.name)
 		await expect(
 			form.getByRole('textbox', { name: 'Description', exact: true }),
 		).toHaveValue(`${TEST_PREFIX} described agent`)
@@ -132,13 +137,22 @@ test.describe('the agent form serves both create and edit', () => {
 
 			// Nothing to run from the list: no picker and no Run control anywhere on it.
 			// The header's actions sit in an overflow menu: open it so a Run entry there counts too.
-			const menu = page.getByTestId('cn-index-page').locator('.action-item__menutoggle').first()
+			const menu = page
+				.getByTestId('cn-index-page')
+				.locator('.action-item__menutoggle')
+				.first()
 			if (await menu.isVisible()) {
 				await menu.click()
 			}
-			await expect(page.getByRole('combobox', { name: /agent/i })).toHaveCount(0)
-			await expect(page.getByRole('button', { name: 'Run', exact: true })).toHaveCount(0)
-			await expect(page.getByRole('menuitem', { name: 'Run', exact: true })).toHaveCount(0)
+			await expect(page.getByRole('combobox', { name: /agent/i })).toHaveCount(
+				0,
+			)
+			await expect(
+				page.getByRole('button', { name: 'Run', exact: true }),
+			).toHaveCount(0)
+			await expect(
+				page.getByRole('menuitem', { name: 'Run', exact: true }),
+			).toHaveCount(0)
 			await expect(row.getByRole('button', { name: /^run\b/i })).toHaveCount(0)
 			await expect(page.locator('.eval-run-panel-widget')).toHaveCount(0)
 			await page.keyboard.press('Escape')
@@ -150,8 +164,12 @@ test.describe('the agent form serves both create and edit', () => {
 			})
 			const panel = page.locator('.eval-run-panel-widget')
 			await expect(panel).toBeVisible({ timeout: 30_000 })
-			await expect(panel.getByRole('combobox', { name: /agent/i })).toBeVisible()
-			await expect(panel.getByRole('button', { name: 'Run', exact: true })).toBeVisible()
+			await expect(
+				panel.getByRole('combobox', { name: /agent/i }),
+			).toBeVisible()
+			await expect(
+				panel.getByRole('button', { name: 'Run', exact: true }),
+			).toBeVisible()
 		} finally {
 			await deleteObject(page.request, token, 'evaldataset', dataset.id)
 		}

@@ -19,7 +19,12 @@
 		</NcNoteCard>
 
 		<p v-if="!loading && targets.length === 0" class="computer-targets__empty">
-			{{ t('hermiq', 'No machine is registered. Agents cannot operate a computer until an admin adds one.') }}
+			{{
+				t(
+					'hermiq',
+					'No machine is registered. Agents cannot operate a computer until an admin adds one.',
+				)
+			}}
 		</p>
 
 		<table v-else-if="targets.length > 0" class="computer-targets__table">
@@ -35,7 +40,9 @@
 						{{ t('hermiq', 'Agents may use it') }}
 					</th>
 					<th scope="col">
-						<span class="hidden-visually">{{ t('hermiq', 'Actions') }}</span>
+						<span class="hidden-visually">{{
+							t('hermiq', 'Actions')
+						}}</span>
 					</th>
 				</tr>
 			</thead>
@@ -43,15 +50,26 @@
 				<tr v-for="target in targets" :key="target.id">
 					<td>{{ target.name }}</td>
 					<td>{{ target.applications || '—' }}</td>
-					<td>{{ target.enabled ? t('hermiq', 'Yes') : t('hermiq', 'No') }}</td>
+					<td>
+						{{ target.enabled ? t('hermiq', 'Yes') : t('hermiq', 'No') }}
+					</td>
 					<td class="computer-targets__actions">
-						<NcButton variant="tertiary" :disabled="busy" @click="screenshot(target)">
+						<NcButton
+							variant="tertiary"
+							:disabled="busy"
+							@click="screenshot(target)">
 							{{ t('hermiq', 'Test screenshot') }}
 						</NcButton>
-						<NcButton variant="tertiary" :disabled="busy" @click="edit(target)">
+						<NcButton
+							variant="tertiary"
+							:disabled="busy"
+							@click="edit(target)">
 							{{ t('hermiq', 'Edit') }}
 						</NcButton>
-						<NcButton variant="tertiary" :disabled="busy" @click="remove(target)">
+						<NcButton
+							variant="tertiary"
+							:disabled="busy"
+							@click="remove(target)">
 							{{ t('hermiq', 'Delete') }}
 						</NcButton>
 					</td>
@@ -59,14 +77,35 @@
 			</tbody>
 		</table>
 
-		<NcButton variant="secondary" :disabled="loading || busy" @click="edit(null)">
+		<NcButton
+			variant="secondary"
+			:disabled="loading || busy"
+			@click="edit(null)">
 			{{ t('hermiq', 'Add computer target') }}
 		</NcButton>
 
 		<figure v-if="shot" class="computer-targets__shot">
-			<img :src="`data:${shot.mimeType};base64,${shot.image}`" :alt="t('hermiq', 'Test screenshot of {name}', { name: shot.name }, undefined, { escape: false })">
+			<img
+				:src="`data:${shot.mimeType};base64,${shot.image}`"
+				:alt="
+					t(
+						'hermiq',
+						'Test screenshot of {name}',
+						{ name: shot.name },
+						undefined,
+						{ escape: false },
+					)
+				" />
 			<figcaption>
-				{{ t('hermiq', 'Test screenshot of {name}. It is shown here only and not stored.', { name: shot.name }, undefined, { escape: false }) }}
+				{{
+					t(
+						'hermiq',
+						'Test screenshot of {name}. It is shown here only and not stored.',
+						{ name: shot.name },
+						undefined,
+						{ escape: false },
+					)
+				}}
 			</figcaption>
 		</figure>
 
@@ -81,7 +120,11 @@
 <script>
 import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import ComputerTargetFormModal from '../../modals/ComputerTargetFormModal.vue'
-import { deleteComputerTarget, listComputerTargets, takeTestScreenshot } from '../../api/computerTargets.js'
+import {
+	deleteComputerTarget,
+	listComputerTargets,
+	takeTestScreenshot,
+} from '../../api/computerTargets.js'
 import { settingsCall } from './settingsCall.js'
 
 export default {
@@ -157,7 +200,12 @@ export default {
 			this.shot = null
 			await this.withFlag('busy', async () => {
 				const answer = await takeTestScreenshot(target.id)
-				this.shot = { id: target.id, name: target.name, image: answer.image, mimeType: answer.mimeType || 'image/png' }
+				this.shot = {
+					id: target.id,
+					name: target.name,
+					image: answer.image,
+					mimeType: answer.mimeType || 'image/png',
+				}
 			})
 		},
 	},

@@ -176,7 +176,7 @@ final class CitationChecker {
 		return array_map(
 			static fn (string $sentence): string => (string)preg_replace_callback(
 				'/\x{E000}(\d+)\x{E001}/u',
-				static fn (array $m): string => $citations[(int)$m[1]],
+				static fn (array $match): string => $citations[(int)$match[1]],
 				$sentence
 			),
 			$sentences

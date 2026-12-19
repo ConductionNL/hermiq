@@ -18,8 +18,8 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller\Settings;
 
 use OCA\Hermiq\Controller\Settings\BackupSettingsController;
+use OCA\Hermiq\Service\Backup\BackupNowQueue;
 use OCA\Hermiq\Service\Backup\BackupSettingsStore;
-use OCP\BackgroundJob\IJobList;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -50,7 +50,7 @@ class BackupSettingsControllerCoverageTest extends TestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
-		$response = (new BackupSettingsController($request, $store, $this->createMock(IJobList::class), $session, $logger))->update();
+		$response = (new BackupSettingsController($request, $store, $this->createMock(BackupNowQueue::class), $session, $logger))->update();
 
 		$this->assertSame(500, $response->getStatus());
 		$this->assertSame(['error' => 'Failed to save the backup settings'], $response->getData());

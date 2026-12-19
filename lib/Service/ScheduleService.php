@@ -60,6 +60,7 @@ use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ChatMessageRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -2638,9 +2639,10 @@ class ScheduleService implements ScheduleServiceInterface {
 				// that skill's pin (the run itself is unaffected).
 				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->lastRunSkillsUsed),
 				// Agent-versioning: the version of the agent config that actually ran
-				// this occurrence, captured at write time (null when unresolvable —
+				// this occurrence: the version current when the run STARTED, so an edit
+				// accepted mid-run is not recorded as what ran (null when unresolvable —
 				// never fatal to the run).
-				'agentVersion' => $this->agentVersionService->currentVersionId(agentUuid: $agentId),
+				'agentVersion' => $this->agentVersionService->versionIdAt(agentUuid: $agentId, at: $startedAt),
 				// The build the agent pinned when this run was recorded, next to the
 				// version (tools-agent-workspace-and-installed-tools); null when none.
 				'buildId' => $this->agentBuilds?->pinnedBuildIdOf(agentUuid: $agentId),
@@ -3155,6 +3157,27 @@ class ScheduleService implements ScheduleServiceInterface {
 	}//end refuseASwitchedOffAgent()
 
 	/**
+	 * Insert the conversation a scheduled legacy-chat run writes into.
+	 *
+	 * @param string $owner   The run's owner.
+	 * @param string $agentId The agent uuid.
+	 *
+	 * @return Conversation The stored conversation.
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-agent-guardrails/tasks.md#task-4-wire-input-output-filters-into-scheduleservice-runagentasowner
+	 */
+	private function insertScheduledRunConversation(string $owner, string $agentId): Conversation {
+		$agent        = $this->agentMapper->findByUuid($agentId);
+		$conversation = new Conversation();
+		$conversation->setUserId($owner);
+		$conversation->setOwner($owner);
+		$conversation->setAgentId($agent->getId());
+		$conversation->setTitle('Hermiq scheduled run');
+
+		return $this->conversationMapper->insert($conversation);
+	}//end insertScheduledRunConversation()
+
+	/**
 	 * Run the turn on the legacy (flag-off) OpenRegister ChatService path, inside
 	 * the caller's impersonation.
 	 *
@@ -3187,18 +3210,14 @@ class ScheduleService implements ScheduleServiceInterface {
 
 		$prompt = (string)$inputFilter['text'];
 
-		$agent = $this->agentMapper->findByUuid($agentId);
-		$conversation = new Conversation();
-		$conversation->setUserId($owner);
-		$conversation->setOwner($owner);
-		$conversation->setAgentId($agent->getId());
-		$conversation->setTitle('Hermiq scheduled run');
-		$conversation = $this->conversationMapper->insert($conversation);
+		$conversation = $this->insertScheduledRunConversation(owner: $owner, agentId: $agentId);
 
 		$result = $this->chatService->processMessage(
-			conversationId: (int)$conversation->getId(),
-			userId: $owner,
-			userMessage: $prompt
+			request: new ChatMessageRequest(
+				conversationId: (int)$conversation->getId(),
+				userId: $owner,
+				userMessage: $prompt
+			)
 		);
 
 		// Capture the LLM token/latency usage OpenRegister now reports, so writeRunAudit
@@ -3583,11 +3602,11 @@ class ScheduleService implements ScheduleServiceInterface {
 			// back to the envelope's `steps` key (identical content, per Engine's
 			// contract) only if a future engine swap ever stops accepting `$trace`.
 			$this->lastRunSteps = $trace->toArray();
-			$this->lastRunDisclosure = $trace->providerDisclosure();
+			$this->lastRunDisclosure = $trace->providerRecord()->disclosure();
 			// Oversight-ask-and-hold: the question this run asked, for the reviewer.
 			$this->lastRunQuestion = $trace->question();
-			$this->lastRunProviderAttempts = $trace->providerAttempts();
-			$this->lastRunReferenceAnswers = $trace->referenceAnswers();
+			$this->lastRunProviderAttempts = $trace->providerRecord()->attempts();
+			$this->lastRunReferenceAnswers = $trace->providerRecord()->referenceAnswers();
 			if ($this->lastRunSteps === []) {
 				// @phpstan-ignore-next-line -- deliberate defensive fallback, see above.
 				$envelopeSteps = ($result['steps'] ?? []);

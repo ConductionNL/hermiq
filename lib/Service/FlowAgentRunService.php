@@ -511,8 +511,9 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 				// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
 				'summary' => $this->redactionService->redact($summary),
 				// Agent-versioning: the version of the agent config that actually ran
-				// this occurrence (null when unresolvable — never fatal to the run).
-				'agentVersion' => $this->agentVersionService->currentVersionId(agentUuid: $agentId),
+				// this occurrence, as of its start (null when unresolvable — never
+				// fatal to the run).
+				'agentVersion' => $this->agentVersionService->versionIdAt(agentUuid: $agentId, at: $started),
 				// Skill-self-improvement: which skills the run-loop seam exposed and
 				// each one's pinned version as of run start (never fatal).
 				'skillsUsed' => $this->scheduleService->getLastRunSkillsUsed(),

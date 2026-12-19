@@ -148,8 +148,10 @@ async function main() {
 		'Chat.vue keeps the reason on the page, next to the agent list',
 		() => {
 			const chat = read('src', 'views', 'Chat.vue')
-			const start = chat.indexOf('async startWithAgent(agent)')
-			assert.ok(start > -1, 'startWithAgent() is gone from Chat.vue')
+			const start = chat.indexOf(
+				'async startSession(agent, project, projects)',
+			)
+			assert.ok(start > -1, 'startSession() is gone from Chat.vue')
 			const body = chat.slice(start, chat.indexOf('\n\t\t},', start))
 			assert.match(
 				body,
@@ -163,8 +165,8 @@ async function main() {
 			)
 			assert.match(
 				chat,
-				/<NcNoteCard\s+v-if="startError"\s+type="error"[\s\S]*?\{\{ startError \}\}[\s\S]*?<\/NcNoteCard>\s*<AgentSelector/,
-				'The reason must render in an error NcNoteCard right above the AgentSelector.',
+				/<NcNoteCard\s+v-if="startError"\s+type="error"[\s\S]*?\{\{ startError \}\}[\s\S]*?<\/NcNoteCard>\s*(?:<NcTextField[\s\S]*?\/>\s*)?<AgentSelector/,
+				'The reason must render in an error NcNoteCard right above the AgentSelector (the new-project field may sit between).',
 			)
 			assert.match(
 				chat,

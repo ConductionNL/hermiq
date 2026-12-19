@@ -72,7 +72,8 @@ export function parseToolPolicy(text) {
 export function draftFromPolicy(policy) {
 	return {
 		inputPiiAction: policy.inputFilters?.piiAction || 'off',
-		inputPromptInjectionAction: policy.inputFilters?.promptInjectionAction || 'off',
+		inputPromptInjectionAction:
+			policy.inputFilters?.promptInjectionAction || 'off',
 		outputPiiAction: policy.outputFilters?.piiAction || 'off',
 		toolPolicyText: toolRulesOf(policy)
 			.map((entry) => `${entry.toolId}: ${entry.classification}`)
@@ -92,8 +93,15 @@ export function policySummary(policy) {
 	const output = policy.outputFilters || {}
 	const piiLabel = t('hermiq', 'PII')
 	const parts = [
-		t('hermiq', 'Input') + ': ' + piiLabel + ' ' + (input.piiAction || 'off')
-			+ ', ' + t('hermiq', 'prompt injection') + ' ' + (input.promptInjectionAction || 'off'),
+		t('hermiq', 'Input')
+			+ ': '
+			+ piiLabel
+			+ ' '
+			+ (input.piiAction || 'off')
+			+ ', '
+			+ t('hermiq', 'prompt injection')
+			+ ' '
+			+ (input.promptInjectionAction || 'off'),
 		t('hermiq', 'Output') + ': ' + piiLabel + ' ' + (output.piiAction || 'off'),
 	]
 	const toolRules = toolRulesOf(policy)

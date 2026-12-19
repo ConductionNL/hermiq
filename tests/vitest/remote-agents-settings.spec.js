@@ -21,10 +21,14 @@ vi.mock('../../src/api/remoteAgents.js', () => ({
 }))
 
 const api = await import('../../src/api/remoteAgents.js')
-const { default: RemoteAgents } = await import('../../src/components/settings/RemoteAgents.vue')
-const { default: RemoteAgentFormModal } = await import('../../src/modals/RemoteAgentFormModal.vue')
+const { default: RemoteAgents } =
+	await import('../../src/components/settings/RemoteAgents.vue')
+const { default: RemoteAgentFormModal } =
+	await import('../../src/modals/RemoteAgentFormModal.vue')
 
-const t = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/{(\w+)}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 const KVK = {
 	id: 'ra-1',
@@ -32,7 +36,18 @@ const KVK = {
 	slug: 'kvk-assistent',
 	source: 'src-1',
 	enabled: false,
-	agentCard: { name: 'KvK Agent', version: '1.2', skills: [{ id: 's1', name: 'Bedrijfsgegevens opzoeken op KvK-nummer', description: '' }, { id: 's2' }] },
+	agentCard: {
+		name: 'KvK Agent',
+		version: '1.2',
+		skills: [
+			{
+				id: 's1',
+				name: 'Bedrijfsgegevens opzoeken op KvK-nummer',
+				description: '',
+			},
+			{ id: 's2' },
+		],
+	},
 }
 
 /**
@@ -59,7 +74,9 @@ describe('RemoteAgents', () => {
 		const wrapper = await mountWith(RemoteAgents)
 
 		expect(api.listRemoteAgents).toHaveBeenCalledTimes(1)
-		expect(wrapper.vm.cardLine(KVK)).toBe('Card kept at registration: KvK Agent, version 1.2.')
+		expect(wrapper.vm.cardLine(KVK)).toBe(
+			'Card kept at registration: KvK Agent, version 1.2.',
+		)
 		expect(wrapper.vm.cardLine({})).toBe('No agent card was kept.')
 		expect(wrapper.vm.skillsOf(KVK)).toEqual([KVK.agentCard.skills[0]])
 		expect(wrapper.findAll('[data-testid="remote-agent"]')).toHaveLength(1)
@@ -87,7 +104,9 @@ describe('RemoteAgents', () => {
 	})
 
 	it('shows the controller’s message when a call is refused', async () => {
-		api.listRemoteAgents.mockRejectedValue({ response: { data: { message: 'Not allowed' } } })
+		api.listRemoteAgents.mockRejectedValue({
+			response: { data: { message: 'Not allowed' } },
+		})
 
 		const wrapper = await mountWith(RemoteAgents)
 
@@ -98,7 +117,9 @@ describe('RemoteAgents', () => {
 describe('RemoteAgentFormModal', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
-		api.listIntegriqSources.mockResolvedValue([{ id: 'src-1', label: 'kvk-a2a' }])
+		api.listIntegriqSources.mockResolvedValue([
+			{ id: 'src-1', label: 'kvk-a2a' },
+		])
 	})
 
 	it('registers a new remote agent through the chosen source', async () => {
@@ -111,25 +132,38 @@ describe('RemoteAgentFormModal', () => {
 		wrapper.vm.selectedSource = { id: 'src-1', label: 'kvk-a2a' }
 		await wrapper.vm.submit()
 
-		expect(api.registerRemoteAgent).toHaveBeenCalledWith({ name: 'KvK-assistent', slug: '', description: '', source: 'src-1' })
+		expect(api.registerRemoteAgent).toHaveBeenCalledWith({
+			name: 'KvK-assistent',
+			slug: '',
+			description: '',
+			source: 'src-1',
+		})
 		expect(wrapper.emitted('saved')[0]).toEqual([KVK])
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})
 
 	it('changes only the name and description of a registered one', async () => {
 		api.updateRemoteAgent.mockResolvedValue(KVK)
-		const wrapper = await mountWith(RemoteAgentFormModal, { show: true, agent: KVK })
+		const wrapper = await mountWith(RemoteAgentFormModal, {
+			show: true,
+			agent: KVK,
+		})
 		expect(api.listIntegriqSources).not.toHaveBeenCalled()
 
 		wrapper.vm.form.description = 'Zoekt bedrijven op'
 		await wrapper.vm.submit()
 
-		expect(api.updateRemoteAgent).toHaveBeenCalledWith('ra-1', { name: 'KvK-assistent', description: 'Zoekt bedrijven op' })
+		expect(api.updateRemoteAgent).toHaveBeenCalledWith('ra-1', {
+			name: 'KvK-assistent',
+			description: 'Zoekt bedrijven op',
+		})
 		expect(api.registerRemoteAgent).not.toHaveBeenCalled()
 	})
 
 	it('keeps the form open with the server’s refusal', async () => {
-		api.registerRemoteAgent.mockRejectedValue({ response: { data: { message: 'The agent card could not be fetched.' } } })
+		api.registerRemoteAgent.mockRejectedValue({
+			response: { data: { message: 'The agent card could not be fetched.' } },
+		})
 		const wrapper = await mountWith(RemoteAgentFormModal, { show: true })
 		wrapper.vm.form.name = 'KvK'
 		wrapper.vm.form.source = 'src-1'

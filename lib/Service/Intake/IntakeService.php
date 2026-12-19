@@ -661,7 +661,7 @@ class IntakeService implements IntakeServiceInterface {
 			}
 
 			$data = $object->getObject();
-			if ((string)($data['person'] ?? '') !== $person || (string)($data['subject'] ?? '') !== $subject) {
+			if ([(string)($data['person'] ?? ''), (string)($data['subject'] ?? '')] !== [$person, $subject]) {
 				continue;
 			}
 

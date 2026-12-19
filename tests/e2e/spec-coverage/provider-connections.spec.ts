@@ -96,12 +96,16 @@ async function recordSaves(page: Page): Promise<Array<Record<string, unknown>>> 
 			return
 		}
 		// patchLlmSettings() sends `{ llm: patch }` and reads back `{ success, config }`.
-		const body = route.request().postDataJSON() as { llm?: Record<string, unknown> }
+		const body = route.request().postDataJSON() as {
+			llm?: Record<string, unknown>
+		}
 		const patch = body.llm ?? (body as Record<string, unknown>)
 		saves.push(patch)
 		const response = await route.fetch({ method: 'GET' })
 		const current = (await response.json()) as Record<string, unknown>
-		await route.fulfill({ json: { success: true, config: { ...current, ...patch } } })
+		await route.fulfill({
+			json: { success: true, config: { ...current, ...patch } },
+		})
 	})
 	return saves
 }
@@ -152,7 +156,9 @@ test.describe('models-provider-connections: the provider modal', () => {
 		await expect(
 			modal.getByTestId('llm-compatible-credential').locator('input'),
 		).toBeDisabled()
-		await textField(modal, 'llm-compatible-base-url').fill('https://llm.example.nl/v1')
+		await textField(modal, 'llm-compatible-base-url').fill(
+			'https://llm.example.nl/v1',
+		)
 		await expect(
 			modal.getByText('This is a server on our own network'),
 		).toBeVisible()
@@ -209,7 +215,9 @@ test.describe('models-provider-connections: the provider modal', () => {
 		).toHaveCount(0)
 		await modal.getByLabel('Authentication').click()
 		await page
-			.locator('.vs__dropdown-option', { hasText: 'Claude Max subscription (OAuth)' })
+			.locator('.vs__dropdown-option', {
+				hasText: 'Claude Max subscription (OAuth)',
+			})
 			.click()
 		await expect(
 			modal.getByText(/personal-only per the Anthropic Terms of Service/),

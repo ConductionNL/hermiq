@@ -27,12 +27,17 @@ const ROOT = path.resolve(__dirname, '..', '..')
 
 // @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 describe('catalogueEntries', () => {
-	const source = { Save: 'Save', 'app-availability.action': 'Install OpenRegister' }
+	const source = {
+		Save: 'Save',
+		'app-availability.action': 'Install OpenRegister',
+	}
 
-	it('gives a regional English catalogue the source locale\'s browser entries, its own entries winning', () => {
+	it("gives a regional English catalogue the source locale's browser entries, its own entries winning", () => {
 		expect(isEnglishVariant('en_GB')).toBe(true)
 		expect(isEnglishVariant('nl')).toBe(false)
-		expect(catalogueEntries('en_GB', {}, source)).toEqual({ 'app-availability.action': 'Install OpenRegister' })
+		expect(catalogueEntries('en_GB', {}, source)).toEqual({
+			'app-availability.action': 'Install OpenRegister',
+		})
 		expect(catalogueEntries('en_US', { Colour: 'Color' }, source)).toEqual({
 			'app-availability.action': 'Install OpenRegister',
 			Colour: 'Color',
@@ -40,7 +45,9 @@ describe('catalogueEntries', () => {
 	})
 
 	it('leaves every other catalogue as browserEntries draws it', () => {
-		expect(catalogueEntries('nl', { Save: 'Opslaan' }, source)).toEqual({ Save: 'Opslaan' })
+		expect(catalogueEntries('nl', { Save: 'Opslaan' }, source)).toEqual({
+			Save: 'Opslaan',
+		})
 		expect(catalogueEntries('en_GB', {}, null)).toEqual({})
 	})
 

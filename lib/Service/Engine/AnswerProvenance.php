@@ -60,7 +60,7 @@ final class AnswerProvenance {
 	 */
 	public function build(?RunTraceCollector $trace, array $sources): array {
 		return [
-			'model' => $this->model(disclosure: $trace?->providerDisclosure()),
+			'model' => $this->model(disclosure: $trace?->providerRecord()->disclosure()),
 			'sources' => $this->sources(sources: $sources),
 			'steps' => $this->steps(steps: ($trace?->toArray() ?? [])),
 		];

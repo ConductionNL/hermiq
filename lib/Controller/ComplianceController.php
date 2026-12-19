@@ -167,6 +167,8 @@ class ComplianceController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-5-compliancecontroller-routes-action-auth-gating
+	 *
+	 * @no-admin-idor-exempt maySeeFactsheet() answers 404 unless the caller owns or is authorised on the agent, before the factsheet is built.
 	 */
 	public function factsheet(string $agentId): JSONResponse {
 		$user = $this->userSession->getUser();

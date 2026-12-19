@@ -56,6 +56,11 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses   \OCA\Hermiq\Service\Chat\SessionCollaborators
  * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses   \OCA\Hermiq\Service\Chat\SessionArchive
+ * @uses   \OCA\Hermiq\Service\Chat\SessionBulk
+ * @uses   \OCA\Hermiq\Service\Chat\SessionProjects
+ * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
+ * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-1
  */
@@ -351,6 +356,12 @@ class SessionMessagesGoldenTest extends TestCase {
 			}
 
 			if ($param->isDefaultValueAvailable() === true && $param->getDefaultValue() === $args[$index]) {
+				continue;
+			}
+
+			// A value-object default (OpenRegister's SearchOptions) is a fresh instance per
+			// call, so identity never matches: an equal one is still the default.
+			if ($param->isDefaultValueAvailable() === true && is_object($args[$index]) === true && $param->getDefaultValue() == $args[$index]) {
 				continue;
 			}
 

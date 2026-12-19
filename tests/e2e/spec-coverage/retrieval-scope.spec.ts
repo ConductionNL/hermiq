@@ -82,19 +82,23 @@ const GROUP = `${TEST_PREFIX}-informatiebeheer`
 const TAG_NAME = `${TEST_PREFIX}-Validated`
 
 /** The agent's abstention message, as the change's seed data words it. */
-const ABSTENTION = 'Dit kan ik niet beantwoorden op basis van de gevalideerde documenten. Neem contact op met het Klantcontactcentrum.'
+const ABSTENTION =
+	'Dit kan ik niet beantwoorden op basis van de gevalideerde documenten. Neem contact op met het Klantcontactcentrum.'
 
 /** The line the Chat page shows under an abstention (decision D5). */
-const ABSTAINED_LINE = 'No validated document matched this question. The assistant did not answer from other knowledge.'
+const ABSTAINED_LINE =
+	'No validated document matched this question. The assistant did not answer from other knowledge.'
 
 /** The PROPFIND body asking for a system tag's restriction and groups. */
-const TAG_PROPS = '<?xml version="1.0"?>'
+const TAG_PROPS =
+	'<?xml version="1.0"?>'
 	+ '<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop>'
 	+ '<oc:display-name/><oc:user-visible/><oc:groups/>'
 	+ '</d:prop></d:propfind>'
 
 /** The PROPFIND body asking for a file's id. */
-const FILEID_PROPS = '<?xml version="1.0"?>'
+const FILEID_PROPS =
+	'<?xml version="1.0"?>'
 	+ '<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop>'
 	+ '<oc:fileid/></d:prop></d:propfind>'
 
@@ -130,7 +134,10 @@ async function readSetting(
 
 test.describe('memory-retrieval-scope: the validated tag and the recorded scope', () => {
 	let token = ''
-	let previous: { tagId: string | null; groups: string[] } = { tagId: null, groups: [] }
+	let previous: { tagId: string | null; groups: string[] } = {
+		tagId: null,
+		groups: [],
+	}
 	let createdTagId = ''
 	let second: SecondUser | null = null
 	let secondCtx: APIRequestContext | null = null
@@ -154,7 +161,11 @@ test.describe('memory-retrieval-scope: the validated tag and the recorded scope'
 		secondCtx = await playwrightRequest.newContext({
 			baseURL: BASE_URL,
 			storageState: { cookies: [], origins: [] },
-			httpCredentials: { username: second.uid, password: second.password, send: 'always' },
+			httpCredentials: {
+				username: second.uid,
+				password: second.password,
+				send: 'always',
+			},
 		})
 		await assertSecondUserAuthenticates(secondCtx, second.uid)
 
@@ -255,15 +266,18 @@ test.describe('memory-retrieval-scope: the validated tag and the recorded scope'
 		expect(stored.name).toBe(TAG_NAME)
 
 		// The tag exists as a restricted Nextcloud tag: visible, limited to the group.
-		const tag = await page.request.fetch(`/remote.php/dav/systemtags/${createdTagId}`, {
-			method: 'PROPFIND',
-			headers: {
-				requesttoken: token,
-				Depth: '0',
-				'Content-Type': 'application/xml',
+		const tag = await page.request.fetch(
+			`/remote.php/dav/systemtags/${createdTagId}`,
+			{
+				method: 'PROPFIND',
+				headers: {
+					requesttoken: token,
+					Depth: '0',
+					'Content-Type': 'application/xml',
+				},
+				data: TAG_PROPS,
 			},
-			data: TAG_PROPS,
-		})
+		)
 		expect(tag.status(), 'the tag is readable over WebDAV').toBe(207)
 		const tagXml = await tag.text()
 		expect(ocProp(tagXml, 'display-name')).toBe(TAG_NAME)
@@ -279,7 +293,9 @@ test.describe('memory-retrieval-scope: the validated tag and the recorded scope'
 		const upload = await ctx.put(`/remote.php/dav/files/${uid}/${fileName}`, {
 			data: 'Mandaatregister Juridische Zaken',
 		})
-		expect([201, 204], `upload HTTP ${upload.status()}`).toContain(upload.status())
+		expect([201, 204], `upload HTTP ${upload.status()}`).toContain(
+			upload.status(),
+		)
 		const props = await ctx.fetch(`/remote.php/dav/files/${uid}/${fileName}`, {
 			method: 'PROPFIND',
 			headers: { Depth: '0', 'Content-Type': 'application/xml' },
@@ -291,7 +307,9 @@ test.describe('memory-retrieval-scope: the validated tag and the recorded scope'
 		const tagging = await ctx.put(
 			`/remote.php/dav/systemtags-relations/files/${fileId}/${createdTagId}`,
 		)
-		expect(tagging.status(), 'only the tag\'s groups may put it on a file').toBe(403)
+		expect(tagging.status(), "only the tag's groups may put it on a file").toBe(
+			403,
+		)
 	})
 
 	// @e2e retrieval-scope::a-reviewer-checks-an-abstention
@@ -346,14 +364,18 @@ test.describe('memory-retrieval-scope: the validated tag and the recorded scope'
 
 		const scope = answer.getByTestId('chat-retrieval-scope')
 		await expect(scope).toBeVisible()
-		await expect(scope.locator('.chat-page__scope-abstained')).toHaveText(ABSTAINED_LINE)
+		await expect(scope.locator('.chat-page__scope-abstained')).toHaveText(
+			ABSTAINED_LINE,
+		)
 		// The similarities are written in the reader's locale (0.55, or 0,55 in Dutch).
 		await expect(scope.locator('.chat-page__scope-detail')).toHaveText(
 			/Validated mode, floor 0[.,]55\. Passages at or above it: 0\. Best match: 0[.,]41\./,
 		)
 		// No file filters applied, so the filter note is absent.
 		await expect(
-			scope.getByText('The agent’s file filters limited which files were searched.'),
+			scope.getByText(
+				'The agent’s file filters limited which files were searched.',
+			),
 		).toHaveCount(0)
 	})
 })

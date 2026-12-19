@@ -332,7 +332,12 @@ webpackConfig.plugins = [
 //
 // `chunk.runtime` names the ENTRY a chunk belongs to and is carried by async
 // chunks too, so it covers the whole reachable graph rather than the entry file.
-const SELF_CONTAINED_RUNTIMES = ['agent-leaf', 'companion', 'public-chat', 'public-chat-window']
+const SELF_CONTAINED_RUNTIMES = [
+	'agent-leaf',
+	'companion',
+	'public-chat',
+	'public-chat-window',
+]
 
 /**
  * May this chunk take part in the shared cacheGroups?
@@ -386,7 +391,10 @@ webpackConfig.optimization = {
 // nextcloud-vue's stylesheet is linked by templates/index.php as css/nextcloud-vue.css
 // (LibraryStylesheetCopy) instead of inserted from the bundle as text, and
 // withLeanBundles keeps the library's async chunks out of the shared chunks.
-const { LibraryStylesheetCopy, withLeanBundles } = require('@conduction/nextcloud-vue/webpack')
+const {
+	LibraryStylesheetCopy,
+	withLeanBundles,
+} = require('@conduction/nextcloud-vue/webpack')
 webpackConfig.plugins.push(new LibraryStylesheetCopy())
 
 module.exports = withLeanBundles(webpackConfig)

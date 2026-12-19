@@ -131,6 +131,13 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 	private const DEFAULT_SOFT_THRESHOLD = BudgetLimits::DEFAULT_SOFT_THRESHOLD;
 
 	/**
+	 * The stateless budget rules.
+	 *
+	 * @var BudgetPayloadRules
+	 */
+	private BudgetPayloadRules $rules;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService      $objectService      OpenRegister object read/write (single write-path).
@@ -153,6 +160,7 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 		private readonly AnalyticsService $analyticsService,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->rules = new BudgetPayloadRules();
 	}//end __construct()
 
 	/**
@@ -310,7 +318,7 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 	public function status(ObjectEntity $budget): array {
 		$data = $budget->getObject();
 		$period = (string)($data['period'] ?? 'monthly');
-		$window = $this->periodWindow(period: $period, now: new DateTimeImmutable('now', new DateTimeZone('UTC')));
+		$window = $this->rules->periodWindow(period: $period, now: new DateTimeImmutable('now', new DateTimeZone('UTC')));
 		$tokensUsed = $this->currentUsageTokens(scheduleUuids: $this->loadScheduleUuidsForScope(budget: $budget), window: $window);
 
 		return [
@@ -521,7 +529,7 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 	 * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-4-budgetcontroller-routes-crud-status-estimate
 	 */
 	public function create(array $payload, string $organisation): array {
-		$this->validatePayload(payload: $payload);
+		$this->rules->validate(payload: $payload);
 
 		$scope = (string)$payload['scope'];
 		$agentId = '';
@@ -533,8 +541,8 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 			'scope' => $scope,
 			'agentId' => $agentId,
 			'period' => (string)$payload['period'],
-			'tokenLimit' => $this->intOrNull(value: ($payload['tokenLimit'] ?? null)),
-			'eurLimit' => $this->floatOrNull(value: ($payload['eurLimit'] ?? null)),
+			'tokenLimit' => $this->rules->intOrNull(value: ($payload['tokenLimit'] ?? null)),
+			'eurLimit' => $this->rules->floatOrNull(value: ($payload['eurLimit'] ?? null)),
 			'softThresholdPercent' => (int)($payload['softThresholdPercent'] ?? self::DEFAULT_SOFT_THRESHOLD),
 			'enabled' => ($payload['enabled'] ?? true) !== false,
 			'warnedPeriodKey' => '',
@@ -581,13 +589,13 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 			}
 		}
 
-		$this->validatePayload(payload: $data);
+		$this->rules->validate(payload: $data);
 		if (($data['scope'] ?? '') !== 'agent') {
 			$data['agentId'] = '';
 		}
 
-		$data['tokenLimit'] = $this->intOrNull(value: ($data['tokenLimit'] ?? null));
-		$data['eurLimit'] = $this->floatOrNull(value: ($data['eurLimit'] ?? null));
+		$data['tokenLimit'] = $this->rules->intOrNull(value: ($data['tokenLimit'] ?? null));
+		$data['eurLimit'] = $this->rules->floatOrNull(value: ($data['eurLimit'] ?? null));
 
 		$budget = $this->objectService->saveObject(
 			object: $data,
@@ -633,91 +641,10 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 
 	}//end shape()
 
-	/**
-	 * Validate the cross-field constraints a JSON-Schema `oneOf` cannot express on
-	 * this project's OpenRegister tooling (design.md's documented gap).
-	 *
-	 * @param array<string, mixed> $payload The candidate budget payload.
-	 *
-	 * @return void
-	 *
-	 * @throws InvalidArgumentException When scope/agentId/period/limits are invalid.
-	 */
-	private function validatePayload(array $payload): void {
-		$this->validateScope(payload: $payload);
-		$this->validatePeriod(payload: $payload);
-		$this->validateLimits(payload: $payload);
 
-	}//end validatePayload()
 
-	/**
-	 * Refuse a scope other than `organisation` or `agent`, and an agent scope without
-	 * an agentId.
-	 *
-	 * @param array<string, mixed> $payload The budget payload.
-	 *
-	 * @return void
-	 *
-	 * @throws InvalidArgumentException When the scope is invalid.
-	 */
-	private function validateScope(array $payload): void {
-		$scope = (string)($payload['scope'] ?? '');
-		if (in_array($scope, ['organisation', 'agent'], true) === false) {
-			throw new InvalidArgumentException('scope must be "organisation" or "agent"');
-		}
 
-		if ($scope === 'agent' && trim((string)($payload['agentId'] ?? '')) === '') {
-			throw new InvalidArgumentException('agentId is required when scope=agent');
-		}
 
-	}//end validateScope()
-
-	/**
-	 * Refuse a period other than daily, weekly or monthly.
-	 *
-	 * @param array<string, mixed> $payload The budget payload.
-	 *
-	 * @return void
-	 *
-	 * @throws InvalidArgumentException When the period is invalid.
-	 */
-	private function validatePeriod(array $payload): void {
-		$period = (string)($payload['period'] ?? '');
-		if (in_array($period, ['daily', 'weekly', 'monthly'], true) === false) {
-			throw new InvalidArgumentException('period must be "daily", "weekly" or "monthly"');
-		}
-
-	}//end validatePeriod()
-
-	/**
-	 * Refuse a payload that sets neither a token nor a EUR limit.
-	 *
-	 * @param array<string, mixed> $payload The budget payload.
-	 *
-	 * @return void
-	 *
-	 * @throws InvalidArgumentException When no limit is set.
-	 */
-	private function validateLimits(array $payload): void {
-		$hasToken = $this->isLimitSet(limit: ($payload['tokenLimit'] ?? null));
-		$hasEur = $this->isLimitSet(limit: ($payload['eurLimit'] ?? null));
-		if ($hasToken === false && $hasEur === false) {
-			throw new InvalidArgumentException('At least one of tokenLimit or eurLimit is required');
-		}
-
-	}//end validateLimits()
-
-	/**
-	 * Whether a limit value is set: anything but null or the empty string (zero counts).
-	 *
-	 * @param mixed $limit The limit value.
-	 *
-	 * @return bool True when set.
-	 */
-	private function isLimitSet(mixed $limit): bool {
-		return ($limit !== null && $limit !== '');
-
-	}//end isLimitSet()
 
 	/**
 	 * Load enabled budgets matching a scope, system-wide (dispatch-path posture).
@@ -970,82 +897,16 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 
 		$total = 0;
 		foreach ($logs as $log) {
-			if (isset($inScope[(string)$log->getObjectUuid()]) === true && $this->isInWindow(log: $log, window: $window) === true) {
-				$total += $this->runTokens(log: $log);
+			if (isset($inScope[(string)$log->getObjectUuid()]) === true && $this->rules->isInWindow(log: $log, window: $window) === true) {
+				$total += $this->rules->runTokens(log: $log);
 			}
 		}
 
 		return $total;
 	}//end currentUsageTokens()
 
-	/**
-	 * Whether a run entry was created inside a period window (start inclusive, end exclusive).
-	 *
-	 * @param AuditTrail $log The run entry.
-	 * @param array{start: DateTimeImmutable, end: DateTimeImmutable, key: string} $window The period window.
-	 *
-	 * @return bool True when inside the window.
-	 */
-	private function isInWindow(AuditTrail $log, array $window): bool {
-		$created = $log->getCreated();
-		return $created !== null && $created >= $window['start'] && $created < $window['end'];
 
-	}//end isInWindow()
 
-	/**
-	 * The prompt plus completion tokens a run entry recorded; none without a usage record.
-	 *
-	 * @param AuditTrail $log The run entry.
-	 *
-	 * @return int The tokens.
-	 */
-	private function runTokens(AuditTrail $log): int {
-		$usage = (($log->getChanged() ?? [])['usage'] ?? null);
-		if (is_array($usage) === false) {
-			return 0;
-		}
-
-		return (int)($usage['promptTokens'] ?? 0) + (int)($usage['completionTokens'] ?? 0);
-
-	}//end runTokens()
-
-	/**
-	 * Compute the [start, end) UTC window and period key for a period kind, anchored
-	 * to `$now`.
-	 *
-	 * @param string $period `daily`|`weekly`|`monthly`.
-	 * @param DateTimeImmutable $now The current UTC moment.
-	 *
-	 * @return array{start: DateTimeImmutable, end: DateTimeImmutable, key: string}
-	 */
-	private function periodWindow(string $period, DateTimeImmutable $now): array {
-		if ($period === 'daily') {
-			$start = $now->setTime(0, 0, 0);
-			return [
-				'start' => $start,
-				'end' => $start->modify('+1 day'),
-				'key' => $start->format('Y-m-d'),
-			];
-		}
-
-		if ($period === 'weekly') {
-			$start = $now->setTime(0, 0, 0)->modify('monday this week');
-			return [
-				'start' => $start,
-				'end' => $start->modify('+7 days'),
-				'key' => $now->format('o-\WW'),
-			];
-		}
-
-		// Default: monthly.
-		$start = $now->setTime(0, 0, 0)->modify('first day of this month');
-		return [
-			'start' => $start,
-			'end' => $start->modify('+1 month'),
-			'key' => $now->format('Y-m'),
-		];
-
-	}//end periodWindow()
 
 	/**
 	 * The instance-wide EUR-per-1000-tokens conversion rate, or null when unset/invalid
@@ -1083,34 +944,4 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 
 		return (string)($org->getOwner() ?? '');
 	}//end resolveOrgOwner()
-
-	/**
-	 * Coerce a request-supplied value to an int, or null when empty/absent.
-	 *
-	 * @param mixed $value The candidate value.
-	 *
-	 * @return int|null
-	 */
-	private function intOrNull(mixed $value): ?int {
-		if ($value === null || $value === '') {
-			return null;
-		}
-
-		return (int)$value;
-	}//end intOrNull()
-
-	/**
-	 * Coerce a request-supplied value to a float, or null when empty/absent.
-	 *
-	 * @param mixed $value The candidate value.
-	 *
-	 * @return float|null
-	 */
-	private function floatOrNull(mixed $value): ?float {
-		if ($value === null || $value === '') {
-			return null;
-		}
-
-		return (float)$value;
-	}//end floatOrNull()
 }//end class

@@ -82,6 +82,8 @@ class InstructionVariablesController extends Controller {
 	 * @return JSONResponse `{text, unknown}`, or 404 for anyone but the owner.
 	 *
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-placeholders-in-an-agents-instructions-are-filled-in-per-turn-req-agvar-001
+	 *
+	 * @no-admin-idor-exempt InstructionVariablesService::preview requires loadAccessibleAgent plus canUserModifyAgent for the caller, else 404.
 	 */
 	#[NoAdminRequired]
 	public function preview(string $id): JSONResponse {
@@ -116,6 +118,8 @@ class InstructionVariablesController extends Controller {
 	 * @return JSONResponse `{uuid, startValues}`, 404, 409, or 422 with `problems` per field.
 	 *
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-ask-for-fields-before-a-conversation-starts-req-agvar-002
+	 *
+	 * @no-admin-idor-exempt InstructionVariablesService::answer answers 404 unless the session's userId is the caller.
 	 */
 	#[NoAdminRequired]
 	public function answer(string $uuid): JSONResponse {

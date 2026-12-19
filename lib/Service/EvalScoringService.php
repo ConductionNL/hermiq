@@ -34,6 +34,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\Hermiq\Service\Eval\JsonPathResolver;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
@@ -170,20 +171,15 @@ class EvalScoringService {
 	 * @return array{passed:bool,errorMessage:?string,score:?float,judgeRationale:?string}
 	 */
 	private function pairVerdict(string $response): array {
-		$start = strpos($response, '{');
-		$end = strrpos($response, '}');
-		$decoded = null;
-		if ($start !== false && $end !== false && $end > $start) {
-			$decoded = json_decode(substr($response, $start, ($end - $start + 1)), true);
-		}
+		$decoded = (array)$this->decodeJudgeObject(response: $response);
 
 		$differs = '';
-		if (is_array($decoded) === true && is_string($decoded['differs'] ?? null) === true) {
+		if (is_string($decoded['differs'] ?? null) === true) {
 			$differs = strtolower(trim($decoded['differs']));
 		}
 
 		$reason = null;
-		if (is_array($decoded) === true && is_string($decoded['reason'] ?? null) === true) {
+		if (is_string($decoded['reason'] ?? null) === true) {
 			$reason = $decoded['reason'];
 		}
 
@@ -197,6 +193,23 @@ class EvalScoringService {
 
 		return $this->result(passed: false, errorMessage: 'Could not read a no or yes from the judge response.', judgeRationale: $reason);
 	}//end pairVerdict()
+
+	/**
+	 * The JSON object a judge answered with, found between the first `{` and the last `}`.
+	 *
+	 * @param string $response The judge's raw answer.
+	 *
+	 * @return mixed The decoded value, or null when there is no object to decode.
+	 */
+	private function decodeJudgeObject(string $response): mixed {
+		$start = strpos($response, '{');
+		$end = strrpos($response, '}');
+		if ($start === false || $end === false || $end <= $start) {
+			return null;
+		}
+
+		return json_decode(substr($response, $start, ($end - $start + 1)), true);
+	}//end decodeJudgeObject()
 
 	/**
 	 * Score a `contains`/`notContains` case: a plain (case-sensitive) substring check.
@@ -247,69 +260,16 @@ class EvalScoringService {
 			return $this->result(passed: false, errorMessage: 'Actual output is not valid JSON.');
 		}
 
-		[$found, $value] = $this->resolveJsonPath(data: $decoded, path: $jsonPath);
-		if ($found === false) {
+		$actualValue = (new JsonPathResolver())->valueAt(data: $decoded, path: $jsonPath);
+		if ($actualValue === null) {
 			return $this->result(
 				passed: false,
 				errorMessage: sprintf("JSON path '%s' did not resolve in the actual output.", $jsonPath)
 			);
 		}
 
-		$actualValue = json_encode($value);
-		if (is_scalar($value) === true) {
-			$actualValue = (string)$value;
-		}
-
 		return $this->result(passed: ($actualValue === $expectedValue));
 	}//end scoreJsonPathEquals()
-
-	/**
-	 * Resolve a simple dot/bracket JSON path (e.g. `result.status` or
-	 * `items[0].name`) against a decoded array. Not a full JSONPath implementation
-	 * (no wildcards/filters/recursive descent) — the brief scopes this to a
-	 * dependency-free assertion, not a JSONPath library (proposal.md "New
-	 * Dependencies: None").
-	 *
-	 * @param array<mixed> $data The decoded JSON data.
-	 * @param string $path The dot/bracket path (a leading `$.` is stripped).
-	 *
-	 * @return array{0:bool,1:mixed} `[found, value]` — `found` is false when any
-	 *                               segment does not resolve.
-	 */
-	private function resolveJsonPath(array $data, string $path): array {
-		$path = ltrim($path, '$');
-		$path = ltrim($path, '.');
-		if ($path === '') {
-			return [false, null];
-		}
-
-		$segments = [];
-		foreach (explode('.', $path) as $part) {
-			while (preg_match('/^([^\[\]]*)\[(\d+)\](.*)$/', $part, $matches) === 1) {
-				if ($matches[1] !== '') {
-					$segments[] = $matches[1];
-				}
-
-				$segments[] = (int)$matches[2];
-				$part = ltrim($matches[3], '.');
-			}
-
-			if ($part !== '') {
-				$segments[] = $part;
-			}
-		}//end foreach
-
-		$cursor = $data;
-		foreach ($segments as $segment) {
-			if (is_array($cursor) === false || array_key_exists($segment, $cursor) === false) {
-				return [false, null];
-			}
-
-			$cursor = $cursor[$segment];
-		}
-
-		return [true, $cursor];
-	}//end resolveJsonPath()
 
 	/**
 	 * Score a `rubric` case via one LLM-as-judge call through

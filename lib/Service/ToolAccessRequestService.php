@@ -43,10 +43,6 @@ use DateTimeImmutable;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
 use OCA\Hermiq\Service\ToolAccess\AccessMatchQuery;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCP\Notification\IManager as INotificationManager;
 use Psr\Container\ContainerInterface;
@@ -77,31 +73,6 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	 * @var int
 	 */
 	private const MAX_MATCHES = 25;
-
-	/**
-	 * The app reported for tools with no app segment in their id.
-	 *
-	 * OpenRegister's own tools (`get_object`, `search_objects`, `list_registers`)
-	 * are the register/object surface itself rather than any app's, so they get a
-	 * name that says that instead of the first word of the verb.
-	 *
-	 * @var string
-	 */
-	private const CORE_TOOL_APP = 'openregister';
-
-	/**
-	 * Register and schema holding the request records.
-	 *
-	 * @var string
-	 */
-	private const REGISTER_SLUG = 'hermiq';
-
-	/**
-	 * Schema slug for a raised request.
-	 *
-	 * @var string
-	 */
-	private const REQUEST_SCHEMA = 'ToolAccessRequest';
 
 	/**
 	 * Constructor.
@@ -258,7 +229,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 			$out[] = [
 				'id' => $id,
 				'description' => $description,
-				'app' => $this->appOf(toolId: $id),
+				'app' => $this->approvals()->appOf(toolId: $id),
 				'reach' => $this->reachOf(descriptor: $descriptor),
 				'held' => isset($held[$id]),
 			];
@@ -455,7 +426,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	 * @return bool True when the user may see it.
 	 */
 	private function userMaySee(string $uid, string $toolId): bool {
-		$app = $this->appOf(toolId: $toolId);
+		$app = $this->approvals()->appOf(toolId: $toolId);
 		if ($app === '' || $app === AppIdentity::APP_ID) {
 			return true;
 		}
@@ -473,38 +444,6 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 			return false;
 		}
 	}//end userMaySee()
-
-	/**
-	 * The app a tool id belongs to.
-	 *
-	 * @param string $toolId Dotted or underscored id.
-	 *
-	 * @return string App id, or '' when undeterminable.
-	 */
-	private function appOf(string $toolId): string {
-		// ⚠️ Only a DOTTED id names its app. `pipelinq.lead.get` is app-prefixed;
-		// `get_object` and `search_objects` are not — they are OpenRegister's own
-		// unprefixed tools, and splitting them on `_` reported apps called "get",
-		// "create", "update" and "delete" (five tools each, measured 2026-08-17).
-		//
-		// That lands in the one field meant to tell a model WHERE a capability
-		// lives, so a wrong answer here is worse than no answer: an agent looking
-		// for "which app handles objects" was being told "the get app".
-		$position = strpos($toolId, '.');
-		if ($position !== false && $position > 0) {
-			return substr($toolId, 0, $position);
-		}
-
-		// An underscored id is the alias form of a dotted one, so the app is
-		// recoverable only when the catalogue also carries the dotted id. It does
-		// not for OpenRegister's core tools, which genuinely have no app segment —
-		// they are the register/object surface itself.
-		if (str_contains($toolId, '_') === true) {
-			return self::CORE_TOOL_APP;
-		}
-
-		return '';
-	}//end appOf()
 
 	/**
 	 * Whether a tool id exists in the catalogue at all.
@@ -525,31 +464,6 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	}//end knownTool()
 
 	/**
-	 * An OpenRegister result as a plain array, whichever shape it arrived in.
-	 *
-	 * `ObjectService` returns an `ObjectEntity` on some paths and an already-
-	 * decoded array on others, and four call sites in this class were each
-	 * open-coding the same `is_array(...) ? ... : ->jsonSerialize()` ternary. One
-	 * helper, so a fifth caller cannot pick a fifth spelling — and so the
-	 * question "what does this return" is answered once.
-	 *
-	 * @param mixed $value The object service result.
-	 *
-	 * @return array<string, mixed> The decoded record.
-	 */
-	private function asRecord(mixed $value): array {
-		if (is_array($value) === true) {
-			return $value;
-		}
-
-		if (is_object($value) === true && method_exists($value, 'jsonSerialize') === true) {
-			return $value->jsonSerialize();
-		}
-
-		return [];
-	}//end asRecord()
-
-	/**
 	 * Load an agent object, or [] when unavailable.
 	 *
 	 * @param string|null $agentId The agent uuid.
@@ -561,17 +475,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 			return [];
 		}
 
-		try {
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$object = $objectService->find(id: $agentId, options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'Agent'));
-			if ($object === null) {
-				return [];
-			}
-
-			return $this->asRecord(value: $object);
-		} catch (Throwable $e) {
-			return [];
-		}
+		return $this->approvals()->agentRecord(agentId: $agentId);
 	}//end loadAgent()
 
 	/**
@@ -583,25 +487,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	 * @return array<string, mixed>|null The request, or null.
 	 */
 	private function findRequest(string $agentId, string $toolId): ?array {
-		try {
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$results = $objectService->findAll([
-				'filters' => [
-					'register' => self::REGISTER_SLUG,
-					'schema' => self::REQUEST_SCHEMA,
-					'agentId' => $agentId,
-					'toolId' => $toolId,
-				],
-			]);
-
-			foreach ($results as $row) {
-				return $this->asRecord(value: $row);
-			}
-		} catch (Throwable $e) {
-			$this->logger->warning('[ToolAccessRequestService] request lookup failed: ' . $e->getMessage());
-		}
-
-		return null;
+		return $this->approvals()->requestFor(agentId: $agentId, toolId: $toolId);
 	}//end findRequest()
 
 	/**
@@ -638,151 +524,9 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 			return [];
 		}
 
-		return $this->collectPendingApprovals(agentId: $agentId);
+		return $this->approvals()->collectPendingApprovals(agentId: $agentId);
 
 	}//end pendingApprovals()
-
-	/**
-	 * The agent's pending requests as approvals; a failure part-way is logged and
-	 * keeps the approvals already collected.
-	 *
-	 * @param string $agentId The agent UUID.
-	 *
-	 * @return array<int, array<string, string>> The pending approvals.
-	 */
-	private function collectPendingApprovals(string $agentId): array {
-		$out = [];
-		try {
-			foreach ($this->findPendingRequests(agentId: $agentId) as $row) {
-				$approval = $this->pendingApproval(record: $this->asRecord(value: $row), agentId: $agentId);
-				if ($approval !== null) {
-					$out[] = $approval;
-				}
-			}
-		} catch (Throwable $e) {
-			$this->logPendingApprovalsFailure(error: $e);
-		}
-
-		return $out;
-
-	}//end collectPendingApprovals()
-
-	/**
-	 * Read the agent's pending request records from OpenRegister.
-	 *
-	 * @param string $agentId The agent UUID.
-	 *
-	 * @return array<int, mixed> The request rows.
-	 */
-	private function findPendingRequests(string $agentId): array {
-		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-		return $objectService->findAll([
-			'filters' => [
-				'register' => self::REGISTER_SLUG,
-				'schema' => self::REQUEST_SCHEMA,
-				'agentId' => $agentId,
-				'status' => 'pending',
-			],
-		]);
-
-	}//end findPendingRequests()
-
-	/**
-	 * One request record as an approval; a record without an id or a tool yields none.
-	 *
-	 * @param array<string, mixed> $record The request record.
-	 * @param string $agentId The agent UUID.
-	 *
-	 * @return array<string, string>|null The approval, or null when the record is skipped.
-	 */
-	private function pendingApproval(array $record, string $agentId): ?array {
-		if ($this->requestIdOf(record: $record) === '' || $this->requestToolOf(record: $record) === '') {
-			return null;
-		}
-
-		return $this->approvalEntry(record: $record, agentId: $agentId);
-
-	}//end pendingApproval()
-
-	/**
-	 * The approval the chat shows for one request record.
-	 *
-	 * @param array<string, mixed> $record The request record (with an id and a tool).
-	 * @param string $agentId The agent UUID.
-	 *
-	 * @return array<string, string> The approval.
-	 */
-	private function approvalEntry(array $record, string $agentId): array {
-		$id = $this->requestIdOf(record: $record);
-		$toolId = $this->requestToolOf(record: $record);
-		return [
-			'id' => $id,
-			'kind' => 'tool-access',
-			// What the owner is deciding, in their words rather than the
-			// model's: the tool's identity and reach are facts, the
-			// reason beside them is agent-authored.
-			'title' => $toolId,
-			'toolId' => $toolId,
-			'app' => $this->appOf(toolId: $toolId),
-			'reach' => (string)($record['reach'] ?? 'read'),
-			'reason' => (string)($record['reason'] ?? ''),
-			'agentId' => $agentId,
-			// The tool rides along, so the decision is about the tool shown.
-			'resolveUrl' => $this->resolvePath(agentId: $agentId, requestId: $id) . '?toolId=' . rawurlencode($toolId),
-		];
-
-	}//end approvalEntry()
-
-	/**
-	 * The id of a request record, from the record or its `@self` metadata.
-	 *
-	 * @param array<string, mixed> $record The request record.
-	 *
-	 * @return string The id, or `''`.
-	 */
-	private function requestIdOf(array $record): string {
-		return (string)($record['id'] ?? ($record['@self']['id'] ?? ''));
-
-	}//end requestIdOf()
-
-	/**
-	 * The tool a request record asks for.
-	 *
-	 * @param array<string, mixed> $record The request record.
-	 *
-	 * @return string The tool id, or `''`.
-	 */
-	private function requestToolOf(array $record): string {
-		return (string)($record['toolId'] ?? '');
-
-	}//end requestToolOf()
-
-	/**
-	 * The path the owner posts a decision on one request to.
-	 *
-	 * @param string $agentId The agent UUID.
-	 * @param string $requestId The request id.
-	 *
-	 * @return string The path.
-	 */
-	private function resolvePath(string $agentId, string $requestId): string {
-		return '/index.php/apps/hermiq/api/agents/' . rawurlencode($agentId) . '/tool-access-requests/' . rawurlencode($requestId);
-
-	}//end resolvePath()
-
-	/**
-	 * Log a failed pending approvals lookup.
-	 *
-	 * @param Throwable $error The failure.
-	 *
-	 * @return void
-	 */
-	private function logPendingApprovalsFailure(Throwable $error): void {
-		$this->logger->warning(
-			'[ToolAccessRequestService] pending approvals lookup failed: ' . $error->getMessage()
-		);
-
-	}//end logPendingApprovalsFailure()
 
 	/**
 	 * Whether OpenRegister is installed on this instance.
@@ -818,26 +562,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	 * @return array<string, mixed> The saved object.
 	 */
 	private function save(array $data): array {
-		try {
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			// System path, system-owned: status, toolId, agentId and requestedBy are
-			// admin-only through the object API, and OpenRegister admits an owner
-			// before every rule, so the requester must not own the request.
-			$saved = $objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::REQUEST_SCHEMA),
-					actor: new SaveActor(unowned: true)
-				),
-				_rbac: false
-			);
-
-			return $this->asRecord(value: $saved);
-		} catch (Throwable $e) {
-			$this->logger->error('[ToolAccessRequestService] could not save request: ' . $e->getMessage());
-
-			return [];
-		}
+		return $this->approvals()->saveRequest(data: $data);
 	}//end save()
 
 	/**
@@ -886,4 +611,13 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 		}
 	}//end notifyOwner()
 
+
+	/**
+	 * The pending-approval and request-record helper over the same container.
+	 *
+	 * @return ToolAccessApprovals
+	 */
+	private function approvals(): ToolAccessApprovals {
+		return new ToolAccessApprovals($this->container, $this->logger);
+	}//end approvals()
 }//end class

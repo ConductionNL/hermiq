@@ -34,6 +34,7 @@ use OCA\Hermiq\Service\AiFeature\AiFeatureLookup;
 use OCA\Hermiq\Service\Workspace\WorkspaceException;
 use OCA\Hermiq\Service\Workspace\WorkspaceRunScope;
 use OCP\Files\File;
+use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -108,6 +109,9 @@ class RunCodeTool {
 	 *   and reach; or `['error' => ['code', 'message']]`.
 	 *
 	 * @spec openspec/specs/code-sandbox/spec.md#scenario-the-ai-feature-is-off
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CodeSandboxToolDescriptors` is a stateless table of tool
+	 *   ids and descriptors (constants and pure functions).
 	 */
 	public function invoke(string $uid, string $toolId, array $arguments): array {
 		$refusal = $this->refusal(toolId: $toolId, code: ($arguments['code'] ?? null));
@@ -383,34 +387,51 @@ class RunCodeTool {
 
 		$files = [];
 		foreach ($requested as $entry) {
-			$path = '';
-			if (is_array($entry) === true) {
-				$path = trim((string)($entry['path'] ?? ''));
+			$file = self::fileEntry(userFolder: $userFolder, entry: $entry);
+			if (isset($file['error']) === true) {
+				return $file;
 			}
 
-			if (trim($path, '/') === '') {
-				return self::err(code: 'invalid_argument', message: 'Every file needs a path.');
-			}
-
-			// IDOR: resolved inside the acting user's own folder only.
-			if ($userFolder->nodeExists($path) === false) {
-				return self::err(code: 'not_found', message: 'File not found in your files: ' . $path);
-			}
-
-			$node = $userFolder->get($path);
-			if (($node instanceof File) === false) {
-				return self::err(code: 'not_a_file', message: 'Path is not a file: ' . $path);
-			}
-
-			if ($node->getSize() > self::MAX_FILE_BYTES) {
-				return self::err(code: 'file_too_large', message: 'A file copied into a run may be at most 1 MB: ' . $path);
-			}
-
-			$files[] = ['name' => basename($path), 'content' => (string)$node->getContent()];
-		}//end foreach
+			$files[] = $file;
+		}
 
 		return $files;
 	}//end files()
+
+	/**
+	 * One requested file as run input, read from the acting user's own folder, or an error envelope.
+	 *
+	 * @param Folder $userFolder The acting user's Files root.
+	 * @param mixed  $entry      One `files` entry: {path}.
+	 *
+	 * @return array<string, mixed> The entry's name and content, or an `error` envelope.
+	 */
+	private static function fileEntry(Folder $userFolder, mixed $entry): array {
+		$path = '';
+		if (is_array($entry) === true) {
+			$path = trim((string)($entry['path'] ?? ''));
+		}
+
+		if (trim($path, '/') === '') {
+			return self::err(code: 'invalid_argument', message: 'Every file needs a path.');
+		}
+
+		// IDOR: resolved inside the acting user's own folder only.
+		if ($userFolder->nodeExists($path) === false) {
+			return self::err(code: 'not_found', message: 'File not found in your files: ' . $path);
+		}
+
+		$node = $userFolder->get($path);
+		if (($node instanceof File) === false) {
+			return self::err(code: 'not_a_file', message: 'Path is not a file: ' . $path);
+		}
+
+		if ($node->getSize() > self::MAX_FILE_BYTES) {
+			return self::err(code: 'file_too_large', message: 'A file copied into a run may be at most 1 MB: ' . $path);
+		}
+
+		return ['name' => basename($path), 'content' => (string)$node->getContent()];
+	}//end fileEntry()
 
 	/**
 	 * Whether the AI feature is explicitly enabled; any failure reads as not.

@@ -29,6 +29,7 @@ use OCA\Hermiq\Service\Engine\ReferenceAnswerRound;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use OCA\Hermiq\Service\Llm\ChatDriverRequest;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -46,10 +47,14 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\Engine\PromptVariableResolver
  * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
  * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
+ * @uses \OCA\Hermiq\Service\Engine\RunProviderRecord
  * @uses \OCA\Hermiq\Service\Engine\TurnPerformanceLog
  * @uses \OCA\Hermiq\Service\Engine\TurnSystemPrompt
  * @uses \OCA\Hermiq\Service\Llm\ChatDriver
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
+ * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
+ * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
  */
 final class ResponseGenerationEnsembleTest extends TestCase {
 
@@ -79,14 +84,16 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 		$factory->method('getLlmConfig')->willReturn(['chatProvider' => 'fireworks']);
 		$factory->method('instanceModelDefaults')->willReturn($instance);
 		$factory->method('fallbackChainFor')->willReturn([]);
-		$factory->method('createChatDriver')->willReturnCallback(
-			static function (array $llmConfig, ...$rest): ChatDriver {
-				$args = func_get_args();
-				if (($args[10] ?? '') === 'blocked') {
+		$factory->method('createChatDriver')->willReturn(
+			new ChatDriver(provider: 'fireworks', chat: null, model: 'llama-agent', credentialId: 'c', baseUrl: 'https://x')
+		);
+		$factory->method('createChatDriverForRequest')->willReturnCallback(
+			static function (ChatDriverRequest $request): ChatDriver {
+				if ($request->modelOverride === 'blocked') {
 					throw new ModelPolicyViolationException(message: 'Refused', code: 422);
 				}
 
-				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($args[10] ?? 'llama-agent'), credentialId: 'c', baseUrl: 'https://x');
+				return new ChatDriver(provider: 'fireworks', chat: null, model: (string)($request->modelOverride ?? 'llama-agent'), credentialId: 'c', baseUrl: 'https://x');
 			}
 		);
 		$factory->method('callFireworksChat')->willReturnCallback(
@@ -158,7 +165,7 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 		self::assertSame(['ref-a', 'ref-b', 'llama-agent'], array_column($handler->lastUsage['usageByModel'], 'model'));
 
 		self::assertSame('Asked 2 models', $trace->toArray()[0]['name']);
-		self::assertSame(['Answer from ref-a', 'Answer from ref-b'], array_column($trace->referenceAnswers(), 'text'));
+		self::assertSame(['Answer from ref-a', 'Answer from ref-b'], array_column($trace->providerRecord()->referenceAnswers(), 'text'));
 	}//end testReferencesAnswerWithoutToolsAndTheAgentsModelMerges()
 
 	/**

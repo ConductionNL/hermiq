@@ -929,6 +929,9 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @return array{uuid: string, decidedBy: string, expiresAt: string}|null
 	 *
 	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-every-computer-action-passes-the-approval-gate-req-computer-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ComputerRunGrant` is a stateless helper over the grant's
+	 *   constants (pure functions, no collaborators).
 	 */
 	public function computerRunPreAuthorisation(string $agentId, string $runId, string $target, DateTimeImmutable $now): ?array {
 		if ($agentId === '' || $runId === '' || $target === '') {
@@ -959,14 +962,17 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @param ObjectEntity      $approval   The approved computer-action approval.
 	 * @param string            $deciderUid The reviewer.
-	 * @param DateTimeImmutable $now        The moment of the decision.
+	 * @param DateTimeImmutable|null $now   The moment of the decision; now when null.
 	 *
 	 * @return array{uuid: string, expiresAt: string}|null The pre-authorisation, or null when this approval cannot carry one.
 	 *
 	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-every-computer-action-passes-the-approval-gate-req-computer-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ComputerRunGrant` is a stateless helper over the grant's
+	 *   constants (pure functions, no collaborators).
 	 */
-	public function preauthoriseComputerRun(ObjectEntity $approval, string $deciderUid, DateTimeImmutable $now): ?array {
-		$data = ComputerRunGrant::recordFor(data: $approval->getObject(), deciderUid: $deciderUid, now: $now);
+	public function preauthoriseComputerRun(ObjectEntity $approval, string $deciderUid, ?DateTimeImmutable $now = null): ?array {
+		$data = ComputerRunGrant::recordFor(data: $approval->getObject(), deciderUid: $deciderUid, now: ($now ?? new DateTimeImmutable()));
 		if ($data === null) {
 			return null;
 		}

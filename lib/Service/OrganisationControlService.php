@@ -172,10 +172,10 @@ class OrganisationControlService implements OrganisationControlServiceInterface 
 		// OrganisationHaltCheck refuses every hermiq.* flow step of the organisation.
 		if ($engaged === true) {
 			$this->halts?->engage(organisation: $organisation, reason: $reasonValue);
-		} else {
-			$this->halts?->release(organisation: $organisation);
+			return $saved;
 		}
 
+		$this->halts?->release(organisation: $organisation);
 		return $saved;
 
 	}//end toggle()

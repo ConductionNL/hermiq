@@ -11,7 +11,9 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const toasts = []
-vi.mock('@nextcloud/dialogs', () => ({ showSuccess: (m) => toasts.push(['success', m]) }))
+vi.mock('@nextcloud/dialogs', () => ({
+	showSuccess: (m) => toasts.push(['success', m]),
+}))
 vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
 	CnDataTable: { name: 'CnDataTable', render: () => null },
@@ -27,7 +29,10 @@ vi.mock('../../src/api/scheduleWebhookSecret.js', () => ({
 	revokeScheduleWebhookSecret: vi.fn(),
 	rotateScheduleWebhookSecret: vi.fn(),
 }))
-vi.mock('../../src/modals/secretReveal.js', () => ({ copySecret: vi.fn(async () => 'copied'), selectAll: vi.fn() }))
+vi.mock('../../src/modals/secretReveal.js', () => ({
+	copySecret: vi.fn(async () => 'copied'),
+	selectAll: vi.fn(),
+}))
 
 const chat = await import('../../src/api/chat.js')
 const agents = await import('../../src/api/agents.js')
@@ -35,13 +40,19 @@ const availability = await import('../../src/api/agentAvailability.js')
 const compliance = await import('../../src/api/compliance.js')
 const secrets = await import('../../src/api/scheduleWebhookSecret.js')
 const reveal = await import('../../src/modals/secretReveal.js')
-const { default: SessionDeleteModal } = await import('../../src/modals/SessionDeleteModal.vue')
+const { default: SessionDeleteModal } =
+	await import('../../src/modals/SessionDeleteModal.vue')
 const { default: McpTools } = await import('../../src/views/McpTools.vue')
-const { default: AgentDeleteDialog } = await import('../../src/dialogs/AgentDeleteDialog.vue')
-const { default: ScheduleWebhookSecretDialog } = await import('../../src/modals/ScheduleWebhookSecretDialog.vue')
-const { default: SkillDraftRejectModal } = await import('../../src/modals/SkillDraftRejectModal.vue')
-const { default: ApprovalPreviewModal } = await import('../../src/modals/ApprovalPreviewModal.vue')
-const { default: AgentFactsheetDialog } = await import('../../src/dialogs/AgentFactsheetDialog.vue')
+const { default: AgentDeleteDialog } =
+	await import('../../src/dialogs/AgentDeleteDialog.vue')
+const { default: ScheduleWebhookSecretDialog } =
+	await import('../../src/modals/ScheduleWebhookSecretDialog.vue')
+const { default: SkillDraftRejectModal } =
+	await import('../../src/modals/SkillDraftRejectModal.vue')
+const { default: ApprovalPreviewModal } =
+	await import('../../src/modals/ApprovalPreviewModal.vue')
+const { default: AgentFactsheetDialog } =
+	await import('../../src/dialogs/AgentFactsheetDialog.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -51,7 +62,9 @@ const { default: AgentFactsheetDialog } = await import('../../src/dialogs/AgentF
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Mount a component and let it load.
@@ -61,7 +74,10 @@ const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in v
  * @return {Promise<object>} The wrapper.
  */
 async function mountIt(component, props = {}) {
-	const w = shallowMount(component, { props, global: { mocks: { t, $route: { params: { id: 'a1' } } } } })
+	const w = shallowMount(component, {
+		props,
+		global: { mocks: { t, $route: { params: { id: 'a1' } } } },
+	})
 	await flushPromises()
 	return w
 }
@@ -73,7 +89,10 @@ beforeEach(() => {
 
 describe('SessionDeleteModal', () => {
 	it('deletes the session for good and reports it', async () => {
-		const w = await mountIt(SessionDeleteModal, { show: false, session: { uuid: 's1' } })
+		const w = await mountIt(SessionDeleteModal, {
+			show: false,
+			session: { uuid: 's1' },
+		})
 		await w.setProps({ show: true })
 		await w.vm.confirmDelete()
 		expect(chat.deleteSessionPermanent).toHaveBeenCalledWith('s1')
@@ -86,7 +105,9 @@ describe('SessionDeleteModal', () => {
 		await w.vm.confirmDelete()
 		expect(chat.deleteSessionPermanent).not.toHaveBeenCalled()
 		await w.setProps({ session: { uuid: 's1' } })
-		chat.deleteSessionPermanent.mockRejectedValueOnce({ response: { data: { message: 'Not yours' } } })
+		chat.deleteSessionPermanent.mockRejectedValueOnce({
+			response: { data: { message: 'Not yours' } },
+		})
 		await w.vm.confirmDelete()
 		expect(w.vm.error).toBe('Not yours')
 		chat.deleteSessionPermanent.mockRejectedValueOnce({})
@@ -100,14 +121,28 @@ describe('SessionDeleteModal', () => {
 describe('McpTools', () => {
 	it('lists the tools with a name, description and provider, falling back per field', async () => {
 		agents.listTools.mockResolvedValueOnce([
-			{ id: 'mail.send', name: 'Send mail', description: 'Sends', appId: 'mail' },
+			{
+				id: 'mail.send',
+				name: 'Send mail',
+				description: 'Sends',
+				appId: 'mail',
+			},
 			{ id: 'x', provider: 'p' },
 			{},
 		])
 		const w = await mountIt(McpTools)
-		expect(w.vm.columns.map((c) => c.key)).toEqual(['name', 'description', 'source'])
+		expect(w.vm.columns.map((c) => c.key)).toEqual([
+			'name',
+			'description',
+			'source',
+		])
 		expect(w.vm.rows).toEqual([
-			{ id: 'mail.send', name: 'Send mail', description: 'Sends', source: 'mail' },
+			{
+				id: 'mail.send',
+				name: 'Send mail',
+				description: 'Sends',
+				source: 'mail',
+			},
 			{ id: 'x', name: 'x', description: '—', source: 'p' },
 			{ id: 'tool-2', name: 'Unnamed tool', description: '—', source: '—' },
 		])
@@ -125,20 +160,32 @@ describe('AgentDeleteDialog', () => {
 		availability.getAvailability.mockResolvedValueOnce({ scheduleCount: 1 })
 		const confirm = vi.fn()
 		const close = vi.fn()
-		const w = await mountIt(AgentDeleteDialog, { item: { id: 'a1' }, confirm, close })
+		const w = await mountIt(AgentDeleteDialog, {
+			item: { id: 'a1' },
+			confirm,
+			close,
+		})
 		expect(availability.getAvailability).toHaveBeenCalledWith('a1')
-		expect(w.vm.warningText).toBe('Delete "{name}"? This cannot be undone. 1 schedule is deleted with this agent.')
+		expect(w.vm.warningText).toBe(
+			'Delete "{name}"? This cannot be undone. 1 schedule is deleted with this agent.',
+		)
 		availability.getAvailability.mockResolvedValueOnce({ scheduleCount: 3 })
 		await w.setProps({ item: { '@self': { id: 'a2' } } })
 		await flushPromises()
-		expect(w.vm.warningText).toBe('Delete "{name}"? This cannot be undone. 3 schedules are deleted with this agent.')
+		expect(w.vm.warningText).toBe(
+			'Delete "{name}"? This cannot be undone. 3 schedules are deleted with this agent.',
+		)
 		await w.vm.onConfirm('a2')
 		expect(confirm).toHaveBeenCalledWith('a2')
 		expect(close).toHaveBeenCalled()
 	})
 
 	it('warns about the deletion only, without an item or when the count cannot be read', async () => {
-		const w = await mountIt(AgentDeleteDialog, { item: null, confirm: vi.fn(), close: vi.fn() })
+		const w = await mountIt(AgentDeleteDialog, {
+			item: null,
+			confirm: vi.fn(),
+			close: vi.fn(),
+		})
 		expect(availability.getAvailability).not.toHaveBeenCalled()
 		expect(w.vm.warningText).toBe('Delete "{name}"? This cannot be undone.')
 		availability.getAvailability.mockRejectedValueOnce(new Error('x'))
@@ -155,7 +202,10 @@ describe('ScheduleWebhookSecretDialog', () => {
 	 * @return {Promise<object>} The wrapper.
 	 */
 	async function openDialog() {
-		const w = shallowMount(ScheduleWebhookSecretDialog, { props: { show: false, scheduleId: 's1' }, global: { mocks: { t } } })
+		const w = shallowMount(ScheduleWebhookSecretDialog, {
+			props: { show: false, scheduleId: 's1' },
+			global: { mocks: { t } },
+		})
 		await w.setProps({ show: true })
 		await flushPromises()
 		return w
@@ -169,19 +219,35 @@ describe('ScheduleWebhookSecretDialog', () => {
 	})
 
 	it('mints and rotates a secret, revealing it once, and revokes it', async () => {
-		secrets.getScheduleWebhookSecretStatus.mockResolvedValueOnce({ configured: false })
-		secrets.mintScheduleWebhookSecret.mockResolvedValueOnce({ secret: 'abc', rotatedAt: 't1' })
-		secrets.rotateScheduleWebhookSecret.mockResolvedValueOnce({ secret: 'def', rotatedAt: 't2' })
-		secrets.revokeScheduleWebhookSecret.mockResolvedValueOnce({ configured: false })
+		secrets.getScheduleWebhookSecretStatus.mockResolvedValueOnce({
+			configured: false,
+		})
+		secrets.mintScheduleWebhookSecret.mockResolvedValueOnce({
+			secret: 'abc',
+			rotatedAt: 't1',
+		})
+		secrets.rotateScheduleWebhookSecret.mockResolvedValueOnce({
+			secret: 'def',
+			rotatedAt: 't2',
+		})
+		secrets.revokeScheduleWebhookSecret.mockResolvedValueOnce({
+			configured: false,
+		})
 		const w = await openDialog()
 		await w.vm.mint()
-		expect([w.vm.revealedSecret, w.vm.status]).toEqual(['abc', { configured: true, rotatedAt: 't1' }])
+		expect([w.vm.revealedSecret, w.vm.status]).toEqual([
+			'abc',
+			{ configured: true, rotatedAt: 't1' },
+		])
 		expect(await w.vm.copy()).toBe('copied')
 		expect(reveal.copySecret).toHaveBeenCalledWith('abc')
 		await w.vm.rotate()
 		expect(w.vm.revealedSecret).toBe('def')
 		await w.vm.revoke()
-		expect([w.vm.revealedSecret, w.vm.status]).toEqual(['', { configured: false }])
+		expect([w.vm.revealedSecret, w.vm.status]).toEqual([
+			'',
+			{ configured: false },
+		])
 		expect(toasts).toEqual([['success', 'Webhook secret revoked.']])
 	})
 
@@ -189,21 +255,30 @@ describe('ScheduleWebhookSecretDialog', () => {
 		['mint', 'mintScheduleWebhookSecret', 'Could not mint webhook secret'],
 		['rotate', 'rotateScheduleWebhookSecret', 'Could not rotate webhook secret'],
 		['revoke', 'revokeScheduleWebhookSecret', 'Could not revoke webhook secret'],
-	])('%s shows the server reason or its own failure', async (method, call, failure) => {
-		secrets.getScheduleWebhookSecretStatus.mockResolvedValueOnce({ configured: true })
-		const w = await openDialog()
-		secrets[call].mockRejectedValueOnce({ response: { data: { error: 'Locked' } } })
-		await w.vm[method]()
-		expect(w.vm.error).toBe('Locked')
-		secrets[call].mockRejectedValueOnce({})
-		await w.vm[method]()
-		expect([w.vm.error, w.vm.busy]).toEqual([failure, false])
-	})
+	])(
+		'%s shows the server reason or its own failure',
+		async (method, call, failure) => {
+			secrets.getScheduleWebhookSecretStatus.mockResolvedValueOnce({
+				configured: true,
+			})
+			const w = await openDialog()
+			secrets[call].mockRejectedValueOnce({
+				response: { data: { error: 'Locked' } },
+			})
+			await w.vm[method]()
+			expect(w.vm.error).toBe('Locked')
+			secrets[call].mockRejectedValueOnce({})
+			await w.vm[method]()
+			expect([w.vm.error, w.vm.busy]).toEqual([failure, false])
+		},
+	)
 })
 
 describe('SkillDraftRejectModal', () => {
 	it('marks and unmarks learnings to reject, once each', async () => {
-		const w = await mountIt(SkillDraftRejectModal, { learningRefs: ['l1', 'l2'] })
+		const w = await mountIt(SkillDraftRejectModal, {
+			learningRefs: ['l1', 'l2'],
+		})
 		w.vm.toggle('l1', true)
 		w.vm.toggle('l1', true)
 		w.vm.toggle('l2', true)
@@ -215,18 +290,35 @@ describe('SkillDraftRejectModal', () => {
 
 describe('ApprovalPreviewModal', () => {
 	it('explains why a tool call or a run is held, and lists the tools', async () => {
-		const w = await mountIt(ApprovalPreviewModal, { approval: { preview: { kind: 'toolcall', tools: [{ id: 'mail.send' }] } } })
-		expect(w.vm.heldBecause).toBe('This tool needs a reviewer before the agent may call it.')
+		const w = await mountIt(ApprovalPreviewModal, {
+			approval: {
+				preview: { kind: 'toolcall', tools: [{ id: 'mail.send' }] },
+			},
+		})
+		expect(w.vm.heldBecause).toBe(
+			'This tool needs a reviewer before the agent may call it.',
+		)
 		expect(w.vm.tools).toEqual([{ id: 'mail.send' }])
 		await w.setProps({ approval: {} })
-		expect([w.vm.heldBecause, w.vm.tools]).toEqual(['This run needs a reviewer before it starts.', []])
+		expect([w.vm.heldBecause, w.vm.tools]).toEqual([
+			'This run needs a reviewer before it starts.',
+			[],
+		])
 	})
 
 	it('labels effects and reach, and pretty-prints arguments', async () => {
 		const w = await mountIt(ApprovalPreviewModal, { approval: {} })
-		expect(['reads', 'changes', 'sends', 'deletes', 'other'].map(w.vm.effectLabel)).toEqual(['Reads', 'Changes', 'Sends', 'Deletes', 'other'])
-		expect(['self', 'user', 'instance', 'external', 'x'].map(w.vm.reachLabel)).toEqual([
-			'Only the agent itself', 'Your own files and data', 'Everyone on this Nextcloud', 'Outside this Nextcloud', 'Reach unknown',
+		expect(
+			['reads', 'changes', 'sends', 'deletes', 'other'].map(w.vm.effectLabel),
+		).toEqual(['Reads', 'Changes', 'Sends', 'Deletes', 'other'])
+		expect(
+			['self', 'user', 'instance', 'external', 'x'].map(w.vm.reachLabel),
+		).toEqual([
+			'Only the agent itself',
+			'Your own files and data',
+			'Everyone on this Nextcloud',
+			'Outside this Nextcloud',
+			'Reach unknown',
 		])
 		expect(w.vm.formatArguments({ to: 'a' })).toBe('{\n  "to": "a"\n}')
 	})
@@ -241,17 +333,28 @@ describe('AgentFactsheetDialog', () => {
 	})
 
 	it('tells a missing factsheet from a failed read', async () => {
-		compliance.getAgentFactsheet.mockRejectedValueOnce({ response: { status: 404 } })
+		compliance.getAgentFactsheet.mockRejectedValueOnce({
+			response: { status: 404 },
+		})
 		const w = await mountIt(AgentFactsheetDialog, { show: true, agentId: 'a2' })
 		expect([w.vm.notAvailable, w.vm.error]).toEqual([true, ''])
-		compliance.getAgentFactsheet.mockRejectedValueOnce({ response: { status: 500 } })
+		compliance.getAgentFactsheet.mockRejectedValueOnce({
+			response: { status: 500 },
+		})
 		await w.vm.load()
-		expect([w.vm.notAvailable, w.vm.error, w.vm.factsheet]).toEqual([false, 'Unknown error', null])
+		expect([w.vm.notAvailable, w.vm.error, w.vm.factsheet]).toEqual([
+			false,
+			'Unknown error',
+			null,
+		])
 		expect([w.vm.formatDate(''), w.vm.formatDate('nope')]).toEqual(['—', '—'])
 	})
 
 	it('reads nothing without an agent', async () => {
-		const w = shallowMount(AgentFactsheetDialog, { props: { show: true }, global: { mocks: { t, $route: { params: {} } } } })
+		const w = shallowMount(AgentFactsheetDialog, {
+			props: { show: true },
+			global: { mocks: { t, $route: { params: {} } } },
+		})
 		await flushPromises()
 		expect(compliance.getAgentFactsheet).not.toHaveBeenCalled()
 		expect(w.vm.factsheet).toBeNull()

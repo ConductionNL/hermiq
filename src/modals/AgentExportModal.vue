@@ -12,7 +12,14 @@
   @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agent-can-be-exported-to-a-file-from-its-page-req-agexp-001
 -->
 <template>
-	<CnDialog v-if="show" :name="saveMode ? t('hermiq', 'Save as template') : t('hermiq', 'Export agent')" size="normal" :noClose="busy" @closing="$emit('close')">
+	<CnDialog
+		v-if="show"
+		:name="
+			saveMode ? t('hermiq', 'Save as template') : t('hermiq', 'Export agent')
+		"
+		size="normal"
+		:noClose="busy"
+		@closing="$emit('close')">
 		<div class="agent-export">
 			<p v-if="saveMode">
 				{{
@@ -39,10 +46,7 @@
 			</NcNoteCard>
 		</div>
 		<template #actions>
-			<NcButton
-				variant="tertiary"
-				:disabled="busy"
-				@click="$emit('close')">
+			<NcButton variant="tertiary" :disabled="busy" @click="$emit('close')">
 				{{ t('hermiq', 'Close') }}
 			</NcButton>
 			<NcButton
@@ -87,7 +91,6 @@ export default {
 			type: String,
 			default: 'export',
 		},
-
 	},
 
 	emits: ['close'],
@@ -110,7 +113,6 @@ export default {
 		saveMode() {
 			return this.mode === 'save'
 		},
-
 	},
 
 	methods: {

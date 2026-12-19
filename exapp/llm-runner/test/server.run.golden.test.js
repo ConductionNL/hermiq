@@ -75,7 +75,11 @@ const server = loadServerWithStubbedRunner()
  * @param {object} outcome What the stubbed `run()` does.
  * @returns {Promise<{status: number, body: object, logs: string[], calls: Array}>} The outcome.
  */
-async function post(body, outcome = { result: {} }, route = { method: 'POST', path: '/run', auth: true }) {
+async function post(
+	body,
+	outcome = { result: {} },
+	route = { method: 'POST', path: '/run', auth: true },
+) {
 	state.calls = []
 	state.invalidated = []
 	state.outcome = outcome
@@ -92,19 +96,27 @@ async function post(body, outcome = { result: {} }, route = { method: 'POST', pa
 						port: listener.address().port,
 						method: route.method,
 						path: route.path,
-						headers: route.auth ? {
-							'EX-APP-ID': process.env.APP_ID,
-							'AUTHORIZATION-APP-API': Buffer.from(`admin:${process.env.APP_SECRET}`).toString('base64'),
-						} : {},
+						headers: route.auth
+							? {
+									'EX-APP-ID': process.env.APP_ID,
+									'AUTHORIZATION-APP-API': Buffer.from(
+										`admin:${process.env.APP_SECRET}`,
+									).toString('base64'),
+								}
+							: {},
 					},
 					(res) => {
 						const chunks = []
 						res.on('data', (c) => chunks.push(c))
 						res.on('end', () => {
-							listener.close(() => resolve({
-								status: res.statusCode,
-								body: JSON.parse(Buffer.concat(chunks).toString('utf8')),
-							}))
+							listener.close(() =>
+								resolve({
+									status: res.statusCode,
+									body: JSON.parse(
+										Buffer.concat(chunks).toString('utf8'),
+									),
+								}),
+							)
 						})
 					},
 				)
@@ -119,7 +131,11 @@ async function post(body, outcome = { result: {} }, route = { method: 'POST', pa
 }
 
 const LOG = (level, message) => `[hermiq-llm-runner] ${level}: ${message}`
-const TURN = { provider: 'anthropic', model: 'm1', messages: [{ role: 'user', content: 'hi' }] }
+const TURN = {
+	provider: 'anthropic',
+	model: 'm1',
+	messages: [{ role: 'user', content: 'hi' }],
+}
 
 test('a body that is not JSON is answered 400 before any turn runs', async () => {
 	const out = await post('{not json')
@@ -147,7 +163,9 @@ test('messages must be a non-empty array', async () => {
 	for (const messages of [undefined, [], 'hi', { 0: 'a' }]) {
 		const out = await post(JSON.stringify({ provider: 'anthropic', messages }))
 		assert.strictEqual(out.status, 400)
-		assert.deepStrictEqual(out.body, { error: 'messages must be a non-empty array' })
+		assert.deepStrictEqual(out.body, {
+			error: 'messages must be a non-empty array',
+		})
 		assert.deepStrictEqual(out.calls, [])
 	}
 })
@@ -159,7 +177,10 @@ test('a JSON null body fails as an unreadable request', async () => {
 		error: "Cannot destructure property 'provider' of 'payload' as it is null.",
 	})
 	assert.deepStrictEqual(out.logs, [
-		LOG('warn', "request error: Cannot destructure property 'provider' of 'payload' as it is null."),
+		LOG(
+			'warn',
+			"request error: Cannot destructure property 'provider' of 'payload' as it is null.",
+		),
 	])
 })
 
@@ -175,7 +196,12 @@ test('a runnable turn hands exactly its fields to run() and answers its result',
 		result: { text: 't', toolCalls: [1], usage: { u: 1 }, other: 'dropped' },
 	})
 	assert.strictEqual(out.status, 200)
-	assert.deepStrictEqual(out.body, { text: 't', toolCalls: [1], usage: { u: 1 }, pool: 'cold' })
+	assert.deepStrictEqual(out.body, {
+		text: 't',
+		toolCalls: [1],
+		usage: { u: 1 },
+		pool: 'cold',
+	})
 	assert.strictEqual(out.calls.length, 1)
 	const { provider, ...rest } = out.calls[0]
 	assert.strictEqual(provider.bin !== undefined, true)
@@ -191,16 +217,24 @@ test('a runnable turn hands exactly its fields to run() and answers its result',
 		warmOnly: undefined,
 	})
 	assert.deepStrictEqual(out.logs, [
-		LOG('info', '/run provider=anthropic model=m1 messages=1 governed=yes pooled=no'),
+		LOG(
+			'info',
+			'/run provider=anthropic model=m1 messages=1 governed=yes pooled=no',
+		),
 		LOG('info', '/run served pool=cold'),
 	])
 })
 
 test('a turn without model or MCP config logs the defaults', async () => {
-	const out = await post(JSON.stringify({ provider: 'anthropic', messages: [1, 2] }))
+	const out = await post(
+		JSON.stringify({ provider: 'anthropic', messages: [1, 2] }),
+	)
 	assert.strictEqual(out.status, 200)
 	assert.deepStrictEqual(out.logs, [
-		LOG('info', '/run provider=anthropic model=(default) messages=2 governed=no pooled=no'),
+		LOG(
+			'info',
+			'/run provider=anthropic model=(default) messages=2 governed=no pooled=no',
+		),
 		LOG('info', '/run served pool=cold'),
 	])
 	const { provider, ...rest } = out.calls[0]
@@ -221,35 +255,83 @@ test('a turn without model or MCP config logs the defaults', async () => {
 test('a turn that fails is answered 502 with the redacted message', async () => {
 	const out = await post(JSON.stringify(TURN), { throws: 'cli exited 1' })
 	assert.strictEqual(out.status, 502)
-	assert.deepStrictEqual(out.body, { error: 'runner execution failed', detail: 'cli exited 1' })
+	assert.deepStrictEqual(out.body, {
+		error: 'runner execution failed',
+		detail: 'cli exited 1',
+	})
 	assert.deepStrictEqual(out.logs, [
-		LOG('info', '/run provider=anthropic model=m1 messages=1 governed=no pooled=no'),
+		LOG(
+			'info',
+			'/run provider=anthropic model=m1 messages=1 governed=no pooled=no',
+		),
 		LOG('error', '/run failed: cli exited 1'),
 	])
 })
 
 test('a warm-up needs a pool key and no messages, and is answered 202', async () => {
-	const refused = await post(JSON.stringify({ provider: 'anthropic', messages: [], warmOnly: true }))
-	assert.deepStrictEqual([refused.status, refused.body], [400, { error: 'a warm-up needs a poolKey' }])
-	const warmed = await post(JSON.stringify({ provider: 'anthropic', messages: [], warmOnly: true, poolKey: 'k' }), { result: { warmed: true } })
-	assert.deepStrictEqual([warmed.status, warmed.body], [202, { warmed: true, pool: 'cold' }])
-	assert.deepStrictEqual(warmed.logs, [LOG('info', '/run provider=anthropic model=(default) messages=0 governed=no pooled=yes warm-only')])
+	const refused = await post(
+		JSON.stringify({ provider: 'anthropic', messages: [], warmOnly: true }),
+	)
+	assert.deepStrictEqual(
+		[refused.status, refused.body],
+		[400, { error: 'a warm-up needs a poolKey' }],
+	)
+	const warmed = await post(
+		JSON.stringify({
+			provider: 'anthropic',
+			messages: [],
+			warmOnly: true,
+			poolKey: 'k',
+		}),
+		{ result: { warmed: true } },
+	)
+	assert.deepStrictEqual(
+		[warmed.status, warmed.body],
+		[202, { warmed: true, pool: 'cold' }],
+	)
+	assert.deepStrictEqual(warmed.logs, [
+		LOG(
+			'info',
+			'/run provider=anthropic model=(default) messages=0 governed=no pooled=yes warm-only',
+		),
+	])
 })
 
 test('/pool/invalidate reaps an agent by its hashed tag, refuses anything else and needs AppAPI auth', async () => {
 	const route = { method: 'POST', path: '/pool/invalidate', auth: true }
 	const tag = 'e'.repeat(64)
 	const ok = await post(JSON.stringify({ poolAgent: tag }), undefined, route)
-	assert.deepStrictEqual([ok.status, ok.body, state.invalidated], [200, { reaped: 2 }, [tag]])
-	const bad = await post(JSON.stringify({ poolAgent: 'agent-1' }), undefined, route)
+	assert.deepStrictEqual(
+		[ok.status, ok.body, state.invalidated],
+		[200, { reaped: 2 }, [tag]],
+	)
+	const bad = await post(
+		JSON.stringify({ poolAgent: 'agent-1' }),
+		undefined,
+		route,
+	)
 	assert.deepStrictEqual([bad.status, state.invalidated], [400, []])
-	const anonymous = await post(JSON.stringify({ poolAgent: tag }), undefined, { ...route, auth: false })
+	const anonymous = await post(JSON.stringify({ poolAgent: tag }), undefined, {
+		...route,
+		auth: false,
+	})
 	assert.deepStrictEqual([anonymous.status, state.invalidated], [401, []])
 })
 
 test('GET /pool answers the counters to AppAPI only', async () => {
-	const stats = await post('', undefined, { method: 'GET', path: '/pool', auth: true })
-	assert.deepStrictEqual([stats.status, stats.body], [200, { hits: 0, hitRate: 0 }])
-	const anonymous = await post('', undefined, { method: 'GET', path: '/pool', auth: false })
+	const stats = await post('', undefined, {
+		method: 'GET',
+		path: '/pool',
+		auth: true,
+	})
+	assert.deepStrictEqual(
+		[stats.status, stats.body],
+		[200, { hits: 0, hitRate: 0 }],
+	)
+	const anonymous = await post('', undefined, {
+		method: 'GET',
+		path: '/pool',
+		auth: false,
+	})
 	assert.strictEqual(anonymous.status, 401)
 })

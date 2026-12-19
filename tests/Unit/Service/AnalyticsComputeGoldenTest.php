@@ -43,6 +43,7 @@ use ReflectionMethod;
  * @uses   \OCA\Hermiq\Service\AgentFeedbackStats
  * @uses \OCA\Hermiq\Service\FeedbackTally
  * @uses \OCA\Hermiq\Service\CodeSandbox\CodeRunRows
+ * @uses \OCA\Hermiq\Service\RunRecordRows
  * @uses \OCA\Hermiq\Service\RunAuditScope
  *
  * @spec openspec/changes/run-analytics/tasks.md#task-1-3
@@ -176,6 +177,12 @@ class AnalyticsComputeGoldenTest extends TestCase {
 			}
 
 			if ($param->isDefaultValueAvailable() === true && $param->getDefaultValue() === $args[$index]) {
+				continue;
+			}
+
+			// A value-object default (OpenRegister's SearchOptions) is a fresh instance per
+			// call, so identity never matches: an equal one is still the default.
+			if ($param->isDefaultValueAvailable() === true && is_object($args[$index]) === true && $param->getDefaultValue() == $args[$index]) {
 				continue;
 			}
 

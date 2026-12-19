@@ -57,5 +57,9 @@ export function codeRunOutputs(codeRun) {
 
 	return ['stdout', 'stderr']
 		.filter((stream) => typeof run[stream] === 'string' && run[stream] !== '')
-		.map((stream) => ({ stream, text: run[stream], truncated: run[stream + 'Truncated'] === true }))
+		.map((stream) => ({
+			stream,
+			text: run[stream],
+			truncated: run[stream + 'Truncated'] === true,
+		}))
 }

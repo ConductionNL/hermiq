@@ -70,10 +70,7 @@
 					{{ t('hermiq', 'Read') }}
 				</NcButton>
 			</div>
-			<p
-				v-if="whenError"
-				class="schedule-form__when-error"
-				role="alert">
+			<p v-if="whenError" class="schedule-form__when-error" role="alert">
 				{{ whenError }}
 			</p>
 			<div
@@ -246,10 +243,7 @@
 			<NcButton :disabled="saving" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
-			<NcButton
-				type="primary"
-				:disabled="saving || !form.name"
-				@click="save">
+			<NcButton type="primary" :disabled="saving || !form.name" @click="save">
 				<template v-if="saving" #icon>
 					<NcLoadingIcon :size="20" />
 				</template>
@@ -483,7 +477,10 @@ export default {
 				this.whenRule = null
 				this.whenError =
 					e?.response?.data?.message
-					|| this.t('hermiq', 'I could not read that. Try for example: every weekday at 8:00.')
+					|| this.t(
+						'hermiq',
+						'I could not read that. Try for example: every weekday at 8:00.',
+					)
 			} finally {
 				this.whenReading = false
 			}

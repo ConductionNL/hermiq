@@ -147,7 +147,10 @@ function checkEntry(key, entry) {
 
 	const kind = entry.kind
 	if (typeof kind !== 'string' || kind.length === 0) {
-		return { kind: null, errors: [`entry "${key}": missing required "kind" field`] }
+		return {
+			kind: null,
+			errors: [`entry "${key}": missing required "kind" field`],
+		}
 	}
 
 	if (!VALID_KINDS.includes(kind)) {
@@ -159,7 +162,10 @@ function checkEntry(key, entry) {
 		}
 	}
 
-	return { kind, errors: [...requiredFieldErrors(key, entry), ...appliesToErrors(key, entry)] }
+	return {
+		kind,
+		errors: [...requiredFieldErrors(key, entry), ...appliesToErrors(key, entry)],
+	}
 }
 
 /**

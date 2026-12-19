@@ -126,7 +126,7 @@ final class ReferenceAnswerRound {
 
 		$driver = $this->resolve(run: $run, reference: $merge);
 		if ($driver === null) {
-			$run->trace?->recordEnsembleNote(note: self::mergeRefusedNote(step: $this->lastRefusal), outcome: 'skipped');
+			$run->trace?->recordNote(type: 'ensemble', note: self::mergeRefusedNote(step: $this->lastRefusal), outcome: 'skipped');
 			return null;
 		}
 
@@ -343,7 +343,7 @@ final class ReferenceAnswerRound {
 			| DataUseViolationException | ProviderUnavailableException $refusal
 		) {
 			$this->lastRefusal = (self::REFUSALS[$refusal::class] ?? ProviderCallFailedException::UNAVAILABLE);
-			$run->trace?->recordProviderAttempt(
+			$run->trace?->providerRecord()->recordAttempt(
 				provider: $reference['provider'],
 				model: $reference['model'],
 				outcome: 'skipped',
@@ -370,7 +370,7 @@ final class ReferenceAnswerRound {
 		try {
 			$reply = ($this->answer)($driver);
 		} catch (Exception $failure) {
-			$run->trace?->recordProviderAttempt(
+			$run->trace?->providerRecord()->recordAttempt(
 				provider: $driver->provider,
 				model: $driver->model,
 				outcome: 'failed',
@@ -381,7 +381,7 @@ final class ReferenceAnswerRound {
 			return null;
 		}
 
-		$run->trace?->recordProviderAttempt(
+		$run->trace?->providerRecord()->recordAttempt(
 			provider: $driver->provider,
 			model: $driver->model,
 			outcome: 'answered',
@@ -389,7 +389,7 @@ final class ReferenceAnswerRound {
 			durationMs: self::elapsedMs(startedAt: $startedAt),
 			received: true
 		);
-		$run->trace?->recordReferenceAnswer(provider: $driver->provider, model: $driver->model, text: (string)$reply['text']);
+		$run->trace?->providerRecord()->recordReferenceAnswer(provider: $driver->provider, model: $driver->model, text: (string)$reply['text']);
 
 		return ['text' => (string)$reply['text'], 'usage' => (array)$reply['usage']];
 	}//end ask()
@@ -408,19 +408,20 @@ final class ReferenceAnswerRound {
 	 */
 	private function noteRound(ResponseTurnRun $run, int $asked, int $answered, bool $budgetReached): void {
 		if ($asked > 0) {
-			$run->trace?->recordEnsembleNote(note: sprintf('Asked %d %s', $asked, self::models(count: $asked)), outcome: 'ok');
+			$run->trace?->recordNote(type: 'ensemble', note: sprintf('Asked %d %s', $asked, self::models(count: $asked)), outcome: 'ok');
 		}
 
 		if ($budgetReached === true) {
-			$run->trace?->recordEnsembleNote(
-				note: sprintf('Budget reached: answered from %d %s', $answered, self::models(count: $answered)),
+			$run->trace?->recordNote(
+			type: 'ensemble',
+			note: sprintf('Budget reached: answered from %d %s', $answered, self::models(count: $answered)),
 				outcome: 'stopped'
 			);
 			return;
 		}
 
 		if ($answered === 0) {
-			$run->trace?->recordEnsembleNote(note: 'No reference model answered: answered by the agent\'s own model alone', outcome: 'skipped');
+			$run->trace?->recordNote(type: 'ensemble', note: 'No reference model answered: answered by the agent\'s own model alone', outcome: 'skipped');
 		}
 	}//end noteRound()
 

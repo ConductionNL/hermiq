@@ -18,7 +18,8 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('../../src/api/guardrailPolicy.js', () => api)
 
-const { default: Settings } = await import('../../src/views/GuardrailPolicySettings.vue')
+const { default: Settings } =
+	await import('../../src/views/GuardrailPolicySettings.vue')
 
 /**
  * A page context with its methods bound.
@@ -30,7 +31,12 @@ function settings(state) {
 	return {
 		...Settings.methods,
 		t,
-		guardrailPolicyDraft: { inputPiiAction: 'off', inputPromptInjectionAction: 'off', outputPiiAction: 'off', toolPolicyText: '' },
+		guardrailPolicyDraft: {
+			inputPiiAction: 'off',
+			inputPromptInjectionAction: 'off',
+			outputPiiAction: 'off',
+			toolPolicyText: '',
+		},
 		createOrganisation: 'org-a',
 		loadGuardrailPolicies: vi.fn(async () => {}),
 		...state,
@@ -43,35 +49,60 @@ beforeEach(() => {
 })
 
 describe('guardrailPolicySummary', () => {
-	const summary = (policy) => Settings.methods.guardrailPolicySummary.call({ t }, policy)
+	const summary = (policy) =>
+		Settings.methods.guardrailPolicySummary.call({ t }, policy)
 
 	it('summarises the filters, the tool rules and a disabled policy', () => {
-		expect(summary({})).toBe('Input: PII off, prompt injection off · Output: PII off')
-		expect(summary({
-			inputFilters: { piiAction: 'redact', promptInjectionAction: 'block' },
-			outputFilters: { piiAction: 'quarantine' },
-			toolPolicy: [{}, {}],
-		})).toBe('Input: PII redact, prompt injection block · Output: PII quarantine · 2 tool rules')
-		expect(summary({ enabled: false, toolPolicy: 'odd' })).toBe('Disabled — Input: PII off, prompt injection off · Output: PII off')
+		expect(summary({})).toBe(
+			'Input: PII off, prompt injection off · Output: PII off',
+		)
+		expect(
+			summary({
+				inputFilters: {
+					piiAction: 'redact',
+					promptInjectionAction: 'block',
+				},
+				outputFilters: { piiAction: 'quarantine' },
+				toolPolicy: [{}, {}],
+			}),
+		).toBe(
+			'Input: PII redact, prompt injection block · Output: PII quarantine · 2 tool rules',
+		)
+		expect(summary({ enabled: false, toolPolicy: 'odd' })).toBe(
+			'Disabled — Input: PII off, prompt injection off · Output: PII off',
+		)
 	})
 })
 
 describe('a failed save', () => {
 	it.each([
-		['saveNewGuardrailPolicy', 'createGuardrailPolicy', 'Could not create the guardrail policy.'],
-		['saveGuardrailPolicy', 'updateGuardrailPolicy', 'Could not save the guardrail policy.'],
-	])('%s shows the server error, or its fallback', async (method, call, fallback) => {
-		const ctx = settings({})
-		api[call].mockRejectedValueOnce({ response: { data: { error: 'Denied' } } })
-		await ctx[method]({ id: 'gp-1' })
-		expect(dialogs.showError).toHaveBeenLastCalledWith('Denied')
-		expect(ctx.guardrailPolicySaving).toBe(false)
+		[
+			'saveNewGuardrailPolicy',
+			'createGuardrailPolicy',
+			'Could not create the guardrail policy.',
+		],
+		[
+			'saveGuardrailPolicy',
+			'updateGuardrailPolicy',
+			'Could not save the guardrail policy.',
+		],
+	])(
+		'%s shows the server error, or its fallback',
+		async (method, call, fallback) => {
+			const ctx = settings({})
+			api[call].mockRejectedValueOnce({
+				response: { data: { error: 'Denied' } },
+			})
+			await ctx[method]({ id: 'gp-1' })
+			expect(dialogs.showError).toHaveBeenLastCalledWith('Denied')
+			expect(ctx.guardrailPolicySaving).toBe(false)
 
-		api[call].mockRejectedValueOnce(new Error('plain'))
-		await ctx[method]({ id: 'gp-1' })
-		expect(dialogs.showError).toHaveBeenLastCalledWith(fallback)
-		expect(ctx.loadGuardrailPolicies).not.toHaveBeenCalled()
-	})
+			api[call].mockRejectedValueOnce(new Error('plain'))
+			await ctx[method]({ id: 'gp-1' })
+			expect(dialogs.showError).toHaveBeenLastCalledWith(fallback)
+			expect(ctx.loadGuardrailPolicies).not.toHaveBeenCalled()
+		},
+	)
 
 	it('a successful create closes the form and reloads', async () => {
 		api.createGuardrailPolicy.mockResolvedValueOnce({})

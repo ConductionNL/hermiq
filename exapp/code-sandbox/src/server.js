@@ -30,15 +30,27 @@ const { runInstalled, LIMITS: INSTALLED_LIMITS } = require('./installedTool.js')
 
 // Code, stdin and files together (the files' own cap is 10 MB), plus a tool
 // layer of at most 64 MB as base64 when an installed tool's layer is sent.
-const MAX_BODY_BYTES = LIMITS.maxFilesBytes * 2 + Math.ceil(INSTALLED_LIMITS.maxLayerBytes * 4 / 3)
-const CONCURRENCY = Math.max(1, parseInt(process.env.SANDBOX_CONCURRENCY || '2', 10) || 2)
+const MAX_BODY_BYTES =
+	LIMITS.maxFilesBytes * 2 + Math.ceil((INSTALLED_LIMITS.maxLayerBytes * 4) / 3)
+const CONCURRENCY = Math.max(
+	1,
+	parseInt(process.env.SANDBOX_CONCURRENCY || '2', 10) || 2,
+)
 
 let running = 0
 
 // The sibling services a request is forwarded to, each in its own container.
 const SERVICES = Object.freeze({
-	browser: { env: 'BROWSER_CONTROL_URL', name: 'browser service', code: 'browser_unavailable' },
-	installer: { env: 'INSTALLER_CONTROL_URL', name: 'installer', code: 'installer_unavailable' },
+	browser: {
+		env: 'BROWSER_CONTROL_URL',
+		name: 'browser service',
+		code: 'browser_unavailable',
+	},
+	installer: {
+		env: 'INSTALLER_CONTROL_URL',
+		name: 'installer',
+		code: 'installer_unavailable',
+	},
 })
 
 /**
@@ -62,14 +74,29 @@ async function handleRun(req, res) {
 	running += 1
 	const started = Date.now()
 	try {
-		const request = JSON.parse(await readBody(req, MAX_BODY_BYTES, 'The request is larger than the sandbox takes.'))
+		const request = JSON.parse(
+			await readBody(
+				req,
+				MAX_BODY_BYTES,
+				'The request is larger than the sandbox takes.',
+			),
+		)
 		// An installed tool (tools-agent-workspace-and-installed-tools D5) or code.
-		const result = await (request && request.installed !== undefined ? runInstalled(request) : run(request))
+		const result = await (request && request.installed !== undefined
+			? runInstalled(request)
+			: run(request))
 		sendJson(res, 200, result)
 		log('info', `/run 200 in ${Date.now() - started} ms`)
 	} catch (error) {
-		const { status, message } = failure(error, 'The sandbox could not run the code.')
-		sendJson(res, status, error.code ? { error: message, code: error.code } : { error: message })
+		const { status, message } = failure(
+			error,
+			'The sandbox could not run the code.',
+		)
+		sendJson(
+			res,
+			status,
+			error.code ? { error: message, code: error.code } : { error: message },
+		)
 		log('warn', `/run ${status} in ${Date.now() - started} ms`)
 	} finally {
 		running -= 1
@@ -118,14 +145,28 @@ function forward(req, res, path, service) {
 		target = new URL(path, process.env[service.env] || '')
 	} catch (e) {
 		req.resume()
-		sendJson(res, 503, { error: 'The ' + service.name + ' is not configured.', code: service.code })
+		sendJson(res, 503, {
+			error: 'The ' + service.name + ' is not configured.',
+			code: service.code,
+		})
 		return
 	}
-	const upstream = http.request(target, { method: 'POST', headers: req.headers }, (answer) => {
-		res.writeHead(answer.statusCode || 502, { 'Content-Type': 'application/json' })
-		answer.pipe(res)
-	})
-	upstream.on('error', () => sendJson(res, 503, { error: 'The ' + service.name + ' could not be reached.', code: service.code }))
+	const upstream = http.request(
+		target,
+		{ method: 'POST', headers: req.headers },
+		(answer) => {
+			res.writeHead(answer.statusCode || 502, {
+				'Content-Type': 'application/json',
+			})
+			answer.pipe(res)
+		},
+	)
+	upstream.on('error', () =>
+		sendJson(res, 503, {
+			error: 'The ' + service.name + ' could not be reached.',
+			code: service.code,
+		}),
+	)
 	req.pipe(upstream)
 }
 
@@ -138,16 +179,21 @@ function forward(req, res, path, service) {
  */
 function handlerFor(method, path) {
 	const routes = {
-		'GET /heartbeat': (req, res) => sendJson(res, 200, { status: 'ok', running }),
+		'GET /heartbeat': (req, res) =>
+			sendJson(res, 200, { status: 'ok', running }),
 		'PUT /enabled': handleEnabled,
 		'POST /run': handleRun,
-		'POST /install': (req, res) => forward(req, res, '/install', SERVICES.installer),
+		'POST /install': (req, res) =>
+			forward(req, res, '/install', SERVICES.installer),
 	}
 	const key = method + ' ' + path
 	if (Object.prototype.hasOwnProperty.call(routes, key)) {
 		return routes[key]
 	}
-	if (method === 'POST' && /^\/browser\/(open|read|click|fill|close)$/.test(path)) {
+	if (
+		method === 'POST'
+		&& /^\/browser\/(open|read|click|fill|close)$/.test(path)
+	) {
 		return (req, res) => forward(req, res, path, SERVICES.browser)
 	}
 	return null
@@ -161,7 +207,10 @@ function handlerFor(method, path) {
  * @return {void}
  */
 function route(req, res) {
-	const handler = handlerFor(req.method, new URL(req.url, 'http://localhost').pathname)
+	const handler = handlerFor(
+		req.method,
+		new URL(req.url, 'http://localhost').pathname,
+	)
 	if (handler === null) {
 		req.resume()
 		sendJson(res, 404, { error: 'not found' })
@@ -180,9 +229,14 @@ function createServer() {
 }
 
 if (require.main === module) {
-	const port = parseInt(process.env.APP_PORT || process.env.SANDBOX_PORT || '9000', 10)
+	const port = parseInt(
+		process.env.APP_PORT || process.env.SANDBOX_PORT || '9000',
+		10,
+	)
 	const host = process.env.APP_HOST || '0.0.0.0'
-	createServer().listen(port, host, () => log('info', `hermiq-code-sandbox listening on ${host}:${port}`))
+	createServer().listen(port, host, () =>
+		log('info', `hermiq-code-sandbox listening on ${host}:${port}`),
+	)
 }
 
 module.exports = { createServer }

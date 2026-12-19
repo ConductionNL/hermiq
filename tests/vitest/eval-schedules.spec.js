@@ -9,7 +9,12 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { FREQUENCY_CRONS, frequencyLabel, frequencyOf, scheduleBody } from '../../src/utils/evalSchedules.js'
+import {
+	FREQUENCY_CRONS,
+	frequencyLabel,
+	frequencyOf,
+	scheduleBody,
+} from '../../src/utils/evalSchedules.js'
 
 vi.mock('../../src/store/store.js', () => ({
 	useAgentStore: () => ({}),
@@ -27,8 +32,10 @@ vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() 
 
 const evalsApi = await import('../../src/api/evals.js')
 const dialogs = await import('@nextcloud/dialogs')
-const { default: EvalRunPanelWidget } = await import('../../src/widgets/EvalRunPanelWidget.vue')
-const { default: EvalScheduleFormModal } = await import('../../src/modals/EvalScheduleFormModal.vue')
+const { default: EvalRunPanelWidget } =
+	await import('../../src/widgets/EvalRunPanelWidget.vue')
+const { default: EvalScheduleFormModal } =
+	await import('../../src/modals/EvalScheduleFormModal.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -52,18 +59,37 @@ describe('eval schedule frequencies', () => {
 	})
 
 	it('labels a custom schedule with its expression', () => {
-		expect(frequencyLabel(t, '0 6 1 * *')).toBe('Monthly, on the 1st at 06:00 UTC')
+		expect(frequencyLabel(t, '0 6 1 * *')).toBe(
+			'Monthly, on the 1st at 06:00 UTC',
+		)
 		expect(frequencyLabel(t, '15 3 * * 2')).toBe('Custom: 15 3 * * 2')
 	})
 
 	it('builds the request body, keeping a custom expression the form does not offer', () => {
-		expect(scheduleBody({ agentId: 'a1', frequency: 'monthly', enabled: true, threshold: '10' })).toEqual({
+		expect(
+			scheduleBody({
+				agentId: 'a1',
+				frequency: 'monthly',
+				enabled: true,
+				threshold: '10',
+			}),
+		).toEqual({
 			agentId: 'a1',
 			cronExpr: FREQUENCY_CRONS.monthly,
 			enabled: true,
 			regressionThresholdPercent: 10,
 		})
-		expect(scheduleBody({ agentId: 'a1', frequency: 'custom', enabled: false, threshold: '' }, '15 3 * * 2')).toEqual({
+		expect(
+			scheduleBody(
+				{
+					agentId: 'a1',
+					frequency: 'custom',
+					enabled: false,
+					threshold: '',
+				},
+				'15 3 * * 2',
+			),
+		).toEqual({
 			agentId: 'a1',
 			cronExpr: '15 3 * * 2',
 			enabled: false,
@@ -76,21 +102,51 @@ describe('EvalScheduleFormModal', () => {
 	it('starts from the schedule being changed', () => {
 		const data = EvalScheduleFormModal.data.call({
 			agentOptions: [{ label: 'Helper', value: 'a1' }],
-			schedule: { agentId: 'a1', cronExpr: '0 6 * * 1', regressionThresholdPercent: 10, enabled: false },
+			schedule: {
+				agentId: 'a1',
+				cronExpr: '0 6 * * 1',
+				regressionThresholdPercent: 10,
+				enabled: false,
+			},
 		})
-		expect(data).toEqual({ agent: { label: 'Helper', value: 'a1' }, frequency: 'weekly', threshold: 10, enabled: false })
+		expect(data).toEqual({
+			agent: { label: 'Helper', value: 'a1' },
+			frequency: 'weekly',
+			threshold: 10,
+			enabled: false,
+		})
 	})
 
 	it('hands the panel the request body', () => {
-		const ctx = { agent: { value: 'a1' }, frequency: 'monthly', enabled: true, threshold: '', schedule: null, $emit: vi.fn() }
+		const ctx = {
+			agent: { value: 'a1' },
+			frequency: 'monthly',
+			enabled: true,
+			threshold: '',
+			schedule: null,
+			$emit: vi.fn(),
+		}
 		EvalScheduleFormModal.methods.submit.call(ctx)
-		expect(ctx.$emit).toHaveBeenCalledWith('save', { agentId: 'a1', cronExpr: '0 6 1 * *', enabled: true, regressionThresholdPercent: null })
+		expect(ctx.$emit).toHaveBeenCalledWith('save', {
+			agentId: 'a1',
+			cronExpr: '0 6 1 * *',
+			enabled: true,
+			regressionThresholdPercent: null,
+		})
 	})
 
 	it('offers keeping a custom expression only for a schedule that has one', () => {
 		const options = EvalScheduleFormModal.computed.frequencyOptions
-		expect(options.call({ t, schedule: null }).map((o) => o.value)).toEqual(['monthly', 'weekly', 'daily'])
-		expect(options.call({ t, schedule: { cronExpr: '15 3 * * 2' } }).map((o) => o.value)).toEqual(['monthly', 'weekly', 'daily', 'custom'])
+		expect(options.call({ t, schedule: null }).map((o) => o.value)).toEqual([
+			'monthly',
+			'weekly',
+			'daily',
+		])
+		expect(
+			options
+				.call({ t, schedule: { cronExpr: '15 3 * * 2' } })
+				.map((o) => o.value),
+		).toEqual(['monthly', 'weekly', 'daily', 'custom'])
 	})
 })
 
@@ -117,17 +173,33 @@ describe('EvalRunPanelWidget schedules', () => {
 	}
 
 	it('saves a new schedule, closes the form and shows it with its next run', async () => {
-		const stored = { id: 's1', agentId: 'a1', cronExpr: '0 6 1 * *', enabled: true, nextRun: '2026-12-01T06:00:00+00:00' }
+		const stored = {
+			id: 's1',
+			agentId: 'a1',
+			cronExpr: '0 6 1 * *',
+			enabled: true,
+			nextRun: '2026-12-01T06:00:00+00:00',
+		}
 		evalsApi.saveEvalSchedule.mockResolvedValue(stored)
 		evalsApi.listEvalSchedules.mockResolvedValue([stored])
 		const ctx = context()
 
-		await EvalRunPanelWidget.methods.saveSchedule.call(ctx, { agentId: 'a1', cronExpr: '0 6 1 * *', enabled: true })
+		await EvalRunPanelWidget.methods.saveSchedule.call(ctx, {
+			agentId: 'a1',
+			cronExpr: '0 6 1 * *',
+			enabled: true,
+		})
 
-		expect(evalsApi.saveEvalSchedule).toHaveBeenCalledWith('ds-1', { agentId: 'a1', cronExpr: '0 6 1 * *', enabled: true }, '')
+		expect(evalsApi.saveEvalSchedule).toHaveBeenCalledWith(
+			'ds-1',
+			{ agentId: 'a1', cronExpr: '0 6 1 * *', enabled: true },
+			'',
+		)
 		expect(ctx.scheduleForm.open).toBe(false)
 		expect(ctx.schedules).toEqual([stored])
-		expect(ctx.scheduleStateLabel(stored)).toBe('Next run: ' + new Date(stored.nextRun).toLocaleString())
+		expect(ctx.scheduleStateLabel(stored)).toBe(
+			'Next run: ' + new Date(stored.nextRun).toLocaleString(),
+		)
 		expect(ctx.agentName('a1')).toBe('Permit intake helper')
 	})
 
@@ -138,11 +210,17 @@ describe('EvalRunPanelWidget schedules', () => {
 
 		await EvalRunPanelWidget.methods.saveSchedule.call(ctx, { agentId: 'a1' })
 
-		expect(evalsApi.saveEvalSchedule).toHaveBeenCalledWith('ds-1', { agentId: 'a1' }, 's1')
+		expect(evalsApi.saveEvalSchedule).toHaveBeenCalledWith(
+			'ds-1',
+			{ agentId: 'a1' },
+			's1',
+		)
 	})
 
 	it('keeps the form open and shows the refusal', async () => {
-		evalsApi.saveEvalSchedule.mockRejectedValue({ response: { data: { error: 'Not found' } } })
+		evalsApi.saveEvalSchedule.mockRejectedValue({
+			response: { data: { error: 'Not found' } },
+		})
 		const ctx = context()
 
 		await EvalRunPanelWidget.methods.saveSchedule.call(ctx, { agentId: 'a2' })

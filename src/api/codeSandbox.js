@@ -35,7 +35,10 @@ export async function getCodeSandbox() {
  * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
  */
 export async function setCodeSandbox(backend, hostedSource) {
-	const response = await axios.patch(generateUrl(CODE_SANDBOX), { backend, hostedSource })
+	const response = await axios.patch(generateUrl(CODE_SANDBOX), {
+		backend,
+		hostedSource,
+	})
 	return response.data
 }
 

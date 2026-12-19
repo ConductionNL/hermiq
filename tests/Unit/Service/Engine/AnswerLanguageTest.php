@@ -34,6 +34,7 @@ use Psr\Log\NullLogger;
  * @covers \OCA\Hermiq\Service\Engine\AnswerLanguage
  * @covers \OCA\Hermiq\Service\Engine\ContextAssembler
  * @uses   \OCA\Hermiq\Service\PersonalPreferences
+ * @uses   \OCA\Hermiq\Service\Engine\ContextFileReader
  */
 class AnswerLanguageTest extends TestCase {
 

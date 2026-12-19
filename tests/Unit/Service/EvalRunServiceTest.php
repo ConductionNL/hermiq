@@ -605,7 +605,11 @@ class EvalRunServiceTest extends TestCase {
 		$run->agentId = 'agent-uuid';
 		$run->organisation = 'org-a';
 
-		$result = (new \ReflectionMethod(EvalRunService::class, 'executeCase'))->invoke($service, $run, 0);
+		$result = (new \ReflectionMethod(\OCA\Hermiq\Service\EvalCaseRunner::class, 'executeCase'))->invoke(
+			(new \ReflectionProperty(EvalRunService::class, 'cases'))->getValue($service),
+			$run,
+			0
+		);
 
 		$this->assertSame(['Mohamed asks', 'Jan asks'], $prompts);
 		$this->assertTrue($result['passed']);

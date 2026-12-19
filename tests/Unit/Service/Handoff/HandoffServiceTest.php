@@ -21,6 +21,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Handoff;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use OCA\Hermiq\BackgroundJob\HandoffResultJob;
+use OCA\Hermiq\Service\Handoff\HandoffRecords;
 use OCA\Hermiq\Service\Handoff\HandoffService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -37,6 +38,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
  * The handoff record: what it opens with, and its one-way trip out of `waiting`.
  *
  * @covers \OCA\Hermiq\Service\Handoff\HandoffService
+ * @uses   \OCA\Hermiq\Service\Handoff\HandoffRecords
  */
 class HandoffServiceTest extends TestCase {
 
@@ -92,7 +94,7 @@ class HandoffServiceTest extends TestCase {
 		$this->clock->method('now')->willReturnCallback(fn (): DateTimeImmutable => new DateTimeImmutable(self::NOW));
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->jobs = $this->createMock(IJobList::class);
-		$this->service = new HandoffService(objectService: $this->objects, timeFactory: $this->clock, logger: $this->logger, jobList: $this->jobs);
+		$this->service = new HandoffService(records: new HandoffRecords($this->objects), timeFactory: $this->clock, logger: $this->logger, jobList: $this->jobs);
 	}//end setUp()
 
 	/**

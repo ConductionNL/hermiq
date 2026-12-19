@@ -21,11 +21,18 @@
 			</NcNoteCard>
 
 			<NcTextField v-model="form.name" :label="t('hermiq', 'Name')" required />
-			<NcTextField v-model="form.description" :label="t('hermiq', 'What the machine is for')" />
+			<NcTextField
+				v-model="form.description"
+				:label="t('hermiq', 'What the machine is for')" />
 			<NcTextField
 				v-model="form.applications"
 				:label="t('hermiq', 'Applications an agent may operate')"
-				:helperText="t('hermiq', 'Shown to the reviewer of every action on this machine.')" />
+				:helperText="
+					t(
+						'hermiq',
+						'Shown to the reviewer of every action on this machine.',
+					)
+				" />
 			<NcSelect
 				v-model="selectedSource"
 				:options="sources"
@@ -44,7 +51,10 @@
 				<NcButton :disabled="saving" @click="$emit('close')">
 					{{ t('hermiq', 'Cancel') }}
 				</NcButton>
-				<NcButton variant="primary" type="submit" :disabled="saving || !canSave">
+				<NcButton
+					variant="primary"
+					type="submit"
+					:disabled="saving || !canSave">
 					{{ t('hermiq', 'Save') }}
 				</NcButton>
 			</div>
@@ -127,7 +137,9 @@ export default {
 		 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-an-admin-registers-a-machine-reached-only-through-integriq-req-computer-001
 		 */
 		heading() {
-			return this.form.id ? this.t('hermiq', 'Edit computer target') : this.t('hermiq', 'Add computer target')
+			return this.form.id
+				? this.t('hermiq', 'Edit computer target')
+				: this.t('hermiq', 'Add computer target')
 		},
 
 		/**
@@ -143,7 +155,10 @@ export default {
 			 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-an-admin-registers-a-machine-reached-only-through-integriq-req-computer-001
 			 */
 			get() {
-				return this.sources.find((source) => source.id === this.form.source) ?? null
+				return (
+					this.sources.find((source) => source.id === this.form.source)
+					?? null
+				)
 			},
 
 			/**
@@ -206,7 +221,10 @@ export default {
 			try {
 				this.sources = await listIntegriqSources()
 			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'The integriq sources could not be read.'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'The integriq sources could not be read.'),
+				)
 			} finally {
 				this.loadingSources = false
 			}
@@ -225,7 +243,10 @@ export default {
 			this.saving = true
 			this.error = ''
 			try {
-				const saved = await saveComputerTarget({ ...this.form, name: this.form.name.trim() })
+				const saved = await saveComputerTarget({
+					...this.form,
+					name: this.form.name.trim(),
+				})
 				this.$emit('saved', saved)
 				this.$emit('close')
 			} catch (e) {

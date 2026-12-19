@@ -24,11 +24,6 @@ use DateTimeInterface;
 use InvalidArgumentException;
 use OCA\Hermiq\BackgroundJob\HandoffResultJob;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Service\ObjectService;
-use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use Psr\Log\LoggerInterface;
@@ -109,7 +104,7 @@ class HandoffService {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService   $objectService OpenRegister object service.
+	 * @param HandoffRecords  $records       The handoff objects in OpenRegister.
 	 * @param ITimeFactory    $timeFactory   The clock deadlines are set and judged by.
 	 * @param LoggerInterface $logger        The logger.
 	 * @param IJobList        $jobList       Queues the delivery of a closed handoff.
@@ -117,7 +112,7 @@ class HandoffService {
 	 * @return void
 	 */
 	public function __construct(
-		private readonly ObjectService $objectService,
+		private readonly HandoffRecords $records,
 		private readonly ITimeFactory $timeFactory,
 		private readonly LoggerInterface $logger,
 		private readonly IJobList $jobList,
@@ -163,14 +158,7 @@ class HandoffService {
 
 		$data = array_merge($data, array_intersect_key($handoff, array_flip(self::KIND_FIELDS[$handoff['kind']] ?? [])));
 
-		$saved = $this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG)
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$saved = $this->records->create(data: $data);
 
 		return $this->toArray(object: $saved);
 	}//end open()
@@ -295,19 +283,7 @@ class HandoffService {
 			return null;
 		}
 
-		try {
-			$object = $this->objectService->find(
-				id: $handoffId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (DoesNotExistException) {
-			// OpenRegister answers an unknown id with this exception as well as with null.
-			return null;
-		}
-
-		return $object?->getObject();
+		return $this->records->find(handoffId: $handoffId)?->getObject();
 	}//end find()
 
 	/**
@@ -320,11 +296,7 @@ class HandoffService {
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-work-an-agent-starts-and-waits-for-is-recorded-as-a-handoff-req-handoff-001
 	 */
 	public function allWaiting(int $limit = 500): array {
-		$found   = $this->objectService->setRegister(self::REGISTER_SLUG)->setSchema(self::SCHEMA_SLUG)->findAll(
-			config: ['filters' => ['status' => self::WAITING], 'limit' => $limit],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$found   = $this->records->matching(filters: ['status' => self::WAITING], limit: $limit);
 		$waiting = [];
 		foreach ($found as $object) {
 			if ($object instanceof ObjectEntity && ($object->getObject()['status'] ?? null) === self::WAITING) {
@@ -351,11 +323,7 @@ class HandoffService {
 		}
 
 		$filters = ['kind' => $kind, 'externalRef' => $externalRef, 'status' => self::WAITING];
-		$found   = $this->objectService->setRegister(self::REGISTER_SLUG)->setSchema(self::SCHEMA_SLUG)->findAll(
-			config: ['filters' => $filters, 'limit' => 10],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$found   = $this->records->matching(filters: $filters, limit: 10);
 		foreach ($found as $object) {
 			if (($object instanceof ObjectEntity) === false) {
 				continue;
@@ -483,15 +451,7 @@ class HandoffService {
 	 * @return void
 	 */
 	private function store(string $handoffId, array $handoff): void {
-		$this->objectService->saveObject(
-			object: $handoff,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
-				uuid: $handoffId
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->records->store(handoffId: $handoffId, handoff: $handoff);
 	}//end store()
 
 	/**

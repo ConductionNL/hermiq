@@ -49,10 +49,10 @@ class RunAuditScopeTest extends TestCase {
 	 */
 	private function entry(string $uuid, string $agentId, string $created): AuditTrail {
 		$log = new AuditTrail();
-		$log->setUuid(uuid: $uuid);
-		$log->setAction(action: 'run');
-		$log->setChanged(changed: ['agentId' => $agentId]);
-		$log->setCreated(created: new DateTime(datetime: $created));
+		$log->setUuid($uuid);
+		$log->setAction('run');
+		$log->setChanged(['agentId' => $agentId]);
+		$log->setCreated(new DateTime(datetime: $created));
 		return $log;
 	}//end entry()
 
