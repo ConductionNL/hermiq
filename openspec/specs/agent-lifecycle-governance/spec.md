@@ -15,6 +15,7 @@ without any human action being required to stop future occurrences from firing.
 - THEN the system MUST set that Schedule's `enabled` field to `false`
 - AND the Schedule MUST NOT fire again until an org admin explicitly re-enables it
 - AND the owning Agent MUST be flagged for reassignment
+- @e2e exclude covered by UserLifecycleListenerTest::testUserDeletedEventPausesForThatUser (phpunit)
 
 #### Scenario: An agent's acting user is disabled, not deleted
 - GIVEN an Agent declares `actingUser` set to a Nextcloud user, and a Schedule fires that Agent
@@ -22,6 +23,7 @@ without any human action being required to stop future occurrences from firing.
 - THEN the system MUST pause every Schedule that resolves to that `actingUser`
 - AND the Agent MUST be flagged for reassignment
 - AND the pause MUST NOT affect Schedules belonging to other users in the same organisation
+- @e2e exclude covered by UserLifecycleListenerTest::testUserDisabledEventPausesForThatUser (phpunit)
 
 #### Scenario: A currently-executing run is not interrupted
 - GIVEN a Schedule's run is already in progress when its owner's account is deleted
@@ -42,12 +44,14 @@ separate, auditable org-admin action.
 - AND the system MUST clear the reassignment flag
 - AND any Schedule the offboarding pause disabled MUST remain disabled until the org admin
   separately re-enables it
+- @e2e exclude covered by OrganisationOpsServiceTest::testReassignAgentUpdatesActingUserAndClearsFlag (phpunit)
 
 #### Scenario: An org admin attempts to reassign to a non-existent user
 - GIVEN an Agent is flagged for reassignment
 - WHEN an org admin attempts to reassign it to a user id that does not exist or is disabled
 - THEN the system MUST reject the reassignment
 - AND the Agent MUST remain flagged for reassignment
+- @e2e exclude covered by OrganisationOpsServiceTest::testReassignAgentRejectsNonexistentUser (phpunit)
 
 ### Requirement: Periodic access review with capability summary
 The system MUST provide an org-admin view listing every Agent in the caller's organisation with
@@ -60,6 +64,7 @@ RAG scope), so the reviewer does not need to inspect each Agent individually.
 - THEN the system MUST list every Agent in that organisation with owner, `actingUser`, last-run
   timestamp, and a summary of its tool allowlist and RAG scope
 - AND Agents belonging to other organisations MUST NOT appear in the list
+- @e2e exclude covered by OrganisationOpsServiceTest::testAccessReviewListShapesAgentsWithLastRun (phpunit)
 
 ### Requirement: Reviewed attestation is recorded and auditable
 The system MUST let an org admin record a "reviewed" attestation for an individual Agent,
@@ -73,6 +78,7 @@ and appear in the organisation's audit trail.
 - AND that attestation MUST be retrievable later as part of the organisation's audit record
 - AND re-attesting the same Agent MUST update the timestamp and reviewer rather than create a
   duplicate, unbounded attestation record
+- @e2e exclude covered by OrganisationOpsServiceTest::testAttestAgentReviewedSetsReviewedAtAndReviewedBy (phpunit)
 
 ### Requirement: Incident records linked to runs and agents
 The system MUST let an org admin open an incident record capturing a description, its impact, and
@@ -86,6 +92,7 @@ incident record as a durable, tenant-scoped OpenRegister object.
 - THEN the system MUST persist the incident record scoped to the caller's organisation
 - AND the incident record MUST reference the linked run(s) and Agent
 - AND the incident MUST appear in that organisation's incident list, newest first
+- @e2e exclude covered by OrganisationOpsServiceTest::testCreateIncidentPersistsFields (phpunit)
 
 #### Scenario: A cross-tenant incident list request is made
 - GIVEN organisations A and B each have their own incident records
@@ -104,4 +111,5 @@ part of the demonstrable record-keeping trail, not only the raw event stream.
 - THEN the export MUST include each incident record's description, impact, actions taken, and
   linked run/agent references
 - AND the export MUST remain scoped strictly to the caller's own organisation
+- @e2e exclude covered by OrganisationOpsServiceTest::testExportAuditTrailIncludesIncidentRecords (phpunit)
 

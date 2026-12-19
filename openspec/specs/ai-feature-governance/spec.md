@@ -109,6 +109,7 @@ MUST be refused (403 `OCSForbiddenException`); an unauthenticated caller MUST ge
 - **GIVEN** an authenticated user who is neither an instance admin nor a member of any group mapped to the `aifeature.*` actions
 - **WHEN** they call the acknowledge, enable, or disable endpoint
 - **THEN** the system MUST refuse with 403 and MUST NOT record the acknowledgement or perform the transition
+- @e2e exclude covered by AiFeatureControllerTest::testEnableForbiddenForNonAdmin (phpunit)
 
 #### Scenario: An admin (or a broadened DPO group member) can acknowledge and enable
 
@@ -187,6 +188,7 @@ being revisited. A feature binding MUST NOT be able to widen what a policy permi
 - **WHEN** the organisation's policy is narrowed to `ollama` only
 - **THEN** the next run of that feature MUST be refused, naming the policy, with no
   edit to the feature
+- @e2e exclude covered by FeatureProviderResolverTest::testNarrowingThePolicyRefusesAStaleBinding (phpunit)
 
 #### Scenario: One enforcement point, whatever the trigger
 
@@ -238,18 +240,21 @@ one, which is why the ordering is specified rather than left to the implementati
 - **WHEN** the feature runs
 - **THEN** no request MUST reach the provider, and the refusal MUST name both
   residencies
+- @e2e exclude covered by FeatureProviderResolverTest::testCaseTextNeverLeavesForAForbiddenRegion (phpunit)
 
 #### Scenario: The refusing step names itself
 
 - **GIVEN** a run refused on residency and another refused on model policy
 - **WHEN** each refusal is read
 - **THEN** each MUST say which check refused it
+- @e2e exclude covered by FeatureProviderResolverTest::testEachRefusalNamesTheCheckThatRefused (phpunit)
 
 #### Scenario: No required residency refuses nothing
 
 - **GIVEN** a feature with no `requiredResidency`
 - **WHEN** it runs against any permitted provider
 - **THEN** no residency refusal MUST occur
+- @e2e exclude covered by FeatureProviderResolverTest::testNoRequiredResidencyRefusesNothing (phpunit)
 
 ### Requirement: Every run MUST record the feature, the provider and the residency in force
 
@@ -305,6 +310,7 @@ The `AiFeature` schema SHALL carry `outputsLabelled` (boolean, default `false`) 
 - WHEN the `SeedMessageTranslationFeature` repair step runs
 - THEN the created row MUST contain `outputsLabelled: true`
 - AND a non-empty `outputLabelling` text
+- @e2e exclude covered by SeedMessageTranslationFeatureTest::testFreshInstallSeedsTheFeatureDisabled (phpunit)
 
 #### Scenario: A row seeded before this change is back-filled once
 
@@ -312,6 +318,7 @@ The `AiFeature` schema SHALL carry `outputsLabelled` (boolean, default `false`) 
 - WHEN the repair step runs
 - THEN the row MUST be saved with `outputsLabelled: true` and the `outputLabelling` text
 - AND every other field of the row MUST keep its value, including `lifecycle`
+- @e2e exclude covered by SeedMessageTranslationFeatureTest::testAnOlderRowIsBackfilledOnce (phpunit)
 
 #### Scenario: A row that already records labelling is left alone
 

@@ -84,6 +84,7 @@ A user MUST be able to see the run history for an agent/schedule they own, with 
 - GIVEN an agent with several past runs
 - WHEN the owner opens its run history
 - THEN the system MUST list recent runs (newest first) with status and duration, scoped to what the owner may see
+- @e2e exclude covered by RunHistoryServiceTest::testReturnsRunRecordsNewestFirst (phpunit)
 
 ### Requirement: Run history surfaces retry attempts and dead-letter/circuit-breaker outcomes [MVP]
 
@@ -102,6 +103,7 @@ context exactly like the existing `status`/`durationMs`/`summary` fields.
 - THEN the system MUST list each attempt (including both retries) newest-first
   with its own status, timing, and attempt number
 - AND the final (most recent) entry MUST show `status='dead_letter'`
+- @e2e exclude covered by RunHistoryServiceTest::testRetrySequenceAttemptsAreVisibleNewestFirst (phpunit)
 
 #### Scenario: A circuit-breaker auto-pause is visible in run history
 
@@ -151,6 +153,7 @@ preview step. -->
   `awaiting_approval` occurrence and the run's actual start
 - AND the system MUST NOT include a gate-wait step when no such adjacent gate-skip entry precedes
   the run
+- @e2e exclude covered by RunHistoryServiceTest::testGetRunTraceReconstructsGateWaitFromAdjacentSkips (phpunit)
 
 #### Scenario: A would-have-called step's arguments are redacted
 - GIVEN a dry-run whose neutralised tool call included a value matching a known secret/PII pattern

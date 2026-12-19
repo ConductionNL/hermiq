@@ -143,12 +143,14 @@ files and credentials, never as an agent or other participant.
 - **GIVEN** a room with agents A and B, and a human turn to A whose reply mentions B
 - **WHEN** A's reply is posted
 - **THEN** B MUST take one turn, attributed in chain terms to the originating human
+- @e2e exclude covered by TalkAgentChainTest::testAMentionedAgentTakesOneTurnAsTheRootingHuman (phpunit)
 
 #### Scenario: A mention ping-pong is stopped by the hop budget
 - **GIVEN** agents A and B whose replies keep mentioning each other
 - **WHEN** the chain reaches the configured maximum hop count
 - **THEN** the system MUST take no further agent-triggered turn on that chain
 - **AND** MUST post a brief notice that the chain ended
+- @e2e exclude covered by TalkAgentChainTest::testTheHopBudgetEndsTheChainWithANotice (phpunit)
 
 #### Scenario: A chain cannot exceed its rooting human's access
 - **GIVEN** an agent-triggered turn in a chain rooted by a given participant
@@ -159,4 +161,5 @@ files and credentials, never as an agent or other participant.
 #### Scenario: An agent message without a mention is inert
 - **WHEN** an agent posts a reply mentioning no agent
 - **THEN** no agent-triggered turn MUST follow from that message
+- @e2e exclude covered by TalkAgentChainTest::testNoMentionAndASelfMentionAreInert (phpunit)
 

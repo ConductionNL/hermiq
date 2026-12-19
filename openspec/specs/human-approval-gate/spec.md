@@ -74,6 +74,7 @@ organisation.
 - **THEN** the system MUST refuse the delegation with a `delegation_killswitch` error before
   invoking the target agent
 - **AND** agent A's already-in-progress turn MUST be allowed to finish uninterrupted
+- @e2e exclude covered by DelegationServiceTest::testKillSwitchRefusesDelegation (phpunit)
 
 #### Scenario: An org admin checks that AI is off
 - **GIVEN** the org admin of organisation A engaged its kill-switch on 1 October at 09:00
@@ -226,6 +227,7 @@ The system MUST answer `POST /api/approvals/verify` with `{approvalId, toolId, b
 - WHEN integriq posts approvalId "a1", toolId `integriq.replayDeadLetters`, binding "b1", actingAgent "g1" and a nonce
 - THEN the verdict says `approved: true`, reason `approved`, decidedBy "anna", echoes the nonce
 - AND the signature verifies against the published public key
+- @e2e exclude covered by ApprovalVerdictServiceTest::testAnApprovedBatchIsConfirmedAndSigned (phpunit)
 
 #### Scenario: A verdict for another batch is refused
 
@@ -234,6 +236,7 @@ The system MUST answer `POST /api/approvals/verify` with `{approvalId, toolId, b
 - GIVEN the same approval
 - WHEN integriq posts binding "b2"
 - THEN the verdict says `approved: false` with reason `binding-mismatch`
+- @e2e exclude covered by ApprovalVerdictServiceTest::testARefusalNamesItsReason (phpunit)
 
 #### Scenario: The agent approved its own batch
 
@@ -242,6 +245,7 @@ The system MUST answer `POST /api/approvals/verify` with `{approvalId, toolId, b
 - GIVEN the approval was decided by the agent's acting user
 - WHEN integriq asks
 - THEN the verdict says `approved: false` with reason `approver-is-agent`
+- @e2e exclude covered by ApprovalVerdictServiceTest::testARefusalNamesItsReason (phpunit)
 
 #### Scenario: A mismatched verdict reveals no decision
 - GIVEN the approval "a1" for `integriq.replayDeadLetters`, binding "b1" and agent "g1", approved by "anna"
@@ -259,6 +263,7 @@ When an `integriq.*` tool answers `status: staged` with a `proposal` and a `bind
 - WHEN integriq answers `status: staged` with binding "b1"
 - THEN a pending approval with binding "b1" waits for the reviewer
 - AND the agent's tool result carries its `approvalId`
+- @e2e exclude covered by FacadeToolInvokerIntegriqTest::testAStagedBatchRaisesAnApprovalAndReturnsItsId (phpunit)
 
 ### Requirement: Hermiq passes the acting agent to integriq's agent tools (REQ-APVER-003)
 
@@ -268,6 +273,7 @@ The system MUST set `agentId` to the running agent's id in the arguments of the 
 - GIVEN agent "g1" calls `integriq.runSynchronization` with `agentId: "g2"`
 - WHEN Hermiq dispatches the call
 - THEN integriq receives `agentId: "g1"`
+- @e2e exclude covered by FacadeToolInvokerIntegriqTest::testTheActingAgentIsInjected (phpunit)
 
 ### Requirement: Reviewer approval inbox lists pending approvals routed to the user
 

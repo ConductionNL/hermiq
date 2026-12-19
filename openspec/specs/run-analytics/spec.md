@@ -23,6 +23,7 @@ separate analytics database.
 - WHEN an admin opens the run analytics dashboard for agent X
 - THEN the system MUST compute success rate, cost/token, and latency metrics from the existing `AuditTrail`/`SearchTrail` records
 - AND the system MUST NOT require a separate analytics data store to render the dashboard
+- @e2e exclude covered by AnalyticsServiceTest::testAggregatesAndScopesToCallersSchedules (phpunit)
 
 ### Requirement: Token usage is reported as unavailable when no run recorded it
 
@@ -74,6 +75,7 @@ the metrics and absent from every list.
 - **WHEN** the operator opens the run list and filters on the failed status
 - **THEN** the system MUST list those runs newest first, naming the agent for each
 - **AND** the system MUST NOT include a run belonging to another organisation
+- @e2e exclude covered by AnalyticsServiceTest::testListRunsFiltersByStatus (phpunit)
 
 #### Scenario: A flow-triggered run is listed
 - **GIVEN** an agent run was started by a flow, and its audit entry hangs on the
@@ -81,12 +83,14 @@ the metrics and absent from every list.
 - **WHEN** the run list is opened
 - **THEN** that run MUST appear in the list
 - **AND** the row MUST identify its channel as a flow rather than a schedule
+- @e2e exclude covered by AnalyticsServiceTest::testListRunsIncludesFlowTriggeredRunsAndNamesTheChannel (phpunit)
 
 #### Scenario: A dry run never appears
 - **GIVEN** an agent has a real run and a dry-run preview recorded
 - **WHEN** the run list is opened
 - **THEN** only the real run MUST be listed
 - **AND** the list's total MUST count only the real run, matching the metrics
+- @e2e exclude covered by AnalyticsServiceTest::testListRunsExcludesDryRuns (phpunit)
 
 #### Scenario: A run's delivered link opens the run it describes
 - **GIVEN** a run's output was delivered to Talk with a link

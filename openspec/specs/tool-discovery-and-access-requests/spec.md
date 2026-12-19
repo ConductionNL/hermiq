@@ -39,12 +39,14 @@ whether the agent holds it.
 - **WHEN** the agent searches for a client capability
 - **THEN** the tool MUST be listed
 - **AND** the result MUST name the app that provides it
+- @e2e exclude covered by ToolAccessRequestServiceTest::testListAvailableShowsUnheldToolsAndMarksHeldOnes (phpunit)
 
 #### Scenario: Discovery does not distinguish held from unheld by omission
 
 - **GIVEN** an agent with some granted and some ungranted tools
 - **WHEN** it lists available tools
 - **THEN** each entry MUST state whether the agent currently holds it
+- @e2e exclude covered by ToolAccessRequestServiceTest::testListAvailableShowsUnheldToolsAndMarksHeldOnes (phpunit)
 
 ### Requirement: Discovery MUST NOT be a route to invocation
 
@@ -69,6 +71,7 @@ access cannot be resolved is not disclosed (fail closed).
 - **GIVEN** an app the acting user has no access to
 - **WHEN** the agent lists available tools
 - **THEN** that app's tools MUST NOT appear
+- @e2e exclude covered by ToolAccessRequestServiceTest::testListAvailableHidesToolsFromAppsTheUserCannotSee (phpunit)
 
 ### Requirement: An agent MUST be able to request access, and MUST NOT be able to grant it
 
@@ -81,6 +84,7 @@ and a reason. Raising it MUST create a `pending` request and MUST NOT change the
 - **WHEN** it attempts to call that tool before any decision
 - **THEN** the call MUST be refused
 - **AND** the agent's grants MUST be unchanged
+- @e2e exclude covered by ToolAccessRequestServiceTest::testRequestWritesARequestAndNeverTheAgentsGrants (phpunit)
 
 #### Scenario: The agent reports honestly that it has asked
 
@@ -130,3 +134,4 @@ MUST NOT be re-raisable by the agent for that tool unless the owner re-opens it.
 - **WHEN** the agent requests the same tool again
 - **THEN** no new request MUST be created
 - **AND** the owner MUST NOT be notified again
+- @e2e exclude covered by ToolAccessRequestServiceTest::testARefusedRequestIsNotReRaisable (phpunit)
