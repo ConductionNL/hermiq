@@ -534,12 +534,18 @@ When a run has an agent, `FacadeToolInvoker` MUST run each governed `invokeTool(
 
 #### Scenario: an agent's tool call
 
+@e2e exclude covered by FacadeToolInvokerActingAgentTest::testTheCallRunsUnderTheRunsAgent (phpunit)
+
+
 - **GIVEN** a run of agent `agent-uuid-7`
 - **WHEN** it calls a tool through the facade
 - **THEN** OpenRegister sees `agent-uuid-7` as the acting agent for that call
 - **AND** sees no acting agent once the call returned
 
 #### Scenario: agent-less chat
+
+@e2e exclude covered by FacadeToolInvokerActingAgentTest::testAnAgentLessCallOpensNoFrame (phpunit)
+
 
 - **GIVEN** a chat without an agent
 - **WHEN** it calls a tool
@@ -551,12 +557,18 @@ When the model calls a function the turn did not offer it (LLPhant: "tried to ca
 
 #### Scenario: an agent without the grant asks for the tool anyway
 
+@e2e exclude covered by UnofferedToolCallTest::testTheTurnRefusesTheCallAndAnswers (phpunit)
+
+
 - **GIVEN** an agent granted only `shillinq.VatReturn.get`
 - **WHEN** the model calls `shillinq.vat_return.submit`
 - **THEN** the turn answers, with a refused `tool` step named `shillinq.vat_return.submit`
 - **AND** the VAT return is unchanged
 
 #### Scenario: the model insists
+
+@e2e exclude covered by UnofferedToolCallTest::testASecondUnofferedCallIsAnsweredAndOtherFailuresStillFail (phpunit)
+
 
 - **GIVEN** the model was told the tool is not available
 - **WHEN** it calls an unoffered tool again
