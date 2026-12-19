@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Service\Chat;
 
 use Exception;
 use OCP\AppFramework\Http\JSONResponse;
+use Psr\Log\LoggerInterface;
 
 /**
  * Builds the session controller's refusals.
@@ -138,4 +139,36 @@ final class SessionResponses {
 
 		return null;
 	}//end bulkRefusal()
+
+	/**
+	 * Log a failed request and answer 500 with the error's message.
+	 *
+	 * @param LoggerInterface $logger      Where the failure is logged.
+	 * @param Exception       $error       What went wrong.
+	 * @param string          $logMessage  The log line.
+	 * @param string          $publicError The `error` the caller is shown.
+	 *
+	 * @return JSONResponse The 500 response.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function failure(LoggerInterface $logger, Exception $error, string $logMessage, string $publicError): JSONResponse {
+		$logger->error(
+			message: $logMessage,
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'error' => $error->getMessage(),
+				'trace' => $error->getTraceAsString(),
+			]
+		);
+
+		return new JSONResponse(
+			data: [
+				'error' => $publicError,
+				'message' => $error->getMessage(),
+			],
+			statusCode: 500
+		);
+	}//end failure()
 }//end class

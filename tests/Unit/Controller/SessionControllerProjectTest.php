@@ -59,6 +59,8 @@ use OCA\Hermiq\Service\Chat\SessionSerializer;
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\SessionShareService::class)]
 #[UsesClass(SessionRecords::class)]
 #[UsesClass(SessionSerializer::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionOrder::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\MessageCore::class)]
 class SessionControllerProjectTest extends TestCase {
 
 	/**

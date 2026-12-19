@@ -66,6 +66,8 @@ use OCP\AppFramework\Db\DoesNotExistException;
  * @uses   \OCA\Hermiq\Service\Chat\SessionRecords
  * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
  * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
+ * @uses   \OCA\Hermiq\Service\Chat\MessageCore
+ * @uses   \OCA\Hermiq\Service\Chat\SessionOrder
  */
 final class SessionControllerUncoveredPathsTest extends TestCase {
 

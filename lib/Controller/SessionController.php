@@ -330,40 +330,17 @@ class SessionController extends Controller {
 				);
 			}
 
-			$total = count($matching);
-			$page = array_slice($matching, $offset, $limit);
-
-			$data = [
-				'results' => array_map(
-					fn (ObjectEntity $conv): array => $this->serializer->serializeConversation(conversation: $conv, userId: $userId),
-					$page
-				),
-				'total' => $total,
-				'limit' => $limit,
-				'offset' => $offset,
-			];
-			if ($scope['type'] !== '' && $scope['id'] !== '') {
-				$data['scope'] = SessionLinks::scopeWithLabel(scope: $scope, sessions: $matching);
-			}
-
-			return new JSONResponse(data: $data, statusCode: 200);
-		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Failed to list conversations',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
+			return $this->serializer->listPage(
+				matching: $matching,
+				scope: $scope,
+				window: ['userId' => $userId, 'limit' => $limit, 'offset' => $offset]
 			);
-
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to fetch conversations',
-					'message' => $e->getMessage(),
-				],
-				statusCode: 500
+		} catch (Exception $e) {
+			return $this->responses->failure(
+				logger: $this->logger,
+				error: $e,
+				logMessage: '[SessionController] Failed to list conversations',
+				publicError: 'Failed to fetch conversations'
 			);
 		}//end try
 	}//end index()

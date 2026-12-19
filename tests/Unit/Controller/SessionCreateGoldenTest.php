@@ -61,6 +61,8 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses   \OCA\Hermiq\Service\Chat\SessionRecords
  * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
  * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
+ * @uses   \OCA\Hermiq\Service\Chat\MessageCore
+ * @uses   \OCA\Hermiq\Service\Chat\SessionOrder
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-1
  */
