@@ -13,11 +13,17 @@ access decision SHALL be taken on the server before the records are read.
 
 #### Scenario: A handler who may open the case reads its records
 
+@e2e exclude covered by AiOversightControllerTest::testAllowedReaderGetsTheRecords (phpunit)
+
+
 - **GIVEN** a user OpenRegister lets read case `C`
 - **WHEN** the user asks `GET /api/ai-oversight/subject?originApp=dossiq&subjectId=C`
 - **THEN** hermiq answers the advisory records about `C`, newest first
 
 #### Scenario: A user who may not open the case reads nothing
+
+@e2e exclude covered by AiOversightControllerTest::testDeniedReaderGetsForbiddenAndNothingIsRead (phpunit)
+
 
 - **GIVEN** a user OpenRegister refuses case `C`, without the oversight role
 - **WHEN** the user asks for the records about `C`
@@ -36,12 +42,18 @@ access decision SHALL be taken on the server before the records are read.
 
 #### Scenario: Records under an app's former id
 
+@e2e exclude covered by AiOversightServiceTest::testListForSubjectIncludesRecordsUnderTheFormerAppId (phpunit)
+
+
 - **GIVEN** records about case `C` stored with `originApp: procest`, dossiq's former id
 - **WHEN** a reader allowed on `C` asks for the records with `originApp=dossiq`
 - **THEN** those records are included, newest first with the ones stored under `dossiq`
 - **AND** no stored record is rewritten
 
 #### Scenario: The oversight group exists after install or upgrade
+
+@e2e exclude covered by ProvisionAiOversightGroupTest::testMissingGroupIsCreated (phpunit)
+
 
 - **GIVEN** no `ai-oversight` group
 - **WHEN** hermiq is installed or upgraded
@@ -56,10 +68,16 @@ Hermiq SHALL accept `humanAction: ignored` and store it as `status: unused`, ter
 
 #### Scenario: A superseded suggestion
 
+@e2e exclude covered by AiOversightServiceTest::testIgnoredIsWrittenAsUnusedWithItsCause (phpunit)
+
+
 - **GIVEN** a record with `humanAction: ignored` and `unusedBecause: superseded`
 - **THEN** hermiq writes an advisory Approval with `status: unused` and that cause
 
 #### Scenario: An unknown cause is refused
+
+@e2e exclude covered by AiOversightServiceTest::testRefusalOfAnUnknownCauseLogsWhy (phpunit)
+
 
 - **GIVEN** a record with `unusedBecause: bored`
 - **THEN** hermiq writes nothing and logs why
@@ -77,12 +95,18 @@ register directly (ADR-041).
 
 #### Scenario: An accepted suggestion is recorded
 
+@e2e exclude covered by AiOversightServiceTest::testAcceptedIsWrittenAsApprovedAdvisory (phpunit)
+
+
 - **GIVEN** a consumer app dispatches an oversight record with `humanAction: "accepted"`
 - **THEN** hermiq writes an Approval with `sourceType: "advisory"` and `status: "approved"`
 - **AND** `requestedAt` and `decidedAt` both carry the decision time
 - **AND** `decidedVia` is `origin-app`
 
 #### Scenario: A corrected suggestion keeps its own outcome
+
+@e2e exclude covered by AiOversightServiceTest::testOverriddenKeepsItsOwnStatusAndActualValue (phpunit)
+
 
 - **GIVEN** a record with `humanAction: "overridden"` and an `actualValue`
 - **THEN** the Approval's `status` is `overridden`, not `denied`
@@ -104,11 +128,17 @@ SHALL be logged, and SHALL leave the event unhandled.
 
 #### Scenario: A record that cannot name its subject is not stored
 
+@e2e exclude covered by AiOversightServiceTest::testRefusalWithoutASubjectLogsTheMissingKey (phpunit)
+
+
 - **GIVEN** an oversight record with no `subjectId`
 - **THEN** no Approval is written
 - **AND** the refusal is logged with the missing key named
 
 #### Scenario: An unknown human action is not guessed at
+
+@e2e exclude covered by AiOversightServiceTest::testUnknownHumanActionIsRefused (phpunit)
+
 
 - **GIVEN** a record with `humanAction: "maybe"`
 - **THEN** no Approval is written
@@ -160,16 +190,25 @@ readable when the origin app is not installed.
 The system SHALL offer a subject's advisory Approvals as a CSV download only to an administrator or a member of the `ai-oversight` group, and SHALL refuse anyone else before reading a record. A reader who may open the subject but holds no oversight role SHALL NOT download it.
 
 #### Scenario: an oversight holder downloads
+
+@e2e exclude covered by AiOversightControllerTest::testOversightHolderDownloadsTheRecordsAsCsv (phpunit)
+
 - **GIVEN** Olga is in the ai-oversight group and may open case-1
 - **WHEN** she requests the export for dossiq case-1
 - **THEN** she SHALL receive a CSV with a header row and one row per record, newest first
 
 #### Scenario: a handler without the role
+
+@e2e exclude covered by AiOversightControllerTest::testReaderWithoutTheOversightRoleMayNotDownload (phpunit)
+
 - **GIVEN** Alice may open case-1 but is not in the ai-oversight group
 - **WHEN** she requests the export
 - **THEN** the system SHALL answer 403 and read no record
 
 #### Scenario: a formula in a prompt
+
+@e2e exclude covered by AiOversightControllerTest::testOversightHolderDownloadsTheRecordsAsCsv (phpunit)
+
 - **GIVEN** a record whose prompt starts with "="
 - **WHEN** it is exported
 - **THEN** the cell SHALL start with a quote
