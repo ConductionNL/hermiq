@@ -211,12 +211,16 @@ driven passer openproject: `AI::TextTransformRun` with status, input and events,
 
 #### Scenario: Changing the default does not move an old promise
 
+
+@e2e exclude covered by RunRetentionPolicyTest::testChangingTheDefaultDoesNotMoveAnOldPromise (phpunit)
 - **GIVEN** runs recorded under a ninety-day default
 - **WHEN** the default is changed to thirty days
 - **THEN** those runs MUST still carry ninety days, and new runs MUST carry thirty
 
 #### Scenario: A feature may keep less
 
+
+@e2e exclude covered by RunRetentionPolicyTest::testAFeatureMayKeepLess (phpunit)
 - **GIVEN** a feature overriding the retention to seven days
 - **WHEN** it runs
 - **THEN** the run entry MUST carry seven days
@@ -233,6 +237,8 @@ enforcement checkable rather than assumed.
 
 #### Scenario: Expired runs lose their payload
 
+
+@e2e exclude covered by RunRetentionCleanerTest::testExpiredRunsLoseTheirPayload and RunRetentionCleanerTest::testASecondCleanupTombstonesNothingAgain (phpunit)
 - **GIVEN** run entries past their recorded retention
 - **WHEN** the job runs
 - **THEN** their payloads MUST be removed
@@ -262,12 +268,16 @@ limitation asks for.
 
 #### Scenario: The chain still verifies after a cleanup
 
+
+@e2e exclude covered by RunRetentionCleanerTest::testACleanupUpdatesEntriesAndDeletesNone (phpunit)
 - **GIVEN** an audit chain containing entries whose payloads have been removed
 - **WHEN** the chain is verified
 - **THEN** it MUST verify
 
 #### Scenario: The processing is still recorded after the data is gone
 
+
+@e2e exclude covered by RunRetentionCleanerTest::testTheProcessingIsStillRecordedAfterTheDataIsGone (phpunit)
 - **GIVEN** a run whose payload has been removed under retention
 - **WHEN** its entry is read
 - **THEN** it MUST report that the run happened, when, for which feature and provider,
@@ -275,6 +285,8 @@ limitation asks for.
 
 #### Scenario: No personal data survives the tombstone
 
+
+@e2e exclude covered by RunRetentionCleanerTest::testNoPersonalDataSurvivesTheTombstone (phpunit)
 - **GIVEN** the same entry
 - **WHEN** it is read
 - **THEN** the input text and the model output MUST be absent
