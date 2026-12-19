@@ -5,10 +5,8 @@
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedHtml>
     <TaintedTextWithQuotes>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
@@ -282,6 +280,11 @@
       <code><![CDATA[folderIn]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/Chat/SessionBulk.php">
+    <UnusedMethod>
+      <code><![CDATA[applyBulkAction]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/Chat/SessionLinks.php">
     <UnusedMethod>
       <code><![CDATA[fileLabel]]></code>
@@ -424,6 +427,11 @@
     <InvalidOperand>
       <code><![CDATA[($total[$key] ?? 0) + $value]]></code>
     </InvalidOperand>
+  </file>
+  <file src="lib/Service/Engine/GrantArgumentConstraints.php">
+    <UnusedMethod>
+      <code><![CDATA[isWaived]]></code>
+    </UnusedMethod>
   </file>
   <file src="lib/Service/Engine/ProviderFallbackLoop.php">
     <InvalidOperand>
