@@ -398,12 +398,27 @@ class FacadeToolInvoker {
 		private readonly string $runId = '',
 		?string $projectKey = null,
 	) {
-		$preAuthoriser = fn (...$arguments): ?array => $approvalService?->computerRunPreAuthorisation(...$arguments);
+		$preAuthoriser = $this->preAuthoriser(approvalService: $approvalService);
 		$this->approvalSupport = new ApprovalCallSupport(preAuthoriser: $preAuthoriser, agentId: $agentId, runId: $runId);
 		$this->injector = new ToolArgumentInjector($agentId, $ownerUid, $conversationId, $projectKey);
 		$this->tracer = new ToolTraceBuilder(redactionService: $redactionService);
 		$this->turnGuard = new TurnGuard(maxToolCalls: $maxToolCalls, agentStillOn: $agentStillOn);
 	}//end __construct()
+
+	/**
+	 * How the approval support reads a run's pre-authorisation from the approval gate; null when none is wired.
+	 *
+	 * @param ApprovalService|null $approvalService The approval gate.
+	 *
+	 * @return Closure|null Forwards (agentId, runId, target, now) to the gate.
+	 */
+	private function preAuthoriser(?ApprovalService $approvalService): ?Closure {
+		if ($approvalService === null) {
+			return null;
+		}
+
+		return fn (...$arguments): ?array => $approvalService->computerRunPreAuthorisation(...$arguments);
+	}//end preAuthoriser()
 
 	/**
 	 * Whether this turn was stopped: its agent was switched off, or it used every
