@@ -516,6 +516,7 @@
       <code><![CDATA[reduceUrlToHostAndPath]]></code>
       <code><![CDATA[resolveArtefactDescriptor]]></code>
       <code><![CDATA[resolveWebResearchTarget]]></code>
+      <code><![CDATA[toolSpecificExtra]]></code>
       <code><![CDATA[withWebResearchTarget]]></code>
     </UnusedMethod>
   </file>

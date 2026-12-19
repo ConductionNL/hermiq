@@ -234,48 +234,33 @@ class SessionController extends Controller {
 		private readonly ?MemoryServiceInterface $memoryService = null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
-		$this->adoptCollaborators(collaborators: $collaborators);
-		$this->buildHelpers();
+		[$this->sessionRoom, $this->agentAccess, $this->subject, $this->pendingApprovals, $this->links] = $collaborators->parts();
+		[$this->records, $this->responses, $this->serializer] = $this->getHelpers(subject: $collaborators->subject);
 	}//end __construct()
 
 	/**
-	 * Take the session collaborators the container wired into one bundle.
+	 * The record, response and serializer helpers, built from the injected services.
 	 *
-	 * @param SessionCollaborators $collaborators The room, access, subject, approvals and links services
+	 * @param SessionSubject $subject The subject resolver the serializer names a session's record with
 	 *
-	 * @return void
+	 * @return array{0: SessionRecords, 1: SessionResponses, 2: SessionSerializer}
 	 */
-	private function adoptCollaborators(SessionCollaborators $collaborators): void
-	{
-		$this->sessionRoom      = $collaborators->sessionRoom;
-		$this->agentAccess      = $collaborators->agentAccess;
-		$this->subject          = $collaborators->subject;
-		$this->pendingApprovals = $collaborators->pendingApprovals;
-		$this->links            = $collaborators->links;
-	}//end adoptCollaborators()
-
-	/**
-	 * Build the record, response and serializer helpers from the injected services.
-	 *
-	 * Runs after adoptCollaborators(), because the serializer needs the subject.
-	 *
-	 * @return void
-	 */
-	private function buildHelpers(): void
-	{
-		$this->records    = new SessionRecords(
-			objectService: $this->objectService,
-			participation: $this->participation,
-			shares: $this->shares
-		);
-		$this->responses  = new SessionResponses(logger: $this->logger);
-		$this->serializer = new SessionSerializer(
-			participation: $this->participation,
-			subject: $this->subject,
-			provenanceWriter: $this->provenanceWriter,
-			shares: $this->shares
-		);
-	}//end buildHelpers()
+	private function getHelpers(SessionSubject $subject): array {
+		return [
+			new SessionRecords(
+				objectService: $this->objectService,
+				participation: $this->participation,
+				shares: $this->shares
+			),
+			new SessionResponses(logger: $this->logger),
+			new SessionSerializer(
+				participation: $this->participation,
+				subject: $subject,
+				provenanceWriter: $this->provenanceWriter,
+				shares: $this->shares
+			),
+		];
+	}//end getHelpers()
 
 	/**
 	 * List conversations for the current user.

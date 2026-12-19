@@ -55,4 +55,15 @@ class SessionCollaborators {
 		public readonly ?SessionLinks $links = null,
 	) {
 	}//end __construct()
+
+	/**
+	 * The five collaborators in constructor order, for a consumer that keeps them as its own properties.
+	 *
+	 * @return array{0: TalkSessionRoom, 1: AgentAccessService, 2: SessionSubject, 3: SessionPendingApprovals, 4: SessionLinks|null}
+	 *
+	 * @spec openspec/changes/archive/2026-11-12-session-about-a-subject/tasks.md
+	 */
+	public function parts(): array {
+		return [$this->sessionRoom, $this->agentAccess, $this->subject, $this->pendingApprovals, $this->links];
+	}//end parts()
 }//end class
