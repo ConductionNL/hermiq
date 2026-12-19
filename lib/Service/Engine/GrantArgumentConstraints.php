@@ -131,7 +131,7 @@ class GrantArgumentConstraints {
 	 *
 	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#scenario-a-pinned-argument-that-differs-is-refused-before-dispatch
 	 */
-	private function violationTrace(array $violation): array {
+	protected function violationTrace(array $violation): array {
 		return [
 			'error' => 'grant_constraint_violated',
 			'argument' => $violation['argument'],
