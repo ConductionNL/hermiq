@@ -39,17 +39,26 @@ The driver MUST be constructed as a descriptor (Fireworks-style direct HTTP), NO
 
 #### Scenario: OAuth mode sends Bearer + oauth beta header
 
+@e2e exclude covered by ProviderFactoryTest::testAnthropicOauthHeaders (phpunit)
+
+
 - **GIVEN** `anthropicConfig.authMode: "oauth"`
 - **WHEN** the driver builds the outbound request
 - **THEN** the request carries `Authorization: Bearer` and `anthropic-beta: oauth-2025-04-20`, and no `x-api-key` header
 
 #### Scenario: API-key mode sends x-api-key
 
+@e2e exclude covered by ProviderFactoryTest::testAnthropicApiKeyHeaders (phpunit)
+
+
 - **GIVEN** `anthropicConfig.authMode: "api_key"`
 - **WHEN** the driver builds the outbound request
 - **THEN** the request carries `x-api-key` and no `Authorization: Bearer` / oauth beta header
 
 #### Scenario: secret is broker-injected, never in Hermiq
+
+@e2e exclude covered by ProviderFactoryTest::testAnthropicApiKeyHeaders and ProviderFactoryTest::testAnthropicOauthHeaders (phpunit)
+
 
 - **GIVEN** any `authMode`
 - **WHEN** the driver constructs the request
@@ -60,6 +69,9 @@ The driver MUST be constructed as a descriptor (Fireworks-style direct HTTP), NO
 An `anthropic` (provider, model) pair MUST be checked against the calling organisation's effective `ModelPolicy` at the existing `createChatDriver()` chokepoint (`enforceModelPolicy`), identically to the other providers — a per-org allowlist that excludes a Claude model MUST block it.
 
 #### Scenario: out-of-policy Claude model is blocked
+
+@e2e exclude covered by ProviderFactoryTest::testAnthropicOutOfPolicyModelIsBlocked (phpunit)
+
 
 - **GIVEN** an org whose `ModelPolicy` does not permit `claude-opus-4-8`
 - **WHEN** an agent configured for `anthropic` + `claude-opus-4-8` resolves its driver
