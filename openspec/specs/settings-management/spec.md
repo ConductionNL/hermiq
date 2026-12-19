@@ -45,12 +45,14 @@ accessible to any authenticated user (`#[NoAdminRequired]`).
 - THEN the system MUST return HTTP 200 with a JSON object containing every `CONFIG_KEYS` entry (empty string if unset)
 - AND the body MUST include `openregisters` (boolean) and `isAdmin: false`
 - AND unauthenticated access MUST still be rejected by the Nextcloud framework
+- @e2e exclude covered by SettingsServiceTest::testGetSettingsReportsRegisterAvailabilityAndAdmin (phpunit)
 
 #### Scenario: Admin user reads settings
 
 - GIVEN a signed-in user who is a member of the Nextcloud `admin` group
 - WHEN the same request is made
 - THEN the response body MUST include `isAdmin: true`
+- @e2e exclude covered by SettingsServiceTest::testGetSettingsReportsRegisterAvailabilityAndAdmin (phpunit)
 
 ### REQ-CFG-002: Update settings (admin only)
 
@@ -65,6 +67,7 @@ restricted to admin users (no `#[NoAdminRequired]`).
 - WHEN `SettingsController::create()` invokes `SettingsService::updateSettings()`
 - THEN the system MUST persist the new value to app config
 - AND the response MUST be HTTP 200 with `{ "success": true, "config": <freshly-read settings> }`
+- @e2e exclude covered by SettingsServiceTest::testUpdateSettingsWritesOnlyKnownPresentKeys (phpunit)
 
 #### Scenario: Non-admin tries to update
 
@@ -78,6 +81,7 @@ restricted to admin users (no `#[NoAdminRequired]`).
 - WHEN `updateSettings()` iterates `CONFIG_KEYS`
 - THEN the system MUST persist only `allowed`
 - AND the response MUST reflect the updated state without surfacing an error for the unknown key
+- @e2e exclude covered by SettingsServiceTest::testUpdateSettingsWritesOnlyKnownPresentKeys (phpunit)
 
 ### REQ-CFG-003: Reload configuration from JSON file (admin only)
 
