@@ -639,6 +639,62 @@ class OrganisationOpsServiceTest extends TestCase {
 	}//end testListIncidentsNewestFirst()
 
 	/**
+	 * The incident list is read with RBAC and multitenancy ON, so OpenRegister
+	 * returns only the caller's organisation's incidents; nothing tenant-blind
+	 * reaches the response.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-lifecycle-governance/spec.md#a-cross-tenant-incident-list-request-is-made
+	 */
+	public function testTheIncidentListIsReadInsideTheCallersTenant(): void {
+		$own = new ObjectEntity();
+		$own->setUuid('org-a-incident');
+		$own->setObject(['description' => 'ours', 'createdAt' => '2026-07-01T00:00:00+00:00']);
+		$foreign = new ObjectEntity();
+		$foreign->setUuid('org-b-incident');
+		$foreign->setObject(['description' => 'theirs', 'createdAt' => '2026-08-01T00:00:00+00:00']);
+
+		$objectService = new class([$own], [$own, $foreign]) extends ObjectService {
+			/** @var array<int, array{rbac: bool, multitenancy: bool}> */
+			public array $reads = [];
+
+			/**
+			 * @param array<int, ObjectEntity> $scoped What OpenRegister returns inside the tenant.
+			 * @param array<int, ObjectEntity> $all    What a tenant-blind read would return.
+			 */
+			public function __construct(private array $scoped, private array $all) {
+			}
+
+			public function setRegister(mixed $register): static {
+				return $this;
+			}
+
+			public function setSchema(mixed $schema): static {
+				return $this;
+			}
+
+			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				$this->reads[] = ['rbac' => $_rbac, 'multitenancy' => $_multitenancy];
+				return ($_rbac === true && $_multitenancy === true) ? $this->scoped : $this->all;
+			}
+		};
+
+		$service = new OrganisationOpsService(
+			$objectService,
+			$this->createMock(AuditTrailMapper::class),
+			$this->appConfig(100, 50),
+			$this->userManager()
+		);
+
+		$list = $service->listIncidents();
+
+		$this->assertSame(['org-a-incident'], array_column($list['incidents'], 'uuid'));
+		$this->assertSame([['rbac' => true, 'multitenancy' => true]], $objectService->reads);
+
+	}//end testTheIncidentListIsReadInsideTheCallersTenant()
+
+	/**
 	 * createIncident() persists all fields including linked agent/runs and createdBy.
 	 *
 	 * @return void

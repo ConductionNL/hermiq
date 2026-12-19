@@ -100,6 +100,7 @@ incident record as a durable, tenant-scoped OpenRegister object.
 - WHEN a user in organisation A requests the incident list
 - THEN the system MUST return only organisation A's incident records
 - AND organisation B's incident records MUST NOT appear in the response
+- @e2e exclude covered by OrganisationOpsServiceTest::testTheIncidentListIsReadInsideTheCallersTenant (OpenRegister applies the tenant cut) (phpunit)
 
 ### Requirement: Incident records are included in the Art. 12 audit export
 The system's per-tenant EU AI Act audit export MUST include the organisation's incident records
