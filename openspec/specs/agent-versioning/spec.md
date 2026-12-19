@@ -123,6 +123,9 @@ produced it.
   not any version created after the run began
 
 #### Scenario: A flow-triggered run's audit entry also records the agent version
+
+@e2e exclude covered by FlowAgentRunServiceTest::testHappyPathWritesResultAndAudits (phpunit)
+
 - GIVEN an Agent run triggered via `FlowAgentRunService` (OpenRegister's
   `AgentRunRequestedEvent`)
 - WHEN the run completes
@@ -144,12 +147,18 @@ already-shipped run-history read surface so a user reviewing a schedule's
 run history can see, per run, which agent version produced it.
 
 #### Scenario: A run history row shows its pinned agent version
+
+@e2e exclude covered by RunHistoryServiceTest::testRunRecordSurfacesPinnedAgentVersion (phpunit)
+
 - GIVEN a schedule has completed runs with pinned agent versions recorded
 - WHEN a user requests that schedule's run history
 - THEN each run record includes the pinned agent version identifier alongside
   its existing `attempt`/`status`/`summary` fields
 
 #### Scenario: A pre-existing run with no pinned version degrades gracefully
+
+@e2e exclude covered by RunHistoryServiceTest::testRunRecordWithoutPinnedAgentVersionIsNull (phpunit)
+
 - GIVEN a run's AuditTrail entry was written before this capability existed
   and therefore has no recorded agent version
 - WHEN that run appears in run history
