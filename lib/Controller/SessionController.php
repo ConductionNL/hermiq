@@ -258,26 +258,28 @@ class SessionController extends Controller {
 		$this->subject = $collaborators->subject;
 		$this->pendingApprovals = $collaborators->pendingApprovals;
 		$this->links = $collaborators->links;
-		$this->buildHelpers();
+		[$this->archive, $this->serializer, $this->responses, $this->bulk, $this->linkScope, $this->projects] = $this->buildHelpers();
 	}//end __construct()
 
 	/**
 	 * Build the session helpers (archive, serializer, responses, bulk, link scope, projects).
 	 *
-	 * @return void
+	 * @return array{0: SessionArchive, 1: SessionSerializer, 2: SessionResponses, 3: SessionBulk, 4: SessionLinkScope, 5: SessionProjects}
 	 */
-	private function buildHelpers(): void {
-		$this->archive = new SessionArchive(objectService: $this->objectService, logger: $this->logger);
-		$this->serializer = new SessionSerializer(
+	private function buildHelpers(): array {
+		$archive = new SessionArchive(objectService: $this->objectService, logger: $this->logger);
+		$serializer = new SessionSerializer(
 			participation: $this->participation,
 			subject: $this->subject,
 			provenanceWriter: $this->provenanceWriter,
 			shares: $this->shares
 		);
-		$this->responses = new SessionResponses();
-		$this->bulk = new SessionBulk(archive: $this->archive, logger: $this->logger);
-		$this->linkScope = new SessionLinkScope();
-		$this->projects = new SessionProjects(memoryService: $this->memoryService);
+		$responses = new SessionResponses();
+		$bulk = new SessionBulk(archive: $archive, logger: $this->logger);
+		$linkScope = new SessionLinkScope();
+		$projects = new SessionProjects(memoryService: $this->memoryService);
+
+		return [$archive, $serializer, $responses, $bulk, $linkScope, $projects];
 	}//end buildHelpers()
 
 	/**

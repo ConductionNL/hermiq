@@ -218,26 +218,30 @@ class EvalRunService implements EvalRunServiceInterface {
 		private readonly SkillVersionService $skillVersionService,
 		private readonly IJobList $jobList,
 	) {
-		$this->buildParts();
+		[$this->audit, $this->failCapture, $this->store, $this->cases, $this->regression, $this->gate] = self::buildParts(service: $this);
 	}//end __construct()
 
 	/**
 	 * Build the run's parts (audit, store, cases, regression, gate) from the injected services.
 	 *
-	 * @return void
+	 * @param self $service The service whose injected collaborators the parts use.
+	 *
+	 * @return array{0: EvalRunAudit, 1: EvalFailCapture, 2: EvalRunStore, 3: EvalCaseRunner, 4: EvalRegression, 5: EvalGate}
 	 */
-	private function buildParts(): void {
-		$this->audit = new EvalRunAudit(
-			auditTrailMapper: $this->auditTrailMapper,
-			logger: $this->logger,
-			redactionService: $this->redactionService,
-			skillVersionService: $this->skillVersionService
+	private static function buildParts(self $service): array {
+		$audit = new EvalRunAudit(
+			auditTrailMapper: $service->auditTrailMapper,
+			logger: $service->logger,
+			redactionService: $service->redactionService,
+			skillVersionService: $service->skillVersionService
 		);
-		$this->failCapture = new EvalFailCapture(jobList: $this->jobList, logger: $this->logger);
-		$this->store = new EvalRunStore(objectService: $this->objectService, logger: $this->logger);
-		$this->cases = new EvalCaseRunner(scoringService: $this->scoringService, scheduleService: $this->scheduleService, logger: $this->logger);
-		$this->regression = new EvalRegression(appConfig: $this->appConfig, store: $this->store);
-		$this->gate = new EvalGate(budgetService: $this->budgetService, scheduleService: $this->scheduleService, logger: $this->logger);
+		$failCapture = new EvalFailCapture(jobList: $service->jobList, logger: $service->logger);
+		$store = new EvalRunStore(objectService: $service->objectService, logger: $service->logger);
+		$cases = new EvalCaseRunner(scoringService: $service->scoringService, scheduleService: $service->scheduleService, logger: $service->logger);
+		$regression = new EvalRegression(appConfig: $service->appConfig, store: $store);
+		$gate = new EvalGate(budgetService: $service->budgetService, scheduleService: $service->scheduleService, logger: $service->logger);
+
+		return [$audit, $failCapture, $store, $cases, $regression, $gate];
 	}//end buildParts()
 
 	/**
