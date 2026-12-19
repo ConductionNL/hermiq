@@ -56,6 +56,9 @@ acting user's `UserProfile` object), reusing `MemoryService::appendMemoryEntry()
 requirement below).
 
 #### Scenario: An agent remembers a fact about itself
+
+@e2e exclude covered by HermiqToolProviderTest::testRememberMemoryAgentScopeDelegatesToAppendMemoryEntry and MemoryServiceTest::testAppendOverBudgetFlagsAndKeepsEntries (phpunit)
+
 - GIVEN an agent is running inside `ToolLoop` and its `Agent.tools` allowlist includes
   `hermiq.rememberMemory` (or is empty)
 - WHEN the agent calls `hermiq.rememberMemory` with `content` and `scope: agent`
@@ -65,6 +68,9 @@ requirement below).
   object's `charBudget`, without dropping any existing entry
 
 #### Scenario: An agent remembers a fact about the person it serves
+
+@e2e exclude covered by HermiqToolProviderTest::testRememberMemoryUserScopeUsesActingUidNeverCallerSupplied (phpunit)
+
 - GIVEN an agent is running inside `ToolLoop` on behalf of acting user U
 - WHEN the agent calls `hermiq.rememberMemory` with `content` and `scope: user`
 - THEN the system MUST append the entry to U's `UserProfile` object for that agent via
@@ -193,6 +199,9 @@ Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 - **THEN** the memory holds fewer facts, is within its budget, and the nudge is gone
 
 #### Scenario: Someone else cannot consolidate
+
+@e2e exclude covered by MemoryControllerTest::testConsolidateIsRefusedForANonOwner (phpunit)
+
 - **WHEN** a user who does not own the agent calls the consolidate endpoint
 - **THEN** the call is refused and the memory is unchanged
 
