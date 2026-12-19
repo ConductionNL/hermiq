@@ -104,12 +104,14 @@ With the output filter off, the tool call details MUST be shown exactly as befor
 - **WHEN** the scheduled agent turn's output contains a detectable secret pattern
 - **THEN** `DeliveryService` MUST receive and deliver only the withheld-response placeholder,
   never the raw output
+- @e2e exclude covered by ScheduleServiceTest::testABlockedOutputReachesDeliveryOnlyAsThePlaceholder (phpunit)
 
 #### Scenario: The output filter still applies on the legacy (non-in-app-engine) execution path
 - **GIVEN** an installation with the in-app engine feature flag off (the default)
 - **WHEN** a scheduled run's output would otherwise be delivered or persisted
 - **THEN** the output filter MUST still be applied at the point every execution path returns its
   result, regardless of which underlying execution path produced it
+- @e2e exclude covered by ScheduleServiceTest::testABlockedOutputReachesDeliveryOnlyAsThePlaceholder (phpunit)
 
 #### Scenario: A secret in a tool result is redacted before the chat shows it
 - **GIVEN** an organisation's policy sets `outputFilters.piiAction: redact`

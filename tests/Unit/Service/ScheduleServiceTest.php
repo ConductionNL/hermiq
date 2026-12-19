@@ -5266,6 +5266,48 @@ class ScheduleServiceTest extends TestCase {
 	}//end testAnActingOutputFilterIsRecordedAsAStep()
 
 	/**
+	 * With an output policy of `block`, an answer carrying a secret reaches the
+	 * delivery channel only as the withheld-response placeholder, never raw. The
+	 * policy service is the real one (only the policy lookup is stubbed), so the
+	 * detection and the placeholder are the production ones. The engine flag is
+	 * off, so this is the legacy (non-in-app-engine) path.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-guardrails/spec.md#scenario-a-blocked-output-is-never-delivered-to-talk-or-a-notification
+	 * @spec openspec/specs/agent-guardrails/spec.md#scenario-the-output-filter-still-applies-on-the-legacy-non-in-app-engine-execution-path
+	 */
+	public function testABlockedOutputReachesDeliveryOnlyAsThePlaceholder(): void {
+		$guardrails = $this->getMockBuilder(GuardrailPolicyService::class)
+			->setConstructorArgs([$this->createMock(ObjectService::class), $this->redactionService])
+			->onlyMethods(['effectivePolicyFor'])
+			->getMock();
+		$guardrails->method('effectivePolicyFor')->willReturn(
+			[
+				'inputFilters' => ['piiAction' => 'off', 'promptInjectionAction' => 'off'],
+				'outputFilters' => ['piiAction' => 'block'],
+				'toolPolicy' => [],
+			]
+		);
+		$this->guardrailPolicyService = $guardrails;
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->method('processMessage')->willReturn(['message' => 'done, key=sk-ABCDEF1234567890XYZ used']);
+		$delivered = [];
+		$this->deliveryService = $this->createMock(DeliveryService::class);
+		$this->deliveryService->method('deliver')->willReturnCallback(
+			function (string $channel, string $output) use (&$delivered): DeliveryResult {
+				$delivered[] = [$channel, $output];
+				return new DeliveryResult(delivered: true, channel: $channel, fellBack: false, warning: null);
+			}
+		);
+
+		$this->runOneDue(['deliver' => 'talk']);
+
+		$this->assertSame([['talk', $guardrails->withheldPlaceholder()]], $delivered);
+
+	}//end testABlockedOutputReachesDeliveryOnlyAsThePlaceholder()
+
+	/**
 	 * A cron schedule without an expression, or an interval of no minutes, has no next run.
 	 *
 	 * @param array<string,mixed> $cadence The cadence fields.
