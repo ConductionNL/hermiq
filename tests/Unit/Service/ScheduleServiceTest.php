@@ -3055,6 +3055,75 @@ class ScheduleServiceTest extends TestCase {
 	}//end testRetryBudgetExhaustedMarksDeadLetterAndAlertsOwner()
 
 	/**
+	 * A scheduled run whose prompt the input guardrail blocks fails exactly like
+	 * any other agent-turn failure: on its last attempt it is dead-lettered, the
+	 * retry state is cleared, the dead-letter count rises and the owner gets one
+	 * failure alert, which names the cause. Both causes run through the same
+	 * assertions, so a separate failure path for a block would fail one of them.
+	 *
+	 * @param bool   $blockInput True to fail on the input guardrail, false to fail in the chat call.
+	 * @param string $cause      What the alert must name.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-guardrails/spec.md#scenario-a-blocked-scheduled-run-is-recorded-and-alerted-like-any-other-run-failure
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('lastAttemptFailures')]
+	public function testABlockedScheduledRunFailsLikeAnyOtherRunFailure(bool $blockInput, string $cause): void {
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->method('processMessage')->willThrowException(new \RuntimeException('chat failure'));
+		$this->guardrailPolicyService = $this->createMock(GuardrailPolicyService::class);
+		$this->guardrailPolicyService->method('effectivePolicyFor')->willReturn(['inputFilters' => [], 'outputFilters' => [], 'toolPolicy' => []]);
+		$this->guardrailPolicyService->method('filterInput')->willReturn(['text' => '', 'blocked' => $blockInput, 'reason' => 'prompt injection']);
+		$this->guardrailPolicyService->method('filterOutput')->willReturnCallback(
+			static fn (array $policy, string $text): array => ['text' => $text, 'blocked' => false, 'reason' => null]
+		);
+		$alerts = [];
+		$this->deliveryService = $this->createMock(DeliveryService::class);
+		$this->deliveryService->method('deliverFailureAlert')->willReturnCallback(
+			function (ObjectEntity $schedule, string $message) use (&$alerts): DeliveryResult {
+				$alerts[] = $message;
+				return new DeliveryResult(delivered: true, channel: 'notification', fellBack: false, warning: null);
+			}
+		);
+
+		$saved = $this->runOneDue(
+			[
+				'retryEnabled' => true,
+				'retryMaxAttempts' => 2,
+				'retryBackoffBaseSeconds' => 60,
+				'circuitBreakerThreshold' => 3,
+				'consecutiveDeadLetters' => 0,
+				'nextRun' => '2030-01-01T00:00:00+00:00',
+				'repeat' => ['times' => 0, 'completed' => 0],
+				'retryState' => ['attempt' => 1, 'nextAttemptAt' => '2000-01-01T00:00:00+00:00'],
+			]
+		);
+
+		$final = end($saved);
+		$this->assertSame('dead_letter', $final['lastStatus']);
+		$this->assertNull($final['retryState']);
+		$this->assertSame(1, $final['consecutiveDeadLetters']);
+		$this->assertSame('dead_letter', $this->auditCalls[0]['context']['status']);
+		$this->assertCount(1, $alerts);
+		$this->assertStringContainsString($cause, $alerts[0]);
+
+	}//end testABlockedScheduledRunFailsLikeAnyOtherRunFailure()
+
+	/**
+	 * The two ways a last attempt fails: in the chat call, and on the input guardrail.
+	 *
+	 * @return array<string, array{0: bool, 1: string}>
+	 */
+	public static function lastAttemptFailures(): array {
+		return [
+			'chat call fails' => [false, 'chat failure'],
+			'input guardrail blocks' => [true, 'prompt injection'],
+		];
+
+	}//end lastAttemptFailures()
+
+	/**
 	 * run-reliability: a kind='once' schedule stays enabled=true while its retry
 	 * sequence is still open — the finite-repeat/one-shot auto-disable is deferred.
 	 *

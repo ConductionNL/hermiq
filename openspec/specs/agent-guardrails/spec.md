@@ -61,6 +61,7 @@ to the LLM and persisted, when the action is `redact`.
 - **THEN** the run MUST fail with a guardrail-block reason exactly like any other agent-turn
   failure, inheriting the existing retry/dead-letter/circuit-breaker handling and owner alerting
   — no new failure-handling path is introduced
+- @e2e exclude covered by ScheduleServiceTest::testABlockedScheduledRunFailsLikeAnyOtherRunFailure (phpunit)
 
 ### Requirement: Output is filtered before persistence and before delivery
 The system MUST apply the effective policy's output filters to the LLM's response text at two
