@@ -71,6 +71,9 @@ default-denied) set.
 
 #### Scenario: A paraphrased query finds a granted tool by meaning
 
+@e2e exclude covered by ToolSearchServiceSimilarityTest::testAParaphraseFindsTheToolBestFirst (phpunit)
+
+
 - **GIVEN** embedding generation is available and a granted tool whose descriptor
   shares no substring with the model's query but matches its meaning
 - **WHEN** the model calls `hermiq.searchTools` with that query

@@ -16,6 +16,9 @@ release that predates it. Facade rows MUST use the retrieval superset shape
 acting user is authorized to read.
 
 #### Scenario: The facade is absent from the installed OpenRegister
+
+@e2e exclude covered by VectorSearchTest::testAnAbsentFacadeIsTheKeywordTier and ContextRetrievalVectorTest::testAnUnavailableOrFailingFacadeFallsBackToKeyword (phpunit)
+
 - **GIVEN** an OpenRegister release without the vector facade class
 - **WHEN** Hermiq boots and an agent turn runs
 - **THEN** the app MUST function fully, with retrieval on the keyword path
@@ -41,6 +44,9 @@ applies to keyword retrieval: no resolved views means retrieval is skipped and
 logged. The `retrieveContext()` never-throws contract MUST be preserved.
 
 #### Scenario: A semantic turn retrieves by similarity
+
+@e2e exclude covered by ContextRetrievalVectorTest::testSemanticReadsTheFacadeWithTheViews (phpunit)
+
 - **GIVEN** an agent with `ragSearchMode: semantic`, resolved views, and a live
   vector backend
 - **WHEN** context is retrieved for a query
@@ -49,12 +55,18 @@ logged. The `retrieveContext()` never-throws contract MUST be preserved.
 - **AND** each source MUST carry the facade-reported `similarity`
 
 #### Scenario: File chunks become retrievable sources
+
+@e2e exclude covered by ContextRetrievalVectorTest::testSemanticReadsTheFacadeWithTheViews (phpunit)
+
 - **GIVEN** a live vector backend with indexed file content
 - **WHEN** a semantic or hybrid retrieval returns a row with `entity_type: file`
 - **THEN** the system MUST format it as a file source (respecting `searchFiles` and
   `numSourcesFiles` exactly as the existing loop does)
 
 #### Scenario: An agent with no resolved views retrieves nothing, in every mode
+
+@e2e exclude covered by ContextRetrievalVectorTest::testNoViewsNeverReachesTheFacade (phpunit)
+
 - **GIVEN** an agent whose views resolve to an empty set
 - **WHEN** a semantic or hybrid turn runs
 - **THEN** retrieval MUST be skipped with the existing logged explanation
@@ -70,6 +82,9 @@ error"), and MUST NOT fail the turn. The system MUST expose the current tier
 instance is inspectable rather than silent.
 
 #### Scenario: No vector backend is configured
+
+@e2e exclude covered by VectorSearchTest::testAFacadeWithoutABackendIsNotAsked (phpunit)
+
 - **GIVEN** the facade is present but no embedding backend is configured in
   OpenRegister
 - **WHEN** an agent with `ragSearchMode: semantic` runs a turn
@@ -78,6 +93,9 @@ instance is inspectable rather than silent.
 - **AND** the settings surface MUST report vector search as unavailable
 
 #### Scenario: A backend error mid-turn does not lose the answer
+
+@e2e exclude covered by VectorSearchTest::testAThrowingFacadeDegradesWithAWarning and ContextRetrievalVectorTest::testAnUnavailableOrFailingFacadeFallsBackToKeyword (phpunit)
+
 - **GIVEN** a live backend that throws during a facade search call
 - **WHEN** the turn's context is retrieved
 - **THEN** the system MUST fall back to keyword retrieval for that turn
