@@ -184,18 +184,7 @@ final class ToolTraceBuilder {
 	 * @spec openspec/specs/custom-tools/spec.md#requirement-a-custom-tool-passes-the-same-governance-as-every-tool-req-custool-004
 	 */
 	private function customToolTrace(string $toolId, mixed $result): array {
-		$meta = [];
-		if (is_array($result) === true && is_array($result['customTool'] ?? null) === true) {
-			$meta = $result['customTool'];
-		}
-
-		$trace = ['id' => $toolId, 'name' => '', 'version' => '', 'target' => ''];
-		foreach (['name', 'version', 'target'] as $key) {
-			if (is_scalar($meta[$key] ?? null) === true) {
-				$trace[$key] = (string)$meta[$key];
-			}
-		}
-
+		$trace = ['id' => $toolId, ...$this->customToolMeta(result: $result)];
 		$fragment = ['customTool' => $trace];
 		if ($trace['target'] !== '') {
 			$fragment['target'] = $trace['target'];
@@ -203,6 +192,31 @@ final class ToolTraceBuilder {
 
 		return $fragment;
 	}//end customToolTrace()
+
+	/**
+	 * A custom tool result's name, version and target, as strings ('' when missing or not scalar).
+	 *
+	 * @param mixed $result The tool's decoded result.
+	 *
+	 * @return array{name: string, version: string, target: string}
+	 *
+	 * @spec openspec/specs/custom-tools/spec.md#requirement-a-custom-tool-passes-the-same-governance-as-every-tool-req-custool-004
+	 */
+	private function customToolMeta(mixed $result): array {
+		$meta = [];
+		if (is_array($result) === true && is_array($result['customTool'] ?? null) === true) {
+			$meta = $result['customTool'];
+		}
+
+		$fields = ['name' => '', 'version' => '', 'target' => ''];
+		foreach (array_keys($fields) as $key) {
+			if (is_scalar($meta[$key] ?? null) === true) {
+				$fields[$key] = (string)$meta[$key];
+			}
+		}
+
+		return $fields;
+	}//end customToolMeta()
 
 	/**
 	 * Lift an `artefact` descriptor out of a tool result for the audit record.

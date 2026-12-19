@@ -91,24 +91,36 @@ final class ProviderCalls {
 			'model' => $run->progress->driver->model,
 			'promptCharacters' => self::promptCharacters(messageHistory: $run->messageHistory),
 		];
-		if ($run->progress->driver->provider === 'fireworks') {
-			return $this->callFireworks(run: $run);
-		}
 
-		if ($run->progress->driver->provider === 'anthropic') {
-			return $this->callAnthropic(run: $run);
-		}
+		return $this->providerCall(run: $run)($run);
+	}//end callProvider()
 
-		if ($run->progress->driver->provider === 'nextcloud') {
-			return $this->callNextcloud(run: $run);
+	/**
+	 * The call that serves the turn's provider: Fireworks, Anthropic and Nextcloud AI
+	 * by name, the Responses API by API mode, LLPhant for everything else.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return Closure(ResponseTurnRun): string The call.
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md
+	 */
+	private function providerCall(ResponseTurnRun $run): Closure {
+		$byProvider = [
+			'fireworks' => $this->callFireworks(...),
+			'anthropic' => $this->callAnthropic(...),
+			'nextcloud' => $this->callNextcloud(...),
+		];
+		if (isset($byProvider[$run->progress->driver->provider]) === true) {
+			return $byProvider[$run->progress->driver->provider];
 		}
 
 		if ($run->progress->driver->apiMode === ProviderFactory::API_MODE_RESPONSES) {
-			return $this->callResponses(run: $run);
+			return $this->callResponses(...);
 		}
 
-		return $this->callLlphant(run: $run);
-	}//end callProvider()
+		return $this->callLlphant(...);
+	}//end providerCall()
 
 	/**
 	 * Nextcloud AI (use-nextcloud-ai-settings): the turn runs as TaskProcessing
@@ -257,10 +269,7 @@ final class ProviderCalls {
 			return null;
 		}
 
-		$anthropicFnByName = [];
-		foreach ($this->functionInfosFor(run: $run) as $functionInfo) {
-			$anthropicFnByName[$functionInfo->name] = $functionInfo;
-		}
+		$anthropicFnByName = array_column($this->functionInfosFor(run: $run), null, 'name');
 
 		return static function (string $toolName, array $toolInput) use ($anthropicFnByName): string {
 			$functionInfo = ($anthropicFnByName[$toolName] ?? null);

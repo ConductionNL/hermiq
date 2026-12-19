@@ -322,12 +322,26 @@ final class ToolArgumentInjector {
 		}
 
 		$arguments[self::FLOW_OWNER_ARGUMENT] = $owner;
-		if ($custom === true) {
-			$arguments[self::CUSTOM_TOOL_TURN_ARGUMENT] = ['agentId' => (string)$this->agentId, 'conversationId' => $this->conversationId];
+
+		return $arguments + $this->customToolTurn(custom: $custom);
+	}//end withFlowOwner()
+
+	/**
+	 * The run's agent and conversation as a custom tool's turn argument; none for any other tool.
+	 *
+	 * @param bool $custom Whether the tool is a custom tool.
+	 *
+	 * @return array<string, array{agentId: string, conversationId: mixed}>
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-a-webhook-workflow-returns-its-result-to-a-one-time-address-req-handoff-004
+	 */
+	private function customToolTurn(bool $custom): array {
+		if ($custom === false) {
+			return [];
 		}
 
-		return $arguments;
-	}//end withFlowOwner()
+		return [self::CUSTOM_TOOL_TURN_ARGUMENT => ['agentId' => (string)$this->agentId, 'conversationId' => $this->conversationId]];
+	}//end customToolTurn()
 
 	/**
 	 * Whether `$name` resolves to a tool that queues a flow run.
