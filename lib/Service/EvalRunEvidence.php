@@ -195,12 +195,7 @@ final class EvalRunEvidence {
 			}
 
 			try {
-				$skill = $this->objectService->find(
-					id: $skillId,
-					options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-					_rbac: false,
-					_multitenancy: false
-				);
+				$skill = $this->findSkill(skillId: $skillId);
 				if (($skill instanceof ObjectEntity) === false) {
 					$this->logger->warning(
 						sprintf('Hermiq paired eval could not resolve skill %s for l5 evidence — skipped.', $skillId)
@@ -242,4 +237,16 @@ final class EvalRunEvidence {
 		}//end foreach
 
 	}//end writeL5Evidence()
+
+	/**
+	 * One skill by uuid, read as the system.
+	 *
+	 * @param string $skillId The skill uuid.
+	 *
+	 * @return mixed What the object store returns for it.
+	 */
+	private function findSkill(string $skillId): mixed {
+		$options = new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA);
+		return $this->objectService->find(id: $skillId, options: $options, _rbac: false, _multitenancy: false);
+	}//end findSkill()
 }//end class
