@@ -40,6 +40,9 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
  * @uses   \OCA\Hermiq\Service\Engine\ToolCall
  * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
+ * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
+ * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
+ * @uses   \OCA\Hermiq\Service\Engine\ToolRefusals
  */
 class FacadeToolInvokerActingAgentTest extends TestCase {
 

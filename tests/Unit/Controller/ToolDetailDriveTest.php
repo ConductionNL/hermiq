@@ -117,6 +117,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
  * @uses   \OCA\Hermiq\Service\Engine\ToolCall
  * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
+ * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
+ * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
  */
 final class ToolDetailDriveTest extends TestCase {
 

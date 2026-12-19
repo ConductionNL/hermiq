@@ -48,6 +48,9 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(AgentsController::class)]
 #[UsesClass(ReferenceModelSettings::class)]
 #[UsesClass(AgentCrudRecords::class)]
+/**
+ * @uses   \OCA\Hermiq\Service\Agent\AgentSerializer
+ */
 final class AgentsControllerEnsembleTest extends TestCase {
 
 	/**
