@@ -17,6 +17,9 @@ At most one `ModelPolicy` MUST exist per organisation.
 - **AND** the policy MUST allow any Ollama model and no other provider
 
 #### Scenario: An org-subadmin sets a default model
+
+@e2e exclude covered by EffectiveModelPolicyTest::testAWriteReturnsTheStoredShape and EffectiveModelPolicyTest::testAWriteOutsideTheRulesIsRefused (phpunit)
+
 - **GIVEN** an organisation's `ModelPolicy` allowing `ollama`
 - **WHEN** the org-subadmin sets `defaultModel` to `{provider: "ollama", model: "qwen2.5"}`
 - **THEN** the system MUST persist the default alongside the allowlist
@@ -118,6 +121,9 @@ A `ModelPolicy` MAY carry `fallbackChain`, an ordered list of at most four provi
 - THEN the policy shows the fallback, and `GET /api/model-policy/effective` returns it in `fallbackChain`
 
 #### Scenario: A fallback outside the policy is refused
+
+@e2e exclude covered by OrganisationModelPolicyWriteTest::testAFallbackOutsideThePolicyIsRefused (phpunit)
+
 - GIVEN a policy that allows only `ollama`
 - WHEN the organisation admin adds `openai` with `gpt-4o-mini` as a fallback and saves
 - THEN the save is refused with "This fallback is not allowed by the model policy." and the stored policy is unchanged
