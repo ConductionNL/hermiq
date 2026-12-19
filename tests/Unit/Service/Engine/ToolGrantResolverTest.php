@@ -33,6 +33,9 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\NextcloudDeckTool;
+use OCA\Hermiq\Mcp\NextcloudFileTools;
+use OCA\Hermiq\Mcp\NextcloudMailTool;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
@@ -364,11 +367,9 @@ class ToolGrantResolverTest extends TestCase {
 	private function hermiqCatalog(): array {
 		$provider = new HermiqToolProvider(
 			$this->createMock(IUserSession::class),
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
-			$this->createMock(IAppManager::class),
+			new NextcloudFileTools($this->createMock(IRootFolder::class), $this->createMock(IContactsManager::class), $this->createMock(ICalendarManager::class)),
+			new NextcloudMailTool(mailer: $this->createMock(IMailer::class)),
+			new NextcloudDeckTool(appManager: $this->createMock(IAppManager::class), container: $this->createMock(ContainerInterface::class), logger: $this->createMock(LoggerInterface::class)),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(CourseRecommendationEngine::class),
 			$this->createMock(MemoryService::class),

@@ -123,14 +123,9 @@ use OCA\Hermiq\Service\Workspace\WorkspaceToolset;
 use OCA\Hermiq\Service\Workspace\WorkspaceWrites;
 use OCA\OpenRegister\Mcp\IMcpToolProvider;
 use OCA\OpenRegister\Service\Capability\ToolReachResolver;
-use OCP\App\IAppManager;
-use OCP\Calendar\IManager as ICalendarManager;
-use OCP\Contacts\IManager as IContactsManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
-use OCP\Files\IRootFolder;
 use OCP\IUserSession;
-use OCP\Mail\IMailer;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -678,35 +673,12 @@ class HermiqToolProvider implements IMcpToolProvider {
 	];
 
 	/**
-	 * The Nextcloud file, contact and calendar read tools.
-	 *
-	 * @var NextcloudFileTools
-	 */
-	private readonly NextcloudFileTools $nextcloud;
-
-	/**
-	 * The mail tool.
-	 *
-	 * @var NextcloudMailTool
-	 */
-	private readonly NextcloudMailTool $mailTool;
-
-	/**
-	 * The Deck tool.
-	 *
-	 * @var NextcloudDeckTool
-	 */
-	private readonly NextcloudDeckTool $deckTool;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param IUserSession $userSession The current user session (auth + scoping).
-	 * @param IRootFolder $rootFolder Files root (scoped per user).
-	 * @param IContactsManager $contactsManager Contacts search (acting user's books).
-	 * @param ICalendarManager $calendarManager Calendar query (acting user's calendars).
-	 * @param IMailer $mailer Outbound email.
-	 * @param IAppManager $appManager App availability (Deck) + describe.
+	 * @param NextcloudFileTools $nextcloud The file, contact and calendar read tools (acting user's scope).
+	 * @param NextcloudMailTool $mailTool The outbound mail tool.
+	 * @param NextcloudDeckTool $deckTool The Deck tools (app availability, lazy BoardService).
 	 * @param ContainerInterface $container Lazy Deck BoardService resolution.
 	 * @param CourseRecommendationEngineInterface $courseEngine Shared engine backing `recommendCourses`
 	 *                                                 (ai-course-recommendations) — no
@@ -758,11 +730,9 @@ class HermiqToolProvider implements IMcpToolProvider {
 		// is why a live tool call still succeeded, but phpstan/psalm correctly
 		// flagged the reads and writes as undefined.
 		private readonly IUserSession $userSession,
-		IRootFolder $rootFolder,
-		IContactsManager $contactsManager,
-		ICalendarManager $calendarManager,
-		IMailer $mailer,
-		IAppManager $appManager,
+		private readonly NextcloudFileTools $nextcloud,
+		private readonly NextcloudMailTool $mailTool,
+		private readonly NextcloudDeckTool $deckTool,
 		private readonly ContainerInterface $container,
 		private readonly CourseRecommendationEngineInterface $courseEngine,
 		private readonly MemoryServiceInterface $memoryService,
@@ -775,9 +745,6 @@ class HermiqToolProvider implements IMcpToolProvider {
 		private readonly LoggerInterface $logger,
 		private readonly ?HandoffTools $handoffTools = null,
 	) {
-		$this->nextcloud = new NextcloudFileTools($rootFolder, $contactsManager, $calendarManager);
-		$this->mailTool = new NextcloudMailTool(mailer: $mailer);
-		$this->deckTool = new NextcloudDeckTool(appManager: $appManager, container: $container, logger: $logger);
 	}//end __construct()
 
 	/**

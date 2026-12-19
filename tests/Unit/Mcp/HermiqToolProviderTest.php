@@ -48,6 +48,9 @@ use OCA\Hermiq\Service\CodeSandbox\CodeSandboxSettings;
 use OCA\Hermiq\Service\CodeSandbox\RunCodeTool;
 use OCP\IAppConfig;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\NextcloudDeckTool;
+use OCA\Hermiq\Mcp\NextcloudFileTools;
+use OCA\Hermiq\Mcp\NextcloudMailTool;
 use OCA\Hermiq\Mcp\NcTalkToolDescriptors;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
@@ -114,11 +117,9 @@ class HermiqToolProviderTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
-			$this->createMock(IAppManager::class),
+			new NextcloudFileTools($this->createMock(IRootFolder::class), $this->createMock(IContactsManager::class), $this->createMock(ICalendarManager::class)),
+			new NextcloudMailTool(mailer: $this->createMock(IMailer::class)),
+			new NextcloudDeckTool(appManager: $this->createMock(IAppManager::class), container: $container ?? $this->tasksContainer(canComplete: true), logger: $this->createMock(LoggerInterface::class)),
 			$container ?? $this->tasksContainer(canComplete: true),
 			$engine ?? $this->createMock(CourseRecommendationEngine::class),
 			$memoryService ?? $this->createMock(MemoryService::class),

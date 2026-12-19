@@ -105,11 +105,9 @@ final class HermiqToolProviderNativeToolsCoverageTest extends TestCase {
 
 		$this->provider = new HermiqToolProvider(
 			$session,
-			$this->rootFolder,
-			$this->contacts,
-			$this->createMock(ICalendarManager::class),
-			$this->mailer,
-			$this->appManager,
+			new NextcloudFileTools($this->rootFolder, $this->contacts, $this->createMock(ICalendarManager::class)),
+			new NextcloudMailTool(mailer: $this->mailer),
+			new NextcloudDeckTool(appManager: $this->appManager, container: $this->container, logger: $this->logger),
 			$this->container,
 			$this->createMock(CourseRecommendationEngine::class),
 			$this->createMock(MemoryService::class),
