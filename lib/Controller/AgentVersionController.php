@@ -32,6 +32,7 @@ namespace OCA\Hermiq\Controller;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\AgentAccessServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\AgentVersionServiceInterface;
+use OCA\Hermiq\Service\Agent\AgentShape;
 use OCA\Hermiq\Service\AgentBuildService;
 use OCA\Hermiq\Service\Workspace\WorkspaceException;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -400,17 +401,6 @@ class AgentVersionController extends Controller {
 	 * @spec openspec/specs/agent-versioning/spec.md#requirement-roll-back-an-agent-to-a-previous-version-without-mutating-history
 	 */
 	private function serializeAgent(ObjectEntity $agent): array {
-		return array_merge(
-			$agent->getObject(),
-			[
-				'id' => $agent->getUuid(),
-				'uuid' => $agent->getUuid(),
-				'owner' => $agent->getOwner(),
-				'organisation' => $agent->getOrganisation(),
-				'created' => $agent->getCreated()?->format('c'),
-				'updated' => $agent->getUpdated()?->format('c'),
-			]
-		);
-
+		return (new AgentShape())->serialize(agent: $agent);
 	}//end serializeAgent()
 }//end class

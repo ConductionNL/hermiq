@@ -159,16 +159,6 @@ class AgentStore {
 	 * @spec openspec/specs/agent-management-ui/spec.md
 	 */
 	public function serialize(ObjectEntity $agent): array {
-		return array_merge(
-			$agent->getObject(),
-			[
-				'id' => $agent->getUuid(),
-				'uuid' => $agent->getUuid(),
-				'owner' => $agent->getOwner(),
-				'organisation' => $agent->getOrganisation(),
-				'created' => $agent->getCreated()?->format('c'),
-				'updated' => $agent->getUpdated()?->format('c'),
-			]
-		);
+		return (new AgentShape())->serialize(agent: $agent);
 	}//end serialize()
 }//end class
