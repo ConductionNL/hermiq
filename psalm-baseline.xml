@@ -63,6 +63,11 @@
       <code><![CDATA[stampedAgent]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/Agent/AgentStore.php">
+    <UnusedMethod>
+      <code><![CDATA[filterValue]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/Agent/AppAssistantService.php">
     <UnusedMethod>
       <code><![CDATA[otherAssistant]]></code>
@@ -296,10 +301,32 @@
       <code><![CDATA[toolCalls]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/Chat/SessionRecords.php">
+    <UnusedMethod>
+      <code><![CDATA[deleteAll]]></code>
+      <code><![CDATA[findBounded]]></code>
+      <code><![CDATA[metadataOf]]></code>
+      <code><![CDATA[readableOf]]></code>
+      <code><![CDATA[saveConversation]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Chat/SessionResponses.php">
+    <UnusedMethod>
+      <code><![CDATA[allNonEmptyStrings]]></code>
+      <code><![CDATA[isBulkSize]]></code>
+      <code><![CDATA[uuidsRefusal]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/Chat/SessionSerializer.php">
     <UnusedMethod>
+      <code><![CDATA[answerFields]]></code>
+      <code><![CDATA[contextFields]]></code>
+      <code><![CDATA[deletedAtOf]]></code>
+      <code><![CDATA[identityFields]]></code>
       <code><![CDATA[provenanceAccount]]></code>
       <code><![CDATA[roleOf]]></code>
+      <code><![CDATA[shareCount]]></code>
+      <code><![CDATA[trailFields]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Chat/SessionSubject.php">
@@ -472,6 +499,7 @@
   </file>
   <file src="lib/Service/Engine/ToolArgumentInjector.php">
     <UnusedMethod>
+      <code><![CDATA[customToolTurn]]></code>
       <code><![CDATA[needsAgentId]]></code>
       <code><![CDATA[withAgentId]]></code>
       <code><![CDATA[withFlowOwner]]></code>
@@ -481,6 +509,7 @@
   <file src="lib/Service/Engine/ToolTraceBuilder.php">
     <UnusedMethod>
       <code><![CDATA[artefactOf]]></code>
+      <code><![CDATA[customToolMeta]]></code>
       <code><![CDATA[customToolTrace]]></code>
       <code><![CDATA[redactText]]></code>
       <code><![CDATA[reduceUrlToHostAndPath]]></code>
