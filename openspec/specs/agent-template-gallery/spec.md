@@ -11,6 +11,9 @@ capable of carrying an API key, credential, RAG source id, invited-user id, grou
 value.
 
 #### Scenario: Exporting an Agent to a template strips tenant-specific fields
+
+@e2e exclude covered by AgentTemplateServiceTest::testExportFromAgentStripsTenantFields (phpunit)
+
 - GIVEN an `Agent` with `invitedUsers`, `groups`, `requestQuota`, `views`, and `actingUser` set
 - WHEN a user exports that agent to a template package via `AgentTemplateService::exportFromAgent()`
 - THEN the resulting package MUST contain only the `AgentTemplate` schema's declared fields
@@ -30,6 +33,9 @@ The system MUST place any `AgentTemplate` imported with `source` of `org` or `hu
 - AND the template MUST NOT be usable via "Use this template" until it is approved
 
 #### Scenario: A locally authored template does not require quarantine
+
+@e2e exclude covered by AgentTemplateServiceTest::testImportPackageActiveForLocalSource (phpunit)
+
 - GIVEN a user creates a new `AgentTemplate` directly (not via import) with `source='local'`
 - WHEN the template is saved
 - THEN the system MUST set the template's `state` to `active` immediately
@@ -42,6 +48,9 @@ The system MUST require the caller to hold the `agenttemplate.approve-quarantine
 and the template MUST remain unchanged.
 
 #### Scenario: A non-admin tenant member attempts to approve a quarantined template
+
+@e2e exclude covered by AgentTemplateControllerTest::testApproveForbiddenForNonAdmin (phpunit)
+
 - GIVEN a `quarantined` `AgentTemplate` and a caller whose groups are not mapped to
   `agenttemplate.approve-quarantined` in the action matrix
 - WHEN the caller calls `POST /api/agent-templates/{id}/approve`
@@ -55,6 +64,9 @@ The system MUST block one-click approval of an `AgentTemplate` whose content-sca
 `active`.
 
 #### Scenario: A reviewer without override rights cannot force through a dangerous template
+
+@e2e exclude covered by AgentTemplateControllerTest::testApproveForceForbiddenWithoutOverrideAction (phpunit)
+
 - GIVEN a `quarantined` `AgentTemplate` whose scan report has `severity: dangerous`
 - AND the caller holds `agenttemplate.approve-quarantined` but not `agenttemplate.override-scan-verdict`
 - WHEN the caller calls `POST /api/agent-templates/{id}/approve` with `force=true`
@@ -62,6 +74,9 @@ The system MUST block one-click approval of an `AgentTemplate` whose content-sca
 - AND the template MUST remain `quarantined`
 
 #### Scenario: A reviewer with override rights forces through a dangerous template
+
+@e2e exclude covered by AgentTemplateServiceTest::testApproveBlocksDangerousUntilForced (phpunit)
+
 - GIVEN a `quarantined` `AgentTemplate` whose scan report has `severity: dangerous`
 - AND the caller holds both `agenttemplate.approve-quarantined` and `agenttemplate.override-scan-verdict`
 - WHEN the caller calls `POST /api/agent-templates/{id}/approve` with `force=true`
@@ -77,6 +92,9 @@ never creating an `Agent` whose resolved provider/model falls outside the caller
 policy, and never doing so without reporting the substitution to the caller.
 
 #### Scenario: A template's suggested model is outside the caller's org policy
+
+@e2e exclude covered by AgentTemplateServiceTest::testInstantiateCoercesOutOfPolicyModel (phpunit)
+
 - GIVEN an `AgentTemplate` with `suggestedProvider='openai'`, `suggestedModel='gpt-4o'`
 - AND the caller's organisation's effective `ModelPolicy` only allows `provider='ollama'`
 - WHEN the caller instantiates the template via `POST /api/agent-templates/{id}/instantiate`
@@ -86,6 +104,9 @@ policy, and never doing so without reporting the substitution to the caller.
   provider/model
 
 #### Scenario: A template's suggested model is within the caller's org policy
+
+@e2e exclude covered by AgentTemplateServiceTest::testInstantiateHonoursInPolicyModel (phpunit)
+
 - GIVEN an `AgentTemplate` with `suggestedProvider='ollama'`, `suggestedModel='qwen2.5'`
 - AND the caller's organisation's effective `ModelPolicy` allows `provider='ollama'` with an
   empty (any-model) allowlist
@@ -100,6 +121,9 @@ the caller's organisation, and is `active`; a reference that does not resolve MU
 the instantiate call and MUST be reported in the response's `unresolvedSkillRefs` list.
 
 #### Scenario: A template references a skill that does not exist in the caller's organisation
+
+@e2e exclude covered by AgentTemplateServiceTest::testInstantiateResolvesSkillRefsBestEffort (phpunit)
+
 - GIVEN an `AgentTemplate` whose `skillRefs` includes a `skillId` with no matching `Skill`
   object visible to the caller's organisation
 - WHEN the caller instantiates the template
@@ -113,6 +137,9 @@ response for the frontend to prefill schedule creation, and MUST NOT create a `S
 object as a side effect of instantiating a template.
 
 #### Scenario: A template with a suggested schedule is instantiated
+
+@e2e exclude covered by AgentTemplateServiceTest::testInstantiateCoercesOutOfPolicyModel (phpunit)
+
 - GIVEN an `AgentTemplate` with `suggestedSchedule={kind: 'cron', cronExpr: '0 8 * * *', deliver: 'talk'}`
 - WHEN the caller instantiates the template
 - THEN the system MUST create the new `Agent` only
@@ -125,6 +152,9 @@ via a repair step, and MUST NOT overwrite or duplicate a seeded template that al
 (matched by its seeded name).
 
 #### Scenario: The repair step runs on a fresh install
+
+@e2e exclude covered by SeedAgentTemplatesTest::testFreshInstallSeedsFiveTemplates (phpunit)
+
 - GIVEN no `AgentTemplate` objects exist yet
 - WHEN the `SeedAgentTemplates` repair step runs
 - THEN the system MUST create the seeded starter templates (Morning briefing, Inbox triage,
@@ -132,6 +162,9 @@ via a repair step, and MUST NOT overwrite or duplicate a seeded template that al
 - AND each seeded template's `state` MUST be `active` and `source` MUST be `local`
 
 #### Scenario: The repair step runs again after an admin has edited a seeded template
+
+@e2e exclude covered by SeedAgentTemplatesTest::testReRunIsIdempotentAndPreservesEdits (phpunit)
+
 - GIVEN a seeded template ("Morning briefing") already exists and an admin has edited its
   `systemPrompt`
 - WHEN the `SeedAgentTemplates` repair step runs again (e.g. on the next upgrade)
