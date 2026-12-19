@@ -24,12 +24,14 @@ Each Hermiq chat provider that supports a vendor CLI (`anthropic`, `openai`, `gr
 - **GIVEN** `executionMode: cli` and the `hermiq-llm-runner` ExApp installed and enabled
 - **WHEN** an agent turn runs
 - **THEN** Hermiq POSTs the assembled turn to the ExApp `/run`, and the CLI's completion is returned as the agent response
+- @e2e exclude covered by AnthropicCliRunnerTest::testAnAllowedTurnIsDispatchedAndAnswered (phpunit)
 
 #### Scenario: cli mode without the ExApp fails clearly
 
 - **GIVEN** `executionMode: cli` but the ExApp is not installed
 - **WHEN** the driver is resolved
 - **THEN** a `ProviderUnavailableException` (503) is raised naming the missing runner ExApp — no turn is attempted
+- @e2e exclude covered by AnthropicCliRunnerTest::testAMissingComponentIsRefusedByName (phpunit)
 
 ### Requirement: The runner is hardened — no general internet, no file/host access
 
