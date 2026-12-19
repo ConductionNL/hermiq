@@ -15,6 +15,9 @@ governance mechanism is introduced.
 
 #### Scenario: Recommendations are unavailable before DPO acknowledgement
 
+@e2e exclude covered by CourseRecommendationEngineTest::testFeatureDisabledShortCircuitsWithZeroScholiqOrLlmFootprint (phpunit)
+
+
 - **GIVEN** the `course-recommendations` `AiFeature` exists in `lifecycle: disabled`
 - **WHEN** an authenticated learner requests their recommendations
 - **THEN** the system MUST return a `status: unavailable` result
@@ -48,12 +51,18 @@ ranking.
 
 #### Scenario: Scholiq not installed
 
+@e2e exclude covered by CourseRecommendationEngineTest::testScholiqNotInstalledDegradesToUnavailable (phpunit)
+
+
 - **GIVEN** Scholiq is not installed on this Nextcloud instance
 - **WHEN** a learner requests their recommendations
 - **THEN** the system MUST return `status: unavailable`
 - **AND** MUST NOT throw an unhandled exception
 
 #### Scenario: Optional competency-gap signal is absent
+
+@e2e exclude covered by CourseRecommendationEngineTest::testOptionalCompetencyGapSignalAbsentDegradesGracefully (phpunit)
+
 
 - **GIVEN** Scholiq is installed but does not ship a `competency-attainment` schema
   (the wave-2 `competency-framework` capability has not shipped yet)
@@ -89,6 +98,9 @@ computed candidate set.
 
 #### Scenario: Re-running the deterministic stage on the same data yields the same ranking
 
+@e2e exclude covered by CourseRecommendationEngineTest::testDeterministicScoringIsIdempotent (phpunit)
+
+
 - **GIVEN** an unchanged set of Scholiq signal data for a learner
 - **WHEN** the deterministic scoring stage is run twice
 - **THEN** both runs MUST produce the same `rank`, `score`, and `matchedSignals` for
@@ -119,6 +131,9 @@ to a deterministic, template-built explanation derived from the same
 opposed to `llm-assisted`) on the persisted object.
 
 #### Scenario: LLM provider unavailable falls back to a deterministic explanation
+
+@e2e exclude covered by CourseRecommendationEngineTest::testLlmProviderUnavailableFallsBackToTemplateExplanations (phpunit)
+
 
 - **GIVEN** no LLM provider credential is configured for the tenant
 - **WHEN** the engine computes recommendations
@@ -178,6 +193,9 @@ recommendations exclusively from the caller's own authenticated session
 
 #### Scenario: A caller cannot request another learner's recommendations
 
+@e2e exclude covered by CourseRecommendationControllerTest::testLearnerIdIsAlwaysTheCallersOwnSessionUid (phpunit)
+
+
 - **GIVEN** an authenticated user
 - **WHEN** they call the recommendations endpoint or MCP tool
 - **THEN** the system MUST return recommendations for that caller's own NC user id
@@ -204,6 +222,9 @@ no-throw convention (`invokeTool()` never raises across the MCP boundary; failur
 return a structured `{isError: true, error, message}` response).
 
 #### Scenario: The chat companion can answer "what should I study next"
+
+@e2e exclude covered by HermiqToolProviderTest::testRecommendCoursesDelegatesToEngineWithActingUid (phpunit)
+
 
 - **GIVEN** a learner chatting with the Hermiq-backed chat companion
 - **WHEN** they ask what course to take next
