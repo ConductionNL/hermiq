@@ -91,6 +91,7 @@ is open.
   `baseVersionId`
 - AND the active skill's `frontmatter`, `body`, and `files` MUST be byte-identical to
   before the job ran
+- @e2e exclude covered by SkillConsolidationServiceTest::testThresholdProposalCreatesDraftWithProvenanceAndNeverWritesTheSkill (phpunit)
 
 #### Scenario: An open draft suppresses new proposals
 
@@ -99,6 +100,7 @@ is open.
   `POST /api/skills/{id}/propose-improvement`
 - THEN no second draft MUST be created
 - AND the manual call MUST return the existing open draft
+- @e2e exclude covered by SkillConsolidationServiceTest::testOpenDraftSuppressesTriggersAndManualReturnsPointer (phpunit)
 
 #### Scenario: A linked eval regression triggers a proposal
 
@@ -124,6 +126,7 @@ attempt MUST be recorded.
 - WHEN the consolidation job runs
 - THEN no `ProviderFactory` call MUST be made and no draft MUST be created
 - AND the blocked attempt MUST be auditable
+- @e2e exclude covered by SkillConsolidationServiceTest::testKillSwitchBlocksConsolidationWithAuditedAttempt (phpunit)
 
 #### Scenario: Budget hard cap blocks the paired eval
 
@@ -131,6 +134,7 @@ attempt MUST be recorded.
 - WHEN the pre-qualification eval would run
 - THEN no eval case MUST execute
 - AND the draft MUST remain in `proposed` (gates are evidence, never bypassed)
+- @e2e exclude covered by SkillConsolidationServiceTest::testBlockedPairedEvalKeepsDraftProposed (phpunit)
 
 ### Requirement: Every draft is content-scanned with learnings treated as instruction content
 
@@ -152,12 +156,14 @@ self-modified draft (stricter than the install quarantine path). A draft MUST NO
 - THEN the draft MUST transition to `discarded` with the verdict in its audit note
 - AND no endpoint MUST exist that forces this draft onward (unlike
   `skill.override-scan-verdict` on the install path)
+- @e2e exclude covered by SkillConsolidationServiceTest::testDangerousScanVerdictDiscardsWithNoOverride (phpunit)
 
 #### Scenario: Scan unavailability fails closed
 
 - GIVEN the content scan service is unavailable
 - WHEN pre-qualification runs for a `proposed` draft
 - THEN the draft MUST remain in `proposed` and MUST NOT reach `awaiting-approval`
+- @e2e exclude covered by SkillConsolidationServiceTest::testScanUnavailabilityFailsClosed (phpunit)
 
 ### Requirement: A paired draft-vs-active eval gates the draft, and a worse draft is auto-discarded
 
@@ -179,6 +185,7 @@ MUST NOT grant or write any L5 evidence (`levelEvidence.l5` remains owned by
 - THEN the draft MUST transition to `discarded` with both rates in the audit note
 - AND the skill's `files['learnings.md']` MUST be unchanged (entries retained)
 - AND no `Approval` object MUST be created
+- @e2e exclude covered by SkillConsolidationServiceTest::testStrictlyWorseEvalAutoDiscardsRetainingLearnings (phpunit)
 
 #### Scenario: No linked evals yields an honestly-flagged draft
 
@@ -187,6 +194,7 @@ MUST NOT grant or write any L5 evidence (`levelEvidence.l5` remains owned by
 - THEN the draft MUST reach `awaiting-approval` with `noEvalEvidence: true`
 - AND the review surface MUST state there is no eval evidence
 - AND accepting it MUST NOT write `levelEvidence.l5`
+- @e2e exclude covered by SkillConsolidationServiceTest::testNoLinkedDatasetFlagsNoEvalEvidence (phpunit)
 
 ### Requirement: Draft acceptance runs through the Approval state machine behind action authorization
 
@@ -242,6 +250,7 @@ yield 404 before any action check.
 - GIVEN a reviewer rejecting a draft while marking one driving learnings entry as bad
 - WHEN the skill's next consolidation runs after the threshold is reached again
 - THEN the new draft's provenance MUST NOT include the marked entry as a driving entry
+- @e2e exclude covered by SkillConsolidationServiceTest::testRejectedLearningRefsNeverDriveTheNextProposal (phpunit)
 
 #### Scenario: An unauthorized caller cannot decide a draft
 
@@ -284,6 +293,7 @@ yield 404 before any action check.
   pre-qualification MUST re-run over the edited content
 - AND the linked `Approval` MUST NOT be approvable from any surface until the re-run
   scan (and paired eval, when a dataset is linked) passes
+- @e2e exclude covered by SkillConsolidationServiceTest::testEditInvalidatesEvidenceAndRequiresRequalification (phpunit)
 
 ### Requirement: Skills have version history, diff, and rollback mirroring agent-versioning
 

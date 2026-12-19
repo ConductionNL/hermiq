@@ -18,6 +18,7 @@ value.
 - WHEN a user exports that agent to a template package via `AgentTemplateService::exportFromAgent()`
 - THEN the resulting package MUST contain only the `AgentTemplate` schema's declared fields
 - AND the package MUST NOT contain `invitedUsers`, `groups`, `requestQuota`, `views`, or `actingUser`
+- @e2e exclude covered by AgentTemplateServiceTest::testExportFromAgentStripsTenantFields (phpunit)
 
 ### Requirement: Importing a template from an external source lands quarantined and content-scanned
 The system MUST place any `AgentTemplate` imported with `source` of `org` or `hub` into a
@@ -31,6 +32,7 @@ The system MUST place any `AgentTemplate` imported with `source` of `org` or `hu
 - THEN the system MUST create the new `AgentTemplate` in a `quarantined` state
 - AND the system MUST record a content-scan report (`severity`, `findings`) on the template
 - AND the template MUST NOT be usable via "Use this template" until it is approved
+- @e2e exclude covered by AgentTemplateServiceTest::testImportPackageQuarantinesForOrgSource (phpunit)
 
 #### Scenario: A locally authored template does not require quarantine
 
@@ -40,6 +42,7 @@ The system MUST place any `AgentTemplate` imported with `source` of `org` or `hu
 - WHEN the template is saved
 - THEN the system MUST set the template's `state` to `active` immediately
 - AND the system MUST NOT run the content scanner against a locally authored template
+- @e2e exclude covered by AgentTemplateServiceTest::testCreateSkipsQuarantine (phpunit)
 
 ### Requirement: Approving a quarantined template requires action authorization
 The system MUST require the caller to hold the `agenttemplate.approve-quarantined` action
@@ -102,6 +105,7 @@ policy, and never doing so without reporting the substitution to the caller.
   first allowed provider), not `openai`
 - AND the response MUST include `modelCoerced: true` with both the requested and resolved
   provider/model
+- @e2e exclude covered by AgentTemplateServiceTest::testInstantiateCoercesOutOfPolicyModel (phpunit)
 
 #### Scenario: A template's suggested model is within the caller's org policy
 
@@ -113,6 +117,7 @@ policy, and never doing so without reporting the substitution to the caller.
 - WHEN the caller instantiates the template
 - THEN the system MUST create the new `Agent` with `provider='ollama'`, `model='qwen2.5'`
 - AND the response MUST include `modelCoerced: false`
+- @e2e exclude covered by AgentTemplateServiceTest::testInstantiateHonoursInPolicyModel (phpunit)
 
 ### Requirement: Instantiating a template resolves skill references best-effort
 The system MUST attempt to install each of a template's `skillRefs` onto the newly created
@@ -130,6 +135,7 @@ the instantiate call and MUST be reported in the response's `unresolvedSkillRefs
 - THEN the system MUST still create the new `Agent`
 - AND the unresolved `skillId` MUST appear in the response's `unresolvedSkillRefs` list
 - AND the system MUST NOT raise an error or abort the instantiate call
+- @e2e exclude covered by AgentTemplateServiceTest::testInstantiateResolvesSkillRefsBestEffort (phpunit)
 
 ### Requirement: Instantiating a template never auto-creates a live Schedule
 The system MUST return a template's `suggestedSchedule` hint verbatim in the instantiate
@@ -160,6 +166,7 @@ via a repair step, and MUST NOT overwrite or duplicate a seeded template that al
 - THEN the system MUST create the seeded starter templates (Morning briefing, Inbox triage,
   Website/monitor watcher, Weekly report, Meeting-notes summariser)
 - AND each seeded template's `state` MUST be `active` and `source` MUST be `local`
+- @e2e exclude covered by SeedAgentTemplatesTest::testFreshInstallSeedsFiveTemplates (phpunit)
 
 #### Scenario: The repair step runs again after an admin has edited a seeded template
 
@@ -170,6 +177,7 @@ via a repair step, and MUST NOT overwrite or duplicate a seeded template that al
 - WHEN the `SeedAgentTemplates` repair step runs again (e.g. on the next upgrade)
 - THEN the system MUST NOT overwrite the admin's edited `systemPrompt`
 - AND the system MUST NOT create a duplicate "Morning briefing" template
+- @e2e exclude covered by SeedAgentTemplatesTest::testReRunIsIdempotentAndPreservesEdits (phpunit)
 
 ### Requirement: An installed app can offer an agent template for itself (REQ-APPAG-005)
 
@@ -212,3 +220,4 @@ The system MUST offer "Save as template" on the agent page to the agent's owner.
 - GIVEN the owner of the agent "Meeting minutes drafter"
 - WHEN they choose "Save as template"
 - THEN the Marketplace shows the template "Meeting minutes drafter" as active, and a colleague creates their own agent from it with "Use this template"
+- @e2e exclude covered by AgentTemplateSaveFromAgentTest::testTheTemplateIsActiveLocalAndRecordsTheAgent (phpunit)

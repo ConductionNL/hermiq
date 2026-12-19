@@ -51,6 +51,7 @@ surfacing a 5xx to the caller, and MUST hint that supplying a GitHub credential 
 - WHEN the caller performs a search with that credential's id attached
 - THEN the search is routed through the OpenRegister credential broker and the response reports
   `brokerUsed: true`
+- @e2e exclude covered by GitHubTemplateCatalogEngineSearchTest::testASearchGoesThroughTheEngineAsHermiq (phpunit)
 
 ### Requirement: The system MUST install a discovered template through the existing quarantine gate
 Installing a chosen GitHub result MUST fetch its template package file and pass it through the
@@ -64,6 +65,7 @@ logic MUST be introduced.
 - THEN the system fetches the repo's template package file, calls `importPackage(source: 'hub')`,
   and the resulting `AgentTemplate` is created with `state: "quarantined"` and a populated
   `scanReport`, identical in shape to a pasted-package hub import
+- @e2e exclude covered by AgentTemplateControllerTest::testGithubInstallImportsWithHubSource (phpunit)
 
 #### Scenario: A dangerous scan verdict still blocks one-click approval
 - GIVEN a GitHub-installed template's `systemPrompt` triggers a `dangerous` content-scan verdict
@@ -81,6 +83,7 @@ any GitHub API path, for both search-result installs and publish targets.
   match the safe pattern
 - WHEN the request is validated
 - THEN the system returns 400 `invalid_repo` and makes no outbound GitHub call
+- @e2e exclude covered by AgentTemplateControllerTest::testGithubInstallInvalidRepoIsBadRequest (phpunit)
 
 ### Requirement: The system MUST let a template owner publish it to a new tagged GitHub repository
 Publishing MUST create a new GitHub repository — under a caller-chosen owner/repo name and
@@ -108,6 +111,7 @@ token-shaped string.
 - WHEN a publish is attempted
 - THEN the system refuses with an error indicating the broker is required, and no GitHub call is
   attempted
+- @e2e exclude covered by AgentTemplateControllerTest::testPublishGithubFailsClosedWithoutBroker (phpunit)
 
 #### Scenario: A broker call failure never logs the token
 - GIVEN a broker-mediated GitHub call fails
@@ -135,11 +139,13 @@ portable package `AgentTemplateSerializer::toPackage()` produces.
 - GIVEN a publish succeeds
 - WHEN the template is subsequently read
 - THEN `githubOwner`, `githubRepo`, and `publishedAt` reflect the just-completed publish
+- @e2e exclude covered by AgentTemplateControllerTest::testPublishGithubSucceedsAndRecordsProvenance (phpunit)
 
 #### Scenario: Provenance never leaks into the exported package
 - GIVEN a template has been published and carries `githubOwner`/`githubRepo`/`publishedAt`
 - WHEN the template is exported via `exportTemplate()`
 - THEN the resulting package contains none of those three fields
+- @e2e exclude covered by AgentTemplateSerializerTest::testToPackageEmitsOnlyPortableFields (phpunit)
 
 ### Requirement: The system MUST scope publish to templates the caller can already see
 Publish MUST resolve the template through the same tenant-scoped `AgentTemplateService::get()`
@@ -151,6 +157,7 @@ organisation's visibility.
 - WHEN the caller attempts to publish it by UUID
 - THEN the system responds as if the template does not exist (404), identical to `show()`/
   `update()`'s existing tenant-scoping behaviour
+- @e2e exclude covered by AgentTemplateControllerTest::testPublishGithubNotFound (phpunit)
 
 ### Requirement: A single unified Store page replaces the Agent templates gallery
 The system MUST present one "Store" manifest page that serves discovery and publish for both agent
