@@ -548,12 +548,13 @@ class WebhookAgentRunService implements WebhookAgentRunServiceInterface {
 				'summary' => $this->redactionService->redact($summary),
 				'payload' => $this->redactedPayload(context: $context),
 				// Agent-versioning: the version of the agent config that actually ran
-				// this occurrence (null when unresolvable — never fatal to the run).
-				'agentVersion' => $this->agentVersionService->currentVersionId(agentUuid: $agentId),
+				// this occurrence, as of its start (null when unresolvable — never
+				// fatal to the run).
+				'agentVersion' => $this->agentVersionService->versionIdAt(agentUuid: $agentId, at: $started),
 				// Skill-self-improvement: which skills the run-loop seam exposed and
 				// each one's pinned version as of run start (never fatal).
 				'skillsUsed' => $this->scheduleService->getLastRunSkillsUsed(),
-				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->scheduleService->getLastRunSkillsUsed()),
+				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->scheduleService->getLastRunSkillsUsed(), at: $started),
 			];
 
 			$this->auditTrailMapper->recordObjectEvent(
