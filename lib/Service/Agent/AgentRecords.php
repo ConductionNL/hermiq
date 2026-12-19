@@ -1,12 +1,14 @@
 <?php
 
 /**
- * Hermiq AgentRecords
+ * Hermiq: the stored agent records.
  *
- * The OpenRegister reads and writes behind switching an agent off and on:
- * the agent itself and the number of its schedules, read without RBAC or
- * multitenancy because the caller's right is judged by the availability
- * service before anything is written.
+ * Finds, saves and deletes agent objects in OpenRegister, normalises an agent's
+ * ensemble of reference models and shapes an agent for the API. Split out of
+ * AgentsController, which keeps the routes and their access checks.
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
  *
  * @category Service
  * @package  OCA\Hermiq\Service\Agent
@@ -15,132 +17,170 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
+ * @spec openspec/specs/agent-engine-port/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Agent;
 
+use InvalidArgumentException;
+use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
-use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
- * Finds and stores an agent, and counts its schedules.
+ * The agent objects of the hermiq register.
  *
- * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
+ * @spec openspec/specs/agent-engine-port/spec.md
  */
 class AgentRecords {
 
+	use SanitizesForSaveTrait;
+
 	/**
-	 * Register slug.
+	 * The register the agents live in.
+	 *
+	 * @var string
 	 */
 	private const REGISTER_SLUG = 'hermiq';
 
 	/**
-	 * Agent schema slug.
+	 * The schema of an agent.
+	 *
+	 * @var string
 	 */
 	private const AGENT_SCHEMA = 'agent';
 
 	/**
-	 * Schedule schema slug.
-	 */
-	private const SCHEDULE_SCHEMA = 'schedule';
-
-	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService   $objectService OpenRegister objects.
-	 * @param LoggerInterface $logger        Logger.
+	 * @param ObjectService          $objectService   Reads and writes the agent objects.
+	 * @param ReferenceModelSettings $referenceModels Normalises an ensemble to the allowed models.
 	 *
-	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
+	 * @return void
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
-		private readonly LoggerInterface $logger,
+		private readonly ReferenceModelSettings $referenceModels,
 	) {
 	}//end __construct()
 
 	/**
-	 * The agent, or null when it does not exist or cannot be read.
+	 * Find an agent by its id.
 	 *
-	 * @param string $agentId The agent uuid.
+	 * @param string $id The agent's uuid.
 	 *
-	 * @return ObjectEntity|null
+	 * @return ObjectEntity|null The agent, or null when there is none.
 	 *
-	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
+	 * @spec openspec/specs/agent-engine-port/spec.md
 	 */
-	public function agent(string $agentId): ?ObjectEntity {
-		if ($agentId === '') {
-			return null;
-		}
-
-		try {
-			return $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			return null;
-		}
-	}//end agent()
+	public function find(string $id): ?ObjectEntity {
+		return $this->objectService->find(
+			id: $id,
+			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)
+		);
+	}//end find()
 
 	/**
-	 * Store new data on an existing agent.
+	 * Create an agent; uuid, timestamps, owner and organisation are assigned by ObjectService.
 	 *
-	 * @param ObjectEntity         $agent The agent as loaded.
-	 * @param array<string, mixed> $data  Its new data.
+	 * @param array<string, mixed> $data The agent's fields.
 	 *
-	 * @return ObjectEntity The stored agent.
+	 * @return ObjectEntity The created agent.
 	 *
-	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
+	 * @spec openspec/specs/agent-engine-port/spec.md
 	 */
-	public function store(ObjectEntity $agent, array $data): ObjectEntity {
+	public function insert(array $data): ObjectEntity {
 		return $this->objectService->saveObject(
-			object: $data,
+			object: $this->sanitizeForSave(data: $data),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA))
+		);
+	}//end insert()
+
+	/**
+	 * Save the new state of an existing agent.
+	 *
+	 * @param string               $id      The agent's uuid.
+	 * @param array<string, mixed> $payload The agent's whole object.
+	 *
+	 * @return ObjectEntity The saved agent.
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md
+	 */
+	public function replace(string $id, array $payload): ObjectEntity {
+		return $this->objectService->saveObject(
+			object: $this->sanitizeForSave(data: $payload),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				uuid: (string)$agent->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
+				uuid: $id
+			)
 		);
-	}//end store()
+	}//end replace()
 
 	/**
-	 * How many schedules run the agent; 0 when they cannot be counted.
+	 * Delete an agent.
 	 *
-	 * @param string $agentId The agent uuid.
+	 * @param string $id The agent's uuid.
 	 *
-	 * @return int
+	 * @return void
 	 *
-	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
+	 * @spec openspec/specs/agent-engine-port/spec.md
 	 */
-	public function scheduleCount(string $agentId): int {
-		try {
-			$result = $this->objectService->setRegister(self::REGISTER_SLUG)->setSchema(self::SCHEDULE_SCHEMA)
-				->searchObjectsPaginated(
-					query: ['agentId' => $agentId, '_limit' => 1],
-					_rbac: false,
-					_multitenancy: false
-				);
-		} catch (Throwable $e) {
-			$this->logger->warning('Hermiq could not count the schedules of an agent: ' . $e->getMessage(), ['exception' => $e]);
-			return 0;
-		}
+	public function remove(string $id): void {
+		$this->objectService->deleteObject(
+			new ObjectDeletion(
+				uuid: $id,
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)
+			)
+		);
+	}//end remove()
 
-		return (int)($result['total'] ?? 0);
-	}//end scheduleCount()
+	/**
+	 * Normalise an agent's ensemble to the models the organisation's policy allows.
+	 *
+	 * @param mixed  $raw          The ensemble as sent.
+	 * @param string $organisation The organisation whose policy applies.
+	 *
+	 * @return array{ensemble: mixed, error: string|null} The ensemble, or the reason it was refused.
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md
+	 */
+	public function ensemble(mixed $raw, string $organisation): array {
+		try {
+			return ['ensemble' => $this->referenceModels->normalise(raw: $raw, organisation: $organisation), 'error' => null];
+		} catch (InvalidArgumentException $e) {
+			return ['ensemble' => null, 'error' => $e->getMessage()];
+		}
+	}//end ensemble()
+
+	/**
+	 * Serialize an agent object to the OR-compatible response shape
+	 * (payload merged with entity identity/ownership metadata).
+	 *
+	 * @param ObjectEntity $agent The agent object.
+	 *
+	 * @return array<string, mixed> Serialized agent.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#4-mirror-the-routes
+	 */
+	public function serialize(ObjectEntity $agent): array {
+		return array_merge(
+			$agent->getObject(),
+			[
+				'id' => $agent->getUuid(),
+				'uuid' => $agent->getUuid(),
+				'owner' => $agent->getOwner(),
+				'organisation' => $agent->getOrganisation(),
+				'created' => $agent->getCreated()?->format('c'),
+				'updated' => $agent->getUpdated()?->format('c'),
+			]
+		);
+	}//end serialize()
 }//end class
