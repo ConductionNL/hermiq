@@ -24,6 +24,7 @@ when the budget is exceeded rather than silently truncating history.
 - WHEN a new memory entry is appended during a run
 - THEN the system MUST persist the new entry
 - AND the system MUST flag the object for a consolidation nudge instead of silently dropping older entries
+- @e2e exclude covered by MemoryServiceTest::testAppendOverBudgetFlagsAndKeepsEntries (phpunit)
 
 ### Requirement: Cross-session recall via OR search
 The system MUST make prior `Session`/`SessionTurn` objects recallable by an agent through OpenRegister's
@@ -102,12 +103,14 @@ throw.
 - THEN the system MUST set that entry's `deletedAt` to the current time
 - AND the entry MUST NOT be removed from the object's stored `entries` array
 - AND subsequent `hermiq.recallMemory` calls MUST NOT return that entry
+- @e2e exclude covered by MemoryServiceTest::testForgetEntrySoftDeletesButKeepsEntryInArray (phpunit)
 
 #### Scenario: An agent tries to forget an id that does not exist
 - GIVEN an agent's `Memory` and `UserProfile` objects contain no entry with id `E`
 - WHEN the agent calls `hermiq.forgetMemory` with `id: E`
 - THEN the system MUST return a structured "not found" result
 - AND the system MUST NOT throw or fail the agent's turn
+- @e2e exclude covered by MemoryServiceTest::testForgetEntryUnknownIdReturnsNotFound (phpunit)
 
 ### Requirement: Memory writes are redacted before persist
 The system MUST apply `RedactionService`'s secret/PII redaction to memory entry text
@@ -123,6 +126,7 @@ memory (and therefore can never enter OpenRegister's append-only AuditTrail) unr
 - THEN the system MUST mask the recognised credential substring before the entry is
   stored
 - AND the surrounding fact text MUST be preserved unmasked
+- @e2e exclude covered by MemoryServiceTest::testAppendRedactsSecretBeforePersist (phpunit)
 
 ### Requirement: Memory tool governance is fully inherited, not reimplemented
 The system MUST NOT introduce a new audit-write mechanism, a new tracing mechanism, or a
