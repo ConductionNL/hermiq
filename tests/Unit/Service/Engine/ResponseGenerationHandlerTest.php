@@ -28,6 +28,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use Exception;
 use LLPhant\Chat\Enums\ChatRole;
+use OCA\Hermiq\Service\Engine\ProviderTurnCall;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
@@ -281,7 +282,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 	public function testThePromptCharactersCountEveryMessage(): void {
 		$this->assertSame(
 			8,
-			ResponseGenerationHandler::promptCharacters(
+			ProviderTurnCall::promptCharacters(
 				messageHistory: [\LLPhant\Chat\Message::system('ééé'), \LLPhant\Chat\Message::user('hello'), 'not a message']
 			)
 		);
