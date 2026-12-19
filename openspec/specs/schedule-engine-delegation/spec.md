@@ -191,6 +191,7 @@ the fallback dispatch.
   because its organisation is missing)
 - **WHEN** the local tick selects due schedules
 - **THEN** the schedule is selected and dispatched
+- @e2e exclude covered by ScheduleServiceTest::testAnUndelegatedScheduleKeepsTheLocalClock (phpunit)
 
 #### Scenario: An engine-owned clock is never selected locally
 

@@ -86,6 +86,7 @@ An Anthropic credential MUST carry a **scope**: `organisation` (admin-configured
 - **GIVEN** an attempt to save an `anthropic` credential with `authMode: oauth` at `organisation` scope
 - **WHEN** the config is validated
 - **THEN** it is rejected with a message stating Claude Max may only be a personal token in personal settings (per the Anthropic ToS)
+- @e2e exclude covered by LlmSettingsControllerTest::testUpdateRejectsOauthAtOrganisationScope (phpunit)
 
 #### Scenario: Claude Max OAuth accepted at personal scope
 
