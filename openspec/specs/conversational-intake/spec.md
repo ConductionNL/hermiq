@@ -201,6 +201,7 @@ requirement exists to keep that shape, not to replace it.
 - **GIVEN** one message scored deterministically and one scored by a model
 - **WHEN** both are shown to a handler
 - **THEN** the handler MUST be able to tell which is which without asking
+- @e2e exclude covered by IntakeServiceTest::testAModelScoreIsLabelledAsOne (phpunit)
 
 ### Requirement: An external review MUST be a declared tool whose verdict is recorded
 

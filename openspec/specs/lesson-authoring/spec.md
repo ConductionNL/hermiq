@@ -62,6 +62,7 @@ The system SHALL build every prompt from `lessonText`, `goalTitles` and the boun
 - GIVEN the feature is enabled
 - WHEN any action builds its prompt
 - THEN the prompt contains an instruction not to include names or other personal data
+- @e2e exclude covered by LessonAuthoringEngineTest::testEverySuccessIsMarkedAsADraft (phpunit)
 
 ### Requirement: REQ-003: Every result is marked as a draft
 
