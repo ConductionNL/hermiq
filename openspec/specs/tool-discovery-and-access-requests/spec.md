@@ -106,6 +106,7 @@ only: an administrator can still edit `Agent.tools` directly.
 - **WHEN** a non-owner attempts to grant it
 - **THEN** it MUST be refused
 - **AND** the agent's grants MUST be unchanged
+- @e2e exclude covered by ToolOversightControllerTest::testResolveToolAccessRequestRefusesNonOwnerWithoutWriting (phpunit)
 
 ### Requirement: The owner MUST be notified when a request is raised and when access is granted
 

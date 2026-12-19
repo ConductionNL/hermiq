@@ -17,12 +17,14 @@ a cross-user credential leak wearing the costume of a cache hit.
 - **WHEN** user `bob` starts a turn on agent `A`
 - **THEN** `bob`'s turn MUST NOT be dispatched to `alice`'s process
 - **AND** a separate process MUST be created or `bob`'s turn MUST take the cold path
+- @e2e exclude covered by ProviderFactoryPoolKeyTest::testASecondUserGetsAnotherProcess (phpunit)
 
 #### Scenario: An unattributable turn takes the cold path
 
 - **GIVEN** a turn whose acting user cannot be resolved
 - **WHEN** dispatch is attempted
 - **THEN** it MUST NOT be routed to any pooled process
+- @e2e exclude covered by ProviderFactoryPoolKeyTest::testAnUnattributableTurnIsNeverPooled (phpunit)
 
 ### Requirement: No conversation state MUST cross conversations
 

@@ -72,6 +72,7 @@ a constraint widens a grant from one flow to every flow.
 - **WHEN** they are persisted
 - **THEN** the stored value is a list of grant strings
 - **AND** the save succeeds rather than failing OpenRegister validation
+- @e2e exclude covered by ToolOversightControllerTest::testAStructuredBodyReachesTheSaveAsGrantStrings (phpunit)
 
 #### Scenario: two constrained grants for one tool both survive
 
