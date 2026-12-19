@@ -159,6 +159,7 @@ through the label channel.
 - **WHEN** the repair step runs again on upgrade
 - **THEN** exactly one agent named "Hydra Triage" MUST exist
 - **AND** its stored configuration MUST NOT be overwritten
+- @e2e exclude covered by SeedHydraTriageAgentRunTest::testAnExistingAgentIsNotSeededAgain (phpunit)
 
 #### Scenario: Read grants resolve to read tools only
 
