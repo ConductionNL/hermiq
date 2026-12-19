@@ -89,14 +89,13 @@ final class ToolTraceBuilder {
 	public function traceExtra(string $toolId, array $call): array {
 		$arguments = $call['arguments'];
 		$result = $call['result'] ?? null;
-		$approvalId = $call['approvalId'] ?? null;
 		// Tools-browser-and-computer-use D6: machine, action, coordinates, redacted
 		// text and approval id; a screenshot only as its hash and size.
 		$computer = ComputerActionRecord::traceExtra(
 			toolId: $toolId,
 			arguments: $arguments,
 			result: $result,
-			approvalId: $approvalId,
+			approvalId: ($call['approvalId'] ?? null),
 			redact: $this->redactText(...)
 		);
 		if ($computer !== []) {
@@ -114,9 +113,9 @@ final class ToolTraceBuilder {
 		// need no change here. Only `type` and `id` are lifted, and only as
 		// scalars — the no-content rule is enforced by the shape, not by trusting
 		// each tool to omit content.
-		$artefact = $this->resolveArtefactDescriptor(result: $result);
+		$toolCall = ['toolId' => $toolId, 'arguments' => $arguments, 'result' => $result];
 
-		return $this->toolSpecificExtra(call: ['toolId' => $toolId, 'arguments' => $arguments, 'result' => $result], artefact: $artefact);
+		return $this->toolSpecificExtra(call: $toolCall, artefact: $this->resolveArtefactDescriptor(result: $result));
 	}//end traceExtra()
 
 	/**
