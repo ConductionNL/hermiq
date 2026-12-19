@@ -29,6 +29,7 @@ use OCA\Hermiq\Kernel\Contracts\SessionShareServiceInterface;
 use OCA\Hermiq\Service\SessionShareService;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCP\AppFramework\Http\JSONResponse;
 
 /**
  * Serialises sessions and their turns for the API.
@@ -180,21 +181,7 @@ final class SessionSerializer {
 		$data = $message->getObject();
 
 		return [
-			'id' => $message->getUuid(),
-			'uuid' => $message->getUuid(),
-			// 🔴 THE STORED FIELD IS `sessionId`; THE RESPONSE KEY STAYS `conversationId`
-			// FOR NOW. session-api-rename moves the backend and explicitly does NOT move
-			// the frontend, which is the next spec — so reading the new field while still
-			// emitting the old key is what keeps the Chat page working unchanged through
-			// this deploy. `sessionId` is emitted alongside it so the frontend has
-			// something to move ONTO, and `conversationId` is dropped there.
-			// Falling back to the old field keeps a turn written before the migration
-			// readable.
-			'sessionId' => ($data['sessionId'] ?? $data['conversationId'] ?? null),
-			'conversationId' => ($data['sessionId'] ?? $data['conversationId'] ?? null),
-			'role' => ($data['role'] ?? null),
-			'content' => ($data['content'] ?? null),
-			'sources' => ($data['sources'] ?? []),
+			...(new MessageCore())->fields(message: $message),
 			// Who asked this turn (null on the agent's own turns), so a shared session shows it.
 			'authorId' => ($data['authorId'] ?? null),
 			'authorDisplayName' => ($data['authorDisplayName'] ?? null),
@@ -291,4 +278,35 @@ final class SessionSerializer {
 			'truncated' => $window['truncated'],
 		];
 	}//end searchPage()
+
+	/**
+	 * One page of the caller's sessions, with the scope label when the list is narrowed to one record.
+	 *
+	 * @param array<int, ObjectEntity>                         $matching The sessions that pass the archive filter.
+	 * @param array{type: string, id: string}                  $scope    The record the list is narrowed to, if any.
+	 * @param array{userId: string, limit: int, offset: int}   $window   The caller and the page window.
+	 *
+	 * @return JSONResponse The page.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SessionLinks is a set of pure functions over session data.
+	 *
+	 * @spec openspec/specs/session-surface/spec.md#requirement-the-session-list-can-be-narrowed-to-one-record
+	 */
+	public function listPage(array $matching, array $scope, array $window): JSONResponse {
+		$page = array_slice($matching, $window['offset'], $window['limit']);
+		$data = [
+			'results' => array_map(
+				fn (ObjectEntity $conv): array => $this->serializeConversation(conversation: $conv, userId: $window['userId']),
+				$page
+			),
+			'total' => count($matching),
+			'limit' => $window['limit'],
+			'offset' => $window['offset'],
+		];
+		if ($scope['type'] !== '' && $scope['id'] !== '') {
+			$data['scope'] = SessionLinks::scopeWithLabel(scope: $scope, sessions: $matching);
+		}
+
+		return new JSONResponse(data: $data, statusCode: 200);
+	}//end listPage()
 }//end class
