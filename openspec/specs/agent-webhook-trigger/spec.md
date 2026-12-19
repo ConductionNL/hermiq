@@ -47,6 +47,7 @@ system stores only a SHA-256 hash of the secret.
 - **WHEN** user B calls create/rotate/revoke/status for user A's agent
 - **THEN** the system MUST respond as if the agent does not exist (404), not
   with a 403, so user B cannot confirm the agent's existence
+- @e2e exclude covered by AgentWebhookControllerTest::testNonOwnerGets404OnEveryEndpoint (phpunit)
 
 ### Requirement: The public trigger endpoint authenticates by secret, not session
 

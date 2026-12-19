@@ -81,12 +81,14 @@ history, so such a stage SHALL NOT push, and a missing archive SHALL refuse the 
 - **GIVEN** a stage with `targetArchive: true` and a `push` declaration
 - **WHEN** it is dispatched
 - **THEN** it is refused before the broker or the runner is called
+- @e2e exclude covered by StageDispatchPayloadGoldenTest::testATargetArchiveThatCannotBeHadRefusesTheStage ('a pushing stage') (phpunit)
 
 #### Scenario: A missing archive is a refusal, not a clone
 
 - **GIVEN** a stage with `targetArchive: true` whose broker fetch returns nothing
 - **WHEN** it is dispatched
 - **THEN** the stage fails with the reason and the runner is not called
+- @e2e exclude covered by StageDispatchPayloadGoldenTest::testATargetArchiveThatCannotBeHadRefusesTheStage ('the broker fetched nothing') (phpunit)
 
 ### Requirement: A flow can dispatch a workload as a step
 
@@ -149,6 +151,7 @@ ran", and both would otherwise look like a clean tick.
 - **GIVEN** a runner answering with an error object or non-JSON
 - **WHEN** the dispatcher maps it
 - **THEN** the step fails rather than reporting exit code 0
+- @e2e exclude covered by StageDispatchServiceTest::testAMalformedBodyIsNeverAPass (phpunit)
 
 ### Requirement: A workload step is attributable or it does not run
 
@@ -181,6 +184,7 @@ is precisely the state in which none may be selected.
 - **GIVEN** a step naming no owner and a run triggered by a user
 - **WHEN** the step completes
 - **THEN** the result carries that user as its owner
+- @e2e exclude covered by HermiqWorkloadNodeTest::testTheRunOwnerAttributesTheStage (phpunit)
 
 #### Scenario: A public clone records no credential attribution
 
