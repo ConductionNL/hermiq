@@ -96,24 +96,57 @@ class ProviderTurnCall {
 			'model' => $run->progress->driver->model,
 			'promptCharacters' => self::promptCharacters(messageHistory: $run->messageHistory),
 		];
-		if ($run->progress->driver->provider === 'fireworks') {
-			return $this->callFireworks(run: $run);
-		}
+		return match ($run->progress->driver->provider) {
+			'fireworks' => $this->callFireworks(run: $run),
+			'anthropic' => $this->callAnthropic(run: $run),
+			'nextcloud' => $this->callNextcloud(run: $run),
+			default => $this->callOpenAiCompatible(run: $run),
+		};
+	}//end call()
 
-		if ($run->progress->driver->provider === 'anthropic') {
-			return $this->callAnthropic(run: $run);
-		}
-
-		if ($run->progress->driver->provider === 'nextcloud') {
-			return $this->callNextcloud(run: $run);
-		}
-
+	/**
+	 * OpenAI and OpenAI-compatible providers: the Responses API mode, else LLPhant.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return string The response text.
+	 */
+	private function callOpenAiCompatible(ResponseTurnRun $run): string {
 		if ($run->progress->driver->apiMode === ProviderFactory::API_MODE_RESPONSES) {
 			return $this->callResponses(run: $run);
 		}
 
 		return $this->callLlphant(run: $run);
-	}//end call()
+	}//end callOpenAiCompatible()
+
+	/**
+	 * The arguments every governed provider call shares: the history, the functions,
+	 * the governed tool executor and the agent's tool-call cap.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return array{messageHistory: array<int, mixed>, functions: array<int, mixed>, toolExecutor: callable, maxToolCalls: int|null}
+	 */
+	private function governedCall(ResponseTurnRun $run): array {
+		return [
+			'messageHistory' => $run->messageHistory,
+			'functions' => $run->progress->functions,
+			'toolExecutor' => $this->anthropicToolExecutor(run: $run),
+			'maxToolCalls' => (new AgentAvailability())->maxToolCalls(agent: $run->agent),
+		];
+	}//end governedCall()
+
+	/**
+	 * Stop the clock and record whether the call hit the tool-call cap.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return void
+	 */
+	private function finishGovernedCall(ResponseTurnRun $run): void {
+		$this->markLlmDone(run: $run);
+		$run->trace?->recordStopWhen(stopped: $this->providerFactory->lastCallHitToolCap(), reason: TurnGuard::LIMIT_REACHED);
+	}//end finishGovernedCall()
 
 	/**
 	 * Nextcloud AI (use-nextcloud-ai-settings): the turn runs as TaskProcessing
@@ -131,15 +164,8 @@ class ProviderTurnCall {
 	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-4
 	 */
 	private function callNextcloud(ResponseTurnRun $run): string {
-		$response = $this->providerFactory->callNextcloudChat(
-			messageHistory: $run->messageHistory,
-			functions: $run->progress->functions,
-			toolExecutor: $this->anthropicToolExecutor(run: $run),
-			maxToolCalls: (new AgentAvailability())->maxToolCalls(agent: $run->agent)
-		);
-		$this->markLlmDone(run: $run);
-
-		$run->trace?->recordStopWhen(stopped: $this->providerFactory->lastCallHitToolCap(), reason: TurnGuard::LIMIT_REACHED);
+		$response = $this->providerFactory->callNextcloudChat(...$this->governedCall(run: $run));
+		$this->finishGovernedCall(run: $run);
 
 		$this->lastUsage = ['llmSeconds' => round($run->progress->llmTime, 2)];
 		return $response;
@@ -157,16 +183,8 @@ class ProviderTurnCall {
 	 * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md#requirement-a-provider-can-run-in-responses-api-mode-with-governed-tools-req-pconn-004
 	 */
 	private function callResponses(ResponseTurnRun $run): string {
-		$response = $this->providerFactory->callOpenAiResponses(
-			driver: $run->progress->driver,
-			messageHistory: $run->messageHistory,
-			functions: $run->progress->functions,
-			toolExecutor: $this->anthropicToolExecutor(run: $run),
-			maxToolCalls: (new AgentAvailability())->maxToolCalls(agent: $run->agent)
-		);
-		$this->markLlmDone(run: $run);
-
-		$run->trace?->recordStopWhen(stopped: $this->providerFactory->lastCallHitToolCap(), reason: TurnGuard::LIMIT_REACHED);
+		$response = $this->providerFactory->callOpenAiResponses(...['driver' => $run->progress->driver, ...$this->governedCall(run: $run)]);
+		$this->finishGovernedCall(run: $run);
 		$this->recordFactoryUsage(run: $run);
 		return $response;
 	}//end callResponses()
