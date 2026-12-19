@@ -46,6 +46,7 @@ another tenant's agent memory.
 - WHEN a user belonging only to organisation B requests M via the API
 - THEN the system MUST deny access
 - AND the system MUST NOT leak M's contents in the response
+- @e2e exclude covered by MemoryControllerTest::testMemoryIsRefusedForAForeignPrivateAgent (phpunit)
 
 ### Requirement: Agent self-service memory write tool
 The system MUST expose an MCP tool (`hermiq.rememberMemory`) that lets an agent append a
