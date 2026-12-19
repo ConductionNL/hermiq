@@ -338,6 +338,7 @@ nothing to update in hermiq.
   case
 - **WHEN** it calls that tool on that case
 - **THEN** the owning app MUST refuse it
+- @e2e exclude covered by OutsideAgentGatewayTest::testAGrantedAgentWithoutTheRightIsRefused (phpunit)
 
 #### Scenario: Revocation reaches the agent without an edit
 
