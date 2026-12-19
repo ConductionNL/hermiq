@@ -63,6 +63,9 @@ for an id the provider does not know, and `tool_failed` with the generic message
 failed." for a thrown failure, whose detail goes to the server log only.
 
 #### Scenario: A routed tool's service throws
+
+@e2e exclude covered by HermiqToolProviderTest::testRoutedToolFailureReturnsErrorEnvelope (phpunit)
+
 - **GIVEN** an agent acting for a signed-in user calls `hermiq.sendTalkMessage`
 - **WHEN** the Talk tool service cannot be resolved or throws
 - **THEN** the call answers `{"error": {"code": "tool_failed", "message": "The tool call failed."}}`
@@ -70,6 +73,9 @@ failed." for a thrown failure, whose detail goes to the server log only.
 - @e2e exclude covered by HermiqToolProviderTest::testRoutedToolFailureReturnsErrorEnvelope (phpunit)
 
 #### Scenario: No acting user or an unknown tool
+
+@e2e exclude covered by HermiqToolProviderTest::testUnauthenticatedReturnsError and HermiqToolProviderTest::testUnknownToolReturnsError (phpunit)
+
 - **WHEN** a tool is invoked without a signed-in user, or with an id the provider does not offer
 - **THEN** the call answers the `unauthenticated` or `unknown_tool` error envelope instead of throwing
 - @e2e exclude covered by HermiqToolProviderTest::testUnknownToolReturnsError (phpunit)
