@@ -57,6 +57,9 @@ version) and `{app_id}_health_status` (1 when healthy, 0 when degraded).
 
 #### Scenario: Metric computation throws
 
+@e2e exclude covered by MetricsControllerTest::testAFailureIsAnEmpty500 (phpunit)
+
+
 - GIVEN an internal error while gathering metric values
 - WHEN the controller catches the exception
 - THEN the system MUST log the exception server-side with full context
@@ -78,12 +81,18 @@ all required dependencies are present, 503 when one or more are missing.
 
 #### Scenario: A required dependency is missing
 
+@e2e exclude covered by HealthControllerTest::testTheThreeAnswers (phpunit)
+
+
 - GIVEN OpenRegister is not installed or not enabled
 - WHEN the probe request is handled
 - THEN the system MUST return HTTP 503
 - AND the JSON body MUST include `status: "degraded"` and `dependencies.openregister: false`
 
 #### Scenario: Health check itself throws
+
+@e2e exclude covered by HealthControllerTest::testTheThreeAnswers (phpunit)
+
 
 - GIVEN a runtime error while gathering health data
 - WHEN the exception reaches the controller
