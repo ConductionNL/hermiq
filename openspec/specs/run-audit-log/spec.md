@@ -70,6 +70,7 @@ arguments/results the original design was protecting against. -->
 - AND the persisted entry MUST indicate whether tool-call steps are available for that
   run, so a reader can distinguish "no tools were called" from "tool-level detail
   unavailable on this path"
+- @e2e exclude covered by ScheduleServiceTest::testOrChatServicePathCapturesCoarseStepsOnly (phpunit)
 
 ### Requirement: Sensitive data is redacted before persistence [MVP]
 Secrets and PII MUST be redacted from audit payloads **before** they are written to the immutable trail.
@@ -146,6 +147,7 @@ preview step. -->
 - THEN the system MUST refuse with HTTP 404 (not 403), identical to the existing run-history list's
   anti-probing behavior
 - AND no step data MUST be returned to user B
+- @e2e exclude covered by RunHistoryControllerTest::testNonOwnerIsRefusedForTrace (phpunit)
 
 #### Scenario: A gated run's trace shows the approval wait
 - GIVEN a schedule with `requiresApproval=true` that was skipped for one or more ticks awaiting a
