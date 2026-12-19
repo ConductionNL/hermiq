@@ -106,12 +106,18 @@ The estimate MUST NOT be used as an enforcement input — only actual recorded u
 run (see `multi-tenant-ops`'s budget hard-cap requirement).
 
 #### Scenario: A user opens Run now for an agent with prior run history
+
+@e2e exclude covered by BudgetServiceTest::testEstimateNextRunReturnsTrailingAverage (phpunit)
+
 - **GIVEN** agent X has completed several runs with recorded token usage in OR `AuditTrail`
 - **WHEN** a user opens the Run now action (or the schedule-creation form) for agent X
 - **THEN** the system MUST show a trailing-average token/cost estimate for agent X
 - **AND** the estimate MUST be visibly labelled as an estimate (not a committed figure)
 
 #### Scenario: A user opens Run now for an agent with no run history yet
+
+@e2e exclude covered by BudgetServiceTest::testEstimateNextRunUnavailableWhenNoHistory (phpunit)
+
 - **GIVEN** agent Y has never completed a run
 - **WHEN** a user opens the Run now action for agent Y
 - **THEN** the system MUST report the estimate as unavailable rather than fabricating a zero or
@@ -119,6 +125,9 @@ run (see `multi-tenant-ops`'s budget hard-cap requirement).
 - **AND** the Run now action MUST still be available (an unavailable estimate never blocks a run)
 
 #### Scenario: The estimate never influences the hard-cap gate
+
+@e2e exclude covered by BudgetServiceTest::testIsBlockedNeverReadsTheEstimate (phpunit)
+
 - **GIVEN** agent X has a pre-run estimate showing high projected token usage
 - **WHEN** the dispatch gate evaluates whether agent X's budget is exhausted
 - **THEN** the gate MUST evaluate only actual current-period recorded usage
@@ -160,6 +169,9 @@ paired with a documented follow-up), and MUST NOT rely solely on post-query, in-
 filtering to enforce the tenant boundary.
 
 #### Scenario: A tenant with few schedules requests analytics on a large multi-tenant instance
+
+@e2e exclude covered by AnalyticsServiceTest::testTheAuditReadIsBoundedByTheCallersAgents (phpunit)
+
 - **GIVEN** an OpenRegister instance with `action='run'` audit-trail rows belonging to
   many organisations
 - **WHEN** a user from one organisation calls `GET` on the analytics endpoint
@@ -168,6 +180,9 @@ filtering to enforce the tenant boundary.
 - **AND** the returned metrics MUST still only reflect that caller's own schedules
 
 #### Scenario: The unit test guards the query shape, not just the aggregated result
+
+@e2e exclude covered by AnalyticsServiceTest::testTheAuditReadIsBoundedByTheCallersAgents (phpunit)
+
 - **GIVEN** `tests/Unit/Service/AnalyticsServiceTest.php`
 - **WHEN** `computeAnalytics()` is invoked against a mocked `AuditTrailMapper`
 - **THEN** the test MUST assert the arguments passed to `findAll()` include a bounding
