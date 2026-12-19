@@ -1396,6 +1396,53 @@ class ScheduleServiceTest extends TestCase {
 	}//end testKillSwitchSkipsRun()
 
 	/**
+	 * With the in-app engine switched on, an engaged kill-switch still halts a
+	 * due schedule: neither the engine nor ChatService is called.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#the-kill-switch-halts-runs-with-the-engine-on
+	 */
+	public function testKillSwitchHaltsRunWithTheEngineOn(): void {
+		$this->appConfig = $this->createMock(IAppConfig::class);
+		$this->appConfig->method('getValueString')->willReturn('true');
+		$this->engine = $this->createMock(Engine::class);
+		$this->engine->expects($this->never())->method('processMessage');
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->expects($this->never())->method('processMessage');
+		$this->service = $this->makeService();
+
+		$killed = $this->schedule(
+			[
+				'kind' => 'interval',
+				'intervalMinutes' => 60,
+				'agentId' => 'agent-uuid',
+				'prompt' => 'go',
+				'deliver' => 'none',
+				'enabled' => true,
+				'nextRun' => '2000-01-01T00:00:00+00:00',
+				'repeat' => ['times' => 0, 'completed' => 0],
+			],
+			'killed-sched'
+		);
+		$killed->setOrganisation('org-x');
+
+		$control = new ObjectEntity();
+		$control->setUuid('ctrl-1');
+		$control->setOrganisation('org-x');
+		$control->setObject(['engaged' => true]);
+
+		$this->objectService->method('findAll')->willReturnOnConsecutiveCalls([$killed], [$control]);
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+
+		$this->service->run();
+
+		$this->assertCount(1, $this->auditCalls, 'A halted run must still be audited.');
+		$this->assertSame('skipped_killswitch', $this->auditCalls[0]['context']['status']);
+
+	}//end testKillSwitchHaltsRunWithTheEngineOn()
+
+	/**
 	 * isOrganisationEngaged() — the reusable public kill-switch check
 	 * FlowAgentRunService calls so a flow-triggered run is halted by the SAME
 	 * TenantControl data source a scheduled tick already respects.

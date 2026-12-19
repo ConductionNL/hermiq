@@ -389,6 +389,7 @@ in `ScheduleService` SHALL run, with the same decision, before either engine pat
 - **GIVEN** an organisation's kill-switch is engaged and `engine.enabled` is `true`
 - **WHEN** its schedules are due
 - **THEN** neither engine is called for them
+- @e2e exclude covered by ScheduleServiceTest::testKillSwitchHaltsRunWithTheEngineOn (phpunit)
 
 #### Scenario: The approval gate holds a run with the engine on
 - **GIVEN** a schedule with `requiresApproval` `true` and `engine.enabled` `true`
