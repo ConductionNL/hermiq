@@ -104,6 +104,9 @@ is open.
 
 #### Scenario: A linked eval regression triggers a proposal
 
+@e2e exclude covered by SkillConsolidationServiceTest::testRunPassProposesOnALinkedRegression (phpunit)
+
+
 - GIVEN a skill linked to an EvalDataset via `skillRefs` and no open draft
 - WHEN an eval run for that dataset completes with `regressionGateResult` `failed`
 - THEN the next consolidation pass MUST create a draft with `trigger` `regression`
@@ -269,6 +272,9 @@ yield 404 before any action check.
   `accepted`
 
 #### Scenario: Denying from the generic approval inbox rejects the draft
+
+@e2e exclude covered by SkillConsolidationServiceTest::testReconciliationRejectsMissedDenialWithSkillUnchanged (phpunit)
+
 
 - GIVEN a draft's linked `Approval` pending in the generic approval inbox
 - WHEN an approver denies it there
@@ -457,6 +463,9 @@ only.
 - AND deciding it MUST exercise the real accept/reject path
 
 #### Scenario: Re-running the seed never duplicates
+
+@e2e exclude covered by SeedSkillDraftExampleTest::testAnExistingDraftIsKept (phpunit)
+
 
 - GIVEN the seeded draft exists (in any state, including already decided)
 - WHEN the repair step runs again on upgrade
