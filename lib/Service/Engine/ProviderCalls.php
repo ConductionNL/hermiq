@@ -126,15 +126,8 @@ final class ProviderCalls {
 	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-4
 	 */
 	private function callNextcloud(ResponseTurnRun $run): string {
-		$response = $this->providerFactory->callNextcloudChat(
-			messageHistory: $run->messageHistory,
-			functions: $run->progress->functions,
-			toolExecutor: $this->anthropicToolExecutor(run: $run),
-			maxToolCalls: (new AgentAvailability())->maxToolCalls(agent: $run->agent)
-		);
-		$this->markLlmDone(run: $run);
-
-		$run->trace?->recordStopWhen(stopped: $this->providerFactory->lastCallHitToolCap(), reason: TurnGuard::LIMIT_REACHED);
+		$response = $this->providerFactory->callNextcloudChat(...$this->governedToolArgs(run: $run));
+		$this->markCappedCallDone(run: $run);
 
 		$this->lastUsage = ['llmSeconds' => round($run->progress->llmTime, 2)];
 		return $response;
@@ -153,15 +146,12 @@ final class ProviderCalls {
 	 */
 	private function callResponses(ResponseTurnRun $run): string {
 		$response = $this->providerFactory->callOpenAiResponses(
-			driver: $run->progress->driver,
-			messageHistory: $run->messageHistory,
-			functions: $run->progress->functions,
-			toolExecutor: $this->anthropicToolExecutor(run: $run),
-			maxToolCalls: (new AgentAvailability())->maxToolCalls(agent: $run->agent)
+			...[
+				'driver' => $run->progress->driver,
+				...$this->governedToolArgs(run: $run),
+			]
 		);
-		$this->markLlmDone(run: $run);
-
-		$run->trace?->recordStopWhen(stopped: $this->providerFactory->lastCallHitToolCap(), reason: TurnGuard::LIMIT_REACHED);
+		$this->markCappedCallDone(run: $run);
 		$this->recordFactoryUsage(run: $run);
 		return $response;
 	}//end callResponses()
@@ -210,9 +200,7 @@ final class ProviderCalls {
 		}
 
 		$response = $this->requestAnthropic(run: $run, toolExecutor: $toolExecutor);
-		$this->markLlmDone(run: $run);
-
-		$run->trace?->recordStopWhen(stopped: $this->providerFactory->lastCallHitToolCap(), reason: TurnGuard::LIMIT_REACHED);
+		$this->markCappedCallDone(run: $run);
 		$this->lastReasoning = $this->providerFactory->lastCallReasoning();
 
 		// The input and output tokens of every request of the turn, tool loop
@@ -444,4 +432,32 @@ final class ProviderCalls {
 
 		return $characters;
 	}//end promptCharacters()
+	/**
+	 * The arguments every governed tool loop takes: the history, the tools, the
+	 * executor that runs them and the agent's tool-call cap.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return array{messageHistory: mixed, functions: mixed, toolExecutor: Closure|null, maxToolCalls: mixed}
+	 */
+	private function governedToolArgs(ResponseTurnRun $run): array {
+		return [
+			'messageHistory' => $run->messageHistory,
+			'functions' => $run->progress->functions,
+			'toolExecutor' => $this->anthropicToolExecutor(run: $run),
+			'maxToolCalls' => (new AgentAvailability())->maxToolCalls(agent: $run->agent),
+		];
+	}//end governedToolArgs()
+
+	/**
+	 * Mark the model call done and tell the run trace whether it stopped at the tool cap.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return void
+	 */
+	private function markCappedCallDone(ResponseTurnRun $run): void {
+		$this->markLlmDone(run: $run);
+		$run->trace?->recordStopWhen(stopped: $this->providerFactory->lastCallHitToolCap(), reason: TurnGuard::LIMIT_REACHED);
+	}//end markCappedCallDone()
 }//end class
