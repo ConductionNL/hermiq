@@ -622,6 +622,9 @@ The system MUST persist auxiliary files supplied with an installed skill into th
 - AND the entry named `learnings.md` MUST be present
 
 #### Scenario: A single-file package still installs unchanged
+
+@e2e exclude covered by SkillSerializerTest::testDirectoryFormWithOnlySkillFileYieldsNoAuxFiles (phpunit)
+
 - GIVEN a package consisting only of a `---` fenced frontmatter block and a body
 - WHEN a user installs that package
 - THEN the install MUST succeed
@@ -638,6 +641,9 @@ The system MUST persist auxiliary files supplied with an installed skill into th
 The system MUST reject an auxiliary file whose name is absolute, contains a `.` or `..` or empty path segment, contains a backslash, or exceeds 200 characters. The system MUST reject the offending entry rather than rewriting it to a safe form, and MUST record that the entry was rejected.
 
 #### Scenario: A traversal path is rejected, not sanitised
+
+@e2e exclude covered by SkillSerializerTest::testUnsafeAuxiliaryPathsAreRejectedNotSanitised and SkillSerializerTest::testTheWireFormBecomesADirectoryMapAndUnsafePathsAreLogged (phpunit)
+
 - GIVEN a package carrying an auxiliary file named `../../etc/passwd`
 - WHEN a user installs that package
 - THEN that entry MUST NOT appear in the persisted `files[]`
@@ -653,6 +659,9 @@ The system MUST reject an auxiliary file whose name is absolute, contains a `.` 
 - @e2e exclude covered by SkillSerializerTest::testAllUnsafePathsStillYieldsValidBody (phpunit)
 
 #### Scenario: A nested path within bounds is accepted
+
+@e2e exclude covered by SkillSerializerTest::testPathSafetyBoundaries and SkillSerializerTest::testDirectoryFormRoundTripsAuxiliaryFiles (phpunit)
+
 - GIVEN a package carrying an auxiliary file named `references/persona.md`
 - WHEN a user installs that package
 - THEN the entry MUST be persisted with its name preserved exactly, including the `/` separator

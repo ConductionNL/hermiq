@@ -32,6 +32,9 @@ package and back, and a round trip (serialize then deserialize) MUST reproduce t
 frontmatter and body byte-for-byte.
 
 #### Scenario: A skill is exported then re-imported
+
+@e2e exclude covered by SkillSerializerTest::testRoundTripIsByteForByte (phpunit)
+
 - GIVEN an existing `Skill` object with frontmatter and body content
 - WHEN `SkillSerializer` exports it to an agentskills.io package and then re-imports that package
 - THEN the resulting `Skill` object's frontmatter and body MUST be identical to the original
@@ -179,6 +182,9 @@ content).
 
 #### Scenario: A fresh install exposes an installable skill-creator skill
 
+@e2e exclude covered by SeedSkillCreatorTest::testFreshInstallSeedsSkillCreator (phpunit)
+
+
 - GIVEN a Hermiq install/upgrade runs its repair steps
 - WHEN `SeedSkillCreator` runs and no Skill named `skill-creator` yet exists
 - THEN exactly one `agentskill` object named `skill-creator` MUST be created with `state`
@@ -186,6 +192,9 @@ content).
 - AND a user MUST be able to install it onto an agent via the existing install-onto-agent path
 
 #### Scenario: Re-running the seed never duplicates or overwrites
+
+@e2e exclude covered by SeedSkillCreatorTest::testReRunIsIdempotentAndPreservesEdits (phpunit)
+
 
 - GIVEN a `skill-creator` Skill already exists (possibly edited by an admin)
 - WHEN the repair step runs again on a later upgrade
