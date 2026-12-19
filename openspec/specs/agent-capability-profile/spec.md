@@ -46,6 +46,7 @@ naming an identity that has gone.
 - **WHEN** the schedule fires (engine-enabled path)
 - **THEN** the system MUST impersonate the schedule owner
 - **AND** the run MUST NOT fail
+- @e2e exclude covered by ScheduleFlowBridgeTest::testAnUnreadableOrIdentitylessAgentRunsAsTheOwner (phpunit)
 
 ### Requirement: Agent skill allowlist
 
