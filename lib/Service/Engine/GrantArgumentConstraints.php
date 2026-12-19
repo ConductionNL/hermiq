@@ -106,8 +106,6 @@ class GrantArgumentConstraints {
 	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#scenario-text-the-model-read-cannot-widen-the-constraint
 	 */
 	public function refuse(ToolCall $call, array $violation): string {
-		$argument = $violation['argument'];
-
 		$refusal = new ToolRefusal(
 			call: $call,
 			envelope: [
@@ -115,18 +113,31 @@ class GrantArgumentConstraints {
 				'isError' => true,
 				'error' => 'grant_constraint_violated',
 				'toolId' => $call->toolId,
-				'argument' => $argument,
-				'message' => "Argument '" . $argument . "' is not permitted by this agent's grant.",
+				'argument' => $violation['argument'],
+				'message' => "Argument '" . $violation['argument'] . "' is not permitted by this agent's grant.",
 			]
 		);
-		$refusal->traceExtra = [
-			'error' => 'grant_constraint_violated',
-			'argument' => $argument,
-			'constraint' => ['mode' => $violation['mode'], 'permitted' => $violation['values']],
-		];
+		$refusal->traceExtra = $this->violationTrace(violation: $violation);
 
 		return $this->refusals->refuse(refusal: $refusal);
 	}//end refuse()
+
+	/**
+	 * The trace extra of a refused call: the violated argument and the constraint it broke.
+	 *
+	 * @param array{argument:string, mode:string, values:array<int,string>} $violation The violated constraint.
+	 *
+	 * @return array<string, mixed> The extra the run's trace records.
+	 *
+	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#scenario-a-pinned-argument-that-differs-is-refused-before-dispatch
+	 */
+	private function violationTrace(array $violation): array {
+		return [
+			'error' => 'grant_constraint_violated',
+			'argument' => $violation['argument'],
+			'constraint' => ['mode' => $violation['mode'], 'permitted' => $violation['values']],
+		];
+	}//end violationTrace()
 
 	/**
 	 * Whether an owner's `#noapproval` waiver answers this confirmation. A computer
