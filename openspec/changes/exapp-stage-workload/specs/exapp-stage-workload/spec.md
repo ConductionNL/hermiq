@@ -109,12 +109,14 @@ unvalidated.
 - **GIVEN** a step whose command carries `{{base}}`
 - **WHEN** it runs against an item holding a base
 - **THEN** the command receives the base, not the placeholder
+- @e2e exclude covered by HermiqWorkloadNodeTest::testPlaceholdersAreRenderedInRepoRefAndArguments (phpunit)
 
 #### Scenario: An unconfigured step does not pass items through
 
 - **GIVEN** a seeded flow with a workload step naming no command
 - **WHEN** the step executes
 - **THEN** the step fails rather than returning the items unchanged
+- @e2e exclude covered by HermiqWorkloadNodeTest::testAnUnconfiguredStepFailsInExecuteToo (phpunit)
 
 ### Requirement: A command that ran and failed is data, not a step failure
 
@@ -133,12 +135,14 @@ ran", and both would otherwise look like a clean tick.
 - **GIVEN** a workload whose command exits 18
 - **WHEN** the step completes
 - **THEN** the item carries exit code 18 and the run continues
+- @e2e exclude covered by HermiqWorkloadNodeTest::testNonZeroExitCodeIsDataNotAFailure (phpunit)
 
 #### Scenario: An unreachable ExApp fails the step
 
 - **GIVEN** a workload step whose ExApp is not running
 - **WHEN** the step executes
 - **THEN** the step fails, so the run's `onError` policy decides
+- @e2e exclude covered by HermiqWorkloadNodeTest::testADispatchFailurePropagates (phpunit)
 
 #### Scenario: An answer that is not a stage result is never a pass
 
@@ -170,6 +174,7 @@ is precisely the state in which none may be selected.
 - **GIVEN** a step naming no owner, and a run recording none
 - **WHEN** the step executes
 - **THEN** it is refused, and nothing is dispatched
+- @e2e exclude covered by HermiqWorkloadNodeTest::testAnUnattributableStageIsRefused (phpunit)
 
 #### Scenario: The run's owner attributes the stage
 
@@ -182,9 +187,11 @@ is precisely the state in which none may be selected.
 - **GIVEN** a step configured with no credential
 - **WHEN** the step completes
 - **THEN** `credential_owner` and `credential_name` are null
+- @e2e exclude covered by HermiqWorkloadNodeTest::testNoCredentialMeansNoCredentialAttribution (phpunit)
 
 #### Scenario: A fan-out attributes every item
 
 - **GIVEN** a step running over several items
 - **WHEN** it completes
 - **THEN** every item's result carries the attribution
+- @e2e exclude covered by HermiqWorkloadNodeTest::testAttributionTravelsWithEachItemsResult (phpunit)
