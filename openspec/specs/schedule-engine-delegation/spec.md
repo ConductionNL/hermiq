@@ -92,12 +92,16 @@ retry bookkeeping, delivery and run audit apply unchanged.
 
 #### Scenario: A gated occurrence still gates
 
+@e2e exclude covered by HermiqScheduleDispatchNodeTest::testGateSkipIsAStepSuccessWithTheGateStatus (phpunit)
+
 - **GIVEN** a mirrored schedule with `requiresApproval=true`
 - **WHEN** the engine fires the dispatch node
 - **THEN** the run does not execute and a single pending Approval is ensured,
   exactly as on a tick
 
 #### Scenario: A stale mirror refuses to fire
+
+@e2e exclude covered by HermiqScheduleDispatchNodeTest::testStaleDelegationRefusesAndDisablesTheFlow (phpunit)
 
 - **GIVEN** a flow whose schedule no longer carries that flow's uuid in
   `engineFlowId`
@@ -118,12 +122,16 @@ switch is engaged, and SHALL consent to all other hops.
 
 #### Scenario: An engaged organisation's hop is vetoed
 
+@e2e exclude covered by OrganisationKillSwitchCheckTest::testVetoesAnEngagedOrganisationsHop (phpunit)
+
 - **GIVEN** an organisation whose TenantControl kill switch is engaged
 - **WHEN** the engine asks the check before a `hermiq.agent-step` hop of that
   organisation's run
 - **THEN** the check vetoes with a reason naming the kill switch
 
 #### Scenario: Other apps' hops are not hermiq's to veto
+
+@e2e exclude covered by OrganisationKillSwitchCheckTest::testConsentsToNonHermiqHops (phpunit)
 
 - **GIVEN** any engaged kill switch
 - **WHEN** the engine asks the check before a non-hermiq node hop
@@ -212,6 +220,8 @@ would not fire at `runAt` SHALL be cancelled and the schedule left local.
   as `engineTimerId`, and the local dispatcher no longer selects it by `nextRun`
 
 #### Scenario: The firing runs the schedule once, through every gate
+
+@e2e exclude covered by HermiqScheduleDispatchNodeTest::testDispatchRunsOnceAndAnnotatesItems (phpunit)
 
 - **GIVEN** an armed once schedule
 - **WHEN** its timer fires
