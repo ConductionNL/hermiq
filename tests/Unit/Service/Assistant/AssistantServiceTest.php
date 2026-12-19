@@ -446,6 +446,7 @@ class AssistantServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testDetectPiiOversizedTextIsRejected(): void {
+		$this->responseHandler->expects($this->never())->method('generateResponse');
 		$this->expectException(\Exception::class);
 		$this->expectExceptionCode(400);
 
