@@ -69,6 +69,7 @@ organisation.
 - WHEN an org admin activates the kill-switch for organisation A
 - THEN the system MUST halt dispatch of all in-progress and newly scheduled runs for organisation A
 - AND runs for other organisations MUST continue unaffected
+- @e2e exclude covered by ScheduleServiceTest::testKillSwitchHaltsOneOrganisationAndLetsTheOtherRun (phpunit)
 
 #### Scenario: An already-running agent attempts to delegate while the kill-switch is engaged
 - **GIVEN** organisation A's kill-switch is engaged while agent A (organisation A) is already
@@ -83,6 +84,7 @@ organisation.
 - **GIVEN** the org admin of organisation A engaged its kill-switch on 1 October at 09:00
 - **WHEN** an instance admin or the organisation's owner reads the switch of organisation A
 - **THEN** the answer says the switch is engaged, with who engaged it and when
+- @e2e exclude covered by OrganisationControlControllerTest::testShowSaysWhoEngagedTheSwitchAndWhen (phpunit)
 
 ### Requirement: Un-granted destructive tool invocation routes through the approval gate
 

@@ -1399,6 +1399,55 @@ class ScheduleServiceTest extends TestCase {
 	}//end testKillSwitchSkipsRun()
 
 	/**
+	 * One tick with a due schedule in each of two organisations, the kill-switch
+	 * engaged for one: that organisation's run is skipped and never reaches the
+	 * agent, the other organisation's run goes ahead in the same tick.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-an-org-admin-activates-the-kill-switch
+	 */
+	public function testKillSwitchHaltsOneOrganisationAndLetsTheOtherRun(): void {
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->expects($this->once())->method('processMessage')->willReturn(['message' => 'done', 'usage' => []]);
+		$this->service = $this->makeService();
+
+		$due = static fn (string $agentId): array => [
+			'kind' => 'interval',
+			'intervalMinutes' => 60,
+			'agentId' => $agentId,
+			'prompt' => 'go',
+			'deliver' => 'none',
+			'enabled' => true,
+			'nextRun' => '2000-01-01T00:00:00+00:00',
+			'repeat' => ['times' => 0, 'completed' => 0],
+		];
+		$halted = $this->schedule($due('agent-of-a'), 'sched-a');
+		$halted->setOrganisation('org-a');
+		$running = $this->schedule($due('agent-of-b'), 'sched-b');
+		$running->setOrganisation('org-b');
+
+		$control = new ObjectEntity();
+		$control->setUuid('ctrl-a');
+		$control->setOrganisation('org-a');
+		$control->setObject(['engaged' => true]);
+
+		// findAll: call 1 = due schedules; call 2 = engaged kill-switches.
+		$this->objectService->method('findAll')->willReturnOnConsecutiveCalls([$halted, $running], [$control], [], [], []);
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+
+		$this->service->run();
+
+		$statusByAgent = [];
+		foreach ($this->auditCalls as $call) {
+			$statusByAgent[$call['context']['agentId']] = $call['context']['status'];
+		}
+
+		$this->assertSame(['agent-of-a' => 'skipped_killswitch', 'agent-of-b' => 'ok'], $statusByAgent);
+
+	}//end testKillSwitchHaltsOneOrganisationAndLetsTheOtherRun()
+
+	/**
 	 * With the in-app engine switched on, an engaged kill-switch still halts a
 	 * due schedule: neither the engine nor ChatService is called.
 	 *
