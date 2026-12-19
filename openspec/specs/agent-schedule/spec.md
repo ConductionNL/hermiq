@@ -65,6 +65,7 @@ The system MUST let a user disable/enable or delete a schedule without touching 
 - GIVEN an enabled schedule
 - WHEN the user disables it
 - THEN the dispatcher MUST skip it on subsequent ticks until re-enabled
+- @e2e exclude covered by ScheduleServiceTest::testADisabledScheduleIsSkippedEvenWhenDue (phpunit)
 
 ### Requirement: Per-schedule opt-in bounded retry with exponential backoff [MVP]
 

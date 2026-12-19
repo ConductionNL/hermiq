@@ -2732,6 +2732,48 @@ class ScheduleServiceTest extends TestCase {
 	}//end testFindDueSchedulesSkipsFutureNextRunWithoutRetryState()
 
 	/**
+	 * A paused (disabled) schedule is skipped on every tick even when it is due,
+	 * also when the store hands it back despite the enabled filter.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#pause-a-schedule
+	 */
+	public function testADisabledScheduleIsSkippedEvenWhenDue(): void {
+		$paused = $this->schedule(
+			[
+				'kind' => 'interval',
+				'intervalMinutes' => 60,
+				'agentId' => 'agent-uuid',
+				'prompt' => 'go',
+				'deliver' => 'none',
+				'enabled' => false,
+				'nextRun' => '2020-01-01T00:00:00+00:00',
+				'repeat' => ['times' => 0, 'completed' => 0],
+			],
+			'paused-sched'
+		);
+
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->expects($this->never())->method('processMessage');
+		$this->service = $this->makeService();
+
+		$this->objectService->method('findAll')->willReturnCallback(
+			static function (...$args) use ($paused): array {
+				$config = ($args['config'] ?? ($args[0] ?? []));
+				TestCase::assertSame(true, ($config['filters']['enabled'] ?? null), 'The store is asked for enabled schedules only.');
+				return [$paused];
+			}
+		);
+
+		$this->service->run();
+		$this->service->run();
+
+		$this->assertEmpty($this->auditCalls, 'A disabled schedule must not be dispatched, however overdue.');
+
+	}//end testADisabledScheduleIsSkippedEvenWhenDue()
+
+	/**
 	 * run-reliability: retryEnabled=false behaves exactly as before this change —
 	 * no retryState is ever set on a failure.
 	 *
