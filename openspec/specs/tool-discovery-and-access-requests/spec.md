@@ -117,6 +117,7 @@ the agent and the tool id. An agent without an owner is logged; nobody is notifi
 - **GIVEN** an agent with an owner
 - **WHEN** the agent requests a tool
 - **THEN** the owner MUST receive a notification naming the agent and the tool
+- @e2e exclude covered by ToolAccessRequestServiceTest::testNotifyOwnerOfARaisedRequestNamesTheAgentAndTheTool (phpunit)
 
 #### Scenario: A grant is announced
 
