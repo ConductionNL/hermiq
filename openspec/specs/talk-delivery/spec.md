@@ -43,6 +43,9 @@ When `deliver=notification` (or Talk is unavailable), the system MUST raise a Ne
 A delivery error MUST NOT fail the run; it MUST be recorded on the run/schedule (`lastDeliveryError`).
 
 #### Scenario: Talk post fails
+
+@e2e exclude covered by ScheduleServiceTest::testDeliveryFailureRecordsErrorStepButRunStaysOk (phpunit)
+
 - GIVEN a run produced output
 - WHEN the Talk post returns an error
 - THEN the run MUST still be marked complete and audited, with the delivery error stored separately
@@ -254,6 +257,9 @@ through the OpenRegister object API — it is stored via Nextcloud's own
 
 #### Scenario: Minting a webhook secret for the first time
 
+@e2e exclude covered by ScheduleWebhookSecretServiceTest::testMintGeneratesSecretAndStoresViaCredentialsManager (phpunit)
+
+
 - GIVEN a schedule with `deliver=webhook` and no webhook signing secret
 - WHEN the schedule's owner mints a new secret
 - THEN the system MUST generate a secret, store it via
@@ -264,6 +270,9 @@ through the OpenRegister object API — it is stored via Nextcloud's own
 
 #### Scenario: Rotating an existing webhook secret
 
+@e2e exclude covered by ScheduleWebhookSecretServiceTest::testRotateOverwritesPreviousSecretImmediately (phpunit)
+
+
 - GIVEN a schedule with an active webhook signing secret
 - WHEN the owner rotates it
 - THEN the system MUST generate and store a new secret, return it once, and
@@ -271,6 +280,9 @@ through the OpenRegister object API — it is stored via Nextcloud's own
   secret can no longer be used to reproduce a valid signature)
 
 #### Scenario: Revoking a webhook signing secret
+
+@e2e exclude covered by ScheduleWebhookSecretServiceTest::testRevokeDeletesCredentialAndClearsFlag (phpunit)
+
 
 - GIVEN a schedule with an active webhook signing secret and `deliver` still
   set to `webhook`
@@ -282,6 +294,9 @@ through the OpenRegister object API — it is stored via Nextcloud's own
   sending an unsigned request
 
 #### Scenario: A non-owner cannot manage another owner's schedule webhook secret
+
+@e2e exclude covered by ScheduleWebhookSecretControllerTest::testNonOwnerGets404OnEveryEndpoint (phpunit)
+
 
 - GIVEN a schedule owned by user A and a webhook-secret mint/rotate/revoke/
   status request from user B
