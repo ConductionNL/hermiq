@@ -34,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
  * @uses   \OCA\Hermiq\Service\CodeSandbox\ToolInstallTrace
  * @uses   \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
+ * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
  */
 class ToolTraceExtraTest extends TestCase {
 

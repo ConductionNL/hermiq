@@ -55,6 +55,7 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Engine\GrantArgumentConstraints
  * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
  * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
+ * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
  */
 class FlowHandoffsTest extends TestCase {
 

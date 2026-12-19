@@ -44,6 +44,7 @@ use PHPUnit\Framework\TestCase;
  * @uses   \OCA\Hermiq\Service\Engine\GrantArgumentConstraints
  * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
  * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
+ * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
  */
 final class FacadeToolInvokerComputerTest extends TestCase {
 
