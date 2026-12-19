@@ -49,13 +49,13 @@ final class RetrievalSources {
 	 * @param VectorSearch|null $vectorSearch OpenRegister's vector facade (vector-rag); null keeps semantic and hybrid on the keyword path.
 	 */
 	public function __construct(
-		public readonly ?GraphContextRetriever $graphRetriever = null,
-		public readonly ?AppRegisterScope $appScope = null,
-		public readonly ?FileScopeResolver $fileScope = null,
-		public readonly ?ScopedPassageSource $scopedSource = null,
-		public readonly ?ValidatedFileSet $validatedFiles = null,
-		public readonly ?KnowledgeBaseRetrieval $knowledgeBases = null,
-		public readonly ?VectorSearch $vectorSearch = null,
+		public readonly GraphContextRetriever|null $graphRetriever = null,
+		public readonly AppRegisterScope|null $appScope = null,
+		public readonly FileScopeResolver|null $fileScope = null,
+		public readonly ScopedPassageSource|null $scopedSource = null,
+		public readonly ValidatedFileSet|null $validatedFiles = null,
+		public readonly KnowledgeBaseRetrieval|null $knowledgeBases = null,
+		public readonly VectorSearch|null $vectorSearch = null,
 	) {
 	}//end __construct()
 }//end class
