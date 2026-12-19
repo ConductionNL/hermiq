@@ -147,13 +147,10 @@ final class EvalHalves {
 				$halves['hadInfraError'] = true;
 			}
 
-			$halves['skillResults'][] = [
-				'skillId' => $skillId,
-				'passRateWith' => $passRate,
-				'passRateWithout' => $withoutHalf['passRate'],
-				'baselineDelta' => ($passRate - $withoutHalf['passRate']),
-				'baselineResults' => $withoutHalf['results'],
-			];
+			$halves['skillResults'][] = $this->skillResult(
+				skillId: $skillId,
+				pair: ['with' => $passRate, 'without' => $withoutHalf['passRate']]
+			) + ['baselineResults' => $withoutHalf['results']];
 		}
 
 		return $halves;
@@ -170,8 +167,8 @@ final class EvalHalves {
 	 * @return array<string, mixed>
 	 */
 	private function jointHalf(array &$run, array $halves): array {
-		$passRate = $halves['with']['passRate'];
 		$withoutHalf = $this->runContextHalf(run: $run, skillSet: array_values(array_diff($run['installed'], $run['linked'])));
+		$pair = ['with' => $halves['with']['passRate'], 'without' => $withoutHalf['passRate']];
 		if ($withoutHalf['hadInfraError'] === true) {
 			$halves['hadInfraError'] = true;
 		}
@@ -179,16 +176,30 @@ final class EvalHalves {
 		$halves['baselineResults'] = $withoutHalf['results'];
 		$halves['baselinePassRate'] = $withoutHalf['passRate'];
 		foreach ($run['linked'] as $skillId) {
-			$halves['skillResults'][] = [
-				'skillId' => $skillId,
-				'passRateWith' => $passRate,
-				'passRateWithout' => $withoutHalf['passRate'],
-				'baselineDelta' => ($passRate - $withoutHalf['passRate']),
-			];
+			$halves['skillResults'][] = $this->skillResult(skillId: $skillId, pair: $pair);
 		}
 
 		return $halves;
 	}//end jointHalf()
+
+	/**
+	 * One skill's paired result: its pass rates with and without it, and the delta between them.
+	 *
+	 * @param string                           $skillId The skill.
+	 * @param array{with: mixed, without: mixed} $pair    The pass rate with and without it.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md
+	 */
+	private function skillResult(string $skillId, array $pair): array {
+		return [
+			'skillId' => $skillId,
+			'passRateWith' => $pair['with'],
+			'passRateWithout' => $pair['without'],
+			'baselineDelta' => ($pair['with'] - $pair['without']),
+		];
+	}//end skillResult()
 
 	/**
 	 * The paired-mode fields the EvalRun carries: the attribution mode, the

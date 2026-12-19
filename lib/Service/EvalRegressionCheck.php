@@ -223,8 +223,31 @@ final class EvalRegressionCheck {
 	 * @return ObjectEntity|null The most recent completed run, or null when none exists.
 	 */
 	private function findPreviousCompletedRun(string $datasetId, string $agentId): ?ObjectEntity {
+		$matching = array_values(
+			array_filter(
+				$this->loadEvalRuns(),
+				fn (mixed $object): bool => $this->isCompletedRunOf(object: $object, wanted: ['datasetId' => $datasetId, 'agentId' => $agentId])
+			)
+		);
+		if ($matching === []) {
+			return null;
+		}
+
+		usort($matching, self::newerFirst(...));
+
+		return $matching[0];
+	}//end findPreviousCompletedRun()
+
+	/**
+	 * Every EvalRun, system-wide; an empty list (logged) on a read error.
+	 *
+	 * @return array<int, mixed> The runs.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md
+	 */
+	private function loadEvalRuns(): array {
 		try {
-			$objects = $this->objectService
+			return $this->objectService
 				->setRegister(self::REGISTER_SLUG)
 				->setSchema(self::EVALRUN_SCHEMA)
 				->findAll(config: ['limit' => 1000], _rbac: false, _multitenancy: false);
@@ -233,46 +256,48 @@ final class EvalRegressionCheck {
 				'Hermiq could not load prior eval runs for the regression gate: ' . $e->getMessage(),
 				['exception' => $e]
 			);
-			return null;
+			return [];
+		}
+	}//end loadEvalRuns()
+
+	/**
+	 * Whether an object is a completed EvalRun of this dataset and agent.
+	 *
+	 * @param mixed                                     $object The object.
+	 * @param array{datasetId: string, agentId: string} $wanted The dataset and agent UUIDs.
+	 *
+	 * @return bool True when it is.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md
+	 */
+	private function isCompletedRunOf(mixed $object, array $wanted): bool {
+		if (($object instanceof ObjectEntity) === false) {
+			return false;
 		}
 
-		$matching = [];
-		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
+		$data = $object->getObject();
 
-			$data = $object->getObject();
-			if ((string)($data['datasetId'] ?? '') !== $datasetId) {
-				continue;
-			}
+		return (string)($data['datasetId'] ?? '') === $wanted['datasetId']
+			&& (string)($data['agentId'] ?? '') === $wanted['agentId']
+			&& (string)($data['status'] ?? '') === 'completed';
+	}//end isCompletedRunOf()
 
-			if ((string)($data['agentId'] ?? '') !== $agentId) {
-				continue;
-			}
+	/**
+	 * Order two runs newest first by creation date (a missing date sorts last).
+	 *
+	 * @param ObjectEntity $left  One run.
+	 * @param ObjectEntity $right The other.
+	 *
+	 * @return int The comparison.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md
+	 */
+	private static function newerFirst(ObjectEntity $left, ObjectEntity $right): int {
+		$leftCreated = ($left->getCreated() ?? new DateTime('@0'));
+		$rightCreated = ($right->getCreated() ?? new DateTime('@0'));
 
-			if ((string)($data['status'] ?? '') !== 'completed') {
-				continue;
-			}
-
-			$matching[] = $object;
-		}//end foreach
-
-		if ($matching === []) {
-			return null;
-		}
-
-		usort(
-			$matching,
-			function (ObjectEntity $left, ObjectEntity $right): int {
-				$leftCreated = ($left->getCreated() ?? new DateTime('@0'));
-				$rightCreated = ($right->getCreated() ?? new DateTime('@0'));
-				return ($rightCreated <=> $leftCreated);
-			}
-		);
-
-		return $matching[0];
-	}//end findPreviousCompletedRun()
+		return ($rightCreated <=> $leftCreated);
+	}//end newerFirst()
 
 	/**
 	 * A run that hit an infrastructure error failed; otherwise it completed.

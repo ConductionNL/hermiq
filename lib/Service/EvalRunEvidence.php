@@ -185,58 +185,125 @@ final class EvalRunEvidence {
 	 * @spec openspec/specs/agent-evals/spec.md#requirement-a-completed-paired-run-is-the-only-writer-of-l5-evidence
 	 */
 	public function writeL5Evidence(array $skillResults, L5EvidenceContext $l5Context): void {
-		$datasetId = $l5Context->datasetId;
-		$attributionMode = $l5Context->attributionMode;
-		$endedAt = $l5Context->endedAt;
 		foreach ($skillResults as $entry) {
 			$skillId = (string)($entry['skillId'] ?? '');
-			if ($skillId === '') {
-				continue;
+			if ($skillId !== '') {
+				$this->tryWriteSkillL5(skillId: $skillId, l5: self::l5Record(entry: $entry, l5Context: $l5Context));
 			}
-
-			try {
-				$skill = $this->findSkill(skillId: $skillId);
-				if (($skill instanceof ObjectEntity) === false) {
-					$this->logger->warning(
-						sprintf('Hermiq paired eval could not resolve skill %s for l5 evidence — skipped.', $skillId)
-					);
-					continue;
-				}
-
-				$data = $skill->getObject();
-				$evidence = ($data['levelEvidence'] ?? []);
-				if (is_array($evidence) === false) {
-					$evidence = [];
-				}
-
-				$evidence['l5'] = [
-					'evalDatasetId' => $datasetId,
-					'passRate' => (float)($entry['passRateWith'] ?? 0.0),
-					'baselineDelta' => (float)($entry['baselineDelta'] ?? 0.0),
-					'lastValidated' => $endedAt->format('c'),
-					'mode' => $attributionMode,
-				];
-
-				$data['levelEvidence'] = $evidence;
-
-				$this->objectService->saveObject(
-					object: $data,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-						uuid: $skillId
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
-			} catch (Throwable $e) {
-				$this->logger->warning(
-					sprintf('Hermiq could not write l5 evidence on skill %s: %s', $skillId, $e->getMessage()),
-					['exception' => $e]
-				);
-			}//end try
-		}//end foreach
-
+		}
 	}//end writeL5Evidence()
+
+	/**
+	 * Write one skill's level-5 evidence, logging (never throwing) a failure so one
+	 * unresolvable skill does not void the others' evidence.
+	 *
+	 * @param string               $skillId The skill uuid.
+	 * @param array<string, mixed> $l5      The level-5 evidence record.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#requirement-a-completed-paired-run-is-the-only-writer-of-l5-evidence
+	 */
+	private function tryWriteSkillL5(string $skillId, array $l5): void {
+		try {
+			$this->writeSkillL5(skillId: $skillId, l5: $l5);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				sprintf('Hermiq could not write l5 evidence on skill %s: %s', $skillId, $e->getMessage()),
+				['exception' => $e]
+			);
+		}
+	}//end tryWriteSkillL5()
+
+	/**
+	 * Write one skill's level-5 evidence; a skill that cannot be resolved is logged and skipped.
+	 *
+	 * @param string               $skillId The skill uuid.
+	 * @param array<string, mixed> $l5      The level-5 evidence record.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable If the skill could not be read or saved; tryWriteSkillL5() logs it.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#requirement-a-completed-paired-run-is-the-only-writer-of-l5-evidence
+	 */
+	private function writeSkillL5(string $skillId, array $l5): void {
+		$skill = $this->findSkill(skillId: $skillId);
+		if (($skill instanceof ObjectEntity) === false) {
+			$this->logger->warning(
+				sprintf('Hermiq paired eval could not resolve skill %s for l5 evidence — skipped.', $skillId)
+			);
+			return;
+		}
+
+		$this->saveSkill(skillId: $skillId, data: self::withL5(data: $skill->getObject(), l5: $l5));
+	}//end writeSkillL5()
+
+	/**
+	 * A skill's data with its level-5 evidence set (other levels kept).
+	 *
+	 * @param array<string, mixed> $data The skill's data.
+	 * @param array<string, mixed> $l5   The level-5 evidence record.
+	 *
+	 * @return array<string, mixed> The data.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#requirement-a-completed-paired-run-is-the-only-writer-of-l5-evidence
+	 */
+	private static function withL5(array $data, array $l5): array {
+		$evidence = ($data['levelEvidence'] ?? []);
+		if (is_array($evidence) === false) {
+			$evidence = [];
+		}
+
+		$evidence['l5'] = $l5;
+		$data['levelEvidence'] = $evidence;
+
+		return $data;
+	}//end withL5()
+
+	/**
+	 * Save a skill as the system.
+	 *
+	 * @param string               $skillId The skill uuid.
+	 * @param array<string, mixed> $data    The skill's data.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable If the skill could not be saved.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#requirement-a-completed-paired-run-is-the-only-writer-of-l5-evidence
+	 */
+	private function saveSkill(string $skillId, array $data): void {
+		$this->objectService->saveObject(
+			object: $data,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
+				uuid: $skillId
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end saveSkill()
+
+	/**
+	 * The level-5 evidence record for one skill.
+	 *
+	 * @param array<string, mixed> $entry     The run's entry for this skill.
+	 * @param L5EvidenceContext    $l5Context The dataset, attribution and time the evidence belongs to.
+	 *
+	 * @return array<string, mixed> The record.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#requirement-a-completed-paired-run-is-the-only-writer-of-l5-evidence
+	 */
+	private static function l5Record(array $entry, L5EvidenceContext $l5Context): array {
+		return [
+			'evalDatasetId' => $l5Context->datasetId,
+			'passRate' => (float)($entry['passRateWith'] ?? 0.0),
+			'baselineDelta' => (float)($entry['baselineDelta'] ?? 0.0),
+			'lastValidated' => $l5Context->endedAt->format('c'),
+			'mode' => $l5Context->attributionMode,
+		];
+	}//end l5Record()
 
 	/**
 	 * One skill by uuid, read as the system.
