@@ -385,25 +385,39 @@ class FacadeToolInvoker {
 		private readonly bool $dryRun = false,
 		private readonly ?ToolClassificationService $classifier = new ToolClassificationService(),
 		private readonly array $descriptorsByName = [],
-		?RedactionService $redactionService = null,
+		private readonly ?RedactionService $redactionService = null,
 		private readonly array $argumentConstraints = [],
 		private readonly ?string $ownerUid = null,
 		private readonly array $waivedConstraintSets = [],
-		?int $maxToolCalls = null,
-		?Closure $agentStillOn = null,
+		private readonly ?int $maxToolCalls = null,
+		private readonly ?Closure $agentStillOn = null,
 		private readonly array $askFirst = [],
 		private readonly bool $holdOutput = false,
 		private readonly ?TurnHandoffs $handoffs = null,
 		private readonly string $conversationId = '',
 		private readonly string $runId = '',
-		?string $projectKey = null,
+		private readonly ?string $projectKey = null,
 	) {
-		$preAuthoriser = $this->preAuthoriser(approvalService: $approvalService);
-		$this->approvalSupport = new ApprovalCallSupport(preAuthoriser: $preAuthoriser, agentId: $agentId, runId: $runId);
-		$this->injector = new ToolArgumentInjector($agentId, $ownerUid, $conversationId, $projectKey);
-		$this->tracer = new ToolTraceBuilder(redactionService: $redactionService);
-		$this->turnGuard = new TurnGuard(maxToolCalls: $maxToolCalls, agentStillOn: $agentStillOn);
+		[$this->approvalSupport, $this->injector, $this->tracer, $this->turnGuard] = $this->getHelpers();
 	}//end __construct()
+
+	/**
+	 * The approval, argument-injection, trace and turn-guard helpers of this invoker, built from its settings.
+	 *
+	 * @return array{0: ApprovalCallSupport, 1: ToolArgumentInjector, 2: ToolTraceBuilder, 3: TurnGuard}
+	 */
+	private function getHelpers(): array {
+		return [
+			new ApprovalCallSupport(
+				preAuthoriser: $this->preAuthoriser(approvalService: $this->approvalService),
+				agentId: $this->agentId,
+				runId: $this->runId
+			),
+			new ToolArgumentInjector($this->agentId, $this->ownerUid, $this->conversationId, $this->projectKey),
+			new ToolTraceBuilder(redactionService: $this->redactionService),
+			new TurnGuard(maxToolCalls: $this->maxToolCalls, agentStillOn: $this->agentStillOn),
+		];
+	}//end getHelpers()
 
 	/**
 	 * How the approval support reads a run's pre-authorisation from the approval gate; null when none is wired.
