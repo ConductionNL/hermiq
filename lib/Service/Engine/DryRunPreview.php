@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Engine;
 
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Service\ToolClassificationService;
 
 /**
  * The simulated result of a tool call a dry run did not make.
@@ -40,6 +41,7 @@ class DryRunPreview {
 	 * @param RunTraceCollector|null $trace            The run trace; null records no step.
 	 * @param StreamYieldChannel|null $channel         The stream the preview is also sent on.
 	 * @param RedactionService|null  $redactionService Redacts the arguments; null masks them all.
+	 * @param ToolClassificationService|null $classifier Tells whether a tool has side effects; null treats every tool as having them.
 	 *
 	 * @return void
 	 */
@@ -47,8 +49,23 @@ class DryRunPreview {
 		private readonly ?RunTraceCollector $trace = null,
 		private readonly ?StreamYieldChannel $channel = null,
 		private readonly ?RedactionService $redactionService = null,
+		private readonly ?ToolClassificationService $classifier = null,
 	) {
 	}//end __construct()
+
+	/**
+	 * Whether a dry run previews this tool instead of calling it: it has side effects (or cannot be classified).
+	 *
+	 * @param string                    $toolId     The dotted tool id.
+	 * @param array<string, mixed>|null $descriptor The tool's descriptor, when it has one.
+	 *
+	 * @return bool True when the call is previewed.
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-dry-run-neutralises-side-effecting-tool-calls
+	 */
+	public function previews(string $toolId, ?array $descriptor): bool {
+		return $this->classifier === null || $this->classifier->isSideEffecting(id: $toolId, descriptor: $descriptor) === true;
+	}//end previews()
 
 	/**
 	 * Neutralise a side-effecting tool call during a dry-run: never invoke the

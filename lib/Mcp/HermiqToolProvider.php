@@ -1164,6 +1164,20 @@ class HermiqToolProvider implements IMcpToolProvider {
 			AppIdentity::APP_ID . '.webFetch' => $this->webFetch(url: $call->text(name: 'url')),
 			AppIdentity::APP_ID . '.delegateAgent' => $this->delegateAgent(arguments: $call->arguments),
 			AppIdentity::APP_ID . '.delegateAgents' => $this->delegateAgents(arguments: $call->arguments),
+			default => $this->invokeRemoteOrListingTool(toolId: $toolId, call: $call),
+		};
+	}//end invokeLookupOrDelegationTool()
+
+	/**
+	 * Asking a remote agent and listing the tools an agent may request.
+	 *
+	 * @param string $toolId The namespaced tool id.
+	 * @param NativeToolCall $call The acting user and arguments.
+	 *
+	 * @return array<string, mixed>|null The result, or null when $toolId is not one of these.
+	 */
+	private function invokeRemoteOrListingTool(string $toolId, NativeToolCall $call): ?array {
+		return match ($toolId) {
 			AppIdentity::APP_ID . '.askRemoteAgent' => $this->askRemoteAgent(
 				remoteAgent: $call->text(name: 'remoteAgent'),
 				task: $call->text(name: 'task')
@@ -1175,7 +1189,7 @@ class HermiqToolProvider implements IMcpToolProvider {
 			),
 			default => null,
 		};
-	}//end invokeLookupOrDelegationTool()
+	}//end invokeRemoteOrListingTool()
 
 	/**
 	 * The tool-access request and the internal-only searchTools fallback.

@@ -194,12 +194,6 @@ class FacadeToolInvoker {
 	private const ASK_PERSON_NAMES = ['hermiq.askPerson', 'hermiq_askPerson'];
 
 	/**
-	 * Message tools an agent's `holdOutput` holds as drafts (oversight-ask-and-hold),
-	 * next to any tool whose descriptor declares `sendsMessage`.
-	 */
-	private const HELD_MESSAGE_TOOLS = ['hermiq.sendMail'];
-
-	/**
 	 * Registry ids of tools that QUEUE A FLOW RUN and therefore require a
 	 * resolvable owning Nextcloud UID before they may be dispatched
 	 * (hydra-console-agent-leaves).
@@ -495,28 +489,6 @@ class FacadeToolInvoker {
 
 		return $this->routeUndenied(name: $name, arguments: $arguments);
 	}//end route()
-
-	/**
-	 * Whether this call sends a message that the agent's `holdOutput` holds:
-	 * `hermiq.sendMail`, or a tool whose descriptor declares `sendsMessage`.
-	 *
-	 * @param string $name The tool function name the LLM called.
-	 *
-	 * @return bool True when the call is held.
-	 *
-	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-written-output-can-be-held-until-a-reviewer-releases-it-req-askhold-003
-	 */
-	private function holdsMessage(string $name): bool {
-		if ($this->holdOutput === false) {
-			return false;
-		}
-
-		if (in_array($this->resolveToolId(name: $name), self::HELD_MESSAGE_TOOLS, true) === true) {
-			return true;
-		}
-
-		return (($this->descriptorFor(name: $name)['sendsMessage'] ?? false) === true);
-	}//end holdsMessage()
 
 	/**
 	 * Route a call the organisation does not deny through the grant gates: its
@@ -1096,21 +1068,24 @@ class FacadeToolInvoker {
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-a-staged-batch-raises-an-approval-that-keeps-its-binding-req-apver-002
 	 */
 	private function dispatchToFacade(string $name, FacadeCall $call): string {
+		$toolId = $this->resolveToolId(name: $name);
+		$descriptor = $this->descriptorFor(name: $name);
+		$held = new HeldMessageDraft(
+			refusals: $this->refusals(),
+			approvalService: $this->approvalService,
+			agentId: $this->agentId,
+			holdOutput: $this->holdOutput
+		);
 		// Oversight-ask-and-hold: an agent whose owner holds its output writes a
 		// message as a draft for review instead of sending it. Checked at the one
 		// place a tool is actually invoked, so every gate before it still applies,
 		// and never in a dry run, which sends nothing anyway.
-		if ($this->dryRun === false && $this->holdsMessage(name: $name) === true) {
-			return (new HeldMessageDraft(refusals: $this->refusals(), approvalService: $this->approvalService, agentId: $this->agentId))->hold(
-				call: new ToolCall(toolId: $this->resolveToolId(name: $name), arguments: $call->arguments),
-				descriptor: $this->descriptorFor(name: $name)
-			);
+		if ($this->dryRun === false && $held->holds(toolId: $toolId, descriptor: $descriptor) === true) {
+			return $held->hold(call: new ToolCall(toolId: $toolId, arguments: $call->arguments), descriptor: $descriptor);
 		}
 
-		$arguments = $call->arguments;
-		$outcomeOverride = $call->outcomeOverride;
-		$dispatch = new ToolDispatch(name: $name, arguments: $arguments);
-		$dispatch->outcomeOverride = $outcomeOverride;
+		$dispatch = new ToolDispatch(name: $name, arguments: $call->arguments);
+		$dispatch->outcomeOverride = $call->outcomeOverride;
 		$reporter = new ToolCallReporter(channel: $this->channel, trace: $this->trace);
 		$reporter->started(dispatch: $dispatch);
 
@@ -1120,47 +1095,32 @@ class FacadeToolInvoker {
 		// reached it (plain auto dispatch, a confirm-classified tool's authorised
 		// retry, or an already-approved gated invocation) — a single chokepoint,
 		// never duplicated per branch.
-		if ($this->dryRun === true && $this->isSideEffecting(name: $name) === true) {
-			return (new DryRunPreview(trace: $this->trace, channel: $this->channel, redactionService: $this->redactionService))->record(
-				toolId: $this->resolveToolId(name: $name),
-				call: new WouldHaveCalled(
-					arguments: $arguments,
-					traceToken: $dispatch->traceToken
-				)
+		$preview = new DryRunPreview(
+			trace: $this->trace,
+			channel: $this->channel,
+			redactionService: $this->redactionService,
+			classifier: $this->classifier
+		);
+		if ($this->dryRun === true && $preview->previews(toolId: $toolId, descriptor: ($this->descriptorsByName[$name] ?? null)) === true) {
+			return $preview->record(
+				toolId: $toolId,
+				call: new WouldHaveCalled(arguments: $dispatch->arguments, traceToken: $dispatch->traceToken)
 			);
 		}
 
-		// The facade's return shape is a documented contract:
-		// {result: array, isError: bool} (ai-mcp REQ-006).
-		$invokeArguments = (new RunArgumentInjector(
-			agentId: $this->agentId,
-			conversationId: $this->conversationId,
-			projectKey: $this->projectKey,
-			ownerUid: $this->ownerUid
-		))->apply(
-			call: new ToolCall(toolId: $this->resolveToolId(name: $name), arguments: $arguments),
-			queuesFlow: in_array($this->resolveToolId(name: $name), self::FLOW_QUEUEING_TOOL_IDS, true)
-		);
-		$dispatch->envelope = $this->asActingAgent(
-			call: fn (): array => $this->facade->invokeTool(toolId: $name, arguments: $invokeArguments)
-		);
-		$dispatch->envelope['result'] = $this->withStagedBatchApproval(
-			name: $name,
-			result: $dispatch->envelope['result'],
-			isError: $dispatch->envelope['isError']
-		);
-		$dispatch->envelope['result'] = $this->withHandoff(
-			name: $name,
-			arguments: $arguments,
-			envelope: $dispatch->envelope
-		);
+		// The facade's return shape is a documented contract: {result: array, isError: bool} (ai-mcp REQ-006).
+		$arguments = $this->runArguments(toolId: $toolId, arguments: $call->arguments);
+		$envelope = $this->asActingAgent(call: fn (): array => $this->facade->invokeTool(toolId: $name, arguments: $arguments));
+		$envelope['result'] = $this->withStagedBatchApproval(name: $name, result: $envelope['result'], isError: $envelope['isError']);
+		$envelope['result'] = $this->withHandoff(name: $name, arguments: $call->arguments, envelope: $envelope);
+		$dispatch->envelope = $envelope;
 
 		$reporter->finished(
 			dispatch: $dispatch,
 			traceExtra: (new ToolTraceExtra(redactionService: $this->redactionService))->extra(
 				step: new ToolStepRecord(
-					call: new ToolCall(toolId: $this->resolveToolId(name: $name), arguments: $arguments),
-					result: $dispatch->envelope['result'],
+					call: new ToolCall(toolId: $toolId, arguments: $call->arguments),
+					result: $envelope['result'],
 					approvalId: $call->approvalId
 				)
 			)
@@ -1168,6 +1128,26 @@ class FacadeToolInvoker {
 
 		return $dispatch->encodedResult();
 	}//end dispatchToFacade()
+
+	/**
+	 * The call's arguments with this run's identity injected, ready for the facade.
+	 *
+	 * @param string               $toolId    The dotted tool id.
+	 * @param array<string, mixed> $arguments The call's arguments.
+	 *
+	 * @return array<string, mixed> The arguments the facade is invoked with.
+	 */
+	private function runArguments(string $toolId, array $arguments): array {
+		return (new RunArgumentInjector(
+			agentId: $this->agentId,
+			conversationId: $this->conversationId,
+			projectKey: $this->projectKey,
+			ownerUid: $this->ownerUid
+		))->apply(
+			call: new ToolCall(toolId: $toolId, arguments: $arguments),
+			queuesFlow: in_array($toolId, self::FLOW_QUEUEING_TOOL_IDS, true)
+		);
+	}//end runArguments()
 
 	/**
 	 * When a tool started work it does not wait for (a flow run, a remote task), in a
@@ -1239,30 +1219,6 @@ class FacadeToolInvoker {
 
 		return $result;
 	}//end withStagedBatchApproval()
-
-
-	/**
-	 * Whether `$name` is side-effecting per the resolved `ToolClassificationService`
-	 * (run-replay-and-dry-run) — fail-safe closed when no classifier is wired
-	 * (should not happen given the constructor default, but never trust that
-	 * blindly at the point a real invocation would otherwise fire).
-	 *
-	 * @param string $name The LLPhant-side function name.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-dry-run-neutralises-side-effecting-tool-calls
-	 */
-	private function isSideEffecting(string $name): bool {
-		if ($this->classifier === null) {
-			return true;
-		}
-
-		$toolId = $this->resolveToolId(name: $name);
-		$descriptor = ($this->descriptorsByName[$name] ?? null);
-
-		return $this->classifier->isSideEffecting(id: $toolId, descriptor: $descriptor);
-	}//end isSideEffecting()
 
 	/**
 	 * Run a tool call inside OpenRegister's acting-agent frame, so every audit

@@ -233,10 +233,10 @@ class EvalRunStore {
 
 			try {
 				$skill = $this->objectService->find(
-					id: $skillId,
 					options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-					_rbac: false,
-					_multitenancy: false
+					id: $skillId,
+					_multitenancy: false,
+					_rbac: false
 				);
 				if (($skill instanceof ObjectEntity) === false) {
 					$this->logger->warning(

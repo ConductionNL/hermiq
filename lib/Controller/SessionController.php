@@ -253,11 +253,8 @@ class SessionController extends Controller {
 		private readonly ?MemoryServiceInterface $memoryService = null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
-		$this->sessionRoom = $collaborators->sessionRoom;
-		$this->agentAccess = $collaborators->agentAccess;
-		$this->subject = $collaborators->subject;
-		$this->pendingApprovals = $collaborators->pendingApprovals;
-		$this->links = $collaborators->links;
+		[$this->sessionRoom, $this->agentAccess, $this->subject] = [$collaborators->sessionRoom, $collaborators->agentAccess, $collaborators->subject];
+		[$this->pendingApprovals, $this->links] = [$collaborators->pendingApprovals, $collaborators->links];
 		[$this->archive, $this->serializer, $this->responses, $this->bulk, $this->linkScope, $this->projects] = $this->buildHelpers();
 	}//end __construct()
 

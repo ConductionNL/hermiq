@@ -171,16 +171,6 @@ class AgentCrudRecords {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#4-mirror-the-routes
 	 */
 	public function serialize(ObjectEntity $agent): array {
-		return array_merge(
-			$agent->getObject(),
-			[
-				'id' => $agent->getUuid(),
-				'uuid' => $agent->getUuid(),
-				'owner' => $agent->getOwner(),
-				'organisation' => $agent->getOrganisation(),
-				'created' => $agent->getCreated()?->format('c'),
-				'updated' => $agent->getUpdated()?->format('c'),
-			]
-		);
+		return (new AgentSerializer())->serialize(agent: $agent);
 	}//end serialize()
 }//end class

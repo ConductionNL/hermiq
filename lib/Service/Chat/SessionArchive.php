@@ -163,22 +163,9 @@ class SessionArchive {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 */
 	public function archivedResponse(string $uuid): JSONResponse {
-		$this->logger->info(
-			message: '[SessionController] Conversation archived (soft deleted)',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'uuid' => $uuid,
-			]
-		);
-
-		return new JSONResponse(
-			data: [
-				'message' => 'Conversation archived successfully',
-				'uuid' => $uuid,
-				'archived' => true,
-			],
-			statusCode: 200
+		return $this->confirmed(
+			logMessage: '[SessionController] Conversation archived (soft deleted)',
+			body: ['message' => 'Conversation archived successfully', 'uuid' => $uuid, 'archived' => true]
 		);
 	}//end archivedResponse()
 
@@ -207,23 +194,34 @@ class SessionArchive {
 			)
 		);
 
+		return $this->confirmed(
+			logMessage: '[SessionController] Conversation permanently deleted',
+			body: ['message' => 'Conversation permanently deleted', 'uuid' => $uuid]
+		);
+	}//end purgeConversation()
+
+	/**
+	 * Log a finished conversation change and answer the caller with a 200.
+	 *
+	 * @param string               $logMessage The info log line.
+	 * @param array<string, mixed> $body       The JSON body; its `uuid` is logged.
+	 *
+	 * @return JSONResponse The 200 response.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function confirmed(string $logMessage, array $body): JSONResponse {
 		$this->logger->info(
-			message: '[SessionController] Conversation permanently deleted',
+			message: $logMessage,
 			context: [
 				'file' => __FILE__,
 				'line' => __LINE__,
-				'uuid' => $uuid,
+				'uuid' => ($body['uuid'] ?? null),
 			]
 		);
 
-		return new JSONResponse(
-			data: [
-				'message' => 'Conversation permanently deleted',
-				'uuid' => $uuid,
-			],
-			statusCode: 200
-		);
-	}//end purgeConversation()
+		return new JSONResponse(data: $body, statusCode: 200);
+	}//end confirmed()
 
 	/**
 	 * Delete every object of a schema bound to a conversation (bounded scan).

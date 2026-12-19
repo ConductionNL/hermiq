@@ -36,20 +36,49 @@ use OCA\Hermiq\Service\Approval\DraftRelease;
 class HeldMessageDraft {
 
 	/**
+	 * Message tools an agent's `holdOutput` holds as drafts (oversight-ask-and-hold),
+	 * next to any tool whose descriptor declares `sendsMessage`.
+	 *
+	 * @var array<int, string>
+	 */
+	private const HELD_MESSAGE_TOOLS = ['hermiq.sendMail'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ToolRefusals         $refusals        Answers a call that is not run.
 	 * @param ApprovalServiceInterface|null $approvalService Records the held draft; null refuses the call.
 	 * @param string|null          $agentId         The running agent's uuid; null refuses the call.
+	 * @param bool                 $holdOutput      Whether the agent's owner holds its output; when false no call is held.
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) holdOutput is the agent's own setting, passed through unchanged.
 	 */
 	public function __construct(
 		private readonly ToolRefusals $refusals,
 		private readonly ?ApprovalServiceInterface $approvalService = null,
 		private readonly ?string $agentId = null,
+		private readonly bool $holdOutput = true,
 	) {
 	}//end __construct()
+
+	/**
+	 * Whether a call sends a message that this agent's `holdOutput` holds: `hermiq.sendMail`,
+	 * or a tool whose descriptor declares `sendsMessage`.
+	 *
+	 * @param string                    $toolId     The dotted tool id.
+	 * @param array<string, mixed>|null $descriptor The tool's descriptor, when it has one.
+	 *
+	 * @return bool True when the call is held.
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-written-output-can-be-held-until-a-reviewer-releases-it-req-askhold-003
+	 */
+	public function holds(string $toolId, ?array $descriptor): bool {
+		$sendsMessage = (in_array($toolId, self::HELD_MESSAGE_TOOLS, true) === true || (($descriptor['sendsMessage'] ?? false) === true));
+
+		return ($this->holdOutput === true && $sendsMessage === true);
+	}//end holds()
 
 	/**
 	 * Hold a message tool call as a draft Approval; it runs on release.
