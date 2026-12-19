@@ -220,6 +220,9 @@ When a held tool call is posted to Nextcloud Talk for approval, the message MUST
 The system MUST answer `POST /api/approvals/verify` with `{approvalId, toolId, binding, actingAgent, nonce}` by HTTP 200 and `{verdict, signature}`, where the verdict echoes the five fields, carries `approved`, `reason`, `decidedBy`, `decidedAt`, `expiresAt` and `issuedAt`, and the signature is a base64 Ed25519 detached signature over the verdict's canonical JSON with the key published as the app value `approval_verdict_public_key`. `approved` MUST be true only when the approval is an approved, unexpired `toolcall` approval for that tool, binding and agent, decided by a person who is neither the acting agent nor its principal. When the reason is `unknown` or `binding-mismatch`, `decidedBy`, `decidedAt` and `expiresAt` MUST be null, because the route is public and an approval id alone must not reveal who decided it, or when.
 
 #### Scenario: An approved batch is confirmed
+
+@e2e exclude covered by ApprovalVerdictServiceTest::testAnApprovedBatchIsConfirmedAndSigned (phpunit)
+
 - GIVEN the approval "a1" for `integriq.replayDeadLetters`, binding "b1" and agent "g1", approved by "anna" five minutes ago
 - WHEN integriq posts approvalId "a1", toolId `integriq.replayDeadLetters`, binding "b1", actingAgent "g1" and a nonce
 - THEN the verdict says `approved: true`, reason `approved`, decidedBy "anna", echoes the nonce
@@ -227,12 +230,18 @@ The system MUST answer `POST /api/approvals/verify` with `{approvalId, toolId, b
 - @e2e exclude covered by ApprovalVerdictServiceTest::testAnApprovedBatchIsConfirmedAndSigned (phpunit)
 
 #### Scenario: A verdict for another batch is refused
+
+@e2e exclude covered by ApprovalVerdictServiceTest::testARefusalNamesItsReason (phpunit)
+
 - GIVEN the same approval
 - WHEN integriq posts binding "b2"
 - THEN the verdict says `approved: false` with reason `binding-mismatch`
 - @e2e exclude covered by ApprovalVerdictServiceTest::testARefusalNamesItsReason (phpunit)
 
 #### Scenario: The agent approved its own batch
+
+@e2e exclude covered by ApprovalVerdictServiceTest::testARefusalNamesItsReason (phpunit)
+
 - GIVEN the approval was decided by the agent's acting user
 - WHEN integriq asks
 - THEN the verdict says `approved: false` with reason `approver-is-agent`
@@ -389,6 +398,9 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **AND** the Burgerzaken agent's run goes ahead
 
 #### Scenario: The organisation kill-switch wins over a department that is on
+
+@e2e exclude covered by ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn (phpunit)
+
 - **GIVEN** a department whose AI switch is on
 - **WHEN** an admin engages the organisation-wide kill-switch
 - **THEN** that department's agents do not run either
