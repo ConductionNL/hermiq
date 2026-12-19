@@ -74,6 +74,7 @@ restricted to admin users (no `#[NoAdminRequired]`).
 - GIVEN a signed-in non-admin user sends `POST /api/settings`
 - WHEN the Nextcloud framework evaluates the controller attributes
 - THEN the system MUST reject the request per the framework's admin gate (the controller itself does not need an explicit re-check)
+- @e2e exclude covered by SettingsManagementTest::testTheWriteRoutesAreAdminGatedByTheFramework (phpunit)
 
 #### Scenario: Payload contains an unknown key
 
@@ -96,6 +97,7 @@ admin-only and MUST be callable at any time (not only on install).
 - WHEN an admin sends `POST /api/settings/load`
 - THEN the system MUST invoke `SettingsService::loadConfiguration(force: true)`
 - AND the response MUST be HTTP 200 with the ConfigurationService result (an array including `success: true` and the configured schema/register IDs)
+- @e2e exclude covered by SettingsManagementTest::testTheReImportForcesALoadAndAnswersItsResult (phpunit)
 
 #### Scenario: Admin triggers re-import but OpenRegister is missing
 
@@ -104,6 +106,7 @@ admin-only and MUST be callable at any time (not only on install).
 - THEN the system MUST emit a server-side warning via `LoggerInterface::warning()`
 - AND the system MUST return `{ "success": false, "message": "OpenRegister is not installed or enabled." }`
 - AND the HTTP response MUST NOT leak implementation detail beyond that generic message (per ADR-005)
+- @e2e exclude covered by SettingsManagementTest::testWithoutOpenRegisterALoadWarnsAndSaysOnlyThat (phpunit)
 
 ### REQ-CFG-004: Graceful handling when OpenRegister is absent
 
@@ -118,3 +121,4 @@ log server-side and return safe fallback responses.
 - WHEN `SettingsService::isOpenRegisterAvailable()` is invoked
 - THEN the system MUST return a boolean derived from `IAppManager::isInstalled('openregister')`
 - AND the result MUST be safe to call in any request phase (no throw, no heavy I/O)
+- @e2e exclude covered by SettingsManagementTest::testTheProbeFollowsTheAppManager (phpunit)
