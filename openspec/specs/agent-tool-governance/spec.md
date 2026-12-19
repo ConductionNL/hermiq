@@ -59,6 +59,9 @@ default-denied) set.
 
 #### Scenario: The model searches for and then invokes a deferred tool
 
+@e2e exclude covered by ToolSearchServiceTest::testSearchReturnsOnlyMatchingRegisteredDescriptors and ToolSearchServiceTest::testIsGrantedAndDescriptorReflectRegisteredSet (phpunit)
+
+
 - **GIVEN** progressive disclosure is active for an agent turn
 - **WHEN** the model calls `hermiq.searchTools` with a query
 - **THEN** the system MUST return only descriptors from that agent's already-resolved
@@ -75,6 +78,9 @@ default-denied) set.
   the configured floor
 
 #### Scenario: Tool search without an embedding backend uses substring matching
+
+@e2e exclude covered by ToolSearchServiceTest::testSearchMatchesByDescription and ToolSearchServiceTest::testUnmatchedQueryReturnsNoMatches (phpunit)
+
 
 - **GIVEN** no embedding backend is available through the vector facade
 - **WHEN** the model calls `hermiq.searchTools`
