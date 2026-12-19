@@ -98,6 +98,7 @@ the resolution rule itself is unchanged. -->
 - **GIVEN** a schema allowlisting a property that a particular instance does not carry
 - **WHEN** context is built for that instance
 - **THEN** the property MUST be omitted and context building MUST succeed
+- @e2e exclude covered by AgentContextBuilderTest::testMissingListedFieldIsOmitted (phpunit)
 
 #### Scenario: The user is told the object contributed no context
 - **GIVEN** an object whose schema allowlist resolves to zero properties
