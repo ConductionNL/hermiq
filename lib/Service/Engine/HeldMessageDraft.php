@@ -25,8 +25,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Engine;
 
+use OCA\Hermiq\Kernel\Contracts\ApprovalServiceInterface;
 use OCA\Hermiq\Service\Approval\DraftRelease;
-use OCA\Hermiq\Service\ApprovalService;
 
 /**
  * Holds a message tool call as a draft Approval.
@@ -39,14 +39,14 @@ class HeldMessageDraft {
 	 * Constructor.
 	 *
 	 * @param ToolRefusals         $refusals        Answers a call that is not run.
-	 * @param ApprovalService|null $approvalService Records the held draft; null refuses the call.
+	 * @param ApprovalServiceInterface|null $approvalService Records the held draft; null refuses the call.
 	 * @param string|null          $agentId         The running agent's uuid; null refuses the call.
 	 *
 	 * @return void
 	 */
 	public function __construct(
 		private readonly ToolRefusals $refusals,
-		private readonly ?ApprovalService $approvalService = null,
+		private readonly ?ApprovalServiceInterface $approvalService = null,
 		private readonly ?string $agentId = null,
 	) {
 	}//end __construct()

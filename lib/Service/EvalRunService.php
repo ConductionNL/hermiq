@@ -56,7 +56,9 @@ use DateTimeZone;
 use InvalidArgumentException;
 use OCA\Hermiq\BackgroundJob\SkillLearningsCaptureJob;
 use OCA\Hermiq\Kernel\AppIdentity;
+use OCA\Hermiq\Kernel\Contracts\BudgetHardCapInterface;
 use OCA\Hermiq\Kernel\Contracts\EvalRunServiceInterface;
+use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\Eval\EvalRunRecord;
 use OCA\Hermiq\Service\Eval\EvalRunScores;
@@ -171,7 +173,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	 * @param ObjectService $objectService Loads the dataset's cases source-of-truth
 	 *                                     and persists the EvalRun (single
 	 *                                     write-path).
-	 * @param ScheduleService $scheduleService Reused kill-switch check
+	 * @param ScheduleServiceInterface $scheduleService Reused kill-switch check
 	 *                                         (`isOrganisationEngaged()`)
 	 *                                         AND the reused
 	 *                                         agent-turn dispatch
@@ -180,7 +182,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	 *                                         ScheduleService/Engine
 	 *                                         path a scheduled run
 	 *                                         uses.
-	 * @param BudgetService $budgetService Reused budget hard-cap gate + soft-threshold
+	 * @param BudgetHardCapInterface $budgetService Reused budget hard-cap gate + soft-threshold
 	 *                                     warning (cost-guardrails).
 	 * @param EvalScoringService $scoringService Deterministic + LLM-as-judge case scoring.
 	 * @param AuditTrailMapper $auditTrailMapper OR audit write-path for the redacted
@@ -205,8 +207,8 @@ class EvalRunService implements EvalRunServiceInterface {
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
-		private readonly ScheduleService $scheduleService,
-		private readonly BudgetService $budgetService,
+		private readonly ScheduleServiceInterface $scheduleService,
+		private readonly BudgetHardCapInterface $budgetService,
 		private readonly EvalScoringService $scoringService,
 		private readonly AuditTrailMapper $auditTrailMapper,
 		private readonly RedactionService $redactionService,

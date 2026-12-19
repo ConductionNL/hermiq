@@ -24,6 +24,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\Hermiq\Kernel\Contracts\BudgetHardCapInterface;
+use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -37,15 +39,15 @@ class EvalGate {
 	/**
 	 * Constructor.
 	 *
-	 * @param BudgetService $budgetService Injected.
-	 * @param ScheduleService $scheduleService Injected.
+	 * @param BudgetHardCapInterface $budgetService Injected.
+	 * @param ScheduleServiceInterface $scheduleService Injected.
 	 * @param LoggerInterface $logger Injected.
 	 *
 	 * @return void
 	 */
 	public function __construct(
-		private readonly BudgetService $budgetService,
-		private readonly ScheduleService $scheduleService,
+		private readonly BudgetHardCapInterface $budgetService,
+		private readonly ScheduleServiceInterface $scheduleService,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()

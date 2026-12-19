@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -39,14 +40,14 @@ class EvalCaseRunner {
 	 * Constructor.
 	 *
 	 * @param EvalScoringService $scoringService Injected.
-	 * @param ScheduleService $scheduleService Injected.
+	 * @param ScheduleServiceInterface $scheduleService Injected.
 	 * @param LoggerInterface $logger Injected.
 	 *
 	 * @return void
 	 */
 	public function __construct(
 		private readonly EvalScoringService $scoringService,
-		private readonly ScheduleService $scheduleService,
+		private readonly ScheduleServiceInterface $scheduleService,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
