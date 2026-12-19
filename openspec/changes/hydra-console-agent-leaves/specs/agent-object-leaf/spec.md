@@ -85,11 +85,17 @@ from an agent answering about an object it had read. Adding the disclosure oblig
 the resolution rule itself is unchanged. -->
 
 #### Scenario: Only allowlisted fields reach the agent
+
+@e2e exclude covered by AgentContextBuilderTest::testOnlyAllowlistedFieldsReturned (phpunit)
+
 - **GIVEN** a schema allowlist naming title, status, and description
 - **WHEN** a context is built for an object that also holds an unlisted confidential field
 - **THEN** the context MUST contain only title, status, and description and MUST NOT contain the confidential field
 
 #### Scenario: No allowlist yields an empty context
+
+@e2e exclude covered by AgentContextBuilderTest::testNoAllowlistYieldsEmptyContext (phpunit)
+
 - **GIVEN** a schema with no `x-openregister-agent-context` declaration
 - **WHEN** a context is built for an object of that schema
 - **THEN** the context MUST be empty and no object property MUST be forwarded
