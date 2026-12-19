@@ -379,8 +379,8 @@ final class SessionSerializer {
 	/**
 	 * One page of the caller's sessions, with the scope label when the list is narrowed to one record.
 	 *
-	 * @param array<int, ObjectEntity>                                                        $matching The sessions that pass the archive filter.
-	 * @param array{userId: string, limit: int, offset: int, scope: array{type: string, id: string}} $window   The caller, the page window and the record the list is narrowed to, if any.
+	 * @param array<int, ObjectEntity> $matching The sessions that pass the archive filter.
+	 * @param array<string, mixed>     $window   The caller (userId), the page window (limit, offset) and the scope record.
 	 *
 	 * @return JSONResponse The page.
 	 *
