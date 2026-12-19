@@ -30,6 +30,7 @@ without any human action being required to stop future occurrences from firing.
 - WHEN the offboarding pause is applied
 - THEN the in-progress run MUST be allowed to complete normally
 - AND only future occurrences of that Schedule MUST be prevented from firing
+- @e2e exclude covered by ScheduleServiceTest::testPauseForUserDoesNotAlterInProgressRunFields (phpunit)
 
 ### Requirement: Org-admin reassignment flow for flagged agents
 The system MUST let an org admin reassign a flagged Agent to a new, existing, active Nextcloud
