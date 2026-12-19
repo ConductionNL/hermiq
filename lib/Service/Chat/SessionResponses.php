@@ -50,6 +50,18 @@ final class SessionResponses {
 	private const BULK_LIMIT = 100;
 
 	/**
+	 * Constructor.
+	 *
+	 * @param LoggerInterface|null $logger Where failures and deprecated-path use are logged; none when null.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function __construct(
+		private readonly ?LoggerInterface $logger = null,
+	) {
+	}//end __construct()
+
+	/**
 	 * The 404 "conversation not found" response.
 	 *
 	 * @return JSONResponse 404 response.
@@ -187,18 +199,16 @@ final class SessionResponses {
 	/**
 	 * Log a failed request and answer 500 with the error's message.
 	 *
-	 * @param LoggerInterface $logger      Where the failure is logged.
-	 * @param Exception       $error       What went wrong.
-	 * @param string          $logMessage  The log line.
-	 * @param string          $publicError The `error` the caller is shown.
+	 * @param Exception                         $error    What went wrong.
+	 * @param array{log: string, public: string} $messages The log line, and the `error` the caller is shown.
 	 *
 	 * @return JSONResponse The 500 response.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 */
-	public function failure(LoggerInterface $logger, Exception $error, string $logMessage, string $publicError): JSONResponse {
-		$logger->error(
-			message: $logMessage,
+	public function failure(Exception $error, array $messages): JSONResponse {
+		$this->logger?->error(
+			message: $messages['log'],
 			context: [
 				'file' => __FILE__,
 				'line' => __LINE__,
@@ -207,32 +217,25 @@ final class SessionResponses {
 			]
 		);
 
-		return new JSONResponse(
-			data: [
-				'error' => $publicError,
-				'message' => $error->getMessage(),
-			],
-			statusCode: 500
-		);
+		return new JSONResponse(data: ['error' => $messages['public'], 'message' => $error->getMessage()], statusCode: 500);
 	}//end failure()
 
 	/**
 	 * Record use of the deprecated /api/conversations alias, once for every endpoint,
 	 * so its retirement can be decided on this signal.
 	 *
-	 * @param LoggerInterface $logger Where the use is logged.
-	 * @param string          $path   The request path.
+	 * @param string $path The request path.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 */
-	public function logDeprecatedPath(LoggerInterface $logger, string $path): void {
+	public function logDeprecatedPath(string $path): void {
 		if (str_contains($path, '/api/conversations') === false) {
 			return;
 		}
 
-		$logger->info(
+		$this->logger?->info(
 			message: '[SessionController] deprecated /api/conversations path used',
 			context: [
 				'file' => __FILE__,

@@ -240,7 +240,7 @@ class SessionController extends Controller {
 		$this->pendingApprovals = $collaborators->pendingApprovals;
 		$this->links = $collaborators->links;
 		$this->records = new SessionRecords(objectService: $objectService, participation: $participation, shares: $shares);
-		$this->responses = new SessionResponses();
+		$this->responses = new SessionResponses(logger: $logger);
 		$this->serializer = new SessionSerializer(
 			participation: $participation,
 			subject: $collaborators->subject,
@@ -317,7 +317,7 @@ class SessionController extends Controller {
 			if (SessionSearchService::searches(term: $term) === true) {
 				return new JSONResponse(
 					data: $this->serializer->searchPage(
-						hits: $this->records->search(userId: $userId, term: trim($term), sessions: $matching),
+						hits: $this->records->search(query: ['userId' => $userId, 'term' => trim($term), 'sessions' => $matching]),
 						window: [
 							'userId' => $userId,
 							'term' => trim($term),
@@ -332,15 +332,12 @@ class SessionController extends Controller {
 
 			return $this->serializer->listPage(
 				matching: $matching,
-				scope: $scope,
-				window: ['userId' => $userId, 'limit' => $limit, 'offset' => $offset]
+				window: ['userId' => $userId, 'limit' => $limit, 'offset' => $offset, 'scope' => $scope]
 			);
 		} catch (Exception $e) {
 			return $this->responses->failure(
-				logger: $this->logger,
 				error: $e,
-				logMessage: '[SessionController] Failed to list conversations',
-				publicError: 'Failed to fetch conversations'
+				messages: ['log' => '[SessionController] Failed to list conversations', 'public' => 'Failed to fetch conversations']
 			);
 		}//end try
 	}//end index()
@@ -1353,7 +1350,7 @@ class SessionController extends Controller {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 */
 	private function requireUserId(): string {
-		$this->responses->logDeprecatedPath(logger: $this->logger, path: (string)$this->request->getPathInfo());
+		$this->responses->logDeprecatedPath(path: (string)$this->request->getPathInfo());
 
 		$user = $this->userSession->getUser();
 		if ($user === null) {

@@ -481,17 +481,15 @@ final class SessionRecords {
 	/**
 	 * Search the user's sessions.
 	 *
-	 * @param string                  $userId   The searcher.
-	 * @param string                  $term     The search term.
-	 * @param array<int, ObjectEntity> $sessions The sessions to search.
+	 * @param array{userId: string, term: string, sessions: array<int, ObjectEntity>} $query The searcher, the search term and the sessions to search.
 	 *
 	 * @return array<int, array{session: ObjectEntity, match: mixed}> The hits.
 	 *
 	 * @spec openspec/specs/session-surface/spec.md
 	 */
-	public function search(string $userId, string $term, array $sessions): array {
+	public function search(array $query): array {
 		$this->sessionSearch ??= new SessionSearchService(objectService: $this->objectService);
 
-		return $this->sessionSearch->search(userId: $userId, term: $term, sessions: $sessions);
+		return $this->sessionSearch->search(userId: $query['userId'], term: $query['term'], sessions: $query['sessions']);
 	}//end search()
 }//end class

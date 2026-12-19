@@ -379,9 +379,8 @@ final class SessionSerializer {
 	/**
 	 * One page of the caller's sessions, with the scope label when the list is narrowed to one record.
 	 *
-	 * @param array<int, ObjectEntity>                         $matching The sessions that pass the archive filter.
-	 * @param array{type: string, id: string}                  $scope    The record the list is narrowed to, if any.
-	 * @param array{userId: string, limit: int, offset: int}   $window   The caller and the page window.
+	 * @param array<int, ObjectEntity>                                                        $matching The sessions that pass the archive filter.
+	 * @param array{userId: string, limit: int, offset: int, scope: array{type: string, id: string}} $window   The caller, the page window and the record the list is narrowed to, if any.
 	 *
 	 * @return JSONResponse The page.
 	 *
@@ -389,21 +388,35 @@ final class SessionSerializer {
 	 *
 	 * @spec openspec/specs/session-surface/spec.md#requirement-the-session-list-can-be-narrowed-to-one-record
 	 */
-	public function listPage(array $matching, array $scope, array $window): JSONResponse {
-		$page = array_slice($matching, $window['offset'], $window['limit']);
-		$data = [
-			'results' => array_map(
-				fn (ObjectEntity $conv): array => $this->serializeConversation(conversation: $conv, userId: $window['userId']),
-				$page
-			),
-			'total' => count($matching),
-			'limit' => $window['limit'],
-			'offset' => $window['offset'],
-		];
+	public function listPage(array $matching, array $window): JSONResponse {
+		$data = $this->conversationPage(sessions: $matching, window: $window);
+		$scope = $window['scope'];
 		if ($scope['type'] !== '' && $scope['id'] !== '') {
 			$data['scope'] = SessionLinks::scopeWithLabel(scope: $scope, sessions: $matching);
 		}
 
 		return new JSONResponse(data: $data, statusCode: 200);
 	}//end listPage()
+
+	/**
+	 * One page of sessions as the caller sees them, with the total and the page window.
+	 *
+	 * @param array<int, ObjectEntity>                       $sessions The sessions.
+	 * @param array{userId: string, limit: int, offset: int} $window   The caller and the page window.
+	 *
+	 * @return array<string, mixed> The page.
+	 *
+	 * @spec openspec/specs/session-surface/spec.md#requirement-the-session-list-can-be-narrowed-to-one-record
+	 */
+	private function conversationPage(array $sessions, array $window): array {
+		return [
+			'results' => array_map(
+				fn (ObjectEntity $conv): array => $this->serializeConversation(conversation: $conv, userId: $window['userId']),
+				array_slice($sessions, $window['offset'], $window['limit'])
+			),
+			'total' => count($sessions),
+			'limit' => $window['limit'],
+			'offset' => $window['offset'],
+		];
+	}//end conversationPage()
 }//end class
