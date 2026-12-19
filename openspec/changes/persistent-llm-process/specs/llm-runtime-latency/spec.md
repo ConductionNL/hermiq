@@ -81,6 +81,7 @@ token between turns. No token lifetime is widened for the pool. Decided 29 Nov 2
 - **GIVEN** a pooled process started by a turn whose token has been consumed
 - **WHEN** the next turn of its conversation is dispatched with a fresh token
 - **THEN** the process's tool calls in that turn MUST authenticate with the fresh token
+- @e2e exclude covered by ProviderFactoryCliTurnTest::testAGovernedPooledTurnConsumesItsFreshToken (phpunit)
 
 ### Requirement: A grant change MUST invalidate that agent's pooled processes
 
@@ -100,12 +101,14 @@ the scope.
 - **WHEN** the next turn runs
 - **THEN** the tool MUST NOT be callable
 - **AND** the turn MUST use a process built from the current grants
+- @e2e exclude covered by AgentPoolInvalidationListenerTest::testARevokedToolReapsTheAgentsProcesses (phpunit)
 
 #### Scenario: Invalidation is not deferred to idle reaping
 
 - **GIVEN** an agent whose grants change while a pooled process is warm and in use
 - **WHEN** the next turn arrives before any idle timeout
 - **THEN** the stale process MUST already have been invalidated
+- @e2e exclude covered by AgentPoolInvalidationListenerTest::testARevokedToolReapsTheAgentsProcesses (phpunit)
 
 ### Requirement: Pooling MUST NOT be able to fail a turn that would otherwise succeed
 

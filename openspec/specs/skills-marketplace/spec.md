@@ -199,6 +199,7 @@ SkillMarketplaceControllerTest::testGithubPublishFailsClosedWhenBrokerUnavailabl
 - THEN the committed package MUST contain `learnings.md`
 - AND MUST NOT contain `learning-candidates.md`
 - AND the files that ARE emitted MUST round-trip byte-for-byte per the serializer contract
+- @e2e exclude covered by SkillServiceTest::testPublishFileSelectionStripsCandidatesAndKeepsLearnings (phpunit)
 
 #### Scenario: Publishing a skill outside the caller's visibility is a 404
 - GIVEN a `Skill` that is not visible to the caller's tenant
@@ -649,6 +650,7 @@ The system MUST reject an auxiliary file whose name is absolute, contains a `.` 
 - THEN the install MUST succeed
 - AND the persisted Skill MUST have an empty `files[]`
 - AND the Skill's body and frontmatter MUST be persisted unchanged
+- @e2e exclude covered by SkillSerializerTest::testAllUnsafePathsStillYieldsValidBody (phpunit)
 
 #### Scenario: A nested path within bounds is accepted
 - GIVEN a package carrying an auxiliary file named `references/persona.md`

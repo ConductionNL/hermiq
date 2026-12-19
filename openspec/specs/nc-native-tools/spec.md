@@ -67,10 +67,12 @@ failed." for a thrown failure, whose detail goes to the server log only.
 - **WHEN** the Talk tool service cannot be resolved or throws
 - **THEN** the call answers `{"error": {"code": "tool_failed", "message": "The tool call failed."}}`
 - **AND** the exception message is logged as a warning, not returned to the agent
+- @e2e exclude covered by HermiqToolProviderTest::testRoutedToolFailureReturnsErrorEnvelope (phpunit)
 
 #### Scenario: No acting user or an unknown tool
 - **WHEN** a tool is invoked without a signed-in user, or with an id the provider does not offer
 - **THEN** the call answers the `unauthenticated` or `unknown_tool` error envelope instead of throwing
+- @e2e exclude covered by HermiqToolProviderTest::testUnknownToolReturnsError (phpunit)
 
 ### Requirement: Remote systems route through OpenConnector
 The system MUST NOT implement direct HTTP/API calls to third-party or remote systems
