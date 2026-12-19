@@ -35,6 +35,7 @@ than leaving every driver unconstrained.
 - **WHEN** the system resolves the effective policy for that organisation
 - **THEN** the instance-wide default MUST be used
 - **AND** an agent in that organisation selecting `fireworks` MUST be rejected
+- @e2e exclude covered by EffectiveModelPolicyTest::testTheInstanceDefaultGovernsTheRest (phpunit)
 
 #### Scenario: No policy exists anywhere on a fresh install
 - **GIVEN** an instance where no `ModelPolicy` object (organisation-specific or instance-wide)
@@ -43,6 +44,7 @@ than leaving every driver unconstrained.
 - **THEN** the system MUST constrain agents to the single provider currently configured in
   `hermiq.llm.chatProvider`
 - **AND** MUST NOT treat the absence of a policy as "every provider is allowed"
+- @e2e exclude covered by EffectiveModelPolicyTest::testTheFallbackIsFailClosed (phpunit)
 
 ### Requirement: Run-time enforcement of the effective model policy
 The system MUST check the resolved `(provider, model)` pair for every agent turn — regardless
@@ -69,6 +71,7 @@ turn.
 - **THEN** the system MUST refuse to generate a response via the disallowed model
 - **AND** the user MUST see a clear, generic-safe error explaining the run was blocked by
   organisation policy, without leaking provider credentials or internal configuration
+- @e2e exclude covered by ProviderFactoryTest::testOutOfPolicyPairIsRefusedAtTheChokepoint (phpunit)
 
 #### Scenario: A flow-triggered run respects the same policy as a schedule
 - **GIVEN** an organisation whose `ModelPolicy` allows only `ollama`
@@ -84,6 +87,7 @@ turn.
 - **WHEN** the agent runs, by any trigger
 - **THEN** the system MUST proceed exactly as it does today, with no additional latency-
   visible behavior beyond the one allowlist check
+- @e2e exclude covered by ProviderFactoryTest::testInPolicyPairResolvesTheDriver (phpunit)
 
 ### Requirement: Model policy authorization
 The system MUST restrict who may write a `ModelPolicy`: an org-subadmin MAY write only their
