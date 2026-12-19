@@ -74,14 +74,17 @@ The session list MUST group the user's own sessions by their trigger origin: "St
 #### Scenario: An automated session exists
 - **WHEN** a session carries a trigger origin of `cron`, `event`, or `flow`
 - **THEN** it appears in the automated group and NOT in the human group
+- @e2e exclude covered by tests/vitest/chat-page.spec.js 'lists cron, event and flow sessions as automated and human ones as started by you' (vitest)
 
 #### Scenario: A human session exists
 - **WHEN** a session carries trigger origin `human`
 - **THEN** it appears in the human group and NOT in the automated group
+- @e2e exclude covered by tests/vitest/chat-page.spec.js 'lists cron, event and flow sessions as automated and human ones as started by you' (vitest)
 
 #### Scenario: Verifying the split
 - **WHEN** the split is tested
 - **THEN** it is tested against a session that actually carries a non-`human` origin, because every migrated session is `human`, so an empty automated group renders identically whether the split works or is broken, and proves nothing
+- @e2e exclude covered by tests/vitest/chat-page.spec.js 'lists cron, event and flow sessions as automated and human ones as started by you' (vitest)
 
 ### Requirement: UI verification MUST run against a confirmed-fresh bundle
 
