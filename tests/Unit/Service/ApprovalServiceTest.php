@@ -251,6 +251,40 @@ class ApprovalServiceTest extends TestCase {
 	}//end testEnsurePendingApprovalCreatesAndNotifies()
 
 	/**
+	 * A schedule reviewed by a group routes its pending Approval to that group,
+	 * not to the owner.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#the-pending-approval-is-routed-to-the-schedule-reviewer
+	 */
+	public function testAGroupReviewerIsCopiedOntoThePendingApproval(): void {
+		$this->objectService->method('findAll')->willReturn([]);
+
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				$entity = new ObjectEntity();
+				$entity->setUuid('appr-group');
+				$entity->setObject($object);
+				return $entity;
+			}
+		);
+
+		$this->service()->ensurePendingApproval(
+			$this->schedule(
+				['requiresApproval' => true, 'agentId' => 'agent-1', 'prompt' => 'p', 'reviewer' => 'legal-team', 'reviewerType' => 'group']
+			)
+		);
+
+		$this->assertCount(1, $saved);
+		$this->assertSame('legal-team', $saved[0]['reviewer']);
+		$this->assertSame('group', $saved[0]['reviewerType'], 'A group reviewer must stay a group, never fall back to the owner.');
+
+	}//end testAGroupReviewerIsCopiedOntoThePendingApproval()
+
+	/**
 	 * An empty reviewer defaults to the schedule owner (backward compatible).
 	 *
 	 * @return void

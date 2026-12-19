@@ -332,6 +332,7 @@ a duplicate pending `Approval` on every subsequent tick.
   routed to the group (not the owner)
 - **AND** when the schedule's `reviewer` is empty, the `Approval` MUST default
   `reviewer` to the schedule owner with `reviewerType=user`
+- @e2e exclude covered by ApprovalServiceTest::testAGroupReviewerIsCopiedOntoThePendingApproval and ::testEmptyReviewerDefaultsToOwner (phpunit)
 
 #### Scenario: Run-now on a gated schedule also gates
 
