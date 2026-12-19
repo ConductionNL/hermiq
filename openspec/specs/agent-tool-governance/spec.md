@@ -219,6 +219,7 @@ export (CSV + JSON). The system MUST NOT fabricate rows when no invocations have
 - **THEN** the call shows the label "Misuse" with the operator's name and the date
 - **AND** the agent's audit trail records that the operator marked the call, with the reason
 - **AND** a mark without a reason is refused
+- @e2e exclude covered by ToolCallMarksTest::testAMarkIsRecordedWithTheOperator (phpunit)
 
 ### Requirement: The tool-catalogue surface exposes reach alongside scope
 
@@ -422,6 +423,7 @@ nobody made, and it widens by itself as apps are installed.
 - **GIVEN** an agent whose `tools` is `[]`, null, or all-whitespace entries
 - **WHEN** its grants are resolved against a catalog of any size
 - **THEN** the resolved whitelist MUST be empty
+- @e2e exclude covered by ToolGrantResolverTest::testEmptyGrantsResolveToNoToolsAtAll (phpunit)
 
 #### Scenario: No environment variable can widen it
 
@@ -436,12 +438,14 @@ nobody made, and it widens by itself as apps are installed.
 - **WHEN** the tool loop resolves its functions
 - **THEN** it MUST run text-only without raising
 - **AND** `resolvesToNothing()` MUST return false, because `ToolLoop` throws on that and an unconfigured agent is a legitimate conversational agent
+- @e2e exclude covered by ToolGrantResolverTest::testAnUnconfiguredAgentIsToollessButNotReportedAsBroken (phpunit)
 
 #### Scenario: Configured grants that resolve to nothing are still an error
 
 - **GIVEN** an agent granting `pipelinq.typo.get`, which no catalog id matches
 - **WHEN** its grants are resolved
 - **THEN** `resolvesToNothing()` MUST return true, because grants were made and none took effect
+- @e2e exclude covered by ToolGrantResolverTest::testResolvesToNothingFlagsConfiguredGrantsThatMatchedNothing (phpunit)
 
 ### Requirement: No unreachable code may grant tools
 
@@ -474,6 +478,7 @@ carry ~101,000 tokens per turn, now recorded as an explicit grant nobody chose.
 - **WHEN** the report is run
 - **THEN** it MUST list each such agent by name and id
 - **AND** every agent's `tools` value MUST be unchanged afterwards
+- @e2e exclude covered by ReportToolessAgentsTest::testARunListsTheAgentsAndWritesNothing (phpunit)
 
 ### Requirement: The tool catalogue lists every installed app's tools (REQ-SPCOV-007)
 

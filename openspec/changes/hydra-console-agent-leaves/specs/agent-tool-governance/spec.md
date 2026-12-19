@@ -174,6 +174,7 @@ be able to widen it.
 - **GIVEN** an agent holding an argument-scoped grant pinning a target argument to one value
 - **WHEN** it invokes the tool with exactly that value
 - **THEN** the call MUST proceed to the remaining governance checks and then to the facade
+- @e2e exclude covered by FacadeToolInvokerConstraintTest::testAConformingInvocationDispatchesAndCarriesTheOwner (phpunit)
 
 #### Scenario: A pinned argument that differs is refused before dispatch
 
@@ -190,6 +191,7 @@ be able to widen it.
 - **GIVEN** a grant constraining an argument to a closed set of permitted values
 - **WHEN** the agent invokes the tool with a value outside that set
 - **THEN** the call MUST be refused before dispatch
+- @e2e exclude covered by FacadeToolInvokerConstraintTest::testAnOutOfVocabularyLabelIsRefusedBeforeDispatch (phpunit)
 
 #### Scenario: Text the model read cannot widen the constraint
 
@@ -217,6 +219,7 @@ answerable from the record.
 - **WHEN** the agent invokes the flow-running tool
 - **THEN** the queued flow run MUST record that user's UID as its owner
 - **AND** the flow's steps MUST execute as that owner
+- @e2e exclude covered by FacadeToolInvokerConstraintTest::testAConformingInvocationDispatchesAndCarriesTheOwner (phpunit)
 
 #### Scenario: An unresolvable owner refuses the invocation
 
