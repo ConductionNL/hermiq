@@ -44,7 +44,7 @@ use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\AgentAccessServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\AgentCatalogInterface;
 use OCA\Hermiq\Service\Agent\ReferenceModelSettings;
-use OCA\Hermiq\Service\Agent\AgentRecords;
+use OCA\Hermiq\Service\Agent\AgentCrudRecords;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Controller;
@@ -135,9 +135,9 @@ class AgentsController extends Controller {
 	/**
 	 * The agent records: find, save, delete, ensemble and serialisation.
 	 *
-	 * @var AgentRecords
+	 * @var AgentCrudRecords
 	 */
-	private readonly AgentRecords $records;
+	private readonly AgentCrudRecords $records;
 
 	/**
 	 * Constructor.
@@ -164,7 +164,7 @@ class AgentsController extends Controller {
 		private readonly ReferenceModelSettings $referenceModels,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
-		$this->records = new AgentRecords(objectService: $objectService, referenceModels: $referenceModels);
+		$this->records = new AgentCrudRecords(objectService: $objectService, referenceModels: $referenceModels);
 	}//end __construct()
 
 	/**

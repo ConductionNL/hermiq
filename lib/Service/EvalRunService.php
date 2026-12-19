@@ -100,27 +100,12 @@ class EvalRunService implements EvalRunServiceInterface {
 	private const REGISTER_SLUG = 'hermiq';
 
 	/**
-	 * OpenRegister schema slug for EvalRun objects.
-	 *
-	 * @var string
-	 */
-	private const EVALRUN_SCHEMA = 'evalrun';
-
-	/**
 	 * OpenRegister schema slug for Agent objects (paired mode reads the agent's
 	 * `skillInstalls` + `evalBaselineMode` from the register object).
 	 *
 	 * @var string
 	 */
 	private const AGENT_SCHEMA = 'agent';
-
-	/**
-	 * OpenRegister schema slug for Skill objects (l5 evidence write-back target;
-	 * namespaced to avoid a cross-app slug collision).
-	 *
-	 * @var string
-	 */
-	private const SKILL_SCHEMA = 'agentskill';
 
 	/**
 	 * Baseline attribution mode: ONE without-half detaching all linked skills
@@ -137,30 +122,6 @@ class EvalRunService implements EvalRunServiceInterface {
 	 * @var string
 	 */
 	private const MODE_PER_SKILL = 'per-skill';
-
-	/**
-	 * The audit action written per run — the SAME action
-	 * `BudgetService::loadScheduleUuidsForScope()` unions EvalRun UUIDs against, so
-	 * eval spend rolls into the same budget total a Schedule's usage does.
-	 *
-	 * @var string
-	 */
-	private const RUN_ACTION = 'run';
-
-	/**
-	 * IAppConfig key (app `hermiq`) for the instance-wide regression-gate threshold
-	 * (percentage points of pass-rate drop). A per-trigger request may override it.
-	 *
-	 * @var string
-	 */
-	private const REGRESSION_THRESHOLD_KEY = 'eval.regressionThresholdPercent';
-
-	/**
-	 * Default regression-gate threshold (percentage points) when unset.
-	 *
-	 * @var int
-	 */
-	private const DEFAULT_REGRESSION_THRESHOLD = 10;
 
 	/**
 	 * The audit trail entry of a run.

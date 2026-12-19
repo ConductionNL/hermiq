@@ -127,13 +127,6 @@ class SessionController extends Controller {
 	private const MESSAGE_SCHEMA = SessionSchemas::MESSAGE_SCHEMA;
 
 	/**
-	 * Schema slug for feedback objects.
-	 *
-	 * @var string
-	 */
-	private const FEEDBACK_SCHEMA = SessionSchemas::FEEDBACK_SCHEMA;
-
-	/**
 	 * Upper bound on the per-user conversation fetch used by index() to
 	 * partition active vs archived threads in PHP (see class docblock
 	 * adaptation note).
