@@ -49,6 +49,7 @@ The delegate SHALL use the caller's `sourceLanguage` when it is given. When it i
 - WHEN a caller sends `sourceLanguage: "nl"`
 - THEN the provider MUST be called exactly once, for the translation
 - AND the response MUST contain `sourceLanguageDetected: false`
+- @e2e exclude covered by MessageTranslationEngineTest::testSuccessCarriesTheProvenanceEnvelope (phpunit)
 
 #### Scenario: A missing source language is detected
 
@@ -187,6 +188,7 @@ The system SHALL NOT translate any text unless the `message-translation` `AiFeat
 - GIVEN the `message-translation` `AiFeature` has been enabled
 - WHEN a caller requests a translation
 - THEN the system MUST proceed to build the prompt and call the configured LLM provider
+- @e2e exclude covered by MessageTranslationEngineTest::testSuccessfulTranslationCarriesNotice (phpunit)
 
 ### Requirement: REQ-002: A successful translation always carries a machine-translation notice
 
