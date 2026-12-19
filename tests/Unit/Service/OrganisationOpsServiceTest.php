@@ -710,8 +710,13 @@ class OrganisationOpsServiceTest extends TestCase {
 			$this->userManager()
 		);
 
-		$this->expectException(InvalidArgumentException::class);
-		$service->setRetentionMonths(3);
+		try {
+			$service->setRetentionMonths(3);
+			$this->fail('A retention period below six months must be refused.');
+		} catch (InvalidArgumentException $e) {
+			$this->assertSame([], $objectService->saved, 'The stored retention period must stay unchanged.');
+			$this->assertSame(6, $service->getRetentionMonths());
+		}
 
 	}//end testSetRetentionMonthsRejectsBelowSix()
 

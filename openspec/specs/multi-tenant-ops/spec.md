@@ -124,6 +124,9 @@ unaccounted budget scope.
 - **AND** schedules belonging to any other organisation MUST be unaffected
 
 #### Scenario: Budget enforcement applies identically to a webhook/event-triggered run
+
+@e2e exclude covered by FlowAgentRunServiceTest::testBudgetHardCapHaltsRunBeforeAgent (phpunit)
+
 - **GIVEN** an agent whose organisation-scoped `Budget` is at its hard cap
 - **WHEN** a webhook or platform event triggers a run for that agent (the `flow-agent-listener`
   path)
@@ -152,6 +155,9 @@ minimum (6 months), MUST reject any configured value below 6, and MUST surface t
 in `TenantOps.vue` alongside the existing quota and audit-export sections.
 
 #### Scenario: A new organisation has an Art. 12-compliant default retention period
+
+@e2e exclude covered by OrganisationOpsServiceTest::testGetRetentionMonthsDefaultsToSix (phpunit)
+
 - GIVEN an organisation with no retention period explicitly configured
 - WHEN an org admin views the retention setting in Tenant ops
 - THEN the system MUST show a default retention period of at least 6 months
@@ -163,6 +169,9 @@ in `TenantOps.vue` alongside the existing quota and audit-export sections.
 - AND subsequent views of Tenant ops for that organisation MUST show 12 months
 
 #### Scenario: An org admin attempts to configure a non-compliant retention period
+
+@e2e exclude covered by OrganisationOpsServiceTest::testSetRetentionMonthsRejectsBelowSix (phpunit)
+
 - GIVEN an organisation's current retention period is 6 months
 - WHEN an org admin attempts to set the retention period to 3 months
 - THEN the system MUST reject the change
