@@ -106,7 +106,7 @@ test.describe('the delegation allowlist in the agent form', () => {
 		).toHaveCount(0)
 	})
 
-	// @e2e agent-management-ui::configure-an-agent-s-delegation-allowlist
+	// @e2e agent-management-ui::configure-an-agents-delegation-allowlist
 	test('selecting agent B and saving stores only B on agent A', async ({
 		page,
 	}) => {
