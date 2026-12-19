@@ -145,23 +145,55 @@ final class SessionRecords {
 	 */
 	public function setArchiveMarker(ObjectEntity $conversation, string $deletedBy): void {
 		$data = $conversation->getObject();
-		$metadata = ($data['metadata'] ?? []);
-		if (is_array($metadata) === false) {
-			$metadata = [];
-		}
+		$metadata = $this->metadataOf(data: $data);
 
 		$metadata['deletedAt'] = gmdate('c');
 		$metadata['deletedBy'] = $deletedBy;
 		$data['metadata'] = $metadata;
 
-		$this->objectService->saveObject(
+		$this->saveConversation(data: $data, uuid: (string)$conversation->getUuid());
+	}//end setArchiveMarker()
+
+	/**
+	 * The metadata block of a conversation's data, or an empty array when it is missing
+	 * or not an array.
+	 *
+	 * @param array<string, mixed> $data The conversation's data.
+	 *
+	 * @return array<string, mixed> The metadata.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	private function metadataOf(array $data): array {
+		$metadata = ($data['metadata'] ?? []);
+		if (is_array($metadata) === false) {
+			return [];
+		}
+
+		return $metadata;
+	}//end metadataOf()
+
+	/**
+	 * Save a conversation's data under its uuid.
+	 *
+	 * @param array<string, mixed> $data The conversation's data.
+	 * @param string               $uuid Its uuid.
+	 *
+	 * @return ObjectEntity The saved conversation.
+	 *
+	 * @throws Exception If the conversation could not be saved; the callers translate it.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	private function saveConversation(array $data, string $uuid): ObjectEntity {
+		return $this->objectService->saveObject(
 			object: $this->sanitizeForSave(data: $data),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-				uuid: (string)$conversation->getUuid()
+				uuid: $uuid
 			)
 		);
-	}//end setArchiveMarker()
+	}//end saveConversation()
 
 	/**
 	 * Clear a conversation's archive marker and save it.
@@ -177,10 +209,7 @@ final class SessionRecords {
 	 */
 	public function clearArchiveMarker(ObjectEntity $conversation, string $uuid): ObjectEntity {
 		$data = $conversation->getObject();
-		$metadata = ($data['metadata'] ?? []);
-		if (is_array($metadata) === false) {
-			$metadata = [];
-		}
+		$metadata = $this->metadataOf(data: $data);
 
 		unset($metadata['deletedAt'], $metadata['deletedBy']);
 		$data['metadata'] = $metadata;
@@ -188,13 +217,7 @@ final class SessionRecords {
 			$data['metadata'] = null;
 		}
 
-		return $this->objectService->saveObject(
-			object: $this->sanitizeForSave(data: $data),
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-				uuid: $uuid
-			)
-		);
+		return $this->saveConversation(data: $data, uuid: $uuid);
 	}//end clearArchiveMarker()
 
 	/**
@@ -232,17 +255,26 @@ final class SessionRecords {
 			$parentKey = 'conversationId';
 		}
 
-		$related = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema($schema)
-			->findAll(
-				config: [
-					'filters' => [$parentKey => $conversationId],
-					'limit' => self::MAX_CONVERSATION_SCAN,
-				]
-			);
+		$this->deleteAll(
+			schema: $schema,
+			objects: $this->findBounded(schema: $schema, config: ['filters' => [$parentKey => $conversationId]])
+		);
+	}//end deleteRelatedObjects()
 
-		foreach ($related as $object) {
+	/**
+	 * Delete every object entity in a list from one schema; anything else in the list is skipped.
+	 *
+	 * @param string            $schema  Schema slug.
+	 * @param array<int, mixed> $objects The objects.
+	 *
+	 * @return void
+	 *
+	 * @throws Exception If an object could not be deleted; see deleteRelatedObjects().
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	private function deleteAll(string $schema, array $objects): void {
+		foreach ($objects as $object) {
 			if (($object instanceof ObjectEntity) === false) {
 				continue;
 			}
@@ -254,7 +286,27 @@ final class SessionRecords {
 				)
 			);
 		}
-	}//end deleteRelatedObjects()
+	}//end deleteAll()
+
+	/**
+	 * Find the objects of one schema in the Hermiq register, at most
+	 * MAX_CONVERSATION_SCAN of them.
+	 *
+	 * @param string               $schema Schema slug.
+	 * @param array<string, mixed> $config The findAll config (filters, sort); the limit is added here.
+	 *
+	 * @return array<int, mixed> The objects found.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	private function findBounded(string $schema, array $config): array {
+		$config['limit'] = self::MAX_CONVERSATION_SCAN;
+
+		return $this->objectService
+			->setRegister(self::REGISTER_SLUG)
+			->setSchema($schema)
+			->findAll(config: $config);
+	}//end findBounded()
 
 	/**
 	 * Count the messages in a conversation via the paginated search total.
@@ -294,27 +346,38 @@ final class SessionRecords {
 	public function listReadableSessions(string $userId): array {
 		$sessions = [];
 		foreach (['userId', 'participants'] as $field) {
-			$found = $this->objectService
-				->setRegister(self::REGISTER_SLUG)
-				->setSchema(self::CONVERSATION_SCHEMA)
-				->findAll(
-					config: [
-						'filters' => [$field => $userId],
-						'sort' => ['_updated' => 'DESC'],
-						'limit' => self::MAX_CONVERSATION_SCAN,
-					]
-				);
-			foreach ($found as $session) {
-				if (($session instanceof ObjectEntity) === true
-					&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === true
-				) {
-					$sessions[(string)$session->getUuid()] = $session;
-				}
-			}
+			$found = $this->findBounded(
+				schema: self::CONVERSATION_SCHEMA,
+				config: ['filters' => [$field => $userId], 'sort' => ['_updated' => 'DESC']]
+			);
+			$sessions += $this->readableOf(found: $found, userId: $userId);
 		}
 
 		return (new SessionOrder())->newestFirst(sessions: $sessions);
 	}//end listReadableSessions()
+
+	/**
+	 * The sessions in a list the user may take a turn in, keyed by uuid.
+	 *
+	 * @param array<int, mixed> $found  The sessions found.
+	 * @param string            $userId The caller.
+	 *
+	 * @return array<string, ObjectEntity> The readable sessions.
+	 *
+	 * @spec openspec/specs/session-participants/spec.md#requirement-an-invited-colleague-reads-and-takes-turns-req-spart-002
+	 */
+	private function readableOf(array $found, string $userId): array {
+		$readable = [];
+		foreach ($found as $session) {
+			if (($session instanceof ObjectEntity) === true
+				&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === true
+			) {
+				$readable[(string)$session->getUuid()] = $session;
+			}
+		}
+
+		return $readable;
+	}//end readableOf()
 
 	/**
 	 * How the caller reads the session through a share. `owner` covers the

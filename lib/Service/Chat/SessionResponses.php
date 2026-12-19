@@ -127,18 +127,62 @@ final class SessionResponses {
 			return 'action must be one of: ' . implode(', ', self::BULK_ACTIONS);
 		}
 
-		if (is_array($uuids) === false || $uuids === [] || count($uuids) > self::BULK_LIMIT) {
+		return $this->uuidsRefusal(uuids: $uuids);
+	}//end bulkRefusal()
+
+	/**
+	 * Why a bulk request's uuid list is refused, or null when it is a list of 1 to
+	 * BULK_LIMIT non-empty strings.
+	 *
+	 * @param mixed $uuids The requested uuids.
+	 *
+	 * @return string|null The refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
+	 */
+	private function uuidsRefusal(mixed $uuids): ?string {
+		if (is_array($uuids) === false || $this->isBulkSize(count: count($uuids)) === false) {
 			return 'uuids must name 1 to ' . self::BULK_LIMIT . ' sessions';
 		}
 
-		foreach ($uuids as $uuid) {
-			if (is_string($uuid) === false || trim($uuid) === '') {
-				return 'uuids must be non-empty strings';
-			}
+		if ($this->allNonEmptyStrings(values: $uuids) === false) {
+			return 'uuids must be non-empty strings';
 		}
 
 		return null;
-	}//end bulkRefusal()
+	}//end uuidsRefusal()
+
+	/**
+	 * Whether a bulk request names 1 to BULK_LIMIT sessions.
+	 *
+	 * @param int $count How many it names.
+	 *
+	 * @return bool True when the count is allowed.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
+	 */
+	private function isBulkSize(int $count): bool {
+		return $count >= 1 && $count <= self::BULK_LIMIT;
+	}//end isBulkSize()
+
+	/**
+	 * Whether every value in a list is a string with more than whitespace.
+	 *
+	 * @param array<int|string, mixed> $values The values.
+	 *
+	 * @return bool True when all are non-empty strings.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
+	 */
+	private function allNonEmptyStrings(array $values): bool {
+		foreach ($values as $value) {
+			if (is_string($value) === false || trim($value) === '') {
+				return false;
+			}
+		}
+
+		return true;
+	}//end allNonEmptyStrings()
 
 	/**
 	 * Log a failed request and answer 500 with the error's message.
@@ -171,4 +215,31 @@ final class SessionResponses {
 			statusCode: 500
 		);
 	}//end failure()
+
+	/**
+	 * Record use of the deprecated /api/conversations alias, once for every endpoint,
+	 * so its retirement can be decided on this signal.
+	 *
+	 * @param LoggerInterface $logger Where the use is logged.
+	 * @param string          $path   The request path.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function logDeprecatedPath(LoggerInterface $logger, string $path): void {
+		if (str_contains($path, '/api/conversations') === false) {
+			return;
+		}
+
+		$logger->info(
+			message: '[SessionController] deprecated /api/conversations path used',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'path' => $path,
+				'replacement' => str_replace('/api/conversations', '/api/sessions', $path),
+			]
+		);
+	}//end logDeprecatedPath()
 }//end class

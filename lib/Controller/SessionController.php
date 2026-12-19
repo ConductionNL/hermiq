@@ -1353,19 +1353,7 @@ class SessionController extends Controller {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 */
 	private function requireUserId(): string {
-		// Record the deprecated /api/conversations alias here, once for every endpoint, so its retirement can be decided on this signal.
-		$path = (string)$this->request->getPathInfo();
-		if (str_contains($path, '/api/conversations') === true) {
-			$this->logger->info(
-				message: '[SessionController] deprecated /api/conversations path used',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'path' => $path,
-					'replacement' => str_replace('/api/conversations', '/api/sessions', $path),
-				]
-			);
-		}
+		$this->responses->logDeprecatedPath(logger: $this->logger, path: (string)$this->request->getPathInfo());
 
 		$user = $this->userSession->getUser();
 		if ($user === null) {
