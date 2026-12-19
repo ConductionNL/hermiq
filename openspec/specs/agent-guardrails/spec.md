@@ -189,6 +189,9 @@ invoked until a matching human approval exists.
 - **THEN** the system MUST invoke it exactly as it would with no guardrail policy configured
 
 #### Scenario: A deny-classified tool is never invoked
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAPolicyDenialIsRefusedTracedAndShown (phpunit)
+
 - **GIVEN** a policy classifying `files.delete` as `deny`
 - **WHEN** the agent calls `files.delete`
 - **THEN** the system MUST NOT invoke the underlying tool
@@ -204,6 +207,9 @@ argument-matching retry of the same tool call within a bounded time window, afte
 authorization expires.
 
 #### Scenario: A confirm tool's first attempt is refused and creates a pending approval
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAConfirmCallAwaitsThenRunsOnceApproved (phpunit)
+
 - **GIVEN** a policy classifying `mail.send` as `confirm`
 - **WHEN** the agent calls `mail.send` for the first time with a given set of arguments
 - **THEN** the system MUST NOT invoke the underlying tool
@@ -211,6 +217,9 @@ authorization expires.
   agent/tool/arguments combination and notify the resolved reviewer
 
 #### Scenario: A repeated attempt while the approval is still pending creates no duplicate
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAConfirmCallAwaitsThenRunsOnceApproved (phpunit)
+
 - **GIVEN** a pending `toolcall` Approval already exists for a given agent/tool/arguments
   combination
 - **WHEN** the agent (or a retried turn) calls the same tool with the same arguments again
@@ -218,6 +227,9 @@ authorization expires.
 - **AND** MUST NOT invoke the underlying tool
 
 #### Scenario: An approved retry within the validity window succeeds exactly once
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAConfirmCallAwaitsThenRunsOnceApproved (phpunit)
+
 - **GIVEN** a reviewer has approved a pending `toolcall` Approval for a given agent/tool/
   arguments combination
 - **WHEN** a subsequent turn calls the identical tool with the identical arguments within the
@@ -231,6 +243,9 @@ confirm-request as a trace step, using the existing per-run step timeline
 (`run-trace-observability`) — no new logging or audit mechanism is introduced for this purpose.
 
 #### Scenario: A denied tool call appears in the run's step timeline
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAPolicyDenialIsRefusedTracedAndShown (phpunit)
+
 - **GIVEN** an agent run in which a `deny`-classified tool is called
 - **WHEN** the run completes and its step timeline is persisted with the run's audit entry
 - **THEN** the timeline MUST include a step for that tool call with an outcome indicating it was
