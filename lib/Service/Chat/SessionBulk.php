@@ -130,6 +130,8 @@ class SessionBulk {
 	 * @param string $userId The caller.
 	 *
 	 * @return ObjectEntity|null The owned session.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
 	 */
 	protected function ownedSession(string $uuid, string $userId): ?ObjectEntity {
 		try {
@@ -155,6 +157,8 @@ class SessionBulk {
 	 * @return void
 	 *
 	 * @throws Exception When the write fails.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-archive-restore-or-delete-several-sessions-in-one-action-req-ssrch-002
 	 */
 	protected function apply(string $action, ObjectEntity $conversation, string $userId): void {
 		$sessionUuid = (string)$conversation->getUuid();
