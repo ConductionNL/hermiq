@@ -231,22 +231,36 @@ final class ProviderCalls {
 	 */
 	private function requestAnthropic(ResponseTurnRun $run, ?Closure $toolExecutor): string {
 		return $this->providerFactory->callAnthropicChat(
-			credentialId: (string)$run->progress->driver->credentialId,
-			model: $run->progress->driver->model,
-			baseUrl: (string)$run->progress->driver->baseUrl,
+			...self::anthropicDriverArguments(run: $run),
 			messageHistory: $run->messageHistory,
-			authMode: (string)$run->progress->driver->authMode,
 			functions: $run->progress->functions,
 			toolExecutor: $toolExecutor,
-			executionMode: $run->progress->driver->executionMode,
 			agentId: $run->progress->cliAgentId,
-			maxTokens: $run->progress->driver->maxTokens,
 			conversationId: $run->conversationId,
 			maxToolCalls: (new AgentAvailability())->maxToolCalls(agent: $run->agent),
 			projectKey: $run->projectKey,
 			showReasoning: self::showsReasoning(run: $run)
 		);
 	}//end requestAnthropic()
+
+	/**
+	 * The arguments of the Anthropic request that come from the turn's driver, keyed by parameter name.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return array{credentialId: string, model: string, baseUrl: string, authMode: string, executionMode: string, maxTokens: int|null}
+	 */
+	private static function anthropicDriverArguments(ResponseTurnRun $run): array {
+		$driver = $run->progress->driver;
+		return [
+			'credentialId' => (string)$driver->credentialId,
+			'model' => $driver->model,
+			'baseUrl' => (string)$driver->baseUrl,
+			'authMode' => (string)$driver->authMode,
+			'executionMode' => $driver->executionMode,
+			'maxTokens' => $driver->maxTokens,
+		];
+	}//end anthropicDriverArguments()
 
 	/**
 	 * The executor callAnthropicChat and callNextcloudChat run a requested tool with, by (name, input).
