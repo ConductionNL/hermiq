@@ -334,6 +334,7 @@ The system MUST read a plain English or Dutch description of when a schedule run
 - GIVEN the same form in Dutch
 - WHEN the team lead types "elke maandag om negen uur"
 - THEN the readback is "Elke maandag om 09:00" and the rule is `0 9 * * 1`
+- @e2e exclude covered by ScheduleWhenParserTest::testEachPhraseGivesItsRuleAndReadback (phpunit)
 
 ### Requirement: Each occurrence is claimed once, whatever the number of workers (REQ-PRUN-001)
 

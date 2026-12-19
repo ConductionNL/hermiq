@@ -159,6 +159,7 @@ sufficient to deny an agent any of the three memory tools with zero additional c
   `hermiq.forgetMemory`
 - THEN the call MUST appear as one `tool`-type step in the run's trace timeline, exactly
   as any other tool call does
+- @e2e exclude covered by FacadeToolInvokerMemoryTraceTest::testAMemoryToolCallIsOneToolStepInTheTrace (phpunit)
 
 ### Requirement: An owner can correct a remembered fact (REQ-MEMEDIT-001)
 

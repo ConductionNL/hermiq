@@ -48,6 +48,7 @@ arguments/results the original design was protecting against. -->
 - WHEN the run completes and its trace is retrieved by the owner
 - THEN the step for that call MUST show the fetched URL reduced to host+path (no query
   string), alongside its existing name/timing/outcome fields
+- @e2e exclude covered by FacadeToolInvokerTest::testWebFetchTraceStepCarriesHostAndPathTargetWithoutQueryString (phpunit)
 
 #### Scenario: A web-research tool call's target never carries a query string
 - GIVEN a scheduled agent run that calls `hermiq.webFetch` with a URL that includes a
@@ -56,6 +57,7 @@ arguments/results the original design was protecting against. -->
 - THEN the persisted target MUST NOT include any part of the query string, regardless of
   whether it looks sensitive — the query string is dropped entirely, not selectively
   redacted
+- @e2e exclude covered by FacadeToolInvokerTest::testWebFetchTraceStepCarriesHostAndPathTargetWithoutQueryString (phpunit)
 
 #### Scenario: Tool-call step detail depends on the execution path
 - GIVEN a scheduled agent run executed via the default OpenRegister `ChatService` path

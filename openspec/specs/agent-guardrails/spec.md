@@ -261,3 +261,4 @@ organisation's policy, mirroring the existing `tenant-model-policy` authorizatio
 - **GIVEN** organisation A's owner and organisation B's `GuardrailPolicy`
 - **WHEN** organisation A's owner requests organisation B's policy
 - **THEN** the system MUST reject the request
+- @e2e exclude covered by OrganisationPolicyControllersGoldenTest::testGuardrailEffectiveAccess and ::testUpdateAccess (phpunit)

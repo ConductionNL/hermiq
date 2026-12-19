@@ -88,12 +88,14 @@ change, not this schema change.
 - THEN `ConfigurationService::importFromApp()` MUST re-import the `agentskill` schema
 - AND the imported `Skill` schema MUST expose `githubOwner`, `githubRepo`, and `publishedAt` as optional
   string properties (with `publishedAt` typed `date-time`)
+- @e2e exclude covered by SkillProvenanceSchemaShapeTest::testTheSkillSchemaExposesTheThreeOptionalProvenanceFields (phpunit)
 
 #### Scenario: Existing skills stay valid and unchanged when the fields are added
 - GIVEN a `Skill` object created before this change, with no `githubOwner`/`githubRepo`/`publishedAt`
 - WHEN the schema is re-imported with the three new optional fields
 - THEN the existing `Skill` object MUST remain valid without modification
 - AND its three provenance fields MUST be absent/empty (no backfill, no data transformation)
+- @e2e exclude covered by SkillProvenanceSchemaShapeTest::testAnExistingSkillWithoutProvenanceStaysValidAndIsNotBackfilled (phpunit)
 
 ### Requirement: A dedicated markdown authoring form replaces the generic Skill create/edit dialog
 

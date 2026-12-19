@@ -103,6 +103,7 @@ their organisation's effective policy (to populate the agent form).
 - **WHEN** they attempt to update organisation B's `ModelPolicy`
 - **THEN** the system MUST reject the write
 - **AND** organisation B's policy MUST remain unchanged
+- @e2e exclude covered by OrganisationPolicyControllersGoldenTest::testUpdateAccess (phpunit)
 
 #### Scenario: A non-admin user can read their organisation's effective policy
 - **GIVEN** a regular (non-subadmin) member of organisation A with an existing `ModelPolicy`
@@ -110,6 +111,7 @@ their organisation's effective policy (to populate the agent form).
 - **THEN** the system MUST return organisation A's policy (or the instance default if A has
   none)
 - **AND** MUST NOT require organisation-admin privileges for this read
+- @e2e exclude covered by OrganisationPolicyControllersGoldenTest::testModelEffective (phpunit)
 
 ### Requirement: A model policy may name a fallback chain (REQ-MFAIL-001)
 

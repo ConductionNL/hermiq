@@ -25,6 +25,7 @@ entry's own UUID), a timestamp, the acting user, and the action
 - WHEN that user requests the agent's version history
 - THEN the request is denied
 - AND no version data is returned
+- @e2e exclude covered by AgentVersionControllerTest::testNonOwnerCannotListPrivateAgentVersions (phpunit)
 
 #### Scenario: A newly created agent has exactly one version
 
@@ -105,6 +106,7 @@ rollback.
 - WHEN that user attempts to roll back the agent to a previous version
 - THEN the request is denied
 - AND the agent's live configuration is unchanged
+- @e2e exclude covered by AgentVersionControllerTest::testNonOwnerCannotRollback (phpunit)
 
 ### Requirement: A run's audit entry pins the exact Agent version that executed it
 The system MUST record the executing Agent's version identifier on every
