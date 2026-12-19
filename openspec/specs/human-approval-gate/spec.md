@@ -38,6 +38,9 @@ pending/approved/denied gate.
 - AND execution MUST remain blocked until the `Approval` object's state changes to `approved`
 
 #### Scenario: A delegation targets an approval-gated agent
+
+@e2e exclude covered by DelegationServiceTest::testRequiresApprovalTargetRefusesDelegation (phpunit)
+
 - **GIVEN** target agent B has `requiresApproval` set to true
 - **WHEN** any allowed agent calls `hermiq.delegateAgent` targeting agent B
 - **THEN** the system MUST refuse the delegation with a `delegation_requires_approval` error
@@ -310,6 +313,9 @@ a duplicate pending `Approval` on every subsequent tick.
 
 #### Scenario: A due gated schedule creates a pending approval instead of running
 
+@e2e exclude covered by ScheduleServiceTest::testApprovalGateCreatesPendingAndSkipsRun (phpunit)
+
+
 - **GIVEN** an enabled `Schedule` with `requiresApproval=true` whose `nextRun` is due
 - **WHEN** the dispatcher processes it during a tick
 - **THEN** the dispatcher MUST NOT call the OpenRegister agent runtime
@@ -328,6 +334,9 @@ a duplicate pending `Approval` on every subsequent tick.
   `reviewer` to the schedule owner with `reviewerType=user`
 
 #### Scenario: Run-now on a gated schedule also gates
+
+@e2e exclude covered by ScheduleServiceTest::testRunNowGatesApprovalWhenNotBypassed (phpunit)
+
 
 - **GIVEN** a `Schedule` with `requiresApproval=true`
 - **WHEN** the owner presses "Run now"
@@ -356,6 +365,9 @@ member) or an instance admin.
 - **AND** schedule S's bound agent MUST then run via the shared `runNow` path
 
 #### Scenario: A non-reviewer cannot approve
+
+@e2e exclude covered by ApprovalControllerTest::testNonReviewerRefused (phpunit)
+
 
 - **GIVEN** a pending `Approval` whose reviewer is user R
 - **WHEN** a different user who is neither R, a member of the reviewer group, nor an
