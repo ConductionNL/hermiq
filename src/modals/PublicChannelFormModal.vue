@@ -210,16 +210,6 @@ export default {
 
 	mixins: [formDialogSlot],
 
-	props: {
-		/** Whether the modal is visible. */
-		show: {
-			type: Boolean,
-			default: false,
-		},
-	},
-
-	emits: ['close', 'saved'],
-
 	data() {
 		return {
 			form: channelForm(this.item),

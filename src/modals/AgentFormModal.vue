@@ -1118,12 +1118,6 @@ export default {
 	mixins: [formDialogSlot],
 
 	props: {
-		/** Whether the modal is visible. */
-		show: {
-			type: Boolean,
-			default: false,
-		},
-
 		/** The agent being edited, or null when creating. */
 		agent: {
 			type: Object,
@@ -1145,8 +1139,6 @@ export default {
 			default: () => ({}),
 		},
 	},
-
-	emits: ['close', 'saved'],
 
 	data() {
 		return {
