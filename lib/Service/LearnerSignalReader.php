@@ -281,17 +281,8 @@ class LearnerSignalReader {
 	 * @spec openspec/changes/archive/2026-07-16-ai-course-recommendations/tasks.md#task-2-5
 	 */
 	private function readSignal(LearnerSignalScope $scope, string $signal): ?array {
-		[$schema, $learnerField, $limit] = self::SIGNAL_READS[$signal];
-		try {
-			$objects = $this->objectService
-				->setRegister($scope->register)
-				->setSchema($schema)
-				->findAll(config: ['filters' => $scope->filtersOn(field: $learnerField), 'limit' => $limit]);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'[CourseRecommendationEngine] Scholiq signal read failed for schema "' . $schema . '": ' . $e->getMessage(),
-				['exception' => $e]
-			);
+		$objects = $this->findSignalObjects(scope: $scope, signal: $signal);
+		if ($objects === null) {
 			return null;
 		}
 
@@ -304,4 +295,28 @@ class LearnerSignalReader {
 
 		return $out;
 	}//end readSignal()
+
+	/**
+	 * Read the objects of one signal; null when the read fails (logged).
+	 *
+	 * @param LearnerSignalScope $scope  The learner scope.
+	 * @param string             $signal The signal name.
+	 *
+	 * @return iterable<mixed>|null The objects, or null.
+	 */
+	private function findSignalObjects(LearnerSignalScope $scope, string $signal): ?iterable {
+		[$schema, $learnerField, $limit] = self::SIGNAL_READS[$signal];
+		try {
+			return $this->objectService
+				->setRegister($scope->register)
+				->setSchema($schema)
+				->findAll(config: ['filters' => $scope->filtersOn(field: $learnerField), 'limit' => $limit]);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'[CourseRecommendationEngine] Scholiq signal read failed for schema "' . $schema . '": ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return null;
+		}
+	}//end findSignalObjects()
 }//end class

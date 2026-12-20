@@ -137,7 +137,24 @@ class WebhookSecretService implements WebhookSecretServiceInterface {
 			return null;
 		}
 
-		$objects = $this->objectService
+		foreach ($this->webhooksOf(agentId: $agentId) as $object) {
+			if (($object instanceof ObjectEntity) === true && (string)($object->getObject()['agentId'] ?? '') === $agentId) {
+				return $object;
+			}
+		}
+
+		return null;
+	}//end findForAgent()
+
+	/**
+	 * The stored webhook candidates for an agent, as the register query returns them.
+	 *
+	 * @param string $agentId The agent id.
+	 *
+	 * @return iterable<mixed> The candidate objects.
+	 */
+	private function webhooksOf(string $agentId): iterable {
+		return $this->objectService
 			->setRegister(self::REGISTER_SLUG)
 			->setSchema(self::SCHEMA_SLUG)
 			->findAll(
@@ -145,19 +162,7 @@ class WebhookSecretService implements WebhookSecretServiceInterface {
 				_rbac: false,
 				_multitenancy: false
 			);
-
-		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			if ((string)($object->getObject()['agentId'] ?? '') === $agentId) {
-				return $object;
-			}
-		}
-
-		return null;
-	}//end findForAgent()
+	}//end webhooksOf()
 
 	/**
 	 * Create a new webhook secret for an agent that has none.

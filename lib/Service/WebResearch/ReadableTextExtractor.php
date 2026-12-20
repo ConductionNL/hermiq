@@ -63,11 +63,33 @@ class ReadableTextExtractor {
 			return '';
 		}
 
+		$document = $this->parse($html);
+		if ($document === null) {
+			return '';
+		}
+
+		$this->stripNoise($document);
+
+		$text = $document->getElementsByTagName('body')->item(0)?->textContent ?? $document->textContent;
+
+		$collapsed = preg_replace('/\s+/u', ' ', (string)$text);
+
+		return trim((string)$collapsed);
+	}//end extract()
+
+	/**
+	 * Parse an HTML string into a document, suppressing libxml warnings.
+	 *
+	 * @param string $html The raw HTML response body.
+	 *
+	 * @return DOMDocument|null The document, or null when it fails to load at all.
+	 */
+	private function parse(string $html): ?DOMDocument {
 		$previousSetting = libxml_use_internal_errors(true);
 
 		$document = new DOMDocument();
 		// The leading pseudo-declaration forces UTF-8 interpretation regardless of a
-		// page's own (possibly absent/wrong) declared charset — a well-known
+		// page's own (possibly absent/wrong) declared charset: a well-known
 		// DOMDocument idiom, since loadHTML() otherwise assumes ISO-8859-1.
 		$loaded = $document->loadHTML(
 			'<?xml encoding="utf-8" ?>' . $html,
@@ -78,9 +100,20 @@ class ReadableTextExtractor {
 		libxml_use_internal_errors($previousSetting);
 
 		if ($loaded === false) {
-			return '';
+			return null;
 		}
 
+		return $document;
+	}//end parse()
+
+	/**
+	 * Remove every element in STRIPPED_TAGS from the document.
+	 *
+	 * @param DOMDocument $document The parsed document, modified in place.
+	 *
+	 * @return void
+	 */
+	private function stripNoise(DOMDocument $document): void {
 		$xpath = new DOMXPath($document);
 		foreach (self::STRIPPED_TAGS as $tag) {
 			$nodes = $xpath->query('//' . $tag);
@@ -92,15 +125,5 @@ class ReadableTextExtractor {
 				$node->parentNode?->removeChild($node);
 			}
 		}
-
-		$body = $document->getElementsByTagName('body')->item(0);
-		$text = $document->textContent;
-		if ($body !== null) {
-			$text = $body->textContent;
-		}
-
-		$collapsed = preg_replace('/\s+/u', ' ', (string)$text);
-
-		return trim((string)$collapsed);
-	}//end extract()
+	}//end stripNoise()
 }//end class

@@ -90,7 +90,24 @@ class BackupFiles {
 				static fn (Node $node): bool => $node instanceof File && self::isBackupName(name: $node->getName()) === true
 			)
 		);
-		// Newest first; backups of the same minute by name.
+		$files = $this->newestFirst(files: $files);
+
+		$backups = [];
+		foreach ($files as $file) {
+			$backups[] = ['name' => $file->getName(), 'manifest' => $this->manifestOf(file: $file)];
+		}
+
+		return $backups;
+	}//end list()
+
+	/**
+	 * Sort backup files newest first; backups of the same minute by name.
+	 *
+	 * @param list<Node> $files The backup files.
+	 *
+	 * @return list<Node> The sorted files.
+	 */
+	private function newestFirst(array $files): array {
 		usort(
 			$files,
 			static function (Node $a, Node $b): int {
@@ -103,20 +120,23 @@ class BackupFiles {
 			}
 		);
 
-		$backups = [];
-		foreach ($files as $file) {
-			$manifest = [];
-			try {
-				$manifest = (array)($this->decode(file: $file)['manifest'] ?? []);
-			} catch (Throwable) {
-				$manifest = [];
-			}
+		return $files;
+	}//end newestFirst()
 
-			$backups[] = ['name' => $file->getName(), 'manifest' => $manifest];
+	/**
+	 * The manifest of a backup file; empty when the file cannot be read.
+	 *
+	 * @param File $file The backup file.
+	 *
+	 * @return array<string, mixed> The manifest.
+	 */
+	private function manifestOf(File $file): array {
+		try {
+			return (array)($this->decode(file: $file)['manifest'] ?? []);
+		} catch (Throwable) {
+			return [];
 		}
-
-		return $backups;
-	}//end list()
+	}//end manifestOf()
 
 	/**
 	 * Read one backup file.

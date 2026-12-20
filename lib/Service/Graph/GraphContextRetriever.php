@@ -159,31 +159,39 @@ class GraphContextRetriever {
 	 */
 	private function row(array $node, string $uid): array {
 		$ref = (array)$node['sourceRef'];
-		$metadata = ['name' => (string)$node['label'], 'graphEntity' => (string)$node['uuid']] + $ref;
-		$row = [
-			'entity_id' => (string)$node['uuid'],
-			'entity_type' => (string)$node['sourceType'],
-			'text' => (string)$node['label'],
+		$uuid = (string)$node['uuid'];
+		$type = (string)$node['sourceType'];
+
+		return [
+			'entity_id' => $type === 'object' ? (string)($ref['uuid'] ?? $uuid) : $uuid,
+			'entity_type' => $type,
+			'text' => $this->liveText(node: $node, uid: $uid) ?? (string)$node['label'],
 			'score' => (float)$node['confidence'],
-			'metadata' => $metadata,
+			'metadata' => ['name' => (string)$node['label'], 'graphEntity' => $uuid] + $ref,
 		];
 
-		$live = null;
-		if ((string)$node['sourceType'] !== 'conversation') {
-			$live = $this->reader->read(sourceType: (string)$node['sourceType'], ref: $ref, uid: $uid);
-		}
-
-		if ($live !== null) {
-			$row['text'] = mb_substr($live['text'], 0, self::MAX_TEXT);
-		}
-
-		if ($row['entity_type'] === 'object') {
-			$row['entity_id'] = (string)($ref['uuid'] ?? $row['entity_id']);
-		}
-
-		return $row;
-
 	}//end row()
+
+	/**
+	 * The live text of a node's source, cut to the length limit; null for a conversation or an unreadable source.
+	 *
+	 * @param array<string, mixed> $node The graph node.
+	 * @param string               $uid  The reading user.
+	 *
+	 * @return string|null The text, or null to keep the node's label.
+	 */
+	private function liveText(array $node, string $uid): ?string {
+		if ((string)$node['sourceType'] === 'conversation') {
+			return null;
+		}
+
+		$live = $this->reader->read(sourceType: (string)$node['sourceType'], ref: (array)$node['sourceRef'], uid: $uid);
+		if ($live === null) {
+			return null;
+		}
+
+		return mb_substr($live['text'], 0, self::MAX_TEXT);
+	}//end liveText()
 
 	/**
 	 * The visible relations as one compact block, one `from -[predicate]-> to` per line.

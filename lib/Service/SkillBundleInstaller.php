@@ -177,41 +177,55 @@ class SkillBundleInstaller implements SkillBundleInstallerInterface {
 
 		foreach ($parsed as $agent) {
 			$name = (string)($agent['name'] ?? ($agent['bundleName'] ?? ''));
-			if ($name === '') {
-				$outcomes[] = ['name' => $name, 'outcome' => 'failed'];
-				$counts['failed']++;
-				continue;
-			}
-
-			try {
-				if ($this->agentExists(name: $name) === true) {
-					$outcomes[] = ['name' => $name, 'outcome' => 'unchanged'];
-					$counts['unchanged']++;
-					continue;
-				}
-
-				$payload = $agent;
-				unset($payload['bundleName']);
-
-				$this->objectService->saveObject(
-					object: $payload,
-					options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::AGENT_REGISTER_SLUG, schema: self::AGENT_SCHEMA))
-				);
-
-				$outcomes[] = ['name' => $name, 'outcome' => 'installed'];
-				$counts['installed']++;
-			} catch (Throwable $e) {
-				$this->logger->error(
-					'Hermiq bundle install: agent "' . $name . '" failed: ' . $e->getMessage(),
-					['exception' => $e]
-				);
-				$outcomes[] = ['name' => $name, 'outcome' => 'failed'];
-				$counts['failed']++;
-			}//end try
-		}//end foreach
+			$outcome = $this->installAgent(agent: $agent, name: $name);
+			$outcomes[] = ['name' => $name, 'outcome' => $outcome];
+			$counts[$outcome]++;
+		}
 
 		return ['outcomes' => $outcomes, 'counts' => $counts];
 	}//end installAgents()
+
+	/**
+	 * Install one bundled agent unless one with that name exists.
+	 *
+	 * @param array<string, mixed> $agent The parsed agent definition.
+	 * @param string               $name  The agent's name; empty fails it.
+	 *
+	 * @return string One of installed, unchanged or failed.
+	 */
+	private function installAgent(array $agent, string $name): string {
+		try {
+			if ($name === '') {
+				return 'failed';
+			}
+
+			if ($this->agentExists(name: $name) === true) {
+				return 'unchanged';
+			}
+
+			$this->saveAgent(agent: $agent);
+
+			return 'installed';
+		} catch (Throwable $e) {
+			$this->logger->error('Hermiq bundle install: agent "' . $name . '" failed: ' . $e->getMessage(), ['exception' => $e]);
+			return 'failed';
+		}
+	}//end installAgent()
+
+	/**
+	 * Save a bundled agent definition as an agent object, without its bundle marker.
+	 *
+	 * @param array<string, mixed> $agent The parsed agent definition.
+	 *
+	 * @return void
+	 */
+	private function saveAgent(array $agent): void {
+		unset($agent['bundleName']);
+		$this->objectService->saveObject(
+			object: $agent,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::AGENT_REGISTER_SLUG, schema: self::AGENT_SCHEMA))
+		);
+	}//end saveAgent()
 
 	/**
 	 * Whether an Agent with this name already exists on this instance.

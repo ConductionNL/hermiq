@@ -92,6 +92,7 @@
     <UnusedMethod>
       <code><![CDATA[feedbackQuery]]></code>
       <code><![CDATA[loadFeedback]]></code>
+      <code><![CDATA[lowRatingRows]]></code>
       <code><![CDATA[visibleRow]]></code>
       <code><![CDATA[visibleRows]]></code>
     </UnusedMethod>
@@ -309,8 +310,10 @@
   <file src="lib/Service/Chat/SessionLinks.php">
     <UnusedMethod>
       <code><![CDATA[fileLabel]]></code>
+      <code><![CDATA[fileLink]]></code>
       <code><![CDATA[indexOf]]></code>
       <code><![CDATA[now]]></code>
+      <code><![CDATA[objectFromContext]]></code>
       <code><![CDATA[objectLink]]></code>
       <code><![CDATA[orNull]]></code>
       <code><![CDATA[save]]></code>
@@ -743,6 +746,7 @@
       <code><![CDATA[detectLanguage]]></code>
       <code><![CDATA[machineTranslation]]></code>
       <code><![CDATA[modelLabel]]></code>
+      <code><![CDATA[providerName]]></code>
       <code><![CDATA[translatedResult]]></code>
       <code><![CDATA[unavailableResult]]></code>
     </UnusedMethod>
@@ -1034,6 +1038,7 @@
       <code><![CDATA[copyTurn]]></code>
       <code><![CDATA[forkTitle]]></code>
       <code><![CDATA[ownedSession]]></code>
+      <code><![CDATA[sessionTurns]]></code>
       <code><![CDATA[turnsUpTo]]></code>
       <code><![CDATA[withRoom]]></code>
     </UnusedMethod>
@@ -1062,6 +1067,8 @@
   <file src="lib/Service/SkillBundleInstaller.php">
     <UnusedMethod>
       <code><![CDATA[agentExists]]></code>
+      <code><![CDATA[installAgent]]></code>
+      <code><![CDATA[saveAgent]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/SkillBundleSerializer.php">
