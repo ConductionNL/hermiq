@@ -195,6 +195,7 @@ SkillMarketplaceControllerTest::testGithubPublishFailsClosedWhenBrokerUnavailabl
 - GIVEN a published skill whose draft was just accepted (local version now newer)
 - WHEN no user triggers the Republish action
 - THEN the system MUST make no outbound GitHub call for that skill, indefinitely
+- @e2e exclude covered by RepublishIsNeverAutomaticTest::testNoUnattendedCodePathRepublishesASkill (phpunit)
 
 #### Scenario: The committed package ships learnings but never learning-candidates
 - GIVEN a skill whose `files` map contains both `learnings.md` and `learning-candidates.md`

@@ -86,6 +86,7 @@ today. It MUST NOT be added to `required`.
 - **WHEN** a `Conversation` object is created without `participants`
 - **THEN** the object MUST validate with the field unset
 - **AND** the owner named in `userId` MUST still be understood as a participant
+- @e2e exclude covered by TalkBridgeRegisterShapeTest::testASharedConversationListsItsParticipants (phpunit) and ConversationParticipationTest::testEmptyRosterMeansOwnerOnly (phpunit)
 
 ### Requirement: Message records its human author
 
