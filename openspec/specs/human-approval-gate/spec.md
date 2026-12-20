@@ -36,6 +36,7 @@ pending/approved/denied gate.
 - WHEN the dispatch loop creates an `Approval` object in `pending` state
 - THEN the system MUST NOT execute the gated action
 - AND execution MUST remain blocked until the `Approval` object's state changes to `approved`
+- @e2e exclude needs a model that calls a gated tool on demand; covered by FacadeToolInvokerTest::testUngrantedDestructiveToolRoutesThroughApprovalGate (the tool is never invoked, the call answers pending with its approval id) and ScheduleServiceTest::testApprovalGateCreatesPendingAndSkipsRun (phpunit)
 
 #### Scenario: A delegation targets an approval-gated agent
 
@@ -57,6 +58,7 @@ Notifications whenever a new `Approval` object enters `pending` state.
 - WHEN the object is persisted
 - THEN the system MUST send R a notification via Nextcloud Talk or Notifications
 - AND the notification MUST link to the pending approval for review
+- @e2e exclude a notification to another person; covered by ApprovalServiceTest::testEnsurePendingApprovalCreatesAndNotifies and DeliveryServiceTest::testApprovalRequestNotifiesEachReviewer (phpunit)
 
 ### Requirement: Org-level kill-switch halts all runs
 The system MUST provide a per-organisation kill-switch that, when activated, immediately halts

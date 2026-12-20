@@ -146,6 +146,7 @@ unaccounted budget scope.
 - **THEN** the system MUST record agent B's sub-run usage so that organisation X's budget status
   reflects at least 105,000 used tokens for the period (over the hard cap)
 - **AND** a subsequent NEW top-level run for organisation X MUST be blocked by that same hard cap
+- @e2e exclude needs a real delegated model run; covered by DelegationServiceTest::testSuccessfulDelegationAnchorsAuditToParentsTopLevelAnchor (the sub-run usage is audited on the parent's top-level anchor, which the budget aggregation counts) (phpunit)
 
 #### Scenario: A delegation is refused when the triggering budget is already exhausted
 - **GIVEN** organisation X's budget is already at its hard cap
