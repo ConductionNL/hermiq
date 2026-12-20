@@ -101,14 +101,7 @@ class SkillMergeService implements SkillMergeServiceInterface {
 	 */
 	public function proposeMerges(): array {
 		$skills = $this->loadSkills();
-		$busy = [];
-		foreach ($skills as $skill) {
-			$proposal = self::pendingProposal(data: $skill->getObject());
-			if ($proposal !== null) {
-				$busy[(string)$skill->getUuid()] = true;
-				$busy[$proposal['survivor']] = true;
-			}
-		}
+		$busy = self::inPendingProposals(skills: $skills);
 
 		$active = array_values(array_filter($skills, static fn (ObjectEntity $skill): bool => self::isActive(data: $skill->getObject())));
 		$rule = new SkillDuplicateRule();
@@ -140,6 +133,26 @@ class SkillMergeService implements SkillMergeServiceInterface {
 
 		return $summary;
 	}//end proposeMerges()
+
+	/**
+	 * The skills already in a pending merge proposal, as duplicate or as survivor.
+	 *
+	 * @param array<int, ObjectEntity> $skills Every skill.
+	 *
+	 * @return array<string, true> Skill uuids that may not be proposed again until decided.
+	 */
+	private static function inPendingProposals(array $skills): array {
+		$busy = [];
+		foreach ($skills as $skill) {
+			$proposal = self::pendingProposal(data: $skill->getObject());
+			if ($proposal !== null) {
+				$busy[(string)$skill->getUuid()] = true;
+				$busy[$proposal['survivor']] = true;
+			}
+		}
+
+		return $busy;
+	}//end inPendingProposals()
 
 	/**
 	 * Approve the merge proposed on a duplicate skill: every agent that used it

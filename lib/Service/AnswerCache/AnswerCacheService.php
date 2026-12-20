@@ -360,6 +360,24 @@ class AnswerCacheService {
 			return 0;
 		}
 
+		$removed = 0;
+		foreach ($this->entryIdsOf(agentId: $agentId) as $entryId) {
+			if ($this->objects->deleteObject(deletion: $this->deletion(entryId: $entryId), _rbac: false, _multitenancy: false) === true) {
+				$removed++;
+			}
+		}
+
+		return $removed;
+	}//end clearForAgent()
+
+	/**
+	 * The uuids of every stored entry of one agent, read page by page across organisations.
+	 *
+	 * @param string $agentId The agent's UUID.
+	 *
+	 * @return array<int, string>
+	 */
+	private function entryIdsOf(string $agentId): array {
 		$entryIds = [];
 		$offset   = 0;
 		do {
@@ -375,18 +393,10 @@ class AnswerCacheService {
 			}
 
 			$offset += self::PURGE_PAGE;
-			$fullPage = (count($page) === self::PURGE_PAGE);
-		} while ($fullPage === true);
+		} while (count($page) === self::PURGE_PAGE);
 
-		$removed = 0;
-		foreach ($entryIds as $entryId) {
-			if ($this->objects->deleteObject(deletion: $this->deletion(entryId: $entryId), _rbac: false, _multitenancy: false) === true) {
-				$removed++;
-			}
-		}
-
-		return $removed;
-	}//end clearForAgent()
+		return $entryIds;
+	}//end entryIdsOf()
 
 	/**
 	 * The similarity layer's scope for this turn: `user`, `organisation`, or null when off.
