@@ -195,7 +195,7 @@ class ModelContextWindows {
 			return null;
 		}
 
-		if (is_int($window) === false && (is_string($window) === false || ctype_digit($window) === false)) {
+		if (self::isWholeNumber(value: $window) === false) {
 			throw new InvalidArgumentException("The context window for '{$key}' must be a whole number of tokens.");
 		}
 
@@ -208,4 +208,19 @@ class ModelContextWindows {
 
 		return $tokens;
 	}//end validWindow()
+
+	/**
+	 * Whether a value is a whole number: an int, or a string of digits only.
+	 *
+	 * @param mixed $value The value as sent.
+	 *
+	 * @return bool
+	 */
+	private static function isWholeNumber(mixed $value): bool {
+		if (is_int($value) === true) {
+			return true;
+		}
+
+		return is_string($value) === true && ctype_digit($value) === true;
+	}//end isWholeNumber()
 }//end class
