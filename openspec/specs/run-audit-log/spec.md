@@ -117,6 +117,8 @@ context exactly like the existing `status`/`durationMs`/`summary` fields.
 - THEN the entry for that occurrence MUST show `status='paused_circuit_breaker'`
   alongside the prior `dead_letter` entries, so the owner can see why the
   schedule stopped running
+- @e2e exclude covered by ScheduleServiceTest::testCircuitBreakerTripsAndAlertsOwnerDistinctly (phpunit)
+- @e2e exclude covered by RunHistoryServiceTest::testRetrySequenceAttemptsAreVisibleNewestFirst (phpunit)
 
 ### Requirement: Downloadable, redacted run trace [MVP]
 The system MUST let the owner of a schedule retrieve the full, ordered step timeline for one of its

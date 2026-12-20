@@ -3508,6 +3508,8 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertSame('paused_circuit_breaker', $final['lastStatus']);
 		$this->assertFalse($final['enabled'], 'The circuit breaker must auto-pause the schedule.');
 		$this->assertSame(3, $final['consecutiveDeadLetters']);
+		$this->assertNotSame([], $this->auditCalls, 'the tripping occurrence is written to run history');
+		$this->assertSame('paused_circuit_breaker', end($this->auditCalls)['context']['status'], 'run history says why the schedule stopped');
 
 	}//end testCircuitBreakerTripsAndAlertsOwnerDistinctly()
 
