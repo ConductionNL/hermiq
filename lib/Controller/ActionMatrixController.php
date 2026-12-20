@@ -109,6 +109,26 @@ class ActionMatrixController extends Controller {
 			return new JSONResponse(['message' => sprintf('Unknown action "%s".', $action)], Http::STATUS_NOT_FOUND);
 		}
 
+		$clean = $this->requestedGroups();
+		if ($clean instanceof JSONResponse === true) {
+			return $clean;
+		}
+
+		// Stored on top of the seed, so an action that was never stored keeps
+		// its neighbours' defaults rather than losing them.
+		$stored = array_merge($seeded, $stored);
+		$stored[$action] = array_values(array_unique($clean));
+		$this->matrix->setMatrix($stored);
+
+		return new JSONResponse($this->row(action: $action, stored: $this->matrix->getMatrix(), seeded: $seeded));
+	}//end update()
+
+	/**
+	 * The groups the request names, with admin always first, or the 400 that refuses them.
+	 *
+	 * @return array<int, string>|JSONResponse The groups, or a 400 for a malformed list or an unknown group.
+	 */
+	private function requestedGroups(): array|JSONResponse {
 		$groups = $this->request->getParam('groups', []);
 		if (is_array($groups) === false) {
 			return new JSONResponse(['message' => 'groups must be a list of group ids.'], Http::STATUS_BAD_REQUEST);
@@ -127,14 +147,8 @@ class ActionMatrixController extends Controller {
 			$clean[] = $group;
 		}
 
-		// Stored on top of the seed, so an action that was never stored keeps
-		// its neighbours' defaults rather than losing them.
-		$stored = array_merge($seeded, $stored);
-		$stored[$action] = array_values(array_unique($clean));
-		$this->matrix->setMatrix($stored);
-
-		return new JSONResponse($this->row(action: $action, stored: $this->matrix->getMatrix(), seeded: $seeded));
-	}//end update()
+		return $clean;
+	}//end requestedGroups()
 
 	/**
 	 * One action as the screen lists it.
