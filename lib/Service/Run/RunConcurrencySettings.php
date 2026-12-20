@@ -180,7 +180,7 @@ class RunConcurrencySettings {
 	 * @return int|null The limit.
 	 */
 	private static function parsed(mixed $value): ?int {
-		if (is_int($value) === false && (is_string($value) === false || preg_match('/^\d+$/', $value) !== 1)) {
+		if (self::isWholeNumber(value: $value) === false) {
 			return null;
 		}
 
@@ -191,4 +191,15 @@ class RunConcurrencySettings {
 
 		return $limit;
 	}//end parsed()
+
+	/**
+	 * Whether a value is an int or a string of digits.
+	 *
+	 * @param mixed $value The stored value.
+	 *
+	 * @return bool
+	 */
+	private static function isWholeNumber(mixed $value): bool {
+		return is_int($value) === true || (is_string($value) === true && preg_match('/^\d+$/', $value) === 1);
+	}//end isWholeNumber()
 }//end class
