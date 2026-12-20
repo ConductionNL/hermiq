@@ -145,32 +145,20 @@ class AgentRunController extends Controller {
 	public function runOnObject(string $id): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('Authentication required')],
-				Http::STATUS_UNAUTHORIZED
-			);
+			return $this->error(message: $this->l10n->t('Authentication required'), status: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$register = trim((string)$this->request->getParam('register', ''));
-		$schema = trim((string)$this->request->getParam('schema', ''));
-		$objectId = trim((string)$this->request->getParam('objectId', ''));
-
-		if ($register === '' || $schema === '' || $objectId === '') {
-			return new JSONResponse(
-				['error' => $this->l10n->t('register, schema and objectId are required')],
-				Http::STATUS_BAD_REQUEST
-			);
+		$target = $this->requestedTarget();
+		if ($target === null) {
+			return $this->error(message: $this->l10n->t('register, schema and objectId are required'), status: Http::STATUS_BAD_REQUEST);
 		}
 
 		// OBJECT-SCOPED AUTHORIZATION: resolve in the CALLER's RBAC scope. A caller
 		// who cannot read the object gets a 404 — fail-closed and indistinguishable
 		// from nonexistent (per-object IDOR guard).
-		$object = $this->resolveReadableObject(register: $register, schema: $schema, objectId: $objectId);
+		$object = $this->resolveReadableObject(register: $target['register'], schema: $target['schema'], objectId: $target['objectId']);
 		if ($object === null) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('Object not found')],
-				Http::STATUS_NOT_FOUND
-			);
+			return $this->error(message: $this->l10n->t('Object not found'), status: Http::STATUS_NOT_FOUND);
 		}
 
 		// AGENT-SCOPED AUTHORIZATION: object permission is NOT agent permission
@@ -178,64 +166,102 @@ class AgentRunController extends Controller {
 		// same 404, indistinguishable from nonexistent.
 		$agent = $this->resolveAccessibleAgent(ref: $id, userId: $user->getUID());
 		if ($agent === null) {
-			return new JSONResponse(
-				['error' => $this->l10n->t('Agent not found')],
-				Http::STATUS_NOT_FOUND
-			);
+			return $this->error(message: $this->l10n->t('Agent not found'), status: Http::STATUS_NOT_FOUND);
 		}
 
-		$skill = $this->optionalString(param: 'skill');
-		$prompt = (string)$this->request->getParam('prompt', '');
+		$event = $this->dispatchRun(object: $object, run: $target + ['agent' => $id, 'agentEntity' => $agent]);
 
-		$resultField = $this->optionalString(param: 'resultField') ?? self::DEFAULT_RESULT_FIELD;
-
-		// Build the bounded, fail-closed prompt context from the schema allowlist and
-		// fold it into the rendered prompt so the run is grounded on ONLY allowlisted fields.
-		$context = $this->buildBoundedContext(object: $object, schemaRef: $schema);
-		$effectivePrompt = $this->renderPrompt(prompt: $prompt, context: $context);
-
-		// Approval requirement comes from the AGENT's own policy — NEVER the request
-		// body — so a caller cannot downgrade an approval requirement (spec: caller
-		// cannot bypass the approval gate).
-		$requiresApproval = $this->agentRequiresApproval(agent: $agent);
-
-		$event = new AgentRunRequestedEvent(
-			subjectUuid: (string)$object->getUuid(),
-			subjectRegister: $register,
-			subjectSchema: $schema,
-			agent: $id,
-			skill: $skill,
-			prompt: $effectivePrompt,
-			resultField: $resultField,
-			requiresApproval: $requiresApproval,
-			mode: 'async',
-			flowName: 'run-on-object',
+		return new JSONResponse(
+			['status' => 'accepted', 'mode' => 'async', 'correlationId' => $event->getCorrelationId()],
+			Http::STATUS_ACCEPTED
 		);
+	}//end runOnObject()
 
-		// ADR-041 / ADR-066: dispatch the SAME governed recipe every other trigger
-		// uses. The existing AgentRunRequestedListener enqueues the governed job.
-		// NEVER call FlowAgentRunService directly.
+	/**
+	 * An error response with the given (already translated) message.
+	 *
+	 * @param string $message The translated message.
+	 * @param int    $status  The HTTP status.
+	 *
+	 * @return JSONResponse The error response.
+	 */
+	private function error(string $message, int $status): JSONResponse {
+		return new JSONResponse(['error' => $message], $status);
+	}//end error()
+
+	/**
+	 * The register, schema and object the request names; null when any is missing.
+	 *
+	 * @return array{register: string, schema: string, objectId: string}|null The target, or null.
+	 */
+	private function requestedTarget(): ?array {
+		$target = [
+			'register' => trim((string)$this->request->getParam('register', '')),
+			'schema' => trim((string)$this->request->getParam('schema', '')),
+			'objectId' => trim((string)$this->request->getParam('objectId', '')),
+		];
+		if (in_array('', $target, true) === true) {
+			return null;
+		}
+
+		return $target;
+	}//end requestedTarget()
+
+	/**
+	 * Dispatch the governed run. ADR-041 / ADR-066: dispatch the SAME governed recipe
+	 * every other trigger uses. The existing AgentRunRequestedListener enqueues the
+	 * governed job. NEVER call FlowAgentRunService directly.
+	 *
+	 * @param ObjectEntity                                                                                         $object The authorised object.
+	 * @param array{register: string, schema: string, objectId: string, agent: string, agentEntity: Agent} $run    The target and the authorised agent.
+	 *
+	 * @return AgentRunRequestedEvent The dispatched event.
+	 */
+	private function dispatchRun(ObjectEntity $object, array $run): AgentRunRequestedEvent {
+		$event = $this->runEvent(object: $object, run: $run);
 		$this->eventDispatcher->dispatchTyped($event);
 
 		$this->logger->info(
 			sprintf(
 				'Hermiq run-on-object dispatched: agent=%s object=%s correlationId=%s',
-				$id,
+				$run['agent'],
 				(string)$object->getUuid(),
 				$event->getCorrelationId()
 			)
 		);
 
-		return new JSONResponse(
-			[
-				'status' => 'accepted',
-				'mode' => 'async',
-				'correlationId' => $event->getCorrelationId(),
-			],
-			Http::STATUS_ACCEPTED
-		);
+		return $event;
+	}//end dispatchRun()
 
-	}//end runOnObject()
+	/**
+	 * The run event. The prompt is grounded on ONLY the schema-allowlisted fields
+	 * (the bounded, fail-closed context folded into the rendered prompt). The approval
+	 * requirement comes from the AGENT's own policy — NEVER the request body — so a
+	 * caller cannot downgrade an approval requirement (spec: caller cannot bypass
+	 * the approval gate).
+	 *
+	 * @param ObjectEntity                                                                                         $object The authorised object.
+	 * @param array{register: string, schema: string, objectId: string, agent: string, agentEntity: Agent} $run    The target and the authorised agent.
+	 *
+	 * @return AgentRunRequestedEvent The event, not yet dispatched.
+	 */
+	private function runEvent(ObjectEntity $object, array $run): AgentRunRequestedEvent {
+		$context = $this->buildBoundedContext(object: $object, schemaRef: $run['schema']);
+		$prompt = $this->renderPrompt(prompt: (string)$this->request->getParam('prompt', ''), context: $context);
+
+		return new AgentRunRequestedEvent(
+			subjectUuid: (string)$object->getUuid(),
+			subjectRegister: $run['register'],
+			subjectSchema: $run['schema'],
+			agent: $run['agent'],
+			skill: $this->optionalString(param: 'skill'),
+			prompt: $prompt,
+			resultField: ($this->optionalString(param: 'resultField') ?? self::DEFAULT_RESULT_FIELD),
+			requiresApproval: $this->agentRequiresApproval(agent: $run['agentEntity']),
+			mode: 'async',
+			flowName: 'run-on-object',
+		);
+	}//end runEvent()
 
 	/**
 	 * Resolve the triggering object in the CALLER's RBAC scope; null on any failure.
