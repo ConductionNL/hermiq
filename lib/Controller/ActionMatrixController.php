@@ -136,19 +136,35 @@ class ActionMatrixController extends Controller {
 
 		$clean = [self::ADMIN];
 		foreach ($groups as $group) {
-			if (is_string($group) === false || $group === '') {
-				return new JSONResponse(['message' => 'groups must be a list of group ids.'], Http::STATUS_BAD_REQUEST);
+			$refusal = $this->groupRefusal(group: $group);
+			if ($refusal !== null) {
+				return $refusal;
 			}
 
-			if ($group !== self::ADMIN && $this->groupManager->groupExists($group) === false) {
-				return new JSONResponse(['message' => sprintf('Group "%s" does not exist.', $group), 'group' => $group], Http::STATUS_BAD_REQUEST);
-			}
-
-			$clean[] = $group;
+			$clean[] = (string)$group;
 		}
 
 		return $clean;
 	}//end requestedGroups()
+
+	/**
+	 * The 400 for one requested group that is not a group id or names no existing group.
+	 *
+	 * @param mixed $group One entry of the requested list.
+	 *
+	 * @return JSONResponse|null The refusal, or null when the group may be stored.
+	 */
+	private function groupRefusal(mixed $group): ?JSONResponse {
+		if (is_string($group) === false || $group === '') {
+			return new JSONResponse(['message' => 'groups must be a list of group ids.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		if ($group !== self::ADMIN && $this->groupManager->groupExists($group) === false) {
+			return new JSONResponse(['message' => sprintf('Group "%s" does not exist.', $group), 'group' => $group], Http::STATUS_BAD_REQUEST);
+		}
+
+		return null;
+	}//end groupRefusal()
 
 	/**
 	 * One action as the screen lists it.
