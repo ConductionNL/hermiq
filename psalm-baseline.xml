@@ -988,6 +988,7 @@
       <code><![CDATA[copyTurn]]></code>
       <code><![CDATA[forkTitle]]></code>
       <code><![CDATA[ownedSession]]></code>
+      <code><![CDATA[sessionTurns]]></code>
       <code><![CDATA[turnsUpTo]]></code>
       <code><![CDATA[withRoom]]></code>
     </UnusedMethod>
@@ -1016,6 +1017,8 @@
   <file src="lib/Service/SkillBundleInstaller.php">
     <UnusedMethod>
       <code><![CDATA[agentExists]]></code>
+      <code><![CDATA[installAgent]]></code>
+      <code><![CDATA[saveAgent]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/SkillBundleSerializer.php">
