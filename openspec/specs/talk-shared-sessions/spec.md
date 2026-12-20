@@ -107,6 +107,7 @@ MUST NOT derive permission implicitly from live Talk room membership at read tim
 - **THEN** the request MUST be refused
 - **AND** no message MUST be persisted to the conversation
 @e2e Live: authenticate as an unrelated user and assert the chat endpoint refuses the conversation.
+@e2e exclude a live second login is not in the e2e stack; covered by ChatControllerTest::testSendMessageForeignConversationIsForbidden (403, the engine that persists the turn is never invoked) (phpunit)
 
 #### Scenario: A non-participant is refused at the engine
 
