@@ -340,12 +340,33 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 
 		foreach ($this->objects() as $object) {
 			$data = $object->getObject();
-			if ($this->staysEnabled(data: $data, usageScope: $usageScope) === true) {
+
+			if (($data['enabled'] ?? true) === false) {
 				continue;
 			}
 
-			if ($this->disableOne(object: $object, data: $data) === true) {
+			$scope = trim((string)($data['usageScope'] ?? ''));
+			if ($usageScope !== null && $scope !== $usageScope) {
+				continue;
+			}
+
+			$data['enabled'] = false;
+			$data['administered'] = true;
+
+			try {
+				$this->objectService->saveObject(
+					object: $data,
+					options: new ObjectSaveOptions(
+						target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
+						uuid: (string)$object->getUuid()
+					)
+				);
 				$disabled++;
+			} catch (Throwable $e) {
+				$this->logger->warning(
+					'Hermiq could not disable an assistant prompt: ' . $e->getMessage(),
+					['exception' => $e, 'prompt' => (string)$object->getUuid()]
+				);
 			}
 		}//end foreach
 
@@ -353,53 +374,6 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 
 		return $disabled;
 	}//end disableAll()
-
-	/**
-	 * Whether a prompt is left alone by disable-all: already off, or outside the scope.
-	 *
-	 * @param array<string, mixed> $data       The prompt data.
-	 * @param string|null          $usageScope The scope to disable, or null for all.
-	 *
-	 * @return bool Whether it stays as it is.
-	 */
-	private function staysEnabled(array $data, ?string $usageScope): bool {
-		if (($data['enabled'] ?? true) === false) {
-			return true;
-		}
-
-		$scope = trim((string)($data['usageScope'] ?? ''));
-		return $usageScope !== null && $scope !== $usageScope;
-	}//end staysEnabled()
-
-	/**
-	 * Switch one prompt off and mark it administered; a failure is logged, not thrown.
-	 *
-	 * @param ObjectEntity         $object The prompt object.
-	 * @param array<string, mixed> $data   The prompt data.
-	 *
-	 * @return bool Whether it was saved.
-	 */
-	private function disableOne(ObjectEntity $object, array $data): bool {
-		$data['enabled'] = false;
-		$data['administered'] = true;
-
-		try {
-			$this->objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
-					uuid: (string)$object->getUuid()
-				)
-			);
-			return true;
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Hermiq could not disable an assistant prompt: ' . $e->getMessage(),
-				['exception' => $e, 'prompt' => (string)$object->getUuid()]
-			);
-			return false;
-		}
-	}//end disableOne()
 
 	/**
 	 * Install a consuming app's initial library. A prompt an administrator has

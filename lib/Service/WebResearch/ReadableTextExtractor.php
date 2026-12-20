@@ -70,11 +70,7 @@ class ReadableTextExtractor {
 
 		$this->stripNoise($document);
 
-		$body = $document->getElementsByTagName('body')->item(0);
-		$text = $document->textContent;
-		if ($body !== null) {
-			$text = $body->textContent;
-		}
+		$text = $document->getElementsByTagName('body')->item(0)?->textContent ?? $document->textContent;
 
 		$collapsed = preg_replace('/\s+/u', ' ', (string)$text);
 
