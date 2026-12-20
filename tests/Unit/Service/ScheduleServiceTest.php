@@ -2472,6 +2472,10 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertCount(1, $this->auditCalls);
 		$disclosure = $this->auditCalls[0]['context']['providerDisclosure'];
 		$this->assertSame('anthropic', $disclosure['provider']);
+		$this->assertSame('claude-sonnet-5', $disclosure['model']);
+		$this->assertSame('eu', $disclosure['residency']);
+		$this->assertSame('Frankfurt', $disclosure['location']);
+		$this->assertArrayHasKey('feature', $disclosure);
 		$this->assertSame('no-training', $disclosure['dataUse']);
 		$this->assertSame('Anthropic commercial terms, checked 2026-09-01', $disclosure['termsReference']);
 

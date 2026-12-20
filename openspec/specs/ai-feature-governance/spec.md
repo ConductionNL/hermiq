@@ -286,6 +286,7 @@ provider later MUST NOT change what earlier runs say.
 - **WHEN** its audit entry is read
 - **THEN** it MUST carry the feature, the provider, the model, the residency and the
   location
+@e2e exclude needs a completed run against a real provider; covered by ScheduleServiceTest::testTheRunRecordKeepsTheProviderDisclosure (the run audit entry carries feature, provider, model, residency and location) (phpunit)
 
 #### Scenario: Relabelling a provider does not rewrite history
 
