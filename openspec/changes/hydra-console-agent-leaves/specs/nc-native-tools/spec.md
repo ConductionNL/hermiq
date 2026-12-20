@@ -60,6 +60,7 @@ that. The two existing exceptions are unchanged and no new one is added. -->
   without routing through OpenConnector's `CallService`
 - AND the system MUST have applied the `web-research-tool` egress guard (SSRF/allowlist/
   denylist/size/timeout) to that destination before issuing the request
+- @e2e exclude covered by ToolProvidersOpenNoDirectHttpClientTest::testTheExceptionIsTheGuardedWebResearchToolsOnly and WebFetchServiceTest::testGuardRejectionPreventsAnyRequest (phpunit)
 
 #### Scenario: No other tool gains this exception implicitly
 - GIVEN a future Hermiq tool provider needs to reach a remote system
@@ -78,6 +79,7 @@ that. The two existing exceptions are unchanged and no new one is added. -->
 - THEN it MUST NOT be implemented as a Hermiq tool calling the remote system directly
 - AND it MUST NOT be added to this requirement's exception list
 - AND the mutation MUST be performed by an OpenConnector-backed endpoint or flow node
+- @e2e exclude covered by ToolProvidersOpenNoDirectHttpClientTest::testNoToolProviderOutsideTheExceptionOpensAnHttpClient and ToolProvidersOpenNoDirectHttpClientTest::testTheExceptionIsTheGuardedWebResearchToolsOnly (the exception list is the two read tools) (phpunit)
 
 #### Scenario: An agent commands a remote system through a flow, not a bespoke tool
 - GIVEN an agent that must issue a command to a remote system
@@ -86,6 +88,7 @@ that. The two existing exceptions are unchanged and no new one is added. -->
   flow-invocation tool
 - AND the invocation MUST be constrained by an argument-scoped, approval-gated grant
 - AND Hermiq's tool catalog MUST NOT contain a bespoke tool for that remote system
+- @e2e exclude covered by SeedHydraTriageAgentTest::testTheCommandGrantPinsTheFlowAndClosesTheVocabulary, SeedHydraTriageAgentTest::testTheSeededPolicyIsApprovalGatedAndNonDelegating and ToolProvidersOpenNoDirectHttpClientTest::testNoToolProviderOutsideTheExceptionOpensAnHttpClient (phpunit)
 
 #### Scenario: Missing flow capability is specified, not coded around
 - GIVEN a remote command that the flow layer cannot yet express

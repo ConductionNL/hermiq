@@ -31,6 +31,7 @@ The system MUST register Files (`IRootFolder`), Contacts (addressbook `IManager`
 - WHEN an agent run queries available tools via MCP
 - THEN the Files, Contacts, Calendar, Deck, and email tools MUST appear in the returned tool list
 - AND they MUST be indistinguishable in registration mechanism from OR's own MCP tools
+- @e2e exclude covered by HermiqToolProviderTest::testToolCatalogueIsNamespaced (Files, Contacts, Calendar, Deck and mail ids in getTools of the IMcpToolProvider) and EveryMcpToolProviderIsRegisteredTest::testEveryProviderClassIsReachableThroughTheDiAlias (phpunit)
 
 #### Scenario: An agent looks up a contact
 - **GIVEN** an agent granted `hermiq.searchContacts`, acting for a case handler whose address book holds "Jansen Bouw BV"
@@ -115,6 +116,7 @@ at call time," which the requirement did not previously contemplate. -->
   without routing through OpenConnector's `CallService`
 - AND the system MUST have applied the `web-research-tool` egress guard (SSRF/allowlist/
   denylist/size/timeout) to that destination before issuing the request
+- @e2e exclude covered by ToolProvidersOpenNoDirectHttpClientTest::testTheExceptionIsTheGuardedWebResearchToolsOnly and WebFetchServiceTest::testGuardRejectionPreventsAnyRequest (phpunit)
 
 #### Scenario: No other tool gains this exception implicitly
 - GIVEN a future Hermiq tool provider needs to reach a remote system
