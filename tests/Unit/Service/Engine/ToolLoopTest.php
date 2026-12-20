@@ -211,6 +211,40 @@ class ToolLoopTest extends TestCase {
 	}//end testNoEnvironmentVariableWidensAnEmptyGrant()
 
 	/**
+	 * Discovery is not a route to invocation: a tool the agent can see listed but was
+	 * not granted is not in the turn's functions and not in the granted set, so a
+	 * call to it meets the same refusal as a call to a tool that does not exist
+	 * (UnofferedToolCall).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/tool-discovery-and-access-requests/spec.md#scenario-a-discovered-tool-is-still-refused
+	 */
+	public function testADiscoveredButUngrantedToolIsNeitherOfferedNorGranted(): void {
+		$granted    = ['name' => 'decidesk_listMeetings', 'mcpId' => 'decidesk.meeting.search', 'description' => 'List', 'parameters' => []];
+		$discovered = ['name' => 'shillinq_submitVat', 'mcpId' => 'shillinq.vat_return.submit', 'description' => 'Submit', 'parameters' => []];
+
+		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturnCallback(
+			static fn (array $whitelist): array => array_values(
+				array_filter([$granted, $discovered], static fn (array $tool): bool => in_array($tool['mcpId'], $whitelist, true))
+			)
+		);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueInt')->willReturn(30);
+		$search = new ToolSearchService();
+		$loop   = new ToolLoop($facade, new NullLogger(), new ToolGrantResolver(), $search, $this->createMock(ApprovalService::class), $appConfig);
+
+		$functions = $loop->listAgentFunctions(agent: $this->agent(tools: ['decidesk.meeting.search']));
+
+		$this->assertSame(['decidesk.meeting.search'], array_column($functions, 'mcpId'));
+		$this->assertTrue($search->isGranted(id: 'decidesk.meeting.search'));
+		$this->assertFalse($search->isGranted(id: 'shillinq.vat_return.submit'));
+		$this->assertFalse($search->isGranted(id: 'no.such.tool'));
+
+	}//end testADiscoveredButUngrantedToolIsNeitherOfferedNorGranted()
+
+	/**
 	 * A non-empty whitelist is passed through to listTools(); bare legacy ids
 	 * are additionally expanded with the openregister. prefix.
 	 *

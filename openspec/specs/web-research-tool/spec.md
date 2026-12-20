@@ -174,4 +174,5 @@ every tool step already carries.
 - WHEN the run completes and its trace is retrieved by the owner
 - THEN the trace's `tool` step for that call MUST show the fetched host+path alongside
   its timing and outcome
+@e2e exclude needs a live outbound fetch; covered by FacadeToolInvokerTest::testWebFetchTraceStepCarriesHostAndPathTargetWithoutQueryString (the tool step carries host+path, outcome and timing) (phpunit)
 

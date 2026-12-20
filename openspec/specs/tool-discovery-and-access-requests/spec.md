@@ -59,6 +59,7 @@ MUST fail exactly as invoking an unknown tool fails; enforcement stays with `Too
 - **WHEN** it attempts to call that tool in the same run
 - **THEN** the call MUST be refused
 - **AND** the refusal MUST be the same as for an unknown tool
+- @e2e exclude needs a model that calls a listed but ungranted tool; covered by ToolLoopTest::testADiscoveredButUngrantedToolIsNeitherOfferedNorGranted (not offered, not granted) and UnofferedToolCallTest::testTheTurnRefusesTheCallAndAnswers (the refusal for any tool not offered) (phpunit)
 
 ### Requirement: Discovery MUST be scoped to what the acting user may see
 
