@@ -274,6 +274,8 @@ class AgentRunControllerTest extends TestCase {
 		$this->assertSame('run-on-object', $event->getFlowName());
 		$this->assertSame('object-uuid-1', $event->getSubjectUuid());
 		$this->assertSame('agent-1', $event->getAgent());
+		$this->assertSame('reg', $event->getSubjectRegister());
+		$this->assertSame('sch', $event->getSubjectSchema());
 		// The prompt is grounded on ONLY the allowlisted field (title), never bsn.
 		$this->assertStringContainsString('Permit', $event->getPrompt());
 		$this->assertStringNotContainsString('123456789', $event->getPrompt());

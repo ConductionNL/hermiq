@@ -247,7 +247,6 @@ class AgentRunController extends Controller {
 	 */
 	private function runEvent(ObjectEntity $object, array $run): AgentRunRequestedEvent {
 		$context = $this->buildBoundedContext(object: $object, schemaRef: $run['schema']);
-		$prompt = $this->renderPrompt(prompt: (string)$this->request->getParam('prompt', ''), context: $context);
 
 		return new AgentRunRequestedEvent(
 			subjectUuid: (string)$object->getUuid(),
@@ -255,7 +254,7 @@ class AgentRunController extends Controller {
 			subjectSchema: $run['schema'],
 			agent: $run['agent'],
 			skill: $this->optionalString(param: 'skill'),
-			prompt: $prompt,
+			prompt: $this->renderPrompt(prompt: (string)$this->request->getParam('prompt', ''), context: $context),
 			resultField: ($this->optionalString(param: 'resultField') ?? self::DEFAULT_RESULT_FIELD),
 			requiresApproval: $this->agentRequiresApproval(agent: $run['agentEntity']),
 			mode: 'async',
