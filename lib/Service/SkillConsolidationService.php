@@ -697,26 +697,23 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	 *                                           otherwise the data to advance with.
 	 */
 	private function applyPairedEvalGate(ObjectEntity $draft, DraftEvalSubject $subject): ObjectEntity|array {
-		$data = $subject->data;
-		$dataset = $this->findLinkedDataset(skillId: (string)($data['skillId'] ?? ''));
+		$dataset = $this->findLinkedDataset(skillId: (string)($subject->data['skillId'] ?? ''));
 		if ($dataset === null) {
-			$data['noEvalEvidence'] = true;
-			return $data;
+			return array_merge($subject->data, ['noEvalEvidence' => true]);
 		}
 
 		$evalOutcome = $this->runDraftEval(dataset: $dataset, subject: $subject);
 		if ($evalOutcome === null) {
 			// Persist any scan evidence gathered and stay `proposed`.
-			return $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
+			return $this->persistDraft(data: $subject->data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
 		}
 
-		$data['evalEvidence'] = $evalOutcome;
-		$data['noEvalEvidence'] = false;
-		if ((float)$evalOutcome['draftPassRate'] >= (float)$evalOutcome['activePassRate']) {
-			return $data;
+		$data = array_merge($subject->data, ['evalEvidence' => $evalOutcome, 'noEvalEvidence' => false]);
+		if ((float)$evalOutcome['draftPassRate'] < (float)$evalOutcome['activePassRate']) {
+			return $this->discardAfterEval(draft: $draft, data: $data);
 		}
 
-		return $this->discardAfterEval(draft: $draft, data: $data);
+		return $data;
 	}//end applyPairedEvalGate()
 
 	/**
@@ -731,27 +728,33 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	private function discardAfterEval(ObjectEntity $draft, array $data): ObjectEntity {
 		$evalOutcome = $data['evalEvidence'];
 		$data['status'] = self::STATUS_DISCARDED;
-		$data['auditNote'] = sprintf(
+		$data['auditNote'] = $this->pairedEvalDiscardNote(evalOutcome: $evalOutcome);
+		$data['decidedAt'] = $this->now();
+		$audit = [
+			'gate' => 'paired-eval',
+			'draftPassRate' => $evalOutcome['draftPassRate'],
+			'activePassRate' => $evalOutcome['activePassRate'],
+			'evalRunId' => $evalOutcome['draftEvalRunId'],
+		];
+
+		return $this->persistAndAuditDraft(draft: $draft, change: ['data' => $data, 'audit' => $audit]);
+	}//end discardAfterEval()
+
+	/**
+	 * The audit note of a draft the paired eval discarded: both pass rates and the run.
+	 *
+	 * @param array<string, mixed> $evalOutcome The paired eval's outcome.
+	 *
+	 * @return string The note.
+	 */
+	private function pairedEvalDiscardNote(array $evalOutcome): string {
+		return sprintf(
 			'Discarded by the paired eval gate: draft pass rate %.2f < active pass rate %.2f (eval run %s). Learnings retained.',
 			(float)$evalOutcome['draftPassRate'],
 			(float)$evalOutcome['activePassRate'],
 			(string)$evalOutcome['draftEvalRunId']
 		);
-		$data['decidedAt'] = $this->now();
-
-		return $this->persistAndAuditDraft(
-			draft: $draft,
-			change: [
-				'data' => $data,
-				'audit' => [
-					'gate' => 'paired-eval',
-					'draftPassRate' => $evalOutcome['draftPassRate'],
-					'activePassRate' => $evalOutcome['activePassRate'],
-					'evalRunId' => $evalOutcome['draftEvalRunId'],
-				],
-			]
-		);
-	}//end discardAfterEval()
+	}//end pairedEvalDiscardNote()
 
 	/**
 	 * Both gates passed: advance to `awaiting-approval` and create the linked
