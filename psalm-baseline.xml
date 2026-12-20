@@ -163,10 +163,12 @@
       <code><![CDATA[tokens]]></code>
       <code><![CDATA[visibleAgentsOn]]></code>
       <code><![CDATA[visibleRuns]]></code>
+      <code><![CDATA[withRun]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/AppAssistantResolver.php">
     <UnusedMethod>
+      <code><![CDATA[agentPage]]></code>
       <code><![CDATA[usable]]></code>
       <code><![CDATA[usableAgents]]></code>
     </UnusedMethod>
