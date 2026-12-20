@@ -156,7 +156,14 @@ class WebFetchServiceTest extends TestCase {
 	 */
 	public function testRedirectIsNotFollowedAndTargetIsSurfaced(): void {
 		$response = $this->response(302, ['Location' => 'https://internal.example.test/admin'], '');
-		$clientService = $this->clientServiceReturning($response);
+		$client = $this->createMock(IClient::class);
+		$client->expects($this->once())->method('get')
+			->with('https://example.test/redirecting', $this->callback(
+				static fn (array $options): bool => ($options['allow_redirects'] ?? null) === false
+			))
+			->willReturn($response);
+		$clientService = $this->createMock(IClientService::class);
+		$clientService->method('newClient')->willReturn($client);
 
 		$service = new WebFetchService($clientService, $this->settings(), $this->allowingGuard(), new ReadableTextExtractor(), new NullLogger());
 

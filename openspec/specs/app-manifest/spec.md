@@ -32,4 +32,5 @@ fallback) — an unreachable provider class is dead code.
 - **WHEN** every class implementing `IMcpToolProvider` under `lib/Mcp/` is enumerated
 - **THEN** every such class MUST be reachable via the DI alias or documented as
   intentionally unregistered scaffolding removed before release
+- @e2e exclude covered by EveryMcpToolProviderIsRegisteredTest::testEveryProviderClassIsReachableThroughTheDiAlias (phpunit)
 

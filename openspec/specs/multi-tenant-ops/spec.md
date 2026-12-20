@@ -60,6 +60,7 @@ organisation, regardless of any configured `delegationAllowlist` entry.
 - **WHEN** agent A attempts to delegate to agent B via `hermiq.delegateAgent`
 - **THEN** the system MUST refuse the delegation
 - **AND** agent B MUST NOT be invoked, regardless of the allowlist entry
+- @e2e exclude covered by DelegationServiceTest::testCrossOrganisationDelegationRefusedUnconditionally (phpunit)
 
 ### Requirement: Per-tenant sovereignty — local inference + AI-Act export
 The system MUST allow each organisation to configure local-only inference (Ollama/Qwen) and
@@ -76,6 +77,7 @@ instance") is a binding constraint rather than an unenforced configuration optio
 - **THEN** the system MUST produce an export containing only organisation A's records
 - **AND** the export MUST NOT require data to leave the local/self-hosted instance when local
   Ollama inference is configured
+- @e2e exclude covered by OrganisationOpsServiceTest::testAuditExportScopedToCallerObjects (phpunit)
 
 #### Scenario: An organisation enforces a no-external-cloud model policy
 - **GIVEN** organisation A has configured a `ModelPolicy` allowing only the `ollama` provider
@@ -86,6 +88,7 @@ instance") is a binding constraint rather than an unenforced configuration optio
 - **AND** the refusal MUST be recorded in the run's audit entry, giving the organisation
   verifiable proof — not just a configuration assertion — that no data left the local
   instance
+- @e2e exclude covered by ProviderFactoryTest::testOutOfPolicyPairIsRefusedAtTheChokepoint (refused at driver creation, before any request) and ScheduleServiceTest::testAScheduledRunWithAnOutOfPolicyProviderIsRefusedAndAudited (phpunit)
 
 ### Requirement: Per-scope budget guardrails — soft threshold and hard cap
 The system MUST allow an organisation admin to configure a `Budget` (scoped to an organisation or
@@ -107,6 +110,7 @@ unaccounted budget scope.
 - **THEN** the system MUST send one notification to the organisation owner via the existing
   Talk/Notification delivery dialect
 - **AND** agent X's schedules MUST continue to run normally
+- @e2e exclude covered by BudgetServiceTest::testCheckAndDeliverWarningsDeliversOnceWhenDue (phpunit)
 
 #### Scenario: A hard cap blocks a new run but never an in-flight one
 - **GIVEN** a `Budget` for agent X with a token limit of 100,000, already at or above 100,000
@@ -116,14 +120,19 @@ unaccounted budget scope.
   budget-exhausted status) and MUST NOT invoke the agent
 - **AND** any run of agent X already executing at the moment the cap is reached MUST be allowed
   to finish uninterrupted
+- @e2e exclude covered by ScheduleServiceTest::testBudgetHardCapSkipsRun (phpunit)
 
 #### Scenario: An organisation-scoped budget blocks all of that organisation's schedules
 - **GIVEN** organisation A has an organisation-scoped `Budget` at its hard cap
 - **WHEN** any schedule belonging to organisation A becomes due
 - **THEN** the system MUST skip every one of organisation A's due schedules at the gate
 - **AND** schedules belonging to any other organisation MUST be unaffected
+- @e2e exclude covered by BudgetServiceTest::testIsBlockedScopesUsageToOwnOrganisationOnly (phpunit)
 
 #### Scenario: Budget enforcement applies identically to a webhook/event-triggered run
+
+@e2e exclude covered by FlowAgentRunServiceTest::testBudgetHardCapHaltsRunBeforeAgent (phpunit)
+
 - **GIVEN** an agent whose organisation-scoped `Budget` is at its hard cap
 - **WHEN** a webhook or platform event triggers a run for that agent (the `flow-agent-listener`
   path)
@@ -137,6 +146,7 @@ unaccounted budget scope.
 - **THEN** the system MUST record agent B's sub-run usage so that organisation X's budget status
   reflects at least 105,000 used tokens for the period (over the hard cap)
 - **AND** a subsequent NEW top-level run for organisation X MUST be blocked by that same hard cap
+- @e2e exclude needs a real delegated model run; covered by DelegationServiceTest::testSuccessfulDelegationAnchorsAuditToParentsTopLevelAnchor (the sub-run usage is audited on the parent's top-level anchor, which the budget aggregation counts) (phpunit)
 
 #### Scenario: A delegation is refused when the triggering budget is already exhausted
 - **GIVEN** organisation X's budget is already at its hard cap
@@ -144,6 +154,7 @@ unaccounted budget scope.
   to delegate a task via `hermiq.delegateAgent`
 - **THEN** the system MUST refuse the delegation before invoking the target agent
 - **AND** the already-running parent turn MUST be allowed to finish uninterrupted
+- @e2e exclude covered by DelegationServiceTest::testBudgetHardCapRefusesDelegation (phpunit)
 
 ### Requirement: Per-organisation retention period configuration
 The system MUST let an org admin configure a retention period (in months) for the organisation's
@@ -152,21 +163,30 @@ minimum (6 months), MUST reject any configured value below 6, and MUST surface t
 in `TenantOps.vue` alongside the existing quota and audit-export sections.
 
 #### Scenario: A new organisation has an Art. 12-compliant default retention period
+
+@e2e exclude covered by OrganisationOpsServiceTest::testGetRetentionMonthsDefaultsToSix (phpunit)
+
 - GIVEN an organisation with no retention period explicitly configured
 - WHEN an org admin views the retention setting in Tenant ops
 - THEN the system MUST show a default retention period of at least 6 months
+- @e2e exclude covered by OrganisationOpsServiceTest::testGetRetentionMonthsDefaultsToSix (phpunit)
 
 #### Scenario: An org admin configures a longer retention period
 - GIVEN an organisation's current retention period is the 6-month default
 - WHEN an org admin sets the retention period to 12 months
 - THEN the system MUST persist 12 months as that organisation's retention period
 - AND subsequent views of Tenant ops for that organisation MUST show 12 months
+- @e2e exclude covered by OrganisationOpsServiceTest::testSetRetentionMonthsPersistsValue (phpunit)
 
 #### Scenario: An org admin attempts to configure a non-compliant retention period
+
+@e2e exclude covered by OrganisationOpsServiceTest::testSetRetentionMonthsRejectsBelowSix (phpunit)
+
 - GIVEN an organisation's current retention period is 6 months
 - WHEN an org admin attempts to set the retention period to 3 months
 - THEN the system MUST reject the change
 - AND the organisation's retention period MUST remain unchanged at 6 months
+- @e2e exclude covered by OrganisationOpsServiceTest::testSetRetentionMonthsRejectsBelowSix (phpunit)
 
 ## User Stories
 

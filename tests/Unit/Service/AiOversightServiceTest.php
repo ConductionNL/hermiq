@@ -320,6 +320,41 @@ class AiOversightServiceTest extends TestCase {
 
 
     /**
+     * A record without a subjectId is refused and the refusal names the missing key.
+     *
+     * @return void
+     */
+    public function testRefusalWithoutASubjectLogsTheMissingKey(): void {
+        $this->objectService->expects($this->never())->method('saveObject');
+        $this->logger->expects($this->once())
+            ->method('warning')
+            ->with($this->stringContains('missing required key'), $this->callback(static fn (array $c): bool => $c['missing'] === ['subjectId']));
+
+        $record = $this->record();
+        unset($record['subjectId']);
+
+        $this->assertNull($this->service->record($record));
+
+    }//end testRefusalWithoutASubjectLogsTheMissingKey()
+
+
+    /**
+     * An unknown unusedBecause is refused and the refusal logs the cause it saw.
+     *
+     * @return void
+     */
+    public function testRefusalOfAnUnknownCauseLogsWhy(): void {
+        $this->objectService->expects($this->never())->method('saveObject');
+        $this->logger->expects($this->once())
+            ->method('warning')
+            ->with($this->stringContains('unknown unusedBecause'), $this->callback(static fn (array $c): bool => $c['unusedBecause'] === 'bored'));
+
+        $this->assertNull($this->service->record($this->record(['humanAction' => 'ignored', 'unusedBecause' => 'bored'])));
+
+    }//end testRefusalOfAnUnknownCauseLogsWhy()
+
+
+    /**
      * The subject listing reads without RBAC, filters on the subject and
      * drops any row that is not about exactly that subject.
      *

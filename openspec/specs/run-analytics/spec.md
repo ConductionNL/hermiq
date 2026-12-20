@@ -23,6 +23,7 @@ separate analytics database.
 - WHEN an admin opens the run analytics dashboard for agent X
 - THEN the system MUST compute success rate, cost/token, and latency metrics from the existing `AuditTrail`/`SearchTrail` records
 - AND the system MUST NOT require a separate analytics data store to render the dashboard
+- @e2e exclude covered by AnalyticsServiceTest::testAggregatesAndScopesToCallersSchedules (phpunit)
 
 ### Requirement: Token usage is reported as unavailable when no run recorded it
 
@@ -74,6 +75,7 @@ the metrics and absent from every list.
 - **WHEN** the operator opens the run list and filters on the failed status
 - **THEN** the system MUST list those runs newest first, naming the agent for each
 - **AND** the system MUST NOT include a run belonging to another organisation
+- @e2e exclude covered by AnalyticsServiceTest::testListRunsFiltersByStatus (phpunit)
 
 #### Scenario: A flow-triggered run is listed
 - **GIVEN** an agent run was started by a flow, and its audit entry hangs on the
@@ -81,12 +83,14 @@ the metrics and absent from every list.
 - **WHEN** the run list is opened
 - **THEN** that run MUST appear in the list
 - **AND** the row MUST identify its channel as a flow rather than a schedule
+- @e2e exclude covered by AnalyticsServiceTest::testListRunsIncludesFlowTriggeredRunsAndNamesTheChannel (phpunit)
 
 #### Scenario: A dry run never appears
 - **GIVEN** an agent has a real run and a dry-run preview recorded
 - **WHEN** the run list is opened
 - **THEN** only the real run MUST be listed
 - **AND** the list's total MUST count only the real run, matching the metrics
+- @e2e exclude covered by AnalyticsServiceTest::testListRunsExcludesDryRuns (phpunit)
 
 #### Scenario: A run's delivered link opens the run it describes
 - **GIVEN** a run's output was delivered to Talk with a link
@@ -102,12 +106,18 @@ The estimate MUST NOT be used as an enforcement input — only actual recorded u
 run (see `multi-tenant-ops`'s budget hard-cap requirement).
 
 #### Scenario: A user opens Run now for an agent with prior run history
+
+@e2e exclude covered by BudgetServiceTest::testEstimateNextRunReturnsTrailingAverage (phpunit)
+
 - **GIVEN** agent X has completed several runs with recorded token usage in OR `AuditTrail`
 - **WHEN** a user opens the Run now action (or the schedule-creation form) for agent X
 - **THEN** the system MUST show a trailing-average token/cost estimate for agent X
 - **AND** the estimate MUST be visibly labelled as an estimate (not a committed figure)
 
 #### Scenario: A user opens Run now for an agent with no run history yet
+
+@e2e exclude covered by BudgetServiceTest::testEstimateNextRunUnavailableWhenNoHistory (phpunit)
+
 - **GIVEN** agent Y has never completed a run
 - **WHEN** a user opens the Run now action for agent Y
 - **THEN** the system MUST report the estimate as unavailable rather than fabricating a zero or
@@ -115,6 +125,9 @@ run (see `multi-tenant-ops`'s budget hard-cap requirement).
 - **AND** the Run now action MUST still be available (an unavailable estimate never blocks a run)
 
 #### Scenario: The estimate never influences the hard-cap gate
+
+@e2e exclude covered by BudgetServiceTest::testIsBlockedNeverReadsTheEstimate (phpunit)
+
 - **GIVEN** agent X has a pre-run estimate showing high projected token usage
 - **WHEN** the dispatch gate evaluates whether agent X's budget is exhausted
 - **THEN** the gate MUST evaluate only actual current-period recorded usage
@@ -156,6 +169,9 @@ paired with a documented follow-up), and MUST NOT rely solely on post-query, in-
 filtering to enforce the tenant boundary.
 
 #### Scenario: A tenant with few schedules requests analytics on a large multi-tenant instance
+
+@e2e exclude covered by AnalyticsServiceTest::testTheAuditReadIsBoundedByTheCallersAgents (phpunit)
+
 - **GIVEN** an OpenRegister instance with `action='run'` audit-trail rows belonging to
   many organisations
 - **WHEN** a user from one organisation calls `GET` on the analytics endpoint
@@ -164,6 +180,9 @@ filtering to enforce the tenant boundary.
 - **AND** the returned metrics MUST still only reflect that caller's own schedules
 
 #### Scenario: The unit test guards the query shape, not just the aggregated result
+
+@e2e exclude covered by AnalyticsServiceTest::testTheAuditReadIsBoundedByTheCallersAgents (phpunit)
+
 - **GIVEN** `tests/Unit/Service/AnalyticsServiceTest.php`
 - **WHEN** `computeAnalytics()` is invoked against a mocked `AuditTrailMapper`
 - **THEN** the test MUST assert the arguments passed to `findAll()` include a bounding

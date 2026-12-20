@@ -11,6 +11,8 @@ entry's own UUID), a timestamp, the acting user, and the action
 (`create`/`update`).
 
 #### Scenario: An agent owner views their agent's version history
+
+@e2e exclude covered by AgentVersionServiceTest::testListVersionsReturnsNewestFirst (phpunit)
 - GIVEN an Agent has been edited three times since creation (four AuditTrail
   entries: one `create`, three `update`)
 - WHEN the agent's owner requests its version history
@@ -23,8 +25,11 @@ entry's own UUID), a timestamp, the acting user, and the action
 - WHEN that user requests the agent's version history
 - THEN the request is denied
 - AND no version data is returned
+- @e2e exclude covered by AgentVersionControllerTest::testNonOwnerCannotListPrivateAgentVersions (phpunit)
 
 #### Scenario: A newly created agent has exactly one version
+
+@e2e exclude covered by AgentVersionServiceTest::testSingleCreateEntryYieldsOneVersion (phpunit)
 - GIVEN an Agent was just created and has never been edited
 - WHEN its version history is requested
 - THEN exactly one version is returned, corresponding to the `create` entry
@@ -39,6 +44,8 @@ Agent, limited to the fixed versioned-config field set (`prompt`, `model`,
 between the two versions.
 
 #### Scenario: Diffing two versions where only the prompt changed
+
+@e2e exclude covered by AgentVersionServiceTest::testDiffReturnsOnlyChangedAllowlistedFields (phpunit)
 - GIVEN version A has `prompt = "Draft permits"` and version B (a later
   version of the same agent) has `prompt = "Draft permits concisely"`, with
   no other versioned-config field changed between them
@@ -48,6 +55,8 @@ between the two versions.
 - AND no unrelated field (e.g. `name`, `isPrivate`) appears in the diff
 
 #### Scenario: Diffing two versions that also differ in tools and skills
+
+@e2e exclude covered by AgentVersionServiceTest::testDiffSurfacesToolsAndSkillInstalls (phpunit)
 - GIVEN version A allows tools `["opencatalogi.search"]` and version B adds
   `"openconnector.fetch"`, and version A has no `skillInstalls` while version
   B has one skill installed
@@ -56,6 +65,8 @@ between the two versions.
 - AND the diff includes `skillInstalls` showing the old and new arrays
 
 #### Scenario: Diffing a version against itself yields no changes
+
+@e2e exclude covered by AgentVersionServiceTest::testDiffAgainstSelfIsEmpty (phpunit)
 - GIVEN a single version id is given as both the "from" and "to" version
 - WHEN the diff is requested
 - THEN the diff contains no changed fields
@@ -68,6 +79,8 @@ values; existing AuditTrail entries MUST NOT be altered or deleted by a
 rollback.
 
 #### Scenario: An agent owner rolls back to a previous version
+
+@e2e exclude covered by AgentVersionServiceTest::testRollbackMergesTargetFieldsOntoCurrentPayload (phpunit)
 - GIVEN an Agent's current prompt differs from the prompt recorded in an
   earlier version V
 - WHEN the owner rolls the agent back to version V
@@ -78,6 +91,8 @@ rollback.
   version history exactly as it was before the rollback
 
 #### Scenario: Rolling back does not touch identity, visibility, or quota fields
+
+@e2e exclude covered by AgentVersionServiceTest::testRollbackMergesTargetFieldsOntoCurrentPayload (phpunit)
 - GIVEN an Agent's `name`, `isPrivate`, and `tokenQuota` differ between the
   current state and the target rollback version
 - WHEN the owner rolls the agent back to that version
@@ -91,6 +106,7 @@ rollback.
 - WHEN that user attempts to roll back the agent to a previous version
 - THEN the request is denied
 - AND the agent's live configuration is unchanged
+- @e2e exclude covered by AgentVersionControllerTest::testNonOwnerCannotRollback (phpunit)
 
 ### Requirement: A run's audit entry pins the exact Agent version that executed it
 The system MUST record the executing Agent's version identifier on every
@@ -107,8 +123,12 @@ produced it.
   identifier V
 - AND that identifier matches the version that was current at run start,
   not any version created after the run began
+- @e2e exclude covered by ScheduleServiceTest::testTheRunEntryPinsTheVersionCurrentAtRunStart (phpunit)
 
 #### Scenario: A flow-triggered run's audit entry also records the agent version
+
+@e2e exclude covered by FlowAgentRunServiceTest::testHappyPathWritesResultAndAudits (phpunit)
+
 - GIVEN an Agent run triggered via `FlowAgentRunService` (OpenRegister's
   `AgentRunRequestedEvent`)
 - WHEN the run completes
@@ -116,6 +136,8 @@ produced it.
   agent's version identifier
 
 #### Scenario: A version pin is never fatal to the run itself
+
+@e2e exclude covered by AgentVersionServiceTest::testCurrentVersionIdReturnsNullOnFailure (phpunit)
 - GIVEN the version-lookup used to pin the agent version fails unexpectedly
   (e.g. the AuditTrail table is temporarily unavailable)
 - WHEN a run completes
@@ -128,12 +150,18 @@ already-shipped run-history read surface so a user reviewing a schedule's
 run history can see, per run, which agent version produced it.
 
 #### Scenario: A run history row shows its pinned agent version
+
+@e2e exclude covered by RunHistoryServiceTest::testRunRecordSurfacesPinnedAgentVersion (phpunit)
+
 - GIVEN a schedule has completed runs with pinned agent versions recorded
 - WHEN a user requests that schedule's run history
 - THEN each run record includes the pinned agent version identifier alongside
   its existing `attempt`/`status`/`summary` fields
 
 #### Scenario: A pre-existing run with no pinned version degrades gracefully
+
+@e2e exclude covered by RunHistoryServiceTest::testRunRecordWithoutPinnedAgentVersionIsNull (phpunit)
+
 - GIVEN a run's AuditTrail entry was written before this capability existed
   and therefore has no recorded agent version
 - WHEN that run appears in run history
@@ -157,6 +185,7 @@ When an agent has a pinned build, hermiq MUST start every new session workspace 
 - GIVEN an agent with build 3 pinned
 - WHEN two case handlers each start a new conversation
 - THEN both workspaces start with the same two templates and `csvkit` 2.1.0, and each run record names build 3
+- @e2e exclude covered by AgentBuildServiceTest::testTwoUsersGetTheSameStartingPoint (phpunit)
 
 #### Scenario: Edits after publishing are visible to the owner
 - GIVEN an agent with build 3 pinned whose prompt was edited afterwards
@@ -171,4 +200,5 @@ When an agent is rolled back to a version that has a published build, hermiq MUS
 - GIVEN an agent with builds 2 and 3, and build 3 pinned
 - WHEN the owner rolls the agent back to the version of build 2
 - THEN build 2 is pinned, and the next new conversation starts from build 2's files and tools
+- @e2e exclude covered by AgentBuildServiceTest::testTheNextConversationAfterARollbackStartsFromBuildTwo (phpunit)
 

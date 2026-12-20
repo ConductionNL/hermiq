@@ -158,6 +158,38 @@ class TextProviderContractTest extends TestCase {
 	}//end testGenerationFailureIsLoggedAndWrapped()
 
 	/**
+	 * A provider asks for generation with the nextcloud driver banned, so a
+	 * refused driver fails the task as a ProcessingException instead of
+	 * calling TaskProcessing again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/taskprocessing-provide-text2text/spec.md#scenario-the-nextcloud-driver-is-refused-for-provider-backed-generation
+	 */
+	public function testProviderGenerationBansTheNextcloudDriver(): void {
+		$asked = [];
+		$this->factory->expects($this->once())
+			->method('generateText')
+			->willReturnCallback(
+				static function (...$args) use (&$asked): string {
+					$asked = $args;
+					throw new RuntimeException('The nextcloud driver is not allowed here.');
+				}
+			);
+
+		$provider = new Text2TextReformulationProvider(providerFactory: $this->factory, logger: new NullLogger());
+
+		try {
+			$provider->process('alice', ['input' => 'x'], static fn (float $p): bool => true);
+			$this->fail(message: 'Expected a ProcessingException');
+		} catch (ProcessingException $e) {
+			$this->assertStringContainsString(needle: 'nextcloud driver is not allowed', haystack: $e->getMessage());
+		}
+
+		$this->assertFalse(condition: $asked[2] ?? true, message: 'generateText must be called with allowNextcloud: false');
+	}//end testProviderGenerationBansTheNextcloudDriver()
+
+	/**
 	 * The context agent provider names itself and reports completion once.
 	 *
 	 * @return void

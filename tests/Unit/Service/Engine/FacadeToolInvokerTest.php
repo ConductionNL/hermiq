@@ -675,6 +675,13 @@ class FacadeToolInvokerTest extends TestCase {
 		$this->assertSame('example.test/a/b', $steps[0]['target']);
 		$this->assertStringNotContainsString('SECRET', $steps[0]['target']);
 		$this->assertStringNotContainsString('?', $steps[0]['target']);
+		$this->assertStringNotContainsString('q=1', $steps[0]['target']);
+		$this->assertSame('tool', $steps[0]['type']);
+		$this->assertSame('hermiq_webFetch', $steps[0]['name']);
+		$this->assertSame('ok', $steps[0]['outcome']);
+		$this->assertArrayHasKey('startedAt', $steps[0]);
+		$this->assertArrayHasKey('endedAt', $steps[0]);
+		$this->assertIsInt($steps[0]['durationMs']);
 
 	}//end testWebFetchTraceStepCarriesHostAndPathTargetWithoutQueryString()
 

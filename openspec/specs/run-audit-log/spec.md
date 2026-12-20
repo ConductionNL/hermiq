@@ -48,6 +48,7 @@ arguments/results the original design was protecting against. -->
 - WHEN the run completes and its trace is retrieved by the owner
 - THEN the step for that call MUST show the fetched URL reduced to host+path (no query
   string), alongside its existing name/timing/outcome fields
+- @e2e exclude covered by FacadeToolInvokerTest::testWebFetchTraceStepCarriesHostAndPathTargetWithoutQueryString (phpunit)
 
 #### Scenario: A web-research tool call's target never carries a query string
 - GIVEN a scheduled agent run that calls `hermiq.webFetch` with a URL that includes a
@@ -56,6 +57,7 @@ arguments/results the original design was protecting against. -->
 - THEN the persisted target MUST NOT include any part of the query string, regardless of
   whether it looks sensitive — the query string is dropped entirely, not selectively
   redacted
+- @e2e exclude covered by FacadeToolInvokerTest::testWebFetchTraceStepCarriesHostAndPathTargetWithoutQueryString (phpunit)
 
 #### Scenario: Tool-call step detail depends on the execution path
 - GIVEN a scheduled agent run executed via the default OpenRegister `ChatService` path
@@ -68,6 +70,7 @@ arguments/results the original design was protecting against. -->
 - AND the persisted entry MUST indicate whether tool-call steps are available for that
   run, so a reader can distinguish "no tools were called" from "tool-level detail
   unavailable on this path"
+- @e2e exclude covered by ScheduleServiceTest::testOrChatServicePathCapturesCoarseStepsOnly (phpunit)
 
 ### Requirement: Sensitive data is redacted before persistence [MVP]
 Secrets and PII MUST be redacted from audit payloads **before** they are written to the immutable trail.
@@ -76,6 +79,7 @@ Secrets and PII MUST be redacted from audit payloads **before** they are written
 - GIVEN a tool result containing an API-key-shaped token
 - WHEN the audit entry is created
 - THEN the persisted payload MUST show the token masked, because redaction runs before the hash-chained write (which cannot be edited afterwards)
+- @e2e exclude covered by ScheduleServiceTest::testRunAuditSummaryIsRedactedBeforeWrite (phpunit)
 
 ### Requirement: View run history [MVP]
 A user MUST be able to see the run history for an agent/schedule they own, with status, timing, and a link to the audit detail.
@@ -84,6 +88,7 @@ A user MUST be able to see the run history for an agent/schedule they own, with 
 - GIVEN an agent with several past runs
 - WHEN the owner opens its run history
 - THEN the system MUST list recent runs (newest first) with status and duration, scoped to what the owner may see
+- @e2e exclude covered by RunHistoryServiceTest::testReturnsRunRecordsNewestFirst (phpunit)
 
 ### Requirement: Run history surfaces retry attempts and dead-letter/circuit-breaker outcomes [MVP]
 
@@ -102,6 +107,7 @@ context exactly like the existing `status`/`durationMs`/`summary` fields.
 - THEN the system MUST list each attempt (including both retries) newest-first
   with its own status, timing, and attempt number
 - AND the final (most recent) entry MUST show `status='dead_letter'`
+- @e2e exclude covered by RunHistoryServiceTest::testRetrySequenceAttemptsAreVisibleNewestFirst (phpunit)
 
 #### Scenario: A circuit-breaker auto-pause is visible in run history
 
@@ -111,6 +117,8 @@ context exactly like the existing `status`/`durationMs`/`summary` fields.
 - THEN the entry for that occurrence MUST show `status='paused_circuit_breaker'`
   alongside the prior `dead_letter` entries, so the owner can see why the
   schedule stopped running
+- @e2e exclude covered by ScheduleServiceTest::testCircuitBreakerTripsAndAlertsOwnerDistinctly (phpunit)
+- @e2e exclude covered by RunHistoryServiceTest::testRetrySequenceAttemptsAreVisibleNewestFirst (phpunit)
 
 ### Requirement: Downloadable, redacted run trace [MVP]
 The system MUST let the owner of a schedule retrieve the full, ordered step timeline for one of its
@@ -142,6 +150,7 @@ preview step. -->
 - THEN the system MUST refuse with HTTP 404 (not 403), identical to the existing run-history list's
   anti-probing behavior
 - AND no step data MUST be returned to user B
+- @e2e exclude covered by RunHistoryControllerTest::testNonOwnerIsRefusedForTrace (phpunit)
 
 #### Scenario: A gated run's trace shows the approval wait
 - GIVEN a schedule with `requiresApproval=true` that was skipped for one or more ticks awaiting a
@@ -151,11 +160,13 @@ preview step. -->
   `awaiting_approval` occurrence and the run's actual start
 - AND the system MUST NOT include a gate-wait step when no such adjacent gate-skip entry precedes
   the run
+- @e2e exclude covered by RunHistoryServiceTest::testGetRunTraceReconstructsGateWaitFromAdjacentSkips (phpunit)
 
 #### Scenario: A would-have-called step's arguments are redacted
 - GIVEN a dry-run whose neutralised tool call included a value matching a known secret/PII pattern
 - WHEN the owner retrieves that run's trace
 - THEN the `would-have-called` step's arguments MUST show that value masked, never in the clear
+- @e2e exclude covered by FacadeToolInvokerTest::testDryRunNeutralisesSideEffectingToolWithRedactedArguments (phpunit)
 
 ### Requirement: The delivery trace step reflects the channel actually used [MVP]
 
@@ -168,6 +179,9 @@ in every case, so nothing that filters on step `type` is affected.
 
 #### Scenario: A webhook delivery's trace step is labelled accordingly
 
+@e2e exclude covered by ScheduleServiceTest::testDeliveryStepNameReflectsChannelUsed (phpunit)
+
+
 - GIVEN a schedule with `deliver=webhook` whose run completes and is
   delivered successfully
 - WHEN the owner retrieves that run's trace
@@ -176,12 +190,18 @@ in every case, so nothing that filters on step `type` is affected.
 
 #### Scenario: An email delivery's trace step is labelled accordingly
 
+@e2e exclude covered by ScheduleServiceTest::testDeliveryStepNameReflectsChannelUsed (phpunit)
+
+
 - GIVEN a schedule with `deliver=email` whose run completes and is
   delivered successfully
 - WHEN the owner retrieves that run's trace
 - THEN the `delivery` step's `name` MUST read `"Email delivery"`
 
 #### Scenario: Existing Talk delivery labelling is unchanged
+
+@e2e exclude covered by ScheduleServiceTest::testDeliveryStepNameReflectsChannelUsed (phpunit)
+
 
 - GIVEN a schedule with `deliver=talk` whose run completes and is
   delivered successfully
@@ -205,18 +225,25 @@ driven passer openproject: `AI::TextTransformRun` with status, input and events,
 
 #### Scenario: A run knows its own expiry
 
+@e2e exclude covered by RunRetentionPolicyTest::testARunKnowsItsOwnExpiry (phpunit)
+
+
 - **GIVEN** an instance default of ninety days
 - **WHEN** a run is recorded
 - **THEN** its entry MUST carry ninety days as its retention
 
 #### Scenario: Changing the default does not move an old promise
 
+
+@e2e exclude covered by RunRetentionPolicyTest::testChangingTheDefaultDoesNotMoveAnOldPromise (phpunit)
 - **GIVEN** runs recorded under a ninety-day default
 - **WHEN** the default is changed to thirty days
 - **THEN** those runs MUST still carry ninety days, and new runs MUST carry thirty
 
 #### Scenario: A feature may keep less
 
+
+@e2e exclude covered by RunRetentionPolicyTest::testAFeatureMayKeepLess (phpunit)
 - **GIVEN** a feature overriding the retention to seven days
 - **WHEN** it runs
 - **THEN** the run entry MUST carry seven days
@@ -233,16 +260,24 @@ enforcement checkable rather than assumed.
 
 #### Scenario: Expired runs lose their payload
 
+
+@e2e exclude covered by RunRetentionCleanerTest::testExpiredRunsLoseTheirPayload and RunRetentionCleanerTest::testASecondCleanupTombstonesNothingAgain (phpunit)
 - **GIVEN** run entries past their recorded retention
 - **WHEN** the job runs
 - **THEN** their payloads MUST be removed
 
 #### Scenario: The last cleanup is an answerable question
 
+@e2e exclude covered by RunRetentionPolicyTest::testTheLastCleanupIsAnAnswerableQuestion (phpunit)
+
+
 - **WHEN** an administrator asks when retention last ran
 - **THEN** the instance MUST answer with a time and a count
 
 #### Scenario: A job that has never run is visible as such
+
+@e2e exclude covered by RunRetentionPolicyTest::testAJobThatHasNeverRunIsVisibleAsSuch (phpunit)
+
 
 - **GIVEN** an instance where the job has not yet run
 - **WHEN** the report is read
@@ -262,12 +297,16 @@ limitation asks for.
 
 #### Scenario: The chain still verifies after a cleanup
 
+
+@e2e exclude covered by RunRetentionCleanerTest::testACleanupUpdatesEntriesAndDeletesNone (phpunit)
 - **GIVEN** an audit chain containing entries whose payloads have been removed
 - **WHEN** the chain is verified
 - **THEN** it MUST verify
 
 #### Scenario: The processing is still recorded after the data is gone
 
+
+@e2e exclude covered by RunRetentionCleanerTest::testTheProcessingIsStillRecordedAfterTheDataIsGone (phpunit)
 - **GIVEN** a run whose payload has been removed under retention
 - **WHEN** its entry is read
 - **THEN** it MUST report that the run happened, when, for which feature and provider,
@@ -275,6 +314,8 @@ limitation asks for.
 
 #### Scenario: No personal data survives the tombstone
 
+
+@e2e exclude covered by RunRetentionCleanerTest::testNoPersonalDataSurvivesTheTombstone (phpunit)
 - **GIVEN** the same entry
 - **WHEN** it is read
 - **THEN** the input text and the model output MUST be absent

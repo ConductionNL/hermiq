@@ -48,6 +48,8 @@ default-denied) set.
 
 #### Scenario: A resolved catalog exceeds the disclosure threshold
 
+@e2e exclude covered by ToolLoopTest::testDisclosureActivatesAboveThreshold (phpunit)
+
 - **GIVEN** an agent whose resolved (grant-filtered) tool catalog contains more tools than the
   configured disclosure threshold
 - **WHEN** the engine assembles the agent's turn
@@ -56,6 +58,9 @@ default-denied) set.
 - **AND** the system MUST NOT place the full set of tool descriptors into the context
 
 #### Scenario: The model searches for and then invokes a deferred tool
+
+@e2e exclude covered by ToolSearchServiceTest::testSearchReturnsOnlyMatchingRegisteredDescriptors and ToolSearchServiceTest::testIsGrantedAndDescriptorReflectRegisteredSet (phpunit)
+
 
 - **GIVEN** progressive disclosure is active for an agent turn
 - **WHEN** the model calls `hermiq.searchTools` with a query
@@ -66,6 +71,9 @@ default-denied) set.
 
 #### Scenario: A paraphrased query finds a granted tool by meaning
 
+@e2e exclude covered by ToolSearchServiceSimilarityTest::testAParaphraseFindsTheToolBestFirst (phpunit)
+
+
 - **GIVEN** embedding generation is available and a granted tool whose descriptor
   shares no substring with the model's query but matches its meaning
 - **WHEN** the model calls `hermiq.searchTools` with that query
@@ -74,12 +82,17 @@ default-denied) set.
 
 #### Scenario: Tool search without an embedding backend uses substring matching
 
+@e2e exclude covered by ToolSearchServiceTest::testSearchMatchesByDescription and ToolSearchServiceTest::testUnmatchedQueryReturnsNoMatches (phpunit)
+
+
 - **GIVEN** no embedding backend is available through the vector facade
 - **WHEN** the model calls `hermiq.searchTools`
 - **THEN** the system MUST rank by the existing substring match
 - **AND** the resolved-set-only restriction MUST hold unchanged
 
 #### Scenario: A small catalog does not trigger disclosure
+
+@e2e exclude covered by ToolLoopTest::testDisclosureDoesNotActivateBelowThreshold (phpunit)
 
 - **GIVEN** an agent whose resolved catalog does not exceed the threshold
 - **WHEN** the engine assembles the turn
@@ -104,6 +117,8 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 
 #### Scenario: A schema wildcard grants read verbs only
 
+@e2e exclude covered by ToolGrantResolverTest::testWildcardGrantsReadVerbsOnly (phpunit)
+
 - **GIVEN** an agent whose `Agent.tools` contains `{app}.{schema}.*`
 - **WHEN** the resolver expands the grant against the derived catalog
 - **THEN** the resolved set MUST include that schema's read tools (`search`, `get`)
@@ -112,6 +127,8 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 @e2e exclude Resolver-internal expansion with no UI surface; asserted by existing unit tests on the grant resolver.
 
 #### Scenario: A write tool is granted only when named explicitly
+
+@e2e exclude covered by ToolGrantResolverTest::testExplicitWriteVerbGrantedAlongsideWildcard (phpunit)
 
 - **GIVEN** an agent whose `Agent.tools` contains `{app}.{schema}.*` and `{app}.{schema}.delete`
 - **WHEN** the resolver expands the grants
@@ -130,6 +147,8 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 
 #### Scenario: A declared hint overrides a conflicting verb suffix
 
+@e2e exclude covered by ToolGrantResolverTest::testHintOverridesConflictingVerbSuffix (phpunit)
+
 - **GIVEN** a 3-segment derived id whose verb suffix would classify it read (e.g. `.get`) but whose
   catalog descriptor declares `destructiveHint: true`
 - **WHEN** the resolver classifies the id
@@ -137,6 +156,8 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 @e2e exclude Classification-precedence assertion; asserted by existing unit tests on the grant resolver.
 
 #### Scenario: A hint-less curated tool fails closed
+
+@e2e exclude covered by ToolGrantResolverTest::testIsWriteOrDestructiveHintlessClassification and FacadeToolInvokerTest::testUngrantedCuratedTwoSegmentToolNowRoutesThroughApprovalGate (phpunit)
 
 - **GIVEN** a 2-segment curated/hand-written tool id whose catalog descriptor sets none of
   `scope`/`destructiveHint`/`readOnlyHint`
@@ -192,6 +213,7 @@ export (CSV + JSON). The system MUST NOT fabricate rows when no invocations have
 - **WHEN** the oversight view loads
 - **THEN** the system MUST degrade to the coarser `run`/tool-call audit entries already available
 - **AND** the system MUST indicate the reduced detail rather than erroring or fabricating rows
+- @e2e exclude covered by ToolOversightControllerTest::testToolInvocationsDegradesGracefullyWhenRichShapeAbsent (phpunit)
 
 #### Scenario: An agent has no recorded invocations
 
@@ -207,6 +229,7 @@ export (CSV + JSON). The system MUST NOT fabricate rows when no invocations have
 - **THEN** the call shows the label "Misuse" with the operator's name and the date
 - **AND** the agent's audit trail records that the operator marked the call, with the reason
 - **AND** a mark without a reason is refused
+- @e2e exclude covered by ToolCallMarksTest::testAMarkIsRecordedWithTheOperator (phpunit)
 
 ### Requirement: The tool-catalogue surface exposes reach alongside scope
 
@@ -293,6 +316,8 @@ product to an agent outside it, not an assistant inside it."
 
 #### Scenario: A write tool is denied unless granted
 
+@e2e exclude covered by OutsideAgentGatewayTest::testAWriteToolIsDeniedUnlessGranted (phpunit)
+
 - **GIVEN** a registration that names no tools explicitly
 - **WHEN** it calls a tool that writes
 - **THEN** the call MUST be refused
@@ -313,6 +338,7 @@ nothing to update in hermiq.
   case
 - **WHEN** it calls that tool on that case
 - **THEN** the owning app MUST refuse it
+- @e2e exclude covered by OutsideAgentGatewayTest::testAGrantedAgentWithoutTheRightIsRefused (phpunit)
 
 #### Scenario: Revocation reaches the agent without an edit
 
@@ -320,6 +346,7 @@ nothing to update in hermiq.
 - **WHEN** its principal's access to a case is revoked
 - **THEN** the next call on that case MUST be refused, and no hermiq object MUST have
   been edited
+@e2e exclude covered by OutsideAgentGatewayTest::testRevocationReachesTheAgentWithoutAnEdit (the same registration is refused by the owning app on the next call; nothing is saved or deleted) (phpunit)
 
 ### Requirement: Both gates MUST open before a tool runs
 
@@ -329,12 +356,16 @@ pass. Neither MUST be treated as sufficient alone.
 
 #### Scenario: A permitted caller without the grant is refused
 
+@e2e exclude covered by OutsideAgentGatewayTest::testAPermittedCallerWithoutTheGrantIsRefused (phpunit)
+
 - **GIVEN** a principal who may write a case and a registration not granted the write
   tool
 - **WHEN** the write is attempted
 - **THEN** it MUST be refused by the grant check
 
 #### Scenario: A granted agent without the right is refused
+
+@e2e exclude covered by OutsideAgentGatewayTest::testAGrantedAgentWithoutTheRightIsRefused (phpunit)
 
 - **GIVEN** a registration granted every tool and a principal who may not read the
   case
@@ -352,11 +383,15 @@ model, and a field renamed in that app would then silently produce a wrong shape
 
 #### Scenario: A reading agent does not receive every field
 
+@e2e exclude covered by OutsideAgentGatewayTest::testAReadingAgentDoesNotReceiveEveryField (phpunit)
+
 - **GIVEN** a registration allowing three fields of a case
 - **WHEN** it reads a case carrying twelve
 - **THEN** the response MUST carry those three and no others
 
 #### Scenario: Nothing is renamed on the way out
+
+@e2e exclude covered by OutsideAgentGatewayTest::testNothingIsRenamedOnTheWayOut (phpunit)
 
 - **WHEN** a filtered response is compared to the owning app's own field names
 - **THEN** every field present MUST carry the owning app's name for it
@@ -400,6 +435,7 @@ nobody made, and it widens by itself as apps are installed.
 - **GIVEN** an agent whose `tools` is `[]`, null, or all-whitespace entries
 - **WHEN** its grants are resolved against a catalog of any size
 - **THEN** the resolved whitelist MUST be empty
+- @e2e exclude covered by ToolGrantResolverTest::testEmptyGrantsResolveToNoToolsAtAll (phpunit)
 
 #### Scenario: No environment variable can widen it
 
@@ -407,6 +443,7 @@ nobody made, and it widens by itself as apps are installed.
 - **WHEN** an agent with empty grants is resolved
 - **THEN** the result MUST still be empty
 - **AND** no code path MUST exist that returns the catalog for an empty grant list
+- @e2e exclude covered by ToolGrantResolverTest::testEmptyGrantsResolveToNoToolsAtAll (phpunit)
 
 #### Scenario: An unconfigured agent is tool-less, not broken
 
@@ -414,12 +451,14 @@ nobody made, and it widens by itself as apps are installed.
 - **WHEN** the tool loop resolves its functions
 - **THEN** it MUST run text-only without raising
 - **AND** `resolvesToNothing()` MUST return false, because `ToolLoop` throws on that and an unconfigured agent is a legitimate conversational agent
+- @e2e exclude covered by ToolGrantResolverTest::testAnUnconfiguredAgentIsToollessButNotReportedAsBroken (phpunit)
 
 #### Scenario: Configured grants that resolve to nothing are still an error
 
 - **GIVEN** an agent granting `pipelinq.typo.get`, which no catalog id matches
 - **WHEN** its grants are resolved
 - **THEN** `resolvesToNothing()` MUST return true, because grants were made and none took effect
+- @e2e exclude covered by ToolGrantResolverTest::testResolvesToNothingFlagsConfiguredGrantsThatMatchedNothing (phpunit)
 
 ### Requirement: No unreachable code may grant tools
 
@@ -436,6 +475,7 @@ and is one call site away from becoming one again.
 - **WHEN** the resolver is inspected
 - **THEN** no method MUST remain whose purpose is to return the catalog under default-deny
 - **AND** the classification helper `isWriteOrDestructive()` MUST remain, because wildcard expansion and the approval gate still use it
+- @e2e exclude covered by ToolGrantResolverTest::testNoWholeCatalogHelperSurvivesAndClassificationStays (phpunit)
 
 ### Requirement: Affected agents MUST be reportable
 
@@ -452,6 +492,7 @@ carry ~101,000 tokens per turn, now recorded as an explicit grant nobody chose.
 - **WHEN** the report is run
 - **THEN** it MUST list each such agent by name and id
 - **AND** every agent's `tools` value MUST be unchanged afterwards
+- @e2e exclude covered by ReportToolessAgentsTest::testARunListsTheAgentsAndWritesNothing (phpunit)
 
 ### Requirement: The tool catalogue lists every installed app's tools (REQ-SPCOV-007)
 
@@ -507,12 +548,18 @@ When a run has an agent, `FacadeToolInvoker` MUST run each governed `invokeTool(
 
 #### Scenario: an agent's tool call
 
+@e2e exclude covered by FacadeToolInvokerActingAgentTest::testTheCallRunsUnderTheRunsAgent (phpunit)
+
+
 - **GIVEN** a run of agent `agent-uuid-7`
 - **WHEN** it calls a tool through the facade
 - **THEN** OpenRegister sees `agent-uuid-7` as the acting agent for that call
 - **AND** sees no acting agent once the call returned
 
 #### Scenario: agent-less chat
+
+@e2e exclude covered by FacadeToolInvokerActingAgentTest::testAnAgentLessCallOpensNoFrame (phpunit)
+
 
 - **GIVEN** a chat without an agent
 - **WHEN** it calls a tool
@@ -524,12 +571,18 @@ When the model calls a function the turn did not offer it (LLPhant: "tried to ca
 
 #### Scenario: an agent without the grant asks for the tool anyway
 
+@e2e exclude covered by UnofferedToolCallTest::testTheTurnRefusesTheCallAndAnswers (phpunit)
+
+
 - **GIVEN** an agent granted only `shillinq.VatReturn.get`
 - **WHEN** the model calls `shillinq.vat_return.submit`
 - **THEN** the turn answers, with a refused `tool` step named `shillinq.vat_return.submit`
 - **AND** the VAT return is unchanged
 
 #### Scenario: the model insists
+
+@e2e exclude covered by UnofferedToolCallTest::testASecondUnofferedCallIsAnsweredAndOtherFailuresStillFail (phpunit)
+
 
 - **GIVEN** the model was told the tool is not available
 - **WHEN** it calls an unoffered tool again

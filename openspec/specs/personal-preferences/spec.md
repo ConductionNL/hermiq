@@ -22,6 +22,7 @@ Rows: `op-preferences`. Board: `hermiq/HmMySettings`.
 - **WHEN** Pieter sets "Taal van antwoorden" to "Nederlands, B1" in the settings dialog
 - **THEN** reading the preference as Pieter returns "Nederlands, B1"
 - **AND** reading the same preference as Anouk returns her own value, or none
+- @e2e exclude needs two signed-in people; covered by PersonalPreferencesTest::testAValueIsReadForThePerson (pieter reads his nl-B1, anouk her own empty value) and ::testTheStoredKeyMatchesTheEndpoint (phpunit)
 
 
 #### Scenario: The preferences open in the settings dialog
