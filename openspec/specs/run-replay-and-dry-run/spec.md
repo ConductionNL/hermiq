@@ -11,6 +11,8 @@ the preview reflects accurate data. A tool with no explicit classification MUST 
 side-effecting (fail-safe closed).
 
 #### Scenario: A side-effecting tool is neutralised
+
+@e2e exclude covered by FacadeToolInvokerTest::testDryRunNeutralisesSideEffectingToolWithRedactedArguments and ScheduleServiceTest::testDryRunNowWritesMarkedAuditEntryAndDoesNotMutateSchedule (phpunit)
 - GIVEN an agent whose prompt leads it to call a tool classified as side-effecting (e.g. sending a
   Talk message)
 - WHEN the owner triggers a dry-run of that agent's schedule
@@ -20,6 +22,8 @@ side-effecting (fail-safe closed).
 - AND the run's persisted audit entry MUST be marked `dryRun: true`
 
 #### Scenario: A read-only tool still executes for real in dry-run
+
+@e2e exclude covered by FacadeToolInvokerTest::testDryRunStillInvokesReadOnlyToolForReal (phpunit)
 - GIVEN an agent whose prompt leads it to call a tool classified as read-only (e.g. searching
   objects)
 - WHEN the owner triggers a dry-run
@@ -27,6 +31,8 @@ side-effecting (fail-safe closed).
 - AND the tool's step outcome MUST be `ok`/`error` exactly as on a real run, never `would-have-called`
 
 #### Scenario: An unclassified tool defaults to neutralised
+
+@e2e exclude covered by FacadeToolInvokerTest::testDryRunNeutralisesUnclassifiedToolByDefault (phpunit)
 - GIVEN a tool registry id that has no entry in Hermiq's tool classification map
 - WHEN a dry-run's agent calls that tool
 - THEN the system MUST treat it as side-effecting and neutralise it, never invoke it for real
@@ -38,8 +44,11 @@ side-effecting (fail-safe closed).
   status/success-rate breakdown
 - AND the run's token usage MUST still count toward the organisation's budget spend, because a real
   LLM call was made
+- @e2e exclude covered by AnalyticsServiceTest::testDryRunEntriesAreExcludedFromTheBreakdown (phpunit) and RunHistoryServiceTest::testGetRunTraceSurfacesPromptDryRunAndReplayOf (phpunit) and BudgetServiceCoverageTest::testADryRunsTokensStillCountTowardTheBudget (phpunit)
 
 #### Scenario: A dry-run leaves no persisted transcript
+
+@e2e exclude covered by ScheduleServiceTest::testDryRunNowDeletesScratchConversation (phpunit)
 - GIVEN a completed dry-run
 - WHEN the run finishes (success or failure)
 - THEN the scratch conversation and messages created to drive the LLM call MUST be deleted
@@ -52,22 +61,30 @@ gates a real run is blocked by, evaluated in the same order, but MUST NOT advanc
 without affecting the schedule's real cadence or approval queue.
 
 #### Scenario: A kill-switch-halted organisation cannot be dry-run
+
+@e2e exclude covered by ScheduleServiceTest::testDryRunNowBlockedByKillSwitch (phpunit)
 - GIVEN an organisation whose kill-switch is engaged
 - WHEN a user triggers a dry-run or replay for a schedule in that organisation
 - THEN the system MUST refuse to run and MUST report the halt, identical to a real run's behavior
 
 #### Scenario: A budget-exhausted schedule cannot be dry-run
+
+@e2e exclude covered by ScheduleServiceTest::testDryRunNowBlockedByBudget (phpunit)
 - GIVEN a schedule whose organisation/agent budget has reached its hard cap
 - WHEN a user triggers a dry-run or replay
 - THEN the system MUST refuse to run, identical to a real run's behavior
 
 #### Scenario: An approval-gated schedule cannot be dry-run without approval
+
+@e2e exclude covered by ScheduleServiceTest::testDryRunNowBlockedByApprovalRequiredWithoutCreatingApproval (phpunit)
 - GIVEN a schedule with `requiresApproval=true`
 - WHEN a user triggers a dry-run or replay for it (not yet approved)
 - THEN the system MUST refuse to run and report that approval is required
 - AND MUST NOT create a new pending Approval object as a side effect of the attempt
 
 #### Scenario: A dry-run does not consume the schedule's occurrence state
+
+@e2e exclude covered by ScheduleServiceTest::testDryRunNowWritesMarkedAuditEntryAndDoesNotMutateSchedule (phpunit)
 - GIVEN a `once` schedule with `repeat.completed=0`
 - WHEN the owner triggers a dry-run of it
 - THEN the schedule's `nextRun`, `repeat.completed`, and `enabled` fields MUST be unchanged afterward
@@ -78,18 +95,24 @@ prompt text (not today's possibly-edited `Schedule.prompt`) as a dry-run, and MU
 step-by-step comparison against the original run's recorded step sequence and final output.
 
 #### Scenario: Replay uses the run's actual historical prompt
+
+@e2e exclude covered by ScheduleServiceTest::testReplayRunUsesOriginalPromptNotCurrentScheduleField (phpunit)
 - GIVEN a completed run whose recorded prompt differs from the schedule's current `prompt` field
   (the schedule was edited afterward)
 - WHEN the owner replays that run
 - THEN the system MUST use the run's originally recorded prompt text, not the schedule's current one
 
 #### Scenario: Replay diff shows a changed tool sequence
+
+@e2e exclude covered by ScheduleServiceTest::testReplayRunDiffDetectsChangedToolSequence (phpunit)
 - GIVEN a completed run that called two tools in a specific order
 - WHEN the owner replays it and the agent now calls a different set or order of tools
 - THEN the diff MUST show `toolSequenceMatches: false` and list, per position, the original tool name,
   the replay's tool name, and whether they match
 
 #### Scenario: Replay diff shows an unchanged tool sequence
+
+@e2e exclude covered by ScheduleServiceTest::testReplayRunDiffDetectsChangedToolSequence (position 0 asserts match true) (phpunit)
 - GIVEN a completed run that called one tool
 - WHEN the owner replays it and the agent calls the SAME tool at the same position
 - THEN the diff MUST show `toolSequenceMatches: true` for that position
@@ -99,8 +122,11 @@ step-by-step comparison against the original run's recorded step sequence and fi
 - WHEN the owner replays it
 - THEN the replay execution MUST follow the identical dry-run neutralisation rules as a direct
   dry-run — no side-effecting tool from the replay is ever actually invoked
+- @e2e exclude covered by ScheduleServiceTest::testReplayRunIsAlwaysARecordedDryRun (phpunit)
 
 #### Scenario: Replaying a run recorded before this change is refused cleanly
+
+@e2e exclude covered by ScheduleServiceTest::testReplayRunRefusesWhenOriginalPromptMissing (phpunit)
 - GIVEN a run's audit entry that predates this change (no prompt persisted in its context)
 - WHEN the owner attempts to replay it
 - THEN the system MUST refuse with a clear "not available for replay" error, never a crash or a
@@ -111,6 +137,8 @@ Dry-run and replay MUST only be available when `hermiq.engine.enabled` is on, be
 interception depends entirely on the in-app `Engine`/`FacadeToolInvoker` path.
 
 #### Scenario: Dry-run is refused on the default execution path
+
+@e2e exclude covered by ScheduleServiceTest::testDryRunNowThrowsWhenEngineDisabled (phpunit)
 - GIVEN `hermiq.engine.enabled` is off (the default)
 - WHEN a user attempts a dry-run or replay
 - THEN the system MUST refuse with a clear, actionable error naming the required feature flag, and

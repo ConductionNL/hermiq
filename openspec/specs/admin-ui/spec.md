@@ -43,6 +43,7 @@ that the app has a dedicated place to render its configuration form.
 - AND `SettingsSection::getName()` MUST return a localised display name (via `IL10N::t()`)
 - AND `SettingsSection::getPriority()` MUST return an integer controlling ordering (template uses `75`)
 - AND `SettingsSection::getIcon()` MUST return an image path produced by `IURLGenerator::imagePath()` (template uses `app-template/app-dark.svg`)
+- @e2e exclude covered by SettingsSectionTest::testIdAndPriority (phpunit) and SettingsSectionTest::testNameIsTranslated (phpunit) and SettingsSectionTest::testIconIsTheDarkAppIcon (phpunit)
 
 ### Requirement: Render the admin settings form (ISettings) (REQ-UI-002)
 
@@ -62,3 +63,4 @@ the admin UI can display it.
 - WHEN Nextcloud resolves which section the form belongs to
 - THEN `AdminSettings::getSection()` MUST return the same string that `SettingsSection::getID()` returns
 - AND `AdminSettings::getPriority()` MUST return an integer controlling the form's position within the section
+- @e2e exclude covered by SettingsSectionTest::testAdminSettingsPointAtThisSection (phpunit)

@@ -21,6 +21,7 @@ Hermiq MUST let an organisation admin or instance admin create a `CustomTool` wi
 - GIVEN a user who owns agents but is not an organisation admin
 - WHEN they post a new custom tool to the API
 - THEN the request is refused, and no tool is created
+- @e2e exclude covered by CustomToolControllerTest::testAnAgentOwnerCannotCreateOrList (phpunit)
 
 ### Requirement: A custom tool is offered under a two-segment id and only by exact grant (REQ-CUSTOOL-002)
 

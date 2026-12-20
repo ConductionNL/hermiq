@@ -31,17 +31,20 @@ The system MUST register Files (`IRootFolder`), Contacts (addressbook `IManager`
 - WHEN an agent run queries available tools via MCP
 - THEN the Files, Contacts, Calendar, Deck, and email tools MUST appear in the returned tool list
 - AND they MUST be indistinguishable in registration mechanism from OR's own MCP tools
+- @e2e exclude covered by HermiqToolProviderTest::testToolCatalogueIsNamespaced (Files, Contacts, Calendar, Deck and mail ids in getTools of the IMcpToolProvider) and EveryMcpToolProviderIsRegisteredTest::testEveryProviderClassIsReachableThroughTheDiAlias (phpunit)
 
 #### Scenario: An agent looks up a contact
 - **GIVEN** an agent granted `hermiq.searchContacts`, acting for a case handler whose address book holds "Jansen Bouw BV"
 - **WHEN** the case handler asks "What is the email address of Jansen Bouw?"
 - **THEN** the agent searches the address books the case handler can read and answers with the contact's email address
+- @e2e exclude covered by HermiqToolProviderRowScenariosTest::testAnAgentLooksUpAContact (phpunit)
 
 #### Scenario: An agent sends an email
 - **GIVEN** an agent granted `hermiq.sendMail`, acting for a case handler
 - **WHEN** the case handler asks it to mail "Uw aanvraag is compleet" to the applicant
 - **THEN** the mail goes out through the instance's mail server with that text
 - **AND** the sender is the case handler's own address
+- @e2e exclude covered by HermiqToolProviderRowScenariosTest::testAnAgentSendsAnEmailFromTheCaseHandlersAddress (phpunit)
 
 ### Requirement: Per-object IDOR guard on every provider
 Every NC-native tool provider MUST enforce a per-object authorization guard before acting on a
@@ -53,6 +56,7 @@ another user's objects by ID.
 - WHEN a tool call requests a Files/Contacts/Calendar/Deck object ID that U does not have access to
 - THEN the system MUST deny the tool call
 - AND the system MUST NOT return any content from the inaccessible object
+- @e2e exclude needs a second user holding an object the first may not see; covered by FileToolsReadTest::testAFileOutsideTheCallersAccessIsDeniedWithoutItsContent (a Files read resolves only inside the acting user's folder and returns none of the other user's content) (phpunit)
 
 ### Requirement: A tool call never throws; it answers with an error envelope (REQ-NCNAT-001)
 `HermiqToolProvider::invokeTool` MUST NOT let an exception escape to OpenRegister's tool registry. Every
@@ -63,12 +67,18 @@ for an id the provider does not know, and `tool_failed` with the generic message
 failed." for a thrown failure, whose detail goes to the server log only.
 
 #### Scenario: A routed tool's service throws
+
+@e2e exclude covered by HermiqToolProviderTest::testRoutedToolFailureReturnsErrorEnvelope (phpunit)
+
 - **GIVEN** an agent acting for a signed-in user calls `hermiq.sendTalkMessage`
 - **WHEN** the Talk tool service cannot be resolved or throws
 - **THEN** the call answers `{"error": {"code": "tool_failed", "message": "The tool call failed."}}`
 - **AND** the exception message is logged as a warning, not returned to the agent
 
 #### Scenario: No acting user or an unknown tool
+
+@e2e exclude covered by HermiqToolProviderTest::testUnauthenticatedReturnsError and HermiqToolProviderTest::testUnknownToolReturnsError (phpunit)
+
 - **WHEN** a tool is invoked without a signed-in user, or with an id the provider does not offer
 - **THEN** the call answers the `unauthenticated` or `unknown_tool` error envelope instead of throwing
 
@@ -96,6 +106,7 @@ at call time," which the requirement did not previously contemplate. -->
 - THEN the system MUST delegate the outbound call to OpenConnector's `CallService`
 - AND Hermiq's own code MUST NOT open a direct HTTP client connection to the third-party
   system
+- @e2e exclude covered by ToolProvidersOpenNoDirectHttpClientTest::testNoToolProviderOutsideTheExceptionOpensAnHttpClient (phpunit)
 
 #### Scenario: web.search or web.fetch calls a destination directly
 - GIVEN an agent invokes `hermiq.webSearch` or `hermiq.webFetch`
@@ -104,6 +115,7 @@ at call time," which the requirement did not previously contemplate. -->
   without routing through OpenConnector's `CallService`
 - AND the system MUST have applied the `web-research-tool` egress guard (SSRF/allowlist/
   denylist/size/timeout) to that destination before issuing the request
+- @e2e exclude covered by ToolProvidersOpenNoDirectHttpClientTest::testTheExceptionIsTheGuardedWebResearchToolsOnly and WebFetchServiceTest::testGuardRejectionPreventsAnyRequest (phpunit)
 
 #### Scenario: No other tool gains this exception implicitly
 - GIVEN a future Hermiq tool provider needs to reach a remote system
@@ -113,6 +125,7 @@ at call time," which the requirement did not previously contemplate. -->
 - AND merely resembling `hermiq.webSearch`/`hermiq.webFetch` MUST NOT be treated as
   sufficient justification to bypass `CallService` without an equivalent, explicitly
   documented spec change
+- @e2e exclude covered by ToolProvidersOpenNoDirectHttpClientTest::testNoToolProviderOutsideTheExceptionOpensAnHttpClient (phpunit)
 
 ### Requirement: An agent can list the acting user's tasks (REQ-NCTASK-001)
 
@@ -254,7 +267,7 @@ Rows: `dm-ai-label`. Board: `hermiq/HmOversight`.
 - **GIVEN** four agent-authored files the viewer can read, one marked as reviewed
 - **WHEN** the viewer opens the AI oversight page
 - **THEN** the label section shows 4 files and a reviewed share of 25%
-
+- @e2e exclude covered by AiLabelStatsServiceTest::testFourFilesOneReviewedIsAQuarter (phpunit)
 
 #### Scenario: Marking a file someone cannot read is refused
 - **GIVEN** an agent-authored file the caller cannot read

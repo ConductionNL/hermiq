@@ -550,6 +550,34 @@ class FlowAgentRunServiceTest extends TestCase {
 	}//end testRunFailureIsAuditedAndNeverThrows()
 
 	/**
+	 * A flow-triggered run whose agent provider is outside the organisation's model policy is refused by the
+	 * same check a scheduled run meets, and the refusal is on the run's audit entry.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-run-time-enforcement-of-the-effective-model-policy
+	 */
+	public function testAnOutOfPolicyProviderRefusesTheFlowRunAndIsAudited(): void {
+		$this->objectService->method('find')->willReturn($this->object());
+		$this->agentMapper->method('findByUuid')->willReturn($this->agent('dave'));
+		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
+		$this->scheduleService->method('runAgentAsOwner')->willThrowException(
+			new \OCA\Hermiq\Service\Llm\ModelPolicyViolationException(
+				"Refused by the model-policy check: organisation 'org-a' does not permit provider 'fireworks' model 'm'.",
+				422
+			)
+		);
+
+		$ran = $this->service->run($this->payload());
+
+		$this->assertFalse($ran);
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertSame('error', $this->auditCalls[0]['context']['status']);
+		$this->assertStringContainsString("provider 'fireworks'", (string)json_encode($this->auditCalls[0]['context']));
+
+	}//end testAnOutOfPolicyProviderRefusesTheFlowRunAndIsAudited()
+
+	/**
 	 * A payload missing subject identity is skipped without ever touching
 	 * ObjectService::find() for the (absent) uuid.
 	 *

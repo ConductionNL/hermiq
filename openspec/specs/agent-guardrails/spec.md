@@ -13,6 +13,8 @@ no organisation-less instance default exists either, the system MUST behave as i
 is `off` and every tool is classified `auto` — identical to the behavior before this change.
 
 #### Scenario: An organisation with no configured policy is fully unaffected
+
+@e2e exclude covered by GuardrailPolicyServiceTest::testFallbackPolicyIsFullyOpenNotFailClosed (phpunit)
 - **GIVEN** an organisation with no `GuardrailPolicy` object and no organisation-less instance
   default
 - **WHEN** any agent turn runs for that organisation
@@ -20,6 +22,8 @@ is `off` and every tool is classified `auto` — identical to the behavior befor
 - **AND** every tool call MUST be classified `auto` and invoked without any additional gate
 
 #### Scenario: An organisation's own policy takes precedence over the instance default
+
+@e2e exclude covered by GuardrailPolicyServiceTest::testEffectivePolicyPrefersTheOrganisationsOwnEnabledPolicy (phpunit)
 - **GIVEN** an organisation-less instance-default `GuardrailPolicy` and organisation A's own
   `GuardrailPolicy`, with different `toolPolicy` entries for the same tool
 - **WHEN** an agent turn runs for organisation A
@@ -35,12 +39,16 @@ prompt-injection pattern MUST refuse the turn before the LLM is ever called when
 to the LLM and persisted, when the action is `redact`.
 
 #### Scenario: PII in the input is redacted, not blocked
+
+@e2e exclude covered by GuardrailPolicyServiceTest::testFilterInputRedactsSensitiveContentWithoutBlocking (phpunit)
 - **GIVEN** an organisation's policy sets `inputFilters.piiAction: redact`
 - **WHEN** a user's message contains a detectable secret or PII pattern
 - **THEN** the system MUST send the redacted (masked) text to the LLM
 - **AND** the persisted copy of the message MUST also be the redacted text, never the original
 
 #### Scenario: A detected prompt-injection pattern blocks the turn before the LLM runs
+
+@e2e exclude covered by GuardrailPolicyServiceTest::testFilterInputBlocksAPromptInjectionMatch (phpunit)
 - **GIVEN** an organisation's policy sets `inputFilters.promptInjectionAction: block`
 - **WHEN** an incoming prompt matches a known instruction-override pattern
 - **THEN** the system MUST NOT call the LLM at all for this turn
@@ -53,6 +61,7 @@ to the LLM and persisted, when the action is `redact`.
 - **THEN** the run MUST fail with a guardrail-block reason exactly like any other agent-turn
   failure, inheriting the existing retry/dead-letter/circuit-breaker handling and owner alerting
   — no new failure-handling path is introduced
+- @e2e exclude covered by ScheduleServiceTest::testABlockedScheduledRunFailsLikeAnyOtherRunFailure (phpunit)
 
 ### Requirement: Output is filtered before persistence and before delivery
 The system MUST apply the effective policy's output filters to the LLM's response text at two
@@ -83,6 +92,8 @@ fall back to another policy.
 With the output filter off, the tool call details MUST be shown exactly as before.
 
 #### Scenario: Secrets in the output are redacted before the chat message is stored
+
+@e2e exclude covered by GuardrailPolicyServiceTest::testFilterOutputRedactsSensitiveContent (phpunit)
 - **GIVEN** an organisation's policy sets `outputFilters.piiAction: redact`
 - **WHEN** the LLM's response contains a detectable secret pattern
 - **THEN** the persisted assistant `Message` MUST contain the redacted text, never the raw
@@ -94,12 +105,14 @@ With the output filter off, the tool call details MUST be shown exactly as befor
 - **WHEN** the scheduled agent turn's output contains a detectable secret pattern
 - **THEN** `DeliveryService` MUST receive and deliver only the withheld-response placeholder,
   never the raw output
+- @e2e exclude covered by ScheduleServiceTest::testABlockedOutputReachesDeliveryOnlyAsThePlaceholder (phpunit)
 
 #### Scenario: The output filter still applies on the legacy (non-in-app-engine) execution path
 - **GIVEN** an installation with the in-app engine feature flag off (the default)
 - **WHEN** a scheduled run's output would otherwise be delivered or persisted
 - **THEN** the output filter MUST still be applied at the point every execution path returns its
   result, regardless of which underlying execution path produced it
+- @e2e exclude covered by ScheduleServiceTest::testABlockedOutputReachesDeliveryOnlyAsThePlaceholder (phpunit)
 
 #### Scenario: A secret in a tool result is redacted before the chat shows it
 - **GIVEN** an organisation's policy sets `outputFilters.piiAction: redact`
@@ -179,6 +192,9 @@ invoked until a matching human approval exists.
 - **THEN** the system MUST invoke it exactly as it would with no guardrail policy configured
 
 #### Scenario: A deny-classified tool is never invoked
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAPolicyDenialIsRefusedTracedAndShown (phpunit)
+
 - **GIVEN** a policy classifying `files.delete` as `deny`
 - **WHEN** the agent calls `files.delete`
 - **THEN** the system MUST NOT invoke the underlying tool
@@ -194,6 +210,9 @@ argument-matching retry of the same tool call within a bounded time window, afte
 authorization expires.
 
 #### Scenario: A confirm tool's first attempt is refused and creates a pending approval
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAConfirmCallAwaitsThenRunsOnceApproved (phpunit)
+
 - **GIVEN** a policy classifying `mail.send` as `confirm`
 - **WHEN** the agent calls `mail.send` for the first time with a given set of arguments
 - **THEN** the system MUST NOT invoke the underlying tool
@@ -201,6 +220,9 @@ authorization expires.
   agent/tool/arguments combination and notify the resolved reviewer
 
 #### Scenario: A repeated attempt while the approval is still pending creates no duplicate
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAConfirmCallAwaitsThenRunsOnceApproved (phpunit)
+
 - **GIVEN** a pending `toolcall` Approval already exists for a given agent/tool/arguments
   combination
 - **WHEN** the agent (or a retried turn) calls the same tool with the same arguments again
@@ -208,6 +230,9 @@ authorization expires.
 - **AND** MUST NOT invoke the underlying tool
 
 #### Scenario: An approved retry within the validity window succeeds exactly once
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAConfirmCallAwaitsThenRunsOnceApproved (phpunit)
+
 - **GIVEN** a reviewer has approved a pending `toolcall` Approval for a given agent/tool/
   arguments combination
 - **WHEN** a subsequent turn calls the identical tool with the identical arguments within the
@@ -221,6 +246,9 @@ confirm-request as a trace step, using the existing per-run step timeline
 (`run-trace-observability`) — no new logging or audit mechanism is introduced for this purpose.
 
 #### Scenario: A denied tool call appears in the run's step timeline
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAPolicyDenialIsRefusedTracedAndShown (phpunit)
+
 - **GIVEN** an agent run in which a `deny`-classified tool is called
 - **WHEN** the run completes and its step timeline is persisted with the run's audit entry
 - **THEN** the timeline MUST include a step for that tool call with an outcome indicating it was
@@ -236,3 +264,4 @@ organisation's policy, mirroring the existing `tenant-model-policy` authorizatio
 - **GIVEN** organisation A's owner and organisation B's `GuardrailPolicy`
 - **WHEN** organisation A's owner requests organisation B's policy
 - **THEN** the system MUST reject the request
+- @e2e exclude covered by OrganisationPolicyControllersGoldenTest::testGuardrailEffectiveAccess and ::testUpdateAccess (phpunit)

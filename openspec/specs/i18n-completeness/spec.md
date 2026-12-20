@@ -20,6 +20,7 @@ The system's `l10n/nl.json` MUST contain a non-empty translation for every key p
 - **WHEN** the set of keys in `en.json` is compared against `nl.json`
 - **THEN** there MUST be zero keys present (non-empty) in `en.json` and missing/empty in
   `nl.json`
+- @e2e exclude covered by DutchCatalogueParityTest::testEveryEnglishKeyHasADutchValue (phpunit)
 
 ### Requirement: The Dutch locale file MUST NOT carry keys unrelated to shipped product strings
 `l10n/nl.json` MUST NOT contain translation keys that have no corresponding key in
