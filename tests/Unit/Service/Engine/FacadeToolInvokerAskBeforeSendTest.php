@@ -52,6 +52,12 @@ use ReflectionMethod;
  * @uses \OCA\Hermiq\Service\Engine\ToolRefusals
  * @uses \OCA\Hermiq\Service\Engine\TurnGuard
  * @uses \OCA\Hermiq\Service\ToolSearchService
+ * @uses   \OCA\Hermiq\Service\Engine\GrantArgumentConstraints
+ * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
+ * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
+ * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
+ * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
+ * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
  */
 class FacadeToolInvokerAskBeforeSendTest extends TestCase {
 

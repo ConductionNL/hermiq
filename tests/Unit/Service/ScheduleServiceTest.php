@@ -67,6 +67,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use PHPUnit\Framework\MockObject\MockObject;
+use DateTimeInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
@@ -210,6 +211,13 @@ class ScheduleServiceTest extends TestCase {
 	private AgentVersionService $agentVersionService;
 
 	/**
+	 * The skill version pin service (a plain mock unless a test replaces it).
+	 *
+	 * @var SkillVersionService|null
+	 */
+	private ?SkillVersionService $skillVersionService = null;
+
+	/**
 	 * Real DelegationContext (sub-agent-delegation) — a plain, stateful value
 	 * object, not a mock, so tests can inspect the pushed/popped frame after a
 	 * run (depth/anchor/ancestry/fan-out).
@@ -331,7 +339,7 @@ class ScheduleServiceTest extends TestCase {
 
 		// agent-versioning: a stable, non-null pin by default (never fatal to a run).
 		$this->agentVersionService = $this->createMock(AgentVersionService::class);
-		$this->agentVersionService->method('currentVersionId')->willReturn('version-1');
+		$this->agentVersionService->method('versionIdAt')->willReturn('version-1');
 
 		// Sub-agent-delegation: a real, fresh call-stack per test (no frame pushed
 		// until an Engine-path run actually starts).
@@ -369,7 +377,7 @@ class ScheduleServiceTest extends TestCase {
 			budgetService: $this->budgetService,
 			guardrailPolicyService: $this->guardrailPolicyService,
 			agentVersionService: $this->agentVersionService,
-			skillVersionService: $this->createMock(SkillVersionService::class),
+			skillVersionService: ($this->skillVersionService ?? $this->createMock(SkillVersionService::class)),
 			delegationContext: $this->delegationContext,
 			jobList: ($jobList ?? $this->createMock(IJobList::class)),
 			retentionPolicy: $retentionPolicy,
@@ -1095,6 +1103,122 @@ class ScheduleServiceTest extends TestCase {
 	}//end testSuccessfulRunWritesRunAuditEntry()
 
 	/**
+	 * The audit entry pins the version that was current when the run started: a
+	 * version created while the run is in flight is not what the entry records.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#a-scheduled-runs-audit-entry-records-the-agent-version-that-ran
+	 */
+	public function testTheRunEntryPinsTheVersionCurrentAtRunStart(): void {
+		$this->agentVersionService = $this->createMock(AgentVersionService::class);
+		// A new version is accepted while the turn runs: the lookup answers by
+		// the moment it is asked about, so only the run's start pins the old one.
+		$midRun = null;
+		$this->agentVersionService = $this->createMock(AgentVersionService::class);
+		$this->agentVersionService->method('versionIdAt')->willReturnCallback(
+			function (string $agentUuid, DateTimeInterface $at) use (&$midRun): ?string {
+				if ($agentUuid !== 'agent-uuid' || $midRun === null) {
+					return null;
+				}
+
+				return ($at < $midRun) ? 'version-at-start' : 'version-made-during-the-run';
+			}
+		);
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->method('processMessage')->willReturnCallback(
+			function () use (&$midRun) {
+				usleep(2000);
+				$midRun = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+				usleep(2000);
+				return ['message' => 'done', 'usage' => []];
+			}
+		);
+		$this->service = $this->makeService();
+
+		$this->objectService->method('findAll')->willReturn(
+			[
+				$this->schedule(
+					[
+						'kind' => 'interval',
+						'intervalMinutes' => 60,
+						'agentId' => 'agent-uuid',
+						'prompt' => 'go',
+						'deliver' => 'none',
+						'enabled' => true,
+						'nextRun' => '2020-01-01T00:00:00+00:00',
+						'repeat' => ['times' => 0, 'completed' => 0],
+					]
+				),
+			]
+		);
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+
+		$this->service->run();
+
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertSame('version-at-start', $this->auditCalls[0]['context']['agentVersion']);
+
+	}//end testTheRunEntryPinsTheVersionCurrentAtRunStart()
+
+	/**
+	 * The skill version pins are taken as of the run's start as well: a skill
+	 * version accepted while the run is in flight is not recorded as the one
+	 * that ran.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-runs-pin-the-exact-skill-versions-that-executed
+	 */
+	public function testTheRunEntryPinsSkillVersionsAsOfRunStart(): void {
+		$midRun = null;
+		$this->skillVersionService = $this->createMock(SkillVersionService::class);
+		$this->skillVersionService->method('pinsFor')->willReturnCallback(
+			function (array $skillUuids, ?DateTimeInterface $at = null) use (&$midRun): array {
+				if ($at === null || $midRun === null) {
+					return ['skill-1' => 'newest-version'];
+				}
+
+				return ($at < $midRun) ? ['skill-1' => 'version-at-start'] : ['skill-1' => 'version-made-during-the-run'];
+			}
+		);
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->method('processMessage')->willReturnCallback(
+			function () use (&$midRun) {
+				usleep(2000);
+				$midRun = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+				usleep(2000);
+				return ['message' => 'done', 'usage' => []];
+			}
+		);
+		$this->service = $this->makeService();
+
+		$this->objectService->method('findAll')->willReturn(
+			[
+				$this->schedule(
+					[
+						'kind' => 'interval',
+						'intervalMinutes' => 60,
+						'agentId' => 'agent-uuid',
+						'prompt' => 'go',
+						'deliver' => 'none',
+						'enabled' => true,
+						'nextRun' => '2020-01-01T00:00:00+00:00',
+						'repeat' => ['times' => 0, 'completed' => 0],
+					]
+				),
+			]
+		);
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+
+		$this->service->run();
+
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertSame(['skill-1' => 'version-at-start'], $this->auditCalls[0]['context']['skillVersions']);
+
+	}//end testTheRunEntryPinsSkillVersionsAsOfRunStart()
+
+	/**
 	 * The run entry names the build the agent pinned, next to the version, and
 	 * null when the agent pins none.
 	 *
@@ -1159,7 +1283,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
 
 		$this->agentVersionService = $this->createMock(AgentVersionService::class);
-		$this->agentVersionService->method('currentVersionId')->with('agent-uuid')->willReturn(null);
+		$this->agentVersionService->method('versionIdAt')->with('agent-uuid', $this->isInstanceOf(DateTimeInterface::class))->willReturn(null);
 		$this->service = $this->makeService();
 
 		$this->service->run();

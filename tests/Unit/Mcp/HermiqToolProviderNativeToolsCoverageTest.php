@@ -23,7 +23,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Mcp;
 
 use OCA\Hermiq\Mcp\AgentMemoryTools;
+use OCA\Hermiq\Mcp\DeckTools;
+use OCA\Hermiq\Mcp\FileTools;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\MailTools;
 use OCA\Hermiq\Mcp\NativeToolCall;
 use OCA\Hermiq\Mcp\ToolErrorEnvelope;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
@@ -61,6 +64,9 @@ use RuntimeException;
 #[UsesClass(ToolErrorEnvelope::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Research\ResearchTool::class)]
+#[UsesClass(DeckTools::class)]
+#[UsesClass(FileTools::class)]
+#[UsesClass(MailTools::class)]
 final class HermiqToolProviderNativeToolsCoverageTest extends TestCase {
 
 	private IUser&MockObject $user;

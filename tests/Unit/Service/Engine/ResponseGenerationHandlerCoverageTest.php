@@ -48,6 +48,9 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Llm\ProviderCallFailedException
  * @uses   \OCA\Hermiq\Service\Llm\ReasoningOllamaChat
  * @uses   \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
+ * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
+ * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
  */
 final class ResponseGenerationHandlerCoverageTest extends TestCase {
 

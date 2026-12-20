@@ -45,6 +45,7 @@ use Psr\Log\NullLogger;
  *
  * @covers \OCA\Hermiq\Controller\ChatController
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
  *
  * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
  */
