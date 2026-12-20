@@ -79,23 +79,41 @@ class ConversationTitleJob extends QueuedJob {
 	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-conversation-title-generation-does-not-block-the-reply
 	 */
 	protected function run($argument): void {
-		$payload = $argument;
-		if (is_array($payload) === false) {
-			return;
-		}
-
-		$conversationId = (string)($payload['conversationId'] ?? '');
-		$userMessage = (string)($payload['userMessage'] ?? '');
-		$userId = (string)($payload['userId'] ?? '');
-		if ($conversationId === '' || $userMessage === '' || $userId === '') {
+		$fields = $this->fieldsOf(argument: $argument);
+		if ($fields === null) {
 			return;
 		}
 
 		$this->writer->write(
-			conversationId: $conversationId,
-			userMessage: $userMessage,
-			userId: $userId
+			conversationId: $fields['conversationId'],
+			userMessage: $fields['userMessage'],
+			userId: $fields['userId']
 		);
 
 	}//end run()
+
+	/**
+	 * The three job fields, or null when the payload is not an array or any field is empty.
+	 *
+	 * @param mixed $argument The job argument as queued.
+	 *
+	 * @return array{conversationId: string, userMessage: string, userId: string}|null
+	 */
+	private function fieldsOf(mixed $argument): ?array {
+		if (is_array($argument) === false) {
+			return null;
+		}
+
+		$fields = [
+			'conversationId' => (string)($argument['conversationId'] ?? ''),
+			'userMessage' => (string)($argument['userMessage'] ?? ''),
+			'userId' => (string)($argument['userId'] ?? ''),
+		];
+		if (in_array('', $fields, true) === true) {
+			return null;
+		}
+
+		return $fields;
+
+	}//end fieldsOf()
 }//end class
