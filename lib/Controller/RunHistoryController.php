@@ -216,6 +216,23 @@ class RunHistoryController extends Controller {
 			return new JSONResponse(['error' => 'Schedule not found'], Http::STATUS_NOT_FOUND);
 		}
 
+		$originalTrace = $this->replayableTrace(scheduleId: $scheduleId, runId: $runId);
+		if ($originalTrace instanceof JSONResponse === true) {
+			return $originalTrace;
+		}
+
+		return $this->replayOutcome(schedule: $schedule, runId: $runId, originalTrace: $originalTrace);
+	}//end replay()
+
+	/**
+	 * The recorded trace of a run that can be replayed, or the 404 that says why it cannot.
+	 *
+	 * @param string $scheduleId The Schedule object UUID.
+	 * @param string $runId      The run's AuditTrail entry UUID.
+	 *
+	 * @return array<string, mixed>|JSONResponse The trace, or a 404 for an unknown run or one recorded without its prompt.
+	 */
+	private function replayableTrace(string $scheduleId, string $runId): array|JSONResponse {
 		$originalTrace = $this->runHistoryService->getRunTrace(scheduleUuid: $scheduleId, runId: $runId);
 		if ($originalTrace === null) {
 			return new JSONResponse(['error' => 'Run not found'], Http::STATUS_NOT_FOUND);
@@ -229,6 +246,19 @@ class RunHistoryController extends Controller {
 			);
 		}
 
+		return $originalTrace;
+	}//end replayableTrace()
+
+	/**
+	 * Replay a run and answer its outcome: 409 when governance blocks it, 422 when the engine is required.
+	 *
+	 * @param ObjectEntity         $schedule      The owned schedule.
+	 * @param string               $runId         The run's AuditTrail entry UUID.
+	 * @param array<string, mixed> $originalTrace The run's recorded trace.
+	 *
+	 * @return JSONResponse
+	 */
+	private function replayOutcome(ObjectEntity $schedule, string $runId, array $originalTrace): JSONResponse {
 		try {
 			$result = $this->scheduleService->replayRun(schedule: $schedule, runId: $runId, originalTrace: $originalTrace);
 		} catch (EngineRequiredException $e) {
@@ -246,7 +276,7 @@ class RunHistoryController extends Controller {
 		}
 
 		return new JSONResponse($result);
-	}//end replay()
+	}//end replayOutcome()
 
 	/**
 	 * Load the schedule only if the given user owns it (IDOR guard).
