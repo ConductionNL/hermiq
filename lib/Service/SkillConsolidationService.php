@@ -586,27 +586,69 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-every-draft-is-content-scanned-with-learnings-treated-as-instruction-content
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength) The spec's binding gate order
-	 *   (content scan → paired eval → advance) with its fail-closed early returns and
-	 *   per-gate audit writes must stay one readable sequence.
 	 */
 	public function prequalifyDraft(ObjectEntity $draft): ObjectEntity {
 		$data = $draft->getObject();
-		if ((string)($data['status'] ?? '') !== self::STATUS_PROPOSED) {
+		$skill = $this->skillToPrequalify(data: $data);
+		if ($skill === null) {
 			return $draft;
+		}
+
+		// GATE 1 — CONTENT SCAN (fail closed on unavailability).
+		$scan = $this->scanOrStayProposed(draft: $draft);
+		if ($scan === null) {
+			return $draft;
+		}
+
+		$data['scanVerdict'] = (string)($scan['severity'] ?? ContentScanService::SEVERITY_CLEAN);
+		$data['scanReport'] = $scan;
+		if ($data['scanVerdict'] === ContentScanService::SEVERITY_DANGEROUS) {
+			return $this->discardAfterScan(draft: $draft, data: $data);
+		}
+
+		// GATE 2 — PAIRED DRAFT-VS-ACTIVE EVAL (when a dataset is linked).
+		$gated = $this->applyPairedEvalGate(draft: $draft, subject: new DraftEvalSubject(skill: $skill, data: $data));
+		if ($gated instanceof ObjectEntity) {
+			return $gated;
+		}
+
+		// ADVANCE — the human gate is next; the Approval carries the decision evidence.
+		return $this->advanceToApproval(draft: $draft, subject: new DraftEvalSubject(skill: $skill, data: $gated));
+	}//end prequalifyDraft()
+
+	/**
+	 * The skill of a draft that is still `proposed`, or null when the draft is past
+	 * pre-qualification or its skill is gone (the draft then stays as it is).
+	 *
+	 * @param array<string, mixed> $data The draft's data.
+	 *
+	 * @return ObjectEntity|null The draft's skill, or null to leave the draft alone.
+	 */
+	private function skillToPrequalify(array $data): ?ObjectEntity {
+		if ((string)($data['status'] ?? '') !== self::STATUS_PROPOSED) {
+			return null;
 		}
 
 		$skillId = (string)($data['skillId'] ?? '');
 		$skill = $this->loadSkill(skillId: $skillId);
 		if ($skill === null) {
 			$this->logger->warning(sprintf('Hermiq consolidation: skill %s gone — draft stays proposed.', $skillId));
-			return $draft;
 		}
 
-		// GATE 1 — CONTENT SCAN (fail closed on unavailability).
+		return $skill;
+	}//end skillToPrequalify()
+
+	/**
+	 * Gate 1's scan, or null when the scan is unavailable: the draft then stays
+	 * `proposed` (fail closed).
+	 *
+	 * @param ObjectEntity $draft The draft in `proposed`.
+	 *
+	 * @return array<string, mixed>|null The scan report, or null when unavailable.
+	 */
+	private function scanOrStayProposed(ObjectEntity $draft): ?array {
 		try {
-			$scan = $this->scanDraftContent(data: $data);
+			return $this->scanDraftContent(data: $draft->getObject());
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				sprintf(
@@ -616,96 +658,143 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 				),
 				['exception' => $e]
 			);
-			return $draft;
+			return null;
 		}
+	}//end scanOrStayProposed()
 
-		$verdict = (string)($scan['severity'] ?? ContentScanService::SEVERITY_CLEAN);
-		$data['scanVerdict'] = $verdict;
-		$data['scanReport'] = $scan;
+	/**
+	 * Gate 1's refusal. Design.md Decision 5: a self-modified draft rated dangerous
+	 * is discarded with NO override affordance — the force button does not exist here.
+	 *
+	 * @param ObjectEntity         $draft The draft in `proposed`.
+	 * @param array<string, mixed> $data  The draft's data with the scan verdict and report.
+	 *
+	 * @return ObjectEntity The discarded draft.
+	 */
+	private function discardAfterScan(ObjectEntity $draft, array $data): ObjectEntity {
+		$data['status'] = self::STATUS_DISCARDED;
+		$data['auditNote'] = 'Discarded by the content scan: verdict dangerous ('
+			. count(($data['scanReport']['findings'] ?? [])) . ' finding(s)). No override path exists for a self-modified draft.';
+		$data['decidedAt'] = $this->now();
 
-		if ($verdict === ContentScanService::SEVERITY_DANGEROUS) {
-			// Design.md Decision 5: a self-modified draft rated dangerous is discarded
-			// with NO override affordance — the force button does not exist here.
-			$data['status'] = self::STATUS_DISCARDED;
-			$data['auditNote'] = 'Discarded by the content scan: verdict dangerous ('
-				. count(($scan['findings'] ?? [])) . ' finding(s)). No override path exists for a self-modified draft.';
-			$data['decidedAt'] = $this->now();
+		return $this->persistAndAuditDraft(
+			draft: $draft,
+			change: ['data' => $data, 'audit' => ['gate' => 'content-scan', 'scanVerdict' => $data['scanVerdict']]]
+		);
+	}//end discardAfterScan()
 
-			$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
-			$this->auditDraft(
-				draft: $draft,
-				context: [
-					'transition' => self::STATUS_DISCARDED,
-					'actor' => $this->actorId(),
-					'gate' => 'content-scan',
-					'scanVerdict' => $verdict,
-				]
-			);
-			return $draft;
-		}
-
-		// GATE 2 — PAIRED DRAFT-VS-ACTIVE EVAL (when a dataset is linked).
-		$dataset = $this->findLinkedDataset(skillId: $skillId);
+	/**
+	 * Gate 2: the paired draft-vs-active eval on the skill's linked dataset. No linked
+	 * dataset → the draft advances flagged `noEvalEvidence`; eval engine unavailable →
+	 * the draft stays `proposed` (evidence, not bypass); strictly worse → discarded
+	 * with both pass rates in the audit note (learnings retained). A TIE SURVIVES
+	 * (design.md Decision 4).
+	 *
+	 * @param ObjectEntity      $draft   The draft in `proposed`.
+	 * @param DraftEvalSubject $subject The draft's skill and its data after gate 1.
+	 *
+	 * @return ObjectEntity|array<string, mixed> The draft when the gate ends the pass,
+	 *                                           otherwise the data to advance with.
+	 */
+	private function applyPairedEvalGate(ObjectEntity $draft, DraftEvalSubject $subject): ObjectEntity|array {
+		$data = $subject->data;
+		$dataset = $this->findLinkedDataset(skillId: (string)($data['skillId'] ?? ''));
 		if ($dataset === null) {
 			$data['noEvalEvidence'] = true;
+			return $data;
 		}
 
-		if ($dataset !== null) {
-			$evalOutcome = $this->runDraftEval(dataset: $dataset, subject: new DraftEvalSubject(skill: $skill, data: $data));
-			if ($evalOutcome === null) {
-				// Eval engine unavailable / blocked / failed — evidence, not bypass:
-				// persist any scan evidence gathered and stay `proposed`.
-				return $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
-			}
+		$evalOutcome = $this->runDraftEval(dataset: $dataset, subject: $subject);
+		if ($evalOutcome === null) {
+			// Persist any scan evidence gathered and stay `proposed`.
+			return $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
+		}
 
-			$data['evalEvidence'] = $evalOutcome;
-			$data['noEvalEvidence'] = false;
+		$data['evalEvidence'] = $evalOutcome;
+		$data['noEvalEvidence'] = false;
+		if ((float)$evalOutcome['draftPassRate'] >= (float)$evalOutcome['activePassRate']) {
+			return $data;
+		}
 
-			if ((float)$evalOutcome['draftPassRate'] < (float)$evalOutcome['activePassRate']) {
-				// Strictly worse → auto-discard, both rates in the audit note; the
-				// driving learnings are RETAINED (they may drive a better proposal).
-				// A TIE deliberately SURVIVES (design.md Decision 4).
-				$data['status'] = self::STATUS_DISCARDED;
-				$data['auditNote'] = sprintf(
-					'Discarded by the paired eval gate: draft pass rate %.2f < active pass rate %.2f (eval run %s). Learnings retained.',
-					(float)$evalOutcome['draftPassRate'],
-					(float)$evalOutcome['activePassRate'],
-					(string)$evalOutcome['draftEvalRunId']
-				);
-				$data['decidedAt'] = $this->now();
+		return $this->discardAfterEval(draft: $draft, data: $data);
+	}//end applyPairedEvalGate()
 
-				$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
-				$this->auditDraft(
-					draft: $draft,
-					context: [
-						'transition' => self::STATUS_DISCARDED,
-						'actor' => $this->actorId(),
-						'gate' => 'paired-eval',
-						'draftPassRate' => $evalOutcome['draftPassRate'],
-						'activePassRate' => $evalOutcome['activePassRate'],
-						'evalRunId' => $evalOutcome['draftEvalRunId'],
-					]
-				);
-				return $draft;
-			}//end if
-		}//end if
+	/**
+	 * Gate 2's refusal: the draft scored strictly worse than the active skill. The
+	 * driving learnings are RETAINED (they may drive a better proposal).
+	 *
+	 * @param ObjectEntity         $draft The draft in `proposed`.
+	 * @param array<string, mixed> $data  The draft's data with its `evalEvidence`.
+	 *
+	 * @return ObjectEntity The discarded draft.
+	 */
+	private function discardAfterEval(ObjectEntity $draft, array $data): ObjectEntity {
+		$evalOutcome = $data['evalEvidence'];
+		$data['status'] = self::STATUS_DISCARDED;
+		$data['auditNote'] = sprintf(
+			'Discarded by the paired eval gate: draft pass rate %.2f < active pass rate %.2f (eval run %s). Learnings retained.',
+			(float)$evalOutcome['draftPassRate'],
+			(float)$evalOutcome['activePassRate'],
+			(string)$evalOutcome['draftEvalRunId']
+		);
+		$data['decidedAt'] = $this->now();
 
-		// ADVANCE — the human gate is next; the Approval carries the decision evidence.
-		$data['status'] = self::STATUS_AWAITING_APPROVAL;
-		$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
-
-		$this->auditDraft(
+		return $this->persistAndAuditDraft(
 			draft: $draft,
-			context: [
-				'transition' => self::STATUS_AWAITING_APPROVAL,
-				'actor' => $this->actorId(),
-				'scanVerdict' => $verdict,
-				'noEvalEvidence' => (bool)$data['noEvalEvidence'],
+			change: [
+				'data' => $data,
+				'audit' => [
+					'gate' => 'paired-eval',
+					'draftPassRate' => $evalOutcome['draftPassRate'],
+					'activePassRate' => $evalOutcome['activePassRate'],
+					'evalRunId' => $evalOutcome['draftEvalRunId'],
+				],
+			]
+		);
+	}//end discardAfterEval()
+
+	/**
+	 * Both gates passed: advance to `awaiting-approval` and create the linked
+	 * payload-carrying Approval (the pending-approval notification fires there).
+	 *
+	 * @param ObjectEntity      $draft   The draft in `proposed`.
+	 * @param DraftEvalSubject $subject The draft's skill and its data after both gates.
+	 *
+	 * @return ObjectEntity The draft awaiting approval.
+	 */
+	private function advanceToApproval(ObjectEntity $draft, DraftEvalSubject $subject): ObjectEntity {
+		$data = $subject->data;
+		$data['status'] = self::STATUS_AWAITING_APPROVAL;
+		$draft = $this->persistAndAuditDraft(
+			draft: $draft,
+			change: [
+				'data' => $data,
+				'audit' => ['scanVerdict' => $data['scanVerdict'], 'noEvalEvidence' => (bool)$data['noEvalEvidence']],
 			]
 		);
 
-		return $this->ensureApprovalForDraft(draft: $draft, skill: $skill);
-	}//end prequalifyDraft()
+		return $this->ensureApprovalForDraft(draft: $draft, skill: $subject->skill);
+	}//end advanceToApproval()
+
+	/**
+	 * Persist a gate's transition and audit it, with the new status as the
+	 * transition and the acting user as the actor ahead of the gate's own fields.
+	 *
+	 * @param ObjectEntity $draft  The draft before the transition.
+	 * @param array{data: array<string, mixed>, audit: array<string, mixed>} $change The new data and the gate's audit fields.
+	 *
+	 * @return ObjectEntity The persisted draft.
+	 */
+	private function persistAndAuditDraft(ObjectEntity $draft, array $change): ObjectEntity {
+		$data = $change['data'];
+		$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
+		$this->auditDraft(
+			draft: $draft,
+			context: array_merge(['transition' => $data['status'], 'actor' => $this->actorId()], $change['audit'])
+		);
+
+		return $draft;
+	}//end persistAndAuditDraft()
 
 	/**
 	 * Create (idempotently) the draft's linked payload-carrying Approval and stamp
