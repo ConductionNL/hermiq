@@ -181,6 +181,24 @@ final class ReferenceAnswerRound {
 			return [];
 		}
 
+		$references = self::completeReferences(
+			entries: self::configuredReferences(agentData: $agentData, instance: $instance)
+		);
+
+		return array_slice($references, 0, self::MAX_REFERENCES);
+	}//end referencesOf()
+
+	/**
+	 * The agent's own reference list, else the instance default; [] when neither is a list.
+	 *
+	 * @param array<string, mixed> $agentData The agent object data.
+	 * @param array<string, mixed> $instance  The instance model defaults.
+	 *
+	 * @return array<mixed> The raw reference entries.
+	 *
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 */
+	private static function configuredReferences(array $agentData, array $instance): array {
 		$own = ($agentData['ensemble']['referenceModels'] ?? []);
 		if (is_array($own) === false || $own === []) {
 			$own = ($instance['referenceModels'] ?? []);
@@ -190,17 +208,30 @@ final class ReferenceAnswerRound {
 			return [];
 		}
 
+		return $own;
+	}//end configuredReferences()
+
+	/**
+	 * The entries that name both a provider and a model, as {provider, model}.
+	 *
+	 * @param array<mixed> $entries The raw reference entries.
+	 *
+	 * @return list<array{provider: string, model: string}>
+	 *
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 */
+	private static function completeReferences(array $entries): array {
 		$references = [];
-		foreach ($own as $entry) {
+		foreach ($entries as $entry) {
 			$provider = self::textOf(entry: $entry, key: 'provider');
-			$model = self::textOf(entry: $entry, key: 'model');
+			$model    = self::textOf(entry: $entry, key: 'model');
 			if ($provider !== '' && $model !== '') {
 				$references[] = ['provider' => $provider, 'model' => $model];
 			}
 		}
 
-		return array_slice($references, 0, self::MAX_REFERENCES);
-	}//end referencesOf()
+		return $references;
+	}//end completeReferences()
 
 	/**
 	 * The reference models this turn asks, or none while the instance switched ensembles off.
