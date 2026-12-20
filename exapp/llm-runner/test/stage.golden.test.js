@@ -484,6 +484,23 @@ function remoteHead({ bare, branch }) {
 	}
 }
 
+const PROXY_REFUSED = 'Failed to connect via proxy 127.0.0.1: connection refused'
+const PROXY_REFUSED_OLD =
+	/Failed to connect to 127\.0\.0\.1 port 9 after \d+ ms: Couldn't connect to server/g
+
+/**
+ * The newer libcurl wording of a refused proxy connection for a clone of the fixture server.
+ *
+ * @param {number} port The fixture server's port.
+ * @returns {RegExp} The pattern.
+ */
+function proxyRefusedNew(port) {
+	return new RegExp(
+		`Failed to connect to 127\\.0\\.0\\.1 port ${port} via 127\\.0\\.0\\.1 after \\d+ ms: Could(?:n't| not) connect to server`,
+		'g',
+	)
+}
+
 /**
  * Replace every run-specific value (paths, ports, shas) with a stable token.
  *
@@ -492,14 +509,22 @@ function remoteHead({ bare, branch }) {
  * @returns {string} The text with placeholders.
  */
 function normalise(text, world) {
-	return String(text)
-		.split(world.root)
-		.join('<ROOT>')
-		.split(`127.0.0.1:${world.port}`)
-		.join('<SERVER>')
-		.replace(/\/[\w./-]*hydra-stage-[\w]+/g, '<SCRATCH>')
-		.replace(/\b[0-9a-f]{40}\b/g, '<SHA>')
-		.replace(/\b[0-9a-f]{7,12}\.\.[0-9a-f]{7,12}\b/g, '<RANGE>')
+	return (
+		String(text)
+			.split(world.root)
+			.join('<ROOT>')
+			.split(`127.0.0.1:${world.port}`)
+			.join('<SERVER>')
+			.replace(/\/[\w./-]*hydra-stage-[\w]+/g, '<SCRATCH>')
+			// libcurl words a refused proxy connection differently per version: older
+			// ones name the proxy ("127.0.0.1 port 9"), newer ones name the origin and
+			// add "via <proxy host>". Both mean the clone went to the proxy; a clone
+			// that bypassed it would reach the live fixture server and not fail here.
+			.replace(PROXY_REFUSED_OLD, PROXY_REFUSED)
+			.replace(proxyRefusedNew(world.port), PROXY_REFUSED)
+			.replace(/\b[0-9a-f]{40}\b/g, '<SHA>')
+			.replace(/\b[0-9a-f]{7,12}\.\.[0-9a-f]{7,12}\b/g, '<RANGE>')
+	)
 }
 
 /**
@@ -513,7 +538,14 @@ async function runCase(index, world) {
 	const { args, ambient, inspect } = makeCase(index, world)
 	const saved = {}
 	// NO_PROXY is cleared too: a runner that exempts 127.0.0.1 would bypass the ambient proxy this case records.
-	const proxyNames = ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy', 'NO_PROXY', 'no_proxy']
+	const proxyNames = [
+		'HTTPS_PROXY',
+		'HTTP_PROXY',
+		'https_proxy',
+		'http_proxy',
+		'NO_PROXY',
+		'no_proxy',
+	]
 	for (const name of proxyNames) {
 		saved[name] = process.env[name]
 		delete process.env[name]
