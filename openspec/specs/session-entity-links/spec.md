@@ -54,6 +54,7 @@ through, and turns an assistant into a record of what a user looked at.
 - **GIVEN** a user opens the companion on a page showing a document
 - **WHEN** they close it without sending anything
 - **THEN** no link MUST be recorded
+- @e2e exclude covered by ChatControllerSessionLinksTest::testOnlySendingATurnCanRecordALink (phpunit)
 
 #### Scenario: Re-sending in the same context does not duplicate
 
