@@ -172,13 +172,7 @@ class PublicChatService {
 			userMessage: $question,
 			context: self::contextOf(sources: $ask['sources'], locale: $ask['locale']),
 			messageHistory: self::historyOf(turns: $ask['turns']),
-			agent: $ask['agent'],
-			selectedTools: [],
-			channel: null,
-			cnAiContext: [],
-			contextPreamble: '',
-			trace: null,
-			dryRun: false
+			agent: $ask['agent']
 		);
 
 		$output = $this->guardrails?->filterOutput(policy: $ask['policy'], text: $reply) ?? ['text' => $reply];

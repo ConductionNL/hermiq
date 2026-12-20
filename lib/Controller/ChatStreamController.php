@@ -268,27 +268,24 @@ class ChatStreamController extends Controller {
 	 * @return array<string, mixed> The engine result, with the question the agent asked.
 	 */
 	private function runTurn(array $turn, StreamYieldChannel $channel): array {
-		// The trace carries a question the agent asks the person (oversight-ask-and-hold).
+		// The trace carries a question the agent asks the person (oversight-ask-and-hold),
+		// and gives a streamed answer the same provenance record as a sent one
+		// (chat-how-an-answer-came-about D1).
 		$trace = new RunTraceCollector();
 		$result = $this->engine->processMessage(
 			conversationId: $turn['conversationId'],
 			userId: $turn['userId'],
 			userMessage: $turn['message'],
-			selectedViews: [],
-			selectedTools: [],
 			ragSettings: $turn['ragSettings'],
 			context: $turn['contextArr'],
 			channel: $channel,
-			// Chat-how-an-answer-came-about D1: a trace on this path too, so a
-			// streamed answer gets the same provenance record as a sent one.
 			trace: $trace,
 			attachments: $turn['attachments'],
 			turnChannel: 'hermiq',
 			answerCacheBypass: $turn['answerCacheBypass']
 		);
-		$result['question'] = $trace->question();
 
-		return $result;
+		return ['question' => $trace->question()] + $result;
 	}//end runTurn()
 
 	/**

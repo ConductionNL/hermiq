@@ -506,20 +506,13 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 * @return Flow The unsaved flow.
 	 */
 	private function mirrorFlow(ObjectEntity $schedule, string $uuid): Flow {
-		$data = $schedule->getObject();
 		$cron = (string)$this->mappedCron(schedule: $schedule);
 		$runAs = (string)$this->resolveRunAs(schedule: $schedule);
 
 		$flow = new Flow();
 		$flow->setUuid($uuid);
 		$flow->setApp(AppIdentity::APP_ID);
-		$flow->setName('Schedule mirror: ' . (string)($data['name'] ?? (string)$schedule->getUuid()));
-		$flow->setDescription(
-			'Mirror of hermiq schedule ' . (string)$schedule->getUuid()
-			. ' (schedules-onto-engine-triggers). The engine owns the clock; the dispatch node'
-			. ' re-enters the governed run path. Managed by the ScheduleFlowBridge: edits here'
-			. ' are overwritten on its next sync pass.'
-		);
+		self::nameMirror(flow: $flow, schedule: $schedule);
 		$flow->setTrigger('schedule');
 		$flow->setTriggerRegister(null);
 		$flow->setTriggerSchema(null);
@@ -537,6 +530,24 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 
 		return $flow;
 	}//end mirrorFlow()
+
+	/**
+	 * The name and description of a mirror flow.
+	 *
+	 * @param Flow         $flow     The flow.
+	 * @param ObjectEntity $schedule The schedule.
+	 *
+	 * @return void
+	 */
+	private static function nameMirror(Flow $flow, ObjectEntity $schedule): void {
+		$flow->setName('Schedule mirror: ' . (string)($schedule->getObject()['name'] ?? (string)$schedule->getUuid()));
+		$flow->setDescription(
+			'Mirror of hermiq schedule ' . (string)$schedule->getUuid()
+			. ' (schedules-onto-engine-triggers). The engine owns the clock; the dispatch node'
+			. ' re-enters the governed run path. Managed by the ScheduleFlowBridge: edits here'
+			. ' are overwritten on its next sync pass.'
+		);
+	}//end nameMirror()
 
 	/**
 	 * Limits, application, state and ownership of a mirror flow, taken from its schedule.
