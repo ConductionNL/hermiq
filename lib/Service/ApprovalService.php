@@ -443,10 +443,7 @@ class ApprovalService implements ApprovalServiceInterface {
 			'requestedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
 			'reviewer' => $reviewer['reviewer'],
 			'reviewerType' => $reviewer['reviewerType'],
-			'decidedAt' => null,
-			'decidedBy' => null,
-			'reason' => null,
-		];
+		] + array_fill_keys(['decidedAt', 'decidedBy', 'reason'], null);
 	}//end webhookApprovalPayload()
 
 	/**
