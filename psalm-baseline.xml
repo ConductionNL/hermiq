@@ -669,6 +669,7 @@
   </file>
   <file src="lib/Service/Llm/ModelCapabilityRegistry.php">
     <UnusedMethod>
+      <code><![CDATA[assertAllowedProvider]]></code>
       <code><![CDATA[validCapabilities]]></code>
       <code><![CDATA[validKey]]></code>
     </UnusedMethod>
