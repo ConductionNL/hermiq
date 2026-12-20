@@ -122,6 +122,21 @@ class AnthropicCacheBreakpointsTest extends TestCase {
 		$this->assertSame(['system' => [], 'messages' => []], $marker->apply(['system' => [], 'messages' => []]));
 	}
 
+	public function testToolResultsInANonUserMessageAreNoToolRound(): void {
+		$payload = (new AnthropicCacheBreakpoints())->apply(
+			[
+				'messages' => [
+					['role' => 'user', 'content' => 'List my cases'],
+					['role' => 'assistant', 'content' => [['type' => 'tool_result', 'tool_use_id' => 'a']]],
+				],
+			]
+		);
+
+		$this->assertSame(1, self::breakpoints($payload));
+		$this->assertArrayNotHasKey('cache_control', $payload['messages'][1]['content'][0]);
+		$this->assertSame(self::CC, $payload['messages'][0]['content'][0]['cache_control']);
+	}
+
 	public function testABlockListedPreviousMessageHasItsLastBlockMarked(): void {
 		$payload = (new AnthropicCacheBreakpoints())->apply(
 			[

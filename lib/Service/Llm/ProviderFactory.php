@@ -1122,20 +1122,18 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 *
 	 * @return Exception|null
 	 */
-	private function fireworksStatusError(int $httpCode, string $model): ?Exception {
-		if ($httpCode === 401 || $httpCode === 403) {
-			return new Exception('Authentication failed. Please check your Fireworks API key.');
+	private function fireworksStatusError(int $httpCode, string $model): Exception|null {
+		$messages = [
+			401 => 'Authentication failed. Please check your Fireworks API key.',
+			403 => 'Authentication failed. Please check your Fireworks API key.',
+			404 => "Model not found: {$model}. Please check the model name.",
+			429 => 'Rate limit exceeded. Please try again later.',
+		];
+		if (isset($messages[$httpCode]) === false) {
+			return null;
 		}
 
-		if ($httpCode === 404) {
-			return new Exception("Model not found: {$model}. Please check the model name.");
-		}
-
-		if ($httpCode === 429) {
-			return new Exception('Rate limit exceeded. Please try again later.');
-		}
-
-		return null;
+		return new Exception($messages[$httpCode]);
 	}//end fireworksStatusError()
 
 	/**
@@ -2118,17 +2116,26 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 *
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-refusal-or-a-configuration-error-never-triggers-a-fallback-req-mfail-003
 	 */
-	private static function anthropicRefusedCredential(ResponseInterface $psrResponse): ?string {
-		if ($psrResponse->getStatusCode() !== 429
-			|| trim($psrResponse->getHeaderLine('retry-after')) !== ''
-			|| $psrResponse->hasHeader('anthropic-ratelimit-requests-remaining') === true
-			|| $psrResponse->hasHeader('anthropic-ratelimit-tokens-remaining') === true
-		) {
+	private static function anthropicRefusedCredential(ResponseInterface $psrResponse): string|null {
+		if ($psrResponse->getStatusCode() !== 429 || self::anthropicSaysRateLimited(psrResponse: $psrResponse) === true) {
 			return null;
 		}
 
 		return ProviderCallFailedException::AUTH;
 	}//end anthropicRefusedCredential()
+
+	/**
+	 * Whether an Anthropic answer carries what a real rate limit carries: a retry-after or a rate-limit counter.
+	 *
+	 * @param ResponseInterface $psrResponse The answer.
+	 *
+	 * @return bool
+	 */
+	private static function anthropicSaysRateLimited(ResponseInterface $psrResponse): bool {
+		return trim($psrResponse->getHeaderLine('retry-after')) !== ''
+			|| $psrResponse->hasHeader('anthropic-ratelimit-requests-remaining') === true
+			|| $psrResponse->hasHeader('anthropic-ratelimit-tokens-remaining') === true;
+	}//end anthropicSaysRateLimited()
 
 	/**
 	 * The failure of a refused credential or an unknown model, or null for any

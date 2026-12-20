@@ -189,7 +189,7 @@ class ProviderCallFailedException extends Exception {
 	 * @SuppressWarnings(PHPMD.StaticAccess) `\DateTimeImmutable` is PHP's own date named constructor;
 	 *   there is nothing to inject.
 	 */
-	private static function retryAfterSeconds(?string $header): ?int {
+	private static function retryAfterSeconds(string|null $header): int|null {
 		$header = trim((string)$header);
 		if ($header === '') {
 			return null;
@@ -217,11 +217,9 @@ class ProviderCallFailedException extends Exception {
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
 	 */
 	private static function statusOf(Throwable $failure): ?int {
-		if (method_exists($failure, 'getResponse') === true) {
-			$response = $failure->getResponse();
-			if (is_object($response) === true && method_exists($response, 'getStatusCode') === true) {
-				return (int)$response->getStatusCode();
-			}
+		$status = self::responseStatus(failure: $failure);
+		if ($status !== null) {
+			return $status;
 		}
 
 		// `HTTP 429`, `HTTP/1.1 503`, `status code 401`, never the `http://` of a
@@ -234,6 +232,26 @@ class ProviderCallFailedException extends Exception {
 
 		return null;
 	}//end statusOf()
+
+	/**
+	 * The HTTP status of the response a client failure carries, if it carries one.
+	 *
+	 * @param Throwable $failure The failure.
+	 *
+	 * @return int|null
+	 */
+	private static function responseStatus(Throwable $failure): int|null {
+		if (method_exists($failure, 'getResponse') === false) {
+			return null;
+		}
+
+		$response = $failure->getResponse();
+		if (is_object($response) === true && method_exists($response, 'getStatusCode') === true) {
+			return (int)$response->getStatusCode();
+		}
+
+		return null;
+	}//end responseStatus()
 
 	/**
 	 * Timeout or connection failure when the failure says so, else unknown.
