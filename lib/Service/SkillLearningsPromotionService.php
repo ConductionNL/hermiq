@@ -189,81 +189,107 @@ class SkillLearningsPromotionService implements SkillLearningsPromotionServiceIn
 			$files = [];
 		}
 
-		$candidatesContent = $this->captureService->fileContent(
-			files: $files,
-			name: SkillLearningsCaptureService::CANDIDATES_FILE
-		);
+		$candidatesContent = $this->captureService->fileContent(files: $files, name: SkillLearningsCaptureService::CANDIDATES_FILE);
 		if (trim($candidatesContent) === '') {
 			// Nothing captured yet — nothing to promote or expire.
 			return;
 		}
 
-		$candidates = $this->captureService->parseCandidates(content: $candidatesContent);
-
-		[
-			'kept' => $kept,
-			'promoted' => $promoted,
-			'dropped' => $dropped,
-		] = $this->sortCandidates(candidates: $candidates);
-
-		if ($promoted === [] && $dropped === 0) {
+		$sorted = $this->sortCandidates(candidates: $this->captureService->parseCandidates(content: $candidatesContent));
+		if ($sorted['promoted'] === [] && $sorted['dropped'] === 0) {
 			// Byte-identical outcome — skip the write entirely.
 			return;
 		}
 
-		$learningsContent = $this->captureService->fileContent(files: $files, name: self::LEARNINGS_FILE);
-		if ($promoted !== []) {
-			$learningsContent = $this->appendToLearnings(content: $learningsContent, promoted: $promoted);
-			$files = $this->captureService->withFileContent(
-				files: $files,
-				name: self::LEARNINGS_FILE,
-				content: $learningsContent
-			);
+		$rewrite = $this->rewrittenFiles(files: $files, sorted: $sorted);
+		$data['files'] = $rewrite['files'];
+		$stamp = $this->l6Stamp(rewrite: $rewrite, promoted: ($sorted['promoted'] !== []));
+		$data['levelEvidence'] = $this->captureService->stampL6(data: $data, fields: $stamp);
+		$this->saveSkill(skill: $skill, data: $data);
+		$this->logOutcome(skill: $skill, sorted: $sorted);
+	}//end promoteSkill()
+
+	/**
+	 * The skill's files after the pass: promoted candidates appended to the learnings
+	 * file (only when something promoted) and the candidates file rewritten to the kept ones.
+	 *
+	 * @param array<int|string, mixed>                                                                          $files  The skill's files.
+	 * @param array{kept: array<int, array<string, mixed>>, promoted: array<int, array<string, mixed>>, dropped: int} $sorted The sorted candidates.
+	 *
+	 * @return array{files: array<int|string, mixed>, learnings: string, candidates: string} The files and both new contents.
+	 */
+	private function rewrittenFiles(array $files, array $sorted): array {
+		$learnings = $this->captureService->fileContent(files: $files, name: self::LEARNINGS_FILE);
+		if ($sorted['promoted'] !== []) {
+			$learnings = $this->appendToLearnings(content: $learnings, promoted: $sorted['promoted']);
+			$files = $this->captureService->withFileContent(files: $files, name: self::LEARNINGS_FILE, content: $learnings);
 		}
 
-		$newCandidatesContent = $this->captureService->serializeCandidates(candidates: $kept);
-		$files = $this->captureService->withFileContent(
-			files: $files,
-			name: SkillLearningsCaptureService::CANDIDATES_FILE,
-			content: $newCandidatesContent
-		);
+		$candidates = $this->captureService->serializeCandidates(candidates: $sorted['kept']);
+		$files = $this->captureService->withFileContent(files: $files, name: SkillLearningsCaptureService::CANDIDATES_FILE, content: $candidates);
 
-		$data['files'] = $files;
+		return ['files' => $files, 'learnings' => $learnings, 'candidates' => $candidates];
+	}//end rewrittenFiles()
 
-		// Stamp the l6 activity from the actual parsed file contents at write time.
-		// `lastPromotedAt` only moves when something actually promoted; every other
-		// l6 key (notably lastConsolidatedAt) is carried forward untouched.
+	/**
+	 * The l6 activity, stamped from the actual parsed file contents at write time.
+	 * `lastPromotedAt` only moves when something actually promoted; every other
+	 * l6 key (notably lastConsolidatedAt) is carried forward untouched.
+	 *
+	 * @param array{files: array<int|string, mixed>, learnings: string, candidates: string} $rewrite  The rewritten files.
+	 * @param bool                                                                          $promoted Whether anything promoted.
+	 *
+	 * @return array<string, mixed> The l6 fields to stamp.
+	 */
+	private function l6Stamp(array $rewrite, bool $promoted): array {
 		$stamp = [
-			'candidateCount' => $this->captureService->countCandidateLines(content: $newCandidatesContent),
-			'learningsCount' => $this->countLearningsEntries(content: $learningsContent),
+			'candidateCount' => $this->captureService->countCandidateLines(content: $rewrite['candidates']),
+			'learningsCount' => $this->countLearningsEntries(content: $rewrite['learnings']),
 		];
-		if ($promoted !== []) {
+		if ($promoted === true) {
 			$stamp['lastPromotedAt'] = $this->nowIso();
 		}
 
-		$data['levelEvidence'] = $this->captureService->stampL6(data: $data, fields: $stamp);
+		return $stamp;
+	}//end l6Stamp()
 
+	/**
+	 * Write the skill back, unscoped by the running user (a background pass).
+	 *
+	 * @param ObjectEntity         $skill The skill.
+	 * @param array<string, mixed> $data  Its new data.
+	 *
+	 * @return void
+	 */
+	private function saveSkill(ObjectEntity $skill, array $data): void {
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA);
 		$this->objectService->saveObject(
 			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-				uuid: (string)$skill->getUuid()
-			),
+			options: new ObjectSaveOptions(target: $target, uuid: (string)$skill->getUuid()),
 			_rbac: false,
 			_multitenancy: false
 		);
+	}//end saveSkill()
 
+	/**
+	 * Log the pass's outcome for one skill.
+	 *
+	 * @param ObjectEntity                                                                                          $skill  The skill.
+	 * @param array{kept: array<int, array<string, mixed>>, promoted: array<int, array<string, mixed>>, dropped: int} $sorted The sorted candidates.
+	 *
+	 * @return void
+	 */
+	private function logOutcome(ObjectEntity $skill, array $sorted): void {
 		$this->logger->info(
 			sprintf(
 				'Hermiq learnings promotion for skill %s: %d promoted, %d expired, %d kept.',
 				(string)$skill->getUuid(),
-				count($promoted),
-				$dropped,
-				count($kept)
+				count($sorted['promoted']),
+				$sorted['dropped'],
+				count($sorted['kept'])
 			)
 		);
-
-	}//end promoteSkill()
+	}//end logOutcome()
 
 	/**
 	 * Sort parsed candidates into promoted, kept and expired: a candidate with enough
