@@ -77,7 +77,7 @@ class GoalCheckService {
 			return $this->judgeCheck(question: (string)($check['question'] ?? ''), lastAnswer: $lastAnswer, organisation: $organisation);
 		}
 
-		return ['reached' => false, 'value' => null, 'summary' => 'Unknown check kind.'];
+		return $this->notReached(summary: 'Unknown check kind.');
 	}//end check()
 
 	/**
@@ -150,7 +150,7 @@ class GoalCheckService {
 	 */
 	private function judgeCheck(string $question, string $lastAnswer, string $organisation): array {
 		if (trim($question) === '') {
-			return ['reached' => false, 'value' => null, 'summary' => 'The check asks no question.'];
+			return $this->notReached(summary: 'The check asks no question.');
 		}
 
 		$orgOrNull = null;
