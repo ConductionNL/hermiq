@@ -241,7 +241,7 @@ class DelegationService implements DelegationServiceInterface {
 		}
 
 		$owner = (string)($this->userSession->getUser()?->getUID() ?? '');
-		if ($this->parallel === null || $slots->passed() < 2 || $this->parallel->maxParallel() < 2 || $owner === '') {
+		if ($this->canRunInParallel(slots: $slots, owner: $owner) === false) {
 			return [
 				'results' => $slots->results(
 					run: fn (PassedDelegation $passed): array => $this->runDelegatedTurn(targetAgent: $passed->targetAgent, turn: $passed->turn)
@@ -252,6 +252,18 @@ class DelegationService implements DelegationServiceInterface {
 		return ['results' => $this->runInParallel(slots: $slots, owner: $owner)];
 
 	}//end delegateMany()
+
+	/**
+	 * Whether the passed parts may run in parallel: a runner, two or more parts, room for two, an owner.
+	 *
+	 * @param DelegationSlots $slots The gated parts.
+	 * @param string          $owner The acting user id.
+	 *
+	 * @return bool
+	 */
+	private function canRunInParallel(DelegationSlots $slots, string $owner): bool {
+		return $this->parallel !== null && $slots->passed() >= 2 && $this->parallel->maxParallel() >= 2 && $owner !== '';
+	}//end canRunInParallel()
 
 	/**
 	 * Hand the passing parts to background workers and collect their outcomes in call order.

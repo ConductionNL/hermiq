@@ -188,11 +188,23 @@ class PublicChannelGuardListener implements IEventListener {
 			return false;
 		}
 
+		return $this->slugsMatch(schema: $schema, object: $object);
+	}//end isChannel()
+
+	/**
+	 * Whether the object's schema and register slugs are the public channel's.
+	 *
+	 * @param string       $schema The numeric schema id.
+	 * @param ObjectEntity $object The object.
+	 *
+	 * @return bool False when a lookup fails.
+	 */
+	private function slugsMatch(string $schema, ObjectEntity $object): bool {
 		try {
 			return (string)$this->schemaMapper->find((int)$schema)->getSlug() === PublicChannelStore::CHANNEL_SCHEMA
 				&& (string)$this->registerMapper->find((int)$object->getRegister())->getSlug() === PublicChannelStore::REGISTER;
 		} catch (Throwable $e) {
 			return false;
 		}
-	}//end isChannel()
+	}//end slugsMatch()
 }//end class

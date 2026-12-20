@@ -78,7 +78,7 @@ final class QuestionTerms {
 
 		$terms = [];
 		foreach ($words as $word) {
-			if (mb_strlen($word) >= self::MIN_TERM_LENGTH && in_array($word, self::STOP_WORDS, true) === false) {
+			if ($this->isTerm(word: $word) === true) {
 				$terms[$word] = mb_strlen($word);
 			}
 		}
@@ -93,6 +93,17 @@ final class QuestionTerms {
 
 		return array_slice(array_map('strval', array_keys($terms)), 0, self::MAX_TERMS);
 	}//end termsOf()
+
+	/**
+	 * Whether a word is long enough and not a stop word.
+	 *
+	 * @param string $word The lower-cased word.
+	 *
+	 * @return bool
+	 */
+	private function isTerm(string $word): bool {
+		return mb_strlen($word) >= self::MIN_TERM_LENGTH && in_array($word, self::STOP_WORDS, true) === false;
+	}//end isTerm()
 
 	/**
 	 * Items found by more search words first; ties keep the order they were found in.

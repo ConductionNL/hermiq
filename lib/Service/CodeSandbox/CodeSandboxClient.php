@@ -498,7 +498,7 @@ class CodeSandboxClient {
 	 *
 	 * @return object|null
 	 */
-	private function appApi(): ?object {
+	private function appApi(): object|null {
 		if ($this->container === null) {
 			return null;
 		}

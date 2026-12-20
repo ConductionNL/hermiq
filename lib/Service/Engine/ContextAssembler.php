@@ -306,7 +306,7 @@ class ContextAssembler {
 	 *
 	 * @return array<int, mixed> The candidate skill ids, unvalidated.
 	 */
-	private function effectiveSkillIds(?ObjectEntity $agent, ?array $skillSetOverride): array {
+	private function effectiveSkillIds(ObjectEntity|null $agent, array|null $skillSetOverride): array {
 		if ($skillSetOverride !== null) {
 			return $skillSetOverride;
 		}

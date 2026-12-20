@@ -338,10 +338,7 @@ class SubscriptionLoginService {
 	 * @return bool True when the runner can be asked.
 	 */
 	private function runnerAvailable(): bool {
-		if ($this->appManager === null
-			|| $this->appManager->isInstalled(self::APP_API_ID) === false
-			|| class_exists(self::APP_API_PUBLIC_FUNCTIONS) === false
-		) {
+		if ($this->appApiMissing() === true) {
 			return false;
 		}
 
@@ -353,6 +350,17 @@ class SubscriptionLoginService {
 
 		return is_array($exApp) === true && (bool)($exApp['enabled'] ?? false) === true;
 	}//end runnerAvailable()
+
+	/**
+	 * Whether the app API is not installed or its public functions class is absent.
+	 *
+	 * @return bool
+	 */
+	private function appApiMissing(): bool {
+		return $this->appManager === null
+			|| $this->appManager->isInstalled(self::APP_API_ID) === false
+			|| class_exists(self::APP_API_PUBLIC_FUNCTIONS) === false;
+	}//end appApiMissing()
 
 	/**
 	 * Ask the runner and decode its JSON answer.
