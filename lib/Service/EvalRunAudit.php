@@ -137,7 +137,7 @@ class EvalRunAudit {
 			// Skill-self-improvement: pin each exposed skill's version as of run
 			// start (AuditTrail entry UUID) alongside the existing agent-version
 			// pin. Never fatal — an unresolvable skill is simply absent.
-			'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $recorded->skillsUsed),
+			'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $recorded->skillsUsed, at: $recorded->startedAt),
 			// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write
 			// (ADR-004). The raw, unredacted per-case output only ever lives on the
 			// EvalRun object itself (tenant/RBAC-scoped like any other Hermiq object).

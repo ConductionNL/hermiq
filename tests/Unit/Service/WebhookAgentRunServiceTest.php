@@ -154,7 +154,7 @@ class WebhookAgentRunServiceTest extends TestCase {
 		);
 
 		$this->agentVersionService = $this->createMock(AgentVersionService::class);
-		$this->agentVersionService->method('currentVersionId')->willReturn('version-1');
+		$this->agentVersionService->method('versionIdAt')->willReturn('version-1');
 
 		$this->service = new WebhookAgentRunService(
 			objectService: $this->objectService,

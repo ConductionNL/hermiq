@@ -517,7 +517,7 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 				// Skill-self-improvement: which skills the run-loop seam exposed and
 				// each one's pinned version as of run start (never fatal).
 				'skillsUsed' => $this->scheduleService->getLastRunSkillsUsed(),
-				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->scheduleService->getLastRunSkillsUsed()),
+				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->scheduleService->getLastRunSkillsUsed(), at: $started),
 			];
 
 			$this->auditTrailMapper->recordObjectEvent(

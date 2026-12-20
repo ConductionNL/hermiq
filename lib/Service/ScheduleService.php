@@ -2637,7 +2637,7 @@ class ScheduleService implements ScheduleServiceInterface {
 				// start (AuditTrail entry UUID) so any run traces to the exact skill
 				// content that shaped it. Never fatal — a failed lookup just omits
 				// that skill's pin (the run itself is unaffected).
-				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->lastRunSkillsUsed),
+				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->lastRunSkillsUsed, at: $startedAt),
 				// Agent-versioning: the version of the agent config that actually ran
 				// this occurrence: the version current when the run STARTED, so an edit
 				// accepted mid-run is not recorded as what ran (null when unresolvable —
