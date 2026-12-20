@@ -100,26 +100,52 @@ class ToolCallMarks {
 			throw new InvalidArgumentException('A mark needs a reason.');
 		}
 
-		$mark = [
+		$mark = $this->newMark(callId: $callId, reason: $reason, operator: $operator, now: $now);
+
+		$marks = $this->marksOf(agent: $agent);
+		$marks[$callId] = $mark;
+		$this->saveMarks(agent: $agent, marks: $marks);
+
+		return $mark;
+	}//end mark()
+
+	/**
+	 * Build the mark record.
+	 *
+	 * @param string                 $callId   The call.
+	 * @param string                 $reason   Why it is misuse.
+	 * @param string                 $operator The operator's user id.
+	 * @param DateTimeInterface|null $now      When; the current time when null.
+	 *
+	 * @return array{callId: string, label: string, reason: string, markedBy: string, markedAt: string} The mark.
+	 */
+	private function newMark(string $callId, string $reason, string $operator, ?DateTimeInterface $now): array {
+		return [
 			'callId' => $callId,
 			'label' => self::MISUSE,
 			'reason' => mb_substr($reason, 0, self::MAX_REASON),
 			'markedBy' => $operator,
 			'markedAt' => ($now ?? new DateTimeImmutable())->format(DateTimeInterface::ATOM),
 		];
+	}//end newMark()
 
-		$marks = $this->marksOf(agent: $agent);
-		$marks[$callId] = $mark;
-
-		// The whole agent is written, as the grant write does: the save
-		// replaces the object, so a partial payload would drop its other fields.
-		$payload = $agent->getObject();
-		unset($payload['@self']);
-		foreach ($payload as $key => $value) {
-			if ($value === null || $value === []) {
-				unset($payload[$key]);
-			}
-		}
+	/**
+	 * Save the agent with its marks.
+	 *
+	 * The whole agent is written, as the grant write does: the save
+	 * replaces the object, so a partial payload would drop its other fields.
+	 *
+	 * @param ObjectEntity                       $agent The agent.
+	 * @param array<string, array<string, mixed>> $marks The marks, by call.
+	 *
+	 * @return void
+	 */
+	private function saveMarks(ObjectEntity $agent, array $marks): void {
+		$payload = array_filter(
+			$agent->getObject(),
+			static fn (mixed $value, mixed $key): bool => $key !== '@self' && $value !== null && $value !== [],
+			ARRAY_FILTER_USE_BOTH
+		);
 
 		$payload[self::PROPERTY] = array_values($marks);
 		$this->objectService->saveObject(
@@ -129,9 +155,7 @@ class ToolCallMarks {
 				uuid: (string)$agent->getUuid()
 			)
 		);
-
-		return $mark;
-	}//end mark()
+	}//end saveMarks()
 
 	/**
 	 * The activity rows with each marked call's mark laid over it.

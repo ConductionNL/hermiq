@@ -925,6 +925,7 @@
       <code><![CDATA[shape]]></code>
       <code><![CDATA[startGroup]]></code>
       <code><![CDATA[startGroupFor]]></code>
+      <code><![CDATA[withMember]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/ReportSimilarity/ReportSimilaritySettings.php">
@@ -1209,6 +1210,8 @@
   <file src="lib/Service/ToolOversight/ToolCallMarks.php">
     <UnusedMethod>
       <code><![CDATA[marksOf]]></code>
+      <code><![CDATA[newMark]]></code>
+      <code><![CDATA[saveMarks]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/TraceExport/TraceExporter.php">
