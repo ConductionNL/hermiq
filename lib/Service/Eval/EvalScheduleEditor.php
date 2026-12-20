@@ -216,12 +216,23 @@ class EvalScheduleEditor {
 			return null;
 		}
 
-		if (is_numeric($raw) === false || (int)$raw < 0 || (int)$raw > 100) {
+		if (self::isPercent(raw: $raw) === false) {
 			throw new InvalidArgumentException('The regression threshold is a number of points from 0 to 100.');
 		}
 
 		return (int)$raw;
 	}//end threshold()
+
+	/**
+	 * Whether a value is a number of points from 0 to 100.
+	 *
+	 * @param mixed $raw The value.
+	 *
+	 * @return bool
+	 */
+	private static function isPercent(mixed $raw): bool {
+		return is_numeric($raw) === true && (int)$raw >= 0 && (int)$raw <= 100;
+	}//end isPercent()
 
 	/**
 	 * What the page shows of a schedule.
