@@ -331,6 +331,7 @@ with `baselinePassRate`, and a `skillResults` entry per linked skill records
   `baselineMode: true`, `attributionMode: joint`, and a `skillResults` entry
   with `passRateWith: 1.0`, `passRateWithout: 0.5`, `baselineDelta: 0.5`
 - AND no case output is delivered to Talk, Note-to-self, or a notification
+- @e2e exclude needs a model whose pass rate changes with the skill; covered by EvalRunServicePairedTest::testJointPairedRunRecordsBothHalvesAndDelta (passRate 1.0, baselinePassRate 0.5, joint, the skillResults delta) (phpunit)
 
 #### Scenario: Joint mode yields a joint delta for multiple linked skills
 
