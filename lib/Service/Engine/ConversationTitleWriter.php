@@ -268,12 +268,7 @@ class ConversationTitleWriter implements ConversationTitleWriterInterface {
 		$this->logger->warning(
 			message: '[ConversationTitleWriter] Job payload owner does not match the conversation owner — '
 				. 'refusing to title it',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'conversationId' => (string)$conversation->getUuid(),
-				'payloadUserId' => $userId,
-			]
+			context: ['file' => __FILE__, 'line' => __LINE__, 'conversationId' => (string)$conversation->getUuid(), 'payloadUserId' => $userId]
 		);
 		return false;
 	}//end payloadOwnerMatches()
@@ -292,20 +287,13 @@ class ConversationTitleWriter implements ConversationTitleWriterInterface {
 	 */
 	private function generateTitle(ObjectEntity $conversation, string $userMessage): ?string {
 		try {
-			return $this->conversationHandler->generateConversationTitle(
-				firstMessage: $userMessage,
-				organisation: (string)($conversation->getOrganisation() ?? '')
-			);
+			$organisation = (string)($conversation->getOrganisation() ?? '');
+			return $this->conversationHandler->generateConversationTitle(firstMessage: $userMessage, organisation: $organisation);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[ConversationTitleWriter] Title generation failed — the conversation keeps its '
 					. 'placeholder, which is a pending title and not a failure state',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'conversationId' => (string)$conversation->getUuid(),
-					'error' => $e->getMessage(),
-				]
+				context: ['file' => __FILE__, 'line' => __LINE__, 'conversationId' => (string)$conversation->getUuid(), 'error' => $e->getMessage()]
 			);
 			return null;
 		}
