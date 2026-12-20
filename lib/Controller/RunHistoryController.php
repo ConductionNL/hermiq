@@ -221,7 +221,16 @@ class RunHistoryController extends Controller {
 			return $originalTrace;
 		}
 
-		return $this->replayOutcome(schedule: $schedule, runId: $runId, originalTrace: $originalTrace);
+		try {
+			$result = $this->scheduleService->replayRun(schedule: $schedule, runId: $runId, originalTrace: $originalTrace);
+		} catch (EngineRequiredException $e) {
+			return new JSONResponse(['error' => $e->getMessage()], 422);
+		} catch (Throwable $e) {
+			$this->logger->error('Hermiq replay failed: ' . $e->getMessage(), ['exception' => $e]);
+			return new JSONResponse(['error' => 'Could not replay this run'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+		return self::replayResponse(result: $result);
 	}//end replay()
 
 	/**
@@ -250,24 +259,13 @@ class RunHistoryController extends Controller {
 	}//end replayableTrace()
 
 	/**
-	 * Replay a run and answer its outcome: 409 when governance blocks it, 422 when the engine is required.
+	 * A replay's outcome as the response: 409 with the gate when governance blocked it.
 	 *
-	 * @param ObjectEntity         $schedule      The owned schedule.
-	 * @param string               $runId         The run's AuditTrail entry UUID.
-	 * @param array<string, mixed> $originalTrace The run's recorded trace.
+	 * @param array<string, mixed> $result The replay outcome.
 	 *
 	 * @return JSONResponse
 	 */
-	private function replayOutcome(ObjectEntity $schedule, string $runId, array $originalTrace): JSONResponse {
-		try {
-			$result = $this->scheduleService->replayRun(schedule: $schedule, runId: $runId, originalTrace: $originalTrace);
-		} catch (EngineRequiredException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], 422);
-		} catch (Throwable $e) {
-			$this->logger->error('Hermiq replay failed: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(['error' => 'Could not replay this run'], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
-
+	private static function replayResponse(array $result): JSONResponse {
 		if ($result['status'] === 'blocked') {
 			return new JSONResponse(
 				['error' => 'Blocked by governance', 'gate' => ($result['gate'] ?? null)],
@@ -276,7 +274,7 @@ class RunHistoryController extends Controller {
 		}
 
 		return new JSONResponse($result);
-	}//end replayOutcome()
+	}//end replayResponse()
 
 	/**
 	 * Load the schedule only if the given user owns it (IDOR guard).
