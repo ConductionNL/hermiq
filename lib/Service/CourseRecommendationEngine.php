@@ -250,17 +250,9 @@ class CourseRecommendationEngine implements CourseRecommendationEngineInterface 
 		}
 
 		$existing = $this->findExistingRecommendation(learnerUid: $learnerUid);
-		if ($existing !== null) {
-			$data = $existing->getObject();
-			$staleAt = $data['staleAt'] ?? null;
-			if ((string)($data['status'] ?? '') === 'fresh'
-				&& is_string($staleAt) === true
-				&& $staleAt !== ''
-				&& $now < new DateTimeImmutable($staleAt)
-			) {
-				$data['uuid'] = (string)$existing->getUuid();
-				return $data;
-			}
+		$fresh    = self::freshPayload(existing: $existing, now: $now);
+		if ($fresh !== null) {
+			return $fresh;
 		}
 
 		return $this->regenerate(
@@ -272,6 +264,33 @@ class CourseRecommendationEngine implements CourseRecommendationEngineInterface 
 			)
 		);
 	}//end getOrRegenerate()
+
+	/**
+	 * The stored recommendation's payload when it is still fresh, so no regeneration is needed.
+	 *
+	 * @param ObjectEntity|null $existing The learner's stored recommendation, if any.
+	 * @param DateTimeImmutable $now      The current time (UTC).
+	 *
+	 * @return array<string, mixed>|null The payload with its `uuid`, or null when it must be regenerated.
+	 */
+	private static function freshPayload(?ObjectEntity $existing, DateTimeImmutable $now): ?array {
+		if ($existing === null) {
+			return null;
+		}
+
+		$data    = $existing->getObject();
+		$staleAt = ($data['staleAt'] ?? null);
+		if ((string)($data['status'] ?? '') !== 'fresh'
+			|| is_string($staleAt) === false
+			|| $staleAt === ''
+			|| $now >= new DateTimeImmutable($staleAt)
+		) {
+			return null;
+		}
+
+		$data['uuid'] = (string)$existing->getUuid();
+		return $data;
+	}//end freshPayload()
 
 	/**
 	 * Compute a fresh recommendation set (both gates already passed) and persist it.
