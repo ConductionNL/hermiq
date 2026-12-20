@@ -374,7 +374,7 @@ class RunCodeTool {
 			return [];
 		}
 
-		if (is_array($requested) === false || array_is_list($requested) === false || count($requested) > CodeSandboxToolDescriptors::MAX_FILES) {
+		if (self::isFileList(requested: $requested) === false) {
 			return self::err(code: 'invalid_argument', message: 'files is a list of at most ' . CodeSandboxToolDescriptors::MAX_FILES . ' paths.');
 		}
 
@@ -385,6 +385,34 @@ class RunCodeTool {
 			return self::err(code: 'not_found', message: 'Your files could not be opened.');
 		}
 
+		return self::readEach(userFolder: $userFolder, requested: $requested);
+	}//end files()
+
+	/**
+	 * Whether the requested files are a list of at most MAX_FILES entries.
+	 *
+	 * @param mixed $requested The `files` argument.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true list<mixed> $requested
+	 * @phpstan-assert-if-true list<mixed> $requested
+	 */
+	private static function isFileList(mixed $requested): bool {
+		return is_array($requested) === true
+			&& array_is_list($requested) === true
+			&& count($requested) <= CodeSandboxToolDescriptors::MAX_FILES;
+	}//end isFileList()
+
+	/**
+	 * Every requested file as run input, or the first entry's error envelope.
+	 *
+	 * @param Folder      $userFolder The acting user's folder.
+	 * @param list<mixed> $requested  The requested paths.
+	 *
+	 * @return array<int|string, mixed> A list of {name, content}, or `['error' => ...]`.
+	 */
+	private static function readEach(Folder $userFolder, array $requested): array {
 		$files = [];
 		foreach ($requested as $entry) {
 			$file = self::fileEntry(userFolder: $userFolder, entry: $entry);
@@ -396,7 +424,7 @@ class RunCodeTool {
 		}
 
 		return $files;
-	}//end files()
+	}//end readEach()
 
 	/**
 	 * One requested file as run input, read from the acting user's own folder, or an error envelope.
