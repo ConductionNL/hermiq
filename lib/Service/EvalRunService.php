@@ -863,7 +863,21 @@ class EvalRunService implements EvalRunServiceInterface {
 		$installed = [];
 		$mode = self::MODE_JOINT;
 
-		$agentObject = $this->findAgent(agentId: $agentId);
+		try {
+			$agentObject = $this->objectService->find(
+				id: $agentId,
+				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				sprintf('Hermiq paired eval could not read agent %s — assuming no installs, joint mode: %s', $agentId, $e->getMessage()),
+				['exception' => $e]
+			);
+			return [$installed, $mode];
+		}
+
 		if ($agentObject === null) {
 			return [$installed, $mode];
 		}
@@ -876,36 +890,13 @@ class EvalRunService implements EvalRunServiceInterface {
 			);
 		}
 
-		if ((string)($agentData['evalBaselineMode'] ?? self::MODE_JOINT) === self::MODE_PER_SKILL) {
+		$storedMode = (string)($agentData['evalBaselineMode'] ?? self::MODE_JOINT);
+		if ($storedMode === self::MODE_PER_SKILL) {
 			$mode = self::MODE_PER_SKILL;
 		}
 
 		return [$installed, $mode];
 	}//end agentSkillProfile()
-
-	/**
-	 * Read an agent object; null when it is missing or cannot be read.
-	 *
-	 * @param string $agentId The agent id.
-	 *
-	 * @return ObjectEntity|null The agent, or null.
-	 */
-	private function findAgent(string $agentId): ?ObjectEntity {
-		try {
-			return $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				sprintf('Hermiq paired eval could not read agent %s — assuming no installs, joint mode: %s', $agentId, $e->getMessage()),
-				['exception' => $e]
-			);
-			return null;
-		}
-	}//end findAgent()
 
 	/**
 	 * Persist a gate-skipped EvalRun (kill-switch or budget hard cap blocked every

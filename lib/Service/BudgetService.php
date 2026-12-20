@@ -400,6 +400,7 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 		}
 
 		$avgTotal = (int)round(((int)$metrics['tokens']['total']) / $totalRuns);
+		$rate = $this->eurRate();
 
 		return [
 			'agentId' => $agentId,
@@ -408,27 +409,11 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 			'avgPromptTokens' => (int)round(((int)$metrics['tokens']['prompt']) / $totalRuns),
 			'avgCompletionTokens' => (int)round(((int)$metrics['tokens']['completion']) / $totalRuns),
 			'avgTotalTokens' => $avgTotal,
-			'avgCostEur' => $this->costOfTokens(tokens: $avgTotal),
+			'avgCostEur' => $rate === null ? null : round((($avgTotal * $rate) / 1000), 4),
 			'label' => sprintf('estimate — trailing average over last %d runs', $totalRuns),
 		];
 
 	}//end estimateNextRun()
-
-	/**
-	 * The cost in euros of a token count at the configured rate, or null without a rate.
-	 *
-	 * @param int $tokens The token count.
-	 *
-	 * @return float|null The cost, rounded to four decimals.
-	 */
-	private function costOfTokens(int $tokens): ?float {
-		$rate = $this->eurRate();
-		if ($rate === null) {
-			return null;
-		}
-
-		return round((($tokens * $rate) / 1000), 4);
-	}//end costOfTokens()
 
 	/**
 	 * List budgets visible to the caller (RBAC/multitenancy ON — tenant-scoped),
