@@ -169,6 +169,7 @@ data.
 - **WHEN** the response is inspected
 - **THEN** no `Enrolment` object MUST have been created, modified, or scheduled for
   creation as a result
+@e2e exclude an absence of writes a browser cannot see; covered by CourseRecommendationEngineCacheTest::testGeneratingRecommendationsWritesNoEnrolment (one write, to the recommendation schema) (phpunit)
 
 #### Scenario: The schema exposes no acceptance/enrolment mutation
 
