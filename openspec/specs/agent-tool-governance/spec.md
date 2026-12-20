@@ -346,6 +346,7 @@ nothing to update in hermiq.
 - **WHEN** its principal's access to a case is revoked
 - **THEN** the next call on that case MUST be refused, and no hermiq object MUST have
   been edited
+@e2e exclude covered by OutsideAgentGatewayTest::testRevocationReachesTheAgentWithoutAnEdit (the same registration is refused by the owning app on the next call; nothing is saved or deleted) (phpunit)
 
 ### Requirement: Both gates MUST open before a tool runs
 
