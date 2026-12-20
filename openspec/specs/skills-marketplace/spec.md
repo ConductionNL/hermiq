@@ -583,6 +583,7 @@ The system MUST install every skill in a bundle through the same per-skill path 
 - THEN three skills MUST be persisted
 - AND every one of them MUST be in the quarantine state
 - AND each MUST carry its own scan report
+- @e2e exclude covered by SkillBundleInstallQuarantineTest::testInstallingABundleQuarantinesEverySkill (phpunit)
 
 #### Scenario: One dangerous skill does not contaminate or block the others
 - GIVEN a bundle where exactly one skill carries a dangerous payload in an auxiliary file
@@ -590,6 +591,7 @@ The system MUST install every skill in a bundle through the same per-skill path 
 - THEN that skill MUST be recorded with a dangerous verdict
 - AND the remaining skills MUST still install
 - AND the response MUST identify which skill was flagged
+- @e2e exclude covered by SkillBundleInstallQuarantineTest::testOneDangerousSkillDoesNotContaminateOrBlockTheOthers (phpunit)
 
 #### Scenario: A partial failure is reported, not hidden
 
