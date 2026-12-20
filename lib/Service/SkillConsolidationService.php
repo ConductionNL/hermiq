@@ -49,15 +49,13 @@ use InvalidArgumentException;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\SkillConsolidationServiceInterface;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner;
 use OCA\Hermiq\Service\SkillConsolidation\DraftEvalSubject;
-use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
-use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
-use OCA\OpenRegister\Db\AuditTrailMapper;
+use OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Mcp\Db\AgentMapper;
 use OCA\OpenRegister\Service\ContentScanService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
@@ -141,14 +139,6 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	public const DEFAULT_LEARNINGS_THRESHOLD = 20;
 
 	/**
-	 * Rough chars-per-token estimate for the consolidation pass's budget accounting
-	 * (the SkillLearningsCaptureService convention).
-	 *
-	 * @var int
-	 */
-	private const CHARS_PER_TOKEN = 4;
-
-	/**
 	 * Draft pipeline states (design.md "Draft pipeline states"): terminal states are
 	 * terminal — a decided draft is never reopened; a new proposal is a new draft.
 	 *
@@ -225,17 +215,15 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	 * @param TenantKillSwitch $tenantKillSwitch Org kill-switch check (same gate as a schedule tick).
 	 * @param BudgetService $budgetService Budget hard-cap gate (same gate as a schedule tick).
 	 * @param ContentScanService $contentScanService OpenRegister heuristic content scanner.
-	 * @param EvalRunService $evalRunService Paired draft-vs-active comparison (skill-evals seam).
+	 * @param DraftEvalRunner $draftEval Runs the paired draft-vs-active eval (skill-evals seam).
 	 * @param ApprovalService $approvalService The ONE human-decision surface (Approval objects).
-	 * @param AgentMapper $agentMapper Resolves the eval agent for the paired comparison.
-	 * @param AuditTrailMapper $auditTrailMapper OR audit write-path (one entry per transition).
+	 * @param SkillConsolidationAudit $audit The AuditTrail writes of consolidation (one entry per transition).
 	 * @param DeliveryService $deliveryService Behind-badge + rollback-suggestion notifications.
 	 * @param IAppConfig $appConfig Threshold configuration.
 	 * @param IUserSession $userSession Owner impersonation around draft persistence.
 	 * @param IUserManager $userManager Resolves the skill owner for impersonation.
 	 * @param IURLGenerator $urlGenerator SkillDetail deep link for the Approval payload.
 	 * @param LoggerInterface $logger PSR-3 logger.
-	 * @param TraceExportQueue|null $traceExportQueue Hands the finished run to trace export (observability-export-traces).
 	 *
 	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Constructor DI: each parameter is
 	 *   a distinct injected collaborator (one per pipeline gate), not a logic-bearing
@@ -251,17 +239,15 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 		private readonly TenantKillSwitch $tenantKillSwitch,
 		private readonly BudgetService $budgetService,
 		private readonly ContentScanService $contentScanService,
-		private readonly EvalRunService $evalRunService,
+		private readonly DraftEvalRunner $draftEval,
 		private readonly ApprovalService $approvalService,
-		private readonly AgentMapper $agentMapper,
-		private readonly AuditTrailMapper $auditTrailMapper,
+		private readonly SkillConsolidationAudit $audit,
 		private readonly DeliveryService $deliveryService,
 		private readonly IAppConfig $appConfig,
 		private readonly IUserSession $userSession,
 		private readonly IUserManager $userManager,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
-		private readonly ?TraceExportQueue $traceExportQueue = null,
 	) {
 	}//end __construct()
 
@@ -441,7 +427,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 
 		// GATE — KILL-SWITCH (exactly as a schedule tick / eval run is gated).
 		if ($organisation !== '' && $this->tenantKillSwitch->isOrganisationEngaged(organisation: $organisation) === true) {
-			$this->auditSkill(skill: $skill, context: ['transition' => 'blocked', 'reason' => 'killswitch', 'trigger' => $trigger]);
+			$this->audit->blockedAttempt(skill: $skill, context: ['transition' => 'blocked', 'reason' => 'killswitch', 'trigger' => $trigger]);
 			return [
 				'created' => false,
 				'status' => 'blocked_killswitch',
@@ -451,7 +437,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 
 		// GATE — BUDGET HARD CAP.
 		if ($this->budgetService->isBlocked(organisation: $organisation) === true) {
-			$this->auditSkill(skill: $skill, context: ['transition' => 'blocked', 'reason' => 'budget', 'trigger' => $trigger]);
+			$this->audit->blockedAttempt(skill: $skill, context: ['transition' => 'blocked', 'reason' => 'budget', 'trigger' => $trigger]);
 			return [
 				'created' => false,
 				'status' => 'blocked_budget',
@@ -546,7 +532,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 
 		$draft = $this->persistDraft(data: $draftPayload, uuid: null, owner: (string)($skill->getOwner() ?? ''));
 
-		$this->auditDraft(
+		$this->audit->draftTransition(
 			draft: $draft,
 			context: [
 				'transition' => self::STATUS_PROPOSED,
@@ -559,7 +545,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 		// Budget accounting: the consolidation pass's estimated usage lands as an
 		// `action='run'` entry on the draft, which BudgetService's scope union sums
 		// into the SAME per-org budget a scheduled run uses.
-		$this->recordConsolidationUsage(draft: $draft, prompt: $proposal['prompt'], response: $proposal['response']);
+		$this->audit->consolidationUsage(draft: $draft, prompt: $proposal['prompt'], response: $proposal['response']);
 
 		return $this->prequalifyDraft(draft: $draft);
 
@@ -632,7 +618,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 			$data['decidedAt'] = $this->now();
 
 			$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
-			$this->auditDraft(
+			$this->audit->draftTransition(
 				draft: $draft,
 				context: [
 					'transition' => self::STATUS_DISCARDED,
@@ -651,7 +637,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 		}
 
 		if ($dataset !== null) {
-			$evalOutcome = $this->runDraftEval(dataset: $dataset, subject: new DraftEvalSubject(skill: $skill, data: $data));
+			$evalOutcome = $this->draftEval->run(dataset: $dataset, subject: new DraftEvalSubject(skill: $skill, data: $data));
 			if ($evalOutcome === null) {
 				// Eval engine unavailable / blocked / failed — evidence, not bypass:
 				// persist any scan evidence gathered and stay `proposed`.
@@ -675,7 +661,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 				$data['decidedAt'] = $this->now();
 
 				$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
-				$this->auditDraft(
+				$this->audit->draftTransition(
 					draft: $draft,
 					context: [
 						'transition' => self::STATUS_DISCARDED,
@@ -694,7 +680,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 		$data['status'] = self::STATUS_AWAITING_APPROVAL;
 		$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
 
-		$this->auditDraft(
+		$this->audit->draftTransition(
 			draft: $draft,
 			context: [
 				'transition' => self::STATUS_AWAITING_APPROVAL,
@@ -927,7 +913,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 
 		$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
 
-		$this->auditDraft(
+		$this->audit->draftTransition(
 			draft: $draft,
 			context: [
 				'transition' => self::STATUS_ACCEPTED,
@@ -991,7 +977,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 
 		$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
 
-		$this->auditDraft(
+		$this->audit->draftTransition(
 			draft: $draft,
 			context: [
 				'transition' => self::STATUS_REJECTED,
@@ -1076,7 +1062,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	 * @return void
 	 */
 	private function auditEdit(ObjectEntity $draft, string $editorUid): void {
-		$this->auditDraft(
+		$this->audit->draftTransition(
 			draft: $draft,
 			context: [
 				'transition' => 'edited',
@@ -1207,7 +1193,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 			recipientUid: (string)($acceptedData['decidedBy'] ?? '')
 		);
 
-		$this->auditDraft(
+		$this->audit->draftTransition(
 			draft: $accepted,
 			context: [
 				'transition' => 'regression-watch',
@@ -1351,103 +1337,6 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 
 		return $this->promotionService->countLearningsEntries(content: $content);
 	}//end learningsEntryCount()
-
-	/**
-	 * Run the paired draft-vs-active comparison and shape the draft's `evalEvidence`.
-	 * Returns null when the comparison could not produce evidence (no resolvable
-	 * agent, gates blocked, infra failure) — fail closed, the draft stays `proposed`.
-	 *
-	 * @param ObjectEntity $dataset The linked EvalDataset.
-	 * @param DraftEvalSubject $subject The skill and draft content an eval runs against.
-	 *
-	 * @return array<string, mixed>|null The `evalEvidence` map, or null.
-	 *
-	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
-	 */
-	private function runDraftEval(ObjectEntity $dataset, DraftEvalSubject $subject): ?array {
-		$skill = $subject->skill;
-		$data = $subject->data;
-		$agent = $this->resolveEvalAgent(skill: $skill);
-		if ($agent === null) {
-			$this->logger->info(
-				sprintf(
-					'Hermiq consolidation: no resolvable agent for skill %s — eval evidence unavailable, draft stays proposed.',
-					(string)$skill->getUuid()
-				)
-			);
-			return null;
-		}
-
-		try {
-			$outcome = $this->evalRunService->runDraftComparison(
-				dataset: $dataset,
-				agent: $agent,
-				skillId: (string)$skill->getUuid(),
-				draftContent: [
-					'name' => (string)($skill->getObject()['name'] ?? ''),
-					'description' => (string)($skill->getObject()['description'] ?? ''),
-					'body' => (string)($data['proposedBody'] ?? ''),
-				]
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				sprintf(
-					'Hermiq consolidation: paired draft eval failed for skill %s: %s',
-					(string)$skill->getUuid(),
-					$e->getMessage()
-				),
-				['exception' => $e]
-			);
-			return null;
-		}//end try
-
-		if ((string)$outcome['status'] !== 'draft-comparison') {
-			// Blocked (kill-switch/budget) or failed — gates are evidence, never
-			// bypassed: no advancement without a real measurement.
-			return null;
-		}
-
-		return [
-			'datasetId' => (string)$dataset->getUuid(),
-			'draftPassRate' => (float)$outcome['draftPassRate'],
-			'activePassRate' => (float)$outcome['activePassRate'],
-			'delta' => ((float)$outcome['draftPassRate'] - (float)$outcome['activePassRate']),
-			'draftEvalRunId' => (string)$outcome['evalRunId'],
-			'activeEvalRunId' => (string)$outcome['evalRunId'],
-		];
-
-	}//end runDraftEval()
-
-	/**
-	 * Resolve the agent the paired comparison executes as: the first of the skill's
-	 * `installedOn` agents that resolves. Null when none does (eval unavailable).
-	 *
-	 * @param ObjectEntity $skill The skill.
-	 *
-	 * @return \OCA\OpenRegister\Mcp\Db\Agent|null The agent, or null.
-	 *
-	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
-	 */
-	private function resolveEvalAgent(ObjectEntity $skill): ?\OCA\OpenRegister\Mcp\Db\Agent {
-		$installed = ($skill->getObject()['installedOn'] ?? []);
-		if (is_array($installed) === false) {
-			return null;
-		}
-
-		foreach ($installed as $agentId) {
-			if (is_string($agentId) === false || $agentId === '') {
-				continue;
-			}
-
-			try {
-				return $this->agentMapper->findByUuid($agentId);
-			} catch (Throwable $e) {
-				continue;
-			}
-		}
-
-		return null;
-	}//end resolveEvalAgent()
 
 	/**
 	 * The first EvalDataset whose `skillRefs` links this skill (the skill-evals
@@ -1982,110 +1871,6 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 		}
 
 	}//end persistDraft()
-
-	/**
-	 * Write one AuditTrail entry for a draft transition (run-audit-log seam): acting
-	 * principal, timestamp, and gate evidence — never fatal.
-	 *
-	 * @param ObjectEntity $draft The draft the transition is about.
-	 * @param array<string, mixed> $context The transition evidence.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-every-draft-state-transition-is-audited
-	 */
-	private function auditDraft(ObjectEntity $draft, array $context): void {
-		try {
-			$context['at'] = $this->now();
-			$this->auditTrailMapper->recordObjectEvent(
-				event: new ObjectAuditEvent(
-					object: $draft,
-					action: self::AUDIT_ACTION,
-					context: $context
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Hermiq could not write draft transition audit for '
-				. ((string)$draft->getUuid()) . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-		}
-
-	}//end auditDraft()
-
-	/**
-	 * Write one AuditTrail entry against the SKILL for a blocked consolidation
-	 * attempt (kill-switch/budget) — the blocked attempt is auditable even though no
-	 * draft object exists yet.
-	 *
-	 * @param ObjectEntity $skill The skill the attempt was for.
-	 * @param array<string, mixed> $context The block evidence.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-and-its-evals-respect-the-kill-switch-and-budget-hard-caps
-	 */
-	private function auditSkill(ObjectEntity $skill, array $context): void {
-		try {
-			$context['at'] = $this->now();
-			$this->auditTrailMapper->recordObjectEvent(
-				event: new ObjectAuditEvent(
-					object: $skill,
-					action: self::AUDIT_ACTION,
-					context: $context
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Hermiq could not write blocked-consolidation audit for skill '
-				. ((string)$skill->getUuid()) . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-		}
-
-	}//end auditSkill()
-
-	/**
-	 * Record the consolidation pass's estimated LLM usage as an `action='run'`
-	 * AuditTrail entry on the draft, so BudgetService's scope union sums it into the
-	 * SAME per-org budget a scheduled run uses. Never fatal.
-	 *
-	 * @param ObjectEntity $draft The freshly-persisted draft.
-	 * @param string $prompt The consolidation prompt (usage estimate input).
-	 * @param string $response The LLM response (usage estimate input).
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-and-its-evals-respect-the-kill-switch-and-budget-hard-caps
-	 */
-	private function recordConsolidationUsage(ObjectEntity $draft, string $prompt, string $response): void {
-		try {
-			$runContext = [
-				'status' => 'consolidation',
-				'usage' => [
-					'promptTokens' => (int)ceil(strlen($prompt) / self::CHARS_PER_TOKEN),
-					'completionTokens' => (int)ceil(strlen($response) / self::CHARS_PER_TOKEN),
-				],
-				'summary' => 'Skill consolidation LLM pass (skill-self-improvement).',
-			];
-			$this->auditTrailMapper->recordObjectEvent(
-				event: new ObjectAuditEvent(
-					object: $draft,
-					action: 'run',
-					context: $runContext
-				)
-			);
-			$this->traceExportQueue?->enqueueRun(context: $runContext, trigger: 'skill');
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Hermiq could not record consolidation usage for draft '
-				. ((string)$draft->getUuid()) . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-		}
-
-	}//end recordConsolidationUsage()
 
 	/**
 	 * The acting principal for audit entries: the session user, or the background job.
