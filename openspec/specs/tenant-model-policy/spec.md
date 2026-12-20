@@ -202,6 +202,7 @@ organisation's policy does not allow is skipped and recorded, never called.
 - AND an organisation whose model policy names `openai` `gpt-4o-mini` as its fallback
 - WHEN the organisation's first provider fails with a server error
 - THEN the turn moves to `openai` `gpt-4o-mini` and the instance chain is not used
+- @e2e exclude needs a hosted provider that fails on demand; covered by EffectiveModelPolicyTest::testAnOrganisationWithoutAChainUsesTheInstanceChain (the organisation's openai gpt-4o-mini chain is handed to the turn, not the instance's) and ProviderFallbackLoopTest::testARateLimitMovesTheTurnToTheNextHop (phpunit)
 
 #### Scenario: A hop for a provider that is not connected is refused on save
 
