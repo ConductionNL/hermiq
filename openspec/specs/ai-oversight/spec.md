@@ -41,6 +41,7 @@ access decision SHALL be taken on the server before the records are read.
 
 - **GIVEN** a member of `ai-oversight`, or an administrator
 - **THEN** every advisory record is readable, through the subject route and through OpenRegister
+- @e2e exclude covered by AiOversightAccessTest::testOversightRoleIsAllowedWithoutLookup and ::testAdminIsAllowed (phpunit)
 
 #### Scenario: Records under an app's former id
 

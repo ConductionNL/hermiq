@@ -53,6 +53,7 @@ publish.
 - **WHEN** the bridge syncs
 - **THEN** no flow is created; the schedule waits on a one-shot timer where
   the timer surface exists, and otherwise stays on the local dispatcher
+@e2e exclude covered by ScheduleCadenceMapperTest::testTheGapReasonNamesTheTimerForAnInexpressibleInterval and ScheduleFlowBridgeTest::testTimezoneSensitiveCronStaysLocal (phpunit)
 
 #### Scenario: A mirrored flow is published so the engine will run it
 

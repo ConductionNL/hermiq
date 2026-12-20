@@ -162,6 +162,7 @@ The system SHALL catch every provider failure and return `{available: false, act
 - GIVEN the feature is enabled and three goal titles are sent
 - WHEN the provider answers "7"
 - THEN the result is `provider-error`, not an empty `suggestedGoals`
+- @e2e exclude covered by LessonAuthoringEngineTest::testGarbageGoalAnswersAreProviderErrors (the answer 7) (phpunit)
 
 ### Requirement: REQ-009: Every call is logged without its content
 
