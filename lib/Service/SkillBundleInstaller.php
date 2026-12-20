@@ -203,11 +203,7 @@ class SkillBundleInstaller implements SkillBundleInstallerInterface {
 				return 'unchanged';
 			}
 
-			unset($agent['bundleName']);
-			$this->objectService->saveObject(
-				object: $agent,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::AGENT_REGISTER_SLUG, schema: self::AGENT_SCHEMA))
-			);
+			$this->saveAgent(agent: $agent);
 
 			return 'installed';
 		} catch (Throwable $e) {
@@ -215,6 +211,21 @@ class SkillBundleInstaller implements SkillBundleInstallerInterface {
 			return 'failed';
 		}
 	}//end installAgent()
+
+	/**
+	 * Save a bundled agent definition as an agent object, without its bundle marker.
+	 *
+	 * @param array<string, mixed> $agent The parsed agent definition.
+	 *
+	 * @return void
+	 */
+	private function saveAgent(array $agent): void {
+		unset($agent['bundleName']);
+		$this->objectService->saveObject(
+			object: $agent,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::AGENT_REGISTER_SLUG, schema: self::AGENT_SCHEMA))
+		);
+	}//end saveAgent()
 
 	/**
 	 * Whether an Agent with this name already exists on this instance.
