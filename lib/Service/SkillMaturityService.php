@@ -162,7 +162,17 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 	 * @spec openspec/specs/skill-maturity/spec.md#requirement-l5-l7-are-read-from-evidence-written-by-other-subsystems
 	 */
 	public function computeScorecard(array $data): array {
-		$checks = $this->runChecks(data: $data);
+		$evidence = $this->evidenceOf(data: $data);
+
+		$checks = [
+			1 => $this->checkL1(data: $data),
+			2 => $this->checkL2(data: $data),
+			3 => $this->checkL3(data: $data),
+			4 => $this->checkL4(evidence: $evidence),
+			5 => $this->checkL5(evidence: $evidence),
+			6 => $this->checkL6(evidence: $evidence),
+			7 => $this->checkL7(evidence: $evidence),
+		];
 
 		$scorecard = [];
 		foreach ($checks as $level => $check) {
@@ -173,41 +183,8 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 			];
 		}
 
-		return [
-			'maturityLevel' => $this->contiguousLevel(checks: $checks),
-			'scorecard' => $scorecard,
-		];
-	}//end computeScorecard()
-
-	/**
-	 * Run the seven level checks over a skill's data, keyed by level.
-	 *
-	 * @param array<string, mixed> $data The skill object data.
-	 *
-	 * @return array<int, array{passed: bool, reasons: array<int, string>}> The checks.
-	 */
-	private function runChecks(array $data): array {
-		$evidence = $this->evidenceOf(data: $data);
-
-		return [
-			1 => $this->checkL1(data: $data),
-			2 => $this->checkL2(data: $data),
-			3 => $this->checkL3(data: $data),
-			4 => $this->checkL4(evidence: $evidence),
-			5 => $this->checkL5(evidence: $evidence),
-			6 => $this->checkL6(evidence: $evidence),
-			7 => $this->checkL7(evidence: $evidence),
-		];
-	}//end runChecks()
-
-	/**
-	 * The highest n with all of L1..Ln passed: a passed higher check never skips a failed lower level.
-	 *
-	 * @param array<int, array{passed: bool, reasons: array<int, string>}> $checks The checks by level.
-	 *
-	 * @return int The maturity level.
-	 */
-	private function contiguousLevel(array $checks): int {
+		// Contiguous fold: the highest n with ALL of L1..Ln passed — a passed higher
+		// check never skips a failed lower level (design.md Decision 4).
 		$maturityLevel = 0;
 		for ($level = 1; $level <= self::MAX_LEVEL; $level++) {
 			if ($checks[$level]['passed'] === false) {
@@ -217,8 +194,12 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 			$maturityLevel = $level;
 		}
 
-		return $maturityLevel;
-	}//end contiguousLevel()
+		return [
+			'maturityLevel' => $maturityLevel,
+			'scorecard' => $scorecard,
+		];
+
+	}//end computeScorecard()
 
 	/**
 	 * Silent-preserve write guard: return the incoming client payload with the
