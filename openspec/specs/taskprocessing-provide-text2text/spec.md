@@ -48,6 +48,7 @@ with recursion protection enabled.
   `generateText(..., allowNextcloud: false)`
 - **THEN** generation MUST fail rather than call TaskProcessing again
 - **AND** the failure MUST surface to the caller as a `ProcessingException`
+- @e2e exclude covered by TextProviderContractTest::testProviderGenerationBansTheNextcloudDriver and ProviderFactoryGenerateTextTest::testNextcloudForbiddenForProviderBackedGeneration (phpunit)
 
 ### Requirement: Text can be reformulated or translated in one click through hermiq (REQ-T2T-003)
 
