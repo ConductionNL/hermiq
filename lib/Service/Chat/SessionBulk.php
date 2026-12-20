@@ -82,14 +82,29 @@ class SessionBulk {
 			return 'uuids must name 1 to ' . self::BULK_LIMIT . ' sessions';
 		}
 
-		foreach ($uuids as $uuid) {
-			if (is_string($uuid) === false || trim($uuid) === '') {
-				return 'uuids must be non-empty strings';
-			}
+		if (self::allNonBlankStrings(values: $uuids) === false) {
+			return 'uuids must be non-empty strings';
 		}
 
 		return null;
 	}//end bulkRefusal()
+
+	/**
+	 * Whether every value is a string with more than whitespace in it.
+	 *
+	 * @param array<mixed> $values The values.
+	 *
+	 * @return bool
+	 */
+	private static function allNonBlankStrings(array $values): bool {
+		foreach ($values as $value) {
+			if (is_string($value) === false || trim($value) === '') {
+				return false;
+			}
+		}
+
+		return true;
+	}//end allNonBlankStrings()
 
 	/**
 	 * Run one bulk action on one session the caller owns.
