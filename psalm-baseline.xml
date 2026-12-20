@@ -98,9 +98,12 @@
   </file>
   <file src="lib/Service/AgentTemplateService.php">
     <UnusedMethod>
+      <code><![CDATA[agentFields]]></code>
+      <code><![CDATA[modelFor]]></code>
       <code><![CDATA[offeringApp]]></code>
       <code><![CDATA[resolveModel]]></code>
       <code><![CDATA[resolveSkillRefs]]></code>
+      <code><![CDATA[saveAgent]]></code>
       <code><![CDATA[scheduleHintOrEmpty]]></code>
       <code><![CDATA[shapeAgent]]></code>
     </UnusedMethod>
