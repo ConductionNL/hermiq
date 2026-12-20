@@ -174,7 +174,11 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 			throw new ProcessingException('Hermiq ContextAgent requires a user context.');
 		}
 
-		$agent = $this->runnableAgent(userId: $userId, input: $input);
+		if (trim($input) === '') {
+			throw new ProcessingException('Hermiq ContextAgent requires a non-empty message.');
+		}
+
+		$agent = $this->runnableAgent(userId: $userId);
 		$agentId = (string)$agent->getUuid();
 		$conversation = $this->resolveConversation(conversationToken: $conversationToken, userId: $userId, agentId: $agentId);
 
@@ -197,22 +201,16 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 	}//end interact()
 
 	/**
-	 * The agent to run the turn with, once the message is known to be non-empty and
-	 * the organisation's kill-switch is off.
+	 * The agent to run the turn with, once the organisation's kill-switch is known
+	 * to be off.
 	 *
 	 * @param string $userId The task user.
-	 * @param string $input  The user's message.
 	 *
 	 * @return ObjectEntity The agent.
 	 *
-	 * @throws ProcessingException On an empty message, when no agent is available, or
-	 *                             when the kill-switch is engaged.
+	 * @throws ProcessingException When no agent is available or the kill-switch is engaged.
 	 */
-	private function runnableAgent(string $userId, string $input): ObjectEntity {
-		if (trim($input) === '') {
-			throw new ProcessingException('Hermiq ContextAgent requires a non-empty message.');
-		}
-
+	private function runnableAgent(string $userId): ObjectEntity {
 		$agent = $this->resolveAgent(userId: $userId);
 		if ($agent === null) {
 			throw new ProcessingException(
@@ -241,12 +239,9 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 	 * @throws ProcessingException When the engine turn fails.
 	 */
 	private function runTurn(ObjectEntity $conversation, array $turn): array {
+		$conversationId = (string)$conversation->getUuid();
 		try {
-			return $this->engine->processMessage(
-				conversationId: (string)$conversation->getUuid(),
-				userId: $turn['userId'],
-				userMessage: $turn['input']
-			);
+			return $this->engine->processMessage(conversationId: $conversationId, userId: $turn['userId'], userMessage: $turn['input']);
 		} catch (Throwable $e) {
 			$this->audit(object: $conversation, status: 'error', summary: $e->getMessage(), agentId: $turn['agentId']);
 			$this->logger->warning(
