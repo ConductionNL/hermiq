@@ -116,7 +116,7 @@ class ScheduleRunAsResolver {
 	 *
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
-	private function agentActingUser(string $agentId): ?string {
+	private function agentActingUser(string $agentId): string|null {
 		if ($agentId === '') {
 			return null;
 		}

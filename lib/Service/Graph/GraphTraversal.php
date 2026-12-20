@@ -353,7 +353,7 @@ class GraphTraversal {
 	 *
 	 * @return array<string, mixed>|null The node view, or null when hidden or gone.
 	 */
-	private function node(string $uuid, string $uid): ?array {
+	private function node(string $uuid, string $uid): array|null {
 		if (array_key_exists($uuid, $this->seen) === true) {
 			return $this->seen[$uuid];
 		}

@@ -179,11 +179,11 @@ class ResponseGenerationHandler {
 		private readonly ProviderFactory $providerFactory,
 		private readonly ToolLoop $toolLoop,
 		private readonly LoggerInterface $logger,
-		private readonly ?FeatureProviderResolver $featureResolver = null,
-		private readonly ?AttachmentPartBuilder $attachmentParts = null,
-		private readonly ?ProviderCooldown $cooldown = null,
-		private readonly ?BudgetHardCapInterface $budget = null,
-		private readonly ?AnswerCacheService $answerCache = null,
+		private readonly FeatureProviderResolver|null $featureResolver = null,
+		private readonly AttachmentPartBuilder|null $attachmentParts = null,
+		private readonly ProviderCooldown|null $cooldown = null,
+		private readonly BudgetHardCapInterface|null $budget = null,
+		private readonly AnswerCacheService|null $answerCache = null,
 	) {
 		$this->setup = new TurnSetup(toolLoop: $toolLoop, logger: $logger, featureResolver: $featureResolver);
 	}//end __construct()

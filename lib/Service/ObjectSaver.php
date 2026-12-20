@@ -57,9 +57,9 @@ final class ObjectSaver {
 		array $object,
 		int|string|null $register,
 		int|string|null $schema,
-		?string $uuid=null,
-		?bool $rbac=null,
-		?bool $multitenancy=null,
+		string|null $uuid=null,
+		bool|null $rbac=null,
+		bool|null $multitenancy=null,
 	): mixed {
 		$target    = new ObjectFindTarget(register: $register, schema: $schema);
 		$arguments = [

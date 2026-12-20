@@ -109,7 +109,7 @@ class TalkReactionDecider {
 	 *
 	 * @return ObjectEntity|null Null when the task decided it; otherwise the approval to decide on hermiq's path.
 	 */
-	private function throughTask(ObjectEntity $approval, string $outcome, string $reactor, ?string $comment): ?ObjectEntity {
+	private function throughTask(ObjectEntity $approval, string $outcome, string $reactor, string|null $comment): ObjectEntity|null {
 		if ($this->taskCompletion->complete(approval: $approval, outcome: $outcome, deciderUid: $reactor, comment: $comment) === false) {
 			return $approval;
 		}

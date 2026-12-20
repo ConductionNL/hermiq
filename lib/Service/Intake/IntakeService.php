@@ -285,7 +285,7 @@ class IntakeService implements IntakeServiceInterface {
 	 *
 	 * @spec openspec/specs/conversational-intake/spec.md#scenario-the-deterministic-score-wins
 	 */
-	public function scoreEscalation(string $conversationId, ?array $deterministic, ?array $model = null): ?array {
+	public function scoreEscalation(string $conversationId, array|null $deterministic, array|null $model = null): array|null {
 		$conversation = $this->find(conversationId: $conversationId);
 		if ($conversation === null) {
 			return null;

@@ -126,7 +126,7 @@ class EvalScheduleController extends Controller {
 	 *
 	 * @return JSONResponse
 	 */
-	private function store(string $datasetId, ?string $scheduleId, int $created): JSONResponse {
+	private function store(string $datasetId, string|null $scheduleId, int $created): JSONResponse {
 		$uid = $this->userSession->getUser()?->getUID();
 		if ($uid === null) {
 			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);

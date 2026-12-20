@@ -232,7 +232,7 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 	 *
 	 * @return ObjectEntity|null The triggering object, or null to skip the run.
 	 */
-	private function resolveSubject(array $payload): ?ObjectEntity {
+	private function resolveSubject(array $payload): ObjectEntity|null {
 		$subjectUuid = (string)($payload['subjectUuid'] ?? '');
 		$subjectRegister = (string)($payload['subjectRegister'] ?? '');
 		$subjectSchema = (string)($payload['subjectSchema'] ?? '');
