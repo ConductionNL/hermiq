@@ -346,6 +346,7 @@ carrying the full text.
 - **WHEN** a chat turn streams successfully
 - **THEN** the response contains exactly one `final` event and no `error` event
 - **AND** every `tool_call` is followed by its `tool_result` before `final`
+- @e2e exclude covered by ChatStreamControllerTest::testSuccessfulTurnEmitsExactlyOneFinal and ChatStreamControllerTest::testToolCallThenToolResultPrecedeFinal (phpunit)
 
 #### Scenario: A failed turn ends once
 - **WHEN** a chat turn fails
