@@ -233,21 +233,35 @@ class RollbackApprovalTaskMirror extends Command {
 	 */
 	private function clearBacklink(ObjectEntity $approval, OutputInterface $output): string {
 		$approvalUuid = (string)$approval->getUuid();
-		$data = $approval->getObject();
-		$taskUuid = trim((string)($data['taskUuid'] ?? ''));
-		$data['taskUuid'] = null;
-		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA);
+		$taskUuid = $this->mirroredTaskOf(object: $approval);
 		try {
-			$this->approvals()->saveObject(object: $data, options: new ObjectSaveOptions(target: $target, uuid: $approvalUuid), _rbac: false, _multitenancy: false);
+			$this->saveWithoutTask(approval: $approval);
 			$output->writeln('Rolled back approval ' . $approvalUuid . ' (task ' . $taskUuid . ').');
 			return self::ROLLED_BACK;
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'RollbackApprovalTaskMirror could not clear taskUuid on approval ' . $approvalUuid . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			$output->writeln('<error>Could not clear the backlink on approval ' . $approvalUuid . ': ' . $e->getMessage() . '</error>');
+			$reason = $approvalUuid . ': ' . $e->getMessage();
+			$this->logger->warning('RollbackApprovalTaskMirror could not clear taskUuid on approval ' . $reason, ['exception' => $e]);
+			$output->writeln('<error>Could not clear the backlink on approval ' . $reason . '</error>');
 			return self::FAILED;
 		}
 	}//end clearBacklink()
+
+	/**
+	 * Save the approval with its `taskUuid` cleared.
+	 *
+	 * @param ObjectEntity $approval The approval.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When the write fails.
+	 */
+	private function saveWithoutTask(ObjectEntity $approval): void {
+		$data = $approval->getObject();
+		$data['taskUuid'] = null;
+		$options = new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
+			uuid: (string)$approval->getUuid()
+		);
+		$this->approvals()->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
+	}//end saveWithoutTask()
 }//end class
