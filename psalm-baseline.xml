@@ -292,6 +292,11 @@
       <code><![CDATA[folderIn]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/Chat/SessionBulk.php">
+    <UnusedMethod>
+      <code><![CDATA[allNonBlankStrings]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/Chat/SessionLinks.php">
     <UnusedMethod>
       <code><![CDATA[fileLabel]]></code>
@@ -540,6 +545,7 @@
       <code><![CDATA[decode]]></code>
       <code><![CDATA[fit]]></code>
       <code><![CDATA[fitting]]></code>
+      <code><![CDATA[isObject]]></code>
       <code><![CDATA[logCall]]></code>
       <code><![CDATA[number]]></code>
       <code><![CDATA[option]]></code>
@@ -694,6 +700,7 @@
   </file>
   <file src="lib/Service/Llm/ModelContextWindows.php">
     <UnusedMethod>
+      <code><![CDATA[isWholeNumber]]></code>
       <code><![CDATA[validKey]]></code>
       <code><![CDATA[validWindow]]></code>
     </UnusedMethod>
