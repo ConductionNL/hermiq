@@ -141,6 +141,26 @@ class NextcloudChatMapper {
 	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-2
 	 */
 	public function parseToolCalls(mixed $raw): array {
+		$calls = [];
+		foreach (self::decodedList(raw: $raw) as $call) {
+			if (is_array($call) === true && isset($call['name']) === true) {
+				$calls[] = ['id' => (string)($call['id'] ?? ''), 'name' => (string)$call['name'], 'args' => self::argsOf(call: $call)];
+			}
+		}
+
+		return $calls;
+	}//end parseToolCalls()
+
+	/**
+	 * A JSON text decoded to an array, or [] when it is blank, not text or not a JSON array.
+	 *
+	 * @param mixed $raw The raw value.
+	 *
+	 * @return array<mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-2
+	 */
+	private static function decodedList(mixed $raw): array {
 		if (is_string($raw) === false || trim($raw) === '') {
 			return [];
 		}
@@ -150,26 +170,30 @@ class NextcloudChatMapper {
 			return [];
 		}
 
-		$calls = [];
-		foreach ($decoded as $call) {
-			if (is_array($call) === false || isset($call['name']) === false) {
-				continue;
-			}
+		return $decoded;
+	}//end decodedList()
 
-			$args = ($call['args'] ?? ($call['arguments'] ?? []));
-			if (is_string($args) === true) {
-				$args = json_decode($args, true);
-			}
-
-			if (is_array($args) === false) {
-				$args = [];
-			}
-
-			$calls[] = ['id' => (string)($call['id'] ?? ''), 'name' => (string)$call['name'], 'args' => $args];
+	/**
+	 * A call's arguments (`args` or `arguments`, as an array or JSON text); [] when unreadable.
+	 *
+	 * @param array<string, mixed> $call One raw tool call.
+	 *
+	 * @return array<mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-2
+	 */
+	private static function argsOf(array $call): array {
+		$args = ($call['args'] ?? ($call['arguments'] ?? []));
+		if (is_string($args) === true) {
+			$args = json_decode($args, true);
 		}
 
-		return $calls;
-	}//end parseToolCalls()
+		if (is_array($args) === false) {
+			return [];
+		}
+
+		return $args;
+	}//end argsOf()
 
 	/**
 	 * JSON-encode one value.
