@@ -69,32 +69,60 @@ final class EnginePackageEnvelope {
 	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
 	 */
 	public static function packageOf(string $kind, string $contents): ?string {
-		$envelope = self::ENVELOPES[$kind] ?? null;
-		if ($envelope === null) {
-			return null;
-		}
-
-		$decoded = json_decode($contents, true);
-		if (is_array($decoded) === false || ($decoded['type'] ?? null) !== $envelope['type']) {
-			return null;
-		}
-
-		$entries = $decoded[$envelope['list']] ?? null;
-		if (is_array($entries) === false) {
-			return null;
-		}
-
-		foreach ($entries as $entry) {
-			if (is_array($entry) === false) {
-				continue;
-			}
-
-			$package = ($entry['package'] ?? null);
-			if (is_string($package) === true && trim($package) !== '') {
+		foreach (self::entriesOf(kind: $kind, contents: $contents) as $entry) {
+			$package = self::packageIn(entry: $entry);
+			if ($package !== '') {
 				return $package;
 			}
 		}
 
 		return null;
 	}//end packageOf()
+
+	/**
+	 * The entry list of an envelope of this kind, or [] when the contents are not one.
+	 *
+	 * @param string $kind     The envelope kind (a key of ENVELOPES).
+	 * @param string $contents The file contents.
+	 *
+	 * @return array<mixed> The raw entries.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
+	 */
+	private static function entriesOf(string $kind, string $contents): array {
+		$envelope = (self::ENVELOPES[$kind] ?? null);
+		$decoded  = json_decode($contents, true);
+		if ($envelope === null || is_array($decoded) === false || ($decoded['type'] ?? null) !== $envelope['type']) {
+			return [];
+		}
+
+		$entries = ($decoded[$envelope['list']] ?? null);
+		if (is_array($entries) === false) {
+			return [];
+		}
+
+		return $entries;
+	}//end entriesOf()
+
+	/**
+	 * The non-blank package name one entry declares, or ''.
+	 *
+	 * @param mixed $entry One raw entry of the envelope list.
+	 *
+	 * @return string The package name, or ''.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
+	 */
+	private static function packageIn(mixed $entry): string {
+		$package = null;
+		if (is_array($entry) === true) {
+			$package = ($entry['package'] ?? null);
+		}
+
+		if (is_string($package) === true && trim($package) !== '') {
+			return $package;
+		}
+
+		return '';
+	}//end packageIn()
 }//end class
