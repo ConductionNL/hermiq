@@ -507,7 +507,6 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 */
 	private function mirrorFlow(ObjectEntity $schedule, string $uuid): Flow {
 		$cron = (string)$this->mappedCron(schedule: $schedule);
-		$runAs = (string)$this->resolveRunAs(schedule: $schedule);
 
 		$flow = new Flow();
 		$flow->setUuid($uuid);
@@ -517,19 +516,29 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 		$flow->setTriggerRegister(null);
 		$flow->setTriggerSchema(null);
 		$flow->setCron($cron);
-		$flow->setNodes(
-			$this->definition->nodes(
-				scheduleUuid: (string)$schedule->getUuid(),
-				cron: $cron,
-				runAs: $runAs,
-				timezone: $this->cadenceMapper->mirrorTimezone(schedule: $schedule)
-			)
-		);
+		$flow->setNodes($this->mirrorNodes(schedule: $schedule, cron: $cron));
 		$flow->setEdges($this->definition->edges());
 		self::stampMirror(flow: $flow, schedule: $schedule);
 
 		return $flow;
 	}//end mirrorFlow()
+
+	/**
+	 * The dispatch nodes of a mirror flow, run as the schedule's resolved identity.
+	 *
+	 * @param ObjectEntity $schedule The schedule.
+	 * @param string       $cron     The mapped cron expression.
+	 *
+	 * @return array<int, array<string, mixed>> The nodes.
+	 */
+	private function mirrorNodes(ObjectEntity $schedule, string $cron): array {
+		return $this->definition->nodes(
+			scheduleUuid: (string)$schedule->getUuid(),
+			cron: $cron,
+			runAs: (string)$this->resolveRunAs(schedule: $schedule),
+			timezone: $this->cadenceMapper->mirrorTimezone(schedule: $schedule)
+		);
+	}//end mirrorNodes()
 
 	/**
 	 * The name and description of a mirror flow.

@@ -241,7 +241,7 @@ class ChatStreamController extends Controller {
 			// Compliance-ai-literacy: an organisation may require the course first.
 			$this->literacy?->assertMayUseAgents(uid: $turn['userId']);
 
-			$result = $this->runTurn(turn: $turn, channel: $channel);
+			$result = $this->runTurn(turn: $turn + ['trace' => new RunTraceCollector()], channel: $channel);
 			$this->afterTurn(turn: $turn, done: ['conversation' => $conversation, 'result' => $result]);
 			$this->emitAndExit(eventType: 'final', payload: $this->finalPayload(result: $result, turn: $turn));
 		} catch (ToolGrantResolutionException $e) {
@@ -262,7 +262,7 @@ class ChatStreamController extends Controller {
 	 * Run the turn through the engine, with a trace so a streamed answer gets the
 	 * same provenance record as a sent one.
 	 *
-	 * @param array<string, mixed> $turn    The read turn.
+	 * @param array<string, mixed> $turn    The read turn, with its RunTraceCollector under `trace`.
 	 * @param StreamYieldChannel   $channel The stream channel.
 	 *
 	 * @return array<string, mixed> The engine result, with the question the agent asked.
@@ -271,7 +271,6 @@ class ChatStreamController extends Controller {
 		// The trace carries a question the agent asks the person (oversight-ask-and-hold),
 		// and gives a streamed answer the same provenance record as a sent one
 		// (chat-how-an-answer-came-about D1).
-		$trace = new RunTraceCollector();
 		$result = $this->engine->processMessage(
 			conversationId: $turn['conversationId'],
 			userId: $turn['userId'],
@@ -279,13 +278,13 @@ class ChatStreamController extends Controller {
 			ragSettings: $turn['ragSettings'],
 			context: $turn['contextArr'],
 			channel: $channel,
-			trace: $trace,
+			trace: $turn['trace'],
 			attachments: $turn['attachments'],
 			turnChannel: 'hermiq',
 			answerCacheBypass: $turn['answerCacheBypass']
 		);
 
-		return ['question' => $trace->question()] + $result;
+		return ['question' => $turn['trace']->question()] + $result;
 	}//end runTurn()
 
 	/**
