@@ -180,6 +180,7 @@ request is enqueued as a background job and the endpoint returns
   with the resolved agent's own `owner` as the acting user
 - **AND** it MUST NOT invoke `ChatService`/the in-app `Engine` directly nor
   re-implement impersonation or engine-selection logic
+@e2e exclude an internal call path; covered by WebhookAgentRunServiceTest::testHappyPathRunsAgentAndAudits (runAgentAsOwner with the agent owner as the acting user) (phpunit)
 
 ### Requirement: The webhook payload becomes run input, redacted before persistence
 
