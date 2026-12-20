@@ -39,6 +39,7 @@ new property. A property per kind makes every new kind a schema migration and ma
 - **WHEN** the session list is rendered
 - **THEN** the session MUST still display what it was about, from the stored label
 - **AND** rendering MUST NOT require resolving the target
+- @e2e exclude covered by SessionLinksTest::testALinkSurvivesItsTarget (phpunit)
 
 ### Requirement: A link MUST be recorded on use, not on view
 
