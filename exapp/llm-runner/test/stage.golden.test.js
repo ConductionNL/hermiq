@@ -513,7 +513,14 @@ async function runCase(index, world) {
 	const { args, ambient, inspect } = makeCase(index, world)
 	const saved = {}
 	// NO_PROXY is cleared too: a runner that exempts 127.0.0.1 would bypass the ambient proxy this case records.
-	const proxyNames = ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy', 'NO_PROXY', 'no_proxy']
+	const proxyNames = [
+		'HTTPS_PROXY',
+		'HTTP_PROXY',
+		'https_proxy',
+		'http_proxy',
+		'NO_PROXY',
+		'no_proxy',
+	]
 	for (const name of proxyNames) {
 		saved[name] = process.env[name]
 		delete process.env[name]
