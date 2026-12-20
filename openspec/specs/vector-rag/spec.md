@@ -115,4 +115,5 @@ model identity and `isAvailable()` MUST be false when no backend is configured.
 - **WHEN** Hermiq's settings surfaces are inspected
 - **THEN** they MUST offer no embedding backend or model selection, only a read-only
   report of the facade's availability
+- @e2e exclude covered by tests/vitest/no-embedding-configuration.spec.js 'no frontend source offers an embedding provider, model or backend choice' and 'the admin page still reports the facade without an embedding backend, read-only' (vitest)
 
