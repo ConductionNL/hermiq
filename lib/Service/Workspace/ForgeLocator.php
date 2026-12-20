@@ -50,6 +50,13 @@ class ForgeLocator {
 	public const DEFAULT_BASE_URL = 'https://github.com';
 
 	/**
+	 * The refusal shown when the egress policy denies the forge.
+	 *
+	 * @var string
+	 */
+	private const EGRESS_DENIED_MESSAGE = 'The egress policy does not allow this run to reach the forge.';
+
+	/**
 	 * A forge-relative slug: `owner/name`, nothing else.
 	 *
 	 * @var string
@@ -135,10 +142,7 @@ class ForgeLocator {
 			allowInsecureHttp: false
 		)['allowed'];
 		if ($allowed !== true) {
-			throw new WorkspaceException(
-				errorCode: WorkspaceException::EGRESS_DENIED,
-				message: 'The egress policy does not allow this run to reach the forge.'
-			);
+			throw new WorkspaceException(errorCode: WorkspaceException::EGRESS_DENIED, message: self::EGRESS_DENIED_MESSAGE);
 		}
 	}//end assertReachable()
 }//end class
