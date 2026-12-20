@@ -129,11 +129,7 @@ class PublicChatGate {
 	 * @spec openspec/specs/public-chat-channel/spec.md#requirement-the-public-endpoint-is-limited-and-origin-bound-req-pubchat-003
 	 */
 	public function countQuestion(array $channel): void {
-		$limit = (int)($channel['dailyQuestionLimit'] ?? self::DEFAULT_DAILY_LIMIT);
-		if ($limit < 1) {
-			$limit = self::DEFAULT_DAILY_LIMIT;
-		}
-
+		$limit = $this->dailyLimit(channel: $channel);
 		if ($this->caches->isAvailable() === false && $this->appConfig !== null) {
 			// No distributed cache (a plain install): the null cache would count
 			// nothing and the limit would never hold. Count in the app config.
@@ -141,6 +137,36 @@ class PublicChatGate {
 			return;
 		}
 
+		$this->countInCache(channel: $channel, limit: $limit);
+	}//end countQuestion()
+
+	/**
+	 * A channel's daily question limit; the default when unset or below 1.
+	 *
+	 * @param array<string, mixed> $channel The channel.
+	 *
+	 * @return int
+	 */
+	private function dailyLimit(array $channel): int {
+		$limit = (int)($channel['dailyQuestionLimit'] ?? self::DEFAULT_DAILY_LIMIT);
+		if ($limit < 1) {
+			return self::DEFAULT_DAILY_LIMIT;
+		}
+
+		return $limit;
+	}//end dailyLimit()
+
+	/**
+	 * Count a question in the distributed cache, refusing it once the day's limit is reached.
+	 *
+	 * @param array<string, mixed> $channel The channel.
+	 * @param int                  $limit   The daily limit.
+	 *
+	 * @return void
+	 *
+	 * @throws PublicChatRefusedException When the limit is reached.
+	 */
+	private function countInCache(array $channel, int $limit): void {
 		$cache = $this->counter();
 		$key   = 'questions:' . (string)($channel['id'] ?? '') . ':' . $this->time->getDateTime()->format('Ymd');
 		$count = (int)($cache?->get($key) ?? 0);
@@ -149,7 +175,7 @@ class PublicChatGate {
 		}
 
 		$cache?->set($key, ($count + 1), 90000);
-	}//end countQuestion()
+	}//end countInCache()
 
 	/**
 	 * Count one question in the app config, when no distributed cache is configured.

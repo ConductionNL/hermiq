@@ -115,6 +115,18 @@ class BackupController extends Controller {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
 
+		return $this->previewOf(point: $point);
+	}//end preview()
+
+	/**
+	 * The planner's preview of a valid restore point: 404 when it cannot be
+	 * planned, 409 when it is refused.
+	 *
+	 * @param RestorePoint $point The restore point.
+	 *
+	 * @return JSONResponse
+	 */
+	private function previewOf(RestorePoint $point): JSONResponse {
 		try {
 			$preview = $this->planner->preview(point: $point, settings: $this->settings->get());
 		} catch (Throwable $e) {
@@ -126,7 +138,7 @@ class BackupController extends Controller {
 		}
 
 		return new JSONResponse($preview);
-	}//end preview()
+	}//end previewOf()
 
 	/**
 	 * Queue a restore; the request returns at once. A point the preview refuses is

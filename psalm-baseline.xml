@@ -172,6 +172,7 @@
       <code><![CDATA[tokens]]></code>
       <code><![CDATA[visibleAgentsOn]]></code>
       <code><![CDATA[visibleRuns]]></code>
+      <code><![CDATA[withRun]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/AnswerCache/AnswerCacheService.php">
@@ -182,6 +183,7 @@
   </file>
   <file src="lib/Service/AppAssistantResolver.php">
     <UnusedMethod>
+      <code><![CDATA[agentPage]]></code>
       <code><![CDATA[usable]]></code>
       <code><![CDATA[usableAgents]]></code>
     </UnusedMethod>
@@ -681,10 +683,12 @@
   </file>
   <file src="lib/Service/Literacy/LiteracyReport.php">
     <UnusedMethod>
+      <code><![CDATA[completedCount]]></code>
       <code><![CDATA[completionsByUser]]></code>
       <code><![CDATA[csvField]]></code>
       <code><![CDATA[inOrganisation]]></code>
       <code><![CDATA[recentAgentUsers]]></code>
+      <code><![CDATA[statusOf]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Llm/AnthropicCliRunner.php">
@@ -707,6 +711,7 @@
   </file>
   <file src="lib/Service/Llm/ModelCapabilityRegistry.php">
     <UnusedMethod>
+      <code><![CDATA[assertAllowedProvider]]></code>
       <code><![CDATA[validCapabilities]]></code>
       <code><![CDATA[validKey]]></code>
     </UnusedMethod>
@@ -716,6 +721,11 @@
       <code><![CDATA[isWholeNumber]]></code>
       <code><![CDATA[validKey]]></code>
       <code><![CDATA[validWindow]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Llm/NextcloudTaskClient.php">
+    <UnusedMethod>
+      <code><![CDATA[preferredProviderName]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Llm/ProviderFactory.php">
@@ -971,6 +981,7 @@
       <code><![CDATA[gateWaitStep]]></code>
       <code><![CDATA[hasToolStep]]></code>
       <code><![CDATA[indexOfRun]]></code>
+      <code><![CDATA[newestFirst]]></code>
       <code><![CDATA[olderFirst]]></code>
       <code><![CDATA[reconstructGateWait]]></code>
       <code><![CDATA[renumberSteps]]></code>
@@ -1062,6 +1073,11 @@
       <code><![CDATA[groupShare]]></code>
       <code><![CDATA[indexOf]]></code>
       <code><![CDATA[sharedUnder]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/SettingsService.php">
+    <UnusedMethod>
+      <code><![CDATA[currentUserIsAdmin]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/SkillBundleInstaller.php">

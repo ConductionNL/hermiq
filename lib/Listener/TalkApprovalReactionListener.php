@@ -206,22 +206,14 @@ class TalkApprovalReactionListener implements IEventListener {
 		// produced a decision: a 👍 had no message id, an un-react had no
 		// emoji, and both returned null. The whole reaction path was inert
 		// while its unit tests passed on a payload no spreed version sends.
-		$like = $payload;
-		if ($undo === true) {
-			$like = ($payload['object'] ?? []);
-		}
-
+		$like = $this->likeEnvelope(payload: $payload);
 		$emoji = trim((string)($like['content'] ?? ''));
 		$messageId = (string)($like['object']['id'] ?? '');
 		// The reactor is the top-level actor in both shapes — the nested Like's
 		// actor is the message's author, not the person reacting to it.
 		$reactor = $this->bareUid(actorId: (string)($payload['actor']['id'] ?? ''));
 
-		if ($messageId === '' || $reactor === '') {
-			return null;
-		}
-
-		if ($emoji !== self::APPROVE && $emoji !== self::DENY) {
+		if ($messageId === '' || $reactor === '' || $this->isDecisionEmoji(emoji: $emoji) === false) {
 			return null;
 		}
 
@@ -233,6 +225,38 @@ class TalkApprovalReactionListener implements IEventListener {
 		];
 
 	}//end readDecision()
+
+	/**
+	 * The Like envelope of a reaction payload: the payload itself for a Like,
+	 * the wrapped Like in `object` for an Undo.
+	 *
+	 * @param array $payload The reaction invocation payload.
+	 *
+	 * @return array
+	 */
+	private function likeEnvelope(array $payload): array {
+		if ((string)($payload['type'] ?? '') !== 'Undo') {
+			return $payload;
+		}
+
+		$like = ($payload['object'] ?? []);
+		if (is_array($like) === false) {
+			return [];
+		}
+
+		return $like;
+	}//end likeEnvelope()
+
+	/**
+	 * Whether an emoji is one of the two that decide an approval.
+	 *
+	 * @param string $emoji The reaction emoji.
+	 *
+	 * @return bool
+	 */
+	private function isDecisionEmoji(string $emoji): bool {
+		return in_array($emoji, [self::APPROVE, self::DENY], true);
+	}//end isDecisionEmoji()
 
 	/**
 	 * Apply an authorized reaction, or explain why it changed nothing.

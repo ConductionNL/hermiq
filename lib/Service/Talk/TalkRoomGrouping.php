@@ -139,26 +139,35 @@ class TalkRoomGrouping implements TalkRoomGroupingInterface {
 			return 0;
 		}
 
-		$filed = 0;
-
 		try {
-			$room = $this->container->get(self::TALK_MANAGER)->getRoomByToken($roomToken);
-			$participants = $this->container->get(self::PARTICIPANT_SERVICE)->getParticipantUserIds($room);
-
-			foreach ($participants as $uid) {
-				if ($this->fileIfEnabled(room: $room, uid: $uid) === true) {
-					$filed++;
-				}
-			}
+			return $this->fileForParticipants(room: $this->container->get(self::TALK_MANAGER)->getRoomByToken($roomToken));
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				message: '[TalkRoomGrouping] Could not group the room (chat is unaffected)',
 				context: $this->failureContext(identifiers: ['roomToken' => $roomToken], error: $e)
 			);
-		}//end try
+		}
+
+		return 0;
+	}//end groupRoom()
+
+	/**
+	 * File a room for each of its participants who left grouping enabled.
+	 *
+	 * @param object $room The spreed room.
+	 *
+	 * @return int How many participants it was filed for.
+	 */
+	private function fileForParticipants(object $room): int {
+		$filed = 0;
+		foreach ($this->container->get(self::PARTICIPANT_SERVICE)->getParticipantUserIds($room) as $uid) {
+			if ($this->fileIfEnabled(room: $room, uid: $uid) === true) {
+				$filed++;
+			}
+		}
 
 		return $filed;
-	}//end groupRoom()
+	}//end fileForParticipants()
 
 	/**
 	 * File the room for one participant, when they are a user who left grouping enabled.
