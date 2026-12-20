@@ -2997,6 +2997,57 @@ class ScheduleServiceTest extends TestCase {
 	}//end testADisabledScheduleIsSkippedEvenWhenDue()
 
 	/**
+	 * A scheduled run whose agent resolves to an out-of-policy provider fails: the schedule records an
+	 * error naming the rejected provider and the run's audit entry carries the refusal.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-run-time-enforcement-of-the-effective-model-policy
+	 */
+	public function testAScheduledRunWithAnOutOfPolicyProviderIsRefusedAndAudited(): void {
+		$refusal = "Refused by the model-policy check: organisation 'org-a' does not permit provider 'openai' model 'gpt-4o'.";
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->method('processMessage')->willThrowException(new \OCA\Hermiq\Service\Llm\ModelPolicyViolationException($refusal, 422));
+		$this->service = $this->makeService();
+
+		$this->objectService->method('findAll')->willReturn(
+			[
+				$this->schedule(
+					[
+						'kind' => 'interval',
+						'intervalMinutes' => 60,
+						'agentId' => 'agent-uuid',
+						'prompt' => 'go',
+						'deliver' => 'none',
+						'enabled' => true,
+						'nextRun' => '2000-01-01T00:00:00+00:00',
+						'repeat' => ['times' => 0, 'completed' => 0],
+					],
+					'policy-sched'
+				),
+			]
+		);
+		$this->objectService->method('find')->willReturn(null);
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return new ObjectEntity();
+			}
+		);
+
+		$this->service->run();
+
+		$final = end($saved);
+		$this->assertSame('error', $final['lastStatus']);
+		$this->assertStringContainsString("provider 'openai'", $final['lastError']);
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertSame('error', $this->auditCalls[0]['context']['status']);
+		$this->assertStringContainsString("provider 'openai'", (string)json_encode($this->auditCalls[0]['context']));
+
+	}//end testAScheduledRunWithAnOutOfPolicyProviderIsRefusedAndAudited()
+
+	/**
 	 * run-reliability: retryEnabled=false behaves exactly as before this change —
 	 * no retryState is ever set on a failure.
 	 *

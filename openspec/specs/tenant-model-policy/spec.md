@@ -66,6 +66,7 @@ turn.
 - **AND** the schedule's run MUST be recorded with an error status and a message naming the
   rejected provider
 - **AND** the refusal MUST appear in the run's audit trail entry
+- @e2e exclude covered by ScheduleServiceTest::testAScheduledRunWithAnOutOfPolicyProviderIsRefusedAndAudited (phpunit)
 
 #### Scenario: An interactive chat turn resolves to an out-of-policy model
 - **GIVEN** an organisation whose `ModelPolicy` allows `openai` only for model `gpt-4o-mini`
@@ -83,6 +84,7 @@ turn.
 - **THEN** the system MUST refuse the run using the same policy check a scheduled run would
   apply
 - **AND** the refusal MUST be recorded on the run's audit entry
+- @e2e exclude covered by FlowAgentRunServiceTest::testAnOutOfPolicyProviderRefusesTheFlowRunAndIsAudited (phpunit)
 
 #### Scenario: An in-policy run proceeds unaffected
 - **GIVEN** an organisation whose `ModelPolicy` allows `ollama` with model `qwen2.5`
