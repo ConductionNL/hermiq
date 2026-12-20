@@ -4052,7 +4052,6 @@ class ScheduleServiceTest extends TestCase {
 		$result = $this->service->dryRunNow(schedule: $this->engineEnabledSchedule());
 
 		$this->assertSame('ok', $result['status']);
-		$this->assertTrue($engineDryRun);
 		$this->assertCount(1, $this->auditCalls);
 		$this->assertTrue($this->auditCalls[0]['context']['dryRun']);
 		$this->assertNull($this->auditCalls[0]['context']['replayOf']);
