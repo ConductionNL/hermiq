@@ -70,7 +70,7 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 	private const APPROVAL_SCHEMA = 'approval';
 
 	/**
-	 * Outcomes of mirroring one approval; the first three are also the tally keys.
+	 * Outcomes of mirroring one approval, and the keys of the run's tally.
 	 */
 	private const MIRRORED = 'mirrored';
 	private const ALREADY = 'already';
@@ -117,14 +117,9 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 			return;
 		}
 
-		$tally = [self::MIRRORED => 0, self::ALREADY => 0, self::FAILED => []];
+		$tally = [self::MIRRORED => [], self::ALREADY => [], self::FAILED => [], self::SKIPPED => []];
 		foreach ($objects as $object) {
-			$outcome = $this->mirrorOne(object: $object);
-			if ($outcome === self::FAILED) {
-				$tally[self::FAILED][] = (string)$object->getUuid();
-			} else if ($outcome !== self::SKIPPED) {
-				$tally[$outcome]++;
-			}
+			$tally[$this->mirrorOne(object: $object)][] = $object;
 		}
 
 		$this->report(output: $output, tally: $tally);
@@ -196,18 +191,13 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 		$uuid = (string)$object->getUuid();
 		$data = $object->getObject();
 		$data['taskUuid'] = $taskUuid;
-		$options = new ObjectSaveOptions(
-			target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
-			uuid: $uuid
-		);
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA);
 		try {
-			$this->approvals()->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
+			$this->approvals()->saveObject(object: $data, options: new ObjectSaveOptions(target: $target, uuid: $uuid), _rbac: false, _multitenancy: false);
 			return self::MIRRORED;
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'MirrorPendingApprovalsToTasks could not write taskUuid onto approval ' . $uuid . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
+			$message = 'MirrorPendingApprovalsToTasks could not write taskUuid onto approval ' . $uuid . ': ' . $e->getMessage();
+			$this->logger->warning($message, ['exception' => $e]);
 			return self::FAILED;
 		}
 	}//end writeTaskUuid()
@@ -216,8 +206,8 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 	 * Report the pass. Unmirrored approvals are named, loudly, but never fatal:
 	 * they stay decidable on hermiq's own surface, and a re-run picks them up.
 	 *
-	 * @param IOutput                                                 $output The repair output.
-	 * @param array{mirrored: int, already: int, failed: list<string>} $tally  The counts and the failed UUIDs.
+	 * @param IOutput                    $output The repair output.
+	 * @param array<string, list<mixed>> $tally  The approvals per outcome.
 	 *
 	 * @return void
 	 */
@@ -225,13 +215,14 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 		$output->info(
 			sprintf(
 				'Hermiq approval mirroring: %d mirrored, %d already mirrored, %d failed.',
-				$tally[self::MIRRORED],
-				$tally[self::ALREADY],
+				count($tally[self::MIRRORED]),
+				count($tally[self::ALREADY]),
 				count($tally[self::FAILED])
 			)
 		);
 		if ($tally[self::FAILED] !== []) {
-			$output->warning('Unmirrored approvals: ' . implode(', ', $tally[self::FAILED]));
+			$failed = array_map(static fn (ObjectEntity $approval): string => (string)$approval->getUuid(), $tally[self::FAILED]);
+			$output->warning('Unmirrored approvals: ' . implode(', ', $failed));
 		}
 	}//end report()
 }//end class
