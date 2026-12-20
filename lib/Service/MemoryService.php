@@ -1051,28 +1051,34 @@ class MemoryService implements MemoryServiceInterface {
 
 		$out = [];
 		foreach ($entries as $entry) {
-			if (is_array($entry) === false || isset($entry['text']) === false) {
-				continue;
+			if (is_array($entry) === true && isset($entry['text']) === true) {
+				$out[] = $this->normaliseEntry(entry: $entry);
 			}
-
-			$normalised = [
-				'text' => (string)$entry['text'],
-				'createdAt' => (string)($entry['createdAt'] ?? $this->now()),
-			];
-
-			if (isset($entry['id']) === true && $entry['id'] !== '') {
-				$normalised['id'] = (string)$entry['id'];
-			}
-
-			if (isset($entry['deletedAt']) === true && $entry['deletedAt'] !== '') {
-				$normalised['deletedAt'] = (string)$entry['deletedAt'];
-			}
-
-			$out[] = $normalised;
 		}
 
 		return $out;
 	}//end normaliseEntries()
+
+	/**
+	 * One entry as {id?, text, createdAt, deletedAt?}; a blank id or deletedAt is left out.
+	 *
+	 * @param array<string, mixed> $entry A raw entry that carries a text.
+	 *
+	 * @return array<string, string> The normalised entry.
+	 */
+	private function normaliseEntry(array $entry): array {
+		$normalised = [
+			'text' => (string)$entry['text'],
+			'createdAt' => (string)($entry['createdAt'] ?? $this->now()),
+		];
+		foreach (['id', 'deletedAt'] as $optional) {
+			if (isset($entry[$optional]) === true && $entry[$optional] !== '') {
+				$normalised[$optional] = (string)$entry[$optional];
+			}
+		}
+
+		return $normalised;
+	}//end normaliseEntry()
 
 	/**
 	 * Whether a normalised entry has been soft-deleted (`deletedAt` set and non-empty).
