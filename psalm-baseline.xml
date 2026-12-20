@@ -78,6 +78,7 @@
     <UnusedMethod>
       <code><![CDATA[isDate]]></code>
       <code><![CDATA[problemWith]]></code>
+      <code><![CDATA[typeProblem]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/AgentBuildService.php">
@@ -314,6 +315,7 @@
     </InvalidOperand>
     <UnusedMethod>
       <code><![CDATA[computeControlStatus]]></code>
+      <code><![CDATA[controlRow]]></code>
       <code><![CDATA[coveragePercent]]></code>
       <code><![CDATA[evidenceFromAccessReview]]></code>
       <code><![CDATA[evidenceFromAiFeatures]]></code>
@@ -322,13 +324,16 @@
       <code><![CDATA[evidenceFromKillSwitch]]></code>
       <code><![CDATA[evidenceFromModelPolicy]]></code>
       <code><![CDATA[factsheetAiFeature]]></code>
+      <code><![CDATA[frameworkBuckets]]></code>
       <code><![CDATA[isReviewedWithinWindow]]></code>
       <code><![CDATA[loadControls]]></code>
       <code><![CDATA[loadFrameworks]]></code>
       <code><![CDATA[loadIncidentsForAgent]]></code>
       <code><![CDATA[normaliseArray]]></code>
+      <code><![CDATA[placedRows]]></code>
       <code><![CDATA[shapeApprovalForFactsheet]]></code>
       <code><![CDATA[shapeIncidentForFactsheet]]></code>
+      <code><![CDATA[withCoverage]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/ComputerUse/ComputerRunGrant.php">
@@ -589,6 +594,7 @@
   </file>
   <file src="lib/Service/KnowledgeBase/KnowledgeBaseService.php">
     <UnusedMethod>
+      <code><![CDATA[assertWithinLimits]]></code>
       <code><![CDATA[cleanName]]></code>
       <code><![CDATA[folderIn]]></code>
       <code><![CDATA[segments]]></code>
@@ -1021,6 +1027,7 @@
   <file src="lib/Service/SkillBundleSerializer.php">
     <UnusedMethod>
       <code><![CDATA[agentFiles]]></code>
+      <code><![CDATA[decodedManifest]]></code>
       <code><![CDATA[encode]]></code>
       <code><![CDATA[entriesFor]]></code>
       <code><![CDATA[majorOf]]></code>
