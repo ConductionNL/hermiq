@@ -976,6 +976,7 @@
       <code><![CDATA[firstMatch]]></code>
       <code><![CDATA[fixedInterval]]></code>
       <code><![CDATA[interval]]></code>
+      <code><![CDATA[minutesPer]]></code>
       <code><![CDATA[monthly]]></code>
       <code><![CDATA[namedDate]]></code>
       <code><![CDATA[normalise]]></code>
