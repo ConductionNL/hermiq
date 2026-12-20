@@ -117,8 +117,7 @@ context exactly like the existing `status`/`durationMs`/`summary` fields.
 - THEN the entry for that occurrence MUST show `status='paused_circuit_breaker'`
   alongside the prior `dead_letter` entries, so the owner can see why the
   schedule stopped running
-- @e2e exclude covered by ScheduleServiceTest::testCircuitBreakerTripsAndAlertsOwnerDistinctly (phpunit)
-- @e2e exclude covered by RunHistoryServiceTest::testRetrySequenceAttemptsAreVisibleNewestFirst (phpunit)
+- @e2e exclude covered by ScheduleServiceTest::testCircuitBreakerTripsAndAlertsOwnerDistinctly (phpunit) and RunHistoryServiceTest::testRetrySequenceAttemptsAreVisibleNewestFirst (phpunit)
 
 ### Requirement: Downloadable, redacted run trace [MVP]
 The system MUST let the owner of a schedule retrieve the full, ordered step timeline for one of its
@@ -181,7 +180,6 @@ in every case, so nothing that filters on step `type` is affected.
 
 @e2e exclude covered by ScheduleServiceTest::testDeliveryStepNameReflectsChannelUsed (phpunit)
 
-
 - GIVEN a schedule with `deliver=webhook` whose run completes and is
   delivered successfully
 - WHEN the owner retrieves that run's trace
@@ -192,7 +190,6 @@ in every case, so nothing that filters on step `type` is affected.
 
 @e2e exclude covered by ScheduleServiceTest::testDeliveryStepNameReflectsChannelUsed (phpunit)
 
-
 - GIVEN a schedule with `deliver=email` whose run completes and is
   delivered successfully
 - WHEN the owner retrieves that run's trace
@@ -201,7 +198,6 @@ in every case, so nothing that filters on step `type` is affected.
 #### Scenario: Existing Talk delivery labelling is unchanged
 
 @e2e exclude covered by ScheduleServiceTest::testDeliveryStepNameReflectsChannelUsed (phpunit)
-
 
 - GIVEN a schedule with `deliver=talk` whose run completes and is
   delivered successfully
@@ -227,13 +223,11 @@ driven passer openproject: `AI::TextTransformRun` with status, input and events,
 
 @e2e exclude covered by RunRetentionPolicyTest::testARunKnowsItsOwnExpiry (phpunit)
 
-
 - **GIVEN** an instance default of ninety days
 - **WHEN** a run is recorded
 - **THEN** its entry MUST carry ninety days as its retention
 
 #### Scenario: Changing the default does not move an old promise
-
 
 @e2e exclude covered by RunRetentionPolicyTest::testChangingTheDefaultDoesNotMoveAnOldPromise (phpunit)
 - **GIVEN** runs recorded under a ninety-day default
@@ -241,7 +235,6 @@ driven passer openproject: `AI::TextTransformRun` with status, input and events,
 - **THEN** those runs MUST still carry ninety days, and new runs MUST carry thirty
 
 #### Scenario: A feature may keep less
-
 
 @e2e exclude covered by RunRetentionPolicyTest::testAFeatureMayKeepLess (phpunit)
 - **GIVEN** a feature overriding the retention to seven days
@@ -260,7 +253,6 @@ enforcement checkable rather than assumed.
 
 #### Scenario: Expired runs lose their payload
 
-
 @e2e exclude covered by RunRetentionCleanerTest::testExpiredRunsLoseTheirPayload and RunRetentionCleanerTest::testASecondCleanupTombstonesNothingAgain (phpunit)
 - **GIVEN** run entries past their recorded retention
 - **WHEN** the job runs
@@ -270,14 +262,12 @@ enforcement checkable rather than assumed.
 
 @e2e exclude covered by RunRetentionPolicyTest::testTheLastCleanupIsAnAnswerableQuestion (phpunit)
 
-
 - **WHEN** an administrator asks when retention last ran
 - **THEN** the instance MUST answer with a time and a count
 
 #### Scenario: A job that has never run is visible as such
 
 @e2e exclude covered by RunRetentionPolicyTest::testAJobThatHasNeverRunIsVisibleAsSuch (phpunit)
-
 
 - **GIVEN** an instance where the job has not yet run
 - **WHEN** the report is read
@@ -297,14 +287,12 @@ limitation asks for.
 
 #### Scenario: The chain still verifies after a cleanup
 
-
 @e2e exclude covered by RunRetentionCleanerTest::testACleanupUpdatesEntriesAndDeletesNone (phpunit)
 - **GIVEN** an audit chain containing entries whose payloads have been removed
 - **WHEN** the chain is verified
 - **THEN** it MUST verify
 
 #### Scenario: The processing is still recorded after the data is gone
-
 
 @e2e exclude covered by RunRetentionCleanerTest::testTheProcessingIsStillRecordedAfterTheDataIsGone (phpunit)
 - **GIVEN** a run whose payload has been removed under retention
@@ -313,7 +301,6 @@ limitation asks for.
   and that the payload was deleted under retention on a stated date
 
 #### Scenario: No personal data survives the tombstone
-
 
 @e2e exclude covered by RunRetentionCleanerTest::testNoPersonalDataSurvivesTheTombstone (phpunit)
 - **GIVEN** the same entry

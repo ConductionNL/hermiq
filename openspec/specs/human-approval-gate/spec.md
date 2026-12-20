@@ -234,7 +234,6 @@ The system MUST answer `POST /api/approvals/verify` with `{approvalId, toolId, b
 - WHEN integriq posts approvalId "a1", toolId `integriq.replayDeadLetters`, binding "b1", actingAgent "g1" and a nonce
 - THEN the verdict says `approved: true`, reason `approved`, decidedBy "anna", echoes the nonce
 - AND the signature verifies against the published public key
-- @e2e exclude covered by ApprovalVerdictServiceTest::testAnApprovedBatchIsConfirmedAndSigned (phpunit)
 
 #### Scenario: A verdict for another batch is refused
 
@@ -243,7 +242,6 @@ The system MUST answer `POST /api/approvals/verify` with `{approvalId, toolId, b
 - GIVEN the same approval
 - WHEN integriq posts binding "b2"
 - THEN the verdict says `approved: false` with reason `binding-mismatch`
-- @e2e exclude covered by ApprovalVerdictServiceTest::testARefusalNamesItsReason (phpunit)
 
 #### Scenario: The agent approved its own batch
 
@@ -252,7 +250,6 @@ The system MUST answer `POST /api/approvals/verify` with `{approvalId, toolId, b
 - GIVEN the approval was decided by the agent's acting user
 - WHEN integriq asks
 - THEN the verdict says `approved: false` with reason `approver-is-agent`
-- @e2e exclude covered by ApprovalVerdictServiceTest::testARefusalNamesItsReason (phpunit)
 
 #### Scenario: A mismatched verdict reveals no decision
 - GIVEN the approval "a1" for `integriq.replayDeadLetters`, binding "b1" and agent "g1", approved by "anna"
@@ -319,7 +316,6 @@ a duplicate pending `Approval` on every subsequent tick.
 
 @e2e exclude covered by ScheduleServiceTest::testApprovalGateCreatesPendingAndSkipsRun (phpunit)
 
-
 - **GIVEN** an enabled `Schedule` with `requiresApproval=true` whose `nextRun` is due
 - **WHEN** the dispatcher processes it during a tick
 - **THEN** the dispatcher MUST NOT call the OpenRegister agent runtime
@@ -341,7 +337,6 @@ a duplicate pending `Approval` on every subsequent tick.
 #### Scenario: Run-now on a gated schedule also gates
 
 @e2e exclude covered by ScheduleServiceTest::testRunNowGatesApprovalWhenNotBypassed (phpunit)
-
 
 - **GIVEN** a `Schedule` with `requiresApproval=true`
 - **WHEN** the owner presses "Run now"
@@ -372,7 +367,6 @@ member) or an instance admin.
 #### Scenario: A non-reviewer cannot approve
 
 @e2e exclude covered by ApprovalControllerTest::testNonReviewerRefused (phpunit)
-
 
 - **GIVEN** a pending `Approval` whose reviewer is user R
 - **WHEN** a different user who is neither R, a member of the reviewer group, nor an

@@ -260,7 +260,6 @@ through the OpenRegister object API — it is stored via Nextcloud's own
 
 @e2e exclude covered by ScheduleWebhookSecretServiceTest::testMintGeneratesSecretAndStoresViaCredentialsManager (phpunit)
 
-
 - GIVEN a schedule with `deliver=webhook` and no webhook signing secret
 - WHEN the schedule's owner mints a new secret
 - THEN the system MUST generate a secret, store it via
@@ -273,7 +272,6 @@ through the OpenRegister object API — it is stored via Nextcloud's own
 
 @e2e exclude covered by ScheduleWebhookSecretServiceTest::testRotateOverwritesPreviousSecretImmediately (phpunit)
 
-
 - GIVEN a schedule with an active webhook signing secret
 - WHEN the owner rotates it
 - THEN the system MUST generate and store a new secret, return it once, and
@@ -283,7 +281,6 @@ through the OpenRegister object API — it is stored via Nextcloud's own
 #### Scenario: Revoking a webhook signing secret
 
 @e2e exclude covered by ScheduleWebhookSecretServiceTest::testRevokeDeletesCredentialAndClearsFlag (phpunit)
-
 
 - GIVEN a schedule with an active webhook signing secret and `deliver` still
   set to `webhook`
@@ -297,7 +294,6 @@ through the OpenRegister object API — it is stored via Nextcloud's own
 #### Scenario: A non-owner cannot manage another owner's schedule webhook secret
 
 @e2e exclude covered by ScheduleWebhookSecretControllerTest::testNonOwnerGets404OnEveryEndpoint (phpunit)
-
 
 - GIVEN a schedule owned by user A and a webhook-secret mint/rotate/revoke/
   status request from user B
@@ -400,7 +396,6 @@ Rows: `dl-target-pref`. Board: `hermiq/HmMySettings`.
 - **GIVEN** a person who set "Team vergunningen" as their default delivery room
 - **WHEN** their schedule with Talk delivery and no room completes a run
 - **THEN** the output is posted in "Team vergunningen"
-@e2e exclude Needs Talk and a completed scheduled run, which the shared e2e instance does not provide; covered by DeliveryServiceTest (an empty target uses the stored default room).
 
 #### Scenario: No default is set
 - **GIVEN** a person without a default delivery room
