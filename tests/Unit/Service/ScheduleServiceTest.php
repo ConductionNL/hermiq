@@ -3877,6 +3877,7 @@ class ScheduleServiceTest extends TestCase {
 		$result = $this->service->dryRunNow(schedule: $this->engineEnabledSchedule());
 
 		$this->assertSame('ok', $result['status']);
+		$this->assertTrue($engineDryRun);
 		$this->assertCount(1, $this->auditCalls);
 		$this->assertTrue($this->auditCalls[0]['context']['dryRun']);
 		$this->assertNull($this->auditCalls[0]['context']['replayOf']);
@@ -3976,6 +3977,40 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertSame('ORIGINAL prompt text', $this->auditCalls[0]['context']['prompt']);
 
 	}//end testReplayRunUsesOriginalPromptNotCurrentScheduleField()
+
+	/**
+	 * A replay runs under the dry-run rules: the engine call is flagged as a
+	 * dry run and the audit entry is marked dryRun, so it never counts as a
+	 * real run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#scenario-replay-is-always-a-dry-run
+	 */
+	public function testReplayRunIsAlwaysARecordedDryRun(): void {
+		$this->wireEngineEnabled(['message' => 'replay output']);
+
+		$engineDryRun = null;
+		$this->engine = $this->createMock(Engine::class);
+		$this->engine->method('processMessage')->willReturnCallback(
+			function (string $conversationId, string $userId, string $userMessage, array $selectedViews = [], array $selectedTools = [], array $ragSettings = [], array $context = [], $channel = null, $trace = null, bool $dryRun = false) use (&$engineDryRun): array {
+				$engineDryRun = $dryRun;
+				return ['message' => 'replay output'];
+			}
+		);
+		$this->service = $this->makeService();
+
+		$this->service->replayRun(
+			schedule: $this->engineEnabledSchedule(),
+			runId: 'run-9',
+			originalTrace: ['status' => 'ok', 'steps' => [], 'summary' => 'x', 'prompt' => 'P']
+		);
+
+		$this->assertTrue($engineDryRun);
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertTrue($this->auditCalls[0]['context']['dryRun']);
+
+	}//end testReplayRunIsAlwaysARecordedDryRun()
 
 	/**
 	 * The replay diff reports a changed tool sequence position-by-position

@@ -121,6 +121,7 @@ step-by-step comparison against the original run's recorded step sequence and fi
 - WHEN the owner replays it
 - THEN the replay execution MUST follow the identical dry-run neutralisation rules as a direct
   dry-run — no side-effecting tool from the replay is ever actually invoked
+- @e2e exclude covered by ScheduleServiceTest::testReplayRunIsAlwaysARecordedDryRun (phpunit)
 
 #### Scenario: Replaying a run recorded before this change is refused cleanly
 
