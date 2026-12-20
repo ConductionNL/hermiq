@@ -189,7 +189,7 @@ visible but latency and MUST NOT hold the sender's request.
 - **WHEN** the turn writes its message objects
 - **THEN** the system MUST act as the speaking user
 - **AND** MUST restore the prior identity afterwards, whatever the outcome
-@e2e Live: covered by the round-trip — without impersonation every write is attributed to "Anonymous" and refused by OpenRegister RBAC before the model is reached.
+@e2e exclude covered by TalkTurnServiceTest::testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom and TalkTurnServiceTest::testAFailingTurnIsLoggedReportedAndRestored (phpunit)
 
 #### Scenario: A failed turn does not leave the room silent
 
@@ -307,7 +307,7 @@ operator deliberately enables it.
 - **GIVEN** the bot is enabled in a room bound to an agent that is not Talk-enabled in Hermiq
 - **WHEN** a participant addresses the agent
 - **THEN** no turn MUST be taken
-@e2e Live: disable the agent's Talk opt-in, address it in a bound room, assert no reply.
+@e2e exclude covered by TalkBotInvokeListenerTest::testNoOptedInAgentTakesNoTurn and TalkBotInvokeListenerAgentsTest::testAnAgentThatLeftTalkStaysSilent (phpunit)
 
 #### Scenario: Defaults leave the bridge inert
 

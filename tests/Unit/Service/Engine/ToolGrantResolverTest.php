@@ -626,6 +626,33 @@ class ToolGrantResolverTest extends TestCase {
 	}//end testAWaiverOnAnArgumentScopedGrantDoesNotCorruptTheConstraint()
 
 	/**
+	 * An argument-scoped grant resolves to the curated tool's own catalogue id,
+	 * once, and the catalogue gains no second entry for the narrowed form.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#scenario-an-argument-scoped-grant-resolves-to-the-underlying-tool
+	 */
+	public function testAnArgumentScopedGrantResolvesToTheUnderlyingTool(): void {
+		$schema  = ['type' => 'object', 'properties' => ['flowId' => ['type' => 'string'], 'label' => ['type' => 'string']]];
+		$catalog = [
+			['name' => 'openregister_runFlow', 'mcpId' => 'openregister.runFlow', 'inputSchema' => $schema],
+			['name' => 'hermiq_sendMail', 'mcpId' => 'hermiq.sendMail'],
+		];
+
+		$resolved = (new ToolGrantResolver())->resolve(
+			grants: ['openregister.runFlow?flowId=A&label=in:needs-input,retry:queued', 'openregister.runFlow?flowId=B'],
+			catalog: $catalog
+		);
+
+		$this->assertSame(['openregister.runFlow'], $resolved, 'Two narrowed grants name one catalogue tool, once, and nothing else.');
+		$this->assertCount(2, $catalog, 'The catalogue is not extended with a narrowed entry.');
+		$entry = array_values(array_filter($catalog, static fn (array $tool): bool => $tool['mcpId'] === $resolved[0]));
+		$this->assertSame([$schema], array_column($entry, 'inputSchema'), 'The resolved id carries the declared input schema.');
+
+	}//end testAnArgumentScopedGrantResolvesToTheUnderlyingTool()
+
+	/**
 	 * A waiver on a bare exact-id grant still resolves to the tool itself.
 	 *
 	 * @return void

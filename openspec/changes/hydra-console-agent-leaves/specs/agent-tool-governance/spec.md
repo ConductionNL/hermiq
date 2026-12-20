@@ -120,6 +120,7 @@ argument-scoped form closes that; the schema-wildcard and exact-id forms are unc
 - **WHEN** the resolver expands the grants against the catalog
 - **THEN** the resolved set MUST contain that tool's catalog id, with its declared input schema
 - **AND** the resolver MUST NOT invent a second catalog entry for the narrowed form
+- @e2e exclude covered by ToolGrantResolverTest::testAnArgumentScopedGrantResolvesToTheUnderlyingTool (phpunit)
 
 #### Scenario: Narrowing does not downgrade classification
 
@@ -127,6 +128,7 @@ argument-scoped form closes that; the schema-wildcard and exact-id forms are unc
 - **WHEN** the tool is classified for default-deny, dry-run and approval purposes
 - **THEN** it MUST still classify write/destructive
 - **AND** the narrowing MUST NOT cause it to be treated as read-only or auto-allowed
+- @e2e exclude covered by RepoEffectingGrantsTest::testNarrowingDoesNotDowngradeClassification (phpunit)
 
 #### Scenario: An external-reach read tool is default-denied
 
@@ -277,6 +279,7 @@ out-of-vocabulary label independently.
 - **WHEN** the agent invokes the command grant with that label
 - **THEN** the invocation MUST be refused
 - **AND** the refusal MUST be recorded in the run's audit trail
+- @e2e exclude covered by FacadeToolInvokerConstraintTest::testAnOutOfVocabularyLabelIsRefusedBeforeDispatch (refusal recorded in the run trace) and FacadeToolInvokerConstraintTest::testAnInjectedInstructionCannotWidenTheConstraint (phpunit)
 
 #### Scenario: A label write pauses for a disclosing approval
 
