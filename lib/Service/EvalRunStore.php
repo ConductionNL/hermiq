@@ -251,14 +251,8 @@ class EvalRunStore {
 	 */
 	private function writeSkillL5(array $entry, L5EvidenceContext $l5Context): void {
 		$skillId = (string)$entry['skillId'];
-		$skill = $this->objectService->find(
-			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-			id: $skillId,
-			_multitenancy: false,
-			_rbac: false
-		);
-		if (($skill instanceof ObjectEntity) === false) {
-			$this->logger->warning(sprintf('Hermiq paired eval could not resolve skill %s for l5 evidence — skipped.', $skillId));
+		$skill = $this->findSkill(skillId: $skillId);
+		if ($skill === null) {
 			return;
 		}
 
@@ -270,6 +264,28 @@ class EvalRunStore {
 		$options = new ObjectSaveOptions(target: $target, uuid: $skillId);
 		$this->objectService->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
 	}//end writeSkillL5()
+
+	/**
+	 * The skill, unscoped; null (with a warning) when it does not resolve.
+	 *
+	 * @param string $skillId The skill's UUID.
+	 *
+	 * @return ObjectEntity|null The skill, or null.
+	 */
+	private function findSkill(string $skillId): ?ObjectEntity {
+		$skill = $this->objectService->find(
+			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
+			id: $skillId,
+			_multitenancy: false,
+			_rbac: false
+		);
+		if (($skill instanceof ObjectEntity) === false) {
+			$this->logger->warning(sprintf('Hermiq paired eval could not resolve skill %s for l5 evidence — skipped.', $skillId));
+			return null;
+		}
+
+		return $skill;
+	}//end findSkill()
 
 	/**
 	 * The skill's level evidence with its l5 entry replaced; other levels are kept.
