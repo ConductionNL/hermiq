@@ -110,14 +110,7 @@ class KeyVaultUsage {
 		}
 
 		foreach ($agents as $agent) {
-			$pins = ($agent['credentialIds'] ?? null);
-			if (is_array($pins) === false) {
-				continue;
-			}
-
-			// One agent counts once per credential, however many providers it pins it for.
-			$pinned = array_unique(array_filter(array_map(static fn (mixed $pin): ?string => self::uuid(value: $pin), array_values($pins))));
-			foreach ($pinned as $uuid) {
+			foreach (self::pinnedBy(agent: $agent) as $uuid) {
 				$usage[$uuid] ??= ['instance' => [], 'agents' => 0];
 				$usage[$uuid]['agents']++;
 			}
@@ -125,6 +118,22 @@ class KeyVaultUsage {
 
 		return $usage;
 	}//end tally()
+
+	/**
+	 * The credential uuids one agent pins, each once however many providers it pins it for.
+	 *
+	 * @param mixed $agent A stored agent.
+	 *
+	 * @return array<int|string, string>
+	 */
+	private static function pinnedBy(mixed $agent): array {
+		$pins = ($agent['credentialIds'] ?? null);
+		if (is_array($pins) === false) {
+			return [];
+		}
+
+		return array_unique(array_filter(array_map(static fn (mixed $pin): string|null => self::uuid(value: $pin), array_values($pins))));
+	}//end pinnedBy()
 
 	/**
 	 * A credential reference as a trimmed uuid, or null when it names none.
