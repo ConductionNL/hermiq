@@ -152,7 +152,10 @@ final class OpenAiResponsesLoop {
 		while (true) {
 			$body = ($this->post)($payload);
 			$this->addUsage(body: $body);
-			$output = is_array($body['output'] ?? null) === true ? $body['output'] : [];
+			$output = $body['output'] ?? [];
+			if (is_array($output) === false) {
+				$output = [];
+			}
 
 			$functionCalls = $this->functionCalls(output: $output);
 			if ($functionCalls === []) {
@@ -168,31 +171,17 @@ final class OpenAiResponsesLoop {
 				return $this->answerText(output: $output);
 			}
 
-			$calls += count($functionCalls);
-			$payload = $this->withToolRound(payload: $payload, functionCalls: $functionCalls);
+			foreach ($functionCalls as $call) {
+				$calls++;
+				$payload['input'][] = $call;
+				$payload['input'][] = [
+					'type' => 'function_call_output',
+					'call_id' => (string)($call['call_id'] ?? ''),
+					'output' => ($this->toolExecutor)((string)($call['name'] ?? ''), $this->arguments(call: $call)),
+				];
+			}
 		}//end while
 	}//end run()
-
-	/**
-	 * The payload with each function call and its executed output appended to the input.
-	 *
-	 * @param array<string, mixed>            $payload       The request payload.
-	 * @param array<int, array<string,mixed>> $functionCalls The model's function calls.
-	 *
-	 * @return array<string, mixed> The payload for the next request.
-	 */
-	private function withToolRound(array $payload, array $functionCalls): array {
-		foreach ($functionCalls as $call) {
-			$payload['input'][] = $call;
-			$payload['input'][] = [
-				'type' => 'function_call_output',
-				'call_id' => (string)($call['call_id'] ?? ''),
-				'output' => ($this->toolExecutor)((string)($call['name'] ?? ''), $this->arguments(call: $call)),
-			];
-		}
-
-		return $payload;
-	}//end withToolRound()
 
 	/**
 	 * The tokens of every request of the last turn.
