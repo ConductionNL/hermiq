@@ -37,11 +37,11 @@ final class ApprovalScreenTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoScreenWithoutComputerUseOrForANonComputerTool(): void {
-		$this->assertNull((new ApprovalScreen())->read(['toolId' => ComputerToolDescriptors::CLICK], 'alice'));
+		$this->assertNull(actual: (new ApprovalScreen())->read(['toolId' => ComputerToolDescriptors::CLICK], 'alice'));
 
-		$computer = $this->createMock(ComputerUseServiceInterface::class);
+		$computer = $this->createMock(originalClassName: ComputerUseServiceInterface::class);
 		$computer->expects($this->never())->method('invoke');
-		$this->assertNull((new ApprovalScreen(computerUse: $computer))->read(['toolId' => 'hermiq.talkPost'], 'alice'));
+		$this->assertNull(actual: (new ApprovalScreen(computerUse: $computer))->read(['toolId' => 'hermiq.talkPost'], 'alice'));
 	}//end testNoScreenWithoutComputerUseOrForANonComputerTool()
 
 	/**
@@ -50,7 +50,7 @@ final class ApprovalScreenTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheScreenCarriesTheActionsPoint(): void {
-		$computer = $this->createMock(ComputerUseServiceInterface::class);
+		$computer = $this->createMock(originalClassName: ComputerUseServiceInterface::class);
 		$computer->expects($this->once())->method('invoke')
 			->with('bob', ComputerToolDescriptors::SCREENSHOT, ['target' => 'pc-1'])
 			->willReturn(['image' => 'AAA', 'mimeType' => 'image/jpeg', 'width' => 800, 'height' => 600]);
@@ -61,8 +61,8 @@ final class ApprovalScreenTest extends TestCase {
 		);
 
 		$this->assertSame(
-			['image' => 'AAA', 'mimeType' => 'image/jpeg', 'width' => 800, 'height' => 600, 'x' => 12, 'y' => 34],
-			$screen
+			expected: ['image' => 'AAA', 'mimeType' => 'image/jpeg', 'width' => 800, 'height' => 600, 'x' => 12, 'y' => 34],
+			actual: $screen
 		);
 	}//end testTheScreenCarriesTheActionsPoint()
 
@@ -72,7 +72,7 @@ final class ApprovalScreenTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonNumericCoordinateIsNoPoint(): void {
-		$computer = $this->createMock(ComputerUseServiceInterface::class);
+		$computer = $this->createMock(originalClassName: ComputerUseServiceInterface::class);
 		$computer->method('invoke')->willReturn([]);
 
 		$screen = (new ApprovalScreen(computerUse: $computer))->read(
@@ -81,8 +81,8 @@ final class ApprovalScreenTest extends TestCase {
 		);
 
 		$this->assertSame(
-			['image' => '', 'mimeType' => 'image/png', 'width' => 0, 'height' => 0, 'x' => null, 'y' => null],
-			$screen
+			expected: ['image' => '', 'mimeType' => 'image/png', 'width' => 0, 'height' => 0, 'x' => null, 'y' => null],
+			actual: $screen
 		);
 	}//end testANonNumericCoordinateIsNoPoint()
 
@@ -92,11 +92,11 @@ final class ApprovalScreenTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableMachineAnswersAnError(): void {
-		$computer = $this->createMock(ComputerUseServiceInterface::class);
+		$computer = $this->createMock(originalClassName: ComputerUseServiceInterface::class);
 		$computer->method('invoke')->willReturn(['error' => ['message' => 'offline']]);
 
 		$screen = (new ApprovalScreen(computerUse: $computer))->read(['toolId' => ComputerToolDescriptors::KEY], 'bob');
 
-		$this->assertSame(['error' => 'offline'], $screen);
+		$this->assertSame(expected: ['error' => 'offline'], actual: $screen);
 	}//end testAnUnreadableMachineAnswersAnError()
 }//end class

@@ -247,13 +247,26 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 	private static function nonEmptyStringPairs(array $decoded): array {
 		$map = [];
 		foreach ($decoded as $token => $agentId) {
-			if (is_string($token) === true && is_string($agentId) === true && $token !== '' && $agentId !== '') {
+			if (self::isFilledString(value: $token) === true && self::isFilledString(value: $agentId) === true) {
 				$map[$token] = $agentId;
 			}
 		}
 
 		return $map;
 	}//end nonEmptyStringPairs()
+
+	/**
+	 * Whether a value is a non-empty string.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true non-empty-string $value
+	 */
+	private static function isFilledString(mixed $value): bool {
+		return is_string($value) === true && $value !== '';
+	}//end isFilledString()
 
 	/**
 	 * The room bound to a given agent, if any.

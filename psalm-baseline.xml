@@ -78,6 +78,7 @@
     <UnusedMethod>
       <code><![CDATA[isDate]]></code>
       <code><![CDATA[problemWith]]></code>
+      <code><![CDATA[typeProblem]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/AgentBuildService.php">
@@ -165,10 +166,21 @@
       <code><![CDATA[visibleRuns]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/AnswerCache/AnswerCacheService.php">
+    <UnusedMethod>
+      <code><![CDATA[entryIdsOf]]></code>
+      <code><![CDATA[idsOfAgentOnPage]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/AppAssistantResolver.php">
     <UnusedMethod>
       <code><![CDATA[usable]]></code>
       <code><![CDATA[usableAgents]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Approval/ApprovalScreen.php">
+    <UnusedMethod>
+      <code><![CDATA[coordinate]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Approval/ApprovalVerdictService.php">
@@ -314,6 +326,7 @@
     </InvalidOperand>
     <UnusedMethod>
       <code><![CDATA[computeControlStatus]]></code>
+      <code><![CDATA[controlRow]]></code>
       <code><![CDATA[coveragePercent]]></code>
       <code><![CDATA[evidenceFromAccessReview]]></code>
       <code><![CDATA[evidenceFromAiFeatures]]></code>
@@ -322,13 +335,16 @@
       <code><![CDATA[evidenceFromKillSwitch]]></code>
       <code><![CDATA[evidenceFromModelPolicy]]></code>
       <code><![CDATA[factsheetAiFeature]]></code>
+      <code><![CDATA[frameworkBuckets]]></code>
       <code><![CDATA[isReviewedWithinWindow]]></code>
       <code><![CDATA[loadControls]]></code>
       <code><![CDATA[loadFrameworks]]></code>
       <code><![CDATA[loadIncidentsForAgent]]></code>
       <code><![CDATA[normaliseArray]]></code>
+      <code><![CDATA[placedRows]]></code>
       <code><![CDATA[shapeApprovalForFactsheet]]></code>
       <code><![CDATA[shapeIncidentForFactsheet]]></code>
+      <code><![CDATA[withCoverage]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/ComputerUse/ComputerRunGrant.php">
@@ -477,6 +493,8 @@
   <file src="lib/Service/Eval/BiasCheckEvidence.php">
     <UnusedMethod>
       <code><![CDATA[biasDatasetIds]]></code>
+      <code><![CDATA[completedBiasStart]]></code>
+      <code><![CDATA[evidenceOf]]></code>
       <code><![CDATA[latestAmong]]></code>
       <code><![CDATA[now]]></code>
       <code><![CDATA[parse]]></code>
