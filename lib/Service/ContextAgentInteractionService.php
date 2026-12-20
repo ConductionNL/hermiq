@@ -174,6 +174,41 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 			throw new ProcessingException('Hermiq ContextAgent requires a user context.');
 		}
 
+		$agent = $this->runnableAgent(userId: $userId, input: $input);
+		$agentId = (string)$agent->getUuid();
+		$conversation = $this->resolveConversation(conversationToken: $conversationToken, userId: $userId, agentId: $agentId);
+
+		// Confirmation (0/1) → approval-gate decision on the user's pending Approval
+		// for this agent. A no-op when confirmation is absent or no such approval
+		// exists (the common single-turn case).
+		$confirmationOutcome = $this->applyConfirmation(
+			confirmation: $confirmation,
+			actor: new ConfirmationActor(userId: $userId, agentId: $agentId)
+		);
+
+		$result = $this->runTurn(conversation: $conversation, turn: ['userId' => $userId, 'agentId' => $agentId, 'input' => $input]);
+		$this->audit(object: $conversation, status: 'ok', summary: $confirmationOutcome, agentId: $agentId);
+
+		return [
+			'output' => (string)$result['message'],
+			'conversation_token' => (string)$conversation->getUuid(),
+			'actions' => $this->buildActions(agent: $agent),
+		];
+	}//end interact()
+
+	/**
+	 * The agent to run the turn with, once the message is known to be non-empty and
+	 * the organisation's kill-switch is off.
+	 *
+	 * @param string $userId The task user.
+	 * @param string $input  The user's message.
+	 *
+	 * @return ObjectEntity The agent.
+	 *
+	 * @throws ProcessingException On an empty message, when no agent is available, or
+	 *                             when the kill-switch is engaged.
+	 */
+	private function runnableAgent(string $userId, string $input): ObjectEntity {
 		if (trim($input) === '') {
 			throw new ProcessingException('Hermiq ContextAgent requires a non-empty message.');
 		}
@@ -185,66 +220,42 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 			);
 		}
 
-		$agentId = (string)$agent->getUuid();
-
 		// GATE — org kill-switch (EU-AI-Act Art. 14 / governance differentiator).
-		$organisation = (string)($agent->getOrganisation() ?? '');
-		if ($this->tenantKillSwitch->isOrganisationEngaged(organisation: $organisation) === true) {
-			$this->audit(object: $agent, status: 'skipped_killswitch', summary: '', agentId: $agentId);
+		if ($this->tenantKillSwitch->isOrganisationEngaged(organisation: (string)($agent->getOrganisation() ?? '')) === true) {
+			$this->audit(object: $agent, status: 'skipped_killswitch', summary: '', agentId: (string)$agent->getUuid());
 			throw new ProcessingException('Hermiq kill-switch is engaged for this organisation; the agent will not run.');
 		}
 
-		$conversation = $this->resolveConversation(
-			conversationToken: $conversationToken,
-			userId: $userId,
-			agentId: $agentId
-		);
-		$conversationId = (string)$conversation->getUuid();
+		return $agent;
+	}//end runnableAgent()
 
-		// Confirmation (0/1) → approval-gate decision on the user's pending Approval
-		// for this agent. A no-op when confirmation is absent or no such approval
-		// exists (the common single-turn case).
-		$confirmationOutcome = $this->applyConfirmation(
-			confirmation: $confirmation,
-			actor: new ConfirmationActor(
-				userId: $userId,
-				agentId: $agentId
-			)
-		);
-
-		// Run one governed turn through Hermiq's engine (its own allowlist-gated tool
-		// loop executes inline).
+	/**
+	 * Run one governed turn through Hermiq's engine (its own allowlist-gated tool
+	 * loop executes inline). A failed turn is audited and logged.
+	 *
+	 * @param ObjectEntity                                          $conversation The conversation.
+	 * @param array{userId: string, agentId: string, input: string} $turn         Who runs which message.
+	 *
+	 * @return array<string, mixed> The engine's result.
+	 *
+	 * @throws ProcessingException When the engine turn fails.
+	 */
+	private function runTurn(ObjectEntity $conversation, array $turn): array {
 		try {
-			$result = $this->engine->processMessage(
-				conversationId: $conversationId,
-				userId: $userId,
-				userMessage: $input
+			return $this->engine->processMessage(
+				conversationId: (string)$conversation->getUuid(),
+				userId: $turn['userId'],
+				userMessage: $turn['input']
 			);
 		} catch (Throwable $e) {
-			$this->audit(object: $conversation, status: 'error', summary: $e->getMessage(), agentId: $agentId);
+			$this->audit(object: $conversation, status: 'error', summary: $e->getMessage(), agentId: $turn['agentId']);
 			$this->logger->warning(
 				message: '[ContextAgentInteractionService] Engine turn failed',
 				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
 			);
 			throw new ProcessingException('Hermiq ContextAgent turn failed: ' . $e->getMessage(), 0, $e);
 		}
-
-		$output = (string)$result['message'];
-
-		$this->audit(
-			object: $conversation,
-			status: 'ok',
-			summary: $confirmationOutcome,
-			agentId: $agentId
-		);
-
-		return [
-			'output' => $output,
-			'conversation_token' => $conversationId,
-			'actions' => $this->buildActions(agent: $agent),
-		];
-
-	}//end interact()
+	}//end runTurn()
 
 	/**
 	 * Resolve the agent that serves ContextAgent interactions: the configured
