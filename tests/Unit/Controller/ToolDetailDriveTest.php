@@ -25,7 +25,9 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 require_once __DIR__ . '/ChatStreamControllerTest.php';
 
 use OCA\Hermiq\Controller\ChatController;
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
@@ -315,7 +317,7 @@ final class ToolDetailDriveTest extends TestCase {
 		$controller = new class($request, $tokens, $this->objects(), $facade, new ToolGrantResolver(), $toolLoop, $this->createMock(ToolSearchService::class), $userManager, $this->createMock(IUserSession::class), $this->createMock(IThrottler::class), $bus, new NullLogger(), $this->guardrail(), $body) extends McpRunController {
 			// phpcs:ignore
 			public function __construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $bus, $logger, $guardrail, private string $rawBody) {
-				parent::__construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $bus, $logger, null, null, $guardrail);
+				parent::__construct($request, $tokens, $objects, new McpRunToolCatalogue(toolRegistryFacade: $facade, grantResolver: $grant), $toolLoop, $search, new McpRunImpersonation(userManager: $userManager, userSession: $userSession), $throttler, $bus, $logger, null, null, $guardrail);
 			}
 
 			// phpcs:ignore

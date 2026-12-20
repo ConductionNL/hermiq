@@ -21,7 +21,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Engine\RunToolCallCounter;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
@@ -170,7 +172,7 @@ final class McpRunControllerTest extends TestCase {
 				private string $rawBody,
 				$counter = null,
 			) {
-				parent::__construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $runStepBus, $logger, null, $counter);
+				parent::__construct($request, $tokens, $objects, new McpRunToolCatalogue(toolRegistryFacade: $facade, grantResolver: $grant), $toolLoop, $search, new McpRunImpersonation(userManager: $userManager, userSession: $userSession), $throttler, $runStepBus, $logger, null, $counter);
 			}
 			protected function readRawBody(): string {
 				return $this->rawBody;

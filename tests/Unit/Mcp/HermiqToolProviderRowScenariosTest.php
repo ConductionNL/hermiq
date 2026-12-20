@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Mcp;
 
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\Hermiq\Service\MemoryService;
@@ -72,10 +73,12 @@ class HermiqToolProviderRowScenariosTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$contacts,
-			$this->createMock(ICalendarManager::class),
-			$mailer,
+			new PimToolRouter(
+				rootFolder: $this->createMock(IRootFolder::class),
+				contactsManager: $contacts,
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: $mailer
+			),
 			$this->createMock(IAppManager::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(CourseRecommendationEngine::class),

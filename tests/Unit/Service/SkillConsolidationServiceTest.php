@@ -44,6 +44,8 @@ use OCA\Hermiq\Service\DeliveryService;
 use OCA\Hermiq\Service\EvalRunService;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner;
+use OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit;
 use OCA\Hermiq\Service\SkillConsolidationService;
 use OCA\Hermiq\Service\SkillLearningsCaptureService;
 use OCA\Hermiq\Service\SkillLearningsPromotionService;
@@ -327,10 +329,13 @@ class SkillConsolidationServiceTest extends TestCase {
 			tenantKillSwitch: new TenantKillSwitch($this->killSwitchControls, new NullLogger()),
 			budgetService: $this->budgetService,
 			contentScanService: $this->contentScanService,
-			evalRunService: $this->evalRunService,
+			draftEval: new DraftEvalRunner(
+				evalRunService: $this->evalRunService,
+				agentMapper: $this->agentMapper,
+				logger: new NullLogger()
+			),
 			approvalService: $this->approvalService,
-			agentMapper: $this->agentMapper,
-			auditTrailMapper: $this->auditTrailMapper,
+			audit: new SkillConsolidationAudit(auditTrailMapper: $this->auditTrailMapper, logger: new NullLogger()),
 			deliveryService: $this->deliveryService,
 			appConfig: $appConfig,
 			userSession: $this->createMock(IUserSession::class),

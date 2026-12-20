@@ -29,6 +29,7 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\EngineRequiredException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
 use OCA\OpenRegister\Db\AuditTrail;
@@ -160,15 +161,17 @@ class ScheduleServiceCoverageTest extends TestCase {
 			config: $config,
 			logger: $this->createMock(LoggerInterface::class),
 			deliveryService: $this->createMock(DeliveryService::class),
-			auditTrailMapper: $audit,
+			runAuditWriter: new RunAuditWriter(
+				auditTrailMapper: $audit,
+				agentVersionService: $this->createMock(AgentVersionService::class),
+				skillVersionService: $this->createMock(SkillVersionService::class),
+			),
 			redactionService: new RedactionService($config),
 			approvalService: $this->createMock(ApprovalService::class),
 			appConfig: $this->appConfig,
 			engine: $this->createMock(Engine::class),
 			budgetService: $this->budgetService,
 			guardrailPolicyService: $this->createMock(GuardrailPolicyService::class),
-			agentVersionService: $this->createMock(AgentVersionService::class),
-			skillVersionService: $this->createMock(SkillVersionService::class),
 			delegationContext: new DelegationContext(),
 			jobList: $this->createMock(IJobList::class),
 		);

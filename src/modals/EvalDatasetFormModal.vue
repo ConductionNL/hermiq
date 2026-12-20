@@ -131,6 +131,7 @@ import {
 } from '@nextcloud/vue'
 import { useEvalDatasetStore } from '../store/store.js'
 import { resetOnOpen } from './resetOnOpen.js'
+import { saveAndClose } from './saveAndClose.js'
 
 export default {
 	name: 'EvalDatasetFormModal',
@@ -145,7 +146,7 @@ export default {
 		NcTextField,
 	},
 
-	mixins: [resetOnOpen],
+	mixins: [resetOnOpen, saveAndClose],
 
 	props: {
 		/** The dataset being edited, or null when creating a new one. */
@@ -349,26 +350,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-07-14-agent-evals/tasks.md#task-9-evaldatasetformmodal--evaldatasetsvue
 		 */
 		async save() {
-			this.saving = true
-			this.error = ''
-			try {
-				const saved = await this.store.saveObject(
-					'evaldataset',
-					this.buildPayload(),
-				)
-				if (saved === null) {
-					this.error =
-						this.store.errors?.evaldataset?.message
-						|| this.t('hermiq', 'Could not save dataset')
-					return
-				}
-				this.$emit('saved', saved)
-				this.$emit('close')
-			} catch (e) {
-				this.error = e?.message || this.t('hermiq', 'Unknown error')
-			} finally {
-				this.saving = false
-			}
+			await this.saveAndClose(
+				() => this.store.saveObject('evaldataset', this.buildPayload()),
+				() =>
+					this.store.errors?.evaldataset?.message
+					|| this.t('hermiq', 'Could not save dataset'),
+			)
 		},
 	},
 }
