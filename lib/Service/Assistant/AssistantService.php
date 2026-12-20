@@ -202,7 +202,6 @@ class AssistantService implements AssistantServiceInterface {
 
 		$conversation = $this->resolveConversation(sessionId: $sessionId, owner: new ConversationOwner(userId: $userId, app: $app));
 		$conversationId = (string)$conversation->getUuid();
-		$organisation = (string)($conversation->getOrganisation() ?? '');
 
 		// _rbac false: the case-assistant agent is provisioned once per app as a
 		// private agent (so it stays out of the catalog), owned by whoever triggered
@@ -219,68 +218,14 @@ class AssistantService implements AssistantServiceInterface {
 		// question is not stored.
 		(new AgentAvailability())->assertRunnable(agent: $agent);
 
-		$guardrailPolicy = $this->resolveGuardrailPolicy(organisation: $organisation);
-		$inputFilter = $this->guardrailPolicyService?->filterInput(
-			policy: $guardrailPolicy,
-			text: $message
-		) ?? ['text' => $message, 'blocked' => false, 'reason' => null];
+		$guardrailPolicy = $this->resolveGuardrailPolicy(organisation: (string)($conversation->getOrganisation() ?? ''));
+		$message = $this->filteredInput(conversation: $conversation, turn: ['policy' => $guardrailPolicy, 'text' => $message]);
 
-		if ($inputFilter['blocked'] === true) {
-			$this->logger->warning(
-				message: '[AssistantService] Input blocked by guardrail policy',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'conversationId' => $conversationId]
-			);
-			throw new GuardrailBlockedException(reason: (string)$inputFilter['reason']);
-		}
-
-		$message = (string)$inputFilter['text'];
-
-		$userTurn = $this->historyHandler->storeMessage(
-			conversationId: $conversationId,
-			role: 'user',
-			content: $message,
-			extras: ['context' => $context]
-		);
-
-		// The earlier turns only: generateResponse() appends this turn itself
-		// (user-turn-sent-once).
-		$turnHistory = $this->historyHandler->buildTurnHistory(
-			conversationId: $conversationId,
-			currentTurn: $userTurn,
-			turnText: $message
-		);
-		$messageHistory = $turnHistory['history'];
-
-		$ragContext = [
-			'text' => $this->renderContextData(context: $context),
-			'sources' => [],
-		];
-
-		$reply = $this->responseHandler->generateResponse(
-			userMessage: $turnHistory['turnText'],
-			context: $ragContext,
-			messageHistory: $messageHistory,
-			agent: $agent,
-			selectedTools: [],
-			channel: null,
-			cnAiContext: $this->cnAiContextFor(context: $context),
-			contextPreamble: '',
-			trace: null,
-			dryRun: false
-		);
-
-		$outputFilter = $this->guardrailPolicyService?->filterOutput(
-			policy: $guardrailPolicy,
-			text: $reply
-		) ?? ['text' => $reply, 'blocked' => false, 'reason' => null];
-
+		$reply = $this->replyTo(conversation: $conversation, turn: ['agent' => $agent, 'message' => $message, 'context' => $context]);
+		$outputFilter = $this->guardrailPolicyService?->filterOutput(policy: $guardrailPolicy, text: $reply)
+			?? ['text' => $reply, 'blocked' => false, 'reason' => null];
 		$reply = (string)$outputFilter['text'];
-
-		$this->historyHandler->storeMessage(
-			conversationId: $conversationId,
-			role: 'assistant',
-			content: $reply
-		);
+		$this->historyHandler->storeMessage(conversationId: $conversationId, role: 'assistant', content: $reply);
 
 		return [
 			'sessionId' => $conversationId,
@@ -288,6 +233,55 @@ class AssistantService implements AssistantServiceInterface {
 			'usage' => $this->responseHandler->lastUsage,
 		];
 	}//end converse()
+
+	/**
+	 * The user's message after the organisation's guardrail input filter.
+	 *
+	 * @param ObjectEntity                                       $conversation The conversation.
+	 * @param array{policy: array<string, mixed>, text: string} $turn         The guardrail policy and the message.
+	 *
+	 * @return string The filtered message.
+	 *
+	 * @throws GuardrailBlockedException When the policy blocks the message.
+	 */
+	private function filteredInput(ObjectEntity $conversation, array $turn): string {
+		$inputFilter = $this->guardrailPolicyService?->filterInput(policy: $turn['policy'], text: $turn['text'])
+			?? ['text' => $turn['text'], 'blocked' => false, 'reason' => null];
+
+		if ($inputFilter['blocked'] === true) {
+			$this->logger->warning(
+				message: '[AssistantService] Input blocked by guardrail policy',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'conversationId' => (string)$conversation->getUuid()]
+			);
+			throw new GuardrailBlockedException(reason: (string)$inputFilter['reason']);
+		}
+
+		return (string)$inputFilter['text'];
+	}//end filteredInput()
+
+	/**
+	 * Store the user's turn and generate the reply. The earlier turns only go into
+	 * the history: generateResponse() appends this turn itself (user-turn-sent-once).
+	 *
+	 * @param ObjectEntity                                                               $conversation The conversation.
+	 * @param array{agent: ObjectEntity, message: string, context: array<string, mixed>} $turn         The agent, message and page context.
+	 *
+	 * @return string The model's reply.
+	 */
+	private function replyTo(ObjectEntity $conversation, array $turn): string {
+		$conversationId = (string)$conversation->getUuid();
+		$extras = ['context' => $turn['context']];
+		$userTurn = $this->historyHandler->storeMessage(conversationId: $conversationId, role: 'user', content: $turn['message'], extras: $extras);
+		$turnHistory = $this->historyHandler->buildTurnHistory(conversationId: $conversationId, currentTurn: $userTurn, turnText: $turn['message']);
+
+		return $this->responseHandler->generateResponse(
+			userMessage: $turnHistory['turnText'],
+			context: ['text' => $this->renderContextData(context: $turn['context']), 'sources' => []],
+			messageHistory: $turnHistory['history'],
+			agent: $turn['agent'],
+			cnAiContext: $this->cnAiContextFor(context: $turn['context'])
+		);
+	}//end replyTo()
 
 	/**
 	 * Run one stateless, structured PII/redaction-span detection call.

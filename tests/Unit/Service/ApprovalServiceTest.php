@@ -467,7 +467,7 @@ class ApprovalServiceTest extends TestCase {
 			}
 		);
 
-		$this->service()->ensurePendingApprovalForWebhookRun(['correlationId' => 'corr-webhook-2', 'reviewer' => ''], 'dave');
+		$this->service()->ensurePendingApprovalForWebhookRun(['correlationId' => 'corr-webhook-2', 'reviewer' => '', 'reviewerType' => 'group'], 'dave');
 
 		$this->assertSame('dave', $saved[0]['reviewer']);
 		$this->assertSame('user', $saved[0]['reviewerType']);

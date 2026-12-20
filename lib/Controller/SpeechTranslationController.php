@@ -127,41 +127,16 @@ class SpeechTranslationController extends Controller {
 		}
 
 		$uid = $user->getUID();
-		if ($sessionId !== '') {
-			$refused = $this->turns->refusalFor(sessionId: $sessionId, uid: $uid);
-			if ($refused !== null) {
-				return $refused;
-			}
-		}
-
-		$recording = $this->recording(uid: $uid, fileId: $fileId);
+		$recording = ($this->sessionRefusal(sessionId: $sessionId, uid: $uid) ?? $this->recording(uid: $uid, fileId: $fileId));
 		if ($recording instanceof JSONResponse) {
 			return $recording;
 		}
 
-		try {
-			$result = $this->chain->translate(
-				audio: $recording['bytes'],
-				targetLanguage: $targetLanguage,
-				sourceLanguage: $sourceLanguage,
-				uid: $uid
-			);
-			$file = null;
-			if ($result['audio'] !== null) {
-				$file = $this->chain->keep(uid: $uid, audio: $result['audio'], record: $result['record']);
-			}
-		} catch (SpeechTranslationException $e) {
-			return $this->refusal(message: $e->getMessage(), code: $e->errorCode, status: $e->status());
+		$request = ['uid' => $uid, 'targetLanguage' => $targetLanguage, 'sourceLanguage' => $sourceLanguage];
+		$answer = $this->translateRecording(recording: $recording, request: $request);
+		if ($answer instanceof JSONResponse) {
+			return $answer;
 		}
-
-		$answer = [
-			'transcript' => $result['transcript'],
-			'translation' => $result['translation'],
-			'spoken' => $result['spoken'],
-			'notice' => $this->notice(spoken: $result['spoken'], targetLanguage: $targetLanguage),
-			'file' => $file,
-			'record' => $result['record'],
-		];
 
 		if ($sessionId === '') {
 			return new JSONResponse(data: $answer);
@@ -173,6 +148,70 @@ class SpeechTranslationController extends Controller {
 			answer: $answer
 		);
 	}//end translate()
+
+	/**
+	 * The refusal when a session is named that the caller may not add turns to.
+	 *
+	 * @param string $sessionId The named session, or ''.
+	 * @param string $uid       The caller.
+	 *
+	 * @return JSONResponse|null The refusal, or null when no session is named or it is the caller's.
+	 */
+	private function sessionRefusal(string $sessionId, string $uid): ?JSONResponse {
+		if ($sessionId === '') {
+			return null;
+		}
+
+		return $this->turns->refusalFor(sessionId: $sessionId, uid: $uid);
+	}//end sessionRefusal()
+
+	/**
+	 * Run the translation chain on the recording and keep the spoken audio.
+	 *
+	 * @param array<string, mixed>                                              $recording The recording (its bytes and name).
+	 * @param array{uid: string, targetLanguage: string, sourceLanguage: string} $request   Who asked, and the languages.
+	 *
+	 * @return array<string, mixed>|JSONResponse The answer, or the refusal the chain ended in.
+	 */
+	private function translateRecording(array $recording, array $request): array|JSONResponse {
+		try {
+			$result = $this->chain->translate(
+				audio: $recording['bytes'],
+				targetLanguage: $request['targetLanguage'],
+				sourceLanguage: $request['sourceLanguage'],
+				uid: $request['uid']
+			);
+			return $this->answerOf(result: $result, request: $request);
+		} catch (SpeechTranslationException $e) {
+			return $this->refusal(message: $e->getMessage(), code: $e->errorCode, status: $e->status());
+		}
+	}//end translateRecording()
+
+	/**
+	 * The answer: the transcript, the translation, what was spoken and the kept audio file.
+	 *
+	 * @param array<string, mixed>                                              $result  The chain's result.
+	 * @param array{uid: string, targetLanguage: string, sourceLanguage: string} $request Who asked, and the languages.
+	 *
+	 * @return array<string, mixed> The answer.
+	 *
+	 * @throws SpeechTranslationException When keeping the spoken audio fails.
+	 */
+	private function answerOf(array $result, array $request): array {
+		$file = null;
+		if ($result['audio'] !== null) {
+			$file = $this->chain->keep(uid: $request['uid'], audio: $result['audio'], record: $result['record']);
+		}
+
+		return [
+			'transcript' => $result['transcript'],
+			'translation' => $result['translation'],
+			'spoken' => $result['spoken'],
+			'notice' => $this->notice(spoken: $result['spoken'], targetLanguage: $request['targetLanguage']),
+			'file' => $file,
+			'record' => $result['record'],
+		];
+	}//end answerOf()
 
 	/**
 	 * The recording: the file in the caller's Files when an id is given, else the upload.

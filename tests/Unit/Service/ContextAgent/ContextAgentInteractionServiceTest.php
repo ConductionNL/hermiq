@@ -111,10 +111,12 @@ class ContextAgentInteractionServiceTest extends TestCase {
 	/**
 	 * Build the service under test.
 	 *
+	 * @param AuditTrailMapper|null $audit The audit mapper, or a silent mock.
+	 *
 	 * @return ContextAgentInteractionService
 	 */
-	private function service(): ContextAgentInteractionService {
-		$audit = $this->createMock(AuditTrailMapper::class);
+	private function service(?AuditTrailMapper $audit = null): ContextAgentInteractionService {
+		$audit ??= $this->createMock(AuditTrailMapper::class);
 
 		$redaction = $this->createMock(RedactionService::class);
 		$redaction->method('redact')->willReturnArgument(0);
@@ -218,6 +220,39 @@ class ContextAgentInteractionServiceTest extends TestCase {
 		$this->expectException(ProcessingException::class);
 		$this->service()->interact('alice', 'hi', null, '');
 	}//end testKillSwitchHaltsBeforeEngine()
+
+	/**
+	 * A run the kill-switch halts is still audited, as skipped, against the agent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-contextagent-provider/tasks.md#task-2-2
+	 */
+	public function testAKillSwitchHaltIsAuditedAsSkipped(): void {
+		$this->withConfiguredAgent($this->agent('agent-1', 'org-engaged'));
+		$control = new ObjectEntity();
+		$control->setOrganisation('org-engaged');
+		$control->setObject(['engaged' => true]);
+		$this->killSwitchControls->method('findAll')->willReturn([$control]);
+
+		$audited = [];
+		$audit = $this->createMock(AuditTrailMapper::class);
+		$audit->method('recordObjectEvent')->willReturnCallback(
+			function (ObjectAuditEvent $event) use (&$audited): AuditTrail {
+				$audited[] = $event->context;
+				return new AuditTrail();
+			}
+		);
+
+		try {
+			$this->service($audit)->interact('alice', 'hi', null, '');
+			$this->fail('An engaged kill-switch must halt the interaction.');
+		} catch (ProcessingException $e) {
+			$this->assertCount(1, $audited);
+			$this->assertSame('skipped_killswitch', $audited[0]['status']);
+			$this->assertSame('agent-1', $audited[0]['agentId']);
+		}
+	}//end testAKillSwitchHaltIsAuditedAsSkipped()
 
 	/**
 	 * A first turn (empty token) creates a conversation and returns its uuid + the

@@ -384,7 +384,6 @@ class ApprovalService implements ApprovalServiceInterface {
 	 */
 	public function ensurePendingApprovalForWebhookRun(array $context, string $agentOwner): ObjectEntity {
 		$correlationId = (string)($context['correlationId'] ?? '');
-
 		if ($correlationId !== '') {
 			$existing = $this->findPendingApprovalForCorrelation(correlationId: $correlationId);
 			if ($existing !== null) {
@@ -392,50 +391,82 @@ class ApprovalService implements ApprovalServiceInterface {
 			}
 		}
 
+		$reviewer = $this->webhookReviewer(context: $context, agentOwner: $agentOwner);
+		$approval = $this->persistApproval(
+			data: $this->webhookApprovalPayload(context: $context, reviewer: $reviewer),
+			target: new ApprovalTarget(uuid: null, owner: $agentOwner)
+		);
+		$this->notifyWebhookReviewer(approval: $approval, reviewer: $reviewer);
+
+		return $approval;
+	}//end ensurePendingApprovalForWebhookRun()
+
+	/**
+	 * The reviewer of a webhook-run approval: the context's reviewer (a user or a
+	 * group), or the agent's owner when the context names none.
+	 *
+	 * @param array<string, mixed> $context    The webhook run context.
+	 * @param string               $agentOwner The agent owner's uid.
+	 *
+	 * @return array{reviewer: string, reviewerType: string} The reviewer and whether it is a user or a group.
+	 */
+	private function webhookReviewer(array $context, string $agentOwner): array {
 		$reviewer = trim((string)($context['reviewer'] ?? ''));
 		$reviewerType = (string)($context['reviewerType'] ?? 'user');
 		if ($reviewer === '') {
-			$reviewer = $agentOwner;
-			$reviewerType = 'user';
+			return ['reviewer' => $agentOwner, 'reviewerType' => 'user'];
 		}
 
 		if ($reviewerType !== 'group') {
 			$reviewerType = 'user';
 		}
 
-		$payload = [
+		return ['reviewer' => $reviewer, 'reviewerType' => $reviewerType];
+	}//end webhookReviewer()
+
+	/**
+	 * The pending webhook-run approval to store.
+	 *
+	 * @param array<string, mixed>                         $context  The webhook run context.
+	 * @param array{reviewer: string, reviewerType: string} $reviewer The resolved reviewer.
+	 *
+	 * @return array<string, mixed> The approval's data.
+	 */
+	private function webhookApprovalPayload(array $context, array $reviewer): array {
+		return [
 			'status' => 'pending',
 			'sourceType' => 'webhook',
-			'correlationId' => $correlationId,
+			'correlationId' => (string)($context['correlationId'] ?? ''),
 			'webhookContext' => $context,
 			'agentId' => (string)($context['agentId'] ?? ''),
 			'prompt' => '',
 			'requestedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
-			'reviewer' => $reviewer,
-			'reviewerType' => $reviewerType,
-			'decidedAt' => null,
-			'decidedBy' => null,
-			'reason' => null,
-		];
+			'reviewer' => $reviewer['reviewer'],
+			'reviewerType' => $reviewer['reviewerType'],
+		] + array_fill_keys(['decidedAt', 'decidedBy', 'reason'], null);
+	}//end webhookApprovalPayload()
 
-		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $agentOwner));
-
-		// Notify the resolved reviewer(s). Never fatal to the run.
+	/**
+	 * Notify the resolved reviewer(s) of a webhook-run approval. Never fatal to the run.
+	 *
+	 * @param ObjectEntity                                  $approval The stored approval.
+	 * @param array{reviewer: string, reviewerType: string} $reviewer The resolved reviewer.
+	 *
+	 * @return void
+	 */
+	private function notifyWebhookReviewer(ObjectEntity $approval, array $reviewer): void {
 		try {
 			$this->deliveryService->deliverApprovalRequestForWebhookRun(
 				approval: $approval,
-				reviewerUids: $this->reviewerUids(reviewer: $reviewer, reviewerType: $reviewerType)
+				reviewerUids: $this->reviewerUids(reviewer: $reviewer['reviewer'], reviewerType: $reviewer['reviewerType'])
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning(
-				'Hermiq could not notify reviewer for webhook-run approval '
-				. ((string)$approval->getUuid()) . ': ' . $e->getMessage(),
+				'Hermiq could not notify reviewer for webhook-run approval ' . ((string)$approval->getUuid()) . ': ' . $e->getMessage(),
 				['exception' => $e]
 			);
 		}
-
-		return $approval;
-	}//end ensurePendingApprovalForWebhookRun()
+	}//end notifyWebhookReviewer()
 
 	/**
 	 * Idempotently ensure a single pending Approval exists for an un-granted
