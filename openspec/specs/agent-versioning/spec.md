@@ -123,6 +123,7 @@ produced it.
   identifier V
 - AND that identifier matches the version that was current at run start,
   not any version created after the run began
+- @e2e exclude covered by ScheduleServiceTest::testTheRunEntryPinsTheVersionCurrentAtRunStart (phpunit)
 
 #### Scenario: A flow-triggered run's audit entry also records the agent version
 
@@ -184,6 +185,7 @@ When an agent has a pinned build, hermiq MUST start every new session workspace 
 - GIVEN an agent with build 3 pinned
 - WHEN two case handlers each start a new conversation
 - THEN both workspaces start with the same two templates and `csvkit` 2.1.0, and each run record names build 3
+- @e2e exclude covered by AgentBuildServiceTest::testTwoUsersGetTheSameStartingPoint (phpunit)
 
 #### Scenario: Edits after publishing are visible to the owner
 - GIVEN an agent with build 3 pinned whose prompt was edited afterwards
@@ -198,4 +200,5 @@ When an agent is rolled back to a version that has a published build, hermiq MUS
 - GIVEN an agent with builds 2 and 3, and build 3 pinned
 - WHEN the owner rolls the agent back to the version of build 2
 - THEN build 2 is pinned, and the next new conversation starts from build 2's files and tools
+- @e2e exclude covered by AgentBuildServiceTest::testTheNextConversationAfterARollbackStartsFromBuildTwo (phpunit)
 
