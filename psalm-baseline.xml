@@ -1099,8 +1099,10 @@
   </file>
   <file src="lib/Service/SkillService.php">
     <UnusedMethod>
+      <code><![CDATA[agentWithInstalls]]></code>
       <code><![CDATA[applyPublishFileSelection]]></code>
       <code><![CDATA[desyncAgentSkillInstalls]]></code>
+      <code><![CDATA[saveAgentInstalls]]></code>
       <code><![CDATA[syncAgentSkillInstalls]]></code>
     </UnusedMethod>
   </file>
