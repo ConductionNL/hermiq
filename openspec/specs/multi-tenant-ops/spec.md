@@ -169,7 +169,6 @@ in `TenantOps.vue` alongside the existing quota and audit-export sections.
 - GIVEN an organisation with no retention period explicitly configured
 - WHEN an org admin views the retention setting in Tenant ops
 - THEN the system MUST show a default retention period of at least 6 months
-- @e2e exclude covered by OrganisationOpsServiceTest::testGetRetentionMonthsDefaultsToSix (phpunit)
 
 #### Scenario: An org admin configures a longer retention period
 - GIVEN an organisation's current retention period is the 6-month default
@@ -186,7 +185,6 @@ in `TenantOps.vue` alongside the existing quota and audit-export sections.
 - WHEN an org admin attempts to set the retention period to 3 months
 - THEN the system MUST reject the change
 - AND the organisation's retention period MUST remain unchanged at 6 months
-- @e2e exclude covered by OrganisationOpsServiceTest::testSetRetentionMonthsRejectsBelowSix (phpunit)
 
 ## User Stories
 

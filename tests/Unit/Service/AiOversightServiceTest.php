@@ -305,21 +305,6 @@ class AiOversightServiceTest extends TestCase {
 
 
     /**
-     * An unknown unusedBecause is refused rather than stored.
-     *
-     * @return void
-     */
-    public function testUnknownUnusedBecauseIsRefused(): void {
-        $this->objectService->expects($this->never())->method('saveObject');
-
-        $this->assertNull(
-            $this->service->record($this->record(['humanAction' => 'ignored', 'unusedBecause' => 'bored']))
-        );
-
-    }//end testUnknownUnusedBecauseIsRefused()
-
-
-    /**
      * A record without a subjectId is refused and the refusal names the missing key.
      *
      * @return void

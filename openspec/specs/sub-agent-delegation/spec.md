@@ -203,16 +203,12 @@ Rows: `fl-parallel`. Board: `hermiq/HmChat`.
 - **AND** the second result is a refusal naming the allowlist
 - **AND** the refused part does not count toward the fan-out limit
 
-@e2e exclude a tool call from inside an agent turn has no page; covered by a DelegationService unit test.
-
 #### Scenario: The fan-out limit applies to the whole list
 
 @e2e exclude covered by DelegationServiceTest::testDelegateManyAppliesTheFanOutLimitToTheWholeList (phpunit)
 - **GIVEN** `delegation.maxFanOut` is 3 and the turn has already delegated once
 - **WHEN** it calls `hermiq.delegateAgents` with three allowed parts
 - **THEN** the first two parts run and the third returns `delegation_fanout_exceeded`
-
-@e2e exclude a tool call from inside an agent turn has no page; covered by a DelegationService unit test.
 
 ### Requirement: A part no worker picks up runs inline (REQ-DLGPAR-002)
 
@@ -231,8 +227,6 @@ Rows: `fl-parallel`. Board: `hermiq/HmChat`.
 - **WHEN** a turn calls `hermiq.delegateAgents` with two allowed parts
 - **THEN** after the grace period the parent runs both parts itself, one after the other
 - **AND** the tool returns both results
-
-@e2e exclude depends on background worker timing; covered by a DelegationService unit test with a fake clock.
 
 #### Scenario: A worker and the parent race for a part
 - **GIVEN** a worker claims a part at the same moment the grace period ends

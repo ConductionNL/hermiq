@@ -44,9 +44,7 @@ side-effecting (fail-safe closed).
   status/success-rate breakdown
 - AND the run's token usage MUST still count toward the organisation's budget spend, because a real
   LLM call was made
-- @e2e exclude covered by AnalyticsServiceTest::testDryRunEntriesAreExcludedFromTheBreakdown (phpunit)
-- @e2e exclude covered by RunHistoryServiceTest::testGetRunTraceSurfacesPromptDryRunAndReplayOf (phpunit)
-- @e2e exclude covered by BudgetServiceCoverageTest::testADryRunsTokensStillCountTowardTheBudget (phpunit)
+- @e2e exclude covered by AnalyticsServiceTest::testDryRunEntriesAreExcludedFromTheBreakdown (phpunit) and RunHistoryServiceTest::testGetRunTraceSurfacesPromptDryRunAndReplayOf (phpunit) and BudgetServiceCoverageTest::testADryRunsTokensStillCountTowardTheBudget (phpunit)
 
 #### Scenario: A dry-run leaves no persisted transcript
 

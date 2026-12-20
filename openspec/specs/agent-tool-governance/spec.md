@@ -61,7 +61,6 @@ default-denied) set.
 
 @e2e exclude covered by ToolSearchServiceTest::testSearchReturnsOnlyMatchingRegisteredDescriptors and ToolSearchServiceTest::testIsGrantedAndDescriptorReflectRegisteredSet (phpunit)
 
-
 - **GIVEN** progressive disclosure is active for an agent turn
 - **WHEN** the model calls `hermiq.searchTools` with a query
 - **THEN** the system MUST return only descriptors from that agent's already-resolved
@@ -73,7 +72,6 @@ default-denied) set.
 
 @e2e exclude covered by ToolSearchServiceSimilarityTest::testAParaphraseFindsTheToolBestFirst (phpunit)
 
-
 - **GIVEN** embedding generation is available and a granted tool whose descriptor
   shares no substring with the model's query but matches its meaning
 - **WHEN** the model calls `hermiq.searchTools` with that query
@@ -83,7 +81,6 @@ default-denied) set.
 #### Scenario: Tool search without an embedding backend uses substring matching
 
 @e2e exclude covered by ToolSearchServiceTest::testSearchMatchesByDescription and ToolSearchServiceTest::testUnmatchedQueryReturnsNoMatches (phpunit)
-
 
 - **GIVEN** no embedding backend is available through the vector facade
 - **WHEN** the model calls `hermiq.searchTools`
@@ -124,7 +121,6 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 - **THEN** the resolved set MUST include that schema's read tools (`search`, `get`)
 - **AND** the resolved set MUST NOT include that schema's write/destructive tools
   (`create`/`update`/`delete`)
-@e2e exclude Resolver-internal expansion with no UI surface; asserted by existing unit tests on the grant resolver.
 
 #### Scenario: A write tool is granted only when named explicitly
 
@@ -134,7 +130,6 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 - **WHEN** the resolver expands the grants
 - **THEN** the resolved set MUST include `{app}.{schema}.delete` (named explicitly)
 - **AND** the resolved set MUST include the schema's read tools from the wildcard
-@e2e exclude Resolver-internal expansion; asserted by existing unit tests on the grant resolver.
 
 #### Scenario: An untrusted read-only hint cannot bypass authorization
 
@@ -153,7 +148,6 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
   catalog descriptor declares `destructiveHint: true`
 - **WHEN** the resolver classifies the id
 - **THEN** the descriptor's `destructiveHint` MUST win — the id is classified write/destructive
-@e2e exclude Classification-precedence assertion; asserted by existing unit tests on the grant resolver.
 
 #### Scenario: A hint-less curated tool fails closed
 
@@ -165,7 +159,6 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
   resolution, or the id is invoked without being part of an agent's resolved set
 - **THEN** the system MUST classify it write/destructive: excluded from the default-deny resolution,
   and routed through the `human-approval-gate` approval gate rather than dispatched directly
-@e2e exclude Fail-closed classification of an un-annotated id; asserted by existing unit tests.
 
 #### Scenario: An external-reach read tool is default-denied
 
@@ -550,7 +543,6 @@ When a run has an agent, `FacadeToolInvoker` MUST run each governed `invokeTool(
 
 @e2e exclude covered by FacadeToolInvokerActingAgentTest::testTheCallRunsUnderTheRunsAgent (phpunit)
 
-
 - **GIVEN** a run of agent `agent-uuid-7`
 - **WHEN** it calls a tool through the facade
 - **THEN** OpenRegister sees `agent-uuid-7` as the acting agent for that call
@@ -559,7 +551,6 @@ When a run has an agent, `FacadeToolInvoker` MUST run each governed `invokeTool(
 #### Scenario: agent-less chat
 
 @e2e exclude covered by FacadeToolInvokerActingAgentTest::testAnAgentLessCallOpensNoFrame (phpunit)
-
 
 - **GIVEN** a chat without an agent
 - **WHEN** it calls a tool
@@ -573,7 +564,6 @@ When the model calls a function the turn did not offer it (LLPhant: "tried to ca
 
 @e2e exclude covered by UnofferedToolCallTest::testTheTurnRefusesTheCallAndAnswers (phpunit)
 
-
 - **GIVEN** an agent granted only `shillinq.VatReturn.get`
 - **WHEN** the model calls `shillinq.vat_return.submit`
 - **THEN** the turn answers, with a refused `tool` step named `shillinq.vat_return.submit`
@@ -582,7 +572,6 @@ When the model calls a function the turn did not offer it (LLPhant: "tried to ca
 #### Scenario: the model insists
 
 @e2e exclude covered by UnofferedToolCallTest::testASecondUnofferedCallIsAnsweredAndOtherFailuresStillFail (phpunit)
-
 
 - **GIVEN** the model was told the tool is not available
 - **WHEN** it calls an unoffered tool again

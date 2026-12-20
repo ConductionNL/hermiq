@@ -15,21 +15,17 @@ access decision SHALL be taken on the server before the records are read.
 
 @e2e exclude covered by AiOversightControllerTest::testAllowedReaderGetsTheRecords (phpunit)
 
-
 - **GIVEN** a user OpenRegister lets read case `C`
 - **WHEN** the user asks `GET /api/ai-oversight/subject?originApp=dossiq&subjectId=C`
 - **THEN** hermiq answers the advisory records about `C`, newest first
-- @e2e exclude covered by AiOversightControllerTest::testAllowedReaderGetsTheRecords (phpunit)
 
 #### Scenario: A user who may not open the case reads nothing
 
 @e2e exclude covered by AiOversightControllerTest::testDeniedReaderGetsForbiddenAndNothingIsRead (phpunit)
 
-
 - **GIVEN** a user OpenRegister refuses case `C`, without the oversight role
 - **WHEN** the user asks for the records about `C`
 - **THEN** hermiq answers 403 and reads no record
-- @e2e exclude covered by AiOversightControllerTest::testDeniedReaderGetsForbiddenAndNothingIsRead (phpunit)
 
 #### Scenario: The object list does not leak advisory rows
 
@@ -47,23 +43,19 @@ access decision SHALL be taken on the server before the records are read.
 
 @e2e exclude covered by AiOversightServiceTest::testListForSubjectIncludesRecordsUnderTheFormerAppId (phpunit)
 
-
 - **GIVEN** records about case `C` stored with `originApp: procest`, dossiq's former id
 - **WHEN** a reader allowed on `C` asks for the records with `originApp=dossiq`
 - **THEN** those records are included, newest first with the ones stored under `dossiq`
 - **AND** no stored record is rewritten
-- @e2e exclude covered by AiOversightServiceTest::testListForSubjectIncludesRecordsUnderTheFormerAppId (phpunit)
 
 #### Scenario: The oversight group exists after install or upgrade
 
 @e2e exclude covered by ProvisionAiOversightGroupTest::testMissingGroupIsCreated (phpunit)
 
-
 - **GIVEN** no `ai-oversight` group
 - **WHEN** hermiq is installed or upgraded
 - **THEN** the group exists, without members
 - **AND** an existing group is left untouched
-- @e2e exclude covered by ProvisionAiOversightGroupTest::testMissingGroupIsCreated (phpunit)
 
 ### Requirement: A shown suggestion nobody acted on is recorded as unused
 
@@ -75,19 +67,15 @@ Hermiq SHALL accept `humanAction: ignored` and store it as `status: unused`, ter
 
 @e2e exclude covered by AiOversightServiceTest::testIgnoredIsWrittenAsUnusedWithItsCause (phpunit)
 
-
 - **GIVEN** a record with `humanAction: ignored` and `unusedBecause: superseded`
 - **THEN** hermiq writes an advisory Approval with `status: unused` and that cause
-- @e2e exclude covered by AiOversightServiceTest::testIgnoredIsWrittenAsUnusedWithItsCause (phpunit)
 
 #### Scenario: An unknown cause is refused
 
 @e2e exclude covered by AiOversightServiceTest::testRefusalOfAnUnknownCauseLogsWhy (phpunit)
 
-
 - **GIVEN** a record with `unusedBecause: bored`
 - **THEN** hermiq writes nothing and logs why
-- @e2e exclude covered by AiOversightServiceTest::testUnknownUnusedBecauseIsRefused (phpunit)
 
 ### Requirement: Hermiq records advisory human-oversight decisions from consumer apps
 
@@ -104,23 +92,19 @@ register directly (ADR-041).
 
 @e2e exclude covered by AiOversightServiceTest::testAcceptedIsWrittenAsApprovedAdvisory (phpunit)
 
-
 - **GIVEN** a consumer app dispatches an oversight record with `humanAction: "accepted"`
 - **THEN** hermiq writes an Approval with `sourceType: "advisory"` and `status: "approved"`
 - **AND** `requestedAt` and `decidedAt` both carry the decision time
 - **AND** `decidedVia` is `origin-app`
-- @e2e exclude covered by AiOversightServiceTest::testAcceptedIsWrittenAsApprovedAdvisory (phpunit)
 
 #### Scenario: A corrected suggestion keeps its own outcome
 
 @e2e exclude covered by AiOversightServiceTest::testOverriddenKeepsItsOwnStatusAndActualValue (phpunit)
 
-
 - **GIVEN** a record with `humanAction: "overridden"` and an `actualValue`
 - **THEN** the Approval's `status` is `overridden`, not `denied`
 - **AND** `advisoryContext.actualValue` holds what the human used
 - **AND** `advisoryContext.suggestion` still holds what the model proposed
-- @e2e exclude covered by AiOversightServiceTest::testOverriddenKeepsItsOwnStatusAndActualValue (phpunit)
 
 #### Scenario: The consumer can tell recorded from not-installed
 
@@ -138,22 +122,18 @@ SHALL be logged, and SHALL leave the event unhandled.
 
 #### Scenario: A record that cannot name its subject is not stored
 
-@e2e exclude covered by AiOversightServiceTest::testRefusalWithoutASubjectLogsTheMissingKey (phpunit)
-
+@e2e exclude covered by AiOversightServiceTest::testRefusalWithoutASubjectLogsTheMissingKey (phpunit) and AiOversightServiceTest::testRecordMissingARequiredKeyIsRefused (phpunit)
 
 - **GIVEN** an oversight record with no `subjectId`
 - **THEN** no Approval is written
 - **AND** the refusal is logged with the missing key named
-- @e2e exclude covered by AiOversightServiceTest::testRecordMissingARequiredKeyIsRefused (phpunit)
 
 #### Scenario: An unknown human action is not guessed at
 
 @e2e exclude covered by AiOversightServiceTest::testUnknownHumanActionIsRefused (phpunit)
 
-
 - **GIVEN** a record with `humanAction: "maybe"`
 - **THEN** no Approval is written
-- @e2e exclude covered by AiOversightServiceTest::testUnknownHumanActionIsRefused (phpunit)
 
 ### Requirement: An audit failure never fails the origin app's work
 
@@ -209,7 +189,6 @@ The system SHALL offer a subject's advisory Approvals as a CSV download only to 
 - **GIVEN** Olga is in the ai-oversight group and may open case-1
 - **WHEN** she requests the export for dossiq case-1
 - **THEN** she SHALL receive a CSV with a header row and one row per record, newest first
-- @e2e exclude covered by AiOversightControllerTest::testOversightHolderDownloadsTheRecordsAsCsv (phpunit)
 
 #### Scenario: a handler without the role
 
@@ -218,13 +197,11 @@ The system SHALL offer a subject's advisory Approvals as a CSV download only to 
 - **GIVEN** Alice may open case-1 but is not in the ai-oversight group
 - **WHEN** she requests the export
 - **THEN** the system SHALL answer 403 and read no record
-- @e2e exclude covered by AiOversightControllerTest::testReaderWithoutTheOversightRoleMayNotDownload (phpunit)
 
 #### Scenario: a formula in a prompt
 
-@e2e exclude covered by AiOversightControllerTest::testOversightHolderDownloadsTheRecordsAsCsv (phpunit)
+@e2e exclude covered by AiOversightControllerTest::testOversightHolderDownloadsTheRecordsAsCsv (phpunit) and AiOversightExportGoldenTest::testTheCsvCells (phpunit)
 
 - **GIVEN** a record whose prompt starts with "="
 - **WHEN** it is exported
 - **THEN** the cell SHALL start with a quote
-- @e2e exclude covered by AiOversightExportGoldenTest::testTheCsvCells (phpunit)
