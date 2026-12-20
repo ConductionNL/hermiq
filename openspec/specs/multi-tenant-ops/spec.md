@@ -88,6 +88,7 @@ instance") is a binding constraint rather than an unenforced configuration optio
 - **AND** the refusal MUST be recorded in the run's audit entry, giving the organisation
   verifiable proof — not just a configuration assertion — that no data left the local
   instance
+- @e2e exclude covered by ProviderFactoryTest::testOutOfPolicyPairIsRefusedAtTheChokepoint (refused at driver creation, before any request) and ScheduleServiceTest::testAScheduledRunWithAnOutOfPolicyProviderIsRefusedAndAudited (phpunit)
 
 ### Requirement: Per-scope budget guardrails — soft threshold and hard cap
 The system MUST allow an organisation admin to configure a `Budget` (scoped to an organisation or
