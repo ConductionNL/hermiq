@@ -272,6 +272,20 @@ class ResearchRunner {
 			return $this->record->end(state: $state, reason: $e->getMessage());
 		}
 
+		return $this->announce(state: $state, report: $report, check: $check, saved: $saved);
+	}//end report()
+
+	/**
+	 * Post the finished report to the conversation and close the run with its counts.
+	 *
+	 * @param ResearchRunState $state  The run.
+	 * @param ResearchReport   $report The report renderer.
+	 * @param CitationCheck    $check  The citation check result.
+	 * @param array{fileId: int, name: string, path: string, url: string} $saved What the writer saved.
+	 *
+	 * @return string The run's final status.
+	 */
+	private function announce(ResearchRunState $state, ResearchReport $report, CitationCheck $check, array $saved): string {
 		$counts = ['sources' => $state->ledger->count(), 'checked' => $check->checked, 'unverified' => $check->failed];
 		$this->record->post(
 			state: $state,
@@ -285,5 +299,5 @@ class ResearchRunner {
 		);
 
 		return $this->record->finish(state: $state, result: ['report' => $saved] + $counts);
-	}//end report()
+	}//end announce()
 }//end class
