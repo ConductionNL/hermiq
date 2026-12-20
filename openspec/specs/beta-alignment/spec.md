@@ -52,3 +52,4 @@ corresponding implementation exists in `lib/`.
 - **THEN** it MUST NOT describe generic app-template scaffold components
   (`ExampleWidget`, `ExampleToolProvider`) that are not part of Hermiq's real,
   shipped feature set
+- @e2e exclude covered by DocsIntroNoScaffoldLeftoverTest::testTheIntroDescribesNoScaffoldComponent (phpunit)
