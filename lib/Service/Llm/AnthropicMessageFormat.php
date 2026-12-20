@@ -152,13 +152,10 @@ final class AnthropicMessageFormat {
 	 * @return array<string, mixed> The input schema.
 	 */
 	private static function inputSchema(mixed $parameters): array {
-		$schema = $parameters;
-		if (is_array($schema) === false) {
-			$schema = [];
-		}
-
-		if (isset($schema['type']) === false) {
-			$schema['type'] = 'object';
+		$schema = ['type' => 'object'];
+		if (is_array($parameters) === true) {
+			$schema = $parameters;
+			$schema['type'] = ($schema['type'] ?? 'object');
 		}
 
 		if (($schema['properties'] ?? []) === []) {
