@@ -121,7 +121,7 @@ class ScheduleCadenceMapper {
 	 *
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
 	 */
-	private function passthroughCron(string $cron, string $owner): ?string {
+	private function passthroughCron(string $cron, string $owner): string|null {
 		$fields = preg_split('/\s+/', $cron);
 		if (is_array($fields) === false || count($fields) !== 5) {
 			return null;

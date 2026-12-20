@@ -537,7 +537,7 @@ class RestorePlanner {
 	 *
 	 * @return array<string, ObjectEntity>|null The objects, or null when the schema could not be read.
 	 */
-	private function liveObjects(string $slug, string $organisation, array &$foreign=[]): ?array {
+	private function liveObjects(string $slug, string $organisation, array &$foreign=[]): array|null {
 		$objects = [];
 		try {
 			for ($page = 0; $page < self::MAX_PAGES; $page++) {

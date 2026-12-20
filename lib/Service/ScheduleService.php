@@ -1276,7 +1276,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @spec openspec/changes/agents-standing-goal/specs/agent-schedule/spec.md#requirement-goal-turns-continue-the-same-session-through-the-scheduled-run-gates-req-aggoal-002
 	 */
-	public function gateFor(string $organisation, string $agentId): ?string {
+	public function gateFor(string $organisation, string $agentId): string|null {
 		if ($this->agentIsSwitchedOff(agentId: $agentId) === true) {
 			return 'skipped_agent_off';
 		}

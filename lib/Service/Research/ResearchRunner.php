@@ -142,7 +142,7 @@ class ResearchRunner {
 	 *
 	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
-	private function gather(ResearchRunState $state): ?string {
+	private function gather(ResearchRunState $state): string|null {
 		$toolbox = $this->tools->open(agentId: $state->agentId, organisation: $state->organisation, conversationId: $state->conversationId);
 		if ($toolbox === null) {
 			return $this->record->end(state: $state, reason: self::NO_TOOLS);

@@ -601,7 +601,7 @@ class MemoryService implements MemoryServiceInterface {
 	 * @spec openspec/changes/archive/2026-07-13-agent-memory-tools/tasks.md#task-3
 	 * @spec openspec/specs/agent-memory/spec.md#requirement-writes-go-to-the-project-memory-unless-marked-shared-req-pmem-003
 	 */
-	public function forgetEntry(string $agentId, ?string $subjectUid, string $entryId, ?string $projectKey = null): array {
+	public function forgetEntry(string $agentId, string|null $subjectUid, string $entryId, string|null $projectKey = null): array {
 		if (trim($entryId) === '') {
 			return ['found' => false, 'scope' => null];
 		}
@@ -801,7 +801,7 @@ class MemoryService implements MemoryServiceInterface {
 	 *
 	 * @spec openspec/specs/agent-memory/spec.md#requirement-an-owner-sees-and-moves-entries-between-layers-req-pmem-004
 	 */
-	public function moveMemoryEntry(string $agentId, string $entryId, ?string $from, ?string $to): ?ObjectEntity {
+	public function moveMemoryEntry(string $agentId, string $entryId, string|null $from, string|null $to): ObjectEntity|null {
 		$fromKey = trim((string)$from);
 		$toKey   = trim((string)$to);
 		if (trim($entryId) === '' || $fromKey === $toKey) {

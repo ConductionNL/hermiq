@@ -116,7 +116,7 @@ final class ReferenceAnswerRound {
 	 *
 	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
 	 */
-	public function mergeDriver(ResponseTurnRun $run, array $instance): ?ChatDriver {
+	public function mergeDriver(ResponseTurnRun $run, array $instance): ChatDriver|null {
 		$named = ($instance['mergeModel'] ?? null);
 		$merge = ['provider' => self::textOf(entry: $named, key: 'provider'), 'model' => self::textOf(entry: $named, key: 'model')];
 		$own = $run->progress->driver;

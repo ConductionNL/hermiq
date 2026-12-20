@@ -110,7 +110,7 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 	 *
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
 	 */
-	public function veto(array $context): ?string {
+	public function veto(array $context): string|null {
 		$nodeType = (string)($context['nodeType'] ?? '');
 		if (str_starts_with($nodeType, 'hermiq.') === false) {
 			return null;

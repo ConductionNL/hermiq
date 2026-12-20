@@ -211,7 +211,7 @@ class RemoteAgentService {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-asking-a-remote-agent-is-a-default-denied-external-tool-req-a2a-002
 	 */
-	public function findBySlug(string $slug): ?array {
+	public function findBySlug(string $slug): array|null {
 		if ($slug === '') {
 			return null;
 		}

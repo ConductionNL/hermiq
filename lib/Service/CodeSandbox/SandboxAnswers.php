@@ -64,10 +64,7 @@ final class SandboxAnswers {
 	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
 	 */
 	public static function install(mixed $decoded): array {
-		$layer = [];
-		if (is_array($decoded) === true && is_array($decoded['layer'] ?? null) === true) {
-			$layer = $decoded['layer'];
-		}
+		$layer = self::layerOf(decoded: $decoded);
 
 		$sha256 = ($layer['sha256'] ?? null);
 		$archive = ($layer['archive'] ?? null);
@@ -86,6 +83,21 @@ final class SandboxAnswers {
 			'layer' => ['sha256' => $sha256, 'archive' => $archive],
 		];
 	}//end install()
+
+	/**
+	 * The `layer` block of an installer answer, or an empty list.
+	 *
+	 * @param mixed $decoded The decoded answer.
+	 *
+	 * @return array
+	 */
+	private static function layerOf(mixed $decoded): array {
+		if (is_array($decoded) === true && is_array($decoded['layer'] ?? null) === true) {
+			return $decoded['layer'];
+		}
+
+		return [];
+	}//end layerOf()
 
 	/**
 	 * The name and version pairs of an installer answer, dropping malformed entries.

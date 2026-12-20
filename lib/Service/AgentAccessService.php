@@ -152,17 +152,25 @@ class AgentAccessService implements AgentAccessServiceInterface {
 		}
 
 		foreach ($groups as $groupId) {
-			if (is_string($groupId) === false || $groupId === '') {
-				continue;
-			}
-
-			if ($this->groupManager->isInGroup($userId, $groupId) === true) {
+			if ($this->isMember(userId: $userId, groupId: $groupId) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end isInAnyGroup()
+
+	/**
+	 * Whether the user is in one usable (non-empty string) group id.
+	 *
+	 * @param string $userId  The user id.
+	 * @param mixed  $groupId A stored group id.
+	 *
+	 * @return bool
+	 */
+	private function isMember(string $userId, mixed $groupId): bool {
+		return is_string($groupId) === true && $groupId !== '' && $this->groupManager->isInGroup($userId, $groupId) === true;
+	}//end isMember()
 
 	/**
 	 * Whether the user may MODIFY an agent or the per-agent state hanging off it

@@ -211,21 +211,43 @@ final class InstanceModelDefaults {
 
 		$provider = $this->text(value: ($entry['provider'] ?? ''));
 		$model = $this->text(value: ($entry['model'] ?? ''));
-		if ($provider === '' || ($model === '' && $provider !== LlmSettingsHandler::DEFAULT_CHAT_PROVIDER)) {
+		if ($this->isIncomplete(provider: $provider, model: $model) === true) {
 			throw new InvalidArgumentException('Each entry of ' . $label . ' names a provider and a model');
 		}
 
 		if ((new ProviderConnections())->isConnected(config: $config, provider: $provider) === false) {
-			$refusal = self::MODEL_NOT_CONNECTED;
-			if ($label === 'fallbackChain') {
-				$refusal = self::FALLBACK_NOT_CONNECTED;
-			}
-
-			throw new InvalidArgumentException($refusal);
+			throw new InvalidArgumentException($this->notConnectedRefusal(label: $label));
 		}
 
 		return ['provider' => $provider, 'model' => $model];
 	}//end pairOf()
+
+	/**
+	 * Whether an entry lacks a provider, or a model where the provider needs one.
+	 *
+	 * @param string $provider The provider key.
+	 * @param string $model    The model id.
+	 *
+	 * @return bool
+	 */
+	private function isIncomplete(string $provider, string $model): bool {
+		return $provider === '' || ($model === '' && $provider !== LlmSettingsHandler::DEFAULT_CHAT_PROVIDER);
+	}//end isIncomplete()
+
+	/**
+	 * The refusal for a provider that is not connected, by the list it was named in.
+	 *
+	 * @param string $label The list label.
+	 *
+	 * @return string
+	 */
+	private function notConnectedRefusal(string $label): string {
+		if ($label === 'fallbackChain') {
+			return self::FALLBACK_NOT_CONNECTED;
+		}
+
+		return self::MODEL_NOT_CONNECTED;
+	}//end notConnectedRefusal()
 
 	/**
 	 * The submitted merging model; an empty provider clears it.

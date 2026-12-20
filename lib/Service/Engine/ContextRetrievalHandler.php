@@ -369,7 +369,7 @@ class ContextRetrievalHandler {
 	 *
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
-	private static function withinFileScope(mixed $results, ?array $fileIds): mixed {
+	private static function withinFileScope(mixed $results, array|null $fileIds): mixed {
 		if ($fileIds === null || is_array($results) === false) {
 			return $results;
 		}

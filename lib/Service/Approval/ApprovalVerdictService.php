@@ -212,7 +212,7 @@ class ApprovalVerdictService implements ApprovalVerdictServiceInterface
      *
      * @spec openspec/specs/human-approval-gate/spec.md#requirement-hermiq-answers-a-signed-verdict-on-a-toolcall-approval-req-apver-001
      */
-    private function reason(?ObjectEntity $approval, array $data, array $request, ?DateTimeImmutable $expiresAt, int $now): string
+    private function reason(ObjectEntity|null $approval, array $data, array $request, DateTimeImmutable|null $expiresAt, int $now): string
     {
         $refusal = $this->identityRefusal(approval: $approval, data: $data, request: $request);
         $refusal ??= $this->decisionRefusal(data: $data, expiresAt: $expiresAt, now: $now);
@@ -270,7 +270,7 @@ class ApprovalVerdictService implements ApprovalVerdictServiceInterface
      *
      * @spec openspec/specs/human-approval-gate/spec.md#requirement-hermiq-answers-a-signed-verdict-on-a-toolcall-approval-req-apver-001
      */
-    private function decisionRefusal(array $data, ?DateTimeImmutable $expiresAt, int $now): ?string
+    private function decisionRefusal(array $data, DateTimeImmutable|null $expiresAt, int $now): string|null
     {
         $status = (string) ($data['status'] ?? '');
         if ($status === 'pending') {
