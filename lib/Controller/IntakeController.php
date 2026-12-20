@@ -150,26 +150,39 @@ class IntakeController extends Controller {
 			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$classification = $this->request->getParam('classification', []);
-		$catalogue = $this->request->getParam('catalogue', []);
-		$intakeTool = trim((string)$this->request->getParam('intakeTool', ''));
-
-		if (is_array($classification) === false || is_array($catalogue) === false || $intakeTool === '') {
+		$conclusion = $this->conclusionFromRequest(conversationId: $conversationId);
+		if ($conclusion === null) {
 			return new JSONResponse(
 				['error' => 'Concluding an intake needs a classification, the catalogue it came from, and the intake tool to file through.'],
 				Http::STATUS_UNPROCESSABLE_ENTITY
 			);
 		}
 
-		return $this->concluded(
-			conclusion: new IntakeConclusion(
-				conversationId: $conversationId,
-				classification: $classification,
-				catalogue: $catalogue,
-				intakeTool: $intakeTool
-			)
-		);
+		return $this->concluded(conclusion: $conclusion);
 	}//end conclude()
+
+	/**
+	 * The conclusion the request describes, or null when a part is missing.
+	 *
+	 * @param string $conversationId The intake conversation.
+	 *
+	 * @return IntakeConclusion|null
+	 */
+	private function conclusionFromRequest(string $conversationId): ?IntakeConclusion {
+		$classification = $this->request->getParam('classification', []);
+		$catalogue = $this->request->getParam('catalogue', []);
+		$intakeTool = trim((string)$this->request->getParam('intakeTool', ''));
+		if (is_array($classification) === false || is_array($catalogue) === false || $intakeTool === '') {
+			return null;
+		}
+
+		return new IntakeConclusion(
+			conversationId: $conversationId,
+			classification: $classification,
+			catalogue: $catalogue,
+			intakeTool: $intakeTool
+		);
+	}//end conclusionFromRequest()
 
 	/**
 	 * Conclude the conversation and answer it, or the refusal: 403 for a refused

@@ -306,22 +306,22 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 	 *
 	 * @spec exclude extracted from write(); covered by its tests
 	 */
-	private function existingData(?string $id, bool $administered): array {
+	private function existingData(string|null $id, bool $administered): array {
 		if ($id === null || $id === '') {
 			return [];
 		}
 
 		$existing = $this->find(id: $id);
+		if ($existing !== null) {
+			return $existing->getObject();
+		}
+
 		// An administrator edits a prompt that exists; the shipped seed may create one by id.
-		if ($existing === null && $administered === true) {
+		if ($administered === true) {
 			throw new AssistantPromptRefusedException(message: 'No such prompt.', httpStatus: 404);
 		}
 
-		if ($existing === null) {
-			return [];
-		}
-
-		return $existing->getObject();
+		return [];
 	}//end existingData()
 
 	/**

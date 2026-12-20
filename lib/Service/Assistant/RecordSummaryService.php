@@ -194,13 +194,7 @@ class RecordSummaryService implements RecordSummaryServiceInterface {
 			return $this->view(data: $stored->getObject(), cached: true);
 		}
 
-		$agent = $this->answeringAgent(userId: $userId, record: $record);
-		if ($agent === null) {
-			throw new RuntimeException('No agent answers in this app', 409);
-		}
-
-		// Agents-switch-off-and-stop: a switched-off agent writes nothing.
-		(new AgentAvailability())->assertRunnable(agent: $agent);
+		$agent = $this->runnableAgent(userId: $userId, record: $record);
 
 		$prompt = $this->prompt();
 		$text = $this->writeSummary(record: $record, write: new SummaryWrite(agent: $agent, prompt: $prompt['text'], schema: $schema));
@@ -218,6 +212,42 @@ class RecordSummaryService implements RecordSummaryServiceInterface {
 			'generatedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
 		];
 
+		$this->storeSummary(payload: $payload, stored: $stored);
+
+		return $this->view(data: $payload, cached: false);
+	}//end summarise()
+
+	/**
+	 * The agent that writes the summary: the app's answering agent, switched on.
+	 *
+	 * @param string       $userId The caller.
+	 * @param ObjectEntity $record The record to summarise.
+	 *
+	 * @return ObjectEntity
+	 *
+	 * @throws RuntimeException 409 when no agent answers in this app.
+	 */
+	private function runnableAgent(string $userId, ObjectEntity $record): ObjectEntity {
+		$agent = $this->answeringAgent(userId: $userId, record: $record);
+		if ($agent === null) {
+			throw new RuntimeException('No agent answers in this app', 409);
+		}
+
+		// Agents-switch-off-and-stop: a switched-off agent writes nothing.
+		(new AgentAvailability())->assertRunnable(agent: $agent);
+
+		return $agent;
+	}//end runnableAgent()
+
+	/**
+	 * Save the summary, over the stored one when there is one.
+	 *
+	 * @param array<string, mixed> $payload The summary object.
+	 * @param ObjectEntity|null    $stored  The stored summary, or null.
+	 *
+	 * @return void
+	 */
+	private function storeSummary(array $payload, ?ObjectEntity $stored): void {
 		// _rbac false: the schema lets only an admin read summaries through the
 		// object API, because a summary repeats its record. This service is the
 		// one reader, and it checked the record above as the caller.
@@ -229,9 +259,7 @@ class RecordSummaryService implements RecordSummaryServiceInterface {
 			),
 			_rbac: false
 		);
-
-		return $this->view(data: $payload, cached: false);
-	}//end summarise()
+	}//end storeSummary()
 
 	/**
 	 * A stable hash of a record's data: it changes exactly when the record does.

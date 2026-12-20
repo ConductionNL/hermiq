@@ -321,24 +321,46 @@ class ApprovalPreviewBuilder {
 			return $this->catalog;
 		}
 
-		$this->catalog = [];
+		$this->catalog = $this->loadedCatalog();
+		return $this->catalog;
+	}//end catalog()
+
+	/**
+	 * Every tool descriptor of the registry indexed by its ids; what was read so far when the registry fails.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function loadedCatalog(): array {
+		$catalog = [];
 		try {
 			foreach ($this->toolRegistry->listTools() as $descriptor) {
-				if (is_array($descriptor) === false) {
-					continue;
-				}
-
-				foreach (['mcpId', 'id', 'name'] as $key) {
-					$id = ($descriptor[$key] ?? null);
-					if (is_string($id) === true && $id !== '' && isset($this->catalog[$id]) === false) {
-						$this->catalog[$id] = $descriptor;
-					}
+				if (is_array($descriptor) === true) {
+					$catalog = self::indexed(catalog: $catalog, descriptor: $descriptor);
 				}
 			}
 		} catch (Throwable $e) {
 			$this->logger->warning('[ApprovalPreviewBuilder] tool catalog unavailable: ' . $e->getMessage());
 		}
 
-		return $this->catalog;
-	}//end catalog()
+		return $catalog;
+	}//end loadedCatalog()
+
+	/**
+	 * The catalog with the descriptor added under each id it carries (mcpId, id, name); a first entry wins.
+	 *
+	 * @param array<string, array<string, mixed>> $catalog    The catalog so far.
+	 * @param array<string, mixed>                $descriptor One tool descriptor.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function indexed(array $catalog, array $descriptor): array {
+		foreach (['mcpId', 'id', 'name'] as $key) {
+			$id = ($descriptor[$key] ?? null);
+			if (is_string($id) === true && $id !== '' && isset($catalog[$id]) === false) {
+				$catalog[$id] = $descriptor;
+			}
+		}
+
+		return $catalog;
+	}//end indexed()
 }//end class

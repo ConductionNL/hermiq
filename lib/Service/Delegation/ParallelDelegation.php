@@ -185,17 +185,27 @@ class ParallelDelegation {
 			return self::error(code: 'delegation_failed', message: 'The delegated part is gone.');
 		}
 
-		$ended = self::outcomeOf(record: $record);
-		if ($ended !== null) {
-			return $ended;
-		}
+		return (self::outcomeOf(record: $record) ?? $this->afterWaiting(
+			part: $part + ['state' => (string)($record['state'] ?? '')],
+			runInline: $runInline
+		));
+	}//end poll()
 
-		$waited = ($this->clock->now() - $part['since']);
-		if (($record['state'] ?? '') === 'queued' && $waited >= $this->setting(key: 'delegation.parallelGraceSeconds')) {
-			$claimed = $this->store->claim(id: $part['id'], claimant: 'parent');
-			if ($claimed !== null) {
-				return $runInline($claimed);
-			}
+	/**
+	 * An open part after waiting: run inline when claimed past the grace period, time out past the timeout.
+	 *
+	 * @param array{id: string, since: int, state: string} $part      The handed-out part with its current state.
+	 * @param callable                                     $runInline Runs a part the parent claimed.
+	 *
+	 * @return array<string, mixed>|null The outcome, or null while it stays open.
+	 *
+	 * @spec openspec/changes/delegation-runs-in-parallel/specs/sub-agent-delegation/spec.md#requirement-a-part-no-worker-picks-up-runs-inline-req-dlgpar-002
+	 */
+	private function afterWaiting(array $part, callable $runInline): ?array {
+		$waited  = ($this->clock->now() - $part['since']);
+		$claimed = $this->claimedAfterGrace(part: $part, waited: $waited);
+		if ($claimed !== null) {
+			return $runInline($claimed);
 		}
 
 		if ($waited >= $this->setting(key: 'delegation.parallelTimeoutSeconds') && $this->store->timeOut(id: $part['id']) === true) {
@@ -203,7 +213,25 @@ class ParallelDelegation {
 		}
 
 		return null;
-	}//end poll()
+	}//end afterWaiting()
+
+	/**
+	 * The part claimed by the parent when it is still queued past the grace period, else null.
+	 *
+	 * @param array{id: string, state: string} $part   The part with its current state.
+	 * @param int                              $waited Seconds since it was handed out.
+	 *
+	 * @return array<string, mixed>|null The claimed record, or null.
+	 *
+	 * @spec openspec/changes/delegation-runs-in-parallel/specs/sub-agent-delegation/spec.md#requirement-a-part-no-worker-picks-up-runs-inline-req-dlgpar-002
+	 */
+	private function claimedAfterGrace(array $part, int $waited): ?array {
+		if ($part['state'] !== 'queued' || $waited < $this->setting(key: 'delegation.parallelGraceSeconds')) {
+			return null;
+		}
+
+		return $this->store->claim(id: $part['id'], claimant: 'parent');
+	}//end claimedAfterGrace()
 
 	/**
 	 * The outcome of a part that ended, or null while it is open.

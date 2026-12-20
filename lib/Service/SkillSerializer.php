@@ -296,14 +296,25 @@ class SkillSerializer {
 			return false;
 		}
 
+		return self::hasOnlyNamedSegments(path: $path);
+	}//end isSafeAuxPath()
+
+	/**
+	 * Whether every segment of a relative path is a name: none empty, `.` or `..`.
+	 *
+	 * @param string $path The relative path.
+	 *
+	 * @return bool
+	 */
+	private static function hasOnlyNamedSegments(string $path): bool {
 		foreach (explode('/', $path) as $segment) {
-			if ($segment === '' || $segment === '.' || $segment === '..') {
+			if (in_array($segment, ['', '.', '..'], true) === true) {
 				return false;
 			}
 		}
 
 		return true;
-	}//end isSafeAuxPath()
+	}//end hasOnlyNamedSegments()
 
 	/**
 	 * Record a rejected auxiliary path. The path is logged so a dropped entry is

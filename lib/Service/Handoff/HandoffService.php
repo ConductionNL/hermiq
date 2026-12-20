@@ -262,12 +262,23 @@ class HandoffService {
 			return null;
 		}
 
-		if (is_array($result) === true && ($result === [] || array_is_list($result) === false)) {
+		if (self::isObjectShaped(result: $result) === true) {
 			return $result;
 		}
 
 		return ['value' => $result];
 	}//end asObject()
+
+	/**
+	 * Whether a result is already an object: an array that is empty or keyed.
+	 *
+	 * @param mixed $result The handler's result.
+	 *
+	 * @return bool
+	 */
+	private static function isObjectShaped(mixed $result): bool {
+		return is_array($result) === true && ($result === [] || array_is_list($result) === false);
+	}//end isObjectShaped()
 
 	/**
 	 * A stored handoff in any state, or null when it does not exist.

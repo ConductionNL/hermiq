@@ -123,30 +123,20 @@ class RestoreRunner {
 			$control = $this->killSwitch->toggle(organisation: $organisation, engaged: true, reason: self::REASON, actorUid: $adminUid);
 		}
 
-		$failures = [];
-		$written = $this->writeAll(organisation: $organisation, writes: $plan['writes'], failures: $failures);
-		$removed = 0;
-		if ($point->removeCreatedAfter === true) {
-			$removed = $this->removeAll(later: $plan['createdAfter'], failures: $failures);
-		}
+		$done = $this->restoreObjects(plan: $plan, removeLater: $point->removeCreatedAfter);
 
 		$released = false;
-		if ($failures === [] && $wasEngaged === false) {
+		if ($done['failures'] === [] && $wasEngaged === false) {
 			$control = $this->killSwitch->toggle(organisation: $organisation, engaged: false, reason: null, actorUid: $adminUid);
 			$released = true;
 		}
 
-		$outcome = 'completed';
-		if ($failures !== []) {
-			$outcome = sprintf('completed with %d failures', count($failures));
-		}
-
 		$result = [
 			'organisation' => $organisation,
-			'outcome'      => $outcome,
-			'written'      => $written,
-			'removed'      => $removed,
-			'failures'     => $failures,
+			'outcome'      => $this->outcomeOf(failures: $done['failures']),
+			'written'      => $done['written'],
+			'removed'      => $done['removed'],
+			'failures'     => $done['failures'],
 			'released'     => $released,
 		];
 		$control = ($control ?? $this->killSwitch->getForOrganisation(organisation: $organisation));
@@ -155,6 +145,40 @@ class RestoreRunner {
 
 		return $result;
 	}//end run()
+
+	/**
+	 * Write the planned objects back and, when asked, remove those created after the point.
+	 *
+	 * @param array<string, mixed> $plan        The restore plan.
+	 * @param bool                 $removeLater Whether objects created after the point go.
+	 *
+	 * @return array{written: int, removed: int, failures: list<mixed>}
+	 */
+	private function restoreObjects(array $plan, bool $removeLater): array {
+		$failures = [];
+		$written  = $this->writeAll(organisation: (string)$plan['organisation'], writes: $plan['writes'], failures: $failures);
+		$removed  = 0;
+		if ($removeLater === true) {
+			$removed = $this->removeAll(later: $plan['createdAfter'], failures: $failures);
+		}
+
+		return ['written' => $written, 'removed' => $removed, 'failures' => $failures];
+	}//end restoreObjects()
+
+	/**
+	 * The outcome line of a restore.
+	 *
+	 * @param list<mixed> $failures The failed writes and removals.
+	 *
+	 * @return string
+	 */
+	private function outcomeOf(array $failures): string {
+		if ($failures === []) {
+			return 'completed';
+		}
+
+		return sprintf('completed with %d failures', count($failures));
+	}//end outcomeOf()
 
 	/**
 	 * Write every planned object back.

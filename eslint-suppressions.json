@@ -69,11 +69,6 @@
       "count": 3
     }
   },
-  "src/modals/AgentTemplatePublishModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
   "src/modals/ApprovalDenyModal.vue": {
     "@nextcloud/no-deprecated-library-props": {
       "count": 1
@@ -120,11 +115,6 @@
     },
     "@nextcloud/no-deprecated-library-props": {
       "count": 4
-    }
-  },
-  "src/modals/SkillGithubPublishModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
     }
   },
   "src/modals/SkillImportModal.vue": {

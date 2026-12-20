@@ -258,6 +258,20 @@ class PublicRetrievalService {
 			return null;
 		}
 
+		return self::narrowerSchema(asked: $asked, allowed: $allowed);
+	}//end narrower()
+
+	/**
+	 * Of two scopes in one register, the one whose schema lies within the
+	 * other: the asked scope when the allowed one names no schema or the
+	 * same one, the allowed scope when the asked one names none.
+	 *
+	 * @param array{register: string, schema: string} $asked   The scope asked for.
+	 * @param array{register: string, schema: string} $allowed The scope allowed.
+	 *
+	 * @return array{register: string, schema: string}|null The narrower scope, or null when the schemas differ.
+	 */
+	private static function narrowerSchema(array $asked, array $allowed): ?array {
 		if ($allowed['schema'] === '' || $asked['schema'] === $allowed['schema']) {
 			return $asked;
 		}
@@ -267,7 +281,7 @@ class PublicRetrievalService {
 		}
 
 		return null;
-	}//end narrower()
+	}//end narrowerSchema()
 
 	/**
 	 * Run a read inside OpenRegister's anonymous scope, for the organisation when one is named.

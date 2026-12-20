@@ -120,7 +120,7 @@ class WorkspaceWriteAuthoriser {
 	 *
 	 * @throws WorkspaceException approval_denied when a reviewer refused.
 	 */
-	private function authorisedBy(?array $decision): ?array {
+	private function authorisedBy(array|null $decision): array|null {
 		if ($decision !== null && $this->isSignedApproval(decision: $decision) === true) {
 			return ['approvalId' => $decision['uuid'], 'decidedBy' => $decision['decidedBy']];
 		}

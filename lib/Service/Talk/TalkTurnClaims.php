@@ -203,11 +203,7 @@ class TalkTurnClaims {
 		}
 
 		try {
-			if ($this->cache->get('done-' . $turnId) !== null) {
-				return false;
-			}
-
-			return $this->cache->add('claim-' . $turnId, '1', $this->claimTtlSeconds());
+			return $this->claimInCache(cache: $this->cache, turnId: $turnId);
 		} catch (Throwable $e) {
 			// A cache that fails cannot arbitrate. Refusing would lose the turn
 			// for good (every executor would refuse); granting risks one double
@@ -219,6 +215,22 @@ class TalkTurnClaims {
 			return true;
 		}//end try
 	}//end claim()
+
+	/**
+	 * Claim a turn in the cache: refused when it is already done or claimed.
+	 *
+	 * @param IMemcache $cache  The claim store.
+	 * @param string    $turnId The turn.
+	 *
+	 * @return bool Whether this executor won the claim.
+	 */
+	private function claimInCache(IMemcache $cache, string $turnId): bool {
+		if ($cache->get('done-' . $turnId) !== null) {
+			return false;
+		}
+
+		return $cache->add('claim-' . $turnId, '1', $this->claimTtlSeconds());
+	}//end claimInCache()
 
 	/**
 	 * Record a turn as done and release its claim.

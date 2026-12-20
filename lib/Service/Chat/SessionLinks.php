@@ -173,29 +173,57 @@ class SessionLinks {
 	 * @spec openspec/specs/session-entity-links/spec.md
 	 */
 	public function fromContext(array $context, string $userId): array {
-		$links  = [];
-		$fileId = self::text(value: ($context['fileId'] ?? $context['contextFileId'] ?? null));
-		if ($fileId !== '' && ctype_digit($fileId) === true) {
-			$label = $this->fileLabel(fileId: (int)$fileId, userId: $userId);
-			if ($label !== null) {
-				$links[] = ['type' => self::TYPE_FILE, 'id' => $fileId, 'label' => $label];
-			}
-		}
-
-		$objectUuid = self::text(value: ($context['objectUuid'] ?? null));
-		if ($objectUuid !== '') {
-			$object = $this->objectLink(
-				uuid: $objectUuid,
-				register: self::text(value: ($context['register'] ?? $context['registerSlug'] ?? null)),
-				schema: self::text(value: ($context['schema'] ?? $context['schemaSlug'] ?? null))
-			);
-			if ($object !== null) {
-				$links[] = $object;
-			}
-		}
-
-		return $links;
+		return array_values(
+			array_filter(
+				[
+					$this->fileLink(context: $context, userId: $userId),
+					$this->objectFromContext(context: $context),
+				]
+			)
+		);
 	}//end fromContext()
+
+	/**
+	 * The file link of a chat context; null without a readable numeric file id.
+	 *
+	 * @param array<string, mixed> $context The chat context.
+	 * @param string               $userId  The acting user.
+	 *
+	 * @return array{type: string, id: string, label: string}|null The link, or null.
+	 */
+	private function fileLink(array $context, string $userId): ?array {
+		$fileId = self::text(value: ($context['fileId'] ?? $context['contextFileId'] ?? null));
+		if ($fileId === '' || ctype_digit($fileId) === false) {
+			return null;
+		}
+
+		$label = $this->fileLabel(fileId: (int)$fileId, userId: $userId);
+		if ($label === null) {
+			return null;
+		}
+
+		return ['type' => self::TYPE_FILE, 'id' => $fileId, 'label' => $label];
+	}//end fileLink()
+
+	/**
+	 * The object link of a chat context; null without an object uuid.
+	 *
+	 * @param array<string, mixed> $context The chat context.
+	 *
+	 * @return array<string, string>|null The link, or null.
+	 */
+	private function objectFromContext(array $context): ?array {
+		$objectUuid = self::text(value: ($context['objectUuid'] ?? null));
+		if ($objectUuid === '') {
+			return null;
+		}
+
+		return $this->objectLink(
+			uuid: $objectUuid,
+			register: self::text(value: ($context['register'] ?? $context['registerSlug'] ?? null)),
+			schema: self::text(value: ($context['schema'] ?? $context['schemaSlug'] ?? null))
+		);
+	}//end objectFromContext()
 
 	/**
 	 * Merge links found on a turn into the stored ones: a new (type, id) is

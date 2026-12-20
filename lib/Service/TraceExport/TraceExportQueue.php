@@ -153,17 +153,7 @@ class TraceExportQueue {
 	 * @spec openspec/changes/archive/2026-11-25-observability-export-traces/tasks.md#task-3-the-queue-the-job-and-the-broker-call
 	 */
 	public function takeBatch(): ?string {
-		$pending = $this->folder(name: self::PENDING_FOLDER);
-		$traces = [];
-		foreach (array_slice($pending->getDirectoryListing(), 0, self::BATCH_SIZE) as $file) {
-			$trace = json_decode($file->getContent(), true);
-			if (is_array($trace) === true) {
-				$traces[] = $trace;
-			}
-
-			$file->delete();
-		}
-
+		$traces = $this->drainPending();
 		if ($traces === []) {
 			return null;
 		}
@@ -174,6 +164,25 @@ class TraceExportQueue {
 		return $name;
 
 	}//end takeBatch()
+
+	/**
+	 * Take up to one batch of pending traces off the queue, dropping unreadable ones.
+	 *
+	 * @return list<array<mixed>> The readable traces.
+	 */
+	private function drainPending(): array {
+		$traces = [];
+		foreach (array_slice($this->folder(name: self::PENDING_FOLDER)->getDirectoryListing(), 0, self::BATCH_SIZE) as $file) {
+			$trace = json_decode($file->getContent(), true);
+			if (is_array($trace) === true) {
+				$traces[] = $trace;
+			}
+
+			$file->delete();
+		}
+
+		return $traces;
+	}//end drainPending()
 
 	/**
 	 * The traces of a batch.

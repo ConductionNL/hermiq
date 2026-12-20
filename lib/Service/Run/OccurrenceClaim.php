@@ -103,7 +103,7 @@ class OccurrenceClaim {
 		}
 
 		$this->available = false;
-		if (class_exists(LockRequest::class) === false || class_exists(UnlockRequest::class) === false) {
+		if ($this->requestClassesLoaded() === false) {
 			return false;
 		}
 
@@ -121,6 +121,15 @@ class OccurrenceClaim {
 
 		return $this->available;
 	}//end isAvailable()
+
+	/**
+	 * Whether the lock and unlock request classes exist.
+	 *
+	 * @return bool
+	 */
+	private function requestClassesLoaded(): bool {
+		return class_exists(LockRequest::class) === true && class_exists(UnlockRequest::class) === true;
+	}//end requestClassesLoaded()
 
 	/**
 	 * Claim the schedule's occurrence for this worker.

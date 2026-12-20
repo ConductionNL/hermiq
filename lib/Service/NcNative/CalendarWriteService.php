@@ -238,24 +238,30 @@ class CalendarWriteService {
 		$calendars = $this->calendarManager->getCalendarsForPrincipal('principals/users/' . $uid);
 
 		foreach ($calendars as $calendar) {
-			if (($calendar instanceof ICreateFromString) === false) {
-				continue;
+			if (($calendar instanceof ICreateFromString) === true && self::acceptsWrite(calendar: $calendar, calendarUri: $calendarUri) === true) {
+				return $calendar;
 			}
-
-			if (($calendar instanceof ICalendarIsWritable) === true && $calendar->isWritable() === false) {
-				continue;
-			}
-
-			if ($calendarUri !== '' && $calendar->getUri() !== $calendarUri) {
-				continue;
-			}
-
-			return $calendar;
 		}
 
 		return null;
 
 	}//end resolveWritableCalendar()
+
+	/**
+	 * Whether a calendar takes the write: writable (or not saying), and the asked one when a uri is named.
+	 *
+	 * @param ICreateFromString $calendar    The calendar.
+	 * @param string            $calendarUri The calendar asked for, '' for the first writable one.
+	 *
+	 * @return bool
+	 */
+	private static function acceptsWrite(ICreateFromString $calendar, string $calendarUri): bool {
+		if (($calendar instanceof ICalendarIsWritable) === true && $calendar->isWritable() === false) {
+			return false;
+		}
+
+		return $calendarUri === '' || $calendar->getUri() === $calendarUri;
+	}//end acceptsWrite()
 
 	/**
 	 * Inject the ADR-088 `X-` property into the serialised VEVENT.

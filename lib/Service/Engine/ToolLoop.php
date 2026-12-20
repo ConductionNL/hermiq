@@ -210,14 +210,7 @@ class ToolLoop implements ToolLoopInterface {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-3-2
 	 */
 	public function listAgentFunctions(?ObjectEntity $agent, array $selectedTools = []): array {
-		if ($agent === null) {
-			return [];
-		}
-
-		$whitelist = $this->narrowToSelection(
-			whitelist: $this->expandLegacyIds(ids: $this->agentGrants(agent: $agent)),
-			selectedTools: $selectedTools
-		);
+		$whitelist = $this->agentWhitelist(agent: $agent, selectedTools: $selectedTools);
 		if ($whitelist === null) {
 			return [];
 		}
@@ -232,6 +225,26 @@ class ToolLoop implements ToolLoopInterface {
 
 		return $this->applyDisclosure(functions: $functions);
 	}//end listAgentFunctions()
+
+	/**
+	 * The agent's legacy-expanded grants narrowed to the turn's selection, or null
+	 * when there is no agent or the selection leaves nothing.
+	 *
+	 * @param ObjectEntity|null  $agent         The acting agent.
+	 * @param array              $selectedTools The turn's tool selection.
+	 *
+	 * @return array<int, string>|null
+	 */
+	private function agentWhitelist(?ObjectEntity $agent, array $selectedTools): ?array {
+		if ($agent === null) {
+			return null;
+		}
+
+		return $this->narrowToSelection(
+			whitelist: $this->expandLegacyIds(ids: $this->agentGrants(agent: $agent)),
+			selectedTools: $selectedTools
+		);
+	}//end agentWhitelist()
 
 	/**
 	 * Narrow the agent whitelist to the per-request selection.
@@ -315,19 +328,32 @@ class ToolLoop implements ToolLoopInterface {
 		);
 
 		if ($this->grantResolver->resolvesToNothing(grants: $whitelist, resolvedTools: $functions) === true) {
-			$this->logger->error(
-				message: '[ToolLoop] Agent tool grants resolved to no tools',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'grants' => $whitelist,
-				]
-			);
-			throw new ToolGrantResolutionException(grants: $whitelist);
+			$this->refuseEmptyGrants(whitelist: $whitelist);
 		}
 
 		return $functions;
 	}//end resolveGrantedFunctions()
+
+	/**
+	 * Log and refuse a run whose granted tools resolve to nothing.
+	 *
+	 * @param array<int, string> $whitelist The grants that resolved to nothing.
+	 *
+	 * @return never
+	 *
+	 * @throws ToolGrantResolutionException Always.
+	 */
+	private function refuseEmptyGrants(array $whitelist): never {
+		$this->logger->error(
+			message: '[ToolLoop] Agent tool grants resolved to no tools',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'grants' => $whitelist,
+			]
+		);
+		throw new ToolGrantResolutionException(grants: $whitelist);
+	}//end refuseEmptyGrants()
 
 	/**
 	 * Log the size of the resolved function set against the whitelist.
@@ -459,12 +485,7 @@ class ToolLoop implements ToolLoopInterface {
 
 		$this->logger->info(
 			message: '[ToolLoop] Progressive tool disclosure active',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'resolvedCount' => count($functions),
-				'threshold' => $threshold,
-			]
+			context: ['file' => __FILE__, 'line' => __LINE__, 'resolvedCount' => count($functions), 'threshold' => $threshold]
 		);
 
 		return [$searchDescriptors[0]];
@@ -794,23 +815,31 @@ class ToolLoop implements ToolLoopInterface {
 				continue;
 			}
 
-			$expanded[] = $id;
-
-			// The no-tools sentinel is a marker, not a legacy bare tool id —
-			// expanding it to `openregister.__none__` would leave a grant list
-			// that no longer reads as "deliberately tool-less", and the
-			// resolves-to-nothing guard would then reject a perfectly valid agent.
-			if ($id === ToolGrantResolver::NO_TOOLS_SENTINEL) {
-				continue;
-			}
-
-			if (str_contains($id, '.') === false) {
-				$expanded[] = 'openregister.' . $id;
-			}
+			array_push($expanded, ...$this->expandedId(id: $id));
 		}
 
 		return array_values(array_unique($expanded));
 	}//end expandLegacyIds()
+
+	/**
+	 * One id, followed by its legacy `openregister.` form when it is bare.
+	 *
+	 * The no-tools sentinel is a marker, not a legacy bare tool id —
+	 * expanding it to `openregister.__none__` would leave a grant list
+	 * that no longer reads as "deliberately tool-less", and the
+	 * resolves-to-nothing guard would then reject a perfectly valid agent.
+	 *
+	 * @param string $id A non-empty grant entry.
+	 *
+	 * @return array<int, string>
+	 */
+	private function expandedId(string $id): array {
+		if ($id === ToolGrantResolver::NO_TOOLS_SENTINEL || str_contains($id, '.') === true) {
+			return [$id];
+		}
+
+		return [$id, 'openregister.' . $id];
+	}//end expandedId()
 
 	/**
 	 * Resolve the effective GuardrailPolicy's `toolPolicy` list into a

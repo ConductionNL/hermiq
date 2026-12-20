@@ -106,8 +106,21 @@ class ScheduleTask extends TimedJob {
 	public function run(mixed $argument): void {
 		// Arm first: a schedule created since the last tick delegates its clock
 		// to the engine within one poll interval, and a mirrored schedule whose
-		// timing drifted is refreshed. Failure-isolated on purpose — a bridge
-		// error must never block the tick, whose schedules still fire locally.
+		// timing drifted is refreshed.
+		$this->syncFlowBridge();
+		$this->scheduleService->run();
+		// Agents-standing-goal: due goals take their next turn on the same tick,
+		// after the schedules.
+		$this->runGoals();
+	}//end run()
+
+	/**
+	 * Sync the schedule flow bridge. Failure-isolated on purpose: a bridge
+	 * error must never block the tick, whose schedules still fire locally.
+	 *
+	 * @return void
+	 */
+	private function syncFlowBridge(): void {
 		try {
 			$this->flowBridge->syncAll();
 		} catch (Throwable $e) {
@@ -116,16 +129,18 @@ class ScheduleTask extends TimedJob {
 				['exception' => $e]
 			);
 		}
+	}//end syncFlowBridge()
 
-		$this->scheduleService->run();
-
-		// Agents-standing-goal: due goals take their next turn on the same tick,
-		// after the schedules. Failure-isolated like the bridge above.
+	/**
+	 * Give due standing goals their next turn. Failure-isolated like the bridge.
+	 *
+	 * @return void
+	 */
+	private function runGoals(): void {
 		try {
 			$this->goals->run();
 		} catch (Throwable $e) {
 			$this->logger->error('[hermiq] Standing goal turns failed this tick: ' . $e->getMessage(), ['exception' => $e]);
 		}
-
-	}//end run()
+	}//end runGoals()
 }//end class

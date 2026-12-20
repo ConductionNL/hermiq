@@ -204,6 +204,18 @@ class RemoteTasks {
 			return 'unreachable';
 		}
 
+		return $this->settle(handoffId: $handoffId, task: $task);
+	}//end poll()
+
+	/**
+	 * Close the hand-off when the remote task reached an end state.
+	 *
+	 * @param string               $handoffId The hand-off's id.
+	 * @param array<string, mixed> $task      The remote task's state and text.
+	 *
+	 * @return string `done`, `failed` or `waiting`.
+	 */
+	private function settle(string $handoffId, array $task): string {
 		if ($task['state'] === 'completed') {
 			$this->handoffs->close(handoffId: $handoffId, status: 'done', result: ['answer' => $task['text']]);
 			return 'done';
@@ -215,5 +227,5 @@ class RemoteTasks {
 		}
 
 		return 'waiting';
-	}//end poll()
+	}//end settle()
 }//end class

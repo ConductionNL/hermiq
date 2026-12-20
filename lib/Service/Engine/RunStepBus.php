@@ -229,22 +229,32 @@ class RunStepBus implements RunStepBusInterface {
 		}
 
 		try {
-			$raw = $this->cache->get($this->key(conversationId: $conversationId));
-			if (is_string($raw) === false || $raw === '') {
-				return [];
-			}
-
-			$decoded = json_decode($raw, true);
-			if (is_array($decoded) === false) {
-				return [];
-			}
-
-			return $decoded;
+			return $this->decoded(raw: $this->cache->get($this->key(conversationId: $conversationId)));
 		} catch (Throwable $e) {
 			return [];
 		}
 
 	}//end read()
+
+	/**
+	 * The steps a cached value holds; empty when it is not a JSON list or object.
+	 *
+	 * @param mixed $raw The cached value.
+	 *
+	 * @return array
+	 */
+	private function decoded(mixed $raw): array {
+		if (is_string($raw) === false || $raw === '') {
+			return [];
+		}
+
+		$decoded = json_decode($raw, true);
+		if (is_array($decoded) === false) {
+			return [];
+		}
+
+		return $decoded;
+	}//end decoded()
 
 	/**
 	 * Read the steps and clear the bucket, so the next turn starts empty.

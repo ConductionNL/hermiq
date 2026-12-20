@@ -241,24 +241,7 @@ class ChatStreamController extends Controller {
 			// Compliance-ai-literacy: an organisation may require the course first.
 			$this->literacy?->assertMayUseAgents(uid: $turn['userId']);
 
-			// The trace carries a question the agent asks the person (oversight-ask-and-hold).
-			$trace = new RunTraceCollector();
-			$result = $this->engine->processMessage(
-				conversationId: $turn['conversationId'],
-				userId: $turn['userId'],
-				userMessage: $turn['message'],
-				selectedViews: [],
-				selectedTools: [],
-				ragSettings: $turn['ragSettings'],
-				context: $turn['contextArr'],
-				channel: $channel,
-				// Chat-how-an-answer-came-about D1: a trace on this path too, so a
-				// streamed answer gets the same provenance record as a sent one.
-				trace: $trace,
-				attachments: $turn['attachments'],
-				turnChannel: 'hermiq',
-				answerCacheBypass: $turn['answerCacheBypass']
-			);
+			$result = $this->runTurn(turn: $turn + ['trace' => new RunTraceCollector()], channel: $channel);
 
 			// Session-entity-links D2: a SENT turn records what the page it came
 			// from shows; opening the panel records nothing.
@@ -267,8 +250,6 @@ class ChatStreamController extends Controller {
 				context: (array)$turn['contextArr'],
 				userId: (string)$turn['userId']
 			);
-			$result['question'] = $trace->question();
-
 			$this->replayRunSteps(conversationId: $turn['conversationId']);
 			// A session with a Talk room gets this turn in the room too, queued so
 			// the stream never waits on Talk (chat-carry-a-conversation-across-channels D2).
@@ -293,6 +274,35 @@ class ChatStreamController extends Controller {
 		// @phpstan-ignore-next-line deadCode.unreachable — deliberate, see above.
 		return new Response();
 	}//end stream()
+
+	/**
+	 * Run the turn through the engine, with a trace so a streamed answer gets the
+	 * same provenance record as a sent one.
+	 *
+	 * @param array<string, mixed> $turn    The read turn, with its RunTraceCollector under `trace`.
+	 * @param StreamYieldChannel   $channel The stream channel.
+	 *
+	 * @return array<string, mixed> The engine result, with the question the agent asked.
+	 */
+	private function runTurn(array $turn, StreamYieldChannel $channel): array {
+		// The trace carries a question the agent asks the person (oversight-ask-and-hold),
+		// and gives a streamed answer the same provenance record as a sent one
+		// (chat-how-an-answer-came-about D1).
+		$result = $this->engine->processMessage(
+			conversationId: $turn['conversationId'],
+			userId: $turn['userId'],
+			userMessage: $turn['message'],
+			ragSettings: $turn['ragSettings'],
+			context: $turn['contextArr'],
+			channel: $channel,
+			trace: $turn['trace'],
+			attachments: $turn['attachments'],
+			turnChannel: 'hermiq',
+			answerCacheBypass: $turn['answerCacheBypass']
+		);
+
+		return ['question' => $turn['trace']->question()] + $result;
+	}//end runTurn()
 
 	/**
 	 * The turn the request body asks for, for the session user; a turn with no

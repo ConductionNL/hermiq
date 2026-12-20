@@ -74,7 +74,7 @@ class GovernedResearchTools implements ResearchTools {
 	 *
 	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
-	public function open(string $agentId, string $organisation, string $conversationId): ?ResearchToolbox {
+	public function open(string $agentId, string $organisation, string $conversationId): ResearchToolbox|null {
 		$agent = $this->objects->readable(uuid: $agentId, schema: ResearchObjects::AGENT);
 		if ($agent === null) {
 			return null;

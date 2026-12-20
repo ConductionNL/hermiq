@@ -473,7 +473,7 @@ class TraceExporter {
 	 *
 	 * @return int|null Unix nanoseconds, or null when the value is no usable timestamp.
 	 */
-	private function parsed(mixed $value): ?int {
+	private function parsed(mixed $value): int|null {
 		if (is_numeric($value) === true) {
 			return (int)round((float)$value * 1000000000);
 		}

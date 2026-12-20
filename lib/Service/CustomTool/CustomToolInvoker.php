@@ -233,10 +233,9 @@ class CustomToolInvoker {
 			$properties = [];
 		}
 
-		foreach ((array)($schema['required'] ?? []) as $name) {
-			if (array_key_exists((string)$name, $arguments) === false || $arguments[$name] === null) {
-				return $name . ': this input is required';
-			}
+		$missing = self::missingRequired(required: (array)($schema['required'] ?? []), arguments: $arguments);
+		if ($missing !== null) {
+			return $missing;
 		}
 
 		foreach ($arguments as $name => $value) {
@@ -248,6 +247,24 @@ class CustomToolInvoker {
 
 		return null;
 	}//end invalidArgument()
+
+	/**
+	 * The refusal for the first required input that is absent or null.
+	 *
+	 * @param array<int|string, mixed> $required  The required input names.
+	 * @param array<string, mixed>     $arguments The call's arguments.
+	 *
+	 * @return string|null The refusal naming the input, or null when every required input is given.
+	 */
+	private static function missingRequired(array $required, array $arguments): ?string {
+		foreach ($required as $name) {
+			if (array_key_exists((string)$name, $arguments) === false || $arguments[$name] === null) {
+				return $name . ': this input is required';
+			}
+		}
+
+		return null;
+	}//end missingRequired()
 
 	/**
 	 * Why one argument does not match its property, or null when it does.

@@ -113,6 +113,19 @@ class AnswerCacheSimilarityTest extends TestCase {
 		$this->assertSame(0.98, $hit['similarity']);
 	}
 
+	public function testALaterLessSimilarRowDoesNotReplaceACloserMatch(): void {
+		$this->similar->method('nearest')->willReturn([
+			['entity_id' => 'entry-2', 'entity_type' => 'object', 'similarity' => 0.99],
+			['entity_id' => 'entry-3', 'entity_type' => 'object', 'similarity' => 0.97],
+		]);
+		$this->objects->method('find')->willReturnCallback(fn (string $id): ObjectEntity => $this->entry(uuid: $id));
+
+		$hit = $this->service->lookup($this->turn(similarity: 'organisation'));
+
+		$this->assertSame('entry-2', $hit['entryId']);
+		$this->assertSame(0.99, $hit['similarity']);
+	}
+
 	public function testUserScopeServesOnlyTheSamePersonsQuestions(): void {
 		$this->similar->method('nearest')->willReturn([['entity_id' => 'entry-2', 'entity_type' => 'object', 'similarity' => 0.99]]);
 		$this->objects->method('find')->willReturnOnConsecutiveCalls(

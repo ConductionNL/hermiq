@@ -42,7 +42,6 @@ use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
 use OCA\Hermiq\Service\Agent\AgentAvailability;
 use OCA\Hermiq\Service\Agent\AgentSwitchedOffException;
 use OCA\Hermiq\Service\Agent\StartFields;
-use OCA\Hermiq\Service\AiFeature\RunRetentionPolicy;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
@@ -55,10 +54,8 @@ use OCA\Hermiq\Service\Schedule\FailedAttempt;
 use OCA\Hermiq\Service\Schedule\GateSkip;
 use OCA\Hermiq\Service\Schedule\OutputHold;
 use OCA\Hermiq\Service\Schedule\RunAuditRecord;
+use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\Schedule\ScheduleRecordNormaliser;
-use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
-use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
-use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ChatMessageRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
@@ -323,7 +320,8 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @param IConfig $config Reads owner/instance timezone.
 	 * @param LoggerInterface $logger PSR-3 logger (delivery seam + diagnostics).
 	 * @param DeliveryService $deliveryService Real Talk/notification delivery (talk-delivery).
-	 * @param AuditTrailMapper $auditTrailMapper OR audit write-path for the explicit per-run entry (run-audit-log).
+	 * @param RunAuditWriter $runAuditWriter Writes the explicit per-run AuditTrail entry, with its
+	 *                                       version pins, retention stamp and trace export (run-audit-log).
 	 * @param RedactionService $redactionService Masks secrets/PII BEFORE the audit write (run-audit-log).
 	 * @param ApprovalService $approvalService Human-approval gate: ensures a pending Approval
 	 *                                         for gated runs (human-approval-gate-enforcement).
@@ -336,13 +334,6 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *                                                       and the defense-in-depth output filter at
 	 *                                                       runAgentAsOwner()'s single return point
 	 *                                                       (agent-guardrails).
-	 * @param AgentVersionService $agentVersionService Resolves the executing agent's current version
-	 *                                                 identifier, pinned onto the run-audit context
-	 *                                                 (agent-versioning).
-	 * @param SkillVersionService $skillVersionService Resolves the exposed skills' version
-	 *                                                 identifiers, pinned onto the run-audit
-	 *                                                 context (skill-self-improvement) — never
-	 *                                                 fatal to the run.
 	 * @param DelegationContext $delegationContext Request-scoped delegation call-stack
 	 *                                             (sub-agent-delegation): pushed/popped around
 	 *                                             every Engine-path turn so a mid-turn
@@ -357,14 +348,6 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *                          done when they asked for it (personal-preferences).
 	 *                          Nullable, after the required ones: a service built by
 	 *                          hand in a test sends no such notification.
-	 * @param RunRetentionPolicy|null $retentionPolicy Stamps each run entry with the
-	 *                          retention that applied when it was written
-	 *                          (what-the-model-reads-and-what-is-kept). Nullable and
-	 *                          trailing: a service built by hand in a test writes the
-	 *                          entry it always wrote.
-	 * @param TraceExportQueue|null $traceExportQueue Hands the finished run to trace export (observability-export-traces).
-	 * @param AgentBuildService|null $agentBuilds The agent's pinned build, recorded on
-	 *                          the run next to the version. Nullable and trailing.
 	 * @param OccurrenceClaim|null $occurrenceClaim Claims a queued occurrence for one worker
 	 *                          (operations-parallel-run-workers). Nullable and trailing: a
 	 *                          service built by hand without it runs every due schedule in
@@ -385,21 +368,16 @@ class ScheduleService implements ScheduleServiceInterface {
 		private readonly IConfig $config,
 		private readonly LoggerInterface $logger,
 		private readonly DeliveryService $deliveryService,
-		private readonly AuditTrailMapper $auditTrailMapper,
+		private readonly RunAuditWriter $runAuditWriter,
 		private readonly RedactionService $redactionService,
 		private readonly ApprovalService $approvalService,
 		private readonly IAppConfig $appConfig,
 		private readonly Engine $engine,
 		private readonly BudgetService $budgetService,
 		private readonly GuardrailPolicyService $guardrailPolicyService,
-		private readonly AgentVersionService $agentVersionService,
-		private readonly SkillVersionService $skillVersionService,
 		private readonly DelegationContext $delegationContext,
 		private readonly IJobList $jobList,
 		private readonly ?RunDoneNotifier $runDoneNotifier = null,
-		private readonly ?RunRetentionPolicy $retentionPolicy = null,
-		private readonly ?TraceExportQueue $traceExportQueue = null,
-		private readonly ?AgentBuildService $agentBuilds = null,
 		private readonly ?OccurrenceClaim $occurrenceClaim = null,
 		private readonly ?RunConcurrencySettings $runConcurrency = null,
 	) {
@@ -793,15 +771,12 @@ class ScheduleService implements ScheduleServiceInterface {
 	 */
 	private function writeOffboardingAudit(ObjectEntity $schedule, string $uid): void {
 		try {
-			$this->auditTrailMapper->recordObjectEvent(
-				event: new ObjectAuditEvent(
-					object: $schedule,
-					action: 'run',
-					context: [
-						'status' => 'paused_offboarding',
-						'offboardedUser' => $uid,
-					]
-				)
+			$this->runAuditWriter->record(
+				schedule: $schedule,
+				context: [
+					'status' => 'paused_offboarding',
+					'offboardedUser' => $uid,
+				]
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning(
@@ -1301,7 +1276,7 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @spec openspec/changes/agents-standing-goal/specs/agent-schedule/spec.md#requirement-goal-turns-continue-the-same-session-through-the-scheduled-run-gates-req-aggoal-002
 	 */
-	public function gateFor(string $organisation, string $agentId): ?string {
+	public function gateFor(string $organisation, string $agentId): string|null {
 		if ($this->agentIsSwitchedOff(agentId: $agentId) === true) {
 			return 'skipped_agent_off';
 		}
@@ -2633,19 +2608,10 @@ class ScheduleService implements ScheduleServiceInterface {
 				// this run's context — persisted for EVERY run (not just evals) so
 				// skill-learnings can later attribute run outcomes to skills.
 				'skillsUsed' => $this->lastRunSkillsUsed,
-				// Skill-self-improvement: pin each exposed skill's version as of run
-				// start (AuditTrail entry UUID) so any run traces to the exact skill
-				// content that shaped it. Never fatal — a failed lookup just omits
-				// that skill's pin (the run itself is unaffected).
-				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->lastRunSkillsUsed, at: $startedAt),
-				// Agent-versioning: the version of the agent config that actually ran
-				// this occurrence: the version current when the run STARTED, so an edit
-				// accepted mid-run is not recorded as what ran (null when unresolvable —
-				// never fatal to the run).
-				'agentVersion' => $this->agentVersionService->versionIdAt(agentUuid: $agentId, at: $startedAt),
-				// The build the agent pinned when this run was recorded, next to the
-				// version (tools-agent-workspace-and-installed-tools); null when none.
-				'buildId' => $this->agentBuilds?->pinnedBuildIdOf(agentUuid: $agentId),
+				// Skill-self-improvement, agent-versioning and the agent's pinned build
+				// (tools-agent-workspace-and-installed-tools): the versions as they stood
+				// when the run STARTED (skillVersions, agentVersion, buildId).
+				...$this->runAuditWriter->versionPins(agentId: $agentId, skillUuids: $this->lastRunSkillsUsed, startedAt: $startedAt),
 				// Run-replay-and-dry-run: the exact prompt text used for THIS run,
 				// persisted so a later replay is unaffected by any subsequent edit to
 				// the schedule's own `prompt` field — recorded for every run (real,
@@ -2702,21 +2668,11 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @spec exclude extracted verbatim from writeRunAudit(); covered by its tests
 	 */
 	private function persistRunAudit(ObjectEntity $schedule, array $context, string $agentId): void {
-		if ($this->retentionPolicy !== null) {
-			$context = $this->retentionPolicy->stamp(
-				context: $context,
-				featureSlug: $this->aiFeatureForAgent(agentId: $agentId)
-			);
-		}
-
-		$this->auditTrailMapper->recordObjectEvent(
-			event: new ObjectAuditEvent(
-				object: $schedule,
-				action: 'run',
-				context: $context
-			)
+		$this->runAuditWriter->persist(
+			schedule: $schedule,
+			context: $context,
+			featureSlug: fn (): ?string => $this->aiFeatureForAgent(agentId: $agentId)
 		);
-		$this->traceExportQueue?->enqueueRun(context: $context, trigger: 'schedule', organisation: (string)($context['organisation'] ?? ''));
 	}//end persistRunAudit()
 
 	/**

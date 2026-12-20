@@ -181,21 +181,26 @@ class RefreshAgentTalkBots implements IRepairStep {
 
 		$agents = [];
 		foreach ($rows as $row) {
-			if (($row instanceof ObjectEntity) === false) {
-				continue;
+			if (($row instanceof ObjectEntity) === true && self::isLiveTalkAgent(row: $row) === true) {
+				$agents[(string) $row->getUuid()] = (string) (((array) $row->getObject())['name'] ?? '');
 			}
-
-			$data = (array) $row->getObject();
-			$uuid = (string) $row->getUuid();
-			$deleted = $row->getDeleted();
-			if ($uuid === '' || ($data['talkEnabled'] ?? false) !== true || ($deleted !== null && $deleted !== [])) {
-				continue;
-			}
-
-			$agents[$uuid] = (string) ($data['name'] ?? '');
 		}
 
 		return $agents;
 
 	}//end talkEnabledAgents()
+
+	/**
+	 * Whether an agent row has a uuid, opted into Talk and is not trashed.
+	 *
+	 * @param ObjectEntity $row The agent row.
+	 *
+	 * @return bool
+	 */
+	private static function isLiveTalkAgent(ObjectEntity $row): bool {
+		$deleted = $row->getDeleted();
+		return (string) $row->getUuid() !== ''
+			&& (((array) $row->getObject())['talkEnabled'] ?? false) === true
+			&& ($deleted === null || $deleted === []);
+	}//end isLiveTalkAgent()
 }//end class

@@ -125,7 +125,7 @@ class RunInstalledToolService {
 	 *
 	 * @return array{error: array{code: string, message: string}}|null
 	 */
-	private function refusal(string $toolId, array $arguments): ?array {
+	private function refusal(string $toolId, array $arguments): array|null {
 		if ($toolId !== CodeSandboxToolDescriptors::RUN_INSTALLED_TOOL) {
 			return self::err(code: 'unknown_tool', message: "Unknown tool id '" . $toolId . "'.");
 		}
@@ -135,7 +135,7 @@ class RunInstalledToolService {
 		}
 
 		$tool = ($arguments['tool'] ?? null);
-		if (is_string($tool) === false || preg_match(self::TOOL_PATTERN, $tool) !== 1) {
+		if (self::isToolName(tool: $tool) === false) {
 			return self::err(code: 'invalid_argument', message: 'tool is the plain name of an installed binary.');
 		}
 
@@ -145,6 +145,17 @@ class RunInstalledToolService {
 
 		return null;
 	}//end refusal()
+
+	/**
+	 * Whether the value is the plain name of an installed binary.
+	 *
+	 * @param mixed $tool The submitted tool name.
+	 *
+	 * @return bool
+	 */
+	private static function isToolName(mixed $tool): bool {
+		return is_string($tool) === true && preg_match(self::TOOL_PATTERN, $tool) === 1;
+	}//end isToolName()
 
 	/**
 	 * Whether the arguments are a list of strings within the limit.

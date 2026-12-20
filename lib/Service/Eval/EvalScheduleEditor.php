@@ -194,18 +194,45 @@ class EvalScheduleEditor {
 			'nextRun'  => $next->format(DateTimeInterface::ATOM),
 		];
 
-		$threshold = ($input['regressionThresholdPercent'] ?? null);
-		if ($threshold === null || $threshold === '') {
-			return $fields;
+		$threshold = self::threshold(raw: ($input['regressionThresholdPercent'] ?? null));
+		if ($threshold !== null) {
+			$fields['regressionThresholdPercent'] = $threshold;
 		}
 
-		if (is_numeric($threshold) === false || (int)$threshold < 0 || (int)$threshold > 100) {
+		return $fields;
+	}//end scheduleFields()
+
+	/**
+	 * The regression threshold of a save, in points from 0 to 100; null when the save leaves it out.
+	 *
+	 * @param mixed $raw The requested threshold.
+	 *
+	 * @return int|null
+	 *
+	 * @throws InvalidArgumentException When it is not a number from 0 to 100.
+	 */
+	private static function threshold(mixed $raw): ?int {
+		if ($raw === null || $raw === '') {
+			return null;
+		}
+
+		if (self::isPercent(raw: $raw) === false) {
 			throw new InvalidArgumentException('The regression threshold is a number of points from 0 to 100.');
 		}
 
-		$fields['regressionThresholdPercent'] = (int)$threshold;
-		return $fields;
-	}//end scheduleFields()
+		return (int)$raw;
+	}//end threshold()
+
+	/**
+	 * Whether a value is a number of points from 0 to 100.
+	 *
+	 * @param mixed $raw The value.
+	 *
+	 * @return bool
+	 */
+	private static function isPercent(mixed $raw): bool {
+		return is_numeric($raw) === true && (int)$raw >= 0 && (int)$raw <= 100;
+	}//end isPercent()
 
 	/**
 	 * What the page shows of a schedule.

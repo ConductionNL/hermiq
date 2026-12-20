@@ -514,13 +514,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 		?string $roomName = null,
 	): ?ObjectEntity {
 		try {
-			$roster = [];
-			foreach ($participants as $participant) {
-				if (is_string($participant) === true && $participant !== '' && $participant !== $ownerUid) {
-					$roster[] = $participant;
-				}
-			}
-
+			$roster = self::rosterOf(participants: $participants, ownerUid: $ownerUid);
 			$session = [
 				'title' => self::boundTitle(roomName: $roomName),
 				'userId' => $ownerUid,
@@ -529,10 +523,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 				'participants' => $roster,
 			];
 
-			// Sessions are per (room, agent), the room's origin is per room: a
-			// second agent's session in a room Hermiq created keeps it created,
-			// or isCreatedRoom() would read the newest session and flip.
-			$origin = (string)(($this->findByRoomToken(roomToken: $roomToken)?->getObject() ?? [])['talkRoomOrigin'] ?? '');
+			$origin = $this->roomOrigin(roomToken: $roomToken);
 			if ($origin !== '') {
 				$session['talkRoomOrigin'] = $origin;
 			}
@@ -563,6 +554,40 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 		}//end try
 
 	}//end createBound()
+
+	/**
+	 * The invited participants: non-empty uids other than the owner.
+	 *
+	 * @param array<int, mixed> $participants The invited uids.
+	 * @param string            $ownerUid     The session owner's uid.
+	 *
+	 * @return array<int, string> The roster.
+	 */
+	private static function rosterOf(array $participants, string $ownerUid): array {
+		$roster = [];
+		foreach ($participants as $participant) {
+			if (is_string($participant) === true && $participant !== '' && $participant !== $ownerUid) {
+				$roster[] = $participant;
+			}
+		}
+
+		return $roster;
+	}//end rosterOf()
+
+	/**
+	 * The stored origin of a room ('' when none is recorded).
+	 *
+	 * Sessions are per (room, agent), the room's origin is per room: a second
+	 * agent's session in a room Hermiq created keeps it created, or
+	 * isCreatedRoom() would read the newest session and flip.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 *
+	 * @return string The origin.
+	 */
+	private function roomOrigin(string $roomToken): string {
+		return (string)(($this->findByRoomToken(roomToken: $roomToken)?->getObject() ?? [])['talkRoomOrigin'] ?? '');
+	}//end roomOrigin()
 
 	/**
 	 * Follow a rename of a bound room onto its session's title.

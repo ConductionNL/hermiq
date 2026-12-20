@@ -108,12 +108,23 @@ class SessionSharePeople {
 			throw new SessionShareException(message: 'There is no user with that name.', code: 400);
 		}
 
-		if ($this->shareManager->shareWithGroupMembersOnly() === true
-			&& array_intersect($this->restrictingGroupsOf(uid: $callerUid), $this->groupsOf(uid: $uid)) === []
-		) {
+		if ($this->sharesNoGroup(callerUid: $callerUid, uid: $uid) === true) {
 			throw new SessionShareException(message: 'You can only share with members of your groups.', code: 403);
 		}
 	}//end assertMayShareWithUser()
+
+	/**
+	 * Whether sharing is limited to group members and the two users share no group.
+	 *
+	 * @param string $callerUid The sharing user.
+	 * @param string $uid       The target user.
+	 *
+	 * @return bool
+	 */
+	private function sharesNoGroup(string $callerUid, string $uid): bool {
+		return $this->shareManager->shareWithGroupMembersOnly() === true
+			&& array_intersect($this->restrictingGroupsOf(uid: $callerUid), $this->groupsOf(uid: $uid)) === [];
+	}//end sharesNoGroup()
 
 	/**
 	 * The user's groups that count for "share only with group members": all of

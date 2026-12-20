@@ -341,31 +341,36 @@ class WebSearchClient implements WebSearchClientInterface {
 	 * @return array<int, array{title: string, url: string, snippet: string}>
 	 */
 	private function parseGenericJson(array $decoded, array $mapping): array {
-		$resultsPath = (string)($mapping['resultsPath'] ?? 'results');
-		$titleField = (string)($mapping['titleField'] ?? 'title');
-		$urlField = (string)($mapping['urlField'] ?? 'url');
-		$snippetField = (string)($mapping['snippetField'] ?? 'content');
-
-		$items = $this->dotGet(data: $decoded, path: $resultsPath);
+		$items = $this->dotGet(data: $decoded, path: (string)($mapping['resultsPath'] ?? 'results'));
 		if (is_array($items) === false) {
 			return [];
 		}
 
 		$results = [];
 		foreach ($items as $item) {
-			if (is_array($item) === false) {
-				continue;
+			if (is_array($item) === true) {
+				$results[] = $this->genericResult(item: $item, mapping: $mapping);
 			}
-
-			$results[] = [
-				'title' => (string)($this->dotGet(data: $item, path: $titleField) ?? ''),
-				'url' => (string)($this->dotGet(data: $item, path: $urlField) ?? ''),
-				'snippet' => (string)($this->dotGet(data: $item, path: $snippetField) ?? ''),
-			];
 		}
 
 		return $results;
 	}//end parseGenericJson()
+
+	/**
+	 * One result row from a generic-JSON item, using the mapping's field names.
+	 *
+	 * @param array<string, mixed> $item    The result item.
+	 * @param array<string, mixed> $mapping The field mapping.
+	 *
+	 * @return array{title: string, url: string, snippet: string} The result.
+	 */
+	private function genericResult(array $item, array $mapping): array {
+		return [
+			'title' => (string)($this->dotGet(data: $item, path: (string)($mapping['titleField'] ?? 'title')) ?? ''),
+			'url' => (string)($this->dotGet(data: $item, path: (string)($mapping['urlField'] ?? 'url')) ?? ''),
+			'snippet' => (string)($this->dotGet(data: $item, path: (string)($mapping['snippetField'] ?? 'content')) ?? ''),
+		];
+	}//end genericResult()
 
 	/**
 	 * Read a dot-separated path out of a nested array (e.g. `data.items`).

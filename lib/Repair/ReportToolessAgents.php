@@ -150,11 +150,22 @@ class ReportToolessAgents implements IRepairStep {
 
 			$data  = (array)$agent->getObject();
 			$tools = ($data['tools'] ?? null);
-			if ($tools === null || $tools === [] || $tools === '') {
+			if (self::hasNoTools(tools: $tools) === true) {
 				$toolless[(string)$agent->getUuid()] = (string)($data['name'] ?? '');
 			}
 		}
 
 		return $toolless;
 	}//end toolless()
+
+	/**
+	 * Whether an agent's tools value is empty.
+	 *
+	 * @param mixed $tools The stored tools value.
+	 *
+	 * @return bool
+	 */
+	private static function hasNoTools(mixed $tools): bool {
+		return $tools === null || $tools === [] || $tools === '';
+	}//end hasNoTools()
 }//end class

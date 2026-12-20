@@ -150,6 +150,30 @@ class ComplianceService implements ComplianceServiceInterface {
 	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-4-complianceservice-dashboard-export-and-factsheet-aggregation
 	 */
 	public function dashboard(string $organisation): array {
+		$byFramework = $this->frameworkBuckets();
+		$gaps        = [];
+		foreach ($this->placedRows(organisation: $organisation, byFramework: $byFramework) as [$frameworkSlug, $row]) {
+			$byFramework[$frameworkSlug]['controls'][] = $row;
+			if ($row['status'] !== 'satisfied') {
+				$gaps[] = ($row + ['frameworkSlug' => $frameworkSlug]);
+			}
+		}
+
+		return [
+			'frameworks' => $this->withCoverage(byFramework: $byFramework),
+			'gaps' => $gaps,
+		];
+
+	}//end dashboard()
+
+	/**
+	 * One empty control bucket per framework, keyed by slug.
+	 *
+	 * @return array<string, array{slug: mixed, name: mixed, controls: list<array<string, mixed>>}>
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-4-complianceservice-dashboard-export-and-factsheet-aggregation
+	 */
+	private function frameworkBuckets(): array {
 		$byFramework = [];
 		foreach ($this->loadFrameworks() as $framework) {
 			$byFramework[$framework['slug']] = [
@@ -159,31 +183,68 @@ class ComplianceService implements ComplianceServiceInterface {
 			];
 		}
 
-		$gaps = [];
+		return $byFramework;
+
+	}//end frameworkBuckets()
+
+	/**
+	 * Each control's dashboard row paired with its framework slug, in load order.
+	 *
+	 * A control referencing a framework that no longer exists (or was never
+	 * seeded) contributes nothing rather than crashing the read.
+	 *
+	 * @param string                              $organisation The organisation identifier.
+	 * @param array<string, array<string, mixed>> $byFramework  The known framework buckets.
+	 *
+	 * @return list<array{0: string, 1: array<string, mixed>}>
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-4-complianceservice-dashboard-export-and-factsheet-aggregation
+	 */
+	private function placedRows(string $organisation, array $byFramework): array {
+		$placed = [];
 		foreach ($this->loadControls() as $control) {
 			$frameworkSlug = (string)($control['frameworkSlug'] ?? '');
-			if (isset($byFramework[$frameworkSlug]) === false) {
-				// A control referencing a framework that no longer exists (or was
-				// never seeded) contributes nothing rather than crashing the read.
-				continue;
+			if (isset($byFramework[$frameworkSlug]) === true) {
+				$placed[] = [$frameworkSlug, $this->controlRow(control: $control, organisation: $organisation)];
 			}
+		}
 
-			$status = $this->computeControlStatus(control: $control, organisation: $organisation);
-			$row = [
-				'controlId' => (string)($control['controlId'] ?? ''),
-				'title' => (string)($control['title'] ?? ''),
-				'status' => $status['status'],
-				'detail' => $status['detail'],
-				'sourceUrl' => (string)($control['sourceUrl'] ?? ''),
-			];
+		return $placed;
 
-			$byFramework[$frameworkSlug]['controls'][] = $row;
+	}//end placedRows()
 
-			if ($status['status'] !== 'satisfied') {
-				$gaps[] = ($row + ['frameworkSlug' => $frameworkSlug]);
-			}
-		}//end foreach
+	/**
+	 * The dashboard row of one control with its computed status for the organisation.
+	 *
+	 * @param array<string, mixed> $control      The control object.
+	 * @param string               $organisation The organisation identifier.
+	 *
+	 * @return array<string, mixed> controlId, title, status, detail and sourceUrl.
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-4-complianceservice-dashboard-export-and-factsheet-aggregation
+	 */
+	private function controlRow(array $control, string $organisation): array {
+		$status = $this->computeControlStatus(control: $control, organisation: $organisation);
+		return [
+			'controlId' => (string)($control['controlId'] ?? ''),
+			'title' => (string)($control['title'] ?? ''),
+			'status' => $status['status'],
+			'detail' => $status['detail'],
+			'sourceUrl' => (string)($control['sourceUrl'] ?? ''),
+		];
 
+	}//end controlRow()
+
+	/**
+	 * The framework list with each framework's coverage percentage.
+	 *
+	 * @param array<string, array<string, mixed>> $byFramework Buckets with their control rows.
+	 *
+	 * @return list<array<string, mixed>> slug, name, coveragePercent and controls per framework.
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-4-complianceservice-dashboard-export-and-factsheet-aggregation
+	 */
+	private function withCoverage(array $byFramework): array {
 		$frameworks = [];
 		foreach ($byFramework as $framework) {
 			$frameworks[] = [
@@ -194,12 +255,9 @@ class ComplianceService implements ComplianceServiceInterface {
 			];
 		}
 
-		return [
-			'frameworks' => $frameworks,
-			'gaps' => $gaps,
-		];
+		return $frameworks;
 
-	}//end dashboard()
+	}//end withCoverage()
 
 	/**
 	 * The auditor's-pack export: the existing, unmodified `exportAuditTrail()`

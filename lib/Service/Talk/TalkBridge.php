@@ -304,20 +304,28 @@ class TalkBridge {
 	 */
 	public static function agentIdFromBotUrl(string $url): ?string {
 		foreach ([self::BOT_URL_PREFIX, self::LEGACY_BOT_URL_PREFIX] as $prefix) {
-			if (str_starts_with($url, $prefix) === false) {
-				continue;
+			if (str_starts_with($url, $prefix) === true) {
+				return self::agentIdIn(suffix: substr($url, strlen($prefix)));
 			}
-
-			$agentId = substr($url, strlen($prefix));
-			if (trim($agentId) === '' || str_contains($agentId, '/') === true) {
-				return null;
-			}
-
-			return $agentId;
 		}
 
 		return null;
 	}//end agentIdFromBotUrl()
+
+	/**
+	 * The agent uuid a bot url carries after its prefix, or null when it is empty or a path.
+	 *
+	 * @param string $suffix The url after the bot prefix.
+	 *
+	 * @return string|null
+	 */
+	private static function agentIdIn(string $suffix): ?string {
+		if (trim($suffix) === '' || str_contains($suffix, '/') === true) {
+			return null;
+		}
+
+		return $suffix;
+	}//end agentIdIn()
 
 	/**
 	 * Post a message into a room as the Hermiq bot.
@@ -608,11 +616,7 @@ class TalkBridge {
 
 		$url = self::botUrlFor(agentId: $agentId);
 		try {
-			foreach ($this->container->get(self::TALK_BOT_SERVICE)->getBotsForToken($roomToken) as $bot) {
-				if ($bot->getBotServer()->getUrl() === $url) {
-					return true;
-				}
-			}
+			return in_array($url, $this->botUrlsIn(roomToken: $roomToken), true);
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				message: '[TalkBridge] Could not resolve the bots of a room',
@@ -622,6 +626,24 @@ class TalkBridge {
 
 		return false;
 	}//end isAgentBotIn()
+
+	/**
+	 * The server urls of every bot enabled in a room.
+	 *
+	 * @param string $roomToken The room token.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @throws Throwable When Talk cannot read the room's bots.
+	 */
+	private function botUrlsIn(string $roomToken): array {
+		$urls = [];
+		foreach ($this->container->get(self::TALK_BOT_SERVICE)->getBotsForToken($roomToken) as $bot) {
+			$urls[] = (string)$bot->getBotServer()->getUrl();
+		}
+
+		return $urls;
+	}//end botUrlsIn()
 
 	/**
 	 * Each non-empty string uid once, in the order spreed listed them.

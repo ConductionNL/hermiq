@@ -281,14 +281,27 @@ class CourseCandidateScorer {
 			return true;
 		}
 
+		return $this->hasRecentSibling(evidence: $evidence, parentId: $parentId, uuid: $candidate['uuid']);
+	}//end followsRecentActivity()
+
+	/**
+	 * Whether another course under the same parent saw recent activity.
+	 *
+	 * @param array  $evidence The learner's evidence (`recent`, `siblings`).
+	 * @param string $parentId The candidate's parent course.
+	 * @param mixed  $uuid     The candidate itself, which does not count.
+	 *
+	 * @return bool True when a sibling is in the recent activity.
+	 */
+	private function hasRecentSibling(array $evidence, string $parentId, mixed $uuid): bool {
 		foreach (($evidence['siblings'][$parentId] ?? []) as $siblingUuid) {
-			if ($siblingUuid !== $candidate['uuid'] && isset($evidence['recent'][$siblingUuid]) === true) {
+			if ($siblingUuid !== $uuid && isset($evidence['recent'][$siblingUuid]) === true) {
 				return true;
 			}
 		}
 
 		return false;
-	}//end followsRecentActivity()
+	}//end hasRecentSibling()
 
 	/**
 	 * Whether the course teaches a competency the learner has an open gap in.

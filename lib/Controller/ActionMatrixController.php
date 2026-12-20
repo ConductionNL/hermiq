@@ -109,22 +109,9 @@ class ActionMatrixController extends Controller {
 			return new JSONResponse(['message' => sprintf('Unknown action "%s".', $action)], Http::STATUS_NOT_FOUND);
 		}
 
-		$groups = $this->request->getParam('groups', []);
-		if (is_array($groups) === false) {
-			return new JSONResponse(['message' => 'groups must be a list of group ids.'], Http::STATUS_BAD_REQUEST);
-		}
-
-		$clean = [self::ADMIN];
-		foreach ($groups as $group) {
-			if (is_string($group) === false || $group === '') {
-				return new JSONResponse(['message' => 'groups must be a list of group ids.'], Http::STATUS_BAD_REQUEST);
-			}
-
-			if ($group !== self::ADMIN && $this->groupManager->groupExists($group) === false) {
-				return new JSONResponse(['message' => sprintf('Group "%s" does not exist.', $group), 'group' => $group], Http::STATUS_BAD_REQUEST);
-			}
-
-			$clean[] = $group;
+		$clean = $this->requestedGroups();
+		if ($clean instanceof JSONResponse === true) {
+			return $clean;
 		}
 
 		// Stored on top of the seed, so an action that was never stored keeps
@@ -135,6 +122,62 @@ class ActionMatrixController extends Controller {
 
 		return new JSONResponse($this->row(action: $action, stored: $this->matrix->getMatrix(), seeded: $seeded));
 	}//end update()
+
+	/**
+	 * The groups the request names, with admin always first, or the 400 that refuses them.
+	 *
+	 * @return array<int, string>|JSONResponse The groups, or a 400 for a malformed list or an unknown group.
+	 */
+	private function requestedGroups(): array|JSONResponse {
+		$groups = $this->request->getParam('groups', []);
+		if (is_array($groups) === false) {
+			return new JSONResponse(['message' => 'groups must be a list of group ids.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		$clean = [self::ADMIN];
+		foreach ($groups as $group) {
+			$refusal = $this->groupRefusal(group: $group);
+			if ($refusal !== null) {
+				return $refusal;
+			}
+
+			$clean[] = (string)$group;
+		}
+
+		return $clean;
+	}//end requestedGroups()
+
+	/**
+	 * The 400 for one requested group that is not a group id or names no existing group.
+	 *
+	 * @param mixed $group One entry of the requested list.
+	 *
+	 * @return JSONResponse|null The refusal, or null when the group may be stored.
+	 */
+	private function groupRefusal(mixed $group): ?JSONResponse {
+		if (self::isGroupId(group: $group) === false) {
+			return new JSONResponse(['message' => 'groups must be a list of group ids.'], Http::STATUS_BAD_REQUEST);
+		}
+
+		if ($group !== self::ADMIN && $this->groupManager->groupExists($group) === false) {
+			return new JSONResponse(['message' => sprintf('Group "%s" does not exist.', $group), 'group' => $group], Http::STATUS_BAD_REQUEST);
+		}
+
+		return null;
+	}//end groupRefusal()
+
+	/**
+	 * Whether a requested entry has the shape of a group id: a non-empty string.
+	 *
+	 * @param mixed $group One entry of the requested list.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true non-empty-string $group
+	 */
+	private static function isGroupId(mixed $group): bool {
+		return is_string($group) === true && $group !== '';
+	}//end isGroupId()
 
 	/**
 	 * One action as the screen lists it.

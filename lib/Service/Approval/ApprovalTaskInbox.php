@@ -102,7 +102,7 @@ class ApprovalTaskInbox {
 	 *
 	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
 	 */
-	public function routedApprovals(string $uid): ?array {
+	public function routedApprovals(string $uid): array|null {
 		if ($uid === '') {
 			return [];
 		}

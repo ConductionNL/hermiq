@@ -555,20 +555,12 @@ class GuardrailPolicyService implements GuardrailPolicyServiceInterface {
 		$data['outputFilters'] = $outputFilters;
 		$data['toolPolicy'] = $toolPolicy;
 		$data['enabled'] = $enabled;
-		if (array_key_exists('packageAllowlist', $payload) === true) {
-			if (is_array($payload['packageAllowlist']) === false) {
-				throw new InvalidArgumentException('packageAllowlist must be a list of package names');
-			}
-
-			$data['packageAllowlist'] = $this->reader()->lenientPackageAllowlist(raw: $payload['packageAllowlist']);
-		}
+		$data = $this->withPackageAllowlist(data: $data, payload: $payload);
 
 		// Pin the policy to the TARGET organisation, not the actor's active
 		// organisation (mirrors OrganisationModelPolicyService::upsertForOrganisation()'s
 		// @self.organisation trick).
-		$self = (array)($data['@self'] ?? []);
-		$self['organisation'] = $organisation;
-		$data['@self'] = $self;
+		$data['@self'] = array_merge((array)($data['@self'] ?? []), ['organisation' => $organisation]);
 
 		$policy = $this->objectService->saveObject(
 			object: $data,
@@ -587,6 +579,29 @@ class GuardrailPolicyService implements GuardrailPolicyServiceInterface {
 
 		return $this->shape(policy: $policy, source: $source);
 	}//end upsertForOrganisation()
+
+	/**
+	 * Carry the payload's package allowlist onto the policy data, when it sends one.
+	 *
+	 * @param array<string, mixed> $data    The policy data so far.
+	 * @param array<string, mixed> $payload The upsert payload.
+	 *
+	 * @return array<string, mixed> The policy data.
+	 *
+	 * @throws InvalidArgumentException When the allowlist is not a list.
+	 */
+	private function withPackageAllowlist(array $data, array $payload): array {
+		if (array_key_exists('packageAllowlist', $payload) === false) {
+			return $data;
+		}
+
+		if (is_array($payload['packageAllowlist']) === false) {
+			throw new InvalidArgumentException('packageAllowlist must be a list of package names');
+		}
+
+		$data['packageAllowlist'] = $this->reader()->lenientPackageAllowlist(raw: $payload['packageAllowlist']);
+		return $data;
+	}//end withPackageAllowlist()
 
 	/**
 	 * Update an existing GuardrailPolicy by UUID (controller-gated).

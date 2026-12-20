@@ -104,11 +104,7 @@ class TaskCalendarObject {
 	 * @return array<int, string> The content lines.
 	 */
 	private function optionalLines(array $fields): array {
-		$lines = [];
-		$description = trim((string)($fields['description'] ?? ''));
-		if ($description !== '') {
-			$lines[] = 'DESCRIPTION:' . $this->escape(text: $description);
-		}
+		$lines = $this->descriptionLines(fields: $fields);
 
 		$due = trim((string)($fields['due'] ?? ''));
 		if ($due !== '') {
@@ -123,6 +119,23 @@ class TaskCalendarObject {
 		return $lines;
 
 	}//end optionalLines()
+
+	/**
+	 * The DESCRIPTION line, only when a description is given.
+	 *
+	 * @param array<string, mixed> $fields The task fields.
+	 *
+	 * @return array<int, string> Zero or one content line.
+	 */
+	private function descriptionLines(array $fields): array {
+		$description = trim((string)($fields['description'] ?? ''));
+		if ($description === '') {
+			return [];
+		}
+
+		return ['DESCRIPTION:' . $this->escape(text: $description)];
+
+	}//end descriptionLines()
 
 	/**
 	 * Complete the first top-level VTODO of an object, or null when it has none.
@@ -333,6 +346,18 @@ class TaskCalendarObject {
 			return $line;
 		}
 
+		return $this->foldLong(line: $line);
+
+	}//end fold()
+
+	/**
+	 * Fold a line longer than 75 octets, one UTF-8 character at a time.
+	 *
+	 * @param string $line The unfolded line.
+	 *
+	 * @return string The folded line.
+	 */
+	private function foldLong(string $line): string {
 		$folded = '';
 		$current = '';
 		$limit = self::FOLD_AT;
@@ -349,6 +374,6 @@ class TaskCalendarObject {
 
 		return $folded . $current;
 
-	}//end fold()
+	}//end foldLong()
 
 }//end class

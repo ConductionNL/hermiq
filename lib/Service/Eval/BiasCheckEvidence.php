@@ -171,33 +171,57 @@ class BiasCheckEvidence {
 	private function latestAmong(array $runs, array $datasetIds): ?array {
 		$latest = null;
 		foreach ($runs as $run) {
-			$data      = $run->getObject();
-			$datasetId = (string)($data['datasetId'] ?? '');
-			$startedAt = (string)($data['startedAt'] ?? '');
-			if (isset($datasetIds[$datasetId]) === false || ($data['status'] ?? '') !== 'completed' || $startedAt === '') {
-				continue;
+			$started = $this->completedBiasStart(data: $run->getObject(), datasetIds: $datasetIds);
+			if ($started !== null && ($latest === null || $started > $latest['at'])) {
+				$latest = ['at' => $started, 'run' => $run];
 			}
-
-			$started = $this->parse(value: $startedAt);
-			if ($started === null || ($latest !== null && $started <= $latest['at'])) {
-				continue;
-			}
-
-			$latest = ['at' => $started, 'run' => $run, 'data' => $data];
 		}
 
 		if ($latest === null) {
 			return null;
 		}
 
-		return [
-			'runId'     => (string)$latest['run']->getUuid(),
-			'datasetId' => (string)($latest['data']['datasetId'] ?? ''),
-			'passRate'  => (float)($latest['data']['passRate'] ?? 0),
-			'date'      => $latest['at']->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d'),
-			'startedAt' => $latest['at']->format(DATE_ATOM),
-		];
+		return $this->evidenceOf(run: $latest['run'], started: $latest['at']);
 	}//end latestAmong()
+
+	/**
+	 * When a run started, if it is a completed, dated run of a bias dataset.
+	 *
+	 * @param array<string, mixed> $data       The run's object data.
+	 * @param array<string, true>  $datasetIds The bias dataset uuids.
+	 *
+	 * @return DateTimeImmutable|null The start, or null when the run does not count.
+	 */
+	private function completedBiasStart(array $data, array $datasetIds): ?DateTimeImmutable {
+		$startedAt = (string)($data['startedAt'] ?? '');
+		if (isset($datasetIds[(string)($data['datasetId'] ?? '')]) === false
+			|| ($data['status'] ?? '') !== 'completed'
+			|| $startedAt === ''
+		) {
+			return null;
+		}
+
+		return $this->parse(value: $startedAt);
+	}//end completedBiasStart()
+
+	/**
+	 * The evidence row for the latest bias run.
+	 *
+	 * @param ObjectEntity      $run     The run.
+	 * @param DateTimeImmutable $started When it started.
+	 *
+	 * @return array{runId: string, datasetId: string, passRate: float, date: string, startedAt: string}
+	 */
+	private function evidenceOf(ObjectEntity $run, DateTimeImmutable $started): array {
+		$data = $run->getObject();
+		return [
+			'runId'     => (string)$run->getUuid(),
+			'datasetId' => (string)($data['datasetId'] ?? ''),
+			'passRate'  => (float)($data['passRate'] ?? 0),
+			'date'      => $started->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d'),
+			'startedAt' => $started->format(DATE_ATOM),
+		];
+	}//end evidenceOf()
 
 	/**
 	 * The uuids of every dataset made from the bias template (and the template itself).

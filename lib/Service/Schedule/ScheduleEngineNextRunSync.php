@@ -133,18 +133,33 @@ class ScheduleEngineNextRunSync {
 		}
 
 		$next = $engine[$flowId];
-		try {
-			$stored = new DateTimeImmutable((string)($data['nextRun'] ?? ''));
-			if (($data['nextRun'] ?? '') !== '' && $stored->getTimestamp() === $next->getTimestamp()) {
-				return null;
-			}
-		} catch (Throwable $e) {
-			// An unreadable stored value is replaced by the engine's.
-			return $next;
+		if (self::storedEquals(stored: (string)($data['nextRun'] ?? ''), next: $next) === true) {
+			return null;
 		}
 
 		return $next;
 	}//end engineNextRunOf()
+
+	/**
+	 * Whether the schedule's stored next run is already the engine's; an empty or unreadable one is not.
+	 *
+	 * @param string            $stored The stored next run.
+	 * @param DateTimeInterface $next   The engine's next run.
+	 *
+	 * @return bool
+	 */
+	private static function storedEquals(string $stored, DateTimeInterface $next): bool {
+		if ($stored === '') {
+			return false;
+		}
+
+		try {
+			return (new DateTimeImmutable($stored))->getTimestamp() === $next->getTimestamp();
+		} catch (Throwable) {
+			// An unreadable stored value is replaced by the engine's.
+			return false;
+		}
+	}//end storedEquals()
 
 	/**
 	 * Ask OpenRegister's scheduler for every scheduled flow's next run.

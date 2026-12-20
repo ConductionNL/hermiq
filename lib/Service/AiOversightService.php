@@ -196,43 +196,83 @@ class AiOversightService implements AiOversightServiceInterface {
         $results = [];
         $total   = 0;
         foreach ($origins as $origin) {
-            $page = $this->searchSubject(
+            $part     = $this->aboutRowsUnder(
                 origin: $origin,
-                subjectId: $subjectId,
-                subjectType: $subjectType,
+                origins: $origins,
+                subject: ['id' => $subjectId, 'type' => $subjectType],
                 window: ($offset + $limit)
             );
+            $results  = array_merge($results, $part['rows']);
+            $total   += $part['total'];
+        }
 
-            $kept = array_values(
-                array_filter(
-                    $page['rows'],
-                    fn (array $data): bool => $this->isAbout(
-                        data: $data,
-                        origins: $origins,
-                        subjectId: $subjectId,
-                        subjectType: $subjectType
-                    )
+        return ['results' => array_slice($this->newestFirst(rows: $results), $offset, $limit), 'total' => $total];
+
+    }//end listForSubject()
+
+    /**
+     * Read one origin's rows about a subject and keep only those truly about it.
+     *
+     * The total counts the kept rows, plus the rows beyond the window when the
+     * whole page was about the subject (the search filter was exact).
+     *
+     * @param string                                  $origin  One origin app id.
+     * @param array<int, string>                      $origins Every alias of the origin app.
+     * @param array{id: string, type: string|null}    $subject The subject id and type.
+     * @param integer                                 $window  How many rows from the top to read.
+     *
+     * @return array{rows: array<int, array<string, mixed>>, total: integer}
+     */
+    private function aboutRowsUnder(string $origin, array $origins, array $subject, int $window): array
+    {
+        $page = $this->searchSubject(
+            origin: $origin,
+            subjectId: $subject['id'],
+            subjectType: $subject['type'],
+            window: $window
+        );
+
+        $kept = array_values(
+            array_filter(
+                $page['rows'],
+                fn (array $data): bool => $this->isAbout(
+                    data: $data,
+                    origins: $origins,
+                    subjectId: $subject['id'],
+                    subjectType: $subject['type']
                 )
-            );
+            )
+        );
 
-            $results = array_merge($results, $kept);
-            $total  += count($kept);
-            if (count($kept) === count($page['rows'])) {
-                $total += max(0, ($page['total'] - count($kept)));
-            }
-        }//end foreach
+        $total = count($kept);
+        if ($total === count($page['rows'])) {
+            $total += max(0, ($page['total'] - $total));
+        }
 
+        return ['rows' => $kept, 'total' => $total];
+
+    }//end aboutRowsUnder()
+
+    /**
+     * Sort oversight rows newest decision first.
+     *
+     * @param array<int, array<string, mixed>> $rows The rows.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function newestFirst(array $rows): array
+    {
         usort(
-            $results,
+            $rows,
             static fn (array $left, array $right): int => strcmp(
                 (string) ($right['decidedAt'] ?? ''),
                 (string) ($left['decidedAt'] ?? '')
             )
         );
 
-        return ['results' => array_slice($results, $offset, $limit), 'total' => $total];
+        return $rows;
 
-    }//end listForSubject()
+    }//end newestFirst()
 
     /**
      * Read the first rows about a subject under one origin app id, newest first.

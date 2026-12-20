@@ -140,31 +140,12 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
 	 */
 	public function createForSession(string $title, string $ownerUid, string $agentId): ?string {
-		if ($this->bridge->isAvailable() === false || $ownerUid === '' || $agentId === '') {
-			return null;
-		}
-
-		// 🔴 The agent's half of the two-sided opt-in. Without this a session
-		// for an agent that never opted into Talk still gets a room — and that
-		// room is useless by construction, because a Talk-disabled agent has no
-		// bot to enable in it. Found by e2e; every unit fixture and every live
-		// probe had used an opted-in agent, so nothing else could have caught it.
-		if ($this->agentBinding->isAgentTalkEnabled(agentId: $agentId) === false) {
+		if ($this->mayHaveRoom(ownerUid: $ownerUid, agentId: $agentId) === false) {
 			return null;
 		}
 
 		try {
-			$owner = $this->userManager->get($ownerUid);
-			if ($owner === null) {
-				return null;
-			}
-
-			$room = $this->container->get(self::TALK_ROOM_SERVICE)->createConversation(
-				self::ROOM_TYPE_GROUP,
-				$this->roomName(title: $title),
-				$owner
-			);
-			$token = (string)$room->getToken();
+			$token = $this->openRoom(title: $title, ownerUid: $ownerUid);
 			if ($token === '') {
 				return null;
 			}
@@ -193,6 +174,49 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 		}//end try
 
 	}//end createForSession()
+
+	/**
+	 * Whether a session of this owner and agent gets a room at all.
+	 *
+	 * @param string $ownerUid The session owner.
+	 * @param string $agentId  The agent.
+	 *
+	 * @return bool
+	 */
+	private function mayHaveRoom(string $ownerUid, string $agentId): bool {
+		if ($this->bridge->isAvailable() === false || $ownerUid === '' || $agentId === '') {
+			return false;
+		}
+
+		// 🔴 The agent's half of the two-sided opt-in. Without this a session
+		// for an agent that never opted into Talk still gets a room — and that
+		// room is useless by construction, because a Talk-disabled agent has no
+		// bot to enable in it. Found by e2e; every unit fixture and every live
+		// probe had used an opted-in agent, so nothing else could have caught it.
+		return $this->agentBinding->isAgentTalkEnabled(agentId: $agentId);
+	}//end mayHaveRoom()
+
+	/**
+	 * Create the group conversation for a session, owned by its owner.
+	 *
+	 * @param string $title    The session title.
+	 * @param string $ownerUid The room's owner.
+	 *
+	 * @return string The room token ('' when the owner is unknown or Talk gave none).
+	 */
+	private function openRoom(string $title, string $ownerUid): string {
+		$owner = $this->userManager->get($ownerUid);
+		if ($owner === null) {
+			return '';
+		}
+
+		$room = $this->container->get(self::TALK_ROOM_SERVICE)->createConversation(
+			self::ROOM_TYPE_GROUP,
+			$this->roomName(title: $title),
+			$owner
+		);
+		return (string)$room->getToken();
+	}//end openRoom()
 
 	/**
 	 * Create a room for a freshly created session and record it on the session.

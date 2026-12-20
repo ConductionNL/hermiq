@@ -253,6 +253,36 @@ final class TaskCalendarObjectTest extends TestCase {
 	}//end testDueDateTimeIsUtcAndFoldingKeepsCharactersWhole()
 
 	/**
+	 * An ASCII line longer than 75 octets folds into full 75-octet lines: the
+	 * first at 75 characters, each continuation at a space plus 74.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nc-native-tools/spec.md#requirement-an-agent-can-create-a-task-in-the-users-own-list-marked-as-agent-authored-req-nctask-002
+	 */
+	public function testALongAsciiLineFoldsIntoFullLines(): void {
+		$summary = str_repeat('abcdefghij', 20);
+		$ics = (new TaskCalendarObject())->build(
+			taskUid: 'task-3',
+			fields: ['summary' => $summary],
+			markValue: 'hermiq',
+			now: new DateTimeImmutable('2026-09-30T10:00:00Z')
+		);
+
+		$folded = substr($ics, (int)strpos($ics, 'SUMMARY:'));
+		$folded = substr($folded, 0, (int)strpos($folded, "\r\nSTATUS:"));
+		$parts = explode("\r\n", $folded);
+
+		$this->assertSame('SUMMARY:' . $summary, str_replace("\r\n ", '', $folded));
+		$this->assertCount(3, $parts);
+		$this->assertSame(75, strlen($parts[0]));
+		$this->assertSame(75, strlen($parts[1]));
+		$this->assertSame(' ', $parts[1][0]);
+		$this->assertSame((208 - 75 - 74 + 1), strlen($parts[2]));
+
+	}//end testALongAsciiLineFoldsIntoFullLines()
+
+	/**
 	 * A task whose VTODO is never closed is not rewritten.
 	 *
 	 * @return void

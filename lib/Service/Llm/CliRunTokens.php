@@ -285,7 +285,7 @@ final class CliRunTokens {
 	 *
 	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-agent-internet-access-is-governed-at-two-layers-by-one-allowed-url-policy
 	 */
-	private function mintEgressRunToken(?string $agentId, ?string $uid): string {
+	private function mintEgressRunToken(string|null $agentId, string|null $uid): string {
 		if ($this->runTokenService === null || $uid === null || $uid === '') {
 			return '';
 		}

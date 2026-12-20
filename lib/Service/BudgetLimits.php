@@ -96,7 +96,7 @@ class BudgetLimits
     public function tokenUsage(int $used): array
     {
         $tokenPercent = null;
-        if ($this->tokenLimit !== null && $this->tokenLimit > 0) {
+        if ($this->hasTokenLimit() === true) {
             $tokenPercent = round((($used / $this->tokenLimit) * 100), 1);
         }
 
@@ -106,11 +106,22 @@ class BudgetLimits
                 'limit'   => $this->tokenLimit,
                 'percent' => $tokenPercent,
             ],
-            'hard'  => ($this->tokenLimit !== null && $this->tokenLimit > 0 && $used >= $this->tokenLimit),
+            'hard'  => ($this->hasTokenLimit() === true && $used >= $this->tokenLimit),
             'soft'  => ($tokenPercent !== null && $tokenPercent >= $this->softPercent),
         ];
 
     }//end tokenUsage()
+
+    /**
+     * Whether a positive token limit is set.
+     *
+     * @return bool
+     */
+    private function hasTokenLimit(): bool
+    {
+        return $this->tokenLimit !== null && $this->tokenLimit > 0;
+
+    }//end hasTokenLimit()
 
     /**
      * The EUR dimension, available only when a conversion rate is set.

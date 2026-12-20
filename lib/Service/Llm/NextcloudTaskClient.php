@@ -200,11 +200,7 @@ class NextcloudTaskClient {
 			$available = $this->isAvailable(taskTypeId: $taskTypeId);
 			$providerName = '';
 			if ($available === true) {
-				try {
-					$providerName = (string)$this->taskManager->getPreferredProvider($taskTypeId)->getName();
-				} catch (Throwable) {
-					$providerName = '';
-				}
+				$providerName = $this->preferredProviderName(taskTypeId: $taskTypeId);
 			}
 
 			$result[$key] = ['taskType' => $taskTypeId, 'available' => $available, 'provider' => $providerName];
@@ -212,6 +208,21 @@ class NextcloudTaskClient {
 
 		return $result;
 	}//end availability()
+
+	/**
+	 * The name of the preferred provider for a task type, '' when it cannot be read.
+	 *
+	 * @param string $taskTypeId The task type id.
+	 *
+	 * @return string
+	 */
+	private function preferredProviderName(string $taskTypeId): string {
+		try {
+			return (string)$this->taskManager->getPreferredProvider($taskTypeId)->getName();
+		} catch (Throwable) {
+			return '';
+		}
+	}//end preferredProviderName()
 
 	/**
 	 * Whether the last chat() stopped at the agent's tool-call cap.

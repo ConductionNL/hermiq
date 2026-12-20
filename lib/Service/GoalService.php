@@ -219,21 +219,44 @@ class GoalService implements GoalServiceInterface {
 		$now     = $this->now();
 		$handled = 0;
 		foreach ($this->goals(filters: ['status' => 'active']) as $goal) {
-			$next = strtotime((string)($goal->getObject()['nextTurnAt'] ?? ''));
-			if ($next !== false && $next > $now->getTimestamp()) {
-				continue;
-			}
-
-			try {
-				$this->turn(goal: $goal, now: $now);
+			if ($this->isDue(goal: $goal, now: $now) === true && $this->turnIsolated(goal: $goal, now: $now) === true) {
 				$handled++;
-			} catch (Throwable $e) {
-				$this->logger->error('[hermiq] Goal turn failed for ' . (string)$goal->getUuid() . ': ' . $e->getMessage(), ['exception' => $e]);
 			}
 		}
 
 		return $handled;
 	}//end run()
+
+	/**
+	 * Whether a goal's next turn is due: no (readable) next-turn time, or one not in the future.
+	 *
+	 * @param ObjectEntity      $goal The goal.
+	 * @param DateTimeImmutable $now  The tick's time.
+	 *
+	 * @return bool
+	 */
+	private function isDue(ObjectEntity $goal, DateTimeImmutable $now): bool {
+		$next = strtotime((string)($goal->getObject()['nextTurnAt'] ?? ''));
+		return ($next === false || $next <= $now->getTimestamp());
+	}//end isDue()
+
+	/**
+	 * Take one goal turn; a failure is logged so the other goals still get theirs.
+	 *
+	 * @param ObjectEntity      $goal The goal.
+	 * @param DateTimeImmutable $now  The tick's time.
+	 *
+	 * @return bool Whether the turn completed.
+	 */
+	private function turnIsolated(ObjectEntity $goal, DateTimeImmutable $now): bool {
+		try {
+			$this->turn(goal: $goal, now: $now);
+			return true;
+		} catch (Throwable $e) {
+			$this->logger->error('[hermiq] Goal turn failed for ' . (string)$goal->getUuid() . ': ' . $e->getMessage(), ['exception' => $e]);
+			return false;
+		}
+	}//end turnIsolated()
 
 	/**
 	 * One turn: the gates, the run in the goal's session, the check, the outcome.
