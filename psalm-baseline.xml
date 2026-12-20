@@ -928,6 +928,7 @@
       <code><![CDATA[gateWaitStep]]></code>
       <code><![CDATA[hasToolStep]]></code>
       <code><![CDATA[indexOfRun]]></code>
+      <code><![CDATA[newestFirst]]></code>
       <code><![CDATA[olderFirst]]></code>
       <code><![CDATA[reconstructGateWait]]></code>
       <code><![CDATA[renumberSteps]]></code>
