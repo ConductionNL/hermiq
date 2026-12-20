@@ -84,6 +84,7 @@ at run time. Such an agent MAY only be saved while the instance names at least t
 - GIVEN an instance that names no reference models
 - WHEN an agent owner switches on the ensemble without picking reference models and saves
 - THEN the save is refused with "An ensemble names at least 2 reference models."
+- @e2e exclude covered by ReferenceModelSettingsTest::testAnEnsembleWithoutPicksUsesTheInstanceReferenceModels (refused with "An ensemble names at least 2 reference models." when the instance names none) (phpunit)
 
 #### Scenario: A reference model for a provider that is not connected is refused on save
 - GIVEN an instance with no OpenAI connection
