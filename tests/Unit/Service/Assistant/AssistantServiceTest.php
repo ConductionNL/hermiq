@@ -371,6 +371,62 @@ class AssistantServiceTest extends TestCase {
 	}//end testHappyPathReturnsEnvelope()
 
 	/**
+	 * The guardrail's rewritten texts are the ones that travel: the model and the
+	 * stored user turn get the filtered input, the page context reaches the model,
+	 * and the caller gets the filtered reply.
+	 *
+	 * @return void
+	 */
+	public function testTheGuardrailsRewrittenTextsAreTheOnesThatTravel(): void {
+		$conversation = $this->entity('conv-1', ['userId' => 'alice', 'agentId' => 'agent-1']);
+		$agent = $this->entity('agent-1', ['name' => 'Case Assistant (procest)', 'tools' => ['__none__']]);
+		$this->objectService->method('find')->willReturnCallback(
+			static fn (string $id): ?ObjectEntity => match ($id) {
+				'conv-1' => $conversation,
+				'agent-1' => $agent,
+				default => null,
+			}
+		);
+
+		$guardrail = $this->createMock(GuardrailPolicyService::class);
+		$guardrail->method('effectivePolicyFor')->willReturn([]);
+		$guardrail->method('filterInput')->willReturn(['text' => 'Status of [REDACTED]?', 'blocked' => false, 'reason' => null]);
+		$guardrail->method('filterOutput')->willReturn(['text' => 'In review, [REDACTED].', 'blocked' => false, 'reason' => null]);
+
+		$stored = [];
+		$this->historyHandler->method('storeMessage')->willReturnCallback(
+			function (string $conversationId, string $role, string $content) use (&$stored): ObjectEntity {
+				$stored[$role] = $content;
+				return new ObjectEntity();
+			}
+		);
+		$this->historyHandler->method('buildTurnHistory')->willReturnCallback(
+			static fn (string $conversationId, ObjectEntity $turn, string $text): array => ['history' => [], 'turnText' => $text]
+		);
+
+		$seen = [];
+		$this->responseHandler->method('generateResponse')->willReturnCallback(
+			function (string $userMessage, array $context) use (&$seen): string {
+				$seen = ['userMessage' => $userMessage, 'context' => $context['text']];
+				return 'In review, Jan Jansen.';
+			}
+		);
+
+		$result = $this->service($guardrail)->converse(
+			userId: 'alice',
+			sessionId: 'conv-1',
+			message: 'Status of Jan Jansen?',
+			context: ['app' => 'procest', 'contextData' => ['status' => 'in review']]
+		);
+
+		$this->assertSame('Status of [REDACTED]?', $seen['userMessage']);
+		$this->assertStringContainsString('in review', $seen['context']);
+		$this->assertSame('Status of [REDACTED]?', $stored['user']);
+		$this->assertSame('In review, [REDACTED].', $stored['assistant']);
+		$this->assertSame('In review, [REDACTED].', $result['reply']);
+	}//end testTheGuardrailsRewrittenTextsAreTheOnesThatTravel()
+
+	/**
 	 * ToolLoop-pinned guarantee: an agent provisioned with the
 	 * case-assistant-surface's `['__none__']` sentinel resolves to ZERO
 	 * functions, regardless of what the caller passes as `selectedTools` —
