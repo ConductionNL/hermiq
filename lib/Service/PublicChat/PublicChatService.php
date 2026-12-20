@@ -144,23 +144,51 @@ class PublicChatService {
 			organisation: $organisation
 		);
 
+		$reply = $this->reply(
+			question: $question,
+			ask: ['sources' => $sources, 'locale' => $locale, 'turns' => $conversation['turns'], 'agent' => $agent, 'policy' => $policy]
+		);
+		$links = self::linksOf(sources: $sources);
+
+		$conversation = $this->withExchange(
+			conversation: $conversation,
+			exchange: ['question' => $question, 'reply' => $reply, 'links' => $links]
+		);
+		$this->store->saveConversation(channel: $channel, conversation: $conversation);
+
+		return new PublicAnswer(answer: $reply, sources: $links, conversationToken: $conversation['token'], disclosure: $disclosure);
+	}//end answer()
+
+	/**
+	 * The agent's reply to the (filtered) question, after the output guardrail.
+	 *
+	 * @param string               $question The question.
+	 * @param array<string, mixed> $ask      The sources, locale, earlier turns, agent and guardrail policy.
+	 *
+	 * @return string The reply.
+	 */
+	private function reply(string $question, array $ask): string {
 		$reply = $this->responses->generateResponse(
 			userMessage: $question,
-			context: self::contextOf(sources: $sources, locale: $locale),
-			messageHistory: self::historyOf(turns: $conversation['turns']),
-			agent: $agent,
-			selectedTools: [],
-			channel: null,
-			cnAiContext: [],
-			contextPreamble: '',
-			trace: null,
-			dryRun: false
+			context: self::contextOf(sources: $ask['sources'], locale: $ask['locale']),
+			messageHistory: self::historyOf(turns: $ask['turns']),
+			agent: $ask['agent']
 		);
 
-		$output = $this->guardrails?->filterOutput(policy: $policy, text: $reply) ?? ['text' => $reply];
-		$reply  = (string)($output['text'] ?? '');
-		// Each source names where it was read from, so a sibling app can admit and label it by its kind (REQ-PUBCHAT-005).
-		$links = array_map(
+		$output = $this->guardrails?->filterOutput(policy: $ask['policy'], text: $reply) ?? ['text' => $reply];
+		return (string)($output['text'] ?? '');
+	}//end reply()
+
+	/**
+	 * The source links of an answer. Each names where it was read from, so a sibling
+	 * app can admit and label it by its kind (REQ-PUBCHAT-005).
+	 *
+	 * @param array<int, array<string, mixed>> $sources The retrieved sources.
+	 *
+	 * @return array<int, array<string, mixed>> The links.
+	 */
+	private static function linksOf(array $sources): array {
+		return array_map(
 			static fn (array $source): array => [
 				'title'    => $source['title'],
 				'url'      => $source['url'],
@@ -169,14 +197,22 @@ class PublicChatService {
 			],
 			$sources
 		);
+	}//end linksOf()
 
+	/**
+	 * The conversation with this question and its reply appended, both stamped now.
+	 *
+	 * @param array<string, mixed> $conversation The conversation.
+	 * @param array<string, mixed> $exchange     The question, the reply and its links.
+	 *
+	 * @return array<string, mixed> The conversation.
+	 */
+	private function withExchange(array $conversation, array $exchange): array {
 		$at = $this->time->getDateTime()->format(DATE_ATOM);
-		$conversation['turns'][] = ['role' => 'user', 'content' => $question, 'at' => $at];
-		$conversation['turns'][] = ['role' => 'assistant', 'content' => $reply, 'at' => $at, 'sources' => $links];
-		$this->store->saveConversation(channel: $channel, conversation: $conversation);
-
-		return new PublicAnswer(answer: $reply, sources: $links, conversationToken: $conversation['token'], disclosure: $disclosure);
-	}//end answer()
+		$conversation['turns'][] = ['role' => 'user', 'content' => $exchange['question'], 'at' => $at];
+		$conversation['turns'][] = ['role' => 'assistant', 'content' => $exchange['reply'], 'at' => $at, 'sources' => $exchange['links']];
+		return $conversation;
+	}//end withExchange()
 
 	/**
 	 * The disclosure a channel shows before the first message.

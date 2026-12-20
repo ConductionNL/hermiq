@@ -163,13 +163,7 @@ class TranslationChain {
 		bool $allowNextcloud=true,
 	): array {
 		$this->assertRequest(audio: $audio, targetLanguage: $targetLanguage, sourceLanguage: $sourceLanguage);
-
-		if ($this->featureEnabled() === false) {
-			throw new SpeechTranslationException(
-				'feature_not_enabled',
-				'Translating a recording must be enabled as the AI feature "' . self::FEATURE_SLUG . '" before it can be used.'
-			);
-		}
+		$this->assertFeatureEnabled();
 
 		// The feature's binding, residency and the model policy are checked BEFORE
 		// the recording is transcribed: a refused run never produces a transcript
@@ -192,17 +186,10 @@ class TranslationChain {
 			allowNextcloud: $allowNextcloud
 		);
 
-		$record = [
-			'sourceLanguage' => $sourceLanguage,
-			'detectedLanguage' => $heard['language'],
-			'targetLanguage' => $targetLanguage,
-			'sttEngine' => $heard['engine'],
-			'translationProvider' => $driver['provider'],
-			'translationModel' => $driver['model'],
-			'translationResidency' => $this->residencies->forProvider(provider: $driver['provider'])['residency'],
-			'ttsEngine' => '',
-			'ttsVoice' => '',
-		];
+		$record = $this->record(
+			heard: $heard,
+			run: ['source' => $sourceLanguage, 'target' => $targetLanguage, 'driver' => $driver]
+		);
 
 		$spoken = $this->speak(text: $translation, targetLanguage: $targetLanguage);
 		$record['ttsEngine'] = $spoken['engine'];
@@ -221,6 +208,44 @@ class TranslationChain {
 			'record' => $record,
 		];
 	}//end translate()
+
+	/**
+	 * Refuse the run while the AI feature is not enabled.
+	 *
+	 * @return void
+	 *
+	 * @throws SpeechTranslationException With feature_not_enabled.
+	 */
+	private function assertFeatureEnabled(): void {
+		if ($this->featureEnabled() === false) {
+			throw new SpeechTranslationException(
+				'feature_not_enabled',
+				'Translating a recording must be enabled as the AI feature "' . self::FEATURE_SLUG . '" before it can be used.'
+			);
+		}
+	}//end assertFeatureEnabled()
+
+	/**
+	 * The translation record of one run, before the spoken half is known.
+	 *
+	 * @param array{text: string, language: string, engine: string} $heard The transcription.
+	 * @param array{source: string, target: string, driver: array{provider: string, model: string}} $run The languages and the driver.
+	 *
+	 * @return array<string, string> The record, with empty TTS fields.
+	 */
+	private function record(array $heard, array $run): array {
+		return [
+			'sourceLanguage' => $run['source'],
+			'detectedLanguage' => $heard['language'],
+			'targetLanguage' => $run['target'],
+			'sttEngine' => $heard['engine'],
+			'translationProvider' => $run['driver']['provider'],
+			'translationModel' => $run['driver']['model'],
+			'translationResidency' => $this->residencies->forProvider(provider: $run['driver']['provider'])['residency'],
+			'ttsEngine' => '',
+			'ttsVoice' => '',
+		];
+	}//end record()
 
 	/**
 	 * A recording in the person's own Files, read as them; null when they cannot read it.

@@ -116,20 +116,46 @@ class OrganisationHalts {
 			return true;
 		}
 
-		$text = trim((string)$reason);
-		if ($text === '') {
-			$text = self::DEFAULT_REASON;
-		}
+		return $this->engageWith(
+			service: $service,
+			halt: ['organisation' => $organisation, 'reason' => self::reasonText(reason: $reason)]
+		);
+	}//end engage()
 
+	/**
+	 * Ask OpenRegister's halt service to engage a halt; a failure is logged, never thrown.
+	 *
+	 * @param object                                     $service The OpenRegister halt service.
+	 * @param array{organisation: string, reason: string} $halt    The organisation and the reason.
+	 *
+	 * @return bool True when the halt was engaged.
+	 */
+	private function engageWith(object $service, array $halt): bool {
 		try {
 			$request = self::REQUEST;
-			$service->engage(new $request(organisation: $organisation, app: self::APP, reason: $text));
+			$service->engage(new $request(organisation: $halt['organisation'], app: self::APP, reason: $halt['reason']));
 			return true;
 		} catch (Throwable $e) {
-			$this->logger->warning('[hermiq] could not engage the OpenRegister halt for ' . $organisation . ': ' . $e->getMessage());
+			$this->logger->warning('[hermiq] could not engage the OpenRegister halt for ' . $halt['organisation'] . ': ' . $e->getMessage());
 			return false;
 		}
-	}//end engage()
+	}//end engageWith()
+
+	/**
+	 * The halt reason as given, or the default reason when none was given.
+	 *
+	 * @param string|null $reason The reason.
+	 *
+	 * @return string The reason text.
+	 */
+	private static function reasonText(?string $reason): string {
+		$text = trim((string)$reason);
+		if ($text === '') {
+			return self::DEFAULT_REASON;
+		}
+
+		return $text;
+	}//end reasonText()
 
 	/**
 	 * Release every hermiq halt of the organisation.

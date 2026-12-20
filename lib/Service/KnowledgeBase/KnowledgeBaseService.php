@@ -215,6 +215,21 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 			}
 		}
 
+		self::assertWithinLimits(usable: $usable);
+
+		return $usable;
+	}//end usable()
+
+	/**
+	 * Refuse no document, too many documents, or a document above the size cap.
+	 *
+	 * @param array<int, array<string, mixed>> $usable The uploads without an upload error.
+	 *
+	 * @return void
+	 *
+	 * @throws KnowledgeBaseException With 400 when a limit is broken.
+	 */
+	private static function assertWithinLimits(array $usable): void {
 		if ($usable === []) {
 			throw new KnowledgeBaseException('No document was uploaded.', 400);
 		}
@@ -228,9 +243,7 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 				throw new KnowledgeBaseException('A document is larger than 100 MB.', 400);
 			}
 		}
-
-		return $usable;
-	}//end usable()
+	}//end assertWithinLimits()
 
 	/**
 	 * Write one upload and describe it as a `file` source.

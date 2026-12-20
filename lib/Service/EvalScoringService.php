@@ -405,15 +405,8 @@ class EvalScoringService {
 	 *                                   no numeric score could be parsed.
 	 */
 	private function parseJudgeResponse(string $response): array {
-		$start = strpos($response, '{');
-		$end = strrpos($response, '}');
-		if ($start === false || $end === false || $end < $start) {
-			return [null, null];
-		}
-
-		$candidate = substr($response, $start, ($end - $start + 1));
-		$decoded = json_decode($candidate, true);
-		if (json_last_error() !== JSON_ERROR_NONE || is_array($decoded) === false) {
+		$decoded = self::judgeObject(response: $response);
+		if ($decoded === null) {
 			return [null, null];
 		}
 
@@ -429,6 +422,27 @@ class EvalScoringService {
 
 		return [max(0.0, min(1.0, (float)$score)), $rationale];
 	}//end parseJudgeResponse()
+
+	/**
+	 * The JSON object a judge reply carries between its first `{` and last `}`, or null.
+	 *
+	 * @param string $response The raw judge reply.
+	 *
+	 * @return array<mixed>|null The decoded object.
+	 */
+	private static function judgeObject(string $response): ?array {
+		// Greedy, across lines: from the first `{` to the last `}` after it.
+		if (preg_match('/\{.*\}/s', $response, $match) !== 1) {
+			return null;
+		}
+
+		$decoded = json_decode($match[0], true);
+		if (is_array($decoded) === false) {
+			return null;
+		}
+
+		return $decoded;
+	}//end judgeObject()
 
 	/**
 	 * Build the standard scoring result shape.
