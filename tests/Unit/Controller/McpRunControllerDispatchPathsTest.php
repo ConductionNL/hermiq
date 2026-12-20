@@ -31,7 +31,9 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use LLPhant\Chat\FunctionInfo\FunctionInfo;
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Kernel\Contracts\GuardrailPolicyServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\RunTokenServiceInterface;
@@ -184,7 +186,7 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 		return new class($request, $tokens, $this->objects, $facade, new ToolGrantResolver(), $this->toolLoop, $this->createMock(ToolSearchServiceInterface::class), $this->userManager, $this->createMock(IUserSession::class), $this->createMock(IThrottler::class), $this->bus, $this->logger, $guardrail, $body) extends McpRunController {
 			// phpcs:ignore
 			public function __construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $bus, $logger, $guardrail, private string $rawBody) {
-				parent::__construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $bus, $logger, null, null, $guardrail);
+				parent::__construct($request, $tokens, $objects, new McpRunToolCatalogue(toolRegistryFacade: $facade, grantResolver: $grant), $toolLoop, $search, new McpRunImpersonation(userManager: $userManager, userSession: $userSession), $throttler, $bus, $logger, null, null, $guardrail);
 			}
 
 			// phpcs:ignore
@@ -496,12 +498,10 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 			$request,
 			$tokens,
 			$this->objects,
-			$this->createMock(ToolRegistryFacade::class),
-			new ToolGrantResolver(),
+			new McpRunToolCatalogue(toolRegistryFacade: $this->createMock(ToolRegistryFacade::class), grantResolver: new ToolGrantResolver()),
 			$this->toolLoop,
 			$this->createMock(ToolSearchServiceInterface::class),
-			$this->userManager,
-			$this->createMock(IUserSession::class),
+			new McpRunImpersonation(userManager: $this->userManager, userSession: $this->createMock(IUserSession::class)),
 			$this->createMock(IThrottler::class),
 			$this->bus,
 			$this->logger

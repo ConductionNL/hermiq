@@ -22,7 +22,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Engine\ToolLoop;
@@ -159,7 +161,7 @@ final class McpRunControllerToolPolicyTest extends TestCase {
 		$controller = new class($request, $tokens, $objects, $facade, new ToolGrantResolver(), $toolLoop, new ToolSearchService(), $userManager, $this->createMock(IUserSession::class), $this->createMock(IThrottler::class), new RunStepBus($this->createMock(ICacheFactory::class)), new NullLogger(), $body) extends McpRunController {
 			// phpcs:ignore
 			public function __construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $bus, $logger, private string $rawBody) {
-				parent::__construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $bus, $logger);
+				parent::__construct($request, $tokens, $objects, new McpRunToolCatalogue(toolRegistryFacade: $facade, grantResolver: $grant), $toolLoop, $search, new McpRunImpersonation(userManager: $userManager, userSession: $userSession), $throttler, $bus, $logger);
 			}
 
 			// phpcs:ignore
