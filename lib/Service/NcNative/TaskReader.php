@@ -103,9 +103,9 @@ class TaskReader {
 	 *
 	 * @return bool True when it passes.
 	 */
-	private function matches(array $task, mixed $due, string $status, ?DateTimeImmutable $before): bool {
+	private function matches(array $task, mixed $due, string $status, DateTimeImmutable|null $before): bool {
 		$done = ($task['status'] === 'COMPLETED');
-		if (($status === 'open' && $done === true) || ($status === 'completed' && $done === false)) {
+		if ($this->excludedByStatus(status: $status, done: $done) === true) {
 			return false;
 		}
 
@@ -116,6 +116,18 @@ class TaskReader {
 		return ($due instanceof DateTimeInterface) && $due < $before;
 
 	}//end matches()
+
+	/**
+	 * Whether the status filter leaves this task out.
+	 *
+	 * @param string $status The status filter: open, completed or any.
+	 * @param bool   $done   Whether the task is completed.
+	 *
+	 * @return bool
+	 */
+	private function excludedByStatus(string $status, bool $done): bool {
+		return ($status === 'open' && $done === true) || ($status === 'completed' && $done === false);
+	}//end excludedByStatus()
 
 	/**
 	 * Shape one search object as a task.

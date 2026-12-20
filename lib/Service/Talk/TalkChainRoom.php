@@ -77,7 +77,7 @@ class TalkChainRoom {
 	 *
 	 * @spec openspec/specs/instant-talk/spec.md#requirement-agent-to-agent-turns-are-mention-only-bounded-and-human-rooted
 	 */
-	public function sessionFor(string $roomToken, string $agentId, string $rootUid): ?ObjectEntity {
+	public function sessionFor(string $roomToken, string $agentId, string $rootUid): ObjectEntity|null {
 		$members = $this->bridge->roomUserIds(roomToken: $roomToken);
 
 		$session = $this->roomBinding->findByRoomAndAgent(roomToken: $roomToken, agentId: $agentId);
@@ -89,15 +89,27 @@ class TalkChainRoom {
 			$session = $this->roomBinding->createBound(roomToken: $roomToken, agentId: $agentId, ownerUid: $rootUid, participants: $members);
 		}
 
-		if ($session === null
-			|| in_array($rootUid, $members, true) === false
-			|| $this->participation->mayTakeTurn(conversationData: (array)$session->getObject(), userId: $rootUid) === false
-		) {
+		if ($this->mayTakeTurn(session: $session, members: $members, rootUid: $rootUid) === false) {
 			return null;
 		}
 
 		return $session;
 	}//end sessionFor()
+
+	/**
+	 * Whether the root user is in the room and may take a turn in the session.
+	 *
+	 * @param ObjectEntity|null $session The bound session, or null.
+	 * @param array             $members The room's member uids.
+	 * @param string            $rootUid The root user's uid.
+	 *
+	 * @return bool
+	 */
+	private function mayTakeTurn(ObjectEntity|null $session, array $members, string $rootUid): bool {
+		return $session !== null
+			&& in_array($rootUid, $members, true) === true
+			&& $this->participation->mayTakeTurn(conversationData: (array)$session->getObject(), userId: $rootUid) === true;
+	}//end mayTakeTurn()
 
 	/**
 	 * Hand a chained turn to the dispatcher.
