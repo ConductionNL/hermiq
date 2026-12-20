@@ -75,9 +75,8 @@ hermiq/
 ├── appinfo/                    # Nextcloud app manifest, routes, navigation
 ├── lib/                        # PHP backend
 │   ├── AppInfo/Application.php
-│   ├── Controller/             # DashboardController, SettingsController
-│   ├── Dashboard/              # Nextcloud Dashboard widget classes (ExampleWidget)
-│   ├── Mcp/ExampleToolProvider.php  # AI Chat Companion tools (hydra ADR-034/035)
+│   ├── Controller/             # REST controllers (agents, runs, sessions, settings, ...)
+│   ├── Mcp/HermiqToolProvider.php   # AI Chat Companion tools (hydra ADR-034/035)
 │   ├── Service/SettingsService.php
 │   ├── Listener/DeepLinkRegistrationListener.php
 │   ├── Repair/InitializeSettings.php
@@ -89,15 +88,12 @@ hermiq/
 │   ├── App.vue                 # Mounts CnAppRoot + #sidebar slot
 │   ├── registry.js             # v2 five-kind component registry (widget/modal/page/form-field/cell-renderer)
 │   ├── customComponents.js     # v1 registry (kept for backward-compat; remove once v2 migration complete)
-│   ├── widgets/                # kind: "widget" components (ExampleWidget.vue)
-│   ├── modals/                 # kind: "modal" components (ExampleModal.vue)
+│   ├── widgets/                # kind: "widget" components (agent run history, memory, ratings, ...)
+│   ├── modals/                 # kind: "modal" components (agent, budget, draft review, ...)
 │   ├── formFields/             # kind: "form-field" components (EmailField.vue)
-│   ├── cellRenderers/          # kind: "cell-renderer" components (StatusBadge.vue)
-│   ├── exampleWidget.js        # Sample Nextcloud Dashboard widget entry-point
 │   ├── settings.js             # Nextcloud admin settings webpack entry-point
 │   ├── store/                  # Pinia stores (used by AdminSettings)
-│   ├── views/CustomExample.vue # Example custom component (registry demo)
-│   └── views/widgets/          # Dashboard widget Vue components (ExampleWidget.vue)
+│   └── views/                  # kind: "page" components (chat, approval inbox, run compare, ...)
 ├── openspec/                   # Specifications, decisions, and roadmap
 │   ├── app-config.json         # Canonical app config (id, goal, dependencies, CI)
 │   ├── config.yaml             # OpenSpec CLI configuration
@@ -227,8 +223,8 @@ You only write a Vue file when the page is `type: "custom"`. In that
 case, drop the component into `src/views/`, register it in
 [`src/customComponents.js`](src/customComponents.js), and reference
 its registry name in the manifest entry's `component` field. See
-[`src/views/CustomExample.vue`](src/views/CustomExample.vue) for the
-canonical example.
+[`src/views/ApprovalInbox.vue`](src/views/ApprovalInbox.vue) for an
+example.
 
 ### Renaming the app
 
@@ -271,8 +267,7 @@ Steps to add a custom widget:
 3. Add a `widgets[]` entry to the target page in `src/manifest.json` with `widgetKey: "<your-key>"`, `slot`, and grid coordinates.
 4. Run `npm run check:manifest-v2` to validate.
 
-The scaffold ships one example per kind as a starting point. Delete or
-replace the examples when you clone the template.
+Existing entries in `src/registry.js` are the reference for each kind.
 
 > **Backward compat:** `src/customComponents.js` is kept for the v1 → v2
 > transition period. Both the `customComponents` and `registry` props coexist
@@ -281,13 +276,12 @@ replace the examples when you clone the template.
 
 ### Adding a dashboard widget
 
-The template ships with a working `ExampleWidget` you can copy. Each widget is
+Hermiq ships no Nextcloud Dashboard widget today. To add one, each widget is
 **three files plus two registration points**:
 
 1. `lib/Dashboard/<Foo>Widget.php` — implements `OCP\Dashboard\IWidget`. The
    `load()` method MUST attach the two shared chunks (`-shared-vendor`,
-   `-shared-nc-vue`) **before** the per-widget bundle. Order matters; see
-   `ExampleWidget.php` for the reference.
+   `-shared-nc-vue`) **before** the per-widget bundle. Order matters.
 2. `src/<foo>Widget.js` — webpack entry-point that registers the renderer via
    `OCA.Dashboard.register('<id>', (el, { widget }) => { ... })`. The id MUST
    equal `Widget::getId()` from PHP.
@@ -300,46 +294,38 @@ The template ships with a working `ExampleWidget` you can copy. Each widget is
 
 The `optimization.splitChunks` block in `webpack.config.js` extracts shared
 framework code (Vue, `@nextcloud/vue`, pinia, icons) into two chunks loaded
-once across the page. Without it every widget bundle would inline ~3 MB of
-duplicated framework code per entry-point. See ADR-004 (Build / bundling)
-in the hydra repo for the full rationale.
+once across the page. See ADR-004 (Build / bundling) in the hydra repo.
 
 ### AI Chat Companion / MCP tools
 
-The template ships an example **MCP tool provider** so the in-app AI Chat
-Companion (a floating assistant rendered by `CnAppRoot` from
-`@conduction/nextcloud-vue`) can call your app's capabilities. See:
+Hermiq exposes its capabilities to the in-app AI Chat Companion (a floating
+assistant rendered by `CnAppRoot` from `@conduction/nextcloud-vue`) as MCP
+tools. See:
 
-- `lib/Mcp/ExampleToolProvider.php` — the heavily-commented starting point. It
-  implements `OCA\OpenRegister\Mcp\IMcpToolProvider` and exposes two trivial
-  tools: `hermiq.ping` (echoes a message) and `hermiq.describeApp`
-  (returns the app id, version, and name).
-- `lib/AppInfo/Application.php` — registers the provider under the service
-  alias `OCA\OpenRegister\Mcp\IMcpToolProvider::{appId}`; OpenRegister's
+- `lib/Mcp/HermiqToolProvider.php` — implements
+  `OCA\OpenRegister\Mcp\IMcpToolProvider` and serves the tool descriptors
+  built by the `*ToolDescriptors` classes in `lib/Mcp/`.
+- `lib/Mcp/McpRegistrar.php` — registers the provider under the service alias
+  `OCA\OpenRegister\Mcp\IMcpToolProvider::{appId}`; OpenRegister's
   `McpToolsService` discovers per-app providers by exactly that alias.
 - `tests/Stubs/Mcp/IMcpToolProvider.php` — a stand-in for the interface until
-  [openregister](https://github.com/ConductionNL/openregister) Codeberg PR #1466
-  (pre-migration, not migrated to GitHub)
-  merges; once the openregister app is installed alongside your app the real
-  interface takes over transparently.
-- `tests/Unit/Mcp/ExampleToolProviderTest.php` — the contract test.
+  the openregister app is installed alongside, when the real interface takes
+  over transparently.
+- `tests/Unit/Mcp/` — the provider and descriptor tests.
 
-**To wire up your app:**
+**To add a tool:**
 
-1. Rename `ExampleToolProvider` → `{YourApp}ToolProvider` (update the alias in
-   `Application.php` and the test).
-2. Replace the two example tools with real ones — each descriptor needs
-   `id` (`{appId}.{toolName}`), `name`, `description`, and an `inputSchema`
-   (JSON Schema object).
-3. In `invokeTool()`, **run per-object authorisation before any business logic
+1. Add a descriptor with `id` (`{appId}.{toolName}`), `name`, `description`,
+   and an `inputSchema` (JSON Schema object) to the matching
+   `*ToolDescriptors` class.
+2. In `invokeTool()`, **run per-object authorisation before any business logic
    or data access** — validate args, then authorise, then delegate, then
    return. `invokeTool()` MUST NOT throw — every failure path returns a
    structured `['error' => ['code' => ..., 'message' => ...]]` array.
 
 References: hydra
 [ADR-034 (AI Chat Companion)](https://github.com/ConductionNL/hydra/blob/development/openspec/architecture/adr-034-ai-chat-companion.md)
-and ADR-035; and decidesk's `OCA\Decidesk\Mcp\DecideskToolProvider` as the
-production example (five real tools, deep links, source descriptors).
+and ADR-035.
 
 ### Code quality
 
