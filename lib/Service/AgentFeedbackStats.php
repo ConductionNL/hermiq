@@ -112,6 +112,27 @@ class AgentFeedbackStats
      */
     public function latestLowRatings(string $agentId): array
     {
+        $rows = $this->lowRatingRows(agentId: $agentId);
+        usort(
+            $rows,
+            static function (array $a, array $b): int {
+                return strcmp((string) $b['date'], (string) $a['date']);
+            }
+        );
+
+        return array_slice($rows, 0, self::LOW_RATINGS_LIMIT);
+
+    }//end latestLowRatings()
+
+    /**
+     * The negative ratings of an agent that carry a comment, unsorted.
+     *
+     * @param string $agentId The agent id.
+     *
+     * @return array<int, array{comment: string, date: mixed, conversationId: string}> The rows.
+     */
+    private function lowRatingRows(string $agentId): array
+    {
         $rows = [];
         foreach ($this->loadFeedback(visibleAgents: [$agentId => ''], agentId: $agentId) as $row) {
             $comment = trim((string) ($row['comment'] ?? ''));
@@ -126,16 +147,8 @@ class AgentFeedbackStats
             ];
         }
 
-        usort(
-            $rows,
-            static function (array $a, array $b): int {
-                return strcmp((string) $b['date'], (string) $a['date']);
-            }
-        );
-
-        return array_slice($rows, 0, self::LOW_RATINGS_LIMIT);
-
-    }//end latestLowRatings()
+        return $rows;
+    }//end lowRatingRows()
 
     /**
      * Feedback rows on the visible agents, paged to exhaustion.

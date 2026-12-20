@@ -111,6 +111,21 @@ class ForgeLocator {
 			$base = self::DEFAULT_BASE_URL;
 		}
 
+		$this->assertReachable(base: $base);
+
+		return $base . '/' . $slug . '.git';
+	}//end cloneUrl()
+
+	/**
+	 * Refuse a forge base URL the egress policy does not allow.
+	 *
+	 * @param string $base The forge base URL.
+	 *
+	 * @return void
+	 *
+	 * @throws WorkspaceException When the egress policy denies the forge.
+	 */
+	private function assertReachable(string $base): void {
 		$config = $this->settings->getWebResearchSettingsOnly();
 		$verdict = $this->guard->assertSafe(
 			url: $base . '/',
@@ -125,7 +140,5 @@ class ForgeLocator {
 				message: 'The egress policy does not allow this run to reach the forge.'
 			);
 		}
-
-		return $base . '/' . $slug . '.git';
-	}//end cloneUrl()
+	}//end assertReachable()
 }//end class
