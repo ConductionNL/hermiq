@@ -431,13 +431,12 @@ class EvalScoringService {
 	 * @return array<mixed>|null The decoded object.
 	 */
 	private static function judgeObject(string $response): ?array {
-		$start = strpos($response, '{');
-		$end = strrpos($response, '}');
-		if ($start === false || $end === false || $end < $start) {
+		// Greedy, across lines: from the first `{` to the last `}` after it.
+		if (preg_match('/\{.*\}/s', $response, $match) !== 1) {
 			return null;
 		}
 
-		$decoded = json_decode(substr($response, $start, ($end - $start + 1)), true);
+		$decoded = json_decode($match[0], true);
 		if (is_array($decoded) === false) {
 			return null;
 		}

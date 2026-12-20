@@ -145,8 +145,7 @@ final class AnthropicMessageFormat {
 	 * argument-less tool has an empty properties map, and PHP's json_encode emits
 	 * an empty PHP array as `[]` (a JSON array), which Anthropic rejects with
 	 * "Input should be an object". An empty stdClass serialises as `{}`.
-	 * `isset()` is already false for a null properties, so an explicit `=== null`
-	 * would be unreachable.
+	 * A missing or null `properties` counts as empty.
 	 *
 	 * @param mixed $parameters The OpenAI-style `parameters` schema, or anything else.
 	 *
@@ -155,14 +154,14 @@ final class AnthropicMessageFormat {
 	private static function inputSchema(mixed $parameters): array {
 		$schema = $parameters;
 		if (is_array($schema) === false) {
-			$schema = ['type' => 'object'];
+			$schema = [];
 		}
 
 		if (isset($schema['type']) === false) {
 			$schema['type'] = 'object';
 		}
 
-		if (isset($schema['properties']) === false || $schema['properties'] === []) {
+		if (($schema['properties'] ?? []) === []) {
 			$schema['properties'] = new stdClass();
 		}
 
