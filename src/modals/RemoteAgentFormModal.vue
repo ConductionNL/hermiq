@@ -26,25 +26,42 @@
 				v-if="!form.id"
 				v-model="form.slug"
 				:label="t('hermiq', 'Handle')"
-				:helperText="t('hermiq', 'Used in a grant to name this remote agent. Empty makes one from the name.')" />
-			<NcTextField v-model="form.description" :label="t('hermiq', 'What the remote agent does')" />
+				:helperText="
+					t(
+						'hermiq',
+						'Used in a grant to name this remote agent. Empty makes one from the name.',
+					)
+				" />
+			<NcTextField
+				v-model="form.description"
+				:label="t('hermiq', 'What the remote agent does')" />
 			<NcSelect
 				v-if="!form.id"
 				v-model="selectedSource"
 				:options="sources"
 				label="label"
-				:inputLabel="t('hermiq', 'Integriq source that reaches the remote server')"
+				:inputLabel="
+					t('hermiq', 'Integriq source that reaches the remote server')
+				"
 				:loading="loadingSources"
 				:clearable="false" />
 			<p v-if="!form.id" class="remote-agent-form__hint">
-				{{ t('hermiq', 'Saving fetches the agent card once through this source. The remote agent stays off until you switch it on.') }}
+				{{
+					t(
+						'hermiq',
+						'Saving fetches the agent card once through this source. The remote agent stays off until you switch it on.',
+					)
+				}}
 			</p>
 
 			<div class="remote-agent-form__actions">
 				<NcButton :disabled="saving" @click="$emit('close')">
 					{{ t('hermiq', 'Cancel') }}
 				</NcButton>
-				<NcButton variant="primary" type="submit" :disabled="saving || !canSave">
+				<NcButton
+					variant="primary"
+					type="submit"
+					:disabled="saving || !canSave">
 					{{ t('hermiq', 'Save') }}
 				</NcButton>
 			</div>
@@ -55,8 +72,13 @@
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
 import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
-import { listIntegriqSources, registerRemoteAgent, updateRemoteAgent } from '../api/remoteAgents.js'
+import {
+	listIntegriqSources,
+	registerRemoteAgent,
+	updateRemoteAgent,
+} from '../api/remoteAgents.js'
 import { errorMessage } from '../utils/errorMessage.js'
+import { integriqSourceForm } from './integriqSourceForm.js'
 
 /**
  * The form state for a remote agent, or for a new one.
@@ -85,6 +107,8 @@ export default {
 		NcTextField,
 	},
 
+	mixins: [integriqSourceForm],
+
 	props: {
 		/** Whether the modal is visible. */
 		show: {
@@ -104,10 +128,6 @@ export default {
 	data() {
 		return {
 			form: formOf(null),
-			sources: [],
-			loadingSources: false,
-			saving: false,
-			error: '',
 		}
 	},
 
@@ -119,34 +139,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
 		 */
 		heading() {
-			return this.form.id ? this.t('hermiq', 'Edit remote agent') : this.t('hermiq', 'Add remote agent')
-		},
-
-		/**
-		 * The chosen source as a select option, kept in step with `form.source`.
-		 *
-		 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
-		 */
-		selectedSource: {
-			/**
-			 * The option whose id is `form.source`, or null.
-			 *
-			 * @return {object|null} The selected source option.
-			 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
-			 */
-			get() {
-				return this.sources.find((source) => source.id === this.form.source) ?? null
-			},
-
-			/**
-			 * Keep `form.source` in step with the chosen option.
-			 *
-			 * @param {object|null} option The chosen source option.
-			 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
-			 */
-			set(option) {
-				this.form.source = option?.id ?? ''
-			},
+			return this.form.id
+				? this.t('hermiq', 'Edit remote agent')
+				: this.t('hermiq', 'Add remote agent')
 		},
 
 		/**
@@ -156,7 +151,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
 		 */
 		canSave() {
-			return this.form.name.trim() !== '' && (this.form.id !== '' || this.form.source !== '')
+			return (
+				this.form.name.trim() !== ''
+				&& (this.form.id !== '' || this.form.source !== '')
+			)
 		},
 	},
 
@@ -190,52 +188,48 @@ export default {
 
 	methods: {
 		/**
-		 * Read the integriq sources to choose from.
+		 * Read the integriq sources (integriqSourceForm hook).
 		 *
-		 * @return {Promise<void>}
+		 * @return {Promise<Array<object>>} The source options.
 		 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
 		 */
-		async loadSources() {
-			this.loadingSources = true
-			try {
-				this.sources = await listIntegriqSources()
-			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'The integriq sources could not be read.'))
-			} finally {
-				this.loadingSources = false
-			}
+		fetchSources() {
+			return listIntegriqSources()
 		},
 
 		/**
-		 * Register the remote agent, or save its changes, and hand it to the parent.
+		 * Register the remote agent, or save its changes (integriqSourceForm hook).
 		 *
-		 * @return {Promise<void>}
+		 * @return {Promise<object>} The saved remote agent.
 		 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
 		 */
-		async submit() {
-			if (!this.canSave) {
-				return
-			}
-			this.saving = true
-			this.error = ''
-			try {
-				const name = this.form.name.trim()
-				const saved = this.form.id
-					? await updateRemoteAgent(this.form.id, { name, description: this.form.description })
-					: await registerRemoteAgent({
+		saveForm() {
+			const name = this.form.name.trim()
+			return this.form.id
+				? updateRemoteAgent(this.form.id, {
+						name,
+						description: this.form.description,
+					})
+				: registerRemoteAgent({
 						name,
 						slug: this.form.slug.trim(),
 						description: this.form.description,
 						source: this.form.source,
 					})
-				this.$emit('saved', saved)
-				this.$emit('close')
-			} catch (e) {
-				// RemoteAgentController answers a refusal as {message}.
-				this.error = e?.response?.data?.message || errorMessage(e, this.t('hermiq', 'Unknown error'))
-			} finally {
-				this.saving = false
-			}
+		},
+
+		/**
+		 * The refusal to show: RemoteAgentController answers one as {message}.
+		 *
+		 * @param {unknown} e The error the save threw.
+		 * @return {string} The message.
+		 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
+		 */
+		saveErrorOf(e) {
+			return (
+				e?.response?.data?.message
+				|| errorMessage(e, this.t('hermiq', 'Unknown error'))
+			)
 		},
 	},
 }
