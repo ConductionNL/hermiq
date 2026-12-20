@@ -92,20 +92,27 @@ class ScheduleMirrorDefinition {
 	 */
 	public function edges(): array {
 		return [
-			[
-				'id' => 'trigger-dispatch',
-				'from' => 'trigger',
-				'to' => 'dispatch',
-				'title' => 'due',
-			],
-			[
-				'id' => 'dispatch-done',
-				'from' => 'dispatch',
-				'to' => 'done',
-				'title' => 'dispatched',
-			],
+			$this->edge(ends: ['trigger', 'dispatch', 'due']),
+			$this->edge(ends: ['dispatch', 'done', 'dispatched']),
 		];
 	}//end edges()
+
+	/**
+	 * One edge of the mirror graph.
+	 *
+	 * @param array<int, string> $ends The source node, the target node and the edge title.
+	 *
+	 * @return array<string, string> The edge.
+	 */
+	private function edge(array $ends): array {
+		return [
+			'id' => $ends[0] . '-' . $ends[1],
+			'from' => $ends[0],
+			'to' => $ends[1],
+			'title' => $ends[2],
+		];
+
+	}//end edge()
 
 	/**
 	 * The trigger node's declared runAs in a stored node list.

@@ -45,4 +45,19 @@ class ScheduleMirrorDefinitionTest extends TestCase {
 		$this->assertSame('Europe/Amsterdam', $definition->triggerTimezone(nodes: $nodes));
 		$this->assertSame('s-1', $definition->dispatchedScheduleId(nodes: $nodes));
 	}//end testNodesWithoutTheNodeAnswerEmpty()
-}//end class
+
+	/**
+	 * The mirror graph runs trigger to dispatch to done, each edge titled for what it does.
+	 *
+	 * @return void
+	 */
+	public function testTheEdgesRunFromTriggerThroughDispatchToDone(): void {
+		$this->assertSame(
+			[
+				['id' => 'trigger-dispatch', 'from' => 'trigger', 'to' => 'dispatch', 'title' => 'due'],
+				['id' => 'dispatch-done', 'from' => 'dispatch', 'to' => 'done', 'title' => 'dispatched'],
+			],
+			(new ScheduleMirrorDefinition())->edges()
+		);
+	}
+}
