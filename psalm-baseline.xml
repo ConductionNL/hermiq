@@ -284,8 +284,10 @@
   <file src="lib/Service/Chat/SessionLinks.php">
     <UnusedMethod>
       <code><![CDATA[fileLabel]]></code>
+      <code><![CDATA[fileLink]]></code>
       <code><![CDATA[indexOf]]></code>
       <code><![CDATA[now]]></code>
+      <code><![CDATA[objectFromContext]]></code>
       <code><![CDATA[objectLink]]></code>
       <code><![CDATA[orNull]]></code>
       <code><![CDATA[save]]></code>
