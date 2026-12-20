@@ -275,18 +275,11 @@ final class DepartmentEvidence {
 	 * @param AuditTrail $entry The audit entry.
 	 *
 	 * @return array{agentId:string,status:string,at:DateTimeImmutable,trigger:string,objectUuid:string}|null
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) DateTimeImmutable is used through its static API (a pure helper
-	 * or named constructor) with no state to inject.
 	 */
 	private function runEntry(AuditTrail $entry): ?array {
 		$context = ($entry->getChanged() ?? []);
 		$agentId = (string)($context['agentId'] ?? '');
-		$at      = $this->parseTime(value: (string)($context['startedAt'] ?? ''));
-		if ($at === null && $entry->getCreated() !== null) {
-			$at = DateTimeImmutable::createFromInterface($entry->getCreated());
-		}
-
+		$at      = $this->momentOf(entry: $entry, startedAt: (string)($context['startedAt'] ?? ''));
 		if ($agentId === '' || $at === null) {
 			return null;
 		}
@@ -299,6 +292,26 @@ final class DepartmentEvidence {
 			'objectUuid' => (string)$entry->getObjectUuid(),
 		];
 	}//end runEntry()
+
+	/**
+	 * When a run started: its recorded start, else when its audit entry was written.
+	 *
+	 * @param AuditTrail $entry     The audit entry.
+	 * @param string     $startedAt The recorded start, '' when none.
+	 *
+	 * @return DateTimeImmutable|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DateTimeImmutable is used through its static API (a pure helper
+	 * or named constructor) with no state to inject.
+	 */
+	private function momentOf(AuditTrail $entry, string $startedAt): ?DateTimeImmutable {
+		$at = $this->parseTime(value: $startedAt);
+		if ($at === null && $entry->getCreated() !== null) {
+			$at = DateTimeImmutable::createFromInterface($entry->getCreated());
+		}
+
+		return $at;
+	}//end momentOf()
 
 	/**
 	 * The agents of every department: group id to agent uuid to agent name.
