@@ -234,6 +234,17 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 			return [];
 		}
 
+		return self::nonEmptyStringPairs(decoded: $decoded);
+	}//end roomAgentMap()
+
+	/**
+	 * The entries of a decoded map whose key and value are both non-empty strings.
+	 *
+	 * @param array<mixed, mixed> $decoded The decoded JSON object.
+	 *
+	 * @return array<string, string> The usable token → agent pairs.
+	 */
+	private static function nonEmptyStringPairs(array $decoded): array {
 		$map = [];
 		foreach ($decoded as $token => $agentId) {
 			if (is_string($token) === true && is_string($agentId) === true && $token !== '' && $agentId !== '') {
@@ -242,7 +253,7 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 		}
 
 		return $map;
-	}//end roomAgentMap()
+	}//end nonEmptyStringPairs()
 
 	/**
 	 * The room bound to a given agent, if any.
