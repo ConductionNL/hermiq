@@ -136,15 +136,13 @@ class AgentFeedbackStats
         $rows = [];
         foreach ($this->loadFeedback(visibleAgents: [$agentId => ''], agentId: $agentId) as $row) {
             $comment = trim((string) ($row['comment'] ?? ''));
-            if (($row['type'] ?? '') !== 'negative' || $comment === '') {
-                continue;
+            if (($row['type'] ?? '') === 'negative' && $comment !== '') {
+                $rows[] = [
+                    'comment'        => $comment,
+                    'date'           => $row['@date'],
+                    'conversationId' => (string) ($row['conversationId'] ?? ''),
+                ];
             }
-
-            $rows[] = [
-                'comment'        => $comment,
-                'date'           => $row['@date'],
-                'conversationId' => (string) ($row['conversationId'] ?? ''),
-            ];
         }
 
         return $rows;

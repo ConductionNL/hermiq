@@ -91,6 +91,7 @@
     <UnusedMethod>
       <code><![CDATA[feedbackQuery]]></code>
       <code><![CDATA[loadFeedback]]></code>
+      <code><![CDATA[lowRatingRows]]></code>
       <code><![CDATA[visibleRow]]></code>
       <code><![CDATA[visibleRows]]></code>
     </UnusedMethod>
@@ -703,6 +704,7 @@
       <code><![CDATA[detectLanguage]]></code>
       <code><![CDATA[machineTranslation]]></code>
       <code><![CDATA[modelLabel]]></code>
+      <code><![CDATA[providerName]]></code>
       <code><![CDATA[translatedResult]]></code>
       <code><![CDATA[unavailableResult]]></code>
     </UnusedMethod>

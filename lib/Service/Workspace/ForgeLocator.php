@@ -127,14 +127,14 @@ class ForgeLocator {
 	 */
 	private function assertReachable(string $base): void {
 		$config = $this->settings->getWebResearchSettingsOnly();
-		$verdict = $this->guard->assertSafe(
+		$allowed = $this->guard->assertSafe(
 			url: $base . '/',
 			isAdminConfiguredEndpoint: false,
 			allowlist: (array)($config['fetchAllowlist'] ?? []),
 			denylist: (array)($config['fetchDenylist'] ?? []),
 			allowInsecureHttp: false
-		);
-		if ($verdict['allowed'] !== true) {
+		)['allowed'];
+		if ($allowed !== true) {
 			throw new WorkspaceException(
 				errorCode: WorkspaceException::EGRESS_DENIED,
 				message: 'The egress policy does not allow this run to reach the forge.'
