@@ -117,17 +117,9 @@ class TalkApprovalBinding implements TalkApprovalBindingInterface {
 		}
 
 		try {
-			// The saveObject call is PUT-semantic — carry every field forward.
-			$data = $approval->getObject();
-			$data['talkRoomToken'] = $roomToken;
-			$data['talkMessageId'] = $messageId;
-
-			$this->objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
-					uuid: $approvalUuid
-				)
+			$this->saveTalkFields(
+				approval: $approval,
+				talk: ['talkRoomToken' => $roomToken, 'talkMessageId' => $messageId]
 			);
 
 			return true;
@@ -145,6 +137,26 @@ class TalkApprovalBinding implements TalkApprovalBindingInterface {
 		}//end try
 
 	}//end bind()
+
+	/**
+	 * Write the Talk fields onto the approval. The saveObject call is
+	 * PUT-semantic, so every other field is carried forward.
+	 *
+	 * @param ObjectEntity          $approval The approval.
+	 * @param array<string, string> $talk     The talkRoomToken and talkMessageId.
+	 *
+	 * @return void
+	 */
+	private function saveTalkFields(ObjectEntity $approval, array $talk): void {
+		$this->objectService->saveObject(
+			object: array_merge($approval->getObject(), $talk),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
+				uuid: (string)$approval->getUuid()
+			)
+		);
+
+	}//end saveTalkFields()
 
 	/**
 	 * Find the approval a reacted-to message decides.

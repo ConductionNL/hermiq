@@ -105,21 +105,8 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 		$model = trim((string)$model);
 		$requiredResidency = trim((string)$requiredResidency);
 
-		if (($provider === '') !== ($model === '')) {
-			throw new InvalidArgumentException(
-				'A binding needs both a provider and a model, or neither: a provider without a model '
-				. 'would leave the model to the instance configuration and the binding would not mean what it says.'
-			);
-		}
-
-		if ($requiredResidency !== ''
-			&& in_array($requiredResidency, ProviderResidencyRegistry::DECLARABLE_RESIDENCIES, true) === false
-		) {
-			throw new InvalidArgumentException(
-				"Unsupported residency '{$requiredResidency}' — must be one of: "
-				. implode(', ', ProviderResidencyRegistry::DECLARABLE_RESIDENCIES)
-			);
-		}
+		$this->assertWholePair(provider: $provider, model: $model);
+		$this->assertDeclarableResidency(residency: $requiredResidency);
 
 		$organisation = (string)($feature->getOrganisation() ?? '');
 
@@ -141,6 +128,47 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 		);
 
 	}//end bind()
+
+	/**
+	 * A binding names both a provider and a model, or neither.
+	 *
+	 * @param string $provider The provider, trimmed.
+	 * @param string $model    The model, trimmed.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When only one half is given.
+	 */
+	private function assertWholePair(string $provider, string $model): void {
+		if (($provider === '') !== ($model === '')) {
+			throw new InvalidArgumentException(
+				'A binding needs both a provider and a model, or neither: a provider without a model '
+				. 'would leave the model to the instance configuration and the binding would not mean what it says.'
+			);
+		}
+
+	}//end assertWholePair()
+
+	/**
+	 * A required residency is empty or one an administrator may state.
+	 *
+	 * @param string $residency The residency, trimmed.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the residency is not declarable.
+	 */
+	private function assertDeclarableResidency(string $residency): void {
+		if ($residency !== ''
+			&& in_array($residency, ProviderResidencyRegistry::DECLARABLE_RESIDENCIES, true) === false
+		) {
+			throw new InvalidArgumentException(
+				"Unsupported residency '{$residency}' — must be one of: "
+				. implode(', ', ProviderResidencyRegistry::DECLARABLE_RESIDENCIES)
+			);
+		}
+
+	}//end assertDeclarableResidency()
 
 	/**
 	 * What the feature register shows about where each feature's runs will go: the

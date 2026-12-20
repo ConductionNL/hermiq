@@ -117,6 +117,8 @@
   </file>
   <file src="lib/Service/AiFeature/AiFeatureBindingService.php">
     <UnusedMethod>
+      <code><![CDATA[assertDeclarableResidency]]></code>
+      <code><![CDATA[assertWholePair]]></code>
       <code><![CDATA[assertWithinPolicy]]></code>
     </UnusedMethod>
   </file>
@@ -134,7 +136,9 @@
   </file>
   <file src="lib/Service/AiOversightService.php">
     <UnusedMethod>
+      <code><![CDATA[aboutRowsUnder]]></code>
       <code><![CDATA[isAbout]]></code>
+      <code><![CDATA[newestFirst]]></code>
       <code><![CDATA[searchSubject]]></code>
       <code><![CDATA[toArray]]></code>
     </UnusedMethod>
@@ -247,8 +251,10 @@
       <code><![CDATA[isCurrent]]></code>
       <code><![CDATA[prompt]]></code>
       <code><![CDATA[readRecord]]></code>
+      <code><![CDATA[runnableAgent]]></code>
       <code><![CDATA[sortKeys]]></code>
       <code><![CDATA[storedFor]]></code>
+      <code><![CDATA[storeSummary]]></code>
       <code><![CDATA[view]]></code>
       <code><![CDATA[writeSummary]]></code>
     </UnusedMethod>
@@ -1098,8 +1104,10 @@
   </file>
   <file src="lib/Service/SkillService.php">
     <UnusedMethod>
+      <code><![CDATA[agentWithInstalls]]></code>
       <code><![CDATA[applyPublishFileSelection]]></code>
       <code><![CDATA[desyncAgentSkillInstalls]]></code>
+      <code><![CDATA[saveAgentInstalls]]></code>
       <code><![CDATA[syncAgentSkillInstalls]]></code>
     </UnusedMethod>
   </file>
