@@ -360,6 +360,29 @@ class SkillVersionServiceTest extends TestCase {
 	}//end testPinsForResolvesNewestVersionPerSkill()
 
 	/**
+	 * pinsFor() with a moment pins each skill's newest version created at or
+	 * before it: a version accepted after a run started is not the one that ran,
+	 * and a skill with no version yet at that moment is omitted. Never fatal.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-runs-pin-the-exact-skill-versions-that-executed
+	 */
+	public function testPinsForAMomentResolvesTheVersionCurrentThen(): void {
+		$service = $this->service();
+		$this->auditTrailMapper->method('findAll')->willReturn($this->timeline());
+
+		$this->assertSame(['skill-1' => 'v2'], $service->pinsFor(skillUuids: ['skill-1'], at: new DateTime('2026-07-15T00:00:00+00:00')));
+		$this->assertSame(['skill-1' => 'v2'], $service->pinsFor(skillUuids: ['skill-1'], at: new DateTime('2026-07-10T10:00:00+00:00')), 'A version created at the very moment counts.');
+		$this->assertSame([], $service->pinsFor(skillUuids: ['skill-1'], at: new DateTime('2026-06-01T00:00:00+00:00')));
+
+		$failing = $this->service();
+		$this->auditTrailMapper->method('findAll')->willThrowException(new RuntimeException('audit store down'));
+		$this->assertSame([], $failing->pinsFor(skillUuids: ['skill-1'], at: new DateTime('2026-07-15T00:00:00+00:00')));
+
+	}//end testPinsForAMomentResolvesTheVersionCurrentThen()
+
+	/**
 	 * Diff refuses an unknown version id, and a skill that cannot be found.
 	 *
 	 * @return void

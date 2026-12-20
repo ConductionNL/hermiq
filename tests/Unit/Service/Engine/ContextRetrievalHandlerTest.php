@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use Exception;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\Graph\GraphContextRetriever;
 use OCA\Hermiq\Service\KnowledgeBase\KnowledgeBaseRetrieval;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -151,7 +152,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 				[['entity_type' => 'file', 'entity_id' => 7, 'chunk_text' => 'Betaling binnen 30 dagen', 'metadata' => ['file_id' => 7, 'file_name' => 'inkoopvoorwaarden-2026.pdf']]]
 			);
 
-		$handler = new ContextRetrievalHandler($objectService, new NullLogger(), knowledgeBases: $knowledgeBases);
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger(), sources: new RetrievalSources(knowledgeBases: $knowledgeBases));
 		$context = $handler->retrieveContext(
 			query: 'betalingstermijn',
 			agent: $this->agent(['ragSearchMode' => 'keyword', 'ragNumSources' => 5, 'knowledgeBaseRefs' => ['kb-1']]),
@@ -374,7 +375,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 			]
 		);
 
-		$handler = new ContextRetrievalHandler($objectService, new NullLogger(), $graph);
+		$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger(), sources: new RetrievalSources(graphRetriever: $graph));
 		$context = $handler->retrieveContext(query: 'Jan Jansen', agent: $this->agent(['ragSearchMode' => 'graph', 'graphEnabled' => true]));
 
 		$this->assertCount(1, $context['sources']);
@@ -404,7 +405,7 @@ class ContextRetrievalHandlerTest extends TestCase {
 				['results' => [['id' => 'obj-1', 'name' => 'Leave policy']], 'total' => 1]
 			);
 
-			$handler = new ContextRetrievalHandler($objectService, new NullLogger(), $graph);
+			$handler = new ContextRetrievalHandler(objectService: $objectService, logger: new NullLogger(), sources: new RetrievalSources(graphRetriever: $graph));
 			$context = $handler->retrieveContext(query: 'leave', agent: $this->agent(['ragSearchMode' => 'graph', 'graphEnabled' => $enabled]));
 
 			$this->assertCount(1, $context['sources'], $name);

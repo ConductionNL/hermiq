@@ -22,6 +22,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\AppRegisterScope;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -74,11 +75,7 @@ final class ContextRetrievalAppScopeTest extends TestCase {
 			}
 		);
 
-		return new ContextRetrievalHandler(
-			objectService: $objects,
-			logger: new NullLogger(),
-			appScope: new AppRegisterScope(registerMapper: $mapper, logger: new NullLogger())
-		);
+		return new ContextRetrievalHandler(objectService: $objects, logger: new NullLogger(), sources: new RetrievalSources(appScope: new AppRegisterScope(registerMapper: $mapper, logger: new NullLogger())));
 	}//end handler()
 
 	private function agent(array $data): ObjectEntity {

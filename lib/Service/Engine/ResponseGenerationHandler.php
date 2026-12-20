@@ -43,14 +43,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Engine;
 
-use OCA\Hermiq\Service\RetrievalScope\ValidatedMode;
-use Closure;
 use Exception;
 use LLPhant\Chat\Message as LLPhantMessage;
-use LLPhant\Chat\OllamaChat;
-use LLPhant\Chat\OpenAIChat;
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
-use OCA\Hermiq\Service\Agent\AgentAvailability;
 use OCA\Hermiq\Kernel\Contracts\BudgetHardCapInterface;
 use OCA\Hermiq\Service\AiFeature\FeatureProviderResolver;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
@@ -60,7 +55,6 @@ use OCA\Hermiq\Service\Llm\ChatDriverRequest;
 use OCA\Hermiq\Service\Llm\ProviderCooldown;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
-use OCA\Hermiq\Service\Llm\ReasoningOllamaChat;
 use OCA\OpenRegister\Db\ObjectEntity;
 use Psr\Log\LoggerInterface;
 
@@ -145,6 +139,13 @@ class ResponseGenerationHandler {
 	public array $lastCache = [];
 
 	/**
+	 * Per-turn setup and logging.
+	 *
+	 * @var TurnSetup
+	 */
+	private readonly TurnSetup $setup;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ProviderFactory $providerFactory LLM provider resolution (`hermiq.llm`).
@@ -184,6 +185,7 @@ class ResponseGenerationHandler {
 		private readonly ?BudgetHardCapInterface $budget = null,
 		private readonly ?AnswerCacheService $answerCache = null,
 	) {
+		$this->setup = new TurnSetup(toolLoop: $toolLoop, logger: $logger, featureResolver: $featureResolver);
 	}//end __construct()
 
 	/**
@@ -358,8 +360,8 @@ class ResponseGenerationHandler {
 	 *   and descriptors (constants and pure functions).
 	 */
 	private function runTurn(ResponseTurnRun $run): string {
-		$this->logTurnStart(run: $run);
-		$this->loadFunctions(run: $run);
+		$this->setup->logTurnStart(run: $run);
+		$this->setup->loadFunctions(run: $run);
 
 		try {
 			$this->resolveDriver(run: $run);
@@ -416,64 +418,6 @@ class ResponseGenerationHandler {
 	}//end runTurn()
 
 	/**
-	 * Log the start of a turn with the size of its inputs.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return void
-	 */
-	private function logTurnStart(ResponseTurnRun $run): void {
-		$this->logger->info(
-			message: '[ResponseGenerationHandler] Generating response',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'messageLength' => strlen($run->userMessage),
-				'contextLength' => strlen($run->context['text']),
-				'historyCount' => count($run->messageHistory),
-				'selectedTools' => count($run->selectedTools),
-			]
-		);
-	}//end logTurnStart()
-
-	/**
-	 * Get the agent's enabled tool functions, filtered by the selected tools.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return void
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
-	 *   validated-mode constants (pure functions, no collaborators).
-	 */
-	private function loadFunctions(ResponseTurnRun $run): void {
-		$toolsStartTime = microtime(true);
-		// Validated mode (memory-retrieval-scope D3): the turn resolves no tools,
-		// so the model cannot fetch anything beyond the validated passages.
-		if (ValidatedMode::isOn(agentData: ($run->agent?->getObject() ?? [])) === true) {
-			$run->progress->functions = [];
-			$run->progress->toolsTime = microtime(true) - $toolsStartTime;
-			return;
-		}
-
-		$run->progress->functions = $this->toolLoop->listAgentFunctions(agent: $run->agent, selectedTools: $run->selectedTools);
-		$run->progress->toolsTime = microtime(true) - $toolsStartTime;
-		if (empty($run->progress->functions) === true) {
-			return;
-		}
-
-		$this->logger->info(
-			message: '[ResponseGenerationHandler] Agent has tools enabled',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'toolCount' => count($run->progress->functions),
-				'tools' => array_map(static fn (array $function): string => (string)($function['name'] ?? ''), $run->progress->functions),
-			]
-		);
-	}//end loadFunctions()
-
-	/**
 	 * Resolve the provider driver (agent model/temperature overrides applied),
 	 * and record which model saw the turn.
 	 *
@@ -491,8 +435,8 @@ class ResponseGenerationHandler {
 		$run->progress->aiFeature = $inputs->aiFeature();
 		$run->progress->driver = $this->createDriver(llmConfig: $llmConfig, inputs: $inputs);
 
-		$this->recordProviderDisclosure(run: $run);
-		$this->logProvider(run: $run);
+		$this->setup->recordProviderDisclosure(run: $run);
+		$this->setup->logProvider(run: $run);
 	}//end resolveDriver()
 
 	/**
@@ -550,7 +494,7 @@ class ResponseGenerationHandler {
 		}
 
 		$run->progress->driver = $merge;
-		$this->recordProviderDisclosure(run: $run);
+		$this->setup->recordProviderDisclosure(run: $run);
 	}//end useMergeModel()
 
 	/**
@@ -718,7 +662,7 @@ class ResponseGenerationHandler {
 	private function answerWith(ResponseTurnRun $run, ChatDriver $driver, array $history): string {
 		$run->progress->driver = $driver;
 		$run->messageHistory = $history;
-		$this->recordProviderDisclosure(run: $run);
+		$this->setup->recordProviderDisclosure(run: $run);
 		// A hop to a model path that cannot read a screenshot drops the computer tools too.
 		$run->progress->functions = ComputerToolDescriptors::forDriver(
 			functions: $run->progress->functions,
@@ -753,50 +697,6 @@ class ResponseGenerationHandler {
 			attachmentReferences: $inputs->attachmentReferences()
 		);
 	}//end createDriver()
-
-	/**
-	 * Which model saw this case, where, and what it declared about training.
-	 * Copied onto the run rather than referenced, so relabelling the provider
-	 * later cannot rewrite it. Recorded for every run, with `feature` empty when
-	 * the run names none (models-no-training-guarantee).
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return void
-	 */
-	private function recordProviderDisclosure(ResponseTurnRun $run): void {
-		if ($run->trace === null || $this->featureResolver === null) {
-			return;
-		}
-
-		$run->trace->providerRecord()->recordDisclosure(
-			disclosure: $this->featureResolver->disclosureFor(
-				featureSlug: (string)$run->progress->aiFeature,
-				provider: $run->progress->driver->provider,
-				model: $run->progress->driver->model
-			)
-		);
-	}//end recordProviderDisclosure()
-
-	/**
-	 * Log the provider and model the turn runs on.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return void
-	 */
-	private function logProvider(ResponseTurnRun $run): void {
-		$this->logger->info(
-			message: '[ResponseGenerationHandler] Using chat provider',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'provider' => $run->progress->driver->provider,
-				'model' => $run->progress->driver->model,
-				'hasTools' => empty($run->progress->functions) === false,
-			]
-		);
-	}//end logProvider()
 
 	/**
 	 * Put the system prompt in front of the earlier turns and the current user
@@ -836,372 +736,23 @@ class ResponseGenerationHandler {
 	}//end buildMessages()
 
 	/**
-	 * Call the model on the turn's provider path.
+	 * Call the model on the turn's provider path and keep what the call learned.
 	 *
 	 * @param ResponseTurnRun $run The turn.
 	 *
 	 * @return string The response text.
 	 */
 	private function callProvider(ResponseTurnRun $run): string {
-		$run->progress->llmStartTime = microtime(true);
-		$this->lastPrompt = [
-			'provider' => $run->progress->driver->provider,
-			'model' => $run->progress->driver->model,
-			'promptCharacters' => self::promptCharacters(messageHistory: $run->messageHistory),
-		];
-		if ($run->progress->driver->provider === 'fireworks') {
-			return $this->callFireworks(run: $run);
+		$call = new ProviderTurnCall(providerFactory: $this->providerFactory, toolLoop: $this->toolLoop, logger: $this->logger);
+		try {
+			return $call->call(run: $run);
+		} finally {
+			// Taken also when the call throws: what the model was sent is known by then.
+			$this->lastPrompt = ($call->lastPrompt ?? $this->lastPrompt);
+			$this->lastUsage = ($call->lastUsage ?? $this->lastUsage);
+			$this->lastReasoning = ($call->lastReasoning ?? $this->lastReasoning);
 		}
-
-		if ($run->progress->driver->provider === 'anthropic') {
-			return $this->callAnthropic(run: $run);
-		}
-
-		if ($run->progress->driver->provider === 'nextcloud') {
-			return $this->callNextcloud(run: $run);
-		}
-
-		if ($run->progress->driver->apiMode === ProviderFactory::API_MODE_RESPONSES) {
-			return $this->callResponses(run: $run);
-		}
-
-		return $this->callLlphant(run: $run);
 	}//end callProvider()
-
-	/**
-	 * Nextcloud AI (use-nextcloud-ai-settings): the turn runs as TaskProcessing
-	 * tasks through the provider set up under Administration settings > Artificial
-	 * intelligence, as the session user (a scheduled run impersonates its acting
-	 * user). Tools go through the same governed executor as the Anthropic path;
-	 * without a chatwithtools provider a turn with tools fails loudly instead of
-	 * running without them. TaskProcessing reports no token usage, so only the
-	 * latency is recorded.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return string The response text.
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-4
-	 */
-	private function callNextcloud(ResponseTurnRun $run): string {
-		$response = $this->providerFactory->callNextcloudChat(
-			messageHistory: $run->messageHistory,
-			functions: $run->progress->functions,
-			toolExecutor: $this->anthropicToolExecutor(run: $run),
-			maxToolCalls: (new AgentAvailability())->maxToolCalls(agent: $run->agent)
-		);
-		$this->markLlmDone(run: $run);
-
-		$run->trace?->recordStopWhen(stopped: $this->providerFactory->lastCallHitToolCap(), reason: TurnGuard::LIMIT_REACHED);
-
-		$this->lastUsage = ['llmSeconds' => round($run->progress->llmTime, 2)];
-		return $response;
-	}//end callNextcloud()
-
-	/**
-	 * OpenAI and OpenAI-compatible in Responses API mode: direct HTTP
-	 * (ProviderFactory::callOpenAiResponses), every function call through the
-	 * same governed executor the Anthropic path uses (models-provider-connections D4).
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return string The response text.
-	 *
-	 * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md#requirement-a-provider-can-run-in-responses-api-mode-with-governed-tools-req-pconn-004
-	 */
-	private function callResponses(ResponseTurnRun $run): string {
-		$response = $this->providerFactory->callOpenAiResponses(
-			driver: $run->progress->driver,
-			messageHistory: $run->messageHistory,
-			functions: $run->progress->functions,
-			toolExecutor: $this->anthropicToolExecutor(run: $run),
-			maxToolCalls: (new AgentAvailability())->maxToolCalls(agent: $run->agent)
-		);
-		$this->markLlmDone(run: $run);
-
-		$run->trace?->recordStopWhen(stopped: $this->providerFactory->lastCallHitToolCap(), reason: TurnGuard::LIMIT_REACHED);
-		$this->recordFactoryUsage(run: $run);
-		return $response;
-	}//end callResponses()
-
-	/**
-	 * The characters of every message the model is sent, for an estimated token count.
-	 *
-	 * @param array<int, mixed> $messageHistory The LLPhant messages of the turn.
-	 *
-	 * @return int The character count (multibyte-aware).
-	 *
-	 * @spec openspec/specs/answer-transparency/spec.md#requirement-a-person-sees-how-full-the-models-context-is-req-atrn-004
-	 */
-	public static function promptCharacters(array $messageHistory): int {
-		$characters = 0;
-		foreach ($messageHistory as $message) {
-			if (is_object($message) === true && is_string($message->content ?? null) === true) {
-				$characters += mb_strlen($message->content);
-			}
-		}
-
-		return $characters;
-	}//end promptCharacters()
-
-	/**
-	 * Whether the agent's owner switched on "Show the model's reasoning".
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return bool True only for a stored boolean true.
-	 *
-	 * @spec openspec/specs/answer-transparency/spec.md#requirement-the-models-reasoning-is-shown-only-when-the-owner-allows-it-and-the-provider-returns-it-req-atrn-003
-	 */
-	public static function showsReasoning(ResponseTurnRun $run): bool {
-		return ($run->agentData()['showReasoning'] ?? false) === true;
-	}//end showsReasoning()
-
-	/**
-	 * Fireworks uses direct HTTP (ProviderFactory::callFireworksChat). Function
-	 * calling is not supported there; functions are logged + ignored inside the call.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return string The response text.
-	 */
-	private function callFireworks(ResponseTurnRun $run): string {
-		$response = $this->providerFactory->callFireworksChat(
-			credentialId: (string)$run->progress->driver->credentialId,
-			model: $run->progress->driver->model,
-			baseUrl: (string)$run->progress->driver->baseUrl,
-			messageHistory: $run->messageHistory,
-			functions: $run->progress->functions
-		);
-		$this->markLlmDone(run: $run);
-
-		// The tokens Fireworks reported, which a token budget counts (hermiq#985).
-		$this->recordFactoryUsage(run: $run);
-		return $response;
-	}//end callFireworks()
-
-	/**
-	 * Anthropic uses direct HTTP through the broker (ProviderFactory::
-	 * callAnthropicChat) with the auth headers selected by authMode.
-	 *
-	 * The per-run token (cli-runner-governed-mcp-and-egress) is bound to the
-	 * agent so a tool-requiring `cli` turn is governed via Hermiq's MCP endpoint
-	 * rather than refused; null on agent-less chat. Agents-switch-off-and-stop:
-	 * the Anthropic loop stops at the agent's cap itself, so the run trace learns
-	 * it here.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return string The response text.
-	 */
-	private function callAnthropic(ResponseTurnRun $run): string {
-		$toolExecutor = $this->anthropicToolExecutor(run: $run);
-		if ($run->agent !== null) {
-			$run->progress->cliAgentId = (string)$run->agent->getUuid();
-		}
-
-		$response = $this->requestAnthropic(run: $run, toolExecutor: $toolExecutor);
-		$this->markLlmDone(run: $run);
-
-		$run->trace?->recordStopWhen(stopped: $this->providerFactory->lastCallHitToolCap(), reason: TurnGuard::LIMIT_REACHED);
-		$this->lastReasoning = $this->providerFactory->lastCallReasoning();
-
-		// The input and output tokens of every request of the turn, tool loop
-		// included, which a token budget counts (hermiq#985).
-		$this->recordFactoryUsage(run: $run);
-		return $response;
-	}//end callAnthropic()
-
-	/**
-	 * The Anthropic request of the turn.
-	 *
-	 * @param ResponseTurnRun $run          The turn.
-	 * @param Closure|null    $toolExecutor Runs a requested tool, or null for a text-only turn.
-	 *
-	 * @return string The response text.
-	 */
-	private function requestAnthropic(ResponseTurnRun $run, ?Closure $toolExecutor): string {
-		return $this->providerFactory->callAnthropicChat(
-			credentialId: (string)$run->progress->driver->credentialId,
-			model: $run->progress->driver->model,
-			baseUrl: (string)$run->progress->driver->baseUrl,
-			messageHistory: $run->messageHistory,
-			authMode: (string)$run->progress->driver->authMode,
-			functions: $run->progress->functions,
-			toolExecutor: $toolExecutor,
-			executionMode: $run->progress->driver->executionMode,
-			agentId: $run->progress->cliAgentId,
-			maxTokens: $run->progress->driver->maxTokens,
-			conversationId: $run->conversationId,
-			maxToolCalls: (new AgentAvailability())->maxToolCalls(agent: $run->agent),
-			projectKey: $run->projectKey,
-			showReasoning: self::showsReasoning(run: $run)
-		);
-	}//end requestAnthropic()
-
-	/**
-	 * The executor callAnthropicChat and callNextcloudChat run a requested tool with, by (name, input).
-	 *
-	 * It runs the tool through the SAME governed FunctionInfo objects the LLPhant
-	 * path uses (ToolLoop::buildFunctionInfos — one shared FacadeToolInvoker,
-	 * agent/guardrails/approval/redaction/trace/dry-run all applied) via
-	 * FunctionInfo::callWithArguments(). The tool name Claude receives
-	 * (AnthropicMessageFormat::buildAnthropicTools) and the FunctionInfo name both
-	 * derive from `$functions['name']`, so they match. Null when there are no
-	 * tools → callAnthropicChat runs text-only (the fail-safe: never advertise a
-	 * tool Hermiq cannot run).
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return Closure|null
-	 */
-	private function anthropicToolExecutor(ResponseTurnRun $run): ?Closure {
-		if (empty($run->progress->functions) === true) {
-			return null;
-		}
-
-		$anthropicFnByName = [];
-		foreach ($this->functionInfosFor(run: $run) as $functionInfo) {
-			$anthropicFnByName[$functionInfo->name] = $functionInfo;
-		}
-
-		return static function (string $toolName, array $toolInput) use ($anthropicFnByName): string {
-			$functionInfo = ($anthropicFnByName[$toolName] ?? null);
-			if ($functionInfo === null) {
-				return (string)json_encode(['error' => "Unknown tool: {$toolName}"]);
-			}
-
-			return (string)$functionInfo->callWithArguments($toolInput);
-		};
-	}//end anthropicToolExecutor()
-
-	/**
-	 * The governed FunctionInfo objects of the turn's functions.
-	 *
-	 * Agent-guardrails: $agent (the approval-gate check needs it) and
-	 * $organisation (resolved for tenant-model-policy) are threaded so ToolLoop
-	 * can resolve the effective GuardrailPolicy's tool classification exactly
-	 * once for this turn.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return array<int, \LLPhant\Chat\FunctionInfo\FunctionInfo>
-	 */
-	private function functionInfosFor(ResponseTurnRun $run): array {
-		return $this->toolLoop->buildFunctionInfos(
-			functions: $run->progress->functions,
-			channel: $run->channel,
-			trace: $run->trace,
-			agent: $run->agent,
-			organisation: $run->progress->organisation,
-			dryRun: $run->dryRun,
-			conversationId: $run->conversationId,
-			runId: self::approvalRunOf(run: $run),
-			projectKey: $run->projectKey
-		);
-	}//end functionInfosFor()
-
-	/**
-	 * The run a chat turn's computer actions are approved for: its conversation.
-	 *
-	 * A chat turn has no run token; an action waiting for approval ends the turn
-	 * and the next turn of the same conversation retries it, so the conversation
-	 * is the run a reviewer's machine pre-authorisation covers, for at most its
-	 * fifteen minutes (tools-browser-and-computer-use REQ-COMPUTER-003).
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return string `conversation:<id>`, or '' without a conversation.
-	 *
-	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-every-computer-action-passes-the-approval-gate-req-computer-003
-	 */
-	private static function approvalRunOf(ResponseTurnRun $run): string {
-		if ($run->conversationId === '') {
-			return '';
-		}
-
-		return 'conversation:' . $run->conversationId;
-	}//end approvalRunOf()
-
-	/**
-	 * OpenAI / Ollama: the LLPhant chat instance from the driver.
-	 *
-	 * Expose the LLM token/latency usage for per-run cost recording
-	 * (run-analytics) and token budgets. OllamaChat accumulates usage via the
-	 * llphant-ollama-usage-capture vendor patch; OpenAIChat keeps a running
-	 * total, read as a before/after difference (hermiq#985).
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return string The response text.
-	 *
-	 * @throws ProviderUnavailableException When the driver carries no chat instance.
-	 */
-	private function callLlphant(ResponseTurnRun $run): string {
-		$chat = $this->toolReadyChat(run: $run);
-		// Ollama returns reasoning when asked (`think: true`); OpenAI and Nextcloud are
-		// never asked (chat-how-an-answer-came-about D3).
-		if (($chat instanceof ReasoningOllamaChat) === true && self::showsReasoning(run: $run) === true) {
-			$chat->askForReasoning();
-		}
-
-		$call = new LlphantChatCall(chat: $chat, logger: $this->logger);
-		$response = $call->generate(run: $run);
-		$this->markLlmDone(run: $run);
-		if (($chat instanceof ReasoningOllamaChat) === true) {
-			$this->lastReasoning = $chat->lastThinking;
-		}
-
-		$this->lastUsage = $call->usage();
-		$this->lastUsage['llmSeconds'] = round($run->progress->llmTime, 2);
-		return $response;
-	}//end callLlphant()
-
-	/**
-	 * The driver's LLPhant chat instance, with the turn's governed tools set.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return OpenAIChat|OllamaChat
-	 *
-	 * @throws ProviderUnavailableException When the driver carries no chat instance.
-	 */
-	private function toolReadyChat(ResponseTurnRun $run): OpenAIChat|OllamaChat {
-		$chat = $run->progress->driver->chat;
-		if ($chat === null) {
-			throw new ProviderUnavailableException(message: "Provider {$run->progress->driver->provider} returned no chat instance");
-		}
-
-		if (empty($run->progress->functions) === false) {
-			$chat->setTools($this->functionInfosFor(run: $run));
-		}
-
-		return $chat;
-	}//end toolReadyChat()
-
-	/**
-	 * Stop the model-call clock.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return void
-	 */
-	private function markLlmDone(ResponseTurnRun $run): void {
-		$run->progress->llmTime = microtime(true) - $run->progress->llmStartTime;
-	}//end markLlmDone()
-
-	/**
-	 * Expose the usage the provider factory recorded for its last call, with the
-	 * model-call seconds beside it.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return void
-	 */
-	private function recordFactoryUsage(ResponseTurnRun $run): void {
-		$this->lastUsage = $this->providerFactory->lastCallUsage();
-		$this->lastUsage['llmSeconds'] = round($run->progress->llmTime, 2);
-	}//end recordFactoryUsage()
 
 	/**
 	 * Log a failed turn and wrap its cause (the ported "Failed to generate

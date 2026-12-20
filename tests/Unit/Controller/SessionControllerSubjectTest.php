@@ -50,6 +50,12 @@ use ReflectionMethod;
  * @uses \OCA\Hermiq\Service\Chat\SessionLinks
  * @uses \OCA\Hermiq\Service\SessionSearchService
  * @uses \OCA\Hermiq\Service\SessionShareService
+ * @uses   \OCA\Hermiq\Service\Chat\SessionArchive
+ * @uses   \OCA\Hermiq\Service\Chat\SessionBulk
+ * @uses   \OCA\Hermiq\Service\Chat\SessionLinkScope
+ * @uses   \OCA\Hermiq\Service\Chat\SessionProjects
+ * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
+ * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
  *
  * @spec openspec/changes/session-about-a-subject/specs/session-surface/spec.md#requirement-the-session-list-can-be-narrowed-to-one-record
  */
