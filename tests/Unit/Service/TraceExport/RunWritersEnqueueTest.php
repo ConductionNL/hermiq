@@ -60,7 +60,7 @@ final class RunWritersEnqueueTest extends TestCase {
 			}
 		}
 
-		self::assertContains('Service/ScheduleService.php', $writers);
+		self::assertContains('Service/Schedule/RunAuditWriter.php', $writers);
 		self::assertContains('Service/FlowAgentRunService.php', $writers);
 		self::assertContains('Service/WebhookAgentRunService.php', $writers);
 

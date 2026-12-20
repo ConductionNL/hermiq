@@ -44,6 +44,7 @@ use OCA\Hermiq\Service\EngineRequiredException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\RunDoneNotifier;
+use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\Hermiq\Service\SkillVersionService;
@@ -369,20 +370,22 @@ class ScheduleServiceTest extends TestCase {
 			config: $this->config,
 			logger: $this->createMock(LoggerInterface::class),
 			deliveryService: $this->deliveryService,
-			auditTrailMapper: $this->auditTrailMapper,
+			runAuditWriter: new RunAuditWriter(
+				auditTrailMapper: $this->auditTrailMapper,
+				agentVersionService: $this->agentVersionService,
+				skillVersionService: ($this->skillVersionService ?? $this->createMock(SkillVersionService::class)),
+				agentBuilds: $agentBuilds,
+				retentionPolicy: $retentionPolicy,
+				traceExportQueue: $this->traceExportQueue,
+			),
 			redactionService: $this->redactionService,
 			approvalService: $this->approvalService,
 			appConfig: $this->appConfig,
 			engine: $this->engine,
 			budgetService: $this->budgetService,
 			guardrailPolicyService: $this->guardrailPolicyService,
-			agentVersionService: $this->agentVersionService,
-			skillVersionService: ($this->skillVersionService ?? $this->createMock(SkillVersionService::class)),
 			delegationContext: $this->delegationContext,
 			jobList: ($jobList ?? $this->createMock(IJobList::class)),
-			retentionPolicy: $retentionPolicy,
-			traceExportQueue: $this->traceExportQueue,
-			agentBuilds: $agentBuilds,
 		);
 
 	}//end makeService()
@@ -4854,15 +4857,17 @@ class ScheduleServiceTest extends TestCase {
 			config: $this->config,
 			logger: $this->createMock(LoggerInterface::class),
 			deliveryService: $this->deliveryService,
-			auditTrailMapper: $this->auditTrailMapper,
+			runAuditWriter: new RunAuditWriter(
+				auditTrailMapper: $this->auditTrailMapper,
+				agentVersionService: $this->agentVersionService,
+				skillVersionService: $this->createMock(SkillVersionService::class),
+			),
 			redactionService: $this->redactionService,
 			approvalService: $this->approvalService,
 			appConfig: $this->appConfig,
 			engine: $this->engine,
 			budgetService: $this->budgetService,
 			guardrailPolicyService: $this->guardrailPolicyService,
-			agentVersionService: $this->agentVersionService,
-			skillVersionService: $this->createMock(SkillVersionService::class),
 			delegationContext: $this->delegationContext,
 			jobList: $this->createMock(IJobList::class),
 			runDoneNotifier: $notifier,

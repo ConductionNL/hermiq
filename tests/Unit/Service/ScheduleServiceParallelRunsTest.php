@@ -43,6 +43,7 @@ use OCA\Hermiq\Service\Schedule\FailedAttempt;
 use OCA\Hermiq\Service\Schedule\GateSkip;
 use OCA\Hermiq\Service\Schedule\RunAuditRecord;
 use OCA\Hermiq\Service\Schedule\ScheduleRecordNormaliser;
+use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
 use OCA\Hermiq\Service\TenantKillSwitch;
@@ -238,15 +239,17 @@ final class ScheduleServiceParallelRunsTest extends TestCase {
 			config: $config,
 			logger: $logger,
 			deliveryService: $this->createMock(DeliveryService::class),
-			auditTrailMapper: $this->createMock(AuditTrailMapper::class),
+			runAuditWriter: new RunAuditWriter(
+				auditTrailMapper: $this->createMock(AuditTrailMapper::class),
+				agentVersionService: $this->createMock(AgentVersionService::class),
+				skillVersionService: $this->createMock(SkillVersionService::class),
+			),
 			redactionService: new RedactionService($config),
 			approvalService: $this->createMock(ApprovalService::class),
 			appConfig: $this->appConfig,
 			engine: $this->createMock(Engine::class),
 			budgetService: $this->budgetService,
 			guardrailPolicyService: $this->createMock(GuardrailPolicyService::class),
-			agentVersionService: $this->createMock(AgentVersionService::class),
-			skillVersionService: $this->createMock(SkillVersionService::class),
 			delegationContext: new DelegationContext(),
 			jobList: $this->jobList,
 			occurrenceClaim: new OccurrenceClaim(objectService: $this->objectService, logger: $logger),

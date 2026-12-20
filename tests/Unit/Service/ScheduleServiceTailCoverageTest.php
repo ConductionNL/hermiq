@@ -35,6 +35,7 @@ use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\Run\OccurrenceClaim;
 use OCA\Hermiq\Service\Run\RunConcurrencySettings;
 use OCA\Hermiq\Service\RunDoneNotifier;
+use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
 use OCA\OpenRegister\Db\AuditTrail;
@@ -352,19 +353,21 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 			config: $config,
 			logger: $logger,
 			deliveryService: $this->createMock(DeliveryService::class),
-			auditTrailMapper: $audit,
+			runAuditWriter: new RunAuditWriter(
+				auditTrailMapper: $audit,
+				agentVersionService: $this->createMock(AgentVersionService::class),
+				skillVersionService: $this->createMock(SkillVersionService::class),
+				retentionPolicy: $retention,
+			),
 			redactionService: new RedactionService($config),
 			approvalService: $this->approvalService,
 			appConfig: $appConfig,
 			engine: $this->createMock(Engine::class),
 			budgetService: $budget,
 			guardrailPolicyService: $this->createMock(GuardrailPolicyService::class),
-			agentVersionService: $this->createMock(AgentVersionService::class),
-			skillVersionService: $this->createMock(SkillVersionService::class),
 			delegationContext: new DelegationContext(),
 			jobList: $this->createMock(IJobList::class),
 			runDoneNotifier: $notifier,
-			retentionPolicy: $retention,
 			occurrenceClaim: ($withClaim === true) ? new OccurrenceClaim(objectService: $this->objectService, logger: $logger) : null,
 			runConcurrency: ($withClaim === true) ? new RunConcurrencySettings(appConfig: $appConfig) : null,
 		);
