@@ -44,6 +44,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Engine;
 
 use OCA\Hermiq\Kernel\Contracts\ConversationTitleWriterInterface;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -178,91 +179,22 @@ class ConversationTitleWriter implements ConversationTitleWriterInterface {
 	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-deferred-title-write-preserves-the-whole-conversation-object
 	 */
 	private function writeAsOwner(string $conversationId, TitleRequest $request): void {
-		$userMessage = $request->userMessage;
-		$userId = $request->userId;
-		try {
-			$conversation = $this->objectService->find(
-				id: $conversationId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA)
-			);
-		} catch (Throwable $e) {
-			$this->logger->info(
-				message: '[ConversationTitleWriter] Conversation gone before it could be titled — nothing to do',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'conversationId' => $conversationId,
-				]
-			);
-			return;
-		}
-
+		$conversation = $this->conversationToTitle(conversationId: $conversationId, userId: $request->userId);
 		if ($conversation === null) {
 			return;
 		}
 
-		$conversationData = $conversation->getObject();
-
-		// The job payload is the only thing that decided whose identity to assume, so
-		// the object itself has to confirm it. A stale or malformed payload must not be
-		// able to name someone else's conversation under their own credential.
-		$owner = (string)($conversationData['userId'] ?? '');
-		if ($owner !== '' && $owner !== $userId) {
-			$this->logger->warning(
-				message: '[ConversationTitleWriter] Job payload owner does not match the conversation owner — '
-					. 'refusing to title it',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'conversationId' => $conversationId,
-					'payloadUserId' => $userId,
-				]
-			);
+		$title = $this->generateTitle(conversation: $conversation, userMessage: $request->userMessage);
+		if ($title === null) {
 			return;
-		}
-
-		if ($this->needsTitle(conversationData: $conversationData) === false) {
-			return;
-		}
-
-		// Tenant-model-policy: the conversation carries its own organisation, so the
-		// effective policy is enforced on this call exactly as on the synchronous path
-		// it replaces. Deferring the work must not become a way around governance.
-		$organisation = (string)($conversation->getOrganisation() ?? '');
-
-		try {
-			$title = $this->conversationHandler->generateConversationTitle(
-				firstMessage: $userMessage,
-				organisation: $organisation
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[ConversationTitleWriter] Title generation failed — the conversation keeps its '
-					. 'placeholder, which is a pending title and not a failure state',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'conversationId' => $conversationId,
-					'error' => $e->getMessage(),
-				]
-			);
-			return;
-		}
-
-		$agentId = ($conversationData['agentId'] ?? null);
-		if (is_string($agentId) === true && $agentId !== '') {
-			$title = $this->conversationHandler->ensureUniqueTitle(
-				baseTitle: $title,
-				userId: (string)($conversationData['userId'] ?? ''),
-				agentId: $agentId
-			);
 		}
 
 		// `saveObject()` is PUT-semantic: any schema property omitted here is written
 		// back as null. So the WHOLE object is carried forward and only `title` is
 		// changed — never a `['title' => …]` patch, which would silently blank
 		// `userId`, `agentId` and every other field on the object.
-		$conversationData['title'] = $title;
+		$conversationData = $conversation->getObject();
+		$conversationData['title'] = $this->uniqueTitle(title: $title, conversationData: $conversationData);
 
 		$this->objectService->saveObject(
 			object: $this->sanitizeForSave(data: $conversationData),
@@ -271,8 +203,135 @@ class ConversationTitleWriter implements ConversationTitleWriterInterface {
 				uuid: $conversationId
 			)
 		);
-
 	}//end writeAsOwner()
+
+	/**
+	 * The conversation to title: it still exists, it belongs to the payload's user
+	 * and it still carries a placeholder title. Null when any of that fails.
+	 *
+	 * @param string $conversationId The conversation UUID from the job payload.
+	 * @param string $userId         The owner named by the job payload.
+	 *
+	 * @return ObjectEntity|null The conversation, or null when there is nothing to do.
+	 */
+	private function conversationToTitle(string $conversationId, string $userId): ?ObjectEntity {
+		$conversation = $this->findConversation(conversationId: $conversationId);
+		if ($conversation === null || $this->payloadOwnerMatches(conversation: $conversation, userId: $userId) === false) {
+			return null;
+		}
+
+		if ($this->needsTitle(conversationData: $conversation->getObject()) === false) {
+			return null;
+		}
+
+		return $conversation;
+	}//end conversationToTitle()
+
+	/**
+	 * Find the conversation; null when it is gone (deleted before the job ran).
+	 *
+	 * @param string $conversationId The conversation UUID.
+	 *
+	 * @return ObjectEntity|null The conversation, or null.
+	 */
+	private function findConversation(string $conversationId): ?ObjectEntity {
+		try {
+			return $this->objectService->find(
+				id: $conversationId,
+				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA)
+			);
+		} catch (Throwable $e) {
+			$this->logger->info(
+				message: '[ConversationTitleWriter] Conversation gone before it could be titled — nothing to do',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'conversationId' => $conversationId]
+			);
+			return null;
+		}
+	}//end findConversation()
+
+	/**
+	 * The job payload is the only thing that decided whose identity to assume, so
+	 * the object itself has to confirm it. A stale or malformed payload must not be
+	 * able to name someone else's conversation under their own credential.
+	 *
+	 * @param ObjectEntity $conversation The conversation.
+	 * @param string       $userId       The owner named by the job payload.
+	 *
+	 * @return bool False (and a warning) when the conversation names another owner.
+	 */
+	private function payloadOwnerMatches(ObjectEntity $conversation, string $userId): bool {
+		$owner = (string)($conversation->getObject()['userId'] ?? '');
+		if ($owner === '' || $owner === $userId) {
+			return true;
+		}
+
+		$this->logger->warning(
+			message: '[ConversationTitleWriter] Job payload owner does not match the conversation owner — '
+				. 'refusing to title it',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'conversationId' => (string)$conversation->getUuid(),
+				'payloadUserId' => $userId,
+			]
+		);
+		return false;
+	}//end payloadOwnerMatches()
+
+	/**
+	 * Generate the title. Tenant-model-policy: the conversation carries its own
+	 * organisation, so the effective policy is enforced on this call exactly as on
+	 * the synchronous path it replaces. Deferring the work must not become a way
+	 * around governance.
+	 *
+	 * @param ObjectEntity $conversation The conversation.
+	 * @param string       $userMessage  The first user message.
+	 *
+	 * @return string|null The title, or null when generation failed (the conversation
+	 *                     keeps its placeholder, which is a pending title, not a failure).
+	 */
+	private function generateTitle(ObjectEntity $conversation, string $userMessage): ?string {
+		try {
+			return $this->conversationHandler->generateConversationTitle(
+				firstMessage: $userMessage,
+				organisation: (string)($conversation->getOrganisation() ?? '')
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				message: '[ConversationTitleWriter] Title generation failed — the conversation keeps its '
+					. 'placeholder, which is a pending title and not a failure state',
+				context: [
+					'file' => __FILE__,
+					'line' => __LINE__,
+					'conversationId' => (string)$conversation->getUuid(),
+					'error' => $e->getMessage(),
+				]
+			);
+			return null;
+		}
+	}//end generateTitle()
+
+	/**
+	 * The title made unique among the owner's conversations with the same agent.
+	 *
+	 * @param string               $title            The generated title.
+	 * @param array<string, mixed> $conversationData The conversation's data.
+	 *
+	 * @return string The title to store.
+	 */
+	private function uniqueTitle(string $title, array $conversationData): string {
+		$agentId = ($conversationData['agentId'] ?? null);
+		if (is_string($agentId) === false || $agentId === '') {
+			return $title;
+		}
+
+		return $this->conversationHandler->ensureUniqueTitle(
+			baseTitle: $title,
+			userId: (string)($conversationData['userId'] ?? ''),
+			agentId: $agentId
+		);
+	}//end uniqueTitle()
+
 
 	/**
 	 * Whether a conversation still wants a generated title.
