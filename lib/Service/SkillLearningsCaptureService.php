@@ -217,71 +217,86 @@ class SkillLearningsCaptureService implements SkillLearningsCaptureServiceInterf
 	public function captureForRun(array $args): void {
 		$this->budgetBlocked = null;
 
+		$source = $this->captureSourceFor(args: $args);
+		if ($source === null) {
+			return;
+		}
+
+		$usage = $this->captureSkills(skillIds: (array)$args['skillIds'], source: $source);
+		if (($usage['promptTokens'] + $usage['completionTokens']) > 0) {
+			$scheduleUuid = trim((string)($args['scheduleUuid'] ?? ''));
+			$this->recordCaptureUsage(
+				usage: new CaptureUsage(
+					scheduleUuid: $scheduleUuid,
+					agentId: $source->agentId,
+					runId: $source->runId,
+					promptTokens: $usage['promptTokens'],
+					completionTokens: $usage['completionTokens']
+				)
+			);
+		}
+	}//end captureForRun()
+
+	/**
+	 * The capture source of the run: its persisted trace with the run's identity.
+	 * Null when there is nothing to capture: no run identity or no exercised skills
+	 * (a run that injected no skills records none and gets no capture, by contract),
+	 * or no persisted trace (with an info line).
+	 *
+	 * @param array<string, mixed> $args The job arguments.
+	 *
+	 * @return CaptureSource|null The source, or null when there is nothing to capture.
+	 */
+	private function captureSourceFor(array $args): ?CaptureSource {
 		$runId = trim((string)($args['runId'] ?? ''));
 		$skillIds = ($args['skillIds'] ?? []);
 		if ($runId === '' || is_array($skillIds) === false || $skillIds === []) {
-			// No run identity or no exercised skills — nothing to capture (a run that
-			// injected no skills records none and gets no capture, by contract).
-			return;
+			return null;
 		}
 
-		$scheduleUuid = trim((string)($args['scheduleUuid'] ?? ''));
-		$agentId = trim((string)($args['agentId'] ?? ''));
-		$organisation = trim((string)($args['organisation'] ?? ''));
-		$evalFail = trim((string)($args['evalFail'] ?? ''));
-
-		$trace = $this->loadRunTrace(scheduleUuid: $scheduleUuid, runId: $runId);
+		$trace = $this->loadRunTrace(scheduleUuid: trim((string)($args['scheduleUuid'] ?? '')), runId: $runId);
 		if ($trace === '') {
-			$this->logger->info(
-				sprintf('Hermiq learnings capture: no persisted trace for run %s — nothing to extract.', $runId)
-			);
-			return;
+			$this->logger->info(sprintf('Hermiq learnings capture: no persisted trace for run %s — nothing to extract.', $runId));
+			return null;
 		}
 
-		$promptTokens = 0;
-		$completionTokens = 0;
+		[$agentId, $organisation, $evalFail] = array_map(
+			static fn (string $key): string => trim((string)($args[$key] ?? '')),
+			['agentId', 'organisation', 'evalFail']
+		);
+		return new CaptureSource(runId: $runId, trace: $trace, agentId: $agentId, organisation: $organisation, evalFail: $evalFail);
+	}//end captureSourceFor()
 
+	/**
+	 * Capture for every exercised skill, isolated per skill: one bad skill never
+	 * starves the others.
+	 *
+	 * @param array<int|string, mixed> $skillIds The exercised skills.
+	 * @param CaptureSource            $source   The run's capture source.
+	 *
+	 * @return array{promptTokens: int, completionTokens: int} The summed extraction usage.
+	 */
+	private function captureSkills(array $skillIds, CaptureSource $source): array {
+		$total = ['promptTokens' => 0, 'completionTokens' => 0];
 		foreach ($skillIds as $skillId) {
 			if (is_string($skillId) === false || trim($skillId) === '') {
 				continue;
 			}
 
 			try {
-				$usage = $this->captureForSkill(
-					skillId: trim($skillId),
-					source: new CaptureSource(
-						runId: $runId,
-						trace: $trace,
-						agentId: $agentId,
-						organisation: $organisation,
-						evalFail: $evalFail
-					)
-				);
-
-				$promptTokens += $usage['promptTokens'];
-				$completionTokens += $usage['completionTokens'];
+				$usage = $this->captureForSkill(skillId: trim($skillId), source: $source);
+				$total['promptTokens'] += $usage['promptTokens'];
+				$total['completionTokens'] += $usage['completionTokens'];
 			} catch (Throwable $e) {
-				// Per-skill isolation: one bad skill never starves the others.
 				$this->logger->warning(
-					sprintf('Hermiq learnings capture failed for skill %s (run %s): %s', (string)$skillId, $runId, $e->getMessage()),
+					sprintf('Hermiq learnings capture failed for skill %s (run %s): %s', $skillId, $source->runId, $e->getMessage()),
 					['exception' => $e]
 				);
 			}
-		}//end foreach
-
-		if (($promptTokens + $completionTokens) > 0) {
-			$this->recordCaptureUsage(
-				usage: new CaptureUsage(
-					scheduleUuid: $scheduleUuid,
-					agentId: $agentId,
-					runId: $runId,
-					promptTokens: $promptTokens,
-					completionTokens: $completionTokens
-				)
-			);
 		}
 
-	}//end captureForRun()
+		return $total;
+	}//end captureSkills()
 
 	/**
 	 * Capture candidates for ONE exercised skill: idempotency first (no LLM call when
