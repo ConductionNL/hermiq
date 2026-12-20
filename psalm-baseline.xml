@@ -1021,6 +1021,11 @@
       <code><![CDATA[sharedUnder]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/SettingsService.php">
+    <UnusedMethod>
+      <code><![CDATA[currentUserIsAdmin]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/SkillBundleInstaller.php">
     <UnusedMethod>
       <code><![CDATA[agentExists]]></code>
