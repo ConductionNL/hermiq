@@ -242,7 +242,24 @@ class ChatStreamController extends Controller {
 			$this->literacy?->assertMayUseAgents(uid: $turn['userId']);
 
 			$result = $this->runTurn(turn: $turn + ['trace' => new RunTraceCollector()], channel: $channel);
-			$this->afterTurn(turn: $turn, done: ['conversation' => $conversation, 'result' => $result]);
+
+			// Session-entity-links D2: a SENT turn records what the page it came
+			// from shows; opening the panel records nothing.
+			$this->sessionLinks?->recordTurn(
+				sessionUuid: (string)$turn['conversationId'],
+				context: (array)$turn['contextArr'],
+				userId: (string)$turn['userId']
+			);
+			$this->replayRunSteps(conversationId: $turn['conversationId']);
+			// A session with a Talk room gets this turn in the room too, queued so
+			// the stream never waits on Talk (chat-carry-a-conversation-across-channels D2).
+			$this->mirror?->enqueue(
+				session: (array)$conversation->getObject(),
+				sessionId: $turn['conversationId'],
+				userId: $turn['userId'],
+				question: (string)$turn['message'],
+				answer: (string)($result['response'] ?? ($result['message'] ?? ''))
+			);
 			$this->emitAndExit(eventType: 'final', payload: $this->finalPayload(result: $result, turn: $turn));
 		} catch (ToolGrantResolutionException $e) {
 			$this->emitToolGrantsUnresolved(exception: $e);
@@ -286,34 +303,6 @@ class ChatStreamController extends Controller {
 
 		return ['question' => $turn['trace']->question()] + $result;
 	}//end runTurn()
-
-	/**
-	 * Record the page links of a sent turn, replay its run steps and mirror it to Talk.
-	 *
-	 * @param array<string, mixed> $turn The read turn.
-	 * @param array<string, mixed> $done The conversation object and the engine result.
-	 *
-	 * @return void
-	 */
-	private function afterTurn(array $turn, array $done): void {
-		// Session-entity-links D2: a SENT turn records what the page it came
-		// from shows; opening the panel records nothing.
-		$this->sessionLinks?->recordTurn(
-			sessionUuid: (string)$turn['conversationId'],
-			context: (array)$turn['contextArr'],
-			userId: (string)$turn['userId']
-		);
-		$this->replayRunSteps(conversationId: $turn['conversationId']);
-		// A session with a Talk room gets this turn in the room too, queued so
-		// the stream never waits on Talk (chat-carry-a-conversation-across-channels D2).
-		$this->mirror?->enqueue(
-			session: (array)$done['conversation']->getObject(),
-			sessionId: $turn['conversationId'],
-			userId: $turn['userId'],
-			question: (string)$turn['message'],
-			answer: (string)($done['result']['response'] ?? ($done['result']['message'] ?? ''))
-		);
-	}//end afterTurn()
 
 	/**
 	 * The turn the request body asks for, for the session user; a turn with no
