@@ -15,6 +15,7 @@ indistinguishable from a clean run.
 - **GIVEN** a repository and a ref
 - **WHEN** a stage is dispatched with an allowlisted command
 - **THEN** the command runs inside the clone and its output is returned
+- @e2e exclude covered by 'a remote-only branch checks out, and the exit code comes back verbatim' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 #### Scenario: A branch that exists only on the remote still checks out
 
@@ -51,6 +52,7 @@ for the attack.
 - **GIVEN** an allowlisted command with flags appended
 - **WHEN** it is dispatched
 - **THEN** it runs, and the flags are passed through unexamined
+- @e2e exclude covered by 'a command must be a non-empty argv array' (isAllowedCommand(['./probe.sh', '--flag'])) (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh) and 'every generated stage gives the recorded result' case 7 (./probe.sh a b runs and prints ARGS=a b) (node test in exapp/llm-runner/test/stage.golden.test.js, run by its test/test.sh)
 
 ### Requirement: A forge token never reaches argv or a persistent file
 
@@ -64,6 +66,7 @@ world-readable — and SHALL NOT be written to a file that outlives the run.
 - **GIVEN** a stage carrying a forge token
 - **WHEN** the command inspects its own environment
 - **THEN** `GIT_ASKPASS` points at the helper and the token is in the environment
+- @e2e exclude covered by 'the forge token reaches git through GIT_ASKPASS and never through argv' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 ### Requirement: A private target arrives as a broker-fetched archive, never through a forge token in the ExApp
 
@@ -78,6 +81,7 @@ history, so such a stage SHALL NOT push, and a missing archive SHALL refuse the 
 - **WHEN** it is dispatched
 - **THEN** the broker is asked for the target's tarball at `main`
 - **AND** the runner receives `targetTarball` and runs the command over the extracted tree
+- @e2e exclude covered by StageDispatchPayloadGoldenTest::testATargetArchiveIsFetchedThroughTheBrokerAndSent (phpunit) and 'a base64 TARGET archive replaces the clone: the command runs over its tree (task 10b)' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 #### Scenario: A pushing stage cannot use an archive
 
@@ -108,6 +112,7 @@ unvalidated.
 - **GIVEN** hermiq and OpenRegister both installed
 - **WHEN** OpenRegister builds its flow palette
 - **THEN** `hermiq.workload-step` is in it
+- @e2e exclude covered by FlowStepValuesTest::testTheListenerRegistersTheFourNodesOnThePaletteEvent (phpunit)
 
 #### Scenario: A placeholder in an argument is rendered
 

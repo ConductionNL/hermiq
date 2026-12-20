@@ -44,17 +44,20 @@ The `hermiq-llm-runner` container MUST run **non-root**; MUST restrict network e
 - **GIVEN** the runner container is running
 - **WHEN** any process in it attempts an outbound connection to a host other than an allowlisted provider API host
 - **THEN** the connection is blocked
+- @e2e exclude covered by 'a PDP verdict of allowed:false denies (the non-allowlisted host case)' (node test in exapp/llm-runner/test/egress.proxy.test.js, run by its test/test.sh) and 'the runner has no route out except the proxy' (node test in exapp/llm-runner/test/deploy.posture.test.js, run by its test/test.sh)
 
 #### Scenario: no Nextcloud data is reachable
 
 - **GIVEN** a `/run` call carrying a turn payload
 - **WHEN** the CLI executes
 - **THEN** it operates only on the payload; no Nextcloud file, object store, or host path is mounted or readable
+- @e2e exclude covered by 'the runner mounts NO volumes — no host paths, no Nextcloud data' (node test in exapp/llm-runner/test/deploy.posture.test.js, run by its test/test.sh)
 
 #### Scenario: only Hermiq can invoke /run
 
 - **GIVEN** a request to the runner `/run` endpoint without the AppAPI shared secret
 - **THEN** it is rejected (401/403) before any CLI is invoked
+- @e2e exclude covered by 'POST /stage and POST /run reach their handlers, which refuse unsigned calls' (node test in exapp/llm-runner/test/server.router.golden.test.js, run by its test/test.sh) and 'every verdict of verify, in check order' (node test in exapp/llm-runner/test/auth.verify.golden.test.js, run by its test/test.sh)
 
 ### Requirement: Credentials are per-turn, scope-correct, and never persisted
 
