@@ -260,7 +260,11 @@ final class DepartmentEvidence {
 	private function runEntries(): array {
 		$runs = [];
 		foreach ($this->auditTrailMapper->findAll(filters: ['action' => self::RUN_ACTIONS]) as $entry) {
-			$run = ($entry instanceof AuditTrail) === true ? $this->runEntry(entry: $entry) : null;
+			if (($entry instanceof AuditTrail) === false) {
+				continue;
+			}
+
+			$run = $this->runEntry(entry: $entry);
 			if ($run !== null) {
 				$runs[] = $run;
 			}
@@ -288,10 +292,25 @@ final class DepartmentEvidence {
 			'agentId'    => $agentId,
 			'status'     => (string)($context['status'] ?? ''),
 			'at'         => $at,
-			'trigger'    => $entry->getAction() === 'run' ? 'schedule' : 'flow',
+			'trigger'    => self::triggerOf(action: (string)$entry->getAction()),
 			'objectUuid' => (string)$entry->getObjectUuid(),
 		];
 	}//end runEntry()
+
+	/**
+	 * What started a run, by its audit action: `run` is a schedule, anything else a flow.
+	 *
+	 * @param string $action The audit action.
+	 *
+	 * @return string
+	 */
+	private static function triggerOf(string $action): string {
+		if ($action === 'run') {
+			return 'schedule';
+		}
+
+		return 'flow';
+	}//end triggerOf()
 
 	/**
 	 * When a run started: its recorded start, else when its audit entry was written.
