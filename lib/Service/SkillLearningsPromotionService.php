@@ -205,8 +205,7 @@ class SkillLearningsPromotionService implements SkillLearningsPromotionServiceIn
 		$data['files'] = $rewrite['files'];
 		$stamp = $this->l6Stamp(rewrite: $rewrite, promoted: ($sorted['promoted'] !== []));
 		$data['levelEvidence'] = $this->captureService->stampL6(data: $data, fields: $stamp);
-		$this->saveSkill(skill: $skill, data: $data);
-		$this->logOutcome(skill: $skill, sorted: $sorted);
+		$this->persistOutcome(skill: $skill, outcome: ['data' => $data, 'sorted' => $sorted]);
 	}//end promoteSkill()
 
 	/**
@@ -254,42 +253,23 @@ class SkillLearningsPromotionService implements SkillLearningsPromotionServiceIn
 	}//end l6Stamp()
 
 	/**
-	 * Write the skill back, unscoped by the running user (a background pass).
+	 * Write the skill back, unscoped by the running user (a background pass), and
+	 * log the pass's outcome for it.
 	 *
-	 * @param ObjectEntity         $skill The skill.
-	 * @param array<string, mixed> $data  Its new data.
+	 * @param ObjectEntity                                                                        $skill   The skill.
+	 * @param array{data: array<string, mixed>, sorted: array{kept: array, promoted: array, dropped: int}} $outcome The new data, sorted.
 	 *
 	 * @return void
 	 */
-	private function saveSkill(ObjectEntity $skill, array $data): void {
-		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA);
-		$this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(target: $target, uuid: (string)$skill->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
-	}//end saveSkill()
+	private function persistOutcome(ObjectEntity $skill, array $outcome): void {
+		$uuid = (string)$skill->getUuid();
+		$sorted = $outcome['sorted'];
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA), uuid: $uuid);
+		$this->objectService->saveObject(object: $outcome['data'], options: $options, _rbac: false, _multitenancy: false);
 
-	/**
-	 * Log the pass's outcome for one skill.
-	 *
-	 * @param ObjectEntity                                                                                          $skill  The skill.
-	 * @param array{kept: array<int, array<string, mixed>>, promoted: array<int, array<string, mixed>>, dropped: int} $sorted The sorted candidates.
-	 *
-	 * @return void
-	 */
-	private function logOutcome(ObjectEntity $skill, array $sorted): void {
-		$this->logger->info(
-			sprintf(
-				'Hermiq learnings promotion for skill %s: %d promoted, %d expired, %d kept.',
-				(string)$skill->getUuid(),
-				count($sorted['promoted']),
-				$sorted['dropped'],
-				count($sorted['kept'])
-			)
-		);
-	}//end logOutcome()
+		$counts = [count($sorted['promoted']), $sorted['dropped'], count($sorted['kept'])];
+		$this->logger->info(sprintf('Hermiq learnings promotion for skill %s: %d promoted, %d expired, %d kept.', $uuid, ...$counts));
+	}//end persistOutcome()
 
 	/**
 	 * Sort parsed candidates into promoted, kept and expired: a candidate with enough
