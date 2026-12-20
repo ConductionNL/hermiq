@@ -158,6 +158,7 @@ dispatcher.
 - **GIVEN** schedules already mirrored by a previous run
 - **WHEN** the repair step runs again
 - **THEN** no second flow is created for any of them
+- @e2e exclude covered by ScheduleFlowBridgeTest::testSyncSkipsAnUndriftedMirror (phpunit)
 
 #### Scenario: Rollback restores the local clock
 
@@ -385,6 +386,7 @@ is, and a failure writing one schedule SHALL NOT stop the rest.
   schedule whose flow the scheduler does not report
 - **WHEN** the bridge syncs
 - **THEN** none of their `nextRun` values changes
+- @e2e exclude covered by ScheduleEngineNextRunSyncTest::testOnlyADriftedDelegatedScheduleTakesTheEnginesNextRun (phpunit)
 
 #### Scenario: An OpenRegister without the read changes nothing
 

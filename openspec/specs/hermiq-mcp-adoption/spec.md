@@ -21,6 +21,7 @@ entry MUST name a real property of that schema.
 - WHEN OpenRegister's `McpAnnotationValidator` validates the schema at import
 - THEN validation MUST pass because each filter names a declared property of `Schedule`
 - AND a filter naming a property the schema does not declare MUST be rejected at import
+- @e2e exclude covered by McpReadOnlySurfaceTest::testSearchFiltersNameRealProperties (phpunit)
 
 ### Requirement: No write verb on any Hermiq schema
 The system MUST NOT declare the `create`, `update` or `delete` verb in the `x-openregister-mcp` block of any schema in `hermiq_register.json`.
@@ -42,4 +43,5 @@ emitted, which is a stronger guarantee than one enforced at invoke time.
 - WHEN the agent attempts to modify its own `Agent` object's `tools` array via an MCP tool
 - THEN no such tool MUST exist in the catalog
 - AND the attempt MUST fail as an unknown tool rather than being gated at invoke time
+- @e2e exclude covered by McpReadOnlySurfaceTest::testNoWriteVerbAndNoGovernanceSchema (phpunit)
 
