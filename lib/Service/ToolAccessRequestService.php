@@ -340,20 +340,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 
 		$existing = $this->findRequest(agentId: $agentId, toolId: $toolId);
 		if ($existing !== null) {
-			$status = (string)($existing['status'] ?? 'pending');
-
-			// A refusal stands. An agent that can re-ask will re-ask, and a
-			// persistent model against a tired human is an approval mechanism
-			// with a known outcome.
-			$message = 'A request for this tool is already pending with the owner.';
-			if ($status === 'refused') {
-				$message = 'This was already refused. Do not ask again — the owner must reopen it.';
-			}
-
-			return [
-				'status' => $status,
-				'message' => $message,
-			];
+			return $this->alreadyAsked(existing: $existing);
 		}
 
 		$saved = $this->save(data: [
@@ -374,6 +361,28 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 				. 'You still cannot use the tool. Tell the user you have asked.',
 		];
 	}//end request()
+
+	/**
+	 * The answer to a second request for the same tool. A refusal stands: an
+	 * agent that can re-ask will re-ask, and a persistent model against a tired
+	 * human is an approval mechanism with a known outcome.
+	 *
+	 * @param array<string, mixed> $existing The earlier request.
+	 *
+	 * @return array{status: string, message: string}
+	 */
+	private function alreadyAsked(array $existing): array {
+		$status  = (string)($existing['status'] ?? 'pending');
+		$message = 'A request for this tool is already pending with the owner.';
+		if ($status === 'refused') {
+			$message = 'This was already refused. Do not ask again — the owner must reopen it.';
+		}
+
+		return [
+			'status' => $status,
+			'message' => $message,
+		];
+	}//end alreadyAsked()
 
 	/**
 	 * The instance tool catalogue, or [] when OpenRegister is unavailable.
