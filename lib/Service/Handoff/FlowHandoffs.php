@@ -221,13 +221,24 @@ class FlowHandoffs {
 		}
 
 		foreach ($run['log'] as $entry) {
-			if (is_array($entry) === true && ($entry['status'] ?? '') === self::STOPPED) {
+			if (self::isStoppedEntry(entry: $entry) === true) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end stopIsUnsettled()
+
+	/**
+	 * Whether a run log entry records the stop.
+	 *
+	 * @param mixed $entry The log entry.
+	 *
+	 * @return bool
+	 */
+	private static function isStoppedEntry(mixed $entry): bool {
+		return is_array($entry) === true && ($entry['status'] ?? '') === self::STOPPED;
+	}//end isStoppedEntry()
 
 	/**
 	 * The run as OpenRegister's flowRunStatus tool answers it, empty when it cannot be read.

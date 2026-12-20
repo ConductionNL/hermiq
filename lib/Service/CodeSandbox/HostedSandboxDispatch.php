@@ -186,11 +186,23 @@ class HostedSandboxDispatch {
 		}
 
 		$data = (array)$object->getObject();
-		$uuid = '';
-		if (method_exists($object, 'getUuid') === true) {
-			$uuid = (string)$object->getUuid();
-		}
+		$uuid = $this->uuidOf(object: $object);
 
 		return $uuid === $sourceId || (string)($data['slug'] ?? '') === $sourceId || (string)($data['id'] ?? '') === $sourceId;
 	}//end isSource()
+
+	/**
+	 * An object's uuid, or an empty string when it has no uuid getter.
+	 *
+	 * @param object $object The object.
+	 *
+	 * @return string
+	 */
+	private function uuidOf(object $object): string {
+		if (method_exists($object, 'getUuid') === false) {
+			return '';
+		}
+
+		return (string)$object->getUuid();
+	}//end uuidOf()
 }//end class

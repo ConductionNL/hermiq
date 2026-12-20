@@ -716,6 +716,7 @@
       <code><![CDATA[calendarObjects]]></code>
       <code><![CDATA[cards]]></code>
       <code><![CDATA[carries]]></code>
+      <code><![CDATA[hasProperty]]></code>
       <code><![CDATA[tally]]></code>
     </UnusedMethod>
   </file>
@@ -738,6 +739,7 @@
   <file src="lib/Service/PublicChat/PublicChannelStore.php">
     <UnusedMethod>
       <code><![CDATA[firstChannel]]></code>
+      <code><![CDATA[rowMatches]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Redaction/AssignmentRedactor.php">

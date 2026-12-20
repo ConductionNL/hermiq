@@ -154,13 +154,25 @@ final class CustomToolDefinition {
 		}
 
 		foreach ($raw as $name) {
-			if (is_string($name) === false || isset($inputs[$name]) === false) {
+			if (self::isInputName(name: $name, inputs: $inputs) === false) {
 				throw new InvalidArgumentException('inputSchema.required: ' . (string)json_encode($name) . ' is not one of the inputs');
 			}
 		}
 
 		return array_values(array_unique($raw));
 	}//end required()
+
+	/**
+	 * Whether a required entry names one of the declared inputs.
+	 *
+	 * @param mixed                $name   The required entry.
+	 * @param array<string, mixed> $inputs The declared inputs, by name.
+	 *
+	 * @return bool
+	 */
+	private static function isInputName(mixed $name, array $inputs): bool {
+		return is_string($name) === true && isset($inputs[$name]) === true;
+	}//end isInputName()
 
 	/**
 	 * One input: a simple type, a string enum, and an optional description.
