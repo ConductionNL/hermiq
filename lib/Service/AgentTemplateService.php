@@ -448,57 +448,91 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 		}
 
 		$data = $template->getObject();
-
-		$requestedProvider = (string)($data['suggestedProvider'] ?? '');
-		$requestedModel = (string)($data['suggestedModel'] ?? '');
-
-		[$resolvedProvider, $resolvedModel, $modelCoerced] = $this->resolveModel(
-			organisation: $organisation,
-			requestedProvider: $requestedProvider,
-			requestedModel: $requestedModel
-		);
-
+		$model = $this->modelFor(organisation: $organisation, data: $data);
 		[$installSkillIds, $unresolvedSkillRefs] = $this->resolveSkillRefs(skillRefs: ($data['skillRefs'] ?? []));
 
-		$agentPayload = array_merge(
-			[
-				'name' => (string)($data['name'] ?? 'Untitled agent'),
-				'description' => (string)($data['description'] ?? ''),
-				'type' => (string)($data['category'] ?? ''),
-				'provider' => $resolvedProvider,
-				'model' => $resolvedModel,
-				'prompt' => (string)($data['systemPrompt'] ?? ''),
-				'tools' => $this->toolsList(raw: ($data['tools'] ?? null)),
-				'isPrivate' => true,
-				'searchFiles' => true,
-				'searchObjects' => true,
-			],
-			$this->offeringApp(template: $data),
-			$this->stripProtectedKeys(data: $overrides)
+		$agent = $this->saveAgent(
+			payload: array_merge(
+				$this->agentFields(data: $data, model: $model),
+				$this->offeringApp(template: $data),
+				$this->stripProtectedKeys(data: $overrides)
+			),
+			skillIds: $installSkillIds
 		);
 
-		$agent = $this->objectService->saveObject(
-			object: $this->sanitizeForSave(data: $agentPayload),
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA))
-		);
-
-		$agentUuid = (string)$agent->getUuid();
-		foreach ($installSkillIds as $skillId) {
-			$this->skillService->installOnAgent(skillId: $skillId, agentId: $agentUuid);
-		}
-
-		return [
-			'agent' => $this->shapeAgent(agent: $agent),
-			'modelCoerced' => $modelCoerced,
-			'requestedProvider' => $requestedProvider,
-			'requestedModel' => $requestedModel,
-			'resolvedProvider' => $resolvedProvider,
-			'resolvedModel' => $resolvedModel,
+		return ['agent' => $this->shapeAgent(agent: $agent)] + $model + [
 			'unresolvedSkillRefs' => $unresolvedSkillRefs,
 			'suggestedSchedule' => $this->scheduleHintOrEmpty(raw: ($data['suggestedSchedule'] ?? null)),
 		];
 
 	}//end instantiate()
+
+	/**
+	 * The model a template asks for and the one the organisation's policy resolves it to.
+	 *
+	 * @param string               $organisation The organisation the agent is created in.
+	 * @param array<string, mixed> $data         The template object.
+	 *
+	 * @return array{modelCoerced: bool, requestedProvider: string, requestedModel: string, resolvedProvider: string, resolvedModel: string}
+	 */
+	private function modelFor(string $organisation, array $data): array {
+		$requested = [
+			'requestedProvider' => (string)($data['suggestedProvider'] ?? ''),
+			'requestedModel' => (string)($data['suggestedModel'] ?? ''),
+		];
+		[$provider, $model, $coerced] = $this->resolveModel(
+			organisation: $organisation,
+			requestedProvider: $requested['requestedProvider'],
+			requestedModel: $requested['requestedModel']
+		);
+
+		return ['modelCoerced' => $coerced] + $requested + ['resolvedProvider' => $provider, 'resolvedModel' => $model];
+	}//end modelFor()
+
+	/**
+	 * The agent fields a template gives, on the resolved model; a new agent is private.
+	 *
+	 * @param array<string, mixed> $data  The template object.
+	 * @param array<string, mixed> $model The resolved model (see modelFor()).
+	 *
+	 * @return array<string, mixed> The agent fields.
+	 */
+	private function agentFields(array $data, array $model): array {
+		return [
+			'name' => (string)($data['name'] ?? 'Untitled agent'),
+			'description' => (string)($data['description'] ?? ''),
+			'type' => (string)($data['category'] ?? ''),
+			'provider' => $model['resolvedProvider'],
+			'model' => $model['resolvedModel'],
+			'prompt' => (string)($data['systemPrompt'] ?? ''),
+			'tools' => $this->toolsList(raw: ($data['tools'] ?? null)),
+			'isPrivate' => true,
+			'searchFiles' => true,
+			'searchObjects' => true,
+		];
+	}//end agentFields()
+
+	/**
+	 * Save the new agent and install the template's resolved skills on it.
+	 *
+	 * @param array<string, mixed> $payload  The agent payload.
+	 * @param array<int, string>   $skillIds The skills to install.
+	 *
+	 * @return ObjectEntity The saved agent.
+	 */
+	private function saveAgent(array $payload, array $skillIds): ObjectEntity {
+		$agent = $this->objectService->saveObject(
+			object: $this->sanitizeForSave(data: $payload),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA))
+		);
+
+		$agentUuid = (string)$agent->getUuid();
+		foreach ($skillIds as $skillId) {
+			$this->skillService->installOnAgent(skillId: $skillId, agentId: $agentUuid);
+		}
+
+		return $agent;
+	}//end saveAgent()
 
 	/**
 	 * The app an offered template ties its agents to: `applicationSlug` set to the
