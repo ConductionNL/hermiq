@@ -348,21 +348,36 @@ test.describe('tool grant matrix: a save keeps what it did not touch', () => {
 		]
 
 		await page.goto('/apps/hermiq/', { waitUntil: 'domcontentloaded' })
-		const token = await page.evaluate(() => (window as unknown as { OC: { requestToken: string } }).OC.requestToken)
-		const headers = { requesttoken: token, 'Content-Type': 'application/json', 'OCS-APIRequest': 'true' }
+		const token = await page.evaluate(
+			() =>
+				(window as unknown as { OC: { requestToken: string } }).OC
+					.requestToken,
+		)
+		const headers = {
+			requesttoken: token,
+			'Content-Type': 'application/json',
+			'OCS-APIRequest': 'true',
+		}
 
-		const created = await page.request.post('/index.php/apps/openregister/api/objects/hermiq/agent', {
-			headers,
-			data: { name: `e2espec-${Date.now()}-grants`, tools: seeded },
-		})
+		const created = await page.request.post(
+			'/index.php/apps/openregister/api/objects/hermiq/agent',
+			{
+				headers,
+				data: { name: `e2espec-${Date.now()}-grants`, tools: seeded },
+			},
+		)
 		expect([200, 201]).toContain(created.status())
 		const body = await created.json()
 		const id = String(body.id ?? body['@self']?.id ?? body.uuid ?? '')
 		expect(id).not.toBe('')
 
 		try {
-			await page.goto(`/apps/hermiq/agents/${id}`, { waitUntil: 'domcontentloaded' })
-			await expect(page.getByText('Tool grants').first()).toBeVisible({ timeout: 30_000 })
+			await page.goto(`/apps/hermiq/agents/${id}`, {
+				waitUntil: 'domcontentloaded',
+			})
+			await expect(page.getByText('Tool grants').first()).toBeVisible({
+				timeout: 30_000,
+			})
 
 			// Nothing changed yet: there is nothing to save, so nothing can be lost.
 			const save = page.getByRole('button', { name: 'Save', exact: true })
@@ -371,17 +386,25 @@ test.describe('tool grant matrix: a save keeps what it did not touch', () => {
 			// Tick one cell the seed did not grant, so the save has something to write.
 			const toggles = clusterToggles(page)
 			await toggles.first().click()
-			const cell = page.getByRole('checkbox', { name: /^Grant / }).and(page.locator(':not(:checked)')).first()
+			const cell = page
+				.getByRole('checkbox', { name: /^Grant / })
+				.and(page.locator(':not(:checked)'))
+				.first()
 			await cell.check()
 			await expect(save).toBeEnabled()
 
 			const written = page.waitForResponse(
-				(res) => res.url().includes(`/api/agents/${id}/tool-grants`) && res.request().method() === 'PUT',
+				(res) =>
+					res.url().includes(`/api/agents/${id}/tool-grants`)
+					&& res.request().method() === 'PUT',
 			)
 			await save.click()
 			expect((await written).status()).toBe(200)
 
-			const stored = await page.request.get(`/index.php/apps/openregister/api/objects/hermiq/agent/${id}`, { headers })
+			const stored = await page.request.get(
+				`/index.php/apps/openregister/api/objects/hermiq/agent/${id}`,
+				{ headers },
+			)
 			expect(stored.status()).toBe(200)
 			const tools = (await stored.json()).tools as unknown
 
@@ -389,11 +412,21 @@ test.describe('tool grant matrix: a save keeps what it did not touch', () => {
 			expect(Array.isArray(tools)).toBe(true)
 			const grants = tools as string[]
 			for (const grant of seeded) {
-				expect(grants, `${grant} must survive a save that did not touch it`).toContain(grant)
+				expect(
+					grants,
+					`${grant} must survive a save that did not touch it`,
+				).toContain(grant)
 			}
-			expect(grants.length, 'exactly one grant was added').toBe(seeded.length + 1)
+			expect(grants.length, 'exactly one grant was added').toBe(
+				seeded.length + 1,
+			)
 		} finally {
-			await page.request.delete(`/index.php/apps/openregister/api/objects/hermiq/agent/${id}`, { headers }).catch(() => null)
+			await page.request
+				.delete(
+					`/index.php/apps/openregister/api/objects/hermiq/agent/${id}`,
+					{ headers },
+				)
+				.catch(() => null)
 		}
 	})
 })

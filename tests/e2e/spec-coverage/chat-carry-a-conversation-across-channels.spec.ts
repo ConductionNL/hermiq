@@ -142,20 +142,24 @@ test.describe('chat-carry-a-conversation-across-channels: from Talk to the Chat 
 		const page = await browser.newPage()
 		token = await harvestToken(page)
 
-		agentId = (await seedAgent(page.request, token, {
-			name: `${TEST_PREFIX}-inkoopassistent`,
-			prompt: 'Help the purchasing team with tenders.',
-		})).id
+		agentId = (
+			await seedAgent(page.request, token, {
+				name: `${TEST_PREFIX}-inkoopassistent`,
+				prompt: 'Help the purchasing team with tenders.',
+			})
+		).id
 
 		// The session Talk began: bound to the room, titled after it.
-		roomSession = (await seedObject(page.request, token, SESSION_SCHEMA, {
-			agentId,
-			title: ROOM_TITLE,
-			userId: USER,
-			talkRoomToken: ROOM_TOKEN,
-			talkRoomOrigin: 'bound',
-			triggerOrigin: 'human',
-		})).id
+		roomSession = (
+			await seedObject(page.request, token, SESSION_SCHEMA, {
+				agentId,
+				title: ROOM_TITLE,
+				userId: USER,
+				talkRoomToken: ROOM_TOKEN,
+				talkRoomOrigin: 'bound',
+				triggerOrigin: 'human',
+			})
+		).id
 		for (const turn of TALK_TURNS) {
 			await seedTurn(page.request, token, turnIds, {
 				sessionId: roomSession,
@@ -174,18 +178,32 @@ test.describe('chat-carry-a-conversation-across-channels: from Talk to the Chat 
 		}
 
 		// Two turns typed in Talk, then one on the Chat page.
-		mixedSession = (await seedObject(page.request, token, SESSION_SCHEMA, {
-			agentId,
-			title: MIXED_TITLE,
-			userId: USER,
-			talkRoomToken: `${ROOM_TOKEN}m`,
-			talkRoomOrigin: 'bound',
-			triggerOrigin: 'human',
-		})).id
+		mixedSession = (
+			await seedObject(page.request, token, SESSION_SCHEMA, {
+				agentId,
+				title: MIXED_TITLE,
+				userId: USER,
+				talkRoomToken: `${ROOM_TOKEN}m`,
+				talkRoomOrigin: 'bound',
+				triggerOrigin: 'human',
+			})
+		).id
 		const mixed = [
-			{ question: TALK_TURNS[0].question, answer: TALK_TURNS[0].answer, channel: 'talk' },
-			{ question: TALK_TURNS[1].question, answer: TALK_TURNS[1].answer, channel: 'talk' },
-			{ question: CHAT_QUESTION, answer: 'Twee offertes lopen nog: schoonmaak en catering.', channel: 'hermiq' },
+			{
+				question: TALK_TURNS[0].question,
+				answer: TALK_TURNS[0].answer,
+				channel: 'talk',
+			},
+			{
+				question: TALK_TURNS[1].question,
+				answer: TALK_TURNS[1].answer,
+				channel: 'talk',
+			},
+			{
+				question: CHAT_QUESTION,
+				answer: 'Twee offertes lopen nog: schoonmaak en catering.',
+				channel: 'hermiq',
+			},
 		]
 		for (const turn of mixed) {
 			await seedTurn(page.request, token, turnIds, {
@@ -248,10 +266,14 @@ test.describe('chat-carry-a-conversation-across-channels: from Talk to the Chat 
 		await row.getByTestId('chat-session-row').click()
 		for (const turn of TALK_TURNS) {
 			await expect(
-				page.locator('.chat-page__message--user').filter({ hasText: turn.question }),
+				page
+					.locator('.chat-page__message--user')
+					.filter({ hasText: turn.question }),
 			).toBeVisible({ timeout: 20_000 })
 			await expect(
-				page.locator('.chat-page__message--assistant').filter({ hasText: turn.answer }),
+				page
+					.locator('.chat-page__message--assistant')
+					.filter({ hasText: turn.answer }),
 			).toBeVisible()
 		}
 
@@ -264,7 +286,9 @@ test.describe('chat-carry-a-conversation-across-channels: from Talk to the Chat 
 	})
 
 	// @e2e session-channel-continuity::from-the-chat-page-to-the-room
-	test('"Open in Talk" in the session menu opens the Talk room', async ({ page }) => {
+	test('"Open in Talk" in the session menu opens the Talk room', async ({
+		page,
+	}) => {
 		// CI installs no Talk: answer the room page here, so the test checks where
 		// the Chat page sends the person rather than whether Talk renders.
 		await page.route(`**/call/${ROOM_TOKEN}`, async (route) => {
@@ -285,7 +309,9 @@ test.describe('chat-carry-a-conversation-across-channels: from Talk to the Chat 
 		await expect(openInTalk).toContainText('Open in Talk')
 		await openInTalk.click()
 
-		await expect(page).toHaveURL(new RegExp(`/call/${ROOM_TOKEN}$`), { timeout: 20_000 })
+		await expect(page).toHaveURL(new RegExp(`/call/${ROOM_TOKEN}$`), {
+			timeout: 20_000,
+		})
 	})
 
 	// @e2e session-channel-continuity::a-mixed-thread-shows-its-origins
@@ -305,13 +331,19 @@ test.describe('chat-carry-a-conversation-across-channels: from Talk to the Chat 
 		await expect(userTurn(CHAT_QUESTION)).toBeVisible({ timeout: 20_000 })
 		await expect(page.getByTestId('chat-message-via-talk')).toHaveCount(2)
 		for (const turn of TALK_TURNS) {
-			await expect(userTurn(turn.question).getByTestId('chat-message-via-talk')).toHaveText('via Talk')
+			await expect(
+				userTurn(turn.question).getByTestId('chat-message-via-talk'),
+			).toHaveText('via Talk')
 		}
-		await expect(userTurn(CHAT_QUESTION).getByTestId('chat-message-via-talk')).toHaveCount(0)
+		await expect(
+			userTurn(CHAT_QUESTION).getByTestId('chat-message-via-talk'),
+		).toHaveCount(0)
 
 		// The agent's answers carry no channel line either.
 		await expect(
-			page.locator('.chat-page__message--assistant').getByTestId('chat-message-via-talk'),
+			page
+				.locator('.chat-page__message--assistant')
+				.getByTestId('chat-message-via-talk'),
 		).toHaveCount(0)
 	})
 })

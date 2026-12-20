@@ -175,7 +175,7 @@ const WIDGETS = [
   },
   {
     title: 'Admin settings + AI companion',
-    desc: 'An admin settings panel wired through NcAppSettingsDialog, an OpenRegister-backed settings register, and an ExampleToolProvider that exposes the app over MCP to the in-app AI Chat Companion.',
+    desc: 'An admin settings panel wired through NcAppSettingsDialog, an OpenRegister-backed settings register, and the Hermiq tool provider that exposes the app over MCP to the in-app AI Chat Companion.',
     panel: <SettingsPanel />,
   },
 ];

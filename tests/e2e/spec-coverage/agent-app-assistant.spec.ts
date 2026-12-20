@@ -40,8 +40,13 @@ const OTHER = `subs${Date.now().toString(36)}`
  * @param id  The agent id.
  * @return The stored agent data.
  */
-async function stored(req: APIRequestContext, id: string): Promise<Record<string, unknown>> {
-	const res = await req.get(`${OR_API}/objects/hermiq/agent/${id}`, { headers: jsonHeaders(token) })
+async function stored(
+	req: APIRequestContext,
+	id: string,
+): Promise<Record<string, unknown>> {
+	const res = await req.get(`${OR_API}/objects/hermiq/agent/${id}`, {
+		headers: jsonHeaders(token),
+	})
 	expect(res.ok(), `read agent HTTP ${res.status()}`).toBeTruthy()
 	const body = await res.json()
 	return (body.object ?? body) as Record<string, unknown>
@@ -54,7 +59,9 @@ test.describe('an agent tied to a built app', () => {
 		const page = await browser.newPage()
 		token = await harvestToken(page)
 		await expect(async () => {
-			tied = await seedAgent(page.request, token, { name: `${TEST_PREFIX}-app-tied` })
+			tied = await seedAgent(page.request, token, {
+				name: `${TEST_PREFIX}-app-tied`,
+			})
 			first = await seedAgent(page.request, token, {
 				name: `${TEST_PREFIX}-app-first`,
 				applicationSlug: OTHER,
@@ -80,10 +87,14 @@ test.describe('an agent tied to a built app', () => {
 	})
 
 	// Not tagged: the scenario's THEN (the agent page shows "App: <slug>") is not rendered by the page yet.
-	test('choosing an app on the agent form stores that app slug on the agent', async ({ page }) => {
+	test('choosing an app on the agent form stores that app slug on the agent', async ({
+		page,
+	}) => {
 		expect((await stored(page.request, tied.id)).applicationSlug ?? '').toBe('')
 		const root = await appRoot(page)
-		await page.goto(`${root}/agents/${tied.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/agents/${tied.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 		const form = await openAgentForm(page)
 		const picker = form.getByRole('combobox', { name: 'App this agent serves' })
@@ -96,13 +107,22 @@ test.describe('an agent tied to a built app', () => {
 			.getByRole('button', { name: 'Save', exact: true })
 			.click()
 		await expect(page.locator('.agent-form')).toHaveCount(0, { timeout: 20_000 })
-		await expect.poll(async () => (await stored(page.request, tied.id)).applicationSlug, { timeout: 15_000 }).toBe(APP)
+		await expect
+			.poll(
+				async () => (await stored(page.request, tied.id)).applicationSlug,
+				{ timeout: 15_000 },
+			)
+			.toBe(APP)
 	})
 
 	// @e2e agent-management-ui::a-second-assistant-for-the-same-app-is-refused
-	test('marking a second agent as the app assistant is refused with the reason', async ({ page }) => {
+	test('marking a second agent as the app assistant is refused with the reason', async ({
+		page,
+	}) => {
 		const root = await appRoot(page)
-		await page.goto(`${root}/agents/${second.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/agents/${second.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissTour(page)
 		const form = await openAgentForm(page)
 		await form.getByText("Answer in this app's assistant").click()
@@ -110,8 +130,12 @@ test.describe('an agent tied to a built app', () => {
 			.getByRole('dialog', { name: 'Edit agent' })
 			.getByRole('button', { name: 'Save', exact: true })
 			.click()
-		await expect(page.getByText('Another agent already answers in this app').first()).toBeVisible({ timeout: 20_000 })
-		expect((await stored(page.request, second.id)).appAssistantFor ?? '').toBe('')
+		await expect(
+			page.getByText('Another agent already answers in this app').first(),
+		).toBeVisible({ timeout: 20_000 })
+		expect((await stored(page.request, second.id)).appAssistantFor ?? '').toBe(
+			'',
+		)
 		expect((await stored(page.request, first.id)).appAssistantFor).toBe(OTHER)
 	})
 })

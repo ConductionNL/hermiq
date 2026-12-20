@@ -222,8 +222,8 @@ class AnalyticsServiceTest extends TestCase {
 	 */
 	public function testARunMentioningTwoVisibleAgentsIsCountedOnce(): void {
 		$run = $this->runEntry(objectUuid: 's1', status: 'ok', durationMs: 100, agentId: 'agentA');
-		$run->setUuid(uuid: 'run-1');
-		$run->setChanged(changed: ['status' => 'ok', 'durationMs' => 100, 'agentId' => 'agentA', 'delegatedTo' => 'agentB']);
+		$run->setUuid('run-1');
+		$run->setChanged(['status' => 'ok', 'durationMs' => 100, 'agentId' => 'agentA', 'delegatedTo' => 'agentB']);
 
 		$both = [$this->schedule(uuid: 's1', agentId: 'agentA'), $this->schedule(uuid: 's2', agentId: 'agentB')];
 		$m    = $this->service(schedules: $both, runs: [$run])->computeAnalytics();

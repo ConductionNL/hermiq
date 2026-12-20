@@ -181,6 +181,9 @@ class AttachmentStore implements AttachmentStoreInterface {
 	 * @return Folder
 	 *
 	 * @throws RuntimeException When a segment exists as a file.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `FolderPath` is a stateless helper that walks the Folder
+	 *   it is given (no constructor, no collaborators).
 	 */
 	private function folderIn(Folder $parent, array $path): Folder {
 		return FolderPath::ensure(

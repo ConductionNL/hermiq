@@ -262,19 +262,7 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 	 * @spec exclude the body of the former upsert(); covered by its tests
 	 */
 	private function write(?string $id, array $payload, bool $administered): array {
-		$data = [];
-		if ($id !== null && $id !== '') {
-			$existing = $this->find(id: $id);
-			if ($existing !== null) {
-				$data = $existing->getObject();
-			}
-
-			// An administrator edits a prompt that exists; the shipped seed may create one by id.
-			if ($existing === null && $administered === true) {
-				throw new AssistantPromptRefusedException(message: 'No such prompt.', httpStatus: 404);
-			}
-		}
-
+		$data = $this->existingData(id: $id, administered: $administered);
 		$this->refuseInvalid(payload: $payload);
 		$data = $this->applyPayload(data: $data, payload: $payload);
 		if (trim((string)($data['label'] ?? '')) === '' || trim((string)($data['prompt'] ?? '')) === '') {
@@ -303,6 +291,38 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 
 		return $result;
 	}//end write()
+
+	/**
+	 * The stored data of the prompt being written, or [] when it is new.
+	 *
+	 * @param string|null $id           The prompt id, or null/'' for a new one.
+	 * @param boolean     $administered Whether an administrator is editing.
+	 *
+	 * @return array<string, mixed> The stored fields.
+	 *
+	 * @throws AssistantPromptRefusedException When an administrator edits a prompt that does not exist.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
+	 *
+	 * @spec exclude extracted from write(); covered by its tests
+	 */
+	private function existingData(?string $id, bool $administered): array {
+		if ($id === null || $id === '') {
+			return [];
+		}
+
+		$existing = $this->find(id: $id);
+		// An administrator edits a prompt that exists; the shipped seed may create one by id.
+		if ($existing === null && $administered === true) {
+			throw new AssistantPromptRefusedException(message: 'No such prompt.', httpStatus: 404);
+		}
+
+		if ($existing === null) {
+			return [];
+		}
+
+		return $existing->getObject();
+	}//end existingData()
 
 	/**
 	 * Disable every prompt, wholesale or within one scope, in a single act, and

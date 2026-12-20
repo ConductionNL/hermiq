@@ -54,16 +54,18 @@
 				@click="save">
 				{{ t('hermiq', 'Save') }}
 			</NcButton>
-			<NcButton
-				:disabled="loading || busy || changed"
-				@click="runTest">
+			<NcButton :disabled="loading || busy || changed" @click="runTest">
 				{{ t('hermiq', 'Run a test') }}
 			</NcButton>
 		</div>
 
 		<p class="code-sandbox__live">
 			<span v-if="stored.backend === 'hosted'">
-				{{ t('hermiq', 'Code runs at: {source} (outside this server)', { source: stored.hostedSource }) }}
+				{{
+					t('hermiq', 'Code runs at: {source} (outside this server)', {
+						source: stored.hostedSource,
+					})
+				}}
 			</span>
 			<span v-else>
 				{{ t('hermiq', 'Code runs at: this server') }}
@@ -71,23 +73,49 @@
 		</p>
 
 		<p v-if="!available" class="code-sandbox__note">
-			{{ t('hermiq', 'No code sandbox can take runs right now. Install the code sandbox app, or choose a hosted sandbox.') }}
+			{{
+				t(
+					'hermiq',
+					'No code sandbox can take runs right now. Install the code sandbox app, or choose a hosted sandbox.',
+				)
+			}}
 		</p>
 
-		<p v-if="test" class="code-sandbox__test" :class="{ 'code-sandbox__test--failed': !test.passed }">
-			<span v-if="test.passed">{{ t('hermiq', 'Test passed: {output}', { output: test.output }) }}</span>
-			<span v-else>{{ t('hermiq', 'Test failed: {output}', { output: test.output }) }}</span>
+		<p
+			v-if="test"
+			class="code-sandbox__test"
+			:class="{ 'code-sandbox__test--failed': !test.passed }">
+			<span v-if="test.passed">{{
+				t('hermiq', 'Test passed: {output}', { output: test.output })
+			}}</span>
+			<span v-else>{{
+				t('hermiq', 'Test failed: {output}', { output: test.output })
+			}}</span>
 		</p>
 
 		<p class="code-sandbox__note">
-			{{ t('hermiq', 'Code runs without network access, without access to anyone\'s files and within limits on time and memory. An agent runs code only with the tool granted and the agent code execution AI feature enabled.') }}
+			{{
+				t(
+					'hermiq',
+					"Code runs without network access, without access to anyone's files and within limits on time and memory. An agent runs code only with the tool granted and the agent code execution AI feature enabled.",
+				)
+			}}
 		</p>
 	</div>
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcTextField } from '@nextcloud/vue'
-import { getCodeSandbox, setCodeSandbox, testCodeSandbox } from '../../api/codeSandbox.js'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcNoteCard,
+	NcTextField,
+} from '@nextcloud/vue'
+import {
+	getCodeSandbox,
+	setCodeSandbox,
+	testCodeSandbox,
+} from '../../api/codeSandbox.js'
 import { settingsCall } from './settingsCall.js'
 
 export default {
@@ -123,7 +151,10 @@ export default {
 			if (this.backend !== this.stored.backend) {
 				return true
 			}
-			return this.backend === 'hosted' && this.hostedSource.trim() !== (this.stored.hostedSource ?? '')
+			return (
+				this.backend === 'hosted'
+				&& this.hostedSource.trim() !== (this.stored.hostedSource ?? '')
+			)
 		},
 	},
 
@@ -136,7 +167,10 @@ export default {
 		 * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
 		 */
 		apply(data) {
-			this.stored = { backend: data.backend, hostedSource: data.hostedSource ?? null }
+			this.stored = {
+				backend: data.backend,
+				hostedSource: data.hostedSource ?? null,
+			}
 			this.backend = data.backend
 			this.hostedSource = data.hostedSource ?? ''
 			if (typeof data.available === 'boolean') {
@@ -164,7 +198,8 @@ export default {
 		 */
 		async save() {
 			await this.withFlag('busy', async () => {
-				const source = this.backend === 'hosted' ? this.hostedSource.trim() : null
+				const source =
+					this.backend === 'hosted' ? this.hostedSource.trim() : null
 				this.apply(await setCodeSandbox(this.backend, source))
 				this.test = null
 			})
@@ -180,7 +215,10 @@ export default {
 			this.test = null
 			await this.withFlag('busy', async () => {
 				const data = await testCodeSandbox()
-				this.test = { passed: data.passed === true, output: String(data.output ?? '') }
+				this.test = {
+					passed: data.passed === true,
+					output: String(data.output ?? ''),
+				}
 			})
 		},
 	},

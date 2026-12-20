@@ -18,20 +18,74 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 vi.mock('../../src/store/store.js', () => ({}))
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => null }))
 
-const AgentFactsheetDialog = (await import('../../src/dialogs/AgentFactsheetDialog.vue')).default
-const AgentVersionHistoryDialog = (await import('../../src/dialogs/agents/AgentVersionHistoryDialog.vue')).default
+const AgentFactsheetDialog = (
+	await import('../../src/dialogs/AgentFactsheetDialog.vue')
+).default
+const AgentVersionHistoryDialog = (
+	await import('../../src/dialogs/agents/AgentVersionHistoryDialog.vue')
+).default
 const ApprovalInbox = (await import('../../src/views/ApprovalInbox.vue')).default
 
 const iso = '2026-03-04T05:06:07Z'
 const localised = new Date(iso).toLocaleString()
-const values = ['', null, undefined, 0, iso, 1700000000000, 'not a date', { at: 'x' }]
+const values = [
+	'',
+	null,
+	undefined,
+	0,
+	iso,
+	1700000000000,
+	'not a date',
+	{ at: 'x' },
+]
 
 describe.each([
-	['AgentFactsheetDialog', AgentFactsheetDialog, ['—', '—', '—', '—', localised, new Date(1700000000000).toLocaleString(), '—', '—']],
-	['AgentVersionHistoryDialog', AgentVersionHistoryDialog, ['—', '—', '—', '—', localised, new Date(1700000000000).toLocaleString(), '—', '—']],
-	['ApprovalInbox', ApprovalInbox, ['—', '—', '—', '—', localised, new Date(1700000000000).toLocaleString(), 'not a date', '[object Object]']],
+	[
+		'AgentFactsheetDialog',
+		AgentFactsheetDialog,
+		[
+			'—',
+			'—',
+			'—',
+			'—',
+			localised,
+			new Date(1700000000000).toLocaleString(),
+			'—',
+			'—',
+		],
+	],
+	[
+		'AgentVersionHistoryDialog',
+		AgentVersionHistoryDialog,
+		[
+			'—',
+			'—',
+			'—',
+			'—',
+			localised,
+			new Date(1700000000000).toLocaleString(),
+			'—',
+			'—',
+		],
+	],
+	[
+		'ApprovalInbox',
+		ApprovalInbox,
+		[
+			'—',
+			'—',
+			'—',
+			'—',
+			localised,
+			new Date(1700000000000).toLocaleString(),
+			'not a date',
+			'[object Object]',
+		],
+	],
 ])('%s formatDate', (name, component, expected) => {
 	it('labels each kind of value', () => {
-		expect(values.map((value) => component.methods.formatDate.call({}, value))).toEqual(expected)
+		expect(
+			values.map((value) => component.methods.formatDate.call({}, value)),
+		).toEqual(expected)
 	})
 })

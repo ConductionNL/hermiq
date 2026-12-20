@@ -34,6 +34,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use DateTimeInterface;
 use OCA\Hermiq\Kernel\Contracts\SkillVersionServiceInterface;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -252,20 +253,25 @@ class SkillVersionService implements SkillVersionServiceInterface {
 	 *                                      typed loose: entries come from stored
 	 *                                      run metadata, so non-string or empty
 	 *                                      junk is filtered here (never fatal).
+	 * @param DateTimeInterface|null $at The moment to pin at (a run's start):
+	 *                                   each skill's newest version created at
+	 *                                   or before it, so a version accepted
+	 *                                   mid-run is not recorded as the one that
+	 *                                   ran. Null pins the newest version.
 	 *
 	 * @return array<string, string> Map of skill UUID → version id (AuditTrail
 	 *                               entry UUID); unresolvable skills omitted.
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-runs-pin-the-exact-skill-versions-that-executed
 	 */
-	public function pinsFor(array $skillUuids): array {
+	public function pinsFor(array $skillUuids, ?DateTimeInterface $at=null): array {
 		$pins = [];
 		foreach ($skillUuids as $skillUuid) {
-			if (is_string($skillUuid) === false || $skillUuid === '') {
+			if (self::isSkillUuid(value: $skillUuid) === false) {
 				continue;
 			}
 
-			$versionId = $this->currentVersionId(skillUuid: $skillUuid);
+			$versionId = $this->versionIdAt(skillUuid: $skillUuid, at: $at);
 			if ($versionId === null) {
 				continue;
 			}
@@ -275,6 +281,44 @@ class SkillVersionService implements SkillVersionServiceInterface {
 
 		return $pins;
 	}//end pinsFor()
+
+	/**
+	 * Whether a stored run-metadata entry is a usable skill UUID (a non-empty string).
+	 *
+	 * @param mixed $value The entry.
+	 *
+	 * @return bool True for a non-empty string.
+	 *
+	 * @psalm-assert-if-true non-empty-string $value
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-runs-pin-the-exact-skill-versions-that-executed
+	 */
+	private static function isSkillUuid(mixed $value): bool {
+		return is_string($value) === true && $value !== '';
+	}//end isSkillUuid()
+
+	/**
+	 * The version identifier current for a Skill at a moment (null = now). Never
+	 * fatal, like currentVersionId().
+	 *
+	 * @param string                 $skillUuid The Skill object UUID.
+	 * @param DateTimeInterface|null $at        The moment, or null for the newest.
+	 *
+	 * @return string|null The AuditTrail entry UUID current at $at, or null.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-runs-pin-the-exact-skill-versions-that-executed
+	 */
+	private function versionIdAt(string $skillUuid, ?DateTimeInterface $at): ?string {
+		if ($at === null) {
+			return $this->currentVersionId(skillUuid: $skillUuid);
+		}
+
+		try {
+			return $this->versionHistory->versionIdAt(entries: $this->fetchVersionEntries(skillUuid: $skillUuid), at: $at);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end versionIdAt()
 
 	/**
 	 * Fetch a Skill's `create`/`update` AuditTrail entries, newest-first

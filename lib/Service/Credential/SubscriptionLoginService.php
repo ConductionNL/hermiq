@@ -46,6 +46,7 @@ use OCP\ICacheFactory;
 use OCP\Security\ISecureRandom;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use SensitiveParameter;
 use Throwable;
 
 /**
@@ -298,7 +299,7 @@ class SubscriptionLoginService {
 	 *
 	 * @throws SubscriptionLoginException When the broker is not there or refused (503).
 	 */
-	private function storeInBroker(string $uid, array $provider, #[\SensitiveParameter] string $token): string {
+	private function storeInBroker(string $uid, array $provider, #[SensitiveParameter] string $token): string {
 		if (class_exists(BrokerHttpClient::BROKER_CLASS) === false
 			|| class_exists(self::MINT_CLASS) === false
 			|| class_exists(self::MINT_OPTIONS_CLASS) === false

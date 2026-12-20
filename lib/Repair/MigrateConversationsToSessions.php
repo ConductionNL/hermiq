@@ -407,9 +407,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 	 */
 	private function withArchivedRows(array $rows, string $schema): array {
 		try {
-			foreach ($this->archivedRows(schema: $schema) as $uuid => $object) {
-				$rows[$uuid] = $object;
-			}
+			$rows = array_replace($rows, $this->archivedRows(schema: $schema));
 		} catch (Throwable $e) {
 			// Loud, not swallowed: without this read the archived objects are simply
 			// absent, and a migration that quietly drops nine tenths of the data is the
@@ -433,17 +431,19 @@ class MigrateConversationsToSessions implements IRepairStep {
 	 */
 	private function archivedRows(string $schema): array {
 		$schemaId = $this->schemas->idFor(registerSlug: self::REGISTER_SLUG, schemaSlug: $schema);
+		if ($schemaId === null) {
+			return [];
+		}
+
 		$mapper = $this->container->get(\OCA\OpenRegister\Db\MagicMapper::class);
 		$deleted = $mapper->findDeletedAcrossAllMagicTables(limit: 10000, offset: 0);
 
-		$rows = [];
-		foreach ($deleted as $object) {
-			if ($object instanceof ObjectEntity && $schemaId !== null && (string) $object->getSchema() === $schemaId) {
-				$rows[(string) $object->getUuid()] = $object;
-			}
-		}
-
-		return $rows;
+		return $this->entitiesByUuid(
+			objects: array_filter(
+				$deleted,
+				static fn (mixed $object): bool => $object instanceof ObjectEntity && (string) $object->getSchema() === $schemaId
+			)
+		);
 
 	}//end archivedRows()
 
@@ -701,19 +701,13 @@ class MigrateConversationsToSessions implements IRepairStep {
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
 	private function buildSelf(ObjectEntity $source): array {
-		$self = [];
-
 		$carry = [
 			'organisation' => $this->stringOrNull(value: $source->getOrganisation()),
 			'created' => $this->stringOrNull(value: $source->getCreated()),
 			'updated' => $this->stringOrNull(value: $source->getUpdated()),
 		];
 
-		foreach ($carry as $key => $value) {
-			if ($value !== null) {
-				$self[$key] = $value;
-			}
-		}
+		$self = array_filter($carry, static fn (?string $value): bool => $value !== null);
 
 		// `deleted` is deliberately NOT set here. `saveObject()` ignores it, so putting it
 		// on `@self` reads as if the archive state travels when it does not.

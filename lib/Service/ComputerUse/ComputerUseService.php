@@ -92,17 +92,31 @@ class ComputerUseService implements ComputerUseServiceInterface {
 
 		try {
 			$target = $this->target(name: (string)($arguments['target'] ?? ''));
-			if ($action === []) {
-				$shot = $this->targets->screenshot(id: $target['id']);
-			} else {
-				$shot = $this->targets->act(id: $target['id'], action: $action);
-			}
+			$shot   = $this->shoot(targetId: $target['id'], action: $action);
 		} catch (ComputerTargetRefusal $e) {
 			return self::error(code: 'computer_refused', message: $e->getMessage());
 		}
 
 		return ['target' => (string)($target['name'] ?? ''), 'targetId' => $target['id']] + $shot;
 	}//end invoke()
+
+	/**
+	 * Take a screenshot (an empty action) or carry out the action on the target.
+	 *
+	 * @param string               $targetId The computer target id.
+	 * @param array<string, mixed> $action   The action body; [] for a screenshot.
+	 *
+	 * @return array<string, mixed> The target's answer.
+	 *
+	 * @throws ComputerTargetRefusal When the target refuses.
+	 */
+	private function shoot(string $targetId, array $action): array {
+		if ($action === []) {
+			return $this->targets->screenshot(id: $targetId);
+		}
+
+		return $this->targets->act(id: $targetId, action: $action);
+	}//end shoot()
 
 	/**
 	 * The action a tool call asks for: [] for a screenshot, the action body, or why it is refused.
@@ -130,9 +144,9 @@ class ComputerUseService implements ComputerUseServiceInterface {
 	 * @return array<string, mixed>|string
 	 */
 	private static function click(array $arguments): array|string {
-		$x = ($arguments['x'] ?? null);
-		$y = ($arguments['y'] ?? null);
-		if (is_int($x) === false || is_int($y) === false || $x < 0 || $y < 0) {
+		$left = ($arguments['x'] ?? null);
+		$top  = ($arguments['y'] ?? null);
+		if (is_int($left) === false || is_int($top) === false || $left < 0 || $top < 0) {
 			return 'A click needs x and y as whole numbers of pixels from the top left.';
 		}
 
@@ -141,7 +155,7 @@ class ComputerUseService implements ComputerUseServiceInterface {
 			return 'A click is click, double_click or right_click.';
 		}
 
-		return ['type' => $kind, 'x' => $x, 'y' => $y];
+		return ['type' => $kind, 'x' => $left, 'y' => $top];
 	}//end click()
 
 	/**

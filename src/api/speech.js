@@ -100,7 +100,10 @@ export async function translationWhere(http = axios) {
  * @return {Promise<object>} The transcript, translation, file, record and, with a session, the two turns.
  * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
  */
-export async function translateRecording({ targetLanguage, sourceLanguage = '', fileId = 0, blob = null, sessionId = '' }, http = axios) {
+export async function translateRecording(
+	{ targetLanguage, sourceLanguage = '', fileId = 0, blob = null, sessionId = '' },
+	http = axios,
+) {
 	const form = new FormData()
 	form.append('targetLanguage', targetLanguage)
 	if (sourceLanguage) {
@@ -126,7 +129,9 @@ export async function translateRecording({ targetLanguage, sourceLanguage = '', 
  * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
  */
 export async function getSpeechVoices(http = axios) {
-	const { data } = await http.get(generateUrl('/apps/hermiq/api/settings/speech-voices'))
+	const { data } = await http.get(
+		generateUrl('/apps/hermiq/api/settings/speech-voices'),
+	)
 	return { ...(data?.voices || {}) }
 }
 
@@ -139,6 +144,9 @@ export async function getSpeechVoices(http = axios) {
  * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
  */
 export async function saveSpeechVoices(voices, http = axios) {
-	const { data } = await http.put(generateUrl('/apps/hermiq/api/settings/speech-voices'), { voices })
+	const { data } = await http.put(
+		generateUrl('/apps/hermiq/api/settings/speech-voices'),
+		{ voices },
+	)
 	return { ...(data?.voices || {}) }
 }

@@ -15,7 +15,13 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { dismissTour, harvestToken, jsonHeaders, OR_API, TEST_PREFIX } from './_fixtures.ts'
+import {
+	dismissTour,
+	harvestToken,
+	jsonHeaders,
+	OR_API,
+	TEST_PREFIX,
+} from './_fixtures.ts'
 
 const PAGE = '/index.php/settings/admin/hermiq'
 const PROMPTS = '/index.php/apps/hermiq/api/assistant-prompts'
@@ -43,9 +49,16 @@ async function savePrompt(
 	payload: Record<string, unknown>,
 ): Promise<Prompt> {
 	const url = id === '' ? PROMPTS : `${PROMPTS}/${id}`
-	const res = id === ''
-		? await page.request.post(url, { headers: jsonHeaders(token), data: payload })
-		: await page.request.put(url, { headers: jsonHeaders(token), data: payload })
+	const res =
+		id === ''
+			? await page.request.post(url, {
+					headers: jsonHeaders(token),
+					data: payload,
+				})
+			: await page.request.put(url, {
+					headers: jsonHeaders(token),
+					data: payload,
+				})
 	expect(res.status(), `saving a prompt answered ${res.status()}`).toBe(200)
 	return (await res.json()) as Prompt
 }
@@ -71,7 +84,9 @@ async function listPrompts(page: Page, token: string): Promise<Prompt[]> {
 async function openLibrary(page: Page): Promise<void> {
 	await page.goto(`${PAGE}#assistants`, { waitUntil: 'domcontentloaded' })
 	await dismissTour(page)
-	await expect(page.locator('.prompt-library__list').first()).toBeVisible({ timeout: 30_000 })
+	await expect(page.locator('.prompt-library__list').first()).toBeVisible({
+		timeout: 30_000,
+	})
 }
 
 /**
@@ -81,7 +96,9 @@ async function openLibrary(page: Page): Promise<void> {
  * @return The trimmed labels.
  */
 async function labelsOnScreen(page: Page): Promise<string[]> {
-	return (await page.locator('.prompt-library__label').allInnerTexts()).map((l) => l.trim())
+	return (await page.locator('.prompt-library__label').allInnerTexts()).map((l) =>
+		l.trim(),
+	)
 }
 
 test.describe('the prompt library on the admin page', () => {
@@ -95,39 +112,60 @@ test.describe('the prompt library on the admin page', () => {
 		const token = await harvestToken(page)
 		for (const id of created) {
 			await page.request
-				.delete(`${OR_API}/objects/hermiq/agentassistantprompt/${id}`, { headers: jsonHeaders(token) })
+				.delete(`${OR_API}/objects/hermiq/agentassistantprompt/${id}`, {
+					headers: jsonHeaders(token),
+				})
 				.catch(() => null)
 		}
 		await context.close()
 	})
 
 	// @e2e ai-feature-admin-surface::order-is-the-administrators
-	test('the prompts appear in the administrator order, unsorted, and a reorder shows', async ({ page }) => {
+	test('the prompts appear in the administrator order, unsorted, and a reorder shows', async ({
+		page,
+	}) => {
 		const token = await harvestToken(page)
 		// Labels whose alphabetical order is the reverse of the administrator's.
 		const zulu = `${TEST_PREFIX} Zulu`
 		const mike = `${TEST_PREFIX} Mike`
 		const alfa = `${TEST_PREFIX} Alfa`
-		for (const [label, order] of [[zulu, 90001], [mike, 90002], [alfa, 90003]] as const) {
-			const stored = await savePrompt(page, token, '', { label, prompt: `Say ${label}.`, order, enabled: true })
+		for (const [label, order] of [
+			[zulu, 90001],
+			[mike, 90002],
+			[alfa, 90003],
+		] as const) {
+			const stored = await savePrompt(page, token, '', {
+				label,
+				prompt: `Say ${label}.`,
+				order,
+				enabled: true,
+			})
 			created.push(stored.id)
 		}
 
 		await openLibrary(page)
-		const ours = (await labelsOnScreen(page)).filter((l) => l.startsWith(TEST_PREFIX))
+		const ours = (await labelsOnScreen(page)).filter((l) =>
+			l.startsWith(TEST_PREFIX),
+		)
 		expect(ours).toEqual([zulu, mike, alfa])
 
 		// The administrator moves Alfa to the front of the three; the page follows.
 		await savePrompt(page, token, created[2], { order: 90000 })
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await dismissTour(page)
-		await expect(page.locator('.prompt-library__list').first()).toBeVisible({ timeout: 30_000 })
-		const reordered = (await labelsOnScreen(page)).filter((l) => l.startsWith(TEST_PREFIX))
+		await expect(page.locator('.prompt-library__list').first()).toBeVisible({
+			timeout: 30_000,
+		})
+		const reordered = (await labelsOnScreen(page)).filter((l) =>
+			l.startsWith(TEST_PREFIX),
+		)
 		expect(reordered).toEqual([alfa, zulu, mike])
 	})
 
 	// @e2e ai-feature-admin-surface::coming-back-is-deliberate
-	test('after disabling every prompt, coming back is one prompt at a time', async ({ page }) => {
+	test('after disabling every prompt, coming back is one prompt at a time', async ({
+		page,
+	}) => {
 		const token = await harvestToken(page)
 		if (created.length === 0) {
 			const stored = await savePrompt(page, token, '', {
@@ -138,7 +176,9 @@ test.describe('the prompt library on the admin page', () => {
 			})
 			created.push(stored.id)
 		}
-		const enabledBefore = (await listPrompts(page, token)).filter((p) => p.enabled !== false).map((p) => p.id)
+		const enabledBefore = (await listPrompts(page, token))
+			.filter((p) => p.enabled !== false)
+			.map((p) => p.id)
 
 		try {
 			await openLibrary(page)
@@ -148,18 +188,35 @@ test.describe('the prompt library on the admin page', () => {
 			const items = page.locator('.prompt-library__item')
 			const count = await items.count()
 			expect(count).toBeGreaterThan(0)
-			await expect(page.locator('.prompt-library__item--disabled')).toHaveCount(count)
-			await expect(items.getByRole('button', { name: 'Enable', exact: true })).toHaveCount(count)
+			await expect(
+				page.locator('.prompt-library__item--disabled'),
+			).toHaveCount(count)
+			await expect(
+				items.getByRole('button', { name: 'Enable', exact: true }),
+			).toHaveCount(count)
 
 			// There is no act that switches everything back on.
-			await expect(page.getByRole('button', { name: /enable (every|all)/i })).toHaveCount(0)
+			await expect(
+				page.getByRole('button', { name: /enable (every|all)/i }),
+			).toHaveCount(0)
 
 			// Re-enabling one prompt brings back that one only.
-			const first = page.locator('.prompt-library__item', { hasText: (await labelsOnScreen(page)).find((l) => l.startsWith(TEST_PREFIX)) ?? '' }).first()
+			const first = page
+				.locator('.prompt-library__item', {
+					hasText:
+						(await labelsOnScreen(page)).find((l) =>
+							l.startsWith(TEST_PREFIX),
+						) ?? '',
+				})
+				.first()
 			await first.getByRole('button', { name: 'Enable', exact: true }).click()
 			await expect(first).not.toHaveClass(/prompt-library__item--disabled/)
-			await expect(first.getByRole('button', { name: 'Disable', exact: true })).toBeVisible()
-			await expect(page.locator('.prompt-library__item--disabled')).toHaveCount(count - 1)
+			await expect(
+				first.getByRole('button', { name: 'Disable', exact: true }),
+			).toBeVisible()
+			await expect(
+				page.locator('.prompt-library__item--disabled'),
+			).toHaveCount(count - 1)
 		} finally {
 			for (const id of enabledBefore) {
 				await savePrompt(page, token, id, { enabled: true })
@@ -170,11 +227,16 @@ test.describe('the prompt library on the admin page', () => {
 
 test.describe('the retention report on the admin page', () => {
 	// @e2e run-audit-log::a-job-that-has-never-run-is-visible-as-such
-	test('an instance where retention never ran says so, not a run of zero', async ({ page }) => {
+	test('an instance where retention never ran says so, not a run of zero', async ({
+		page,
+	}) => {
 		const token = await harvestToken(page)
-		const read = await page.request.get('/index.php/apps/hermiq/api/settings/run-retention', {
-			headers: jsonHeaders(token),
-		})
+		const read = await page.request.get(
+			'/index.php/apps/hermiq/api/settings/run-retention',
+			{
+				headers: jsonHeaders(token),
+			},
+		)
 		expect(read.status()).toBe(200)
 		const lastCleanup = (await read.json()).lastCleanup ?? {}
 		test.skip(lastCleanup.ran === true, 'retention already ran on this instance')
@@ -183,7 +245,9 @@ test.describe('the retention report on the admin page', () => {
 		await dismissTour(page)
 		const report = page.locator('.run-retention__report').first()
 		await expect(report).toBeVisible({ timeout: 30_000 })
-		await expect(report).toContainText('Retention has not run yet on this instance')
+		await expect(report).toContainText(
+			'Retention has not run yet on this instance',
+		)
 		await expect(report).not.toContainText('removed')
 	})
 })

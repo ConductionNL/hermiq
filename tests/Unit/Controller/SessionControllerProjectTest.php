@@ -25,8 +25,12 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\SessionController;
 use OCA\Hermiq\Kernel\Contracts\MemoryServiceInterface;
 use OCA\Hermiq\Service\AgentAccessService;
+use OCA\Hermiq\Service\Chat\SessionArchive;
+use OCA\Hermiq\Service\Chat\SessionBulk;
 use OCA\Hermiq\Service\Chat\SessionCollaborators;
 use OCA\Hermiq\Service\Chat\SessionPendingApprovals;
+use OCA\Hermiq\Service\Chat\SessionProjects;
+use OCA\Hermiq\Service\Chat\SessionSerializer;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\MemoryService;
@@ -55,6 +59,10 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(ConversationParticipation::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\SessionShareService::class)]
+#[UsesClass(SessionArchive::class)]
+#[UsesClass(SessionBulk::class)]
+#[UsesClass(SessionProjects::class)]
+#[UsesClass(SessionSerializer::class)]
 class SessionControllerProjectTest extends TestCase {
 
 	/**

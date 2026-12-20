@@ -43,7 +43,12 @@
 				type="number"
 				min="0"
 				max="100"
-				:label="t('hermiq', 'Tell me when the pass rate drops more than this many points')"
+				:label="
+					t(
+						'hermiq',
+						'Tell me when the pass rate drops more than this many points',
+					)
+				"
 				:placeholder="t('hermiq', 'Default')" />
 
 			<NcCheckboxRadioSwitch v-model="enabled" type="switch">
@@ -51,13 +56,13 @@
 			</NcCheckboxRadioSwitch>
 
 			<div class="eval-schedule-form__actions">
-				<NcButton
-					variant="primary"
-					type="submit"
-					:disabled="busy || !agent">
+				<NcButton variant="primary" type="submit" :disabled="busy || !agent">
 					{{ t('hermiq', 'Save schedule') }}
 				</NcButton>
-				<NcButton variant="tertiary" :disabled="busy" @click="$emit('close')">
+				<NcButton
+					variant="tertiary"
+					:disabled="busy"
+					@click="$emit('close')">
 					{{ t('hermiq', 'Cancel') }}
 				</NcButton>
 			</div>
@@ -111,7 +116,10 @@ export default {
 	data() {
 		const schedule = this.schedule || {}
 		return {
-			agent: this.agentOptions.find((option) => option.value === schedule.agentId) || null,
+			agent:
+				this.agentOptions.find((option) => option.value === schedule.agentId)
+				|| null,
+
 			frequency: frequencyOf(schedule.cronExpr),
 			threshold: schedule.regressionThresholdPercent ?? '',
 			enabled: schedule.enabled !== false,
@@ -132,7 +140,12 @@ export default {
 				{ value: 'daily', label: this.t('hermiq', 'Daily') },
 			]
 			if (frequencyOf(this.schedule?.cronExpr) === 'custom') {
-				options.push({ value: 'custom', label: this.t('hermiq', 'Keep the current schedule ({cron})', { cron: this.schedule.cronExpr }) })
+				options.push({
+					value: 'custom',
+					label: this.t('hermiq', 'Keep the current schedule ({cron})', {
+						cron: this.schedule.cronExpr,
+					}),
+				})
 			}
 			return options
 		},
@@ -149,12 +162,18 @@ export default {
 			if (!this.agent) {
 				return
 			}
-			this.$emit('save', scheduleBody({
-				agentId: this.agent.value,
-				frequency: this.frequency,
-				enabled: this.enabled,
-				threshold: this.threshold,
-			}, this.schedule?.cronExpr || ''))
+			this.$emit(
+				'save',
+				scheduleBody(
+					{
+						agentId: this.agent.value,
+						frequency: this.frequency,
+						enabled: this.enabled,
+						threshold: this.threshold,
+					},
+					this.schedule?.cronExpr || '',
+				),
+			)
 		},
 	},
 }

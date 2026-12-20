@@ -14,7 +14,10 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-const SOURCE = resolve(dirname(fileURLToPath(import.meta.url)), '../../src/companion.js')
+const SOURCE = resolve(
+	dirname(fileURLToPath(import.meta.url)),
+	'../../src/companion.js',
+)
 
 const SUITES = ['onlyoffice', 'eurooffice', 'richdocuments', 'collabora']
 

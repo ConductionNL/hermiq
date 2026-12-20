@@ -17,7 +17,10 @@ import { generateUrl } from '@nextcloud/router'
  * @spec openspec/changes/archive/2026-11-28-chat-carry-a-conversation-across-channels/tasks.md#task-4-the-doors-on-the-chat-page-and-in-the-room
  */
 export function talkRoomUrl(session) {
-	const token = typeof session?.talkRoomToken === 'string' ? session.talkRoomToken.trim() : ''
+	const token =
+		typeof session?.talkRoomToken === 'string'
+			? session.talkRoomToken.trim()
+			: ''
 	if (token === '') {
 		return ''
 	}

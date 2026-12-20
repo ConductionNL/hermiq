@@ -27,31 +27,44 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 			name: 'CnDataTable',
 			props: { rows: { type: Array, default: () => [] } },
 			setup(props, { slots }) {
-				return () => h('div', { class: 'table-stub' }, props.rows.map((row) => h('div', { class: 'row-stub', 'data-uuid': row.uuid }, [
-					slots['column-reassignmentFlag']?.({ row }),
-					slots['row-actions']?.({ row }),
-				])))
+				return () =>
+					h(
+						'div',
+						{ class: 'table-stub' },
+						props.rows.map((row) =>
+							h('div', { class: 'row-stub', 'data-uuid': row.uuid }, [
+								slots['column-reassignmentFlag']?.({ row }),
+								slots['row-actions']?.({ row }),
+							]),
+						),
+					)
 			},
 		}),
 	}
 })
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
-	const field = (name) => defineComponent({
-		name,
-		props: { modelValue: { default: null } },
-		emits: ['update:modelValue'],
-		setup(props, { slots }) {
-			return () => h('div', { class: 'field-stub' }, slots.default?.())
-		},
-	})
+	const field = (name) =>
+		defineComponent({
+			name,
+			props: { modelValue: { default: null } },
+			emits: ['update:modelValue'],
+			setup(props, { slots }) {
+				return () => h('div', { class: 'field-stub' }, slots.default?.())
+			},
+		})
 	return {
 		NcButton: defineComponent({
 			name: 'NcButton',
 			props: { disabled: { type: Boolean, default: false } },
 			emits: ['click'],
 			setup(props, { slots, emit }) {
-				return () => h('button', { disabled: props.disabled, onClick: () => emit('click') }, slots.default?.())
+				return () =>
+					h(
+						'button',
+						{ disabled: props.disabled, onClick: () => emit('click') },
+						slots.default?.(),
+					)
 			},
 		}),
 		NcCheckboxRadioSwitch: field('NcCheckboxRadioSwitch'),
@@ -69,18 +82,36 @@ vi.mock('@nextcloud/vue', async () => {
 	}
 })
 vi.mock('../../src/modals/BudgetFormModal.vue', () => ({
-	default: { name: 'BudgetFormModal', props: ['show', 'organisation', 'budget'], emits: ['close', 'saved'], render: () => null },
+	default: {
+		name: 'BudgetFormModal',
+		props: ['show', 'organisation', 'budget'],
+		emits: ['close', 'saved'],
+		render: () => null,
+	},
 }))
-vi.mock('../../src/api/budgets.js', () => ({ deleteBudget: vi.fn(), getBudgetStatus: vi.fn(), listBudgets: vi.fn() }))
-vi.mock('../../src/api/modelPolicy.js', () => ({ listModelPoliciesWithDataUse: vi.fn(), updateModelPolicy: vi.fn() }))
-vi.mock('../../src/api/tenantOps.js', () => ({ attestReviewed: vi.fn(), getAccessReview: vi.fn(), reassignAgent: vi.fn() }))
+vi.mock('../../src/api/budgets.js', () => ({
+	deleteBudget: vi.fn(),
+	getBudgetStatus: vi.fn(),
+	listBudgets: vi.fn(),
+}))
+vi.mock('../../src/api/modelPolicy.js', () => ({
+	listModelPoliciesWithDataUse: vi.fn(),
+	updateModelPolicy: vi.fn(),
+}))
+vi.mock('../../src/api/tenantOps.js', () => ({
+	attestReviewed: vi.fn(),
+	getAccessReview: vi.fn(),
+	reassignAgent: vi.fn(),
+}))
 
 const budgets = await import('../../src/api/budgets.js')
 const policy = await import('../../src/api/modelPolicy.js')
 const ops = await import('../../src/api/tenantOps.js')
 const { default: TenantOps } = await import('../../src/views/TenantOps.vue')
 
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 globalThis.t = t
 
 /**
@@ -89,7 +120,9 @@ globalThis.t = t
  * @return {Promise<object>} The wrapper.
  */
 async function mountPage() {
-	const wrapper = mount(TenantOps, { global: { mocks: { t }, stubs: { ShieldIcon: true } } })
+	const wrapper = mount(TenantOps, {
+		global: { mocks: { t }, stubs: { ShieldIcon: true } },
+	})
 	await flushPromises()
 	return wrapper
 }
@@ -114,14 +147,33 @@ beforeEach(() => {
 		delete state[key]
 	}
 	state.can_manage_killswitch = true
-	state.managed_organisations = [{ id: 'org-1', name: 'Gemeente A' }, { id: 'org-2', name: 'Gemeente B' }]
-	budgets.listBudgets.mockResolvedValue([{ id: 'b1', agentId: 'a1', scope: 'agent', tokenLimit: 100 }])
-	budgets.getBudgetStatus.mockResolvedValue({ tokens: { used: 10, limit: 100, percent: 10 } })
+	state.managed_organisations = [
+		{ id: 'org-1', name: 'Gemeente A' },
+		{ id: 'org-2', name: 'Gemeente B' },
+	]
+	budgets.listBudgets.mockResolvedValue([
+		{ id: 'b1', agentId: 'a1', scope: 'agent', tokenLimit: 100 },
+	])
+	budgets.getBudgetStatus.mockResolvedValue({
+		tokens: { used: 10, limit: 100, percent: 10 },
+	})
 	policy.listModelPoliciesWithDataUse.mockResolvedValue({
-		policies: [{ id: 'p1', allowed: [{ provider: 'openai', models: ['gpt'] }], defaultModel: 'gpt', requireNoTraining: false }],
+		policies: [
+			{
+				id: 'p1',
+				allowed: [{ provider: 'openai', models: ['gpt'] }],
+				defaultModel: 'gpt',
+				requireNoTraining: false,
+			},
+		],
 		dataUse: { openai: 'no-training', mistral: 'may-train' },
 	})
-	ops.getAccessReview.mockResolvedValue({ agents: [{ uuid: 'u1', name: 'Bot', reassignmentFlag: true }, { uuid: 'u2', name: 'Calm' }] })
+	ops.getAccessReview.mockResolvedValue({
+		agents: [
+			{ uuid: 'u1', name: 'Bot', reassignmentFlag: true },
+			{ uuid: 'u2', name: 'Calm' },
+		],
+	})
 })
 
 describe('TenantOps mounted', () => {
@@ -143,7 +195,10 @@ describe('TenantOps mounted', () => {
 		await flushPromises()
 		expect(modal().props('show')).toBe(false)
 
-		await wrapper.findAll('button').filter((b) => b.text() === 'Edit')[0].trigger('click')
+		await wrapper
+			.findAll('button')
+			.filter((b) => b.text() === 'Edit')[0]
+			.trigger('click')
 		expect(wrapper.vm.editingBudget.id).toBe('b1')
 		modal().vm.$emit('saved')
 		await flushPromises()
@@ -160,7 +215,9 @@ describe('TenantOps mounted', () => {
 		await flushPromises()
 		expect(toasts).toContainEqual(['error', 'Could not delete the budget.'])
 
-		wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', { value: 'org-2', label: 'Gemeente B' })
+		wrapper
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('update:modelValue', { value: 'org-2', label: 'Gemeente B' })
 		await flushPromises()
 		expect(budgets.listBudgets).toHaveBeenLastCalledWith('org-2')
 	})
@@ -168,12 +225,27 @@ describe('TenantOps mounted', () => {
 	it('edits a model policy, warns about training providers and saves it', async () => {
 		const wrapper = await mountPage()
 
-		const editPolicy = () => wrapper.findAll('button').filter((b) => b.text() === 'Edit').at(-1)
+		const editPolicy = () =>
+			wrapper
+				.findAll('button')
+				.filter((b) => b.text() === 'Edit')
+				.at(-1)
 		await editPolicy().trigger('click')
-		expect(wrapper.vm.policyDraft).toEqual({ allowedText: 'openai: gpt', defaultModel: 'gpt', requireNoTraining: false, fallbacks: [] })
-		wrapper.findComponent({ name: 'NcTextArea' }).vm.$emit('update:modelValue', 'openai: gpt, gpt-mini\nmistral')
-		wrapper.findAllComponents({ name: 'NcTextField' })[0].vm.$emit('update:modelValue', '')
-		wrapper.findComponent({ name: 'NcCheckboxRadioSwitch' }).vm.$emit('update:modelValue', true)
+		expect(wrapper.vm.policyDraft).toEqual({
+			allowedText: 'openai: gpt',
+			defaultModel: 'gpt',
+			requireNoTraining: false,
+			fallbacks: [],
+		})
+		wrapper
+			.findComponent({ name: 'NcTextArea' })
+			.vm.$emit('update:modelValue', 'openai: gpt, gpt-mini\nmistral')
+		wrapper
+			.findAllComponents({ name: 'NcTextField' })[0]
+			.vm.$emit('update:modelValue', '')
+		wrapper
+			.findComponent({ name: 'NcCheckboxRadioSwitch' })
+			.vm.$emit('update:modelValue', true)
 		await flushPromises()
 		expect(wrapper.vm.refusedProviders).toEqual(['mistral'])
 		expect(wrapper.text()).toContain('mistral')
@@ -182,7 +254,10 @@ describe('TenantOps mounted', () => {
 		await button(wrapper, 'Save policy').trigger('click')
 		await flushPromises()
 		expect(policy.updateModelPolicy).toHaveBeenCalledWith('p1', {
-			allowed: [{ provider: 'openai', models: ['gpt', 'gpt-mini'] }, { provider: 'mistral', models: [] }],
+			allowed: [
+				{ provider: 'openai', models: ['gpt', 'gpt-mini'] },
+				{ provider: 'mistral', models: [] },
+			],
 			defaultModel: null,
 			requireNoTraining: true,
 			fallbackChain: [],
@@ -207,7 +282,9 @@ describe('TenantOps mounted', () => {
 		expect(ops.attestReviewed).toHaveBeenCalledWith('u1')
 		expect(toasts).toContainEqual(['success', 'Agent marked as reviewed.'])
 
-		flagged().findComponent({ name: 'NcTextField' }).vm.$emit('update:modelValue', ' carol ')
+		flagged()
+			.findComponent({ name: 'NcTextField' })
+			.vm.$emit('update:modelValue', ' carol ')
 		await flushPromises()
 		ops.reassignAgent.mockResolvedValue({})
 		await button(flagged(), 'Reassign').trigger('click')

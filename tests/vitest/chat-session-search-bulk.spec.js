@@ -21,7 +21,10 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	fromOpenGemeenten: () => [],
 	createObjectStore: () => () => ({}),
 }))
-vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'me', displayName: 'Me' }), getRequestToken: () => 't' }))
+vi.mock('@nextcloud/auth', () => ({
+	getCurrentUser: () => ({ uid: 'me', displayName: 'Me' }),
+	getRequestToken: () => 't',
+}))
 
 const toasts = []
 const picker = { nodes: [], fail: false }
@@ -33,7 +36,10 @@ vi.mock('@nextcloud/dialogs', () => ({
 		const builder = {
 			setMultiSelect: () => builder,
 			allowDirectories: () => builder,
-			addButton: (b) => { button = b; return builder },
+			addButton: (b) => {
+				button = b
+				return builder
+			},
 			build: () => ({
 				pick: async () => {
 					if (picker.fail) {
@@ -50,25 +56,37 @@ vi.mock('@nextcloud/dialogs', () => ({
 const store = {
 	registerObjectType: vi.fn(),
 	fetchCollection: vi.fn(async () => [{ uuid: 'a1', name: 'Helper' }]),
-	fetchObject: vi.fn(async () => ({ uuid: 'a1', name: 'Helper', views: ['v1'], tools: ['t1'] })),
+	fetchObject: vi.fn(async () => ({
+		uuid: 'a1',
+		name: 'Helper',
+		views: ['v1'],
+		tools: ['t1'],
+	})),
 	errors: {},
 }
 vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => store }))
 vi.mock('../../src/api/agents.js', () => ({ checkAgentDraft: vi.fn() }))
-vi.mock('../../src/api/speech.js', () => ({ speechCapabilities: vi.fn(async () => ({ available: true })) }))
+vi.mock('../../src/api/speech.js', () => ({
+	speechCapabilities: vi.fn(async () => ({ available: true })),
+}))
 vi.mock('../../src/api/chat.js', async (orig) => {
 	const real = await orig()
 	return {
 		ChatStreamError: real.ChatStreamError,
 		answerStartFields: vi.fn(),
 		archiveSession: vi.fn(async () => ({})),
-		bulkSessions: vi.fn(async (action, uuids) => uuids.map((uuid) => ({ uuid, status: 'ok' }))),
+		bulkSessions: vi.fn(async (action, uuids) =>
+			uuids.map((uuid) => ({ uuid, status: 'ok' })),
+		),
 		createSession: vi.fn(),
 		getImageAvailability: vi.fn(async () => true),
 		getSession: vi.fn(async (uuid) => ({ uuid, title: 'Fresh' })),
 		getSessionGoal: vi.fn(async () => null),
 		listMessages: vi.fn(async () => ({ results: [], total: 0 })),
-		listSessions: vi.fn(async ({ archived }) => ({ results: archived ? [{ uuid: 'old' }] : [{ uuid: 's1' }], total: 1 })),
+		listSessions: vi.fn(async ({ archived }) => ({
+			results: archived ? [{ uuid: 'old' }] : [{ uuid: 's1' }],
+			total: 1,
+		})),
 		restoreSession: vi.fn(async () => ({})),
 		sendChatMessage: vi.fn(async () => ({})),
 		sendMessageFeedback: vi.fn(async () => ({})),
@@ -78,7 +96,6 @@ vi.mock('../../src/api/chat.js', async (orig) => {
 		warmChat: vi.fn(async () => false),
 	}
 })
-
 
 const api = await import('../../src/api/chat.js')
 const { default: Chat } = await import('../../src/views/Chat.vue')
@@ -91,7 +108,9 @@ const { default: Chat } = await import('../../src/views/Chat.vue')
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Pick the singular or plural form, filling %n.
@@ -102,10 +121,19 @@ const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in v
  * @param {number} count The count.
  * @return {string} The filled text.
  */
-const n = (app, singular, plural, count) => (count === 1 ? singular : plural).replace('%n', String(count))
+function n(app, singular, plural, count) {
+	return (count === 1 ? singular : plural).replace('%n', String(count))
+}
 
-const ACTIVE = [{ uuid: 's1', title: 'WOZ' }, { uuid: 's2', title: 'Budget' }, { uuid: 's3', title: 'Shared', role: 'participant' }]
-const ARCHIVED = [{ uuid: 'a1', title: 'Old test' }, { uuid: 'a2', title: 'Older test' }]
+const ACTIVE = [
+	{ uuid: 's1', title: 'WOZ' },
+	{ uuid: 's2', title: 'Budget' },
+	{ uuid: 's3', title: 'Shared', role: 'participant' },
+]
+const ARCHIVED = [
+	{ uuid: 'a1', title: 'Old test' },
+	{ uuid: 'a2', title: 'Older test' },
+]
 
 /**
  * Mount the page and let its opening loads settle.
@@ -114,7 +142,9 @@ const ARCHIVED = [{ uuid: 'a1', title: 'Old test' }, { uuid: 'a2', title: 'Older
  * @return {Promise<object>} The wrapper.
  */
 async function mountChat(slots = false) {
-	const wrapper = shallowMount(Chat, { global: { mocks: { t, n }, renderStubDefaultSlot: slots } })
+	const wrapper = shallowMount(Chat, {
+		global: { mocks: { t, n }, renderStubDefaultSlot: slots },
+	})
 	await flushPromises()
 	return wrapper
 }
@@ -126,12 +156,22 @@ beforeEach(() => {
 	api.listSessions.mockImplementation(async ({ archived, search }) => {
 		if (search) {
 			return {
-				results: [{ uuid: 's1', title: 'WOZ', match: { turnUuid: 't2', excerpt: '…over een monument?' } }],
+				results: [
+					{
+						uuid: 's1',
+						title: 'WOZ',
+						match: { turnUuid: 't2', excerpt: '…over een monument?' },
+					},
+				],
 				total: 1,
 				truncated: search === 'old',
 			}
 		}
-		return { results: archived ? [...ARCHIVED] : [...ACTIVE], total: 3, truncated: false }
+		return {
+			results: archived ? [...ARCHIVED] : [...ACTIVE],
+			total: 3,
+			truncated: false,
+		}
 	})
 })
 
@@ -151,13 +191,29 @@ describe('searching the session list (REQ-SSRCH-001)', () => {
 		await vi.advanceTimersByTimeAsync(1)
 		await flushPromises()
 		expect(api.listSessions).toHaveBeenCalledTimes(1)
-		expect(api.listSessions).toHaveBeenCalledWith({ archived: false, search: 'monument', limit: 100 })
+		expect(api.listSessions).toHaveBeenCalledWith({
+			archived: false,
+			search: 'monument',
+			limit: 100,
+		})
 		expect(w.vm.searchActive).toBe(true)
 		expect(w.vm.sessionGroups).toEqual([
-			{ key: 'results', heading: 'Results for "monument"', sessions: [{ uuid: 's1', title: 'WOZ', match: { turnUuid: 't2', excerpt: '…over een monument?' } }] },
+			{
+				key: 'results',
+				heading: 'Results for "monument"',
+				sessions: [
+					{
+						uuid: 's1',
+						title: 'WOZ',
+						match: { turnUuid: 't2', excerpt: '…over een monument?' },
+					},
+				],
+			},
 		])
 		await w.vm.$nextTick()
-		expect(w.find('[data-testid="chat-session-row-excerpt"]').text()).toBe('…over een monument?')
+		expect(w.find('[data-testid="chat-session-row-excerpt"]').text()).toBe(
+			'…over een monument?',
+		)
 	})
 
 	it('brings the groups back when the field is cleared or shortened below two characters', async () => {
@@ -181,9 +237,18 @@ describe('searching the session list (REQ-SSRCH-001)', () => {
 
 	it('ignores a search answer that lands after the field was cleared', async () => {
 		let release
-		api.listSessions.mockImplementationOnce(async () => ({ results: [], total: 0, truncated: false }))
+		api.listSessions.mockImplementationOnce(async () => ({
+			results: [],
+			total: 0,
+			truncated: false,
+		}))
 		const w = await mountChat()
-		api.listSessions.mockImplementationOnce(() => new Promise((resolve) => { release = resolve }))
+		api.listSessions.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					release = resolve
+				}),
+		)
 		w.vm.searchTerm = 'monument'
 		const pending = w.vm.runSearch()
 		w.vm.clearSearch()
@@ -200,9 +265,15 @@ describe('searching the session list (REQ-SSRCH-001)', () => {
 		await w.vm.runSearch()
 		await w.vm.$nextTick()
 		expect(w.vm.searchTruncated).toBe(true)
-		expect(w.find('[data-testid="chat-session-search-truncated"]').exists()).toBe(true)
+		expect(
+			w.find('[data-testid="chat-session-search-truncated"]').exists(),
+		).toBe(true)
 
-		api.listSessions.mockResolvedValueOnce({ results: [], total: 0, truncated: false })
+		api.listSessions.mockResolvedValueOnce({
+			results: [],
+			total: 0,
+			truncated: false,
+		})
 		w.vm.searchTerm = 'nothing'
 		await w.vm.runSearch()
 		await w.vm.$nextTick()
@@ -215,7 +286,11 @@ describe('searching the session list (REQ-SSRCH-001)', () => {
 		await w.vm.runSearch()
 		api.listSessions.mockClear()
 		await w.vm.setArchiveTab(true)
-		expect(api.listSessions).toHaveBeenCalledWith({ archived: true, search: 'monument', limit: 100 })
+		expect(api.listSessions).toHaveBeenCalledWith({
+			archived: true,
+			search: 'monument',
+			limit: 100,
+		})
 		expect(api.listSessions).toHaveBeenCalledTimes(1)
 	})
 
@@ -232,9 +307,18 @@ describe('searching the session list (REQ-SSRCH-001)', () => {
 		vi.useFakeTimers()
 		const w = await mountChat()
 		const turn = { scrollIntoView: vi.fn() }
-		const container = { scrollTop: 0, scrollHeight: 500, querySelector: vi.fn((selector) => (selector === '[data-turn-uuid="t2"]' ? turn : null)) }
+		const container = {
+			scrollTop: 0,
+			scrollHeight: 500,
+			querySelector: vi.fn((selector) =>
+				selector === '[data-turn-uuid="t2"]' ? turn : null,
+			),
+		}
 		w.vm.$refs.messagesContainer = container
-		Object.defineProperty(w.vm.$refs, 'messagesContainer', { value: container, configurable: true })
+		Object.defineProperty(w.vm.$refs, 'messagesContainer', {
+			value: container,
+			configurable: true,
+		})
 		w.vm.scrollToTurn('t2')
 		await w.vm.$nextTick()
 		expect(turn.scrollIntoView).toHaveBeenCalledWith({ block: 'center' })
@@ -255,7 +339,9 @@ describe('selecting several sessions (REQ-SSRCH-002)', () => {
 		w.vm.startSelecting()
 		await w.vm.$nextTick()
 		expect(w.findAll('[data-testid="chat-session-row-check"]')).toHaveLength(2)
-		expect(w.get('[data-testid="chat-session-bulk-count"]').text()).toBe('0 selected')
+		expect(w.get('[data-testid="chat-session-bulk-count"]').text()).toBe(
+			'0 selected',
+		)
 
 		w.vm.onRowActivate(ACTIVE[0])
 		w.vm.onRowSpace(ACTIVE[1])
@@ -267,7 +353,9 @@ describe('selecting several sessions (REQ-SSRCH-002)', () => {
 		w.vm.selectAllShown()
 		expect(w.vm.selected).toEqual(['s1', 's2'])
 		await w.vm.$nextTick()
-		expect(w.get('[data-testid="chat-session-bulk-count"]').text()).toBe('2 selected')
+		expect(w.get('[data-testid="chat-session-bulk-count"]').text()).toBe(
+			'2 selected',
+		)
 
 		w.vm.stopSelecting()
 		expect(w.vm.selecting).toBe(false)
@@ -301,7 +389,10 @@ describe('selecting several sessions (REQ-SSRCH-002)', () => {
 		await w.vm.setArchiveTab(true)
 		w.vm.startSelecting()
 		w.vm.selectAllShown()
-		api.bulkSessions.mockResolvedValueOnce([{ uuid: 'a1', status: 'ok' }, { uuid: 'a2', status: 'refused' }])
+		api.bulkSessions.mockResolvedValueOnce([
+			{ uuid: 'a1', status: 'ok' },
+			{ uuid: 'a2', status: 'refused' },
+		])
 		await w.vm.runBulk('restore')
 		expect(api.bulkSessions).toHaveBeenCalledWith('restore', ['a1', 'a2'])
 		expect(toasts).toContainEqual(['success', '1 session restored'])
@@ -314,7 +405,10 @@ describe('selecting several sessions (REQ-SSRCH-002)', () => {
 		w.vm.startSelecting()
 		w.vm.selectAllShown()
 		api.listSessions.mockClear()
-		await w.vm.onBulkDeleted([{ uuid: 'a1', status: 'ok' }, { uuid: 'a2', status: 'not_found' }])
+		await w.vm.onBulkDeleted([
+			{ uuid: 'a1', status: 'ok' },
+			{ uuid: 'a2', status: 'not_found' },
+		])
 		expect(w.vm.archivedSessions).toEqual([ARCHIVED[1]])
 		expect(toasts).toContainEqual(['success', '1 session deleted'])
 		expect(toasts).toContainEqual(['error', '1 session could not be changed.'])
@@ -329,7 +423,10 @@ describe('selecting several sessions (REQ-SSRCH-002)', () => {
 		w.vm.selectAllShown()
 		api.bulkSessions.mockRejectedValueOnce(new Error('down'))
 		await w.vm.runBulk('archive')
-		expect(toasts).toContainEqual(['error', 'Could not change the selected sessions.'])
+		expect(toasts).toContainEqual([
+			'error',
+			'Could not change the selected sessions.',
+		])
 		expect(w.vm.bulkBusy).toBe(false)
 		expect(w.vm.selected).toEqual(['s1', 's2'])
 	})

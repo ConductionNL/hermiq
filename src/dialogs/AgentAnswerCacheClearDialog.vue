@@ -18,10 +18,22 @@
 		size="small"
 		@update:open="$emit('close')">
 		<p v-if="done" data-testid="answer-cache-cleared">
-			{{ n('hermiq', '%n cached answer removed.', '%n cached answers removed.', removed) }}
+			{{
+				n(
+					'hermiq',
+					'%n cached answer removed.',
+					'%n cached answers removed.',
+					removed,
+				)
+			}}
 		</p>
 		<p v-else>
-			{{ t('hermiq', 'The next questions to this agent go to the model again. Answers it gives are cached anew while the cache is on.') }}
+			{{
+				t(
+					'hermiq',
+					'The next questions to this agent go to the model again. Answers it gives are cached anew while the cache is on.',
+				)
+			}}
 		</p>
 		<NcNoteCard v-if="error" type="error">
 			{{ error }}
@@ -90,7 +102,8 @@ export default {
 				this.removed = await clearAnswerCache(this.resolvedAgentId)
 				this.done = true
 			} catch (e) {
-				this.error = e?.response?.data?.error
+				this.error =
+					e?.response?.data?.error
 					|| this.t('hermiq', 'The cached answers could not be cleared.')
 			} finally {
 				this.busy = false

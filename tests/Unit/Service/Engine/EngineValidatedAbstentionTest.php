@@ -70,8 +70,8 @@ class EngineValidatedAbstentionTest extends TestCase {
 		$history->method('buildTurnHistory')->willReturn(['history' => [], 'turnText' => 'Mag ik vuurwerk afsteken op Koningsdag?']);
 		$history->method('storeMessage')->willReturnCallback(
 			function (...$args): ObjectEntity {
-				// By position, in the order of MessageHistoryHandler::storeMessage(): role 2nd, content 3rd, retrievalScope 10th.
-				$this->stored[] = [$args[1], $args[2], ($args[9] ?? null)];
+				// By position, in the order of MessageHistoryHandler::storeMessage(): role 2nd, content 3rd, the keyed optional parts 9th.
+				$this->stored[] = [$args[1], $args[2], ($args[8]['retrievalScope'] ?? null)];
 				$message = new ObjectEntity();
 				$message->setUuid('msg-' . count($this->stored));
 				return $message;

@@ -15,7 +15,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../../src/api/chat.js', () => ({ bulkSessions: vi.fn() }))
 
 const chat = await import('../../src/api/chat.js')
-const { default: SessionBulkDeleteModal } = await import('../../src/modals/SessionBulkDeleteModal.vue')
+const { default: SessionBulkDeleteModal } =
+	await import('../../src/modals/SessionBulkDeleteModal.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -25,7 +26,9 @@ const { default: SessionBulkDeleteModal } = await import('../../src/modals/Sessi
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Pick the singular or plural form, filling %n.
@@ -36,7 +39,9 @@ const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in v
  * @param {number} count The count.
  * @return {string} The filled text.
  */
-const n = (app, singular, plural, count) => (count === 1 ? singular : plural).replace('%n', String(count))
+function n(app, singular, plural, count) {
+	return (count === 1 ? singular : plural).replace('%n', String(count))
+}
 
 /**
  * Mount the modal over the given uuids.
@@ -45,7 +50,10 @@ const n = (app, singular, plural, count) => (count === 1 ? singular : plural).re
  * @return {object} The wrapper.
  */
 function mountIt(uuids) {
-	return mount(SessionBulkDeleteModal, { props: { show: true, uuids }, global: { mocks: { t, n } } })
+	return mount(SessionBulkDeleteModal, {
+		props: { show: true, uuids },
+		global: { mocks: { t, n } },
+	})
 }
 
 /**
@@ -56,7 +64,9 @@ function mountIt(uuids) {
  * @return {Promise<void>}
  */
 async function click(w, text) {
-	const found = w.findAllComponents({ name: 'NcButton' }).find((b) => b.text().trim() === text)
+	const found = w
+		.findAllComponents({ name: 'NcButton' })
+		.find((b) => b.text().trim() === text)
 	if (!found) {
 		throw new Error(`no button ${text}`)
 	}
@@ -70,12 +80,23 @@ beforeEach(() => {
 
 describe('SessionBulkDeleteModal', () => {
 	it('names the count in the question', () => {
-		expect(mountIt(['a', 'b', 'c']).get('[data-testid="session-bulk-delete-question"]').text()).toBe('Delete 3 sessions? This cannot be undone.')
-		expect(mountIt(['a']).get('[data-testid="session-bulk-delete-question"]').text()).toBe('Delete 1 session? This cannot be undone.')
+		expect(
+			mountIt(['a', 'b', 'c'])
+				.get('[data-testid="session-bulk-delete-question"]')
+				.text(),
+		).toBe('Delete 3 sessions? This cannot be undone.')
+		expect(
+			mountIt(['a'])
+				.get('[data-testid="session-bulk-delete-question"]')
+				.text(),
+		).toBe('Delete 1 session? This cannot be undone.')
 	})
 
 	it('deletes the sessions in one bulk request and hands the answer to the page', async () => {
-		const answer = [{ uuid: 'a', status: 'ok' }, { uuid: 'b', status: 'not_found' }]
+		const answer = [
+			{ uuid: 'a', status: 'ok' },
+			{ uuid: 'b', status: 'not_found' },
+		]
 		chat.bulkSessions.mockResolvedValue(answer)
 		const w = mountIt(['a', 'b'])
 
@@ -87,7 +108,9 @@ describe('SessionBulkDeleteModal', () => {
 	})
 
 	it('stays open with the reason when the request fails', async () => {
-		chat.bulkSessions.mockRejectedValue({ response: { data: { error: 'At most 100 sessions per request' } } })
+		chat.bulkSessions.mockRejectedValue({
+			response: { data: { error: 'At most 100 sessions per request' } },
+		})
 		const w = mountIt(['a'])
 
 		await click(w, 'Delete permanently')

@@ -26,11 +26,9 @@ namespace OCA\Hermiq\BackgroundJob;
 
 use DateTime;
 use DateTimeImmutable;
-use DateTimeInterface;
+use OCA\Hermiq\Service\ObjectSaver;
 use OCA\Hermiq\Service\ReportSubscriptionSchedule;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
@@ -91,6 +89,8 @@ class ReportSubscriptionJob extends TimedJob {
 	 *
 	 * @return void
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) OCP\BackgroundJob\Job::run() declares $argument; a timed sweep has none.
+	 *
 	 * @spec openspec/specs/reports/spec.md#requirement-a-person-shall-receive-a-report-on-a-schedule-they-choose
 	 */
 	protected function run($argument): void {
@@ -132,7 +132,7 @@ class ReportSubscriptionJob extends TimedJob {
 		$due = $this->schedule->isDue(
 			status: (string)($data['status'] ?? ReportSubscriptionSchedule::ACTIVE),
 			frequency: $frequency,
-			lastSent: $this->moment(value: $data['lastSent'] ?? null),
+			lastSent: $this->schedule->lastSent(value: $data['lastSent'] ?? null),
 			now: $now
 		);
 		$period = $this->schedule->period(frequency: $frequency, now: $now);
@@ -142,16 +142,16 @@ class ReportSubscriptionJob extends TimedJob {
 
 		$this->notify(subscription: $subscription, person: $person, report: $report, period: $period);
 
-		$data['lastSent'] = $now->format(DateTimeInterface::ATOM);
+		$data['lastSent'] = $this->schedule->stamp(moment: $now);
 		unset($data['@self'], $data['id']);
-		$this->objectService->saveObject(
+		(new ObjectSaver())->save(
+			objectService: $this->objectService,
 			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-				uuid: (string)$subscription->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
+			register: self::REGISTER,
+			schema: self::SCHEMA,
+			uuid: (string)$subscription->getUuid(),
+			rbac: false,
+			multitenancy: false
 		);
 
 		return true;
@@ -184,6 +184,9 @@ class ReportSubscriptionJob extends TimedJob {
 	 * @param array{from: DateTimeImmutable, to: DateTimeImmutable} $period       The period it covers.
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\DateTime` is PHP's own date named constructor; there is
+	 *   nothing to inject.
 	 */
 	private function notify(ObjectEntity $subscription, string $person, string $report, array $period): void {
 		$notification = $this->notifications->createNotification();
@@ -217,24 +220,4 @@ class ReportSubscriptionJob extends TimedJob {
 
 		return array_values(array_filter($found, static fn (mixed $row): bool => $row instanceof ObjectEntity));
 	}//end subscriptions()
-
-	/**
-	 * A stored moment, or null when it is absent or unreadable.
-	 *
-	 * @param mixed $value The stored value.
-	 *
-	 * @return DateTimeImmutable|null
-	 */
-	private function moment(mixed $value): ?DateTimeImmutable {
-		if (is_string($value) === false || $value === '') {
-			return null;
-		}
-
-		$parsed = DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $value);
-		if ($parsed === false) {
-			return null;
-		}
-
-		return $parsed;
-	}//end moment()
 }//end class

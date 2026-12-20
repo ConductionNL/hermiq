@@ -17,7 +17,10 @@ vi.mock('@conduction/nextcloud-vue', async () => ({
 	fromOpenGemeenten: () => [],
 	createObjectStore: () => () => ({}),
 }))
-vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'me', displayName: 'Me' }), getRequestToken: () => 't' }))
+vi.mock('@nextcloud/auth', () => ({
+	getCurrentUser: () => ({ uid: 'me', displayName: 'Me' }),
+	getRequestToken: () => 't',
+}))
 
 const toasts = []
 const picker = { nodes: [], fail: false }
@@ -29,7 +32,10 @@ vi.mock('@nextcloud/dialogs', () => ({
 		const builder = {
 			setMultiSelect: () => builder,
 			allowDirectories: () => builder,
-			addButton: (b) => { button = b; return builder },
+			addButton: (b) => {
+				button = b
+				return builder
+			},
 			build: () => ({
 				pick: async () => {
 					if (picker.fail) {
@@ -46,12 +52,19 @@ vi.mock('@nextcloud/dialogs', () => ({
 const store = {
 	registerObjectType: vi.fn(),
 	fetchCollection: vi.fn(async () => [{ uuid: 'a1', name: 'Helper' }]),
-	fetchObject: vi.fn(async () => ({ uuid: 'a1', name: 'Helper', views: ['v1'], tools: ['t1'] })),
+	fetchObject: vi.fn(async () => ({
+		uuid: 'a1',
+		name: 'Helper',
+		views: ['v1'],
+		tools: ['t1'],
+	})),
 	errors: {},
 }
 vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => store }))
 vi.mock('../../src/api/agents.js', () => ({ checkAgentDraft: vi.fn() }))
-vi.mock('../../src/api/speech.js', () => ({ speechCapabilities: vi.fn(async () => ({ available: true })) }))
+vi.mock('../../src/api/speech.js', () => ({
+	speechCapabilities: vi.fn(async () => ({ available: true })),
+}))
 vi.mock('../../src/api/chat.js', async (orig) => {
 	const real = await orig()
 	return {
@@ -63,7 +76,10 @@ vi.mock('../../src/api/chat.js', async (orig) => {
 		getSession: vi.fn(async (uuid) => ({ uuid, title: 'Fresh' })),
 		getSessionGoal: vi.fn(async () => null),
 		listMessages: vi.fn(async () => ({ results: [], total: 0 })),
-		listSessions: vi.fn(async ({ archived }) => ({ results: archived ? [{ uuid: 'old' }] : [{ uuid: 's1' }], total: 1 })),
+		listSessions: vi.fn(async ({ archived }) => ({
+			results: archived ? [{ uuid: 'old' }] : [{ uuid: 's1' }],
+			total: 1,
+		})),
 		restoreSession: vi.fn(async () => ({})),
 		sendChatMessage: vi.fn(async () => ({})),
 		sendMessageFeedback: vi.fn(async () => ({})),
@@ -84,7 +100,9 @@ const { default: Chat } = await import('../../src/views/Chat.vue')
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Mount the page and let its opening loads settle.
@@ -118,9 +136,11 @@ afterEach(() => {
  * @return {object} The child wrapper.
  */
 function child(wrapper, name, label) {
-	const found = wrapper.findAllComponents({ name }).find(
-		(c) => c.text().includes(label) || c.attributes('aria-label') === label,
-	)
+	const found = wrapper
+		.findAllComponents({ name })
+		.find(
+			(c) => c.text().includes(label) || c.attributes('aria-label') === label,
+		)
 	if (!found) {
 		throw new Error(`No ${name} with "${label}"`)
 	}
@@ -170,13 +190,19 @@ async function mountWithSession(messages = []) {
 describe('session list wiring', () => {
 	it('the archive tab loads archived sessions and the active tab returns to the live list', async () => {
 		const w = await mountChat()
-		child(w, 'NcCheckboxRadioSwitch', 'Archive').vm.$emit('update:modelValue', 'archive')
+		child(w, 'NcCheckboxRadioSwitch', 'Archive').vm.$emit(
+			'update:modelValue',
+			'archive',
+		)
 		await flushPromises()
 		expect(api.listSessions).toHaveBeenCalledWith({ archived: true })
 		expect(w.vm.showArchive).toBe(true)
 		expect(w.vm.archivedSessions).toEqual([{ uuid: 'old' }])
 
-		child(w, 'NcCheckboxRadioSwitch', 'Active').vm.$emit('update:modelValue', 'active')
+		child(w, 'NcCheckboxRadioSwitch', 'Active').vm.$emit(
+			'update:modelValue',
+			'active',
+		)
 		await flushPromises()
 		expect(w.vm.showArchive).toBe(false)
 	})
@@ -279,11 +305,15 @@ describe('header and modal wiring', () => {
 
 describe('message feedback wiring', () => {
 	it('thumbs up records positive feedback and opens the comment box, which sends a trimmed comment', async () => {
-		const w = await mountWithSession([{ uuid: 'm1', role: 'assistant', content: 'Answer' }])
+		const w = await mountWithSession([
+			{ uuid: 'm1', role: 'assistant', content: 'Answer' },
+		])
 
 		child(w, 'NcButton', 'Helpful').vm.$emit('click')
 		await flushPromises()
-		expect(api.sendMessageFeedback).toHaveBeenCalledWith('s1', 'm1', { type: 'positive' })
+		expect(api.sendMessageFeedback).toHaveBeenCalledWith('s1', 'm1', {
+			type: 'positive',
+		})
 		expect(toasts).toContainEqual(['success', 'Feedback recorded'])
 
 		const box = w.find('.chat-page__feedback-input')
@@ -292,19 +322,28 @@ describe('message feedback wiring', () => {
 
 		child(w, 'NcButton', 'Send feedback').vm.$emit('click')
 		await flushPromises()
-		expect(api.sendMessageFeedback).toHaveBeenLastCalledWith('s1', 'm1', { type: 'positive', comment: 'too long' })
+		expect(api.sendMessageFeedback).toHaveBeenLastCalledWith('s1', 'm1', {
+			type: 'positive',
+			comment: 'too long',
+		})
 		expect(w.vm.messages[0].showFeedbackInput).toBe(false)
 	})
 
 	it('thumbs down records negative feedback', async () => {
-		const w = await mountWithSession([{ id: 7, role: 'assistant', content: 'Answer' }])
+		const w = await mountWithSession([
+			{ id: 7, role: 'assistant', content: 'Answer' },
+		])
 		child(w, 'NcButton', 'Not helpful').vm.$emit('click')
 		await flushPromises()
-		expect(api.sendMessageFeedback).toHaveBeenCalledWith('s1', 7, { type: 'negative' })
+		expect(api.sendMessageFeedback).toHaveBeenCalledWith('s1', 7, {
+			type: 'negative',
+		})
 	})
 
 	it('save as skill opens the skill form with the message body', async () => {
-		const w = await mountWithSession([{ uuid: 'm1', role: 'assistant', content: '# Skill' }])
+		const w = await mountWithSession([
+			{ uuid: 'm1', role: 'assistant', content: '# Skill' },
+		])
 		child(w, 'NcButton', 'Save as skill').vm.$emit('click')
 		expect(w.vm.showSaveAsSkill).toBe(true)
 		expect(w.vm.saveAsSkillBody).toBe('# Skill')
@@ -314,7 +353,10 @@ describe('message feedback wiring', () => {
 describe('composer wiring', () => {
 	it('a pending attachment is removed by its button', async () => {
 		const w = await mountWithSession()
-		w.vm.pendingAttachments = [{ fileId: 1, name: 'a.pdf' }, { fileId: 2, name: 'b.pdf' }]
+		w.vm.pendingAttachments = [
+			{ fileId: 1, name: 'a.pdf' },
+			{ fileId: 2, name: 'b.pdf' },
+		]
 		await flushPromises()
 		child(w, 'NcButton', 'Remove a.pdf').vm.$emit('click')
 		expect(w.vm.pendingAttachments).toEqual([{ fileId: 2, name: 'b.pdf' }])
@@ -322,7 +364,9 @@ describe('composer wiring', () => {
 
 	it('upload from device opens the hidden file input', async () => {
 		const w = await mountWithSession()
-		const click = vi.spyOn(w.vm.$refs.attachmentInput, 'click').mockImplementation(() => {})
+		const click = vi
+			.spyOn(w.vm.$refs.attachmentInput, 'click')
+			.mockImplementation(() => {})
 		await entry(w, 'Upload from device').trigger('click')
 		expect(click).toHaveBeenCalledTimes(1)
 	})
@@ -330,12 +374,18 @@ describe('composer wiring', () => {
 	it('typing grows the message box up to 150px', async () => {
 		const w = await mountWithSession()
 		const box = w.find('.chat-page__input')
-		Object.defineProperty(box.element, 'scrollHeight', { configurable: true, value: 90 })
+		Object.defineProperty(box.element, 'scrollHeight', {
+			configurable: true,
+			value: 90,
+		})
 		await box.setValue('Hello')
 		expect(w.vm.currentMessage).toBe('Hello')
 		expect(box.element.style.height).toBe('90px')
 
-		Object.defineProperty(box.element, 'scrollHeight', { configurable: true, value: 400 })
+		Object.defineProperty(box.element, 'scrollHeight', {
+			configurable: true,
+			value: 400,
+		})
 		await box.trigger('input')
 		expect(box.element.style.height).toBe('150px')
 	})
@@ -383,46 +433,86 @@ describe('how an answer came about: reasoning and context (chat-how-an-answer-ca
 	it('folds the model reasoning under an answer that has it, with the warning line', async () => {
 		const w = await mountWithSession([
 			{ id: 'm1', role: 'user', content: 'Compare A and B' },
-			{ id: 'm2', role: 'assistant', content: 'A pays more.', reasoning: 'A has the higher rate.' },
+			{
+				id: 'm2',
+				role: 'assistant',
+				content: 'A pays more.',
+				reasoning: 'A has the higher rate.',
+			},
 		])
 		const section = w.find('[data-testid="chat-message-reasoning"]')
 		expect(section.exists()).toBe(true)
 		expect(section.element.tagName).toBe('DETAILS')
 		expect(section.text()).toContain('Model reasoning')
-		expect(section.text()).toContain('This is the model\'s own text. It can be wrong.')
+		expect(section.text()).toContain(
+			"This is the model's own text. It can be wrong.",
+		)
 		expect(section.text()).toContain('A has the higher rate.')
 		expect(w.findAll('[data-testid="chat-message-reasoning"]')).toHaveLength(1)
 	})
 
 	it('says a withheld reasoning was withheld, and shows nothing without one', async () => {
 		const w = await mountWithSession([
-			{ id: 'm1', role: 'assistant', content: 'One.', reasoningWithheld: true },
+			{
+				id: 'm1',
+				role: 'assistant',
+				content: 'One.',
+				reasoningWithheld: true,
+			},
 			{ id: 'm2', role: 'assistant', content: 'Two.' },
 		])
 		expect(w.find('[data-testid="chat-message-reasoning"]').exists()).toBe(false)
 		const withheld = w.findAll('[data-testid="chat-message-reasoning-withheld"]')
 		expect(withheld).toHaveLength(1)
-		expect(withheld[0].text()).toBe('The reasoning was withheld by the organisation\'s filter.')
+		expect(withheld[0].text()).toBe(
+			"The reasoning was withheld by the organisation's filter.",
+		)
 	})
 
-	it('shows the stored context usage under the message box and the last turn\'s once it reports one', async () => {
+	it("shows the stored context usage under the message box and the last turn's once it reports one", async () => {
 		const w = await mountWithSession([])
 		expect(w.find('[data-testid="chat-context-usage"]').exists()).toBe(false)
 
-		w.vm.activeSession = { uuid: 's1', title: 'Budget', metadata: { contextUsage: { usedTokens: 12400, windowTokens: null, estimated: true } } }
+		w.vm.activeSession = {
+			uuid: 's1',
+			title: 'Budget',
+			metadata: {
+				contextUsage: {
+					usedTokens: 12400,
+					windowTokens: null,
+					estimated: true,
+				},
+			},
+		}
 		await flushPromises()
-		expect(w.find('[data-testid="chat-context-usage"]').text()).toContain('Context: about')
+		expect(w.find('[data-testid="chat-context-usage"]').text()).toContain(
+			'Context: about',
+		)
 		expect(w.find('[data-testid="chat-context-warning"]').exists()).toBe(false)
 
-		w.vm.rememberContextUsage('s1', { usedTokens: 106300, windowTokens: 128000, estimated: false })
+		w.vm.rememberContextUsage('s1', {
+			usedTokens: 106300,
+			windowTokens: 128000,
+			estimated: false,
+		})
 		await flushPromises()
-		expect(w.find('[data-testid="chat-context-usage"]').text()).toContain('(83%)')
-		expect(w.find('[data-testid="chat-context-warning"]').text()).toContain('close to the model\'s limit')
+		expect(w.find('[data-testid="chat-context-usage"]').text()).toContain(
+			'(83%)',
+		)
+		expect(w.find('[data-testid="chat-context-warning"]').text()).toContain(
+			"close to the model's limit",
+		)
 
 		// Another session's usage is not shown on this one.
-		w.vm.rememberContextUsage('s2', { usedTokens: 5, windowTokens: null, estimated: false })
+		w.vm.rememberContextUsage('s2', {
+			usedTokens: 5,
+			windowTokens: null,
+			estimated: false,
+		})
 		w.vm.rememberContextUsage('', { usedTokens: 5 })
 		await flushPromises()
-		expect(w.find('[data-testid="chat-context-usage"]').text()).toContain('(83%)')
+		expect(w.find('[data-testid="chat-context-usage"]').text()).toContain(
+			'(83%)',
+		)
 	})
 })

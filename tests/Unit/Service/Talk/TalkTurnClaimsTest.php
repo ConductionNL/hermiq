@@ -159,9 +159,12 @@ final class TalkTurnClaimsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnApcuCacheIsNotAtomic(): void {
-		// A mock class of its own, so the alias never reaches another test's memcache.
-		$apcu = $this->getMockBuilder(className: IMemcache::class)->setMockClassName(name: 'HermiqApcuStandIn')->getMock();
-		if (class_exists(class: 'OC\\Memcache\\APCu') === false) {
+		// Under CI the server's real APCu class is loaded: mock that one. Elsewhere a mock class of
+		// its own takes the name, so the alias never reaches another test's memcache.
+		if (class_exists(class: 'OC\\Memcache\\APCu') === true) {
+			$apcu = $this->getMockBuilder(className: 'OC\\Memcache\\APCu')->disableOriginalConstructor()->getMock();
+		} else {
+			$apcu = $this->getMockBuilder(className: IMemcache::class)->setMockClassName(name: 'HermiqApcuStandIn')->getMock();
 			class_alias('HermiqApcuStandIn', 'OC\\Memcache\\APCu');
 		}
 

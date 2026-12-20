@@ -83,6 +83,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses   \OCA\Hermiq\Service\Engine\TurnGuard
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
  * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
+ * @uses   \OCA\Hermiq\Service\Engine\RunProviderRecord
  * @uses   \OCA\Hermiq\Service\Chat\ChatRefusalFrame
  * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
  * @uses   \OCA\Hermiq\Service\RedactionService
@@ -108,6 +109,16 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
  * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
  * @uses \OCA\Hermiq\Service\ToolSearchService
+ * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
+ * @uses   \OCA\Hermiq\Controller\McpRunShapes
+ * @uses   \OCA\Hermiq\Service\Engine\GrantArgumentConstraints
+ * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
+ * @uses   \OCA\Hermiq\Service\Engine\ToolRefusals
+ * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
+ * @uses   \OCA\Hermiq\Service\Engine\ToolCall
+ * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
+ * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
+ * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
  */
 final class ToolDetailDriveTest extends TestCase {
 

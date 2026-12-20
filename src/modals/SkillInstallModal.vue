@@ -153,7 +153,10 @@ export default {
 				await installSkill(this.skillId, this.selectedAgent.value)
 				this.$emit('installed')
 			} catch (e) {
-				this.installError = errorMessage(e, this.t('hermiq', 'Unknown error'))
+				this.installError = errorMessage(
+					e,
+					this.t('hermiq', 'Unknown error'),
+				)
 			} finally {
 				this.installing = false
 			}

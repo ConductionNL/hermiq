@@ -36,13 +36,22 @@ vi.mock('../../src/store/store.js', () => ({
 }))
 
 vi.mock('../../src/api/toolOversight.js', () => ({ updateToolGrants: vi.fn() }))
-vi.mock('../../src/api/agents.js', () => ({ listTools: async () => [], setAppAssistant: async () => ({}) }))
-vi.mock('../../src/api/chat.js', () => ({ searchGroups: async () => [], searchUsers: async () => [] }))
-vi.mock('../../src/api/modelPolicy.js', () => ({ getEffectiveModelPolicy: async () => null }))
+vi.mock('../../src/api/agents.js', () => ({
+	listTools: async () => [],
+	setAppAssistant: async () => ({}),
+}))
+vi.mock('../../src/api/chat.js', () => ({
+	searchGroups: async () => [],
+	searchUsers: async () => [],
+}))
+vi.mock('../../src/api/modelPolicy.js', () => ({
+	getEffectiveModelPolicy: async () => null,
+}))
 
 vi.stubGlobal('t', (app, text) => text)
 
-const { default: AgentFormModal } = await import('../../src/modals/AgentFormModal.vue')
+const { default: AgentFormModal } =
+	await import('../../src/modals/AgentFormModal.vue')
 
 /**
  * A stub for a Nextcloud component: it renders its slots and carries its
@@ -58,10 +67,18 @@ function stub(name) {
 		props: ['modelValue'],
 		emits: ['update:modelValue', 'click', 'close', 'search'],
 		render() {
-			const key = this.$attrs.inputLabel ?? this.$attrs.label ?? this.$attrs.value ?? this.$attrs['data-testid'] ?? ''
+			const key =
+				this.$attrs.inputLabel
+				?? this.$attrs.label
+				?? this.$attrs.value
+				?? this.$attrs['data-testid']
+				?? ''
 			return h(
 				'div',
-				{ class: `stub-${name}`, 'data-key': typeof key === 'string' ? key : '' },
+				{
+					class: `stub-${name}`,
+					'data-key': typeof key === 'string' ? key : '',
+				},
 				Object.values(this.$slots).map((slot) => slot()),
 			)
 		},
@@ -69,8 +86,18 @@ function stub(name) {
 }
 
 const stubs = Object.fromEntries(
-	['CnDialog', 'NcButton', 'NcCheckboxRadioSwitch', 'NcLoadingIcon', 'NcNoteCard', 'NcSelect', 'NcTextArea', 'NcTextField', 'PromptPlaceholderTools', 'StartFieldsEditor']
-		.map((name) => [name, stub(name)]),
+	[
+		'CnDialog',
+		'NcButton',
+		'NcCheckboxRadioSwitch',
+		'NcLoadingIcon',
+		'NcNoteCard',
+		'NcSelect',
+		'NcTextArea',
+		'NcTextField',
+		'PromptPlaceholderTools',
+		'StartFieldsEditor',
+	].map((name) => [name, stub(name)]),
 )
 
 /**
@@ -82,7 +109,13 @@ const stubs = Object.fromEntries(
 async function open(props = {}) {
 	const wrapper = mount(AgentFormModal, {
 		props: { show: true, ...props },
-		global: { stubs, mocks: { t: (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => String(vars[k] ?? m)) } },
+		global: {
+			stubs,
+			mocks: {
+				t: (app, text, vars = {}) =>
+					text.replace(/\{(\w+)\}/g, (m, k) => String(vars[k] ?? m)),
+			},
+		},
 	})
 	await flushPromises()
 	return wrapper
@@ -97,7 +130,9 @@ async function open(props = {}) {
  * @return {object} The stub's wrapper.
  */
 function field(wrapper, name, key) {
-	const found = wrapper.findAllComponents({ name }).filter((c) => c.attributes('data-key') === key)
+	const found = wrapper
+		.findAllComponents({ name })
+		.filter((c) => c.attributes('data-key') === key)
 	expect(found, `${name} "${key}"`).toHaveLength(1)
 	return found[0]
 }
@@ -120,11 +155,20 @@ describe('AgentFormModal template bindings', () => {
 		const form = wrapper.vm.form
 
 		await input(field(wrapper, 'NcTextField', 'Name'), 'Raadsgriffier')
-		await input(field(wrapper, 'NcTextField', 'Description'), 'Beantwoordt vragen over de raad')
-		await input(field(wrapper, 'NcTextArea', 'System prompt'), 'Je bent behulpzaam.')
+		await input(
+			field(wrapper, 'NcTextField', 'Description'),
+			'Beantwoordt vragen over de raad',
+		)
+		await input(
+			field(wrapper, 'NcTextArea', 'System prompt'),
+			'Je bent behulpzaam.',
+		)
 		await input(field(wrapper, 'NcTextField', 'Temperature (0–2)'), '0.4')
 		await input(field(wrapper, 'NcTextField', 'Max tokens per response'), '900')
-		await input(field(wrapper, 'NcTextField', 'Maximum tool calls per answer'), '7')
+		await input(
+			field(wrapper, 'NcTextField', 'Maximum tool calls per answer'),
+			'7',
+		)
 
 		expect(form.name).toBe('Raadsgriffier')
 		expect(form.description).toBe('Beantwoordt vragen over de raad')
@@ -137,9 +181,16 @@ describe('AgentFormModal template bindings', () => {
 	it('shows the people and group pickers only for an agent shared with chosen people', async () => {
 		const wrapper = await open()
 
-		expect(wrapper.findAllComponents({ name: 'NcSelect' }).filter((c) => c.attributes('data-key') === 'People')).toHaveLength(0)
+		expect(
+			wrapper
+				.findAllComponents({ name: 'NcSelect' })
+				.filter((c) => c.attributes('data-key') === 'People'),
+		).toHaveLength(0)
 
-		await input(field(wrapper, 'NcCheckboxRadioSwitch', 'people-and-groups'), 'people-and-groups')
+		await input(
+			field(wrapper, 'NcCheckboxRadioSwitch', 'people-and-groups'),
+			'people-and-groups',
+		)
 		expect(wrapper.vm.form.sharing).toBe('people-and-groups')
 
 		const people = [{ label: 'Anna', value: 'anna' }]
@@ -149,7 +200,10 @@ describe('AgentFormModal template bindings', () => {
 		expect(wrapper.vm.form.invitedUsers).toEqual(people)
 		expect(wrapper.vm.form.groups).toEqual(groups)
 
-		await input(field(wrapper, 'NcCheckboxRadioSwitch', 'organisation'), 'organisation')
+		await input(
+			field(wrapper, 'NcCheckboxRadioSwitch', 'organisation'),
+			'organisation',
+		)
 		expect(wrapper.vm.form.sharing).toBe('organisation')
 		await input(field(wrapper, 'NcCheckboxRadioSwitch', 'only-me'), 'only-me')
 		expect(wrapper.vm.form.sharing).toBe('only-me')
@@ -158,17 +212,31 @@ describe('AgentFormModal template bindings', () => {
 	it('writes the icon, tools, delegation and app choices back to the form', async () => {
 		const wrapper = await open()
 
-		wrapper.findComponent({ name: 'CnIconPicker' }).vm.$emit('update:modelValue', 'Robot')
+		wrapper
+			.findComponent({ name: 'CnIconPicker' })
+			.vm.$emit('update:modelValue', 'Robot')
 		await flushPromises()
-		await input(field(wrapper, 'NcSelect', 'Enabled tools'), [{ label: 'Search', value: 'search' }])
-		await input(field(wrapper, 'NcSelect', 'Delegation allowlist'), [{ label: 'Helper', value: 'helper' }])
-		await input(field(wrapper, 'NcSelect', 'App this agent serves'), { label: 'Decidiq', value: 'decidiq' })
+		await input(field(wrapper, 'NcSelect', 'Enabled tools'), [
+			{ label: 'Search', value: 'search' },
+		])
+		await input(field(wrapper, 'NcSelect', 'Delegation allowlist'), [
+			{ label: 'Helper', value: 'helper' },
+		])
+		await input(field(wrapper, 'NcSelect', 'App this agent serves'), {
+			label: 'Decidiq',
+			value: 'decidiq',
+		})
 		await input(field(wrapper, 'StartFieldsEditor', ''), [{ name: 'topic' }])
 
 		expect(wrapper.vm.form.icon).toBe('Robot')
 		expect(wrapper.vm.form.tools).toEqual([{ label: 'Search', value: 'search' }])
-		expect(wrapper.vm.form.delegationAllowlist).toEqual([{ label: 'Helper', value: 'helper' }])
-		expect(wrapper.vm.form.applicationSlug).toEqual({ label: 'Decidiq', value: 'decidiq' })
+		expect(wrapper.vm.form.delegationAllowlist).toEqual([
+			{ label: 'Helper', value: 'helper' },
+		])
+		expect(wrapper.vm.form.applicationSlug).toEqual({
+			label: 'Decidiq',
+			value: 'decidiq',
+		})
 		expect(wrapper.vm.form.startFields).toEqual([{ name: 'topic' }])
 	})
 
@@ -176,9 +244,15 @@ describe('AgentFormModal template bindings', () => {
 		const wrapper = await open()
 		wrapper.vm.form.enableRag = false
 		await flushPromises()
-		expect(wrapper.findAllComponents({ name: 'NcTextField' }).filter((c) => c.attributes('data-key') === 'Number of RAG sources')).toHaveLength(0)
+		expect(
+			wrapper
+				.findAllComponents({ name: 'NcTextField' })
+				.filter((c) => c.attributes('data-key') === 'Number of RAG sources'),
+		).toHaveLength(0)
 
-		const ragSwitch = wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' }).find((c) => c.text().includes('Enable RAG') || c.text().includes('RAG'))
+		const ragSwitch = wrapper
+			.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+			.find((c) => c.text().includes('Enable RAG') || c.text().includes('RAG'))
 		await input(ragSwitch, true)
 		expect(wrapper.vm.form.enableRag).toBe(true)
 
@@ -194,24 +268,37 @@ describe('AgentFormModal template bindings', () => {
 		await input(engines, option)
 		expect(wrapper.vm.voiceInputEngineOption).toEqual(option)
 
-		const voiceFields = wrapper.findAllComponents({ name: 'NcTextField' }).filter((c) => /silence/i.test(String(c.vm.$attrs.label ?? '')))
+		const voiceFields = wrapper
+			.findAllComponents({ name: 'NcTextField' })
+			.filter((c) => /silence/i.test(String(c.vm.$attrs.label ?? '')))
 		expect(voiceFields).toHaveLength(1)
 		await input(voiceFields[0], '4')
 		expect(wrapper.vm.form.voiceSilenceTimeout).toBe('4')
 	})
 
 	it('shows an error and the draft findings for the schedule', async () => {
-		const wrapper = await open({ draftFindings: { schedule: [{ message: 'No time given.', suggestion: 'every morning' }, { message: 'Too often.' }] } })
+		const wrapper = await open({
+			draftFindings: {
+				schedule: [
+					{ message: 'No time given.', suggestion: 'every morning' },
+					{ message: 'Too often.' },
+				],
+			},
+		})
 		wrapper.vm.error = 'The agent could not be saved.'
 		await flushPromises()
 
-		const findings = wrapper.findAll('[data-key="agent-form-finding-schedule"]').map((f) => f.text())
+		const findings = wrapper
+			.findAll('[data-key="agent-form-finding-schedule"]')
+			.map((f) => f.text())
 		expect(findings).toEqual(['No time given. Try every morning.', 'Too often.'])
 		expect(wrapper.text()).toContain('The agent could not be saved.')
 	})
 
 	it('closes on Cancel and on the modal close, and saves on Save', async () => {
-		const save = vi.spyOn(AgentFormModal.methods, 'save').mockResolvedValue(undefined)
+		const save = vi
+			.spyOn(AgentFormModal.methods, 'save')
+			.mockResolvedValue(undefined)
 		const wrapper = await open()
 		const buttons = wrapper.findAllComponents({ name: 'NcButton' })
 

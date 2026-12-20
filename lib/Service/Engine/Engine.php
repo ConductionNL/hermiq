@@ -619,6 +619,9 @@ class Engine implements EngineInterface {
 	 * @return string
 	 *
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-agent-in-validated-mode-refuses-without-asking-the-model-when-nothing-validated-matches-req-rscope-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
 	 */
 	private function answerOrAbstain(array $turn, array &$timings): string {
 		if (($turn['ragContext']['retrievalScope']['abstained'] ?? false) !== true) {
@@ -865,12 +868,13 @@ class Engine implements EngineInterface {
 			conversationId: $turn['conversationId'],
 			role: 'user',
 			content: $turn['userMessage'],
-			sources: null,
-			context: $turn['cnAiContext'],
 			authorId: $turn['authorId'],
 			authorDisplayName: $turn['authorDisplayName'],
-			attachments: $turn['resolvedAttachments'],
-			channel: ($turn['turnChannel'] ?? null)
+			channel: ($turn['turnChannel'] ?? null),
+			extras: [
+				'context'     => $turn['cnAiContext'],
+				'attachments' => $turn['resolvedAttachments'],
+			]
 		);
 
 		$this->conversationHandler->checkAndSummarize(conversation: $turn['conversation']);
@@ -904,13 +908,15 @@ class Engine implements EngineInterface {
 			conversationId: $turn['conversationId'],
 			role: 'assistant',
 			content: $turn['aiResponse'],
-			sources: $turn['sources'],
-			attachments: $turn['answerAttachments'],
-			provenance: $turn['provenance'],
-			answerCache: $answerCache,
-			retrievalScope: $turn['retrievalScope'],
 			reasoning: $turn['reasoning'],
-			reasoningWithheld: $turn['reasoningWithheld']
+			reasoningWithheld: $turn['reasoningWithheld'],
+			extras: [
+				'sources'        => $turn['sources'],
+				'attachments'    => $turn['answerAttachments'],
+				'provenance'     => $turn['provenance'],
+				'answerCache'    => $answerCache,
+				'retrievalScope' => $turn['retrievalScope'],
+			]
 		);
 
 		$this->queueTitleGeneration(

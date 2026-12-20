@@ -13,18 +13,38 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'tok' }))
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (url, params = {}) => '/index.php' + url.replace(/\{(\w+)\}/g, (m, k) => (k in params ? encodeURIComponent(params[k]) : m)),
+	generateUrl: (url, params = {}) =>
+		'/index.php'
+		+ url.replace(/\{(\w+)\}/g, (m, k) =>
+			k in params ? encodeURIComponent(params[k]) : m,
+		),
 }))
-vi.mock('@nextcloud/l10n', async (orig) => ({ ...(await orig()), getCanonicalLocale: () => 'en-GB' }))
-vi.mock('../../src/api/agents.js', () => ({ applyAgentPull: vi.fn(), previewAgentPull: vi.fn(), publishAgentToGit: vi.fn(), pushAgentToGit: vi.fn() }))
-vi.mock('../../src/api/literacy.js', () => ({ answerLesson: vi.fn(), getLessons: vi.fn(), getOverview: vi.fn(), overviewCsvUrl: () => '/csv', setRequirement: vi.fn() }))
+vi.mock('@nextcloud/l10n', async (orig) => ({
+	...(await orig()),
+	getCanonicalLocale: () => 'en-GB',
+}))
+vi.mock('../../src/api/agents.js', () => ({
+	applyAgentPull: vi.fn(),
+	previewAgentPull: vi.fn(),
+	publishAgentToGit: vi.fn(),
+	pushAgentToGit: vi.fn(),
+}))
+vi.mock('../../src/api/literacy.js', () => ({
+	answerLesson: vi.fn(),
+	getLessons: vi.fn(),
+	getOverview: vi.fn(),
+	overviewCsvUrl: () => '/csv',
+	setRequirement: vi.fn(),
+}))
 
 const agents = await import('../../src/api/agents.js')
 const literacy = await import('../../src/api/literacy.js')
 const { default: AgentGitModal } = await import('../../src/modals/AgentGitModal.vue')
 const { default: AiLiteracy } = await import('../../src/views/AiLiteracy.vue')
-const { default: CnAgentChatTab } = await import('../../src/components/CnAgentChatTab/CnAgentChatTab.vue')
-const { default: CnAgentRunsWidget } = await import('../../src/components/CnAgentRunsWidget/CnAgentRunsWidget.vue')
+const { default: CnAgentChatTab } =
+	await import('../../src/components/CnAgentChatTab/CnAgentChatTab.vue')
+const { default: CnAgentRunsWidget } =
+	await import('../../src/components/CnAgentRunsWidget/CnAgentRunsWidget.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -34,7 +54,9 @@ const { default: CnAgentRunsWidget } = await import('../../src/components/CnAgen
  * @param {object} vars The placeholders.
  * @return {string} The filled text.
  */
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 
 /**
  * Mount a component and let it load.
@@ -44,7 +66,10 @@ const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in v
  * @return {Promise<object>} The wrapper.
  */
 async function mountIt(component, props = {}) {
-	const w = shallowMount(component, { props, global: { mocks: { t, $route: { params: { id: 'a1' } } } } })
+	const w = shallowMount(component, {
+		props,
+		global: { mocks: { t, $route: { params: { id: 'a1' } } } },
+	})
 	await flushPromises()
 	return w
 }
@@ -56,17 +81,17 @@ async function mountIt(component, props = {}) {
  * @param {*} body The JSON body, or an Error to make json() reject.
  * @return {object} The response.
  */
-function reply (status, body) {
-  return {
-	ok: status >= 200 && status < 300,
-	status,
-	json: async () => {
-		if (body instanceof Error) {
-			throw body
-		}
-		return body
-	},
-}
+function reply(status, body) {
+	return {
+		ok: status >= 200 && status < 300,
+		status,
+		json: async () => {
+			if (body instanceof Error) {
+				throw body
+			}
+			return body
+		},
+	}
 }
 
 /**
@@ -101,7 +126,15 @@ describe('AgentGitModal', () => {
 	beforeEach(() => {
 		vi.spyOn(axios, 'get').mockImplementation(async (url) => {
 			if (url.includes('/credentials')) {
-				return { data: { results: [{ id: 'c1', provider: 'github', name: 'GH' }, { id: 'c2', provider: 'gitlab' }, { id: 'c3', provider: 'github' }] } }
+				return {
+					data: {
+						results: [
+							{ id: 'c1', provider: 'github', name: 'GH' },
+							{ id: 'c2', provider: 'gitlab' },
+							{ id: 'c3', provider: 'github' },
+						],
+					},
+				}
 			}
 			return { data: { uuid: 'a1' } }
 		})
@@ -109,23 +142,49 @@ describe('AgentGitModal', () => {
 
 	it('loads the agent and offers only GitHub credentials, and the publish action for an unlinked agent', async () => {
 		const w = await mountIt(AgentGitModal, { show: true })
-		expect(axios.get.mock.calls[0][0]).toContain('/apps/openregister/api/objects/hermiq/agent/a1')
-		expect(w.vm.githubCredentials).toEqual([{ label: 'GH', value: 'c1' }, { label: 'c3', value: 'c3' }])
+		expect(axios.get.mock.calls[0][0]).toContain(
+			'/apps/openregister/api/objects/hermiq/agent/a1',
+		)
+		expect(w.vm.githubCredentials).toEqual([
+			{ label: 'GH', value: 'c1' },
+			{ label: 'c3', value: 'c3' },
+		])
 		expect([w.vm.actions, w.vm.link]).toEqual([['publish'], ''])
 	})
 
 	it('publishes the agent and becomes linked to the repository', async () => {
-		agents.publishAgentToGit.mockResolvedValueOnce({ repoUrl: 'https://github.com/o/r' })
+		agents.publishAgentToGit.mockResolvedValueOnce({
+			repoUrl: 'https://github.com/o/r',
+		})
 		const w = await mountIt(AgentGitModal, { show: true })
-		Object.assign(w.vm, { githubOwner: 'o', repo: 'r', credential: { value: 'c1' } })
+		Object.assign(w.vm, {
+			githubOwner: 'o',
+			repo: 'r',
+			credential: { value: 'c1' },
+		})
 		await w.vm.publish()
-		expect(agents.publishAgentToGit).toHaveBeenCalledWith('a1', { githubOwner: 'o', repo: 'r', visibility: 'private', credentialId: 'c1' })
-		expect([w.vm.done, w.vm.actions, w.vm.link]).toEqual(['Published to https://github.com/o/r', ['push', 'pull'], 'https://github.com/o/r'])
+		expect(agents.publishAgentToGit).toHaveBeenCalledWith('a1', {
+			githubOwner: 'o',
+			repo: 'r',
+			visibility: 'private',
+			credentialId: 'c1',
+		})
+		expect([w.vm.done, w.vm.actions, w.vm.link]).toEqual([
+			'Published to https://github.com/o/r',
+			['push', 'pull'],
+			'https://github.com/o/r',
+		])
 	})
 
 	it('pushes, previews and applies a pull', async () => {
-		agents.previewAgentPull.mockResolvedValueOnce({ changes: [{ field: 'prompt' }] })
-		agents.applyAgentPull.mockResolvedValueOnce({ uuid: 'a1', gitOwner: 'o', gitRepo: 'r' })
+		agents.previewAgentPull.mockResolvedValueOnce({
+			changes: [{ field: 'prompt' }],
+		})
+		agents.applyAgentPull.mockResolvedValueOnce({
+			uuid: 'a1',
+			gitOwner: 'o',
+			gitRepo: 'r',
+		})
 		const w = await mountIt(AgentGitModal, { show: true, agentId: 'a9' })
 		w.vm.credential = { value: 'c1' }
 		await w.vm.push()
@@ -145,37 +204,67 @@ describe('AgentGitModal', () => {
 		axios.get.mockRejectedValueOnce(new Error('x'))
 		const w = await mountIt(AgentGitModal, { show: true })
 		expect(w.vm.error).toBe('Could not load this agent')
-		agents.pushAgentToGit.mockRejectedValueOnce({ response: { data: { error: 'Repo gone' } } })
+		agents.pushAgentToGit.mockRejectedValueOnce({
+			response: { data: { error: 'Repo gone' } },
+		})
 		await w.vm.push()
 		expect(w.vm.error).toBe('Repo gone')
 		agents.pushAgentToGit.mockRejectedValueOnce({})
 		await w.vm.push()
-		expect([w.vm.error, w.vm.done, w.vm.busy]).toEqual(['Keep in git failed', '', false])
+		expect([w.vm.error, w.vm.done, w.vm.busy]).toEqual([
+			'Keep in git failed',
+			'',
+			false,
+		])
 	})
 
 	it('labels fields and values in the change list', async () => {
 		const w = await mountIt(AgentGitModal)
 		expect(axios.get).not.toHaveBeenCalled()
-		expect([w.vm.fieldLabel('prompt'), w.vm.fieldLabel('custom')]).toEqual(['Instructions', 'custom'])
-		expect([w.vm.asText(['a', 'b']), w.vm.asText(null), w.vm.asText(3)]).toEqual(['a, b', '', '3'])
+		expect([w.vm.fieldLabel('prompt'), w.vm.fieldLabel('custom')]).toEqual([
+			'Instructions',
+			'custom',
+		])
+		expect([w.vm.asText(['a', 'b']), w.vm.asText(null), w.vm.asText(3)]).toEqual(
+			['a, b', '', '3'],
+		)
 	})
 })
 
 describe('AiLiteracy', () => {
 	beforeEach(() => {
-		literacy.getLessons.mockResolvedValue({ lessons: [{ slug: 'l1', done: false }, { slug: 'l2', done: true }], done: 1, total: 2, required: true, mayAdminister: true })
+		literacy.getLessons.mockResolvedValue({
+			lessons: [
+				{ slug: 'l1', done: false },
+				{ slug: 'l2', done: true },
+			],
+			done: 1,
+			total: 2,
+			required: true,
+			mayAdminister: true,
+		})
 		literacy.getOverview.mockResolvedValue({ people: [{ uid: 'bob' }] })
 	})
 
 	it('loads the course and, for an administrator, the overview', async () => {
 		const w = await mountIt(AiLiteracy)
-		expect([w.vm.lessons.length, w.vm.done, w.vm.total, w.vm.required, w.vm.people, w.vm.loading, w.vm.csvUrl]).toEqual([2, 1, 2, true, [{ uid: 'bob' }], false, '/csv'])
+		expect([
+			w.vm.lessons.length,
+			w.vm.done,
+			w.vm.total,
+			w.vm.required,
+			w.vm.people,
+			w.vm.loading,
+			w.vm.csvUrl,
+		]).toEqual([2, 1, 2, true, [{ uid: 'bob' }], false, '/csv'])
 	})
 
 	it('reads no overview for a learner, and says when the course cannot load', async () => {
 		literacy.getLessons.mockResolvedValueOnce({})
 		const w = await mountIt(AiLiteracy)
-		expect([w.vm.lessons, w.vm.done, w.vm.required, w.vm.mayAdminister]).toEqual([[], 0, false, false])
+		expect([w.vm.lessons, w.vm.done, w.vm.required, w.vm.mayAdminister]).toEqual(
+			[[], 0, false, false],
+		)
 		expect(literacy.getOverview).not.toHaveBeenCalled()
 		literacy.getLessons.mockRejectedValueOnce(new Error('x'))
 		await w.vm.load()
@@ -186,10 +275,18 @@ describe('AiLiteracy', () => {
 		const w = await mountIt(AiLiteracy)
 		w.vm.choice = 1
 		w.vm.toggle('l1')
-		expect([w.vm.openSlug, w.vm.choice, w.vm.feedback]).toEqual(['l1', null, null])
+		expect([w.vm.openSlug, w.vm.choice, w.vm.feedback]).toEqual([
+			'l1',
+			null,
+			null,
+		])
 		w.vm.toggle('l1')
 		expect(w.vm.openSlug).toBeNull()
-		expect(w.vm.paragraphs('One\n\n  \nTwo\n \nThree')).toEqual(['One', 'Two', 'Three'])
+		expect(w.vm.paragraphs('One\n\n  \nTwo\n \nThree')).toEqual([
+			'One',
+			'Two',
+			'Three',
+		])
 		expect(w.vm.paragraphs(null)).toEqual([])
 	})
 
@@ -200,16 +297,29 @@ describe('AiLiteracy', () => {
 		literacy.answerLesson.mockResolvedValueOnce({ correct: true })
 		await w.vm.check(lesson)
 		expect(literacy.answerLesson).toHaveBeenCalledWith('l1', 2)
-		expect([lesson.done, w.vm.done, w.vm.feedback.correct]).toEqual([true, 2, true])
+		expect([lesson.done, w.vm.done, w.vm.feedback.correct]).toEqual([
+			true,
+			2,
+			true,
+		])
 		literacy.answerLesson.mockResolvedValueOnce({ correct: true })
 		await w.vm.check(lesson)
 		expect(w.vm.done).toBe(2)
-		literacy.answerLesson.mockResolvedValueOnce({ correct: false, explanation: 'Models can be wrong.' })
+		literacy.answerLesson.mockResolvedValueOnce({
+			correct: false,
+			explanation: 'Models can be wrong.',
+		})
 		await w.vm.check(lesson)
-		expect(w.vm.feedback).toEqual({ correct: false, text: 'Not quite. Models can be wrong. Try again.' })
+		expect(w.vm.feedback).toEqual({
+			correct: false,
+			text: 'Not quite. Models can be wrong. Try again.',
+		})
 		literacy.answerLesson.mockRejectedValueOnce(new Error('x'))
 		await w.vm.check(lesson)
-		expect([w.vm.feedback.text, w.vm.checking]).toEqual(['Your answer could not be checked.', false])
+		expect([w.vm.feedback.text, w.vm.checking]).toEqual([
+			'Your answer could not be checked.',
+			false,
+		])
 	})
 
 	it('sets the course requirement, or says it could not', async () => {
@@ -219,7 +329,10 @@ describe('AiLiteracy', () => {
 		expect(w.vm.required).toBe(false)
 		literacy.setRequirement.mockRejectedValueOnce(new Error('x'))
 		await w.vm.toggleRequired(true)
-		expect([w.vm.required, w.vm.error]).toEqual([false, 'The course requirement could not be saved.'])
+		expect([w.vm.required, w.vm.error]).toEqual([
+			false,
+			'The course requirement could not be saved.',
+		])
 	})
 })
 
@@ -229,19 +342,36 @@ describe('CnAgentChatTab', () => {
 	it('does nothing for a component without a record', async () => {
 		const calls = routeFetch([])
 		const w = await mountIt(CnAgentChatTab, {})
-		expect([calls, w.vm.contextResolved, w.vm.hasBoundedContext]).toEqual([[], false, false])
+		expect([calls, w.vm.contextResolved, w.vm.hasBoundedContext]).toEqual([
+			[],
+			false,
+			false,
+		])
 	})
 
 	it('loads the allowlisted context of the record and the ready-made prompts', async () => {
 		const calls = routeFetch([
 			['/api/objects/', () => reply(200, { title: 'Permit', secret: 'x' })],
-			['/api/schemas/', () => reply(200, { 'x-openregister-agent-context': ['title'] })],
-			['/assistant-prompts', () => reply(200, { results: [{ id: 1, label: 'Summarise', prompt: 'Summarise this' }] })],
+			[
+				'/api/schemas/',
+				() => reply(200, { 'x-openregister-agent-context': ['title'] }),
+			],
+			[
+				'/assistant-prompts',
+				() =>
+					reply(200, {
+						results: [
+							{ id: 1, label: 'Summarise', prompt: 'Summarise this' },
+						],
+					}),
+			],
 		])
 		const w = await mountIt(CnAgentChatTab, props)
 		expect(w.vm.boundedContext).toEqual({ title: 'Permit' })
 		expect([w.vm.hasBoundedContext, w.vm.contextResolved]).toEqual([true, true])
-		expect(w.vm.readyMadePrompts).toEqual([{ id: '1', label: 'Summarise', prompt: 'Summarise this' }])
+		expect(w.vm.readyMadePrompts).toEqual([
+			{ id: '1', label: 'Summarise', prompt: 'Summarise this' },
+		])
 		expect(calls[0][1].headers.requesttoken).toBe('tok')
 		w.vm.draft = 'Hi'
 		w.vm.pickPrompt({ prompt: 'Summarise this' })
@@ -256,7 +386,14 @@ describe('CnAgentChatTab', () => {
 		])
 		const w = await mountIt(CnAgentChatTab, props)
 		expect([w.vm.boundedContext, w.vm.contextResolved]).toEqual([{}, true])
-		routeFetch([['/api/', () => { throw new Error('down') }]])
+		routeFetch([
+			[
+				'/api/',
+				() => {
+					throw new Error('down')
+				},
+			],
+		])
 		await w.vm.loadBoundedContext()
 		expect(w.vm.boundedContext).toEqual({})
 	})
@@ -264,9 +401,15 @@ describe('CnAgentChatTab', () => {
 	it('sends a turn with the record context and keeps the session for the next one', async () => {
 		const calls = routeFetch([
 			['/api/objects/', () => reply(200, { title: 'Permit' })],
-			['/api/schemas/', () => reply(200, { 'x-openregister-agent-context': ['title'] })],
+			[
+				'/api/schemas/',
+				() => reply(200, { 'x-openregister-agent-context': ['title'] }),
+			],
 			['/assistant-prompts', () => reply(200, {})],
-			['/assistant/converse', () => reply(200, { sessionId: 's1', reply: 'Hello' })],
+			[
+				'/assistant/converse',
+				() => reply(200, { sessionId: 's1', reply: 'Hello' }),
+			],
 		])
 		const w = await mountIt(CnAgentChatTab, { ...props, objectType: 'permit' })
 		w.vm.draft = '  '
@@ -275,12 +418,26 @@ describe('CnAgentChatTab', () => {
 		await w.vm.send()
 		const converse = calls.filter(([url]) => url.includes('/converse'))
 		expect(converse).toHaveLength(1)
-		expect(JSON.parse(converse[0][1].body)).toEqual({ message: 'Question', context: { app: 'hermiq', objectType: 'permit', objectRef: 'o1', contextData: { title: 'Permit' } } })
-		expect(w.vm.messages).toEqual([{ role: 'user', text: 'Question' }, { role: 'agent', text: 'Hello', grounded: true }])
+		expect(JSON.parse(converse[0][1].body)).toEqual({
+			message: 'Question',
+			context: {
+				app: 'hermiq',
+				objectType: 'permit',
+				objectRef: 'o1',
+				contextData: { title: 'Permit' },
+			},
+		})
+		expect(w.vm.messages).toEqual([
+			{ role: 'user', text: 'Question' },
+			{ role: 'agent', text: 'Hello', grounded: true },
+		])
 		w.vm.draft = 'Again'
 		await w.vm.send()
 		expect(JSON.parse(calls.at(-1)[1].body).sessionId).toBe('s1')
-		expect([w.vm.roleLabel('user'), w.vm.roleLabel('agent')]).toEqual(['You', 'Agent'])
+		expect([w.vm.roleLabel('user'), w.vm.roleLabel('agent')]).toEqual([
+			'You',
+			'Agent',
+		])
 	})
 
 	it('marks the agent unavailable, shows its refusal, or says it is unreachable', async () => {
@@ -302,10 +459,15 @@ describe('CnAgentChatTab', () => {
 		w.vm.draft = 'Q'
 		await w.vm.send()
 		expect(w.vm.error).toBe('The agent could not answer.')
-		answer = () => { throw new Error('offline') }
+		answer = () => {
+			throw new Error('offline')
+		}
 		w.vm.draft = 'Q'
 		await w.vm.send()
-		expect([w.vm.error, w.vm.sending]).toEqual(['The agent service is unreachable.', false])
+		expect([w.vm.error, w.vm.sending]).toEqual([
+			'The agent service is unreachable.',
+			false,
+		])
 	})
 })
 
@@ -320,15 +482,31 @@ describe('CnAgentRunsWidget', () => {
 	 */
 	function defaults(over = {}) {
 		const makers = {
-			agents: () => reply(200, { results: [{ uuid: 'a1', name: 'Bot' }, { id: 'a2', title: 'T' }, {}] }),
-			audit: () => reply(200, [
-				{ action: 'agent-run', context: { status: 'error', summary: 'Failed', endedAt: '2026-01-01T00:00:00Z' } },
-				{ action: 'update' },
-				{ action: 'agent-run', changed: {} },
-			]),
+			agents: () =>
+				reply(200, {
+					results: [
+						{ uuid: 'a1', name: 'Bot' },
+						{ id: 'a2', title: 'T' },
+						{},
+					],
+				}),
+			audit: () =>
+				reply(200, [
+					{
+						action: 'agent-run',
+						context: {
+							status: 'error',
+							summary: 'Failed',
+							endedAt: '2026-01-01T00:00:00Z',
+						},
+					},
+					{ action: 'update' },
+					{ action: 'agent-run', changed: {} },
+				]),
 			summary: () => reply(200, { enabled: true, agent: 'a1' }),
 			run: () => reply(202, {}),
-			summarise: () => reply(200, { text: 'Summary', generatedAt: '2026-03-04T00:00:00Z' }),
+			summarise: () =>
+				reply(200, { text: 'Summary', generatedAt: '2026-03-04T00:00:00Z' }),
 			...over,
 		}
 		return routeFetch([
@@ -343,12 +521,23 @@ describe('CnAgentRunsWidget', () => {
 	it('loads agents, run history and the summary status for the record', async () => {
 		defaults()
 		const w = await mountIt(CnAgentRunsWidget, props)
-		expect(w.vm.agents).toEqual([{ id: 'a1', label: 'Bot' }, { id: 'a2', label: 'T' }])
+		expect(w.vm.agents).toEqual([
+			{ id: 'a1', label: 'Bot' },
+			{ id: 'a2', label: 'T' },
+		])
 		expect(w.vm.runs).toEqual([
-			{ status: 'error', summary: 'Failed', when: new Date('2026-01-01T00:00:00Z').toLocaleString() },
+			{
+				status: 'error',
+				summary: 'Failed',
+				when: new Date('2026-01-01T00:00:00Z').toLocaleString(),
+			},
 			{ status: 'ok', summary: '', when: '' },
 		])
-		expect([w.vm.summaryShown, w.vm.summaryButton, w.vm.summaryWrittenOn]).toEqual([true, true, ''])
+		expect([
+			w.vm.summaryShown,
+			w.vm.summaryButton,
+			w.vm.summaryWrittenOn,
+		]).toEqual([true, true, ''])
 	})
 
 	it('loads nothing without a record, and keeps loaded agents', async () => {
@@ -362,25 +551,56 @@ describe('CnAgentRunsWidget', () => {
 	})
 
 	it('copes with refused or failing reads', async () => {
-		defaults({ agents: () => reply(403, {}), audit: () => reply(500, {}), summary: () => reply(404, {}) })
+		defaults({
+			agents: () => reply(403, {}),
+			audit: () => reply(500, {}),
+			summary: () => reply(404, {}),
+		})
 		const w = await mountIt(CnAgentRunsWidget, props)
 		expect([w.vm.agents, w.vm.runs, w.vm.summaryStatus]).toEqual([[], [], null])
-		defaults({ agents: () => { throw new Error('x') }, audit: () => { throw new Error('x') }, summary: () => { throw new Error('x') } })
+		defaults({
+			agents: () => {
+				throw new Error('x')
+			},
+			audit: () => {
+				throw new Error('x')
+			},
+			summary: () => {
+				throw new Error('x')
+			},
+		})
 		await w.vm.refresh()
-		expect([w.vm.agents, w.vm.runs, w.vm.summaryStatus, w.vm.loadingAgents]).toEqual([[], [], null, false])
-		defaults({ agents: () => reply(200, [{ uuid: 'b' }]), audit: () => reply(200, { results: [] }) })
+		expect([
+			w.vm.agents,
+			w.vm.runs,
+			w.vm.summaryStatus,
+			w.vm.loadingAgents,
+		]).toEqual([[], [], null, false])
+		defaults({
+			agents: () => reply(200, [{ uuid: 'b' }]),
+			audit: () => reply(200, { results: [] }),
+		})
 		await w.vm.refresh()
 		expect(w.vm.agents).toEqual([{ id: 'b', label: 'b' }])
 	})
 
 	it('writes a summary and shows it, or explains the refusal', async () => {
-		let summarise = () => reply(200, { text: 'S', generatedAt: '2026-03-04T00:00:00Z' })
+		let summarise = () =>
+			reply(200, { text: 'S', generatedAt: '2026-03-04T00:00:00Z' })
 		const calls = defaults({ summarise: () => summarise() })
 		const w = await mountIt(CnAgentRunsWidget, props)
 		await w.vm.writeSummary()
 		const post = calls.find(([url]) => url.includes('/summarise'))
-		expect(JSON.parse(post[1].body)).toEqual({ register: 'r', schema: 'case', objectId: 'o1' })
-		expect([w.vm.summaryStatus.summary.text, w.vm.summaryWrittenOn, w.vm.summaryButton]).toEqual(['S', '4 March 2026', false])
+		expect(JSON.parse(post[1].body)).toEqual({
+			register: 'r',
+			schema: 'case',
+			objectId: 'o1',
+		})
+		expect([
+			w.vm.summaryStatus.summary.text,
+			w.vm.summaryWrittenOn,
+			w.vm.summaryButton,
+		]).toEqual(['S', '4 March 2026', false])
 		for (const [status, sentence] of [
 			[404, 'This record could not be found.'],
 			[403, 'Your organisation has switched off AI summaries of records.'],
@@ -392,9 +612,14 @@ describe('CnAgentRunsWidget', () => {
 			await w.vm.writeSummary()
 			expect(w.vm.summaryError).toBe(sentence)
 		}
-		summarise = () => { throw new Error('offline') }
+		summarise = () => {
+			throw new Error('offline')
+		}
 		await w.vm.writeSummary()
-		expect([w.vm.summaryError, w.vm.summaryWriting]).toEqual(['The summary could not be written. Try again later.', false])
+		expect([w.vm.summaryError, w.vm.summaryWriting]).toEqual([
+			'The summary could not be written. Try again later.',
+			false,
+		])
 	})
 
 	it('queues a run on the record for the selected agent and reports the outcome', async () => {
@@ -405,8 +630,13 @@ describe('CnAgentRunsWidget', () => {
 		expect(calls.some(([url]) => url.includes('/run-on-object'))).toBe(false)
 		w.vm.selectedAgent = { id: 'a1' }
 		await w.vm.runAgent()
-		expect(calls.find(([url]) => url.includes('/run-on-object'))[0]).toContain('/agents/a1/run-on-object')
-		expect([w.vm.noticeType, w.vm.notice]).toEqual(['success', 'Run queued. It will appear in the history shortly.'])
+		expect(calls.find(([url]) => url.includes('/run-on-object'))[0]).toContain(
+			'/agents/a1/run-on-object',
+		)
+		expect([w.vm.noticeType, w.vm.notice]).toEqual([
+			'success',
+			'Run queued. It will appear in the history shortly.',
+		])
 		run = () => reply(404, {})
 		await w.vm.runAgent()
 		expect(w.vm.notice).toBe('Object or agent not found.')
@@ -416,14 +646,30 @@ describe('CnAgentRunsWidget', () => {
 		run = () => reply(500, new Error('no body'))
 		await w.vm.runAgent()
 		expect(w.vm.notice).toBe('Could not start the run.')
-		run = () => { throw new Error('offline') }
+		run = () => {
+			throw new Error('offline')
+		}
 		await w.vm.runAgent()
-		expect([w.vm.noticeType, w.vm.notice, w.vm.dispatching]).toEqual(['error', 'The agent service is unreachable.', false])
+		expect([w.vm.noticeType, w.vm.notice, w.vm.dispatching]).toEqual([
+			'error',
+			'The agent service is unreachable.',
+			false,
+		])
 	})
 
 	it('labels run statuses', async () => {
 		defaults()
 		const w = await mountIt(CnAgentRunsWidget, props)
-		expect(['ok', 'error', 'skipped_budget', 'awaiting_approval', 'custom'].map(w.vm.statusLabel)).toEqual(['Completed', 'Failed', 'Blocked (budget)', 'Awaiting approval', 'custom'])
+		expect(
+			['ok', 'error', 'skipped_budget', 'awaiting_approval', 'custom'].map(
+				w.vm.statusLabel,
+			),
+		).toEqual([
+			'Completed',
+			'Failed',
+			'Blocked (budget)',
+			'Awaiting approval',
+			'custom',
+		])
 	})
 })

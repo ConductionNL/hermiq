@@ -205,7 +205,10 @@ export default {
 				this.dataset = dataset || null
 				this.skills = Array.isArray(skills) ? skills : []
 			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'Could not load the dataset.'))
+				this.error = errorMessage(
+					e,
+					this.t('hermiq', 'Could not load the dataset.'),
+				)
 			} finally {
 				this.loading = false
 			}

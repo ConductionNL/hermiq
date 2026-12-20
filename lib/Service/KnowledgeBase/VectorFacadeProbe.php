@@ -143,11 +143,7 @@ class VectorFacadeProbe {
 
 		$facade = $this->facade();
 		try {
-			if ($this->scopeShape(facade: $facade) === self::FILE_SCOPED_METHOD) {
-				$rows = $facade->{self::FILE_SCOPED_METHOD}($query, array_values($fileIds), $limit);
-			} else {
-				$rows = $facade->searchHybrid(query: $query, limit: $limit, fileIds: array_values($fileIds));
-			}
+			$rows = $this->searchFacade(facade: $facade, query: $query, fileIds: array_values($fileIds), limit: $limit);
 		} catch (Throwable $e) {
 			$this->logger->warning('[VectorFacadeProbe] Knowledge base search failed: '.$e->getMessage());
 			return [];
@@ -155,6 +151,24 @@ class VectorFacadeProbe {
 
 		return array_values(array_filter((array)$rows, 'is_array'));
 	}//end searchFiles()
+
+	/**
+	 * Ask the facade, through its file-scoped method when it has one, else its hybrid search.
+	 *
+	 * @param object          $facade  The vector facade.
+	 * @param string          $query   The query.
+	 * @param array<int, int> $fileIds The files to search in.
+	 * @param int             $limit   The maximum number of rows.
+	 *
+	 * @return mixed The facade's rows.
+	 */
+	private function searchFacade(object $facade, string $query, array $fileIds, int $limit): mixed {
+		if ($this->scopeShape(facade: $facade) === self::FILE_SCOPED_METHOD) {
+			return $facade->{self::FILE_SCOPED_METHOD}($query, $fileIds, $limit);
+		}
+
+		return $facade->searchHybrid(query: $query, limit: $limit, fileIds: $fileIds);
+	}//end searchFacade()
 
 	/**
 	 * Each file's indexing state; empty when the facade cannot tell.

@@ -27,7 +27,9 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 use Exception;
 use OCA\Hermiq\Service\Engine\AppRegisterScope;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\Graph\GraphContextRetriever;
+use OCA\OpenRegister\Contract\SearchOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -45,6 +47,7 @@ use Stringable;
  * @covers \OCA\Hermiq\Service\Engine\RetrievalSourceCollector
  * @uses \OCA\Hermiq\Service\Chat\TurnScope
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses   \OCA\Hermiq\Service\Engine\RetrievalSources
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-1-3
  */
@@ -113,12 +116,7 @@ class ContextRetrievalGoldenTest extends TestCase {
 	private function runCase(): array {
 		$calls = [];
 		$logger = $this->logger();
-		$handler = new ContextRetrievalHandler(
-			$this->objectService(calls: $calls),
-			$logger,
-			$this->pick([null, $this->graphRetriever(), $this->graphRetriever()]),
-			$this->pick([null, $this->appScope(), $this->appScope()])
-		);
+		$handler = new ContextRetrievalHandler(objectService: $this->objectService(calls: $calls), logger: $logger, sources: new RetrievalSources(graphRetriever: $this->pick([null, $this->graphRetriever(), $this->graphRetriever()]), appScope: $this->pick([null, $this->appScope(), $this->appScope()])));
 
 		$agent = $this->pick([null, $this->agent(), $this->agent(), $this->agent()]);
 		$record = ['result' => null, 'error' => null];
@@ -192,6 +190,25 @@ class ContextRetrievalGoldenTest extends TestCase {
 		$params = (new ReflectionMethod(ObjectService::class, 'searchObjectsPaginated'))->getParameters();
 		foreach ($params as $index => $param) {
 			if (array_key_exists($index, $args) === false) {
+				continue;
+			}
+
+			// OpenRegister now takes deleted/ids/uses/views as one SearchOptions;
+			// unpack it into the keys the fixture recorded them under.
+			if ($args[$index] instanceof SearchOptions) {
+				$unpacked = [
+					'deleted' => $args[$index]->deleted,
+					'ids'     => $args[$index]->selection->ids,
+					'uses'    => $args[$index]->selection->uses,
+					'views'   => $args[$index]->views,
+				];
+				$defaults = ['deleted' => false, 'ids' => null, 'uses' => null, 'views' => null];
+				foreach ($unpacked as $key => $value) {
+					if ($value !== $defaults[$key]) {
+						$named[$key] = $value;
+					}
+				}
+
 				continue;
 			}
 

@@ -889,35 +889,7 @@ class StageDispatchService implements StageDispatchServiceInterface {
 	 * @spec openspec/changes/exapp-stage-workload/specs/exapp-stage-workload/spec.md
 	 */
 	protected function mapResult(string $body): array {
-		$decoded = json_decode($body, true);
-		if (is_array($decoded) === false || array_key_exists('exitCode', $decoded) === false) {
-			throw new RuntimeException('The runner answered with something that is not a stage result.');
-		}
-
-		$result = [
-			'exitCode' => (int)$decoded['exitCode'],
-			'output' => (string)($decoded['output'] ?? ''),
-			'ref' => (string)($decoded['ref'] ?? ''),
-		];
-
-		// The collected artefacts, kept under the key the runner used. Dropping
-		// them here would make `collect` a no-op that still looks like it works:
-		// the runner reads the files, returns them, and the mapper quietly
-		// discards them one step before the only consumer.
-		if (is_array(($decoded['files'] ?? null)) === true) {
-			$result['files'] = $decoded['files'];
-		}
-
-		if (is_array(($decoded['push'] ?? null)) === true) {
-			$result['push'] = [
-				'pushed' => (bool)($decoded['push']['pushed'] ?? false),
-				'branch' => (string)($decoded['push']['branch'] ?? ''),
-				'commit' => (string)($decoded['push']['commit'] ?? ''),
-				'files' => array_values((array)($decoded['push']['files'] ?? [])),
-			];
-		}
-
-		return $result;
+		return (new StageResultMapper())->map(body: $body);
 	}//end mapResult()
 
 }//end class

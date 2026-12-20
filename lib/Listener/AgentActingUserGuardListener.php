@@ -112,21 +112,8 @@ class AgentActingUserGuardListener implements IEventListener {
 	 * @spec openspec/specs/agent-identity/spec.md#requirement-naming-a-service-account-is-a-governance-action-checked-on-every-write-req-agid-002
 	 */
 	public function handle(Event $event): void {
-		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
-			return;
-		}
-
-		if ($event->isPropagationStopped() === true) {
-			return;
-		}
-
-		$agent = $this->written(event: $event);
-		if ($this->agents->isAgent(object: $agent) === false) {
-			return;
-		}
-
-		$named = self::actingUserOf(data: array_merge($agent->getObject(), $event->getModifiedData()));
-		if ($named === '' || $named === $this->storedActingUser(event: $event)) {
+		$named = $this->newActingUser(event: $event);
+		if ($named === null) {
 			return;
 		}
 
@@ -145,6 +132,36 @@ class AgentActingUserGuardListener implements IEventListener {
 			$this->refuse(event: $event, message: self::REFUSED_ACCOUNT, writer: $writer->getUID());
 		}
 	}//end handle()
+
+	/**
+	 * The acting user an agent write names, when the write is an agent create or
+	 * update still in flight that names one other than the stored one; null otherwise.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return string|null The newly named acting user, or null when there is nothing to judge.
+	 */
+	private function newActingUser(Event $event): ?string {
+		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
+			return null;
+		}
+
+		if ($event->isPropagationStopped() === true) {
+			return null;
+		}
+
+		$agent = $this->written(event: $event);
+		if ($this->agents->isAgent(object: $agent) === false) {
+			return null;
+		}
+
+		$named = self::actingUserOf(data: array_merge($agent->getObject(), $event->getModifiedData()));
+		if ($named === '' || $named === $this->storedActingUser(event: $event)) {
+			return null;
+		}
+
+		return $named;
+	}//end newActingUser()
 
 	/**
 	 * The object being written.
@@ -195,14 +212,17 @@ class AgentActingUserGuardListener implements IEventListener {
 	/**
 	 * Stop the write and name why.
 	 *
-	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event   The pre-save event.
-	 * @param string                                  $message The reason.
-	 * @param string                                  $writer  Who tried, for the log.
+	 * @param Event  $event   The pre-save event.
+	 * @param string $message The reason.
+	 * @param string $writer  Who tried, for the log.
 	 *
 	 * @return void
 	 */
-	private function refuse(ObjectCreatingEvent|ObjectUpdatingEvent $event, string $message, string $writer): void {
-		$event->setErrors([self::FIELD => $message]);
+	private function refuse(Event $event, string $message, string $writer): void {
+		if ($event instanceof ObjectCreatingEvent || $event instanceof ObjectUpdatingEvent) {
+			$event->setErrors([self::FIELD => $message]);
+		}
+
 		$event->stopPropagation();
 		$this->logger->info(
 			'[AgentActingUserGuardListener] Refused naming an agent\'s acting user: {message}',

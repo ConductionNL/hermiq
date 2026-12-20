@@ -21,7 +21,7 @@
         }
     ],
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "cweagans/composer-patches": "^2.0",
         "dragonmantank/cron-expression": "^3.6",
         "theodo-group/llphant": "^1.0"
@@ -96,8 +96,13 @@
         "optimize-autoloader": true,
         "sort-packages": true,
         "platform": {
-            "php": "8.3.16",
+            "php": "8.4.28",
             "ext-xsl": "1"
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-vsw1-c3px-5pp8": "openai-php/client 0.19.2 is pinned by theodo-group/llphant (latest 1.10.12 requires ^0.19.2), so no upgrade path exists. The advisory (GHSA-g2jm-j3rw-vqcm, low) concerns unencoded resource IDs in retrieve/delete endpoints; Hermiq only uses chat completions and never passes an ID to those endpoints. Remove this entry when llphant allows openai-php/client above 0.21.0."
+            }
         }
     },
     "extra": {

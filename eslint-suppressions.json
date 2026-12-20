@@ -119,7 +119,7 @@
   },
   "src/modals/SkillImportModal.vue": {
     "@nextcloud/no-deprecated-library-props": {
-      "count": 4
+      "count": 3
     }
   },
   "src/modals/SkillInstallModal.vue": {

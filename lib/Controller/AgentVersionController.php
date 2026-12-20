@@ -32,6 +32,7 @@ namespace OCA\Hermiq\Controller;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\AgentAccessServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\AgentVersionServiceInterface;
+use OCA\Hermiq\Service\Agent\AgentSerializer;
 use OCA\Hermiq\Service\AgentBuildService;
 use OCA\Hermiq\Service\Workspace\WorkspaceException;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -208,7 +209,7 @@ class AgentVersionController extends Controller {
 		try {
 			$updated = $this->agentVersionService->rollback(agentUuid: $id, versionId: $versionId);
 			if ($this->agentBuilds === null) {
-				return new JSONResponse($this->serializeAgent(agent: $updated));
+				return new JSONResponse((new AgentSerializer())->serialize(agent: $updated));
 			}
 
 			return new JSONResponse($this->withRepin(agent: $updated, versionId: $versionId));
@@ -309,7 +310,7 @@ class AgentVersionController extends Controller {
 	 * @spec openspec/specs/agent-versioning/spec.md#requirement-rolling-back-re-pins-the-matching-build-req-build-003
 	 */
 	private function withRepin(ObjectEntity $agent, string $versionId): array {
-		$serialized = $this->serializeAgent(agent: $agent);
+		$serialized = (new AgentSerializer())->serialize(agent: $agent);
 		try {
 			$repin = ['pinned' => false, 'buildId' => null, 'buildNumber' => null];
 			if ($this->agentBuilds !== null) {
@@ -388,29 +389,4 @@ class AgentVersionController extends Controller {
 
 		return $agent;
 	}//end loadAccessibleAgent()
-
-	/**
-	 * Serialize an agent object to the OR-compatible response shape — mirrors
-	 * `AgentsController::serializeAgent()`.
-	 *
-	 * @param ObjectEntity $agent The agent object.
-	 *
-	 * @return array<string, mixed> Serialized agent.
-	 *
-	 * @spec openspec/specs/agent-versioning/spec.md#requirement-roll-back-an-agent-to-a-previous-version-without-mutating-history
-	 */
-	private function serializeAgent(ObjectEntity $agent): array {
-		return array_merge(
-			$agent->getObject(),
-			[
-				'id' => $agent->getUuid(),
-				'uuid' => $agent->getUuid(),
-				'owner' => $agent->getOwner(),
-				'organisation' => $agent->getOrganisation(),
-				'created' => $agent->getCreated()?->format('c'),
-				'updated' => $agent->getUpdated()?->format('c'),
-			]
-		);
-
-	}//end serializeAgent()
 }//end class

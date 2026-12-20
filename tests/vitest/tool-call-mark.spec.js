@@ -24,27 +24,66 @@ vi.mock('@nextcloud/vue', () => ({
 		props: ['disabled', 'variant'],
 		emits: ['click'],
 		render() {
-			return h('button', { disabled: this.disabled, class: `btn btn--${this.variant || 'default'}`, onClick: () => this.$emit('click') }, this.$slots.default?.())
+			return h(
+				'button',
+				{
+					disabled: this.disabled,
+					class: `btn btn--${this.variant || 'default'}`,
+					onClick: () => this.$emit('click'),
+				},
+				this.$slots.default?.(),
+			)
 		},
 	},
-	NcEmptyContent: { props: ['name'], render() { return h('div', { class: 'empty' }, this.name) } },
+	NcEmptyContent: {
+		props: ['name'],
+		render() {
+			return h('div', { class: 'empty' }, this.name)
+		},
+	},
 	NcLoadingIcon: { render: () => h('span', { class: 'spinner' }) },
-	CnDialog: { props: ['open', 'name'], render() { return this.open ? h('div', { class: 'modal' }, [this.$slots.default?.(), this.$slots.actions?.()]) : null } },
-	NcNoteCard: { props: ['type', 'heading'], render() { return h('div', { class: `note note--${this.type}` }, this.$slots.default?.()) } },
+	CnDialog: {
+		props: ['open', 'name'],
+		render() {
+			return this.open
+				? h('div', { class: 'modal' }, [
+						this.$slots.default?.(),
+						this.$slots.actions?.(),
+					])
+				: null
+		},
+	},
+	NcNoteCard: {
+		props: ['type', 'heading'],
+		render() {
+			return h(
+				'div',
+				{ class: `note note--${this.type}` },
+				this.$slots.default?.(),
+			)
+		},
+	},
 	NcTextArea: {
 		props: ['modelValue', 'label'],
 		emits: ['update:modelValue'],
 		render() {
-			return h('textarea', { value: this.modelValue, onInput: (e) => this.$emit('update:modelValue', e.target.value) })
+			return h('textarea', {
+				value: this.modelValue,
+				onInput: (e) => this.$emit('update:modelValue', e.target.value),
+			})
 		},
 	},
 }))
 
 const oversight = await import('../../src/api/toolOversight.js')
-const { default: ToolInvocationTable } = await import('../../src/components/ToolInvocationTable.vue')
-const { default: ToolCallMarkModal } = await import('../../src/modals/ToolCallMarkModal.vue')
+const { default: ToolInvocationTable } =
+	await import('../../src/components/ToolInvocationTable.vue')
+const { default: ToolCallMarkModal } =
+	await import('../../src/modals/ToolCallMarkModal.vue')
 
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+}
 globalThis.t = t
 
 const mountOptions = (props) => ({ props, global: { mocks: { t } } })
@@ -54,7 +93,9 @@ describe('Marking a tool call as misuse', () => {
 	beforeEach(() => {
 		oversight.getToolInvocations.mockReset()
 		oversight.markToolCall.mockReset()
-		vi.spyOn(Date.prototype, 'toLocaleString').mockReturnValue('13-11-2026 10:00')
+		vi.spyOn(Date.prototype, 'toLocaleString').mockReturnValue(
+			'13-11-2026 10:00',
+		)
 	})
 
 	afterEach(() => {
@@ -66,8 +107,22 @@ describe('Marking a tool call as misuse', () => {
 			available: true,
 			retention: '90 days',
 			rows: [
-				{ at: '2026-11-13T10:00:00Z', callId: 'c-1', toolId: 'hermiq.sendMail' },
-				{ at: '2026-11-13T09:00:00Z', callId: 'c-2', toolId: 'hermiq.sendMail', mark: { callId: 'c-2', label: 'misuse', markedBy: 'olga', markedAt: '2026-11-13T11:00:00Z' } },
+				{
+					at: '2026-11-13T10:00:00Z',
+					callId: 'c-1',
+					toolId: 'hermiq.sendMail',
+				},
+				{
+					at: '2026-11-13T09:00:00Z',
+					callId: 'c-2',
+					toolId: 'hermiq.sendMail',
+					mark: {
+						callId: 'c-2',
+						label: 'misuse',
+						markedBy: 'olga',
+						markedAt: '2026-11-13T11:00:00Z',
+					},
+				},
 			],
 		})
 		const w = mount(ToolInvocationTable, mountOptions({ agentId: 'a1' }))
@@ -75,8 +130,12 @@ describe('Marking a tool call as misuse', () => {
 		const rows = w.findAll('tbody tr')
 
 		expect(lastCell(rows[0]).find('button').text()).toBe('Mark')
-		expect(lastCell(rows[1]).find('.tool-oversight__badge--misuse').text()).toBe('Misuse')
-		expect(lastCell(rows[1]).find('.tool-oversight__mark-by').text()).toBe('by olga on 13-11-2026 10:00')
+		expect(lastCell(rows[1]).find('.tool-oversight__badge--misuse').text()).toBe(
+			'Misuse',
+		)
+		expect(lastCell(rows[1]).find('.tool-oversight__mark-by').text()).toBe(
+			'by olga on 13-11-2026 10:00',
+		)
 		expect(lastCell(rows[1]).find('button').exists()).toBe(false)
 		expect(w.find('.modal').exists()).toBe(false)
 	})
@@ -85,26 +144,57 @@ describe('Marking a tool call as misuse', () => {
 		oversight.getToolInvocations.mockResolvedValueOnce({
 			available: true,
 			retention: '90 days',
-			rows: [{ at: '2026-11-13T10:00:00Z', callId: 'c-1', toolId: 'hermiq.sendMail' }],
+			rows: [
+				{
+					at: '2026-11-13T10:00:00Z',
+					callId: 'c-1',
+					toolId: 'hermiq.sendMail',
+				},
+			],
 		})
-		oversight.markToolCall.mockResolvedValueOnce({ callId: 'c-1', label: 'misuse', reason: 'Not its task', markedBy: 'olga', markedAt: '2026-11-13T11:00:00Z' })
+		oversight.markToolCall.mockResolvedValueOnce({
+			callId: 'c-1',
+			label: 'misuse',
+			reason: 'Not its task',
+			markedBy: 'olga',
+			markedAt: '2026-11-13T11:00:00Z',
+		})
 		const w = mount(ToolInvocationTable, mountOptions({ agentId: 'a1' }))
 		await flushPromises()
 
 		await lastCell(w.find('tbody tr')).find('button').trigger('click')
 		expect(w.find('.modal').text()).toContain('hermiq.sendMail')
-		await w.find('.modal textarea').setValue('  Sending mail is not part of this agent\'s task  ')
+		await w
+			.find('.modal textarea')
+			.setValue("  Sending mail is not part of this agent's task  ")
 		await w.find('.modal .btn--primary').trigger('click')
 		await flushPromises()
 
-		expect(oversight.markToolCall).toHaveBeenCalledWith('a1', 'c-1', 'Sending mail is not part of this agent\'s task')
+		expect(oversight.markToolCall).toHaveBeenCalledWith(
+			'a1',
+			'c-1',
+			"Sending mail is not part of this agent's task",
+		)
 		expect(w.find('.modal').exists()).toBe(false)
-		expect(lastCell(w.find('tbody tr')).find('.tool-oversight__badge--misuse').text()).toBe('Misuse')
-		expect(lastCell(w.find('tbody tr')).find('.tool-oversight__mark-by').text()).toBe('by olga on 13-11-2026 10:00')
+		expect(
+			lastCell(w.find('tbody tr'))
+				.find('.tool-oversight__badge--misuse')
+				.text(),
+		).toBe('Misuse')
+		expect(
+			lastCell(w.find('tbody tr')).find('.tool-oversight__mark-by').text(),
+		).toBe('by olga on 13-11-2026 10:00')
 	})
 
 	it('does not send a mark without a reason', async () => {
-		const w = mount(ToolCallMarkModal, mountOptions({ show: true, agentId: 'a1', row: { callId: 'c-1', toolId: 'hermiq.sendMail' } }))
+		const w = mount(
+			ToolCallMarkModal,
+			mountOptions({
+				show: true,
+				agentId: 'a1',
+				row: { callId: 'c-1', toolId: 'hermiq.sendMail' },
+			}),
+		)
 		const mark = w.find('.btn--primary')
 
 		expect(mark.attributes('disabled')).toBeDefined()
@@ -117,8 +207,17 @@ describe('Marking a tool call as misuse', () => {
 	})
 
 	it('shows the server refusal and keeps the modal open', async () => {
-		oversight.markToolCall.mockRejectedValueOnce({ response: { data: { error: 'A mark needs a reason.' } } })
-		const w = mount(ToolCallMarkModal, mountOptions({ show: true, agentId: 'a1', row: { callId: 'c-1', toolId: 'hermiq.sendMail' } }))
+		oversight.markToolCall.mockRejectedValueOnce({
+			response: { data: { error: 'A mark needs a reason.' } },
+		})
+		const w = mount(
+			ToolCallMarkModal,
+			mountOptions({
+				show: true,
+				agentId: 'a1',
+				row: { callId: 'c-1', toolId: 'hermiq.sendMail' },
+			}),
+		)
 
 		await w.find('textarea').setValue('Not its task')
 		await w.find('.btn--primary').trigger('click')

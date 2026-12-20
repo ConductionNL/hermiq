@@ -47,11 +47,8 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Controller;
 
 use OCA\Hermiq\Kernel\AppIdentity;
-use OCA\Hermiq\Kernel\Contracts\ForgeEgressPolicyInterface;
-use OCA\Hermiq\Kernel\Contracts\GovernedMcpEndpointInterface;
 use OCA\Hermiq\Kernel\Contracts\RunTokenServiceInterface;
-use OCA\Hermiq\Kernel\Contracts\WebResearchEgressGuardInterface;
-use OCA\Hermiq\Kernel\Contracts\WebResearchSettingsHandlerInterface;
+use OCA\Hermiq\Service\Llm\EgressVerdict;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
@@ -83,28 +80,15 @@ class EgressAuthorizeController extends Controller {
 	 * @param IRequest $request The request object.
 	 * @param RunTokenServiceInterface $runTokenService Verifies the per-run bearer token
 	 *                                         (the SAME token Endpoint 1 uses).
-	 * @param WebResearchEgressGuardInterface $guard THE shared egress policy source (public,
-	 *                                      dependency-free — no second allowlist).
-	 * @param WebResearchSettingsHandlerInterface $settingsHandler Reads the same allowlist/denylist/insecure
-	 *                                                    knobs `hermiq.webFetch` reads.
+	 * @param EgressVerdict $verdicts The shared egress policy's verdict on a destination
+	 *                                (the same allowlist `hermiq.webFetch` reads).
 	 * @param IThrottler $throttler Brute-force protection for rejected per-run tokens.
-	 * @param GovernedMcpEndpointInterface $mcpEndpoint Recognises Hermiq's OWN governed MCP
-	 *                                         origin — the one destination the
-	 *                                         web-research SSRF policy cannot judge,
-	 *                                         because it is the control plane rather
-	 *                                         than an internet host.
-	 * @param ForgeEgressPolicyInterface   $forgePolicy The per-run rule for the forge host: reachable
-	 *                                         only for a run whose agent holds a resolving
-	 *                                         grant for a workspace tool that needs it.
 	 */
 	public function __construct(
 		IRequest $request,
 		private readonly RunTokenServiceInterface $runTokenService,
-		private readonly WebResearchEgressGuardInterface $guard,
-		private readonly WebResearchSettingsHandlerInterface $settingsHandler,
+		private readonly EgressVerdict $verdicts,
 		private readonly IThrottler $throttler,
-		private readonly GovernedMcpEndpointInterface $mcpEndpoint,
-		private readonly ForgeEgressPolicyInterface $forgePolicy,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 
@@ -174,19 +158,12 @@ class EgressAuthorizeController extends Controller {
 	 * @return JSONResponse|null
 	 */
 	private function forgeRefusal(string $host, string $agentId): ?JSONResponse {
-		if ($this->forgePolicy->isForgeHost(host: $host) === false
-			|| $this->forgePolicy->permits(agentId: $agentId) === true
-		) {
+		$refusal = $this->verdicts->forgeRefusal(host: $host, agentId: $agentId);
+		if ($refusal === null) {
 			return null;
 		}
 
-		return new JSONResponse(
-			[
-				'allowed' => false,
-				'code' => 'egress_denied',
-				'message' => 'This run holds no grant for a workspace tool that needs the forge.',
-			]
-		);
+		return new JSONResponse($refusal);
 	}//end forgeRefusal()
 
 	/**
@@ -244,34 +221,7 @@ class EgressAuthorizeController extends Controller {
 	 * @return JSONResponse
 	 */
 	private function policyVerdict(string $host, int $port): JSONResponse {
-		// The ONE destination this policy cannot judge: Hermiq's own governed MCP
-		// endpoint. The runner reaches its governance through this same proxy, and
-		// on a container deployment that endpoint is deliberately a private address
-		// (`mcp_run_base_url`, e.g. `http://nextcloud`) — which the SSRF guard
-		// blocks, correctly, for every destination the MODEL names. This one is not
-		// named by the model: it is set by the admin and it is the very authority
-		// that hands out the tool grants. It is admitted at the same trust tier the
-		// guard already has for the admin-configured search endpoint, on an EXACT
-		// host:port match, and `webFetch` is untouched — it calls the guard with its
-		// own arguments and never with this flag.
-		$isGovernanceOrigin = $this->mcpEndpoint->matches(host: $host, port: $port);
-
-		$config = $this->settingsHandler->getWebResearchSettingsOnly();
-		$verdict = $this->guard->assertSafe(
-			url: 'https://' . $host . ':' . $port . '/',
-			isAdminConfiguredEndpoint: $isGovernanceOrigin,
-			allowlist: (array)($config['fetchAllowlist'] ?? []),
-			denylist: (array)($config['fetchDenylist'] ?? []),
-			allowInsecureHttp: (bool)($config['allowInsecureHttp'] ?? false)
-		);
-
-		return new JSONResponse(
-			[
-				'allowed' => $verdict['allowed'],
-				'code' => $verdict['code'],
-				'message' => $verdict['message'],
-			]
-		);
+		return new JSONResponse($this->verdicts->policy(host: $host, port: $port));
 	}//end policyVerdict()
 
 	/**

@@ -269,14 +269,17 @@ export default {
 		 * @spec openspec/specs/ai-feature-governance/spec.md#requirement-an-administrator-chooses-the-provider-of-one-ai-feature-req-aibind-001
 		 */
 		async save() {
-			await busyAction(this, BUSY_FIELDS)(async () => {
-				await bindAiFeature(this.featureId, {
-					provider: this.useDefault ? '' : this.providerOption.value,
-					model: this.useDefault ? '' : this.chosenModel,
-					requiredResidency: this.residencyOption?.value || '',
-				})
-				this.$emit('saved')
-			}, () => this.t('hermiq', 'Unknown error'))
+			await busyAction(this, BUSY_FIELDS)(
+				async () => {
+					await bindAiFeature(this.featureId, {
+						provider: this.useDefault ? '' : this.providerOption.value,
+						model: this.useDefault ? '' : this.chosenModel,
+						requiredResidency: this.residencyOption?.value || '',
+					})
+					this.$emit('saved')
+				},
+				() => this.t('hermiq', 'Unknown error'),
+			)
 		},
 	},
 }

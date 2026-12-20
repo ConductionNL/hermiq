@@ -37,7 +37,12 @@
 		<NcTextField
 			v-model="form.credentialId"
 			:label="t('hermiq', 'Credential (OpenRegister broker reference)')"
-			:helperText="t('hermiq', 'Create an organisation credential of a generic type in OpenRegister, then paste its reference here. The secret stays in the broker.')"
+			:helperText="
+				t(
+					'hermiq',
+					'Create an organisation credential of a generic type in OpenRegister, then paste its reference here. The secret stays in the broker.',
+				)
+			"
 			:disabled="loading || busy" />
 
 		<NcSelect
@@ -85,7 +90,12 @@
 				value="metadata"
 				name="trace-export-content"
 				:disabled="loading || busy">
-				{{ t('hermiq', 'Metadata only: names, timings, outcomes, model and token counts') }}
+				{{
+					t(
+						'hermiq',
+						'Metadata only: names, timings, outcomes, model and token counts',
+					)
+				}}
 			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch
 				v-model="form.content"
@@ -93,34 +103,52 @@
 				value="redacted-text"
 				name="trace-export-content"
 				:disabled="loading || busy">
-				{{ t('hermiq', 'Also prompts and answers, after the output filter and redaction') }}
+				{{
+					t(
+						'hermiq',
+						'Also prompts and answers, after the output filter and redaction',
+					)
+				}}
 			</NcCheckboxRadioSwitch>
 		</fieldset>
 
 		<NcCheckboxRadioSwitch
 			v-model="form.allowPrivateEndpoint"
 			:disabled="loading || busy">
-			{{ t('hermiq', 'The collector runs on this network (allow a private address)') }}
+			{{
+				t(
+					'hermiq',
+					'The collector runs on this network (allow a private address)',
+				)
+			}}
 		</NcCheckboxRadioSwitch>
 
 		<p v-if="destinationNotice" class="trace-export__notice">
 			{{ destinationNotice }}
 		</p>
 		<p class="trace-export__notice">
-			{{ t('hermiq', 'The audit trail stays the record. Exported traces are a copy for your own tools.') }}
+			{{
+				t(
+					'hermiq',
+					'The audit trail stays the record. Exported traces are a copy for your own tools.',
+				)
+			}}
 		</p>
 
-		<NcButton
-			variant="primary"
-			:disabled="loading || busy"
-			@click="save">
+		<NcButton variant="primary" :disabled="loading || busy" @click="save">
 			{{ t('hermiq', 'Save trace export') }}
 		</NcButton>
 	</div>
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcNoteCard,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
 import { getTraceExport, setTraceExport } from '../../api/traceExport.js'
 import { settingsCall } from './settingsCall.js'
 
@@ -164,7 +192,13 @@ export default {
 		 */
 		authSchemes() {
 			return [
-				{ id: 'basic', label: this.t('hermiq', 'Basic (username and password, such as Langfuse)') },
+				{
+					id: 'basic',
+					label: this.t(
+						'hermiq',
+						'Basic (username and password, such as Langfuse)',
+					),
+				},
 				{ id: 'bearer', label: this.t('hermiq', 'Bearer token') },
 				{ id: 'apikey', label: this.t('hermiq', 'API key') },
 			]

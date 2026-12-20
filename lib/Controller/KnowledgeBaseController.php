@@ -73,7 +73,8 @@ class KnowledgeBaseController extends Controller {
 	 *
 	 * @return JSONResponse `{results: sources}`; 404 for anyone but the owner.
 	 *
-	 * @no-admin-idor-exempt the owner check runs in KnowledgeBaseServiceInterface::owned(), which answers 404 to anyone but the knowledge base's owner.
+	 * @no-admin-idor-exempt the owner check runs in KnowledgeBaseServiceInterface::owned(), which answers 404 to anyone but the knowledge
+	 *   base's owner.
 	 *
 	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
@@ -92,7 +93,8 @@ class KnowledgeBaseController extends Controller {
 	 *
 	 * @return JSONResponse `{results: sources, searchAvailable: bool}`; 404 for anyone but the owner.
 	 *
-	 * @no-admin-idor-exempt the owner check runs in KnowledgeBaseServiceInterface::owned(), which answers 404 to anyone but the knowledge base's owner.
+	 * @no-admin-idor-exempt the owner check runs in KnowledgeBaseServiceInterface::owned(), which answers 404 to anyone but the knowledge
+	 *   base's owner.
 	 *
 	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
 	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-the-vector-facade-offers-a-file-scope-and-an-indexing-state-req-kb-005

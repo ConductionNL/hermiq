@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\Engine\RetrievalSourceCollector;
 use OCA\Hermiq\Service\Engine\VectorSearch;
 use OCA\Hermiq\Service\RetrievalScope\ValidatedMode;
@@ -45,6 +46,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(ValidatedMode::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Engine\VectorFacadeLocator::class)]
+#[UsesClass(RetrievalSources::class)]
 final class ContextRetrievalVectorTest extends TestCase {
 
 	/**
@@ -97,11 +99,7 @@ final class ContextRetrievalVectorTest extends TestCase {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturn($this->facade);
 
-		return new ContextRetrievalHandler(
-			objectService: $this->objects,
-			logger: new NullLogger(),
-			vectorSearch: new VectorSearch(container: $container, logger: new NullLogger(), facadeClass: VectorSearchFacadeStub::class)
-		);
+		return new ContextRetrievalHandler(objectService: $this->objects, logger: new NullLogger(), sources: new RetrievalSources(vectorSearch: new VectorSearch(container: $container, logger: new NullLogger(), facadeClass: VectorSearchFacadeStub::class)));
 	}//end handler()
 
 	/**
@@ -172,8 +170,8 @@ final class ContextRetrievalVectorTest extends TestCase {
 	public function testAnUnavailableOrFailingFacadeFallsBackToKeyword(): void {
 		$views = [];
 		$this->objects->method('searchObjectsPaginated')->willReturnCallback(
-			function (array $query, bool $rbac = true, bool $multitenancy = true, bool $deleted = false, ?array $ids = null, ?string $uses = null, ?array $scope = null) use (&$views): array {
-				$views[] = $scope;
+			function (array $query, bool $rbac = true, bool $multitenancy = true, ?\OCA\OpenRegister\Contract\SearchOptions $options = null) use (&$views): array {
+				$views[] = $options?->views;
 				return ['results' => [['id' => 'kw-1', 'name' => 'Keyword hit', '_score' => 0.9]], 'total' => 1];
 			}
 		);
