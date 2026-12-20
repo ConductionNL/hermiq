@@ -203,14 +203,9 @@ class TraceExportSender {
 			return null;
 		}
 
-		$actingOrganisation = null;
-		if ($organisation !== '') {
-			$actingOrganisation = $organisation;
-		}
-
 		try {
 			$broker = $this->container->get(self::BROKER_CLASS);
-			$secret = $broker->resolveInjectable($credentialId, AppIdentity::APP_ID, null, $actingOrganisation);
+			$secret = $broker->resolveInjectable($credentialId, AppIdentity::APP_ID, null, self::actingOrganisation(organisation: $organisation));
 		} catch (Throwable) {
 			return null;
 		}
@@ -222,6 +217,21 @@ class TraceExportSender {
 		return $secret;
 
 	}//end secret()
+
+	/**
+	 * The organisation to resolve a credential as: the given one, or null to use the session's.
+	 *
+	 * @param string $organisation The organisation the credential belongs to, '' when unknown.
+	 *
+	 * @return string|null
+	 */
+	private static function actingOrganisation(string $organisation): ?string {
+		if ($organisation === '') {
+			return null;
+		}
+
+		return $organisation;
+	}//end actingOrganisation()
 
 	/**
 	 * A batch that was not delivered and got no HTTP status.

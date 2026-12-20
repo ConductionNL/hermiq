@@ -101,24 +101,36 @@ class ScheduleQuota {
 				return null;
 			}
 
-			$schema = $this->container->get('OCA\OpenRegister\Db\SchemaMapper')
-				->find(id: $schemaId, _rbac: false, _multitenancy: false);
-			$quota = $this->container->get(self::QUOTA_SERVICE);
-			$limit = $quota->limitFor(schema: $schema);
-			if ($limit === null) {
-				return null;
-			}
-
-			$register = $this->container->get('OCA\OpenRegister\Db\RegisterMapper')
-				->find(id: self::REGISTER_SLUG, _rbac: false, _multitenancy: false);
-
-			return [
-				'count' => $quota->count(registerId: (int)$register->getId(), schema: $schema, organisationUuid: $organisation),
-				'limit' => $limit,
-			];
+			return $this->countAndLimit(organisation: $organisation, schemaId: $schemaId);
 		} catch (Throwable $e) {
 			$this->logger->warning('[hermiq] schedule quota could not be read from OpenRegister: ' . $e->getMessage());
 			return null;
 		}
 	}//end status()
+
+	/**
+	 * The organisation's schedule count against the cap the schedule schema declares.
+	 *
+	 * @param string     $organisation The organisation's uuid.
+	 * @param string $schemaId     The schedule schema's id.
+	 *
+	 * @return array{count: int, limit: int}|null Null when the schema declares no cap.
+	 */
+	private function countAndLimit(string $organisation, string $schemaId): ?array {
+		$schema = $this->container->get('OCA\OpenRegister\Db\SchemaMapper')
+			->find(id: $schemaId, _rbac: false, _multitenancy: false);
+		$quota  = $this->container->get(self::QUOTA_SERVICE);
+		$limit  = $quota->limitFor(schema: $schema);
+		if ($limit === null) {
+			return null;
+		}
+
+		$register = $this->container->get('OCA\OpenRegister\Db\RegisterMapper')
+			->find(id: self::REGISTER_SLUG, _rbac: false, _multitenancy: false);
+
+		return [
+			'count' => $quota->count(registerId: (int)$register->getId(), schema: $schema, organisationUuid: $organisation),
+			'limit' => $limit,
+		];
+	}//end countAndLimit()
 }//end class

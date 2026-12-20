@@ -293,8 +293,7 @@ class WorkspacePathGuard {
 	 */
 	private function segments(string $relativePath): array {
 		$path = str_replace('\\', '/', $relativePath);
-		$absolute = (str_starts_with($path, '/') === true || str_starts_with($path, '~') === true || preg_match('/^[A-Za-z]:/', $path) === 1);
-		if ($path === '' || str_contains($path, "\0") === true || $absolute === true) {
+		if ($path === '' || str_contains($path, "\0") === true || self::isAbsolute(path: $path) === true) {
 			throw $this->outside();
 		}
 
@@ -305,6 +304,17 @@ class WorkspacePathGuard {
 
 		return $segments;
 	}//end segments()
+
+	/**
+	 * Whether a path is absolute: rooted, home-relative or carrying a drive letter.
+	 *
+	 * @param string $path The path, with forward slashes.
+	 *
+	 * @return bool
+	 */
+	private static function isAbsolute(string $path): bool {
+		return str_starts_with($path, '/') === true || str_starts_with($path, '~') === true || preg_match('/^[A-Za-z]:/', $path) === 1;
+	}//end isAbsolute()
 
 	/**
 	 * Split a path into its segments, dropping empty and `.` ones.

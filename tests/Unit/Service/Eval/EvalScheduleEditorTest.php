@@ -265,6 +265,22 @@ class EvalScheduleEditorTest extends TestCase {
 	}//end testAnInvalidScheduleIsRefused()
 
 	/**
+	 * An empty threshold leaves it out of the save; a negative one is refused.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyThresholdIsLeftOutAndANegativeOneIsRefused(): void {
+		$editor = $this->editor();
+
+		$schedule = $editor->save(datasetId: 'ds-1', uid: 'alice', input: ['agentId' => 'a-1', 'regressionThresholdPercent' => '']);
+		self::assertArrayNotHasKey(key: 'regressionThresholdPercent', array: $this->objects->saved[0]['object']);
+		self::assertNotNull(actual: $schedule);
+
+		$this->expectException(exception: InvalidArgumentException::class);
+		$editor->save(datasetId: 'ds-1', uid: 'alice', input: ['agentId' => 'a-1', 'regressionThresholdPercent' => -1]);
+	}//end testAnEmptyThresholdIsLeftOutAndANegativeOneIsRefused()
+
+	/**
 	 * Changing a schedule keeps its uuid and last run; another dataset's schedule is not changed.
 	 *
 	 * @return void

@@ -360,6 +360,24 @@ class AnswerCacheService {
 			return 0;
 		}
 
+		$removed = 0;
+		foreach ($this->entryIdsOf(agentId: $agentId) as $entryId) {
+			if ($this->objects->deleteObject(deletion: $this->deletion(entryId: $entryId), _rbac: false, _multitenancy: false) === true) {
+				$removed++;
+			}
+		}
+
+		return $removed;
+	}//end clearForAgent()
+
+	/**
+	 * The uuids of every stored entry of one agent, read page by page across organisations.
+	 *
+	 * @param string $agentId The agent's UUID.
+	 *
+	 * @return array<int, string>
+	 */
+	private function entryIdsOf(string $agentId): array {
 		$entryIds = [];
 		$offset   = 0;
 		do {
@@ -368,25 +386,32 @@ class AnswerCacheService {
 				_rbac: false,
 				_multitenancy: false
 			);
-			foreach ($page as $entry) {
-				if ($entry instanceof ObjectEntity === true && (string)(($entry->getObject())['agentId'] ?? '') === $agentId) {
-					$entryIds[] = (string)$entry->getUuid();
-				}
-			}
-
-			$offset += self::PURGE_PAGE;
+			$entryIds = array_merge($entryIds, self::idsOfAgentOnPage(page: $page, agentId: $agentId));
+			$offset  += self::PURGE_PAGE;
 			$fullPage = (count($page) === self::PURGE_PAGE);
 		} while ($fullPage === true);
 
-		$removed = 0;
-		foreach ($entryIds as $entryId) {
-			if ($this->objects->deleteObject(deletion: $this->deletion(entryId: $entryId), _rbac: false, _multitenancy: false) === true) {
-				$removed++;
+		return $entryIds;
+	}//end entryIdsOf()
+
+	/**
+	 * The uuids of the entries on one page that belong to the agent.
+	 *
+	 * @param array<int|string, mixed> $page    The page read.
+	 * @param string                   $agentId The agent's UUID.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function idsOfAgentOnPage(array $page, string $agentId): array {
+		$ids = [];
+		foreach ($page as $entry) {
+			if ($entry instanceof ObjectEntity === true && (string)(($entry->getObject())['agentId'] ?? '') === $agentId) {
+				$ids[] = (string)$entry->getUuid();
 			}
 		}
 
-		return $removed;
-	}//end clearForAgent()
+		return $ids;
+	}//end idsOfAgentOnPage()
 
 	/**
 	 * The similarity layer's scope for this turn: `user`, `organisation`, or null when off.

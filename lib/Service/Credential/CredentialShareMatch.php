@@ -72,8 +72,7 @@ final class CredentialShareMatch {
 			return false;
 		}
 
-		$organisation = (string)($data['organisation'] ?? '');
-		if ($organisation !== '' && $organisation !== (string)$actor->organisation) {
+		if (self::sameOrganisation(data: $data, actor: $actor) === false) {
 			return false;
 		}
 
@@ -85,6 +84,19 @@ final class CredentialShareMatch {
 
 		return false;
 	}//end grantsUse()
+
+	/**
+	 * Whether the credential belongs to the actor's organisation; one without an organisation belongs to every.
+	 *
+	 * @param array<string, mixed> $data  The credential's data.
+	 * @param CredentialActor      $actor The acting user and organisation.
+	 *
+	 * @return bool
+	 */
+	private static function sameOrganisation(array $data, CredentialActor $actor): bool {
+		$organisation = (string)($data['organisation'] ?? '');
+		return $organisation === '' || $organisation === (string)$actor->organisation;
+	}//end sameOrganisation()
 
 	/**
 	 * Whether one share entry carries a use permission and names the user.

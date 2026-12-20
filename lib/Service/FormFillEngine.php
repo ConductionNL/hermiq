@@ -179,12 +179,25 @@ class FormFillEngine implements FormFillEngineInterface {
 		}
 
 		$decoded = json_decode(substr($raw, $start, ($end - $start + 1)), true);
-		if (is_array($decoded) === false || ($decoded !== [] && array_is_list($decoded) === true)) {
+		if (self::isObject(decoded: $decoded) === false) {
 			return null;
 		}
 
 		return $decoded;
 	}//end decode()
+
+	/**
+	 * Whether decoded JSON is an object (an empty one included), not a list or a scalar.
+	 *
+	 * @param mixed $decoded The decoded JSON.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array<string, mixed> $decoded
+	 */
+	private static function isObject(mixed $decoded): bool {
+		return is_array($decoded) === true && ($decoded === [] || array_is_list($decoded) === false);
+	}//end isObject()
 
 	/**
 	 * The proposed values that are for a given field and fit it (D4); the rest is dropped.

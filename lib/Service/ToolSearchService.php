@@ -243,14 +243,7 @@ class ToolSearchService implements ToolSearchServiceInterface {
 			return null;
 		}
 
-		$floor  = $this->similarityFloor();
-		$scores = [];
-		foreach (array_keys($this->resolved) as $id) {
-			$score = self::cosine(a: $queryVectors[0], b: ($descriptors[$id] ?? []));
-			if ($score >= $floor) {
-				$scores[$id] = $score;
-			}
-		}
+		$scores = $this->scoresAtOrAboveFloor(queryVector: $queryVectors[0], descriptors: $descriptors);
 
 		// Sorting is stable since PHP 8, so a tie keeps the resolved order.
 		arsort($scores);
@@ -262,6 +255,27 @@ class ToolSearchService implements ToolSearchServiceInterface {
 
 		return $matches;
 	}//end rankBySimilarity()
+
+	/**
+	 * The similarity of every resolved descriptor to the query, keeping those at or above the floor.
+	 *
+	 * @param array<int, float>                $queryVector The query's embedding.
+	 * @param array<string, array<int, float>> $descriptors The descriptor embeddings by id.
+	 *
+	 * @return array<string, float> Scores by id, in the resolved set's order.
+	 */
+	private function scoresAtOrAboveFloor(array $queryVector, array $descriptors): array {
+		$floor  = $this->similarityFloor();
+		$scores = [];
+		foreach (array_keys($this->resolved) as $id) {
+			$score = self::cosine(a: $queryVector, b: ($descriptors[$id] ?? []));
+			if ($score >= $floor) {
+				$scores[$id] = $score;
+			}
+		}
+
+		return $scores;
+	}//end scoresAtOrAboveFloor()
 
 	/**
 	 * The embeddings of the resolved descriptors, made again when the set or the model changed.

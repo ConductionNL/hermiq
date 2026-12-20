@@ -173,10 +173,21 @@
       <code><![CDATA[visibleRuns]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/AnswerCache/AnswerCacheService.php">
+    <UnusedMethod>
+      <code><![CDATA[entryIdsOf]]></code>
+      <code><![CDATA[idsOfAgentOnPage]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/AppAssistantResolver.php">
     <UnusedMethod>
       <code><![CDATA[usable]]></code>
       <code><![CDATA[usableAgents]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Approval/ApprovalScreen.php">
+    <UnusedMethod>
+      <code><![CDATA[coordinate]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Approval/ApprovalVerdictService.php">
@@ -290,6 +301,11 @@
       <code><![CDATA[folderIn]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/Chat/SessionBulk.php">
+    <UnusedMethod>
+      <code><![CDATA[allNonBlankStrings]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/Chat/SessionLinks.php">
     <UnusedMethod>
       <code><![CDATA[fileLabel]]></code>
@@ -393,10 +409,13 @@
   <file src="lib/Service/DepartmentEvidence.php">
     <UnusedMethod>
       <code><![CDATA[agentsByDepartment]]></code>
+      <code><![CDATA[momentOf]]></code>
       <code><![CDATA[parseTime]]></code>
       <code><![CDATA[runEntries]]></code>
+      <code><![CDATA[runEntry]]></code>
       <code><![CDATA[runSummary]]></code>
       <code><![CDATA[switchEvents]]></code>
+      <code><![CDATA[triggerOf]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/DepartmentSwitch.php">
@@ -491,6 +510,8 @@
   <file src="lib/Service/Eval/BiasCheckEvidence.php">
     <UnusedMethod>
       <code><![CDATA[biasDatasetIds]]></code>
+      <code><![CDATA[completedBiasStart]]></code>
+      <code><![CDATA[evidenceOf]]></code>
       <code><![CDATA[latestAmong]]></code>
       <code><![CDATA[now]]></code>
       <code><![CDATA[parse]]></code>
@@ -502,7 +523,9 @@
   </file>
   <file src="lib/Service/Eval/EvalScheduleEditor.php">
     <UnusedMethod>
+      <code><![CDATA[isPercent]]></code>
       <code><![CDATA[scheduleFields]]></code>
+      <code><![CDATA[threshold]]></code>
       <code><![CDATA[view]]></code>
     </UnusedMethod>
   </file>
@@ -531,6 +554,7 @@
       <code><![CDATA[decode]]></code>
       <code><![CDATA[fit]]></code>
       <code><![CDATA[fitting]]></code>
+      <code><![CDATA[isObject]]></code>
       <code><![CDATA[logCall]]></code>
       <code><![CDATA[number]]></code>
       <code><![CDATA[option]]></code>
@@ -686,6 +710,7 @@
   </file>
   <file src="lib/Service/Llm/ModelContextWindows.php">
     <UnusedMethod>
+      <code><![CDATA[isWholeNumber]]></code>
       <code><![CDATA[validKey]]></code>
       <code><![CDATA[validWindow]]></code>
     </UnusedMethod>
@@ -735,6 +760,7 @@
       <code><![CDATA[appendIncidentRecords]]></code>
       <code><![CDATA[appendRecords]]></code>
       <code><![CDATA[lastRunAt]]></code>
+      <code><![CDATA[latestCreated]]></code>
       <code><![CDATA[loadAgents]]></code>
       <code><![CDATA[loadApprovals]]></code>
       <code><![CDATA[loadIncidents]]></code>
@@ -959,6 +985,11 @@
     <InvalidOperand>
       <code><![CDATA[((float)$matches[1]) * 1000]]></code>
     </InvalidOperand>
+  </file>
+  <file src="lib/Service/ScheduleQuota.php">
+    <UnusedMethod>
+      <code><![CDATA[countAndLimit]]></code>
+    </UnusedMethod>
   </file>
   <file src="lib/Service/ScheduleService.php">
     <UnusedMethod>

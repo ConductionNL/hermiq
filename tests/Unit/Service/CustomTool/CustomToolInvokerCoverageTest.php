@@ -252,6 +252,7 @@ final class CustomToolInvokerCoverageTest extends TestCase {
 		$this->assertNull(CustomToolInvoker::invalidArgument(schema: $schema, arguments: ['n' => 2]));
 		$this->assertSame('n: must be a number', CustomToolInvoker::invalidArgument(schema: $schema, arguments: ['n' => '2']));
 		$this->assertSame('b: must be a boolean', CustomToolInvoker::invalidArgument(schema: $schema, arguments: ['b' => 'yes']));
+		$this->assertSame('s: this input is required', CustomToolInvoker::invalidArgument(schema: $schema + ['required' => ['s']], arguments: ['s' => null]));
 	}//end testInvalidArgumentTypes()
 
 	/**
