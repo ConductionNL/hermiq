@@ -30,12 +30,14 @@ returning `{sessionId, reply, usage}` within a single HTTP request/response
 - **THEN** the system MUST create a new `Conversation`, run one LLM turn
   grounded in `context.contextData`, and return `{sessionId, reply, usage}`
   where `sessionId` is the new conversation's UUID
+@e2e exclude a REST surface for leaf apps with no page of its own; covered by AssistantServiceTest::testANonAdminsNewSessionIsSavedForThemPastTheObjectApiCreateCheck (a new session for the caller, its uuid returned as sessionId) and AssistantControllerTest::testSuccessReturnsEnvelope (phpunit)
 
 #### Scenario: Caller continues an existing session
 - **GIVEN** an authenticated user and a `sessionId` from a prior response
 - **WHEN** they POST a follow-up `message`
 - **THEN** the system MUST load the existing `Conversation`'s message
   history and include it in the LLM call
+@e2e exclude covered by AssistantServiceTest::testHappyPathReturnsEnvelope (the turn history of the given session is built into the call) (phpunit)
 
 ### Requirement: No tool execution capability on this surface
 The system MUST NOT allow this endpoint's LLM turn to invoke any registered
