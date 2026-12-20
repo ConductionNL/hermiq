@@ -319,6 +319,7 @@ in-workspace editing and pushing are three separately-conferrable capabilities.
 - WHEN the agent's grants are resolved
 - THEN the push tool MUST NOT resolve
 - AND it MUST NOT appear in the agent's tool listing
+- @e2e exclude grant resolution with no page; covered by ToolLoopTest::testABarePushGrantIsNotOfferedAndAScopedOneIs and ::testAnAgentWithOnlyABarePushGrantFailsVisibly (phpunit)
 
 #### Scenario: An argument-scoped push grant resolves and is enforced
 - @e2e exclude a refusal of an MCP push call inside a run, no screen issues it; covered by PHPUnit in tests/Unit/Service/Workspace/RepoEffectingGrantsTest.php

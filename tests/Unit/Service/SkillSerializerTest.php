@@ -386,4 +386,28 @@ class SkillSerializerTest extends TestCase {
 		);
 
 	}//end testTheWireFormBecomesADirectoryMapAndUnsafePathsAreLogged()
+
+	/**
+	 * A directory-form package whose SKILL.md frontmatter carries comments and an
+	 * unusual key order comes back out byte for byte, with the same auxiliary files.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skills-marketplace/spec.md
+	 */
+	public function testDirectoryFormKeepsFrontmatterAndFilesByteForByte(): void {
+		$serializer = new SkillSerializer();
+
+		$input = [
+			'SKILL.md'                   => "---\n# hand-written, keep this comment\nversion: 2.0.0\ndescription: Open a PR with local checks\nname: Create PR\n---\nFollow references/local-checks.md\n",
+			'references/local-checks.md' => "1. composer check:strict\n",
+			'learnings.md'               => "- 2026-07-31: CI differs from the container\n",
+		];
+
+		$output = $serializer->toPackageFiles(skill: $serializer->fromPackageFiles(files: $input));
+
+		$this->assertSame($input['SKILL.md'], $output['SKILL.md'], 'SKILL.md must come back byte for byte');
+		$this->assertSame($input, $output, 'the auxiliary file set must keep its names and contents');
+
+	}//end testDirectoryFormKeepsFrontmatterAndFilesByteForByte()
 }//end class

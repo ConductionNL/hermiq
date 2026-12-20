@@ -39,6 +39,7 @@ rate-limit indicator when the anonymous GitHub call is rate-limited or fails, ra
 surfacing a 5xx to the caller, and MUST hint that supplying a GitHub credential raises the limit.
 
 #### Scenario: Anonymous rate limit is hit
+@e2e exclude covered by GitHubTemplateCatalogEngineSearchTest::testARateLimitedEngineSearchSaysSo (phpunit)
 - GIVEN no `github`-provider credential is configured for the caller
 - WHEN the anonymous GitHub search call returns HTTP 403/429
 - THEN the search endpoint responds 200 with `cards: []`, `outcome: "github_rate_limited"`,
@@ -50,6 +51,7 @@ surfacing a 5xx to the caller, and MUST hint that supplying a GitHub credential 
 - WHEN the caller performs a search with that credential's id attached
 - THEN the search is routed through the OpenRegister credential broker and the response reports
   `brokerUsed: true`
+- @e2e exclude covered by GitHubTemplateCatalogEngineSearchTest::testASearchGoesThroughTheEngineAsHermiq (phpunit)
 
 ### Requirement: The system MUST install a discovered template through the existing quarantine gate
 Installing a chosen GitHub result MUST fetch its template package file and pass it through the
@@ -63,12 +65,14 @@ logic MUST be introduced.
 - THEN the system fetches the repo's template package file, calls `importPackage(source: 'hub')`,
   and the resulting `AgentTemplate` is created with `state: "quarantined"` and a populated
   `scanReport`, identical in shape to a pasted-package hub import
+- @e2e exclude covered by AgentTemplateControllerTest::testGithubInstallImportsWithHubSource (phpunit)
 
 #### Scenario: A dangerous scan verdict still blocks one-click approval
 - GIVEN a GitHub-installed template's `systemPrompt` triggers a `dangerous` content-scan verdict
 - WHEN a reviewer attempts to approve it without `force`
 - THEN the approval is refused (409) exactly as `AgentTemplateController::approve()` already
   refuses a pasted-package import with the same verdict
+- @e2e exclude covered by AgentTemplateControllerTest::testApproveConflictNotFoundAndFailure (the approve path is the same for a GitHub-installed template) (phpunit)
 
 ### Requirement: The system MUST validate repo coordinates before any GitHub call
 `owner`, `repo`, and an optional `ref` MUST be validated against safe patterns
@@ -80,6 +84,7 @@ any GitHub API path, for both search-result installs and publish targets.
   match the safe pattern
 - WHEN the request is validated
 - THEN the system returns 400 `invalid_repo` and makes no outbound GitHub call
+- @e2e exclude covered by AgentTemplateControllerTest::testGithubInstallInvalidRepoIsBadRequest (phpunit)
 
 ### Requirement: The system MUST let a template owner publish it to a new tagged GitHub repository
 Publishing MUST create a new GitHub repository — under a caller-chosen owner/repo name and
@@ -88,6 +93,7 @@ from `AgentTemplateSerializer::toPackage()` — the same package shape `exportTe
 produces.
 
 #### Scenario: Publish creates a repo and commits the package
+@e2e exclude covered by GitHubTemplatePushEngineTest::testAFirstPublishCommitsThroughTheEngine (phpunit)
 - GIVEN the caller owns/can view an active `AgentTemplate` and supplies a broker `github`
   credential, target owner, repo name, and visibility
 - WHEN the caller publishes the template
@@ -106,12 +112,14 @@ token-shaped string.
 - WHEN a publish is attempted
 - THEN the system refuses with an error indicating the broker is required, and no GitHub call is
   attempted
+- @e2e exclude covered by AgentTemplateControllerTest::testPublishGithubFailsClosedWithoutBroker (phpunit)
 
 #### Scenario: A broker call failure never logs the token
 - GIVEN a broker-mediated GitHub call fails
 - WHEN the failure is logged
 - THEN the log entry contains only the HTTP method and path, never the request body or any
   token-shaped string
+- @e2e exclude covered by GitHubBrokerClientTest::testAFailedBrokerCallNeverLogsTheBodyOrTheToken (phpunit)
 
 ### Requirement: The system MUST refuse to overwrite an existing GitHub repository
 Publish MUST check that the target `owner/repo` does not already exist before creating it, and
@@ -119,6 +127,7 @@ MUST refuse the publish with a clear error when it does, rather than force-pushi
 content.
 
 #### Scenario: Publishing to an existing repo is refused
+@e2e exclude covered by GitHubTemplatePushEngineTest::testAFirstPublishStillRefusesAnExistingRepository (phpunit)
 - GIVEN a repository already exists at the caller-chosen owner/repo
 - WHEN the caller attempts to publish an `AgentTemplate` there
 - THEN the system refuses with an "already exists" error and creates nothing
@@ -132,11 +141,13 @@ portable package `AgentTemplateSerializer::toPackage()` produces.
 - GIVEN a publish succeeds
 - WHEN the template is subsequently read
 - THEN `githubOwner`, `githubRepo`, and `publishedAt` reflect the just-completed publish
+- @e2e exclude covered by AgentTemplateControllerTest::testPublishGithubSucceedsAndRecordsProvenance (phpunit)
 
 #### Scenario: Provenance never leaks into the exported package
 - GIVEN a template has been published and carries `githubOwner`/`githubRepo`/`publishedAt`
 - WHEN the template is exported via `exportTemplate()`
 - THEN the resulting package contains none of those three fields
+- @e2e exclude covered by AgentTemplateSerializerTest::testToPackageEmitsOnlyPortableFields (phpunit)
 
 ### Requirement: The system MUST scope publish to templates the caller can already see
 Publish MUST resolve the template through the same tenant-scoped `AgentTemplateService::get()`
@@ -148,6 +159,7 @@ organisation's visibility.
 - WHEN the caller attempts to publish it by UUID
 - THEN the system responds as if the template does not exist (404), identical to `show()`/
   `update()`'s existing tenant-scoping behaviour
+- @e2e exclude covered by AgentTemplateControllerTest::testPublishGithubNotFound (phpunit)
 
 ### Requirement: A single unified Store page replaces the Agent templates gallery
 The system MUST present one "Store" manifest page that serves discovery and publish for both agent
@@ -176,6 +188,7 @@ No new quarantine or scanning logic MUST be introduced; coordinate validation MU
 call exactly as for template installs.
 
 #### Scenario: Installing a GitHub skill lands it quarantined
+@e2e exclude covered by SkillMarketplaceServiceTest::testInstallFromSourceQuarantines (phpunit)
 - GIVEN a search result card of kind `skill` is installable
 - WHEN the user clicks "Install" on that card
 - THEN the system fetches the repo's skill package file, calls
@@ -187,6 +200,7 @@ call exactly as for template installs.
 - WHEN a reviewer attempts to approve it without `force`
 - THEN the approval is refused exactly as `SkillMarketplaceController::approve()` already refuses a
   dangerous-verdict skill, requiring the `skill.override-scan-verdict` action (ADR-023)
+- @e2e exclude covered by SkillMarketplaceControllerGoldenTest::testApproveAnswers and ::testApproveActionChecks (the approve path is the same for a GitHub-installed skill) (phpunit)
 
 ### Requirement: The store MUST reach GitHub only through OpenRegister's federated config engine, keeping its wire behaviour
 

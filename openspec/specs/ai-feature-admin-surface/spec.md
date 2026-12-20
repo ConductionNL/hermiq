@@ -117,6 +117,7 @@ transform actions, `resources :text_transform_actions` with `toggle`, `enable_al
 - **GIVEN** a prompt scoped to one record type
 - **WHEN** the assistant surface opens on a record of another type
 - **THEN** the prompt MUST NOT be offered
+- @e2e exclude covered by AssistantPromptLibraryTest::testScopeDecidesWhereAPromptAppears (phpunit)
 
 #### Scenario: Order is the administrator's
 
@@ -142,11 +143,13 @@ must not be somebody's memory.
 - **GIVEN** a library of twelve enabled prompts
 - **WHEN** an administrator disables all
 - **THEN** none MUST be offered on any surface, after one action
+- @e2e exclude covered by AssistantPromptLibraryTest::testEverythingStopsInOneRecordedAct (phpunit)
 
 #### Scenario: The switch-off is on the record
 
 - **WHEN** the audit is read after a disable-all
 - **THEN** it MUST name the administrator and the time
+- @e2e exclude covered by AssistantPromptLibraryTest::testEverythingStopsInOneRecordedAct (phpunit)
 
 #### Scenario: Coming back is deliberate
 
@@ -165,9 +168,11 @@ consuming app MUST NOT hold or restore it.
 - **GIVEN** a prompt shipped by a consuming app and then edited by an administrator
 - **WHEN** the consuming app is updated
 - **THEN** the edited text MUST stand
+- @e2e exclude covered by AssistantPromptLibraryTest::testAnEditSurvivesTheShippingApp (phpunit)
 
 #### Scenario: A disabled prompt stays disabled
 
 - **GIVEN** a shipped prompt an administrator disabled
 - **WHEN** the consuming app is updated
 - **THEN** it MUST stay disabled
+- @e2e exclude covered by AssistantPromptLibraryTest::testADisabledPromptStaysDisabled (phpunit)

@@ -60,6 +60,13 @@ class RunStepBusTest extends TestCase {
 			public array $store = [];
 
 			/**
+			 * The time to live each key was last written with.
+			 *
+			 * @var array<string, int>
+			 */
+			public array $ttls = [];
+
+			/**
 			 * Read one value.
 			 *
 			 * @param string $key The key.
@@ -81,6 +88,7 @@ class RunStepBusTest extends TestCase {
 			 */
 			public function set($key, $value, $ttl = 0): bool {
 				$this->store[$key] = $value;
+				$this->ttls[$key]  = $ttl;
 				return true;
 			}
 
@@ -257,6 +265,25 @@ class RunStepBusTest extends TestCase {
 		$this->assertSame([], $bus->read(conversationId: 'conv-1'));
 		$this->assertSame([], $bus->drain(conversationId: 'conv-1'));
 	}//end testDrainReturnsTheStepsAndEmptiesTheBucket()
+
+	/**
+	 * A recorded step is written with a bounded time to live, so an undrained bucket
+	 * expires on its own and no cleanup job is needed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/warm-start-and-cli-step-visibility/specs/warm-start-and-cli-step-visibility/spec.md#scenario-steps-do-not-outlive-their-turn
+	 */
+	public function testARecordedStepExpiresOnItsOwn(): void {
+		$cache = $this->cache();
+		$this->bus($cache)->record(conversationId: 'conv-1', toolName: 'a', arguments: [], result: '', durationMs: 1);
+
+		$this->assertNotEmpty($cache->ttls);
+		foreach ($cache->ttls as $ttl) {
+			$this->assertGreaterThan(0, $ttl, 'a step bucket without a ttl would live forever');
+			$this->assertLessThanOrEqual(3600, $ttl, 'a step outlives its turn by at most an hour');
+		}
+	}//end testARecordedStepExpiresOnItsOwn()
 
 	/**
 	 * The bucket is capped, and recording past the cap drops rather than throws.

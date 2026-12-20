@@ -38,11 +38,17 @@ has no Talk binding.
 
 #### Scenario: A conversation stores its bound room token
 
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testAConversationStoresItsBoundRoomToken (phpunit)
+
+
 - **WHEN** a `Conversation` object is created with `talkRoomToken` set to a room token
 - **THEN** the register MUST accept and persist the `talkRoomToken` value
 - **AND** the schema MUST validate the object without requiring any conditional block
 
 #### Scenario: The binding is filterable at the top level
+
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testAConversationStoresItsBoundRoomToken (phpunit)
+
 
 - **WHEN** conversations are queried with a filter on `talkRoomToken` equal to a stored
   token
@@ -50,6 +56,9 @@ has no Talk binding.
 - **AND** the property MUST NOT be declared inside `metadata`
 
 #### Scenario: talkRoomToken is optional
+
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testTheTalkBridgePropertiesAreOptional (phpunit)
+
 
 - **WHEN** a `Conversation` object is created with no `talkRoomToken`
 - **THEN** the object MUST validate (the field is optional) and the conversation is treated
@@ -66,6 +75,9 @@ today. It MUST NOT be added to `required`.
 
 #### Scenario: A shared conversation lists its participants
 
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testASharedConversationListsItsParticipants (phpunit)
+
+
 - **WHEN** a `Conversation` object is created with `participants` set to two uids
 - **THEN** the register MUST accept and persist both uids in order
 
@@ -74,6 +86,7 @@ today. It MUST NOT be added to `required`.
 - **WHEN** a `Conversation` object is created without `participants`
 - **THEN** the object MUST validate with the field unset
 - **AND** the owner named in `userId` MUST still be understood as a participant
+- @e2e exclude covered by TalkBridgeRegisterShapeTest::testASharedConversationListsItsParticipants (phpunit) and ConversationParticipationTest::testEmptyRosterMeansOwnerOnly (phpunit)
 
 ### Requirement: Message records its human author
 
@@ -87,11 +100,17 @@ conditional block.
 
 #### Scenario: A user turn records who sent it
 
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testAUserTurnRecordsWhoSentItAndAnAssistantTurnHasNoAuthor (phpunit)
+
+
 - **WHEN** a `Message` object is created with `role = user`, `authorId` set to a uid and
   `authorDisplayName` set to that user's display name
 - **THEN** the register MUST accept and persist both values
 
 #### Scenario: An assistant turn has no author
+
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testAUserTurnRecordsWhoSentItAndAnAssistantTurnHasNoAuthor (phpunit)
+
 
 - **WHEN** a `Message` object is created with `role = assistant` and neither author field
   set
@@ -114,10 +133,16 @@ to `required`.
 
 #### Scenario: An agent opts in to Talk
 
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testAnAgentOptsInToTalkAndDefaultsToUnreachable (phpunit)
+
+
 - **WHEN** an `Agent` object is saved with `talkEnabled` set to true
 - **THEN** the register MUST accept and persist the value
 
 #### Scenario: Existing agents default to unreachable
+
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testAnAgentOptsInToTalkAndDefaultsToUnreachable (phpunit)
+
 
 - **WHEN** an `Agent` object created before this change is read
 - **THEN** `talkEnabled` MUST be absent or false, leaving the agent unreachable from Talk
@@ -130,6 +155,9 @@ no migration of object payloads. A conversation with neither `talkRoomToken` nor
 `participants` MUST behave exactly as it does today: owner-only and web-UI only.
 
 #### Scenario: A pre-existing conversation still validates
+
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testTheTalkBridgePropertiesAreOptional (phpunit)
+
 
 - **WHEN** a `Conversation` object created before this change — carrying only `title`,
   `userId`, `agentId` and `metadata` — is read and re-saved
@@ -153,6 +181,9 @@ state without applying the change to the already-existing schemas.
 
 #### Scenario: Re-importing the register does not corrupt the schemas
 
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testTheTalkBridgePropertiesAreOptional (phpunit)
+
+
 - **WHEN** the Hermiq register is imported (or re-imported) after this change
 - **THEN** the existing `Conversation` and `Message` properties and `required` lists MUST be
   unchanged
@@ -166,6 +197,9 @@ state without applying the change to the already-existing schemas.
 - **AND** a query filtering on `talkRoomToken` MUST be accepted by the register
 
 #### Scenario: Every added property is titled
+
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testEveryAddedPropertyIsTitled (phpunit)
+
 
 - **WHEN** the four added properties are inspected in the register JSON
 - **THEN** each MUST declare a non-empty `title`

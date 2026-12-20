@@ -40,12 +40,14 @@ naming an identity that has gone.
 - **WHEN** the schedule fires (engine-enabled path)
 - **THEN** the system MUST impersonate `actingUser` for the agent turn
 - **AND** the run's audit entry MUST record `actingUser` as the identity that ran
+- @e2e exclude covered by ScheduleServiceTest::testActingUserOverridesOwnerImpersonation (phpunit)
 
 #### Scenario: actingUser is unset
 - **GIVEN** an `Agent` with no `actingUser`
 - **WHEN** the schedule fires (engine-enabled path)
 - **THEN** the system MUST impersonate the schedule owner
 - **AND** the run MUST NOT fail
+- @e2e exclude covered by ScheduleFlowBridgeTest::testAnUnreadableOrIdentitylessAgentRunsAsTheOwner (phpunit)
 
 ### Requirement: Agent skill allowlist
 
@@ -71,3 +73,4 @@ definitions to the listed `{appId}.{toolName}` ids. This formalises the already-
 - **WHEN** a chat turn assembles the LLM's available functions
 - **THEN** only `decidiq.listMeetings` MUST be offered to the model
 - **AND** no other fleet-registry tool MUST be exposed for that turn
+- @e2e exclude the offered function list is not visible in a page; covered by ToolLoopTest::testADiscoveredButUngrantedToolIsNeitherOfferedNorGranted (only the granted tool is offered) and ::testSelectedToolsIntersectWhitelist (phpunit)

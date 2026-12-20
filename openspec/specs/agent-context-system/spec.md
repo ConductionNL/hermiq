@@ -29,11 +29,13 @@ setting `needsConsolidation` when the budget is exceeded rather than silently tr
 - **WHEN** the context is assembled at run start
 - **THEN** the system MUST include the FULL assembled text (no truncation)
 - **AND** the system MUST persist `needsConsolidation=true` on the Context object
+- @e2e exclude covered by ContextAssemblerTest::testOverBudgetFlipsAndPersistsNeedsConsolidation (phpunit)
 
 #### Scenario: A previously over-budget Context returns under budget
 - **GIVEN** a `Context` object with `needsConsolidation=true` stored
 - **WHEN** its queries/files now resolve to content under `charBudget`
 - **THEN** the system MUST persist `needsConsolidation=false`
+- @e2e exclude covered by ContextAssemblerTest::testUnderBudgetClearsStaleNeedsConsolidation (phpunit)
 
 ### Requirement: Context assembly resolves object queries and files
 The system MUST resolve each `objectQueries` entry via OpenRegister's `ObjectService` and
@@ -47,6 +49,7 @@ not fail the whole assembly.
 - **WHEN** the context is assembled
 - **THEN** the system MUST include the valid query's results in the assembled text
 - **AND** the system MUST NOT fail the assembly because of the invalid entry
+- @e2e exclude covered by ContextAssemblerTest::testObjectQueriesResolveAndDegradeGracefully (phpunit)
 
 ### Requirement: Agent context attachment
 The system MUST let an `Agent` declare `contextRefs` (Context object uuids); at run start,

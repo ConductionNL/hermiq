@@ -74,14 +74,17 @@ The session list MUST group the user's own sessions by their trigger origin: "St
 #### Scenario: An automated session exists
 - **WHEN** a session carries a trigger origin of `cron`, `event`, or `flow`
 - **THEN** it appears in the automated group and NOT in the human group
+- @e2e exclude covered by tests/vitest/chat-page.spec.js 'lists cron, event and flow sessions as automated and human ones as started by you' (vitest)
 
 #### Scenario: A human session exists
 - **WHEN** a session carries trigger origin `human`
 - **THEN** it appears in the human group and NOT in the automated group
+- @e2e exclude covered by tests/vitest/chat-page.spec.js 'lists cron, event and flow sessions as automated and human ones as started by you' (vitest)
 
 #### Scenario: Verifying the split
 - **WHEN** the split is tested
 - **THEN** it is tested against a session that actually carries a non-`human` origin, because every migrated session is `human`, so an empty automated group renders identically whether the split works or is broken, and proves nothing
+- @e2e exclude covered by tests/vitest/chat-page.spec.js 'lists cron, event and flow sessions as automated and human ones as started by you' (vitest)
 
 ### Requirement: UI verification MUST run against a confirmed-fresh bundle
 
@@ -99,6 +102,7 @@ A session SHALL be able to carry its subject in `metadata.subject` (`objectUuid`
 - **GIVEN** a user sends a first message from a case page whose context names the case's `objectUuid`
 - **WHEN** hermiq creates the session
 - **THEN** the session's `metadata.subject.objectUuid` SHALL be the case's uuid
+- @e2e exclude covered by ChatStreamControllerTest::testAFirstTurnOnACasePageRecordsTheSubject (phpunit)
 
 ### Requirement: The session list can be narrowed to one record
 
@@ -108,11 +112,13 @@ A session SHALL be able to carry its subject in `metadata.subject` (`objectUuid`
 - **GIVEN** the caller has two sessions about a case and one about another case
 - **WHEN** the caller lists sessions with `subject` set to the first case and `limit=1`
 - **THEN** the answer SHALL hold the most recently active of the two
+- @e2e exclude covered by SessionControllerSubjectTest::testLimitOneIsTheLatestSessionAboutTheRecord (phpunit)
 
 #### Scenario: Another user's session about the same case
 - **GIVEN** another user has a session about the case and the caller does not take part in it
 - **WHEN** the caller lists sessions with `subject` set to the case
 - **THEN** that session SHALL NOT be in the answer
+- @e2e exclude covered by SessionControllerSubjectTest::testAnotherUsersSessionAboutTheRecordIsNotListed (phpunit)
 
 ### Requirement: A session's messages come with the approvals waiting on its owner
 
@@ -122,6 +128,7 @@ A session SHALL be able to carry its subject in `metadata.subject` (`objectUuid`
 - **GIVEN** a session whose agent waits on one approval by the owner
 - **WHEN** the owner reads the session's messages
 - **THEN** the answer SHALL carry that approval in `pendingApprovals`
+- @e2e exclude covered by SessionControllerSubjectTest::testMessagesCarryThePendingApprovalsForTheCaller (phpunit)
 
 ### Requirement: A person can search their own sessions by title and content (REQ-SSRCH-001)
 
