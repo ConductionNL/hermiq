@@ -273,6 +273,7 @@ yield 404 before any action check.
   through the versioned write path
 - AND `Skill.lastAcceptedVersionAt` MUST be stamped and the draft MUST become
   `accepted`
+- @e2e exclude covered by ApprovalServiceTest::testApproveSkillDraftSourceTypeAppliesTheDraft and SkillConsolidationServiceTest::testApplyDraftWritesVersionedContentAndCarriesComputedFields (phpunit)
 
 #### Scenario: Denying from the generic approval inbox rejects the draft
 
@@ -292,6 +293,7 @@ yield 404 before any action check.
 - THEN the `Approval` MUST be rejected as invalid and MUST NOT reach any approval
   surface
 - AND the draft MUST remain awaiting a valid `Approval`
+- @e2e exclude covered by ApprovalServiceTest::testSkillDraftApprovalWithoutFullPayloadIsInvalid and SkillConsolidationServiceTest::testRunPassKeepsTheDraftWhenTheApprovalIsRejectedAsInvalid (phpunit)
 
 #### Scenario: Editing the draft invalidates prior gate evidence
 
@@ -359,6 +361,7 @@ pin.
 - GIVEN an agent with skill S installed, S currently at version V
 - WHEN a scheduled run completes and S is then accepted to a new version W
 - THEN the completed run's audit entry MUST pin S at version V, not W
+- @e2e exclude covered by ScheduleServiceTest::testTheRunEntryPinsSkillVersionsAsOfRunStart and SkillVersionServiceTest::testPinsForAMomentResolvesTheVersionCurrentThen (phpunit)
 
 #### Scenario: A pin failure is never fatal
 
