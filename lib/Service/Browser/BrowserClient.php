@@ -157,12 +157,24 @@ class BrowserClient {
 
 		self::refuseOnClientError(status: $status, decoded: $decoded);
 
-		if ($status < 200 || $status > 299 || $decoded === []) {
+		if (self::isFailure(status: $status, decoded: $decoded) === true) {
 			throw new RuntimeException('The browser could not complete the action (HTTP ' . $status . ').');
 		}
 
 		return $decoded;
 	}//end answerOf()
+
+	/**
+	 * Whether the response is not a usable success.
+	 *
+	 * @param int   $status  The HTTP status.
+	 * @param array $decoded The decoded body.
+	 *
+	 * @return bool
+	 */
+	private static function isFailure(int $status, array $decoded): bool {
+		return $status < 200 || $status > 299 || $decoded === [];
+	}//end isFailure()
 
 	/**
 	 * Throw the browser's own refusal when a 4xx answer names its code.

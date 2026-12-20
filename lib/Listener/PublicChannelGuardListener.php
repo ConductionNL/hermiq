@@ -134,7 +134,7 @@ class PublicChannelGuardListener implements IEventListener {
 	 *
 	 * @return array{0: string, 1: string}|null
 	 */
-	private function refusalOf(array $data): ?array {
+	private function refusalOf(array $data): array|null {
 		$agentId = trim((string)($data['agentId'] ?? ''));
 		$agent   = $this->store->agent(agentId: $agentId);
 		if ($agent === null) {

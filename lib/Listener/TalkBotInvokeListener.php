@@ -331,15 +331,8 @@ class TalkBotInvokeListener implements IEventListener {
 	 * disabled the one test proving a foreign bot is rejected. Injecting it to
 	 * satisfy this rule would reintroduce exactly that hole.
 	 */
-	private function readPayload(Event $event): ?array {
-		// Any Hermiq bot, not one constant — see the note in
-		// TalkApprovalReactionListener::readPayload() on why the predicate is
-		// strict about what counts as ours.
-		if (method_exists($event, 'getBotUrl') === false || TalkBridge::isHermiqBotUrl((string)$event->getBotUrl()) === false) {
-			return null;
-		}
-
-		if (method_exists($event, 'getMessage') === false || $this->bridge->isAvailable() === false) {
+	private function readPayload(Event $event): array|null {
+		if ($this->isOurBotEvent(event: $event) === false) {
 			return null;
 		}
 
@@ -352,6 +345,27 @@ class TalkBotInvokeListener implements IEventListener {
 
 		return $payload;
 	}//end readPayload()
+
+	/**
+	 * Whether the event is a message for one of our bots and Talk is available.
+	 *
+	 * Any Hermiq bot, not one constant — see the note in
+	 * TalkApprovalReactionListener::readPayload() on why the predicate is
+	 * strict about what counts as ours.
+	 *
+	 * @param Event $event The bot event.
+	 *
+	 * @return bool
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) TalkBridge::isHermiqBotUrl() is static on purpose,
+	 * see readPayload().
+	 */
+	private function isOurBotEvent(Event $event): bool {
+		return method_exists($event, 'getBotUrl') === true
+			&& TalkBridge::isHermiqBotUrl((string)$event->getBotUrl()) === true
+			&& method_exists($event, 'getMessage') === true
+			&& $this->bridge->isAvailable() === true;
+	}//end isOurBotEvent()
 
 	/**
 	 * Read the room, speaker and text out of an invocation payload.

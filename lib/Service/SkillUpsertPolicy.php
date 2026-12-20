@@ -298,10 +298,10 @@ class SkillUpsertPolicy {
 	 *
 	 * @return string|null The learnings contents, or null when absent.
 	 */
-	private function learningsOf(array $files): ?string {
+	private function learningsOf(array $files): string|null {
 		foreach ($files as $key => $file) {
-			if (is_string($key) === true && basename($key) === self::LEARNINGS_FILE && is_string($file) === true) {
-				return $file;
+			if ($this->isLearningsEntry(key: $key, file: $file) === true) {
+				return (string)$file;
 			}
 
 			if ($this->isLearnings(file: $file) === true && is_array($file) === true) {
@@ -311,6 +311,18 @@ class SkillUpsertPolicy {
 
 		return null;
 	}//end learningsOf()
+
+	/**
+	 * Whether a files-map entry is the learnings file stored under its own name.
+	 *
+	 * @param mixed $key  The map key.
+	 * @param mixed $file The entry.
+	 *
+	 * @return bool
+	 */
+	private function isLearningsEntry(mixed $key, mixed $file): bool {
+		return is_string($key) === true && basename($key) === self::LEARNINGS_FILE && is_string($file) === true;
+	}//end isLearningsEntry()
 
 	/**
 	 * Whether a files entry is the learnings file.

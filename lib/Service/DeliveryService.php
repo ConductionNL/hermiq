@@ -680,7 +680,7 @@ class DeliveryService {
 	 *
 	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
 	 */
-	private function taskNotified(ObjectEntity $approval): ?string {
+	private function taskNotified(ObjectEntity $approval): string|null {
 		$taskUuid = $approval->getObject()['taskUuid'] ?? null;
 		if (is_string($taskUuid) === false || $taskUuid === '') {
 			return null;
