@@ -158,6 +158,17 @@ final class CitationChecker {
 			$line
 		);
 
+		return self::restoreCitations(sentences: self::cutSentences(masked: $masked), citations: $citations);
+	}//end sentences()
+
+	/**
+	 * Cut a masked line after each sentence end, keeping the whitespace with its sentence.
+	 *
+	 * @param string $masked The line with its citations masked.
+	 *
+	 * @return array<int, string> The sentences.
+	 */
+	private static function cutSentences(string $masked): array {
 		$parts = preg_split('/(?<=[.!?])(\s+)/u', $masked, -1, PREG_SPLIT_DELIM_CAPTURE);
 		if ($parts === false) {
 			$parts = [$masked];
@@ -173,6 +184,18 @@ final class CitationChecker {
 			$sentences[] = $part;
 		}
 
+		return $sentences;
+	}//end cutSentences()
+
+	/**
+	 * Put the masked citations back into the sentences.
+	 *
+	 * @param array<int, string> $sentences The sentences.
+	 * @param array<int, string> $citations The masked citations, by index.
+	 *
+	 * @return array<int, string> The sentences with their citations.
+	 */
+	private static function restoreCitations(array $sentences, array $citations): array {
 		return array_map(
 			static fn (string $sentence): string => (string)preg_replace_callback(
 				'/\x{E000}(\d+)\x{E001}/u',
@@ -181,7 +204,7 @@ final class CitationChecker {
 			),
 			$sentences
 		);
-	}//end sentences()
+	}//end restoreCitations()
 
 	/**
 	 * A sentence whose citation was removed, ending with "(unverified)" before its closing punctuation.

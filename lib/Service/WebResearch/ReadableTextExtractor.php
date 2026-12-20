@@ -63,35 +63,12 @@ class ReadableTextExtractor {
 			return '';
 		}
 
-		$previousSetting = libxml_use_internal_errors(true);
-
-		$document = new DOMDocument();
-		// The leading pseudo-declaration forces UTF-8 interpretation regardless of a
-		// page's own (possibly absent/wrong) declared charset — a well-known
-		// DOMDocument idiom, since loadHTML() otherwise assumes ISO-8859-1.
-		$loaded = $document->loadHTML(
-			'<?xml encoding="utf-8" ?>' . $html,
-			LIBXML_NOERROR | LIBXML_NOWARNING
-		);
-
-		libxml_clear_errors();
-		libxml_use_internal_errors($previousSetting);
-
-		if ($loaded === false) {
+		$document = $this->parse($html);
+		if ($document === null) {
 			return '';
 		}
 
-		$xpath = new DOMXPath($document);
-		foreach (self::STRIPPED_TAGS as $tag) {
-			$nodes = $xpath->query('//' . $tag);
-			if ($nodes === false) {
-				continue;
-			}
-
-			foreach (iterator_to_array($nodes) as $node) {
-				$node->parentNode?->removeChild($node);
-			}
-		}
+		$this->stripNoise($document);
 
 		$body = $document->getElementsByTagName('body')->item(0);
 		$text = $document->textContent;
@@ -103,4 +80,54 @@ class ReadableTextExtractor {
 
 		return trim((string)$collapsed);
 	}//end extract()
+
+	/**
+	 * Parse an HTML string into a document, suppressing libxml warnings.
+	 *
+	 * @param string $html The raw HTML response body.
+	 *
+	 * @return DOMDocument|null The document, or null when it fails to load at all.
+	 */
+	private function parse(string $html): ?DOMDocument {
+		$previousSetting = libxml_use_internal_errors(true);
+
+		$document = new DOMDocument();
+		// The leading pseudo-declaration forces UTF-8 interpretation regardless of a
+		// page's own (possibly absent/wrong) declared charset: a well-known
+		// DOMDocument idiom, since loadHTML() otherwise assumes ISO-8859-1.
+		$loaded = $document->loadHTML(
+			'<?xml encoding="utf-8" ?>' . $html,
+			LIBXML_NOERROR | LIBXML_NOWARNING
+		);
+
+		libxml_clear_errors();
+		libxml_use_internal_errors($previousSetting);
+
+		if ($loaded === false) {
+			return null;
+		}
+
+		return $document;
+	}//end parse()
+
+	/**
+	 * Remove every element in STRIPPED_TAGS from the document.
+	 *
+	 * @param DOMDocument $document The parsed document, modified in place.
+	 *
+	 * @return void
+	 */
+	private function stripNoise(DOMDocument $document): void {
+		$xpath = new DOMXPath($document);
+		foreach (self::STRIPPED_TAGS as $tag) {
+			$nodes = $xpath->query('//' . $tag);
+			if ($nodes === false) {
+				continue;
+			}
+
+			foreach (iterator_to_array($nodes) as $node) {
+				$node->parentNode?->removeChild($node);
+			}
+		}
+	}//end stripNoise()
 }//end class
