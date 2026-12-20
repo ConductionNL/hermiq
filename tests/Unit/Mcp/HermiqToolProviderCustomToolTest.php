@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Mcp;
 use OCA\Hermiq\Kernel\Contracts\ImageGenerationServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\TaskWriteServiceInterface;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Mcp\ImageToolDescriptors;
 use OCA\Hermiq\Mcp\NcTaskToolDescriptors;
 use OCA\Hermiq\Service\Chat\ImageGenerationService;
@@ -74,10 +75,12 @@ class HermiqToolProviderCustomToolTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
+			new PimToolRouter(
+				rootFolder: $this->createMock(IRootFolder::class),
+				contactsManager: $this->createMock(IContactsManager::class),
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: $this->createMock(IMailer::class)
+			),
 			$this->createMock(IAppManager::class),
 			$container,
 			$this->createMock(CourseRecommendationEngine::class),
