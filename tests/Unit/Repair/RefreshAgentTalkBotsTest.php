@@ -161,6 +161,32 @@ class RefreshAgentTalkBotsTest extends TestCase {
 	}//end testRefreshesOnlyTalkEnabledAgentsThatAreNotTrashed()
 
 	/**
+	 * An agent row without a uuid is skipped; an empty deleted marker is not trashed.
+	 *
+	 * @return void
+	 */
+	public function testANamelessRowIsSkippedAndAnEmptyDeletedMarkerIsNotTrashed(): void {
+		$this->objectService->method('findAll')->willReturn(
+			[
+				$this->agent('', ['name' => 'No uuid', 'talkEnabled' => true]),
+				$this->agent('a-5', ['name' => 'Restored', 'talkEnabled' => true], []),
+			]
+		);
+
+		$installed = [];
+		$this->installer->method('installForAgent')->willReturnCallback(
+			static function (string $agentId, string $agentName) use (&$installed): bool {
+				$installed[$agentId] = $agentName;
+				return true;
+			}
+		);
+
+		$this->step()->run($this->output);
+
+		self::assertSame(['a-5' => 'Restored'], $installed);
+	}//end testANamelessRowIsSkippedAndAnEmptyDeletedMarkerIsNotTrashed()
+
+	/**
 	 * One failing agent does not stop the others and does not fail the step.
 	 *
 	 * @return void
