@@ -189,13 +189,24 @@ class OrganisationModelPolicyService implements OrganisationModelPolicyServiceIn
 
 		$hops = [];
 		foreach ($chain as $hop) {
-			if (is_array($hop) === true && is_string($hop['provider'] ?? null) === true && $hop['provider'] !== '') {
+			if (self::namesProvider(hop: $hop) === true) {
 				$hops[] = ['provider' => $hop['provider'], 'model' => (string)($hop['model'] ?? '')];
 			}
 		}
 
 		return $hops;
 	}//end fallbackChainFor()
+
+	/**
+	 * Whether a fallback hop names a provider.
+	 *
+	 * @param mixed $hop The configured hop.
+	 *
+	 * @return bool
+	 */
+	private static function namesProvider(mixed $hop): bool {
+		return is_array($hop) === true && is_string($hop['provider'] ?? null) === true && $hop['provider'] !== '';
+	}//end namesProvider()
 
 	/**
 	 * The instance's model defaults: fallback chain, attempts, ensemble switch and default models.

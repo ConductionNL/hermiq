@@ -91,7 +91,7 @@ class AgentPoolInvalidationListener implements IEventListener {
 	 */
 	private function changedAgent(Event $event): ?ObjectEntity {
 		$agent = $this->writtenAgent(event: $event);
-		if ($agent === null || $this->agents->isAgent(object: $agent) === false) {
+		if ($this->isAgentObject(object: $agent) === false) {
 			return null;
 		}
 
@@ -101,6 +101,17 @@ class AgentPoolInvalidationListener implements IEventListener {
 
 		return $agent;
 	}//end changedAgent()
+
+	/**
+	 * Whether a written object is an agent.
+	 *
+	 * @param ObjectEntity|null $object The written object, if any.
+	 *
+	 * @return bool
+	 */
+	private function isAgentObject(?ObjectEntity $object): bool {
+		return $object !== null && $this->agents->isAgent(object: $object) === true;
+	}//end isAgentObject()
 
 	/**
 	 * The object an update or delete carries, or null for other events.

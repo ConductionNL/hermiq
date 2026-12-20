@@ -208,11 +208,23 @@ class MarkedObjectCounter {
 		}
 
 		foreach ($object['objects'] as $component) {
-			if (is_array($component) === true && isset($component[$property]) === true) {
+			if ($this->hasProperty(component: $component, property: $property) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end carries()
+
+	/**
+	 * Whether a component carries the property.
+	 *
+	 * @param mixed  $component The component.
+	 * @param string $property  The property name.
+	 *
+	 * @return bool
+	 */
+	private function hasProperty(mixed $component, string $property): bool {
+		return is_array($component) === true && isset($component[$property]) === true;
+	}//end hasProperty()
 }//end class

@@ -74,7 +74,7 @@ final class ChatDriverGates {
 	 * @spec exclude extracted verbatim from createChatDriver(); covered by its tests
 	 */
 	public function resolveFeatureBinding(ChatDriverRequest $request): void {
-		if ($request->aiFeature === null || $request->aiFeature === '' || $this->featureResolver === null || $request->organisation === null) {
+		if ($this->canBindFeature(request: $request) === false) {
 			return;
 		}
 
@@ -85,6 +85,18 @@ final class ChatDriverGates {
 			$request->agentModel = $binding['model'];
 		}
 	}//end resolveFeatureBinding()
+
+	/**
+	 * Whether the request names an AI feature and an organisation, and a resolver is wired.
+	 *
+	 * @param ChatDriverRequest $request The request.
+	 *
+	 * @return bool
+	 */
+	private function canBindFeature(ChatDriverRequest $request): bool {
+		return $request->aiFeature !== null && $request->aiFeature !== ''
+			&& $this->featureResolver !== null && $request->organisation !== null;
+	}//end canBindFeature()
 
 	/**
 	 * Tenant-model-policy: the single enforcement chokepoint, and steps 2 and 3 of

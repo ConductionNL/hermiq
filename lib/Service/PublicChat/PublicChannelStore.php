@@ -268,18 +268,31 @@ class PublicChannelStore {
 	 */
 	private function firstChannel(array $filters): ?array {
 		foreach ($this->read(schema: self::CHANNEL_SCHEMA, filters: $filters) as $row) {
-			$matches = true;
-			foreach ($filters as $key => $value) {
-				$matches = ($matches === true && ($row[$key] ?? null) === $value);
-			}
-
-			if ($matches === true) {
+			if ($this->rowMatches(row: $row, filters: $filters) === true) {
 				return $row;
 			}
 		}
 
 		return null;
 	}//end firstChannel()
+
+	/**
+	 * Whether a row carries every filter value exactly.
+	 *
+	 * @param array<string, mixed> $row     The channel row.
+	 * @param array<string, mixed> $filters The filters.
+	 *
+	 * @return bool
+	 */
+	private function rowMatches(array $row, array $filters): bool {
+		foreach ($filters as $key => $value) {
+			if (($row[$key] ?? null) !== $value) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end rowMatches()
 
 	/**
 	 * Read objects of a schema as the system, as arrays with their `id`.

@@ -45,13 +45,16 @@
     <UnusedMethod>
       <code><![CDATA[allowedModel]]></code>
       <code><![CDATA[closest]]></code>
+      <code><![CDATA[decoded]]></code>
       <code><![CDATA[groupFindings]]></code>
+      <code><![CDATA[modelFinding]]></code>
       <code><![CDATA[modelFindings]]></code>
       <code><![CDATA[read]]></code>
       <code><![CDATA[scheduleFindings]]></code>
       <code><![CDATA[scheduleOf]]></code>
       <code><![CDATA[sharingOf]]></code>
       <code><![CDATA[strings]]></code>
+      <code><![CDATA[toolFinding]]></code>
       <code><![CDATA[toolFindings]]></code>
       <code><![CDATA[validCron]]></code>
     </UnusedMethod>
@@ -330,6 +333,7 @@
   </file>
   <file src="lib/Service/Chat/SessionSubject.php">
     <UnusedMethod>
+      <code><![CDATA[findAsCaller]]></code>
       <code><![CDATA[lastActivity]]></code>
       <code><![CDATA[orNull]]></code>
       <code><![CDATA[readAsCaller]]></code>
@@ -766,6 +770,7 @@
       <code><![CDATA[calendarObjects]]></code>
       <code><![CDATA[cards]]></code>
       <code><![CDATA[carries]]></code>
+      <code><![CDATA[hasProperty]]></code>
       <code><![CDATA[tally]]></code>
     </UnusedMethod>
   </file>
@@ -789,6 +794,7 @@
   <file src="lib/Service/PublicChat/PublicChannelStore.php">
     <UnusedMethod>
       <code><![CDATA[firstChannel]]></code>
+      <code><![CDATA[rowMatches]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Redaction/AssignmentRedactor.php">
@@ -1031,6 +1037,7 @@
       <code><![CDATA[firstMatch]]></code>
       <code><![CDATA[fixedInterval]]></code>
       <code><![CDATA[interval]]></code>
+      <code><![CDATA[minutesPer]]></code>
       <code><![CDATA[monthly]]></code>
       <code><![CDATA[namedDate]]></code>
       <code><![CDATA[normalise]]></code>

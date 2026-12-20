@@ -187,14 +187,7 @@ class ComputerUseService implements ComputerUseServiceInterface {
 	 */
 	private function target(string $name): array {
 		$name  = trim($name);
-		$found = null;
-		foreach ($this->targets->list() as $target) {
-			if (self::isNamed(target: $target, name: $name) === true) {
-				$found = $target;
-				break;
-			}
-		}
-
+		$found = $this->targetNamed(name: $name);
 		if ($found === null) {
 			throw new ComputerTargetRefusal(message: 'There is no registered machine "' . $name . '".', status: 404);
 		}
@@ -205,6 +198,23 @@ class ComputerUseService implements ComputerUseServiceInterface {
 
 		return $found;
 	}//end target()
+
+	/**
+	 * The first registered machine that carries the given name, or null.
+	 *
+	 * @param string $name The trimmed `target` argument.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function targetNamed(string $name): ?array {
+		foreach ($this->targets->list() as $target) {
+			if (self::isNamed(target: $target, name: $name) === true) {
+				return $target;
+			}
+		}
+
+		return null;
+	}//end targetNamed()
 
 	/**
 	 * Whether a registered machine carries the given name, by id or by its
