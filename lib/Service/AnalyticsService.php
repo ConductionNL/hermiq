@@ -222,18 +222,29 @@ class AnalyticsService implements AnalyticsServiceInterface
         foreach ($this->visibleRuns(visibleAgents: $visibleAgents) as $run) {
             $runAgent  = $run['agentId'];
             $succeeded = $this->countRun(totals: $totals, context: $run['context']);
-
-            if (isset($totals['perAgent'][$runAgent]) === false) {
-                $totals['perAgent'][$runAgent] = $this->agentRow(agentId: $runAgent, name: $visibleAgents[$runAgent]);
-            }
-
-            $totals['perAgent'][$runAgent]['runs']++;
-            $totals['perAgent'][$runAgent]['success'] += (int) $succeeded;
+            $row       = ($totals['perAgent'][$runAgent] ?? $this->agentRow(agentId: $runAgent, name: $visibleAgents[$runAgent]));
+            $totals['perAgent'][$runAgent] = $this->withRun(row: $row, success: (int) $succeeded);
         }
 
         return $totals;
 
     }//end tallyRuns()
+
+    /**
+     * An agent's analytics row with one more run counted.
+     *
+     * @param array<string, mixed> $row       The agent's row.
+     * @param int                  $success   1 when the run succeeded, else 0.
+     *
+     * @return array<string, mixed>
+     */
+    private function withRun(array $row, int $success): array
+    {
+        $row['runs']++;
+        $row['success'] += $success;
+        return $row;
+
+    }//end withRun()
 
     /**
      * The run entries of the visible agents, dry runs left out, in audit order.
