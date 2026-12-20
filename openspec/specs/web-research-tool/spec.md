@@ -161,6 +161,7 @@ store or accept the raw API key in Hermiq's own app configuration.
 - THEN the system MUST route the call through the credential broker, which injects the
   secret server-side
 - AND Hermiq's own configuration MUST NOT contain the raw API key at any point
+- @e2e exclude covered by WebResearchSettingsHandlerTest::testTheStoredConfigurationNeverContainsARawApiKey (phpunit)
 
 ### Requirement: Every web-research tool call is traced with its target
 Every `hermiq.webSearch`/`hermiq.webFetch` invocation MUST be recorded as a step in the
