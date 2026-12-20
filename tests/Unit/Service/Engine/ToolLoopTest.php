@@ -245,6 +245,40 @@ class ToolLoopTest extends TestCase {
 	}//end testADiscoveredButUngrantedToolIsNeitherOfferedNorGranted()
 
 	/**
+	 * An agent whose allowlist names recallMemory but not rememberMemory or
+	 * forgetMemory is offered only the read: the memory write tools are not in the
+	 * turn's functions although the catalogue carries them.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-memory/spec.md#scenario-an-org-denies-an-agent-write-access-to-memory
+	 */
+	public function testAnAllowlistWithoutTheMemoryWritesOffersOnlyTheRecall(): void {
+		$catalog = [
+			['name' => 'hermiq_recallMemory', 'mcpId' => 'hermiq.recallMemory', 'description' => 'Recall', 'parameters' => []],
+			['name' => 'hermiq_rememberMemory', 'mcpId' => 'hermiq.rememberMemory', 'description' => 'Remember', 'parameters' => []],
+			['name' => 'hermiq_forgetMemory', 'mcpId' => 'hermiq.forgetMemory', 'description' => 'Forget', 'parameters' => []],
+			['name' => 'decidesk_listMeetings', 'mcpId' => 'decidesk.meeting.search', 'description' => 'List', 'parameters' => []],
+		];
+		$facade  = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturnCallback(
+			static fn (array $whitelist): array => array_values(
+				array_filter($catalog, static fn (array $tool): bool => in_array($tool['mcpId'], $whitelist, true))
+			)
+		);
+
+		$offered = array_column(
+			$this->loop(facade: $facade)->listAgentFunctions(agent: $this->agent(tools: ['hermiq.recallMemory', 'decidesk.meeting.search'])),
+			'mcpId'
+		);
+
+		$this->assertContains('hermiq.recallMemory', $offered);
+		$this->assertNotContains('hermiq.rememberMemory', $offered);
+		$this->assertNotContains('hermiq.forgetMemory', $offered);
+
+	}//end testAnAllowlistWithoutTheMemoryWritesOffersOnlyTheRecall()
+
+	/**
 	 * A non-empty whitelist is passed through to listTools(); bare legacy ids
 	 * are additionally expanded with the openregister. prefix.
 	 *

@@ -153,6 +153,7 @@ sufficient to deny an agent any of the three memory tools with zero additional c
   for that agent
 - AND `hermiq.recallMemory` MUST remain available if listed (or if the allowlist is
   empty)
+@e2e exclude the offered function list is not visible in a page; covered by ToolLoopTest::testAnAllowlistWithoutTheMemoryWritesOffersOnlyTheRecall (phpunit)
 
 #### Scenario: A memory tool call is captured in the run trace
 - GIVEN a run has a `RunTraceCollector` attached
