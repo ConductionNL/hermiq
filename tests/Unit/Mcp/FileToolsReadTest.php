@@ -102,4 +102,33 @@ final class FileToolsReadTest extends TestCase {
 		$this->assertSame('not_found', $tools->readFile('alice', 'missing.txt')['error']['code']);
 		$this->assertSame('not_a_file', $tools->readFile('alice', 'notes')['error']['code']);
 	}//end testAnUnreadablePathIsRefused()
+
+	/**
+	 * A tool call on behalf of Alice for a file only Bob holds is denied and carries
+	 * none of Bob's content: the path is resolved inside the acting user's own
+	 * folder and nowhere else.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nc-native-tools/spec.md#scenario-an-agent-tool-call-targets-an-object-outside-the-callers-access
+	 */
+	public function testAFileOutsideTheCallersAccessIsDeniedWithoutItsContent(): void {
+		$bobsFile = $this->createMock(File::class);
+		$bobsFile->method('getContent')->willReturn('Bob: salary 4200');
+		$bob = $this->createMock(Folder::class);
+		$bob->method('nodeExists')->willReturn(true);
+		$bob->method('get')->willReturn($bobsFile);
+
+		$alice = $this->createMock(Folder::class);
+		$alice->method('nodeExists')->willReturn(false);
+		$alice->expects($this->never())->method('get');
+
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getUserFolder')->willReturnCallback(static fn (string $uid): Folder => ($uid === 'bob' ? $bob : $alice));
+
+		$result = (new FileTools(rootFolder: $root))->readFile('alice', 'salary.txt');
+
+		$this->assertSame('not_found', $result['error']['code']);
+		$this->assertStringNotContainsString('4200', json_encode($result, JSON_THROW_ON_ERROR));
+	}//end testAFileOutsideTheCallersAccessIsDeniedWithoutItsContent()
 }//end class

@@ -56,6 +56,7 @@ another user's objects by ID.
 - WHEN a tool call requests a Files/Contacts/Calendar/Deck object ID that U does not have access to
 - THEN the system MUST deny the tool call
 - AND the system MUST NOT return any content from the inaccessible object
+- @e2e exclude needs a second user holding an object the first may not see; covered by FileToolsReadTest::testAFileOutsideTheCallersAccessIsDeniedWithoutItsContent (a Files read resolves only inside the acting user's folder and returns none of the other user's content) (phpunit)
 
 ### Requirement: A tool call never throws; it answers with an error envelope (REQ-NCNAT-001)
 `HermiqToolProvider::invokeTool` MUST NOT let an exception escape to OpenRegister's tool registry. Every
