@@ -186,13 +186,25 @@ final class AnthropicCacheBreakpoints {
 			return $messages;
 		}
 
-		if ($newest === 0 || is_array($messages[$newest - 1]) === false) {
+		return $this->withPreviousMarked(messages: $messages);
+	}//end markConversation()
+
+	/**
+	 * The messages with a breakpoint on the one before the newest, when that one is a message.
+	 *
+	 * @param array<int, mixed> $messages The messages, oldest first, re-indexed and not empty.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private function withPreviousMarked(array $messages): array {
+		$previous = (count($messages) - 2);
+		if ($previous < 0 || is_array($messages[$previous]) === false) {
 			return $messages;
 		}
 
-		$messages[$newest - 1] = $this->markMessage(message: $messages[$newest - 1]);
+		$messages[$previous] = $this->markMessage(message: $messages[$previous]);
 		return $messages;
-	}//end markConversation()
+	}//end withPreviousMarked()
 
 	/**
 	 * The index of the last tool result block of a user message, if any.
