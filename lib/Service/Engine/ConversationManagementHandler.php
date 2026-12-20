@@ -352,8 +352,7 @@ class ConversationManagementHandler {
 	 * @spec openspec/specs/agent-engine-port/spec.md#REQ-SPCOV-009
 	 */
 	public function checkAndSummarize(ObjectEntity $conversation): void {
-		$data = $conversation->getObject();
-		$metadata = $data['metadata'] ?? [];
+		$metadata = ($conversation->getObject()['metadata'] ?? []);
 		if (is_array($metadata) === false) {
 			$metadata = [];
 		}
@@ -362,66 +361,78 @@ class ConversationManagementHandler {
 			return;
 		}
 
-		$tokenCount = $metadata['token_count'] ?? 0;
-		$conversationUuid = (string)$conversation->getUuid();
-
 		$this->logger->info(
 			message: '[ConversationManagementHandler] Triggering conversation summarisation',
 			context: [
 				'file' => __FILE__,
 				'line' => __LINE__,
-				'conversationId' => $conversationUuid,
-				'tokenCount' => $tokenCount,
+				'conversationId' => (string)$conversation->getUuid(),
+				'tokenCount' => ($metadata['token_count'] ?? 0),
 			]
 		);
 
 		try {
-			$allMessages = $this->fetchAllMessages(conversationId: $conversationUuid);
-			$messagesToSummarize = array_slice($allMessages, 0, -self::RECENT_MESSAGES_COUNT);
-
-			if (empty($messagesToSummarize) === true) {
-				return;
-			}
-
-			// Tenant-model-policy: the Conversation object already carries its
-			// organisation (ObjectEntity metadata) — no new lookup needed.
-			$organisation = (string)($conversation->getOrganisation() ?? '');
-			$summary = $this->generateSummary(messages: $messagesToSummarize, organisation: $organisation);
-
-			$metadata['summary'] = $summary;
-			$metadata['last_summary_at'] = (new DateTime())->format('c');
-			$metadata['summarized_messages'] = count($messagesToSummarize);
-			$data['metadata'] = $metadata;
-
-			$this->objectService->saveObject(
-				object: $this->sanitizeForSave(data: $data),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-					uuid: $conversationUuid
-				)
-			);
-
-			$this->logger->info(
-				message: '[ConversationManagementHandler] Conversation summarised',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'conversationId' => $conversationUuid,
-					'summaryLength' => strlen($summary),
-				]
-			);
+			$this->summarize(conversation: $conversation, metadata: $metadata);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				message: '[ConversationManagementHandler] Failed to summarise conversation',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-				]
+				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
 			);
-		}//end try
-
+		}
 	}//end checkAndSummarize()
+
+	/**
+	 * Summarise every message but the most recent ones into the conversation's
+	 * metadata. Nothing happens when there are no older messages.
+	 *
+	 * @param ObjectEntity         $conversation The conversation.
+	 * @param array<string, mixed> $metadata     Its current metadata.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When fetching, generating or saving fails.
+	 */
+	private function summarize(ObjectEntity $conversation, array $metadata): void {
+		$allMessages = $this->fetchAllMessages(conversationId: (string)$conversation->getUuid());
+		$messagesToSummarize = array_slice($allMessages, 0, -self::RECENT_MESSAGES_COUNT);
+		if (empty($messagesToSummarize) === true) {
+			return;
+		}
+
+		// Tenant-model-policy: the Conversation object already carries its
+		// organisation (ObjectEntity metadata) — no new lookup needed.
+		$organisation = (string)($conversation->getOrganisation() ?? '');
+		$metadata['summary'] = $this->generateSummary(messages: $messagesToSummarize, organisation: $organisation);
+		$metadata['last_summary_at'] = (new DateTime())->format('c');
+		$metadata['summarized_messages'] = count($messagesToSummarize);
+
+		$this->saveSummary(conversation: $conversation, metadata: $metadata);
+	}//end summarize()
+
+	/**
+	 * Write the conversation back with its new summary metadata.
+	 *
+	 * @param ObjectEntity         $conversation The conversation.
+	 * @param array<string, mixed> $metadata     Its metadata with the new summary.
+	 *
+	 * @return void
+	 */
+	private function saveSummary(ObjectEntity $conversation, array $metadata): void {
+		$conversationUuid = (string)$conversation->getUuid();
+		$data = $conversation->getObject();
+		$data['metadata'] = $metadata;
+
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA);
+		$this->objectService->saveObject(
+			object: $this->sanitizeForSave(data: $data),
+			options: new ObjectSaveOptions(target: $target, uuid: $conversationUuid)
+		);
+
+		$this->logger->info(
+			message: '[ConversationManagementHandler] Conversation summarised',
+			context: ['file' => __FILE__, 'line' => __LINE__, 'conversationId' => $conversationUuid, 'summaryLength' => strlen($metadata['summary'])]
+		);
+	}//end saveSummary()
 
 	/**
 	 * Whether the token count reached the summary bound and no summary ran in
