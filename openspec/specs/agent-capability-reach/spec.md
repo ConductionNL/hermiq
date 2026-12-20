@@ -164,7 +164,7 @@ The system MUST accept an optional `#noapproval` fragment at the end of a grant 
 - **GIVEN** an agent owned by the acting user
 - **WHEN** the owner persists a grant list containing an entry ending in `#noapproval`
 - **THEN** reading the agent's grants back MUST return that entry with the fragment intact
-@e2e Playwright: seed an agent, PUT a grant list containing a `#noapproval` entry through the tool-grants API, then GET it back and assert the fragment is preserved verbatim.
+@e2e exclude covered by ToolOversightControllerTest::testTheOwnersWaiverIsAcceptedAndSurvivesReadBack (phpunit)
 
 ### Requirement: The waiver suppresses the approval gate and nothing else
 
@@ -213,7 +213,7 @@ The system MUST verify server-side that the acting user is the agent's owner bef
   tool-grants endpoint
 - **THEN** the system MUST refuse the write with a forbidden response
 - **AND** the stored grant list MUST be unchanged
-@e2e Playwright: seed an agent as the owner, then attempt the same grant write as a second authenticated user and assert a forbidden response and an unchanged grant list.
+@e2e exclude covered by ToolOversightControllerTest::testUpdateToolGrantsRefusesNonOwner and ToolOversightControllerTest::testUpdateToolGrantsRefusesANonOwnerAddingAWaiver (403, no save) (phpunit)
 
 #### Scenario: A non-owner is refused on the generic object write path
 
@@ -229,7 +229,7 @@ The system MUST verify server-side that the acting user is the agent's owner bef
 - **GIVEN** an agent owned by the acting user
 - **WHEN** that owner persists a grant list containing a waiver
 - **THEN** the system MUST accept the write
-@e2e Playwright: persist a waiver-bearing grant list as the agent's owner and assert it is accepted.
+@e2e exclude covered by ToolOversightControllerTest::testTheOwnersWaiverIsAcceptedAndSurvivesReadBack (phpunit)
 
 ### Requirement: Waiving approval is recorded as a distinct audited event
 
@@ -241,7 +241,7 @@ The system MUST record the addition or removal of a `#noapproval` waiver as its 
 - **WHEN** its owner persists a grant list in which one entry now ends in `#noapproval`
 - **THEN** the system MUST write an audit event whose action token identifies a waiver being added
 - **AND** that event MUST carry the acting user, the agent and the exact grant entry
-@e2e Playwright: persist a waiver through the API and assert the agent's audit/oversight surface reports a waiver-added event naming the grant entry.
+@e2e exclude covered by ToolOversightControllerTest::testAddingAWaiverWritesADistinctAuditEvent and AgentWaiverChangeListenerTest::testAGenericUpdateAddingAWaiverIsAudited (phpunit)
 
 #### Scenario: Removing a waiver writes a distinct audit event
 
