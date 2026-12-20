@@ -33,6 +33,7 @@ use OCP\AppFramework\Services\IInitialState;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCP\IConfig;
 use OCP\IGroupManager;
+use OCP\IUser;
 use OCP\IUserSession;
 
 /**
@@ -248,14 +249,31 @@ class DashboardPageState {
 			return null;
 		}
 
+		return ['values' => (object)$this->storedPreferences(user: $user, config: $this->config)];
+	}//end userPreferences()
+
+	/**
+	 * The user's non-empty `pref_` values, keyed without `pref_` (the key the preferences endpoint stores).
+	 *
+	 * The preferences endpoint refuses a key that sanitises to nothing, so a
+	 * stored key always has something after `pref_`.
+	 *
+	 * @param IUser   $user   The signed-in user.
+	 * @param IConfig $config The user values.
+	 *
+	 * @return array<string, string> Stored key to stored value.
+	 *
+	 * @spec openspec/specs/personal-preferences/spec.md#REQ-PREF-003
+	 */
+	private function storedPreferences(IUser $user, IConfig $config): array {
 		$values = [];
-		foreach ($this->config->getUserKeys(userId: $user->getUID(), appName: AppIdentity::APP_ID) as $stored) {
-			$value = $this->config->getUserValue(userId: $user->getUID(), appName: AppIdentity::APP_ID, key: $stored, default: '');
-			if (str_starts_with($stored, 'pref_') === true && strlen($stored) > 5 && $value !== '') {
+		foreach ($config->getUserKeys(userId: $user->getUID(), appName: AppIdentity::APP_ID) as $stored) {
+			$value = $config->getUserValue(userId: $user->getUID(), appName: AppIdentity::APP_ID, key: $stored, default: '');
+			if (str_starts_with($stored, 'pref_') === true && $value !== '') {
 				$values[substr($stored, 5)] = $value;
 			}
 		}
 
-		return ['values' => (object)$values];
-	}//end userPreferences()
+		return $values;
+	}//end storedPreferences()
 }//end class
