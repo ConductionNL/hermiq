@@ -474,10 +474,41 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 */
 	private function mirror(ObjectEntity $schedule): void {
 		$mapper = $this->container->get(FlowMapper::class);
+		$uuid = $this->definition->newUuid();
+		$flow = $this->mirrorFlow(schedule: $schedule, uuid: $uuid);
+
+		$mapper->insert($flow);
+
+		try {
+			$this->publisher->publishHead(flow: $flow);
+		} catch (Throwable $e) {
+			// An unpublished mirror is a clock the pin refuses forever. Take
+			// the flow back out so the schedule stays on the local dispatcher
+			// (the marker was never written), and let syncAll count the miss.
+			$this->deleteFlow(flowId: $uuid);
+			throw $e;
+		}
+
+		$this->scheduleService->markEngineDelegation(schedule: $schedule, flowId: $uuid);
+
+		$this->logger->info(
+			sprintf('[hermiq] Schedule %s delegated its clock to flow %s.', (string)$schedule->getUuid(), $uuid)
+		);
+
+	}//end mirror()
+
+	/**
+	 * The flow row that mirrors a schedule: its clock, its dispatch nodes and its ownership.
+	 *
+	 * @param ObjectEntity $schedule The schedule.
+	 * @param string       $uuid     The new flow's uuid.
+	 *
+	 * @return Flow The unsaved flow.
+	 */
+	private function mirrorFlow(ObjectEntity $schedule, string $uuid): Flow {
 		$data = $schedule->getObject();
 		$cron = (string)$this->mappedCron(schedule: $schedule);
 		$runAs = (string)$this->resolveRunAs(schedule: $schedule);
-		$uuid = $this->definition->newUuid();
 
 		$flow = new Flow();
 		$flow->setUuid($uuid);
@@ -502,33 +533,28 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 			)
 		);
 		$flow->setEdges($this->definition->edges());
+		self::stampMirror(flow: $flow, schedule: $schedule);
+
+		return $flow;
+	}//end mirrorFlow()
+
+	/**
+	 * Limits, application, state and ownership of a mirror flow, taken from its schedule.
+	 *
+	 * @param Flow         $flow     The flow.
+	 * @param ObjectEntity $schedule The schedule.
+	 *
+	 * @return void
+	 */
+	private static function stampMirror(Flow $flow, ObjectEntity $schedule): void {
 		$flow->setLimits(['maxNodes' => 5, 'maxIterations' => 5]);
 		$flow->setApplicationSlug(self::APPLICATION_SLUG);
-		$flow->setEnabled((($data['enabled'] ?? false) === true));
+		$flow->setEnabled((($schedule->getObject()['enabled'] ?? false) === true));
 		$flow->setOwner((string)($schedule->getOwner() ?? ''));
 		$flow->setOrganisation((string)$schedule->getOrganisation());
 		$flow->setCreated(new DateTime());
 		$flow->setUpdated(new DateTime());
-
-		$mapper->insert($flow);
-
-		try {
-			$this->publisher->publishHead(flow: $flow);
-		} catch (Throwable $e) {
-			// An unpublished mirror is a clock the pin refuses forever. Take
-			// the flow back out so the schedule stays on the local dispatcher
-			// (the marker was never written), and let syncAll count the miss.
-			$this->deleteFlow(flowId: $uuid);
-			throw $e;
-		}
-
-		$this->scheduleService->markEngineDelegation(schedule: $schedule, flowId: $uuid);
-
-		$this->logger->info(
-			sprintf('[hermiq] Schedule %s delegated its clock to flow %s.', (string)$schedule->getUuid(), $uuid)
-		);
-
-	}//end mirror()
+	}//end stampMirror()
 
 	/**
 	 * Refresh a mirrored schedule's flow when its timing or state drifted.
