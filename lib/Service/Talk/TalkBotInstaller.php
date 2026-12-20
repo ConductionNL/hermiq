@@ -500,22 +500,9 @@ class TalkBotInstaller implements TalkBotInstallerInterface {
 		}
 
 		try {
-			$botMapper = $this->container->get(self::BOT_SERVER_MAPPER);
 			$conversationMapper = $this->container->get(self::BOT_CONVERSATION_MAPPER);
 
-			$agentIds = [];
-			foreach ($conversationMapper->findForToken($roomToken) as $row) {
-				if ((int)$row->getState() !== self::BOT_STATE_ENABLED) {
-					continue;
-				}
-
-				$agentId = TalkBridge::agentIdFromBotUrl(url: (string)$botMapper->findById((int)$row->getBotId())->getUrl());
-				if ($agentId !== null && in_array($agentId, $agentIds, true) === false) {
-					$agentIds[] = $agentId;
-				}
-			}
-
-			return $agentIds;
+			return $this->agentIdsOfEnabledRows(rows: $conversationMapper->findForToken($roomToken));
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[TalkBotInstaller] Could not read the bots enabled in the room',
@@ -525,6 +512,32 @@ class TalkBotInstaller implements TalkBotInstallerInterface {
 		}//end try
 
 	}//end enabledAgentIds()
+
+	/**
+	 * The agents behind the enabled bot rows of a room, once each, in the rows' order.
+	 *
+	 * @param iterable<mixed> $rows Spreed's bot-conversation rows for the room.
+	 *
+	 * @return array<int, string> The agent uuids.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) See installForAgent().
+	 */
+	private function agentIdsOfEnabledRows(iterable $rows): array {
+		$botMapper = $this->container->get(self::BOT_SERVER_MAPPER);
+		$agentIds  = [];
+		foreach ($rows as $row) {
+			if ((int)$row->getState() !== self::BOT_STATE_ENABLED) {
+				continue;
+			}
+
+			$agentId = TalkBridge::agentIdFromBotUrl(url: (string)$botMapper->findById((int)$row->getBotId())->getUrl());
+			if ($agentId !== null && in_array($agentId, $agentIds, true) === false) {
+				$agentIds[] = $agentId;
+			}
+		}
+
+		return $agentIds;
+	}//end agentIdsOfEnabledRows()
 
 	/**
 	 * Write the bot's enabled row for the room, unless the bot is already enabled there.
