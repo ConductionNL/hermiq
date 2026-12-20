@@ -45,8 +45,9 @@ version) and `{app_id}_health_status` (1 when healthy, 0 when degraded).
 - GIVEN Prometheus is configured to scrape with an admin-scoped credential
 - WHEN a scrape request hits `MetricsController::index()`
 - THEN the system MUST return HTTP 200 with `Content-Type` `text/plain; version=0.0.4`
-- AND the response body MUST contain an `app_template_info{app="app-template",version="<v>"} 1` line
-- AND the response body MUST contain an `app_template_health_status <0-or-1>` line
+- AND the response body MUST contain an `hermiq_info{app="hermiq",version="<v>"} 1` line
+- AND the response body MUST contain a `hermiq_health_status <0-or-1>` line
+- @e2e exclude covered by MetricsControllerTest::testExposesHealth (phpunit)
 
 #### Scenario: Non-admin scrape attempt
 
@@ -54,6 +55,7 @@ version) and `{app_id}_health_status` (1 when healthy, 0 when degraded).
 - WHEN the request reaches the controller
 - THEN the Nextcloud framework MUST reject per the default admin gate (the controller itself does not need a secondary check)
 - AND no metric data MUST be emitted
+- @e2e exclude covered by MetricsControllerTest::testTheScrapeKeepsTheDefaultAdminGate (phpunit)
 
 #### Scenario: Metric computation throws
 
@@ -77,7 +79,8 @@ all required dependencies are present, 503 when one or more are missing.
 - GIVEN OpenRegister is installed and enabled
 - WHEN a probe sends `GET /api/health`
 - THEN the system MUST return HTTP 200
-- AND the JSON body MUST include `status: "ok"`, `app: "app-template"`, `version: "<v>"`, and `dependencies: { "openregister": true }`
+- AND the JSON body MUST include `status: "ok"`, `app: "hermiq"`, `version: "<v>"`, and `dependencies: { "openregister": true }`
+- @e2e exclude covered by HealthControllerTest::testTheThreeAnswers (phpunit)
 
 #### Scenario: A required dependency is missing
 
