@@ -155,7 +155,7 @@ class ActionMatrixController extends Controller {
 	 * @return JSONResponse|null The refusal, or null when the group may be stored.
 	 */
 	private function groupRefusal(mixed $group): ?JSONResponse {
-		if (is_string($group) === false || $group === '') {
+		if (self::isGroupId(group: $group) === false) {
 			return new JSONResponse(['message' => 'groups must be a list of group ids.'], Http::STATUS_BAD_REQUEST);
 		}
 
@@ -165,6 +165,19 @@ class ActionMatrixController extends Controller {
 
 		return null;
 	}//end groupRefusal()
+
+	/**
+	 * Whether a requested entry has the shape of a group id: a non-empty string.
+	 *
+	 * @param mixed $group One entry of the requested list.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true non-empty-string $group
+	 */
+	private static function isGroupId(mixed $group): bool {
+		return is_string($group) === true && $group !== '';
+	}//end isGroupId()
 
 	/**
 	 * One action as the screen lists it.

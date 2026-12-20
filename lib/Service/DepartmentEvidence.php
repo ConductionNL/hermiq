@@ -260,37 +260,45 @@ final class DepartmentEvidence {
 	private function runEntries(): array {
 		$runs = [];
 		foreach ($this->auditTrailMapper->findAll(filters: ['action' => self::RUN_ACTIONS]) as $entry) {
-			if ($entry instanceof AuditTrail === false) {
-				continue;
+			$run = ($entry instanceof AuditTrail) === true ? $this->runEntry(entry: $entry) : null;
+			if ($run !== null) {
+				$runs[] = $run;
 			}
-
-			$context = ($entry->getChanged() ?? []);
-			$agentId = (string)($context['agentId'] ?? '');
-			$at = $this->parseTime(value: (string)($context['startedAt'] ?? ''));
-			if ($at === null && $entry->getCreated() !== null) {
-				$at = DateTimeImmutable::createFromInterface($entry->getCreated());
-			}
-
-			if ($agentId === '' || $at === null) {
-				continue;
-			}
-
-			$trigger = 'flow';
-			if ($entry->getAction() === 'run') {
-				$trigger = 'schedule';
-			}
-
-			$runs[] = [
-				'agentId' => $agentId,
-				'status' => (string)($context['status'] ?? ''),
-				'at' => $at,
-				'trigger' => $trigger,
-				'objectUuid' => (string)$entry->getObjectUuid(),
-			];
-		}//end foreach
+		}
 
 		return $runs;
 	}//end runEntries()
+
+	/**
+	 * One run audit entry as agent, status, moment, trigger and object; null without an agent or a moment.
+	 *
+	 * @param AuditTrail $entry The audit entry.
+	 *
+	 * @return array{agentId:string,status:string,at:DateTimeImmutable,trigger:string,objectUuid:string}|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DateTimeImmutable is used through its static API (a pure helper
+	 * or named constructor) with no state to inject.
+	 */
+	private function runEntry(AuditTrail $entry): ?array {
+		$context = ($entry->getChanged() ?? []);
+		$agentId = (string)($context['agentId'] ?? '');
+		$at      = $this->parseTime(value: (string)($context['startedAt'] ?? ''));
+		if ($at === null && $entry->getCreated() !== null) {
+			$at = DateTimeImmutable::createFromInterface($entry->getCreated());
+		}
+
+		if ($agentId === '' || $at === null) {
+			return null;
+		}
+
+		return [
+			'agentId'    => $agentId,
+			'status'     => (string)($context['status'] ?? ''),
+			'at'         => $at,
+			'trigger'    => $entry->getAction() === 'run' ? 'schedule' : 'flow',
+			'objectUuid' => (string)$entry->getObjectUuid(),
+		];
+	}//end runEntry()
 
 	/**
 	 * The agents of every department: group id to agent uuid to agent name.
