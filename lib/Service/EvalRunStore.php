@@ -222,9 +222,6 @@ class EvalRunStore {
 	 * @spec openspec/specs/agent-evals/spec.md#requirement-a-completed-paired-run-is-the-only-writer-of-l5-evidence
 	 */
 	private function writeL5Evidence(array $skillResults, L5EvidenceContext $l5Context): void {
-		$datasetId = $l5Context->datasetId;
-		$attributionMode = $l5Context->attributionMode;
-		$endedAt = $l5Context->endedAt;
 		foreach ($skillResults as $entry) {
 			$skillId = (string)($entry['skillId'] ?? '');
 			if ($skillId === '') {
@@ -232,53 +229,82 @@ class EvalRunStore {
 			}
 
 			try {
-				$skill = $this->objectService->find(
-					options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-					id: $skillId,
-					_multitenancy: false,
-					_rbac: false
-				);
-				if (($skill instanceof ObjectEntity) === false) {
-					$this->logger->warning(
-						sprintf('Hermiq paired eval could not resolve skill %s for l5 evidence — skipped.', $skillId)
-					);
-					continue;
-				}
-
-				$data = $skill->getObject();
-				$evidence = ($data['levelEvidence'] ?? []);
-				if (is_array($evidence) === false) {
-					$evidence = [];
-				}
-
-				$evidence['l5'] = [
-					'evalDatasetId' => $datasetId,
-					'passRate' => (float)($entry['passRateWith'] ?? 0.0),
-					'baselineDelta' => (float)($entry['baselineDelta'] ?? 0.0),
-					'lastValidated' => $endedAt->format('c'),
-					'mode' => $attributionMode,
-				];
-
-				$data['levelEvidence'] = $evidence;
-
-				$this->objectService->saveObject(
-					object: $data,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-						uuid: $skillId
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+				$this->writeSkillL5(entry: $entry, l5Context: $l5Context);
 			} catch (Throwable $e) {
 				$this->logger->warning(
 					sprintf('Hermiq could not write l5 evidence on skill %s: %s', $skillId, $e->getMessage()),
 					['exception' => $e]
 				);
-			}//end try
-		}//end foreach
-
+			}
+		}
 	}//end writeL5Evidence()
+
+	/**
+	 * Write one skill's l5 evidence; a skill that does not resolve is skipped with a warning.
+	 *
+	 * @param array<string, mixed> $entry     The skill's paired result (skillId, passRateWith, baselineDelta).
+	 * @param L5EvidenceContext    $l5Context The dataset, attribution mode and end time of the run.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When reading or saving the skill fails.
+	 */
+	private function writeSkillL5(array $entry, L5EvidenceContext $l5Context): void {
+		$skillId = (string)$entry['skillId'];
+		$skill = $this->objectService->find(
+			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
+			id: $skillId,
+			_multitenancy: false,
+			_rbac: false
+		);
+		if (($skill instanceof ObjectEntity) === false) {
+			$this->logger->warning(sprintf('Hermiq paired eval could not resolve skill %s for l5 evidence — skipped.', $skillId));
+			return;
+		}
+
+		$data = $skill->getObject();
+		$l5 = $this->l5Of(entry: $entry, l5Context: $l5Context);
+		$data['levelEvidence'] = $this->withL5(evidence: ($data['levelEvidence'] ?? []), l5: $l5);
+
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA);
+		$options = new ObjectSaveOptions(target: $target, uuid: $skillId);
+		$this->objectService->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
+	}//end writeSkillL5()
+
+	/**
+	 * The skill's level evidence with its l5 entry replaced; other levels are kept.
+	 *
+	 * @param mixed                $evidence The skill's current `levelEvidence`.
+	 * @param array<string, mixed> $l5       The new l5 entry.
+	 *
+	 * @return array<string, mixed> The level evidence to store.
+	 */
+	private function withL5(mixed $evidence, array $l5): array {
+		if (is_array($evidence) === false) {
+			$evidence = [];
+		}
+
+		$evidence['l5'] = $l5;
+		return $evidence;
+	}//end withL5()
+
+	/**
+	 * The l5 entry for one skill's paired result.
+	 *
+	 * @param array<string, mixed> $entry     The skill's paired result.
+	 * @param L5EvidenceContext    $l5Context The dataset, attribution mode and end time of the run.
+	 *
+	 * @return array{evalDatasetId: string, passRate: float, baselineDelta: float, lastValidated: string, mode: string} The entry.
+	 */
+	private function l5Of(array $entry, L5EvidenceContext $l5Context): array {
+		return [
+			'evalDatasetId' => $l5Context->datasetId,
+			'passRate' => (float)($entry['passRateWith'] ?? 0.0),
+			'baselineDelta' => (float)($entry['baselineDelta'] ?? 0.0),
+			'lastValidated' => $l5Context->endedAt->format('c'),
+			'mode' => $l5Context->attributionMode,
+		];
+	}//end l5Of()
 
 	/**
 	 * The persisted run with the run context's start time, usage, exposed skills
