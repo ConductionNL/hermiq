@@ -128,7 +128,7 @@ class TalkApprovalReactionListener implements IEventListener {
 	 */
 	private function handleReaction(Event $event): void {
 		$payload = $this->readPayload(event: $event);
-		if ($payload === null) {
+		if ($payload === []) {
 			return;
 		}
 
@@ -341,14 +341,14 @@ class TalkApprovalReactionListener implements IEventListener {
 	}//end recordDecision()
 
 	/**
-	 * Read a reaction payload belonging to our bot, or null.
+	 * Read a reaction payload belonging to our bot, or [].
 	 *
 	 * Guard and call live together deliberately: split apart, static analysis
 	 * cannot see that the method is checked before it is used.
 	 *
 	 * @param Event $event The spreed BotInvokeEvent.
 	 *
-	 * @return array|null The reaction payload, or null.
+	 * @return array The reaction payload, or [] when the event is not a Hermiq reaction.
 	 *
 	 * @spec openspec/specs/talk-approval-reactions/spec.md#requirement-the-reaction-path-is-inert-without-talk
 	 *
@@ -358,36 +358,68 @@ class TalkApprovalReactionListener implements IEventListener {
 	 * decision, and its unit tests once passed against a payload shape spreed
 	 * never sends while the feature was completely inert in production.
 	 */
-	private function readPayload(Event $event): ?array {
-		// 🔴 Loosened from an exact match on one constant to "is this ANY Hermiq
-		// bot", because after per-agent bots there is no single URL to compare
-		// against. What must NOT loosen with it is anything downstream: the
-		// approval is still resolved by the message id recorded when it was
-		// posted, and the reviewer check below is untouched. A URL from another
-		// app, or the bare prefix with no agent, still yields null and no action
-		// — `agentIdFromBotUrl()` is deliberately strict for exactly this reason.
-		if (method_exists($event, 'getBotUrl') === false || TalkBridge::isHermiqBotUrl((string)$event->getBotUrl()) === false) {
-			return null;
-		}
-
-		if (method_exists($event, 'getMessage') === false || $this->bridge->isAvailable() === false) {
-			return null;
+	private function readPayload(Event $event): array {
+		if ($this->isHermiqBotEvent(event: $event) === false
+			|| method_exists($event, 'getMessage') === false
+			|| $this->bridge->isAvailable() === false
+		) {
+			return [];
 		}
 
 		$payload = $event->getMessage();
-		if (is_array($payload) === false) {
-			return null;
-		}
-
-		// `Like` is a reaction added, `Undo` a reaction removed. Everything else
-		// (messages, joins, leaves) belongs to another listener.
-		$type = (string)($payload['type'] ?? '');
-		if ($type !== 'Like' && $type !== 'Undo') {
-			return null;
+		if ($this->isReaction(payload: $payload) === false) {
+			return [];
 		}
 
 		return $payload;
 	}//end readPayload()
+
+	/**
+	 * Whether the event comes from any Hermiq bot.
+	 *
+	 * 🔴 Loosened from an exact match on one constant to "is this ANY Hermiq
+	 * bot", because after per-agent bots there is no single URL to compare
+	 * against. What must NOT loosen with it is anything downstream: the
+	 * approval is still resolved by the message id recorded when it was
+	 * posted, and the reviewer check is untouched. A URL from another
+	 * app, or the bare prefix with no agent, still yields false and no action
+	 * — `agentIdFromBotUrl()` is deliberately strict for exactly this reason.
+	 * Guard and call live together, so static analysis sees the method checked.
+	 *
+	 * @param Event $event The spreed BotInvokeEvent.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/talk-approval-reactions/spec.md#requirement-the-reaction-path-is-inert-without-talk
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) The URL predicate is static so the real rule stays in the path under test.
+	 */
+	private function isHermiqBotEvent(Event $event): bool {
+		return method_exists($event, 'getBotUrl') === true && TalkBridge::isHermiqBotUrl((string)$event->getBotUrl()) === true;
+	}//end isHermiqBotEvent()
+
+	/**
+	 * Whether a bot payload is a reaction: `Like` is a reaction added, `Undo` a reaction removed.
+	 *
+	 * Everything else (messages, joins, leaves) belongs to another listener.
+	 *
+	 * @param mixed $payload The bot message payload.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true array $payload
+	 * @phpstan-assert-if-true array $payload
+	 *
+	 * @spec openspec/specs/talk-approval-reactions/spec.md#requirement-the-reaction-path-is-inert-without-talk
+	 */
+	private function isReaction(mixed $payload): bool {
+		if (is_array($payload) === false) {
+			return false;
+		}
+
+		$type = (string)($payload['type'] ?? '');
+		return $type === 'Like' || $type === 'Undo';
+	}//end isReaction()
 
 	/**
 	 * Strip spreed's `users/` actor prefix.
