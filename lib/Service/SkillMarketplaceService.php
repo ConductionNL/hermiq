@@ -182,12 +182,7 @@ class SkillMarketplaceService implements SkillMarketplaceServiceInterface {
 		if ($existing !== null) {
 			return $this->updateExisting(
 				existing: $existing,
-				incoming: [
-					'description' => $parsed['description'],
-					'frontmatter' => $parsed['frontmatter'],
-					'body' => $parsed['body'],
-					'files' => $parsed['files'],
-				],
+				incoming: self::packageContent(parsed: $parsed),
 				scan: $scan,
 				sourceUrl: $sourceUrl,
 				now: $now,
@@ -195,12 +190,7 @@ class SkillMarketplaceService implements SkillMarketplaceServiceInterface {
 			);
 		}
 
-		$object = [
-			'name' => $name,
-			'description' => $parsed['description'],
-			'frontmatter' => $parsed['frontmatter'],
-			'body' => $parsed['body'],
-			'files' => $parsed['files'],
+		$object = ['name' => $name] + self::packageContent(parsed: $parsed) + [
 			'state' => 'quarantined',
 			'source' => $source,
 			'quarantineReason' => $reason,
@@ -223,6 +213,22 @@ class SkillMarketplaceService implements SkillMarketplaceServiceInterface {
 		);
 
 	}//end installFromSource()
+
+	/**
+	 * The content of a parsed skill package: description, frontmatter, body and auxiliary files.
+	 *
+	 * @param array<string, mixed> $parsed The parsed package.
+	 *
+	 * @return array{description: mixed, frontmatter: mixed, body: mixed, files: mixed} The content.
+	 */
+	private static function packageContent(array $parsed): array {
+		return [
+			'description' => $parsed['description'],
+			'frontmatter' => $parsed['frontmatter'],
+			'body' => $parsed['body'],
+			'files' => $parsed['files'],
+		];
+	}//end packageContent()
 
 	/**
 	 * Find the skill an incoming bundle entry already corresponds to.
