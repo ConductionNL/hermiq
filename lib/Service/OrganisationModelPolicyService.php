@@ -301,21 +301,48 @@ class OrganisationModelPolicyService implements OrganisationModelPolicyServiceIn
 			throw new RuntimeException("ModelPolicy '{$uuid}' does not exist");
 		}
 
-		$data = $existing->getObject();
+		$data    = $this->mergedPolicy(data: $existing->getObject(), payload: $payload);
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG), uuid: $uuid);
+		$policy  = $this->objectService->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
 
-		$allowedRaw = $data['allowed'] ?? [];
-		if (array_key_exists('allowed', $payload) === true) {
-			$allowedRaw = $payload['allowed'];
+		return $this->shape(policy: $policy, source: self::sourceOf(organisation: (string)($existing->getOrganisation() ?? '')));
+	}//end update()
+
+	/**
+	 * Where a policy applies: `instance` without an organisation, else `organisation`.
+	 *
+	 * @param string $organisation The policy's organisation, '' for none.
+	 *
+	 * @return string The source.
+	 */
+	private static function sourceOf(string $organisation): string {
+		if ($organisation === '') {
+			return 'instance';
 		}
 
-		$defaultModelRaw = $data['defaultModel'] ?? null;
-		if (array_key_exists('defaultModel', $payload) === true) {
-			$defaultModelRaw = $payload['defaultModel'];
-		}
+		return 'organisation';
+	}//end sourceOf()
 
-		$allowed = $this->normaliseAllowed(raw: $allowedRaw);
+	/**
+	 * The stored policy with the payload's fields merged in and validated.
+	 *
+	 * A field absent from the payload keeps its stored value; `allowed` and
+	 * `defaultModel` are normalised again either way.
+	 *
+	 * @param array<string, mixed> $data    The stored policy.
+	 * @param array<string, mixed> $payload The update.
+	 *
+	 * @return array<string, mixed> The merged policy.
+	 *
+	 * @throws InvalidArgumentException When the merged payload fails validation.
+	 */
+	private function mergedPolicy(array $data, array $payload): array {
+		// Array union keeps a payload key even when its value is null.
+		$raw = $payload + ['allowed' => ($data['allowed'] ?? []), 'defaultModel' => ($data['defaultModel'] ?? null)];
+
+		$allowed = $this->normaliseAllowed(raw: $raw['allowed']);
 		$data['allowed'] = $allowed;
-		$data['defaultModel'] = $this->normaliseDefaultModel(raw: $defaultModelRaw, allowed: $allowed);
+		$data['defaultModel'] = $this->normaliseDefaultModel(raw: $raw['defaultModel'], allowed: $allowed);
 		if (array_key_exists('requireNoTraining', $payload) === true) {
 			$data['requireNoTraining'] = ($payload['requireNoTraining'] === true);
 		}
@@ -327,25 +354,8 @@ class OrganisationModelPolicyService implements OrganisationModelPolicyServiceIn
 			$data['fallbackChain'] = $this->normaliseFallbackChain(raw: $payload['fallbackChain'], allowed: $allowed);
 		}
 
-		$organisation = (string)($existing->getOrganisation() ?? '');
-
-		$policy = $this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
-				uuid: $uuid
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		$source = 'organisation';
-		if ($organisation === '') {
-			$source = 'instance';
-		}
-
-		return $this->shape(policy: $policy, source: $source);
-	}//end update()
+		return $data;
+	}//end mergedPolicy()
 
 	/**
 	 * Validate + normalise the `allowed` payload into a list of
