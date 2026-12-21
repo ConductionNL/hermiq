@@ -457,11 +457,11 @@ class AssistantService implements AssistantServiceInterface {
 	 * @return array<string, mixed>|null
 	 */
 	private function validSpan(mixed $span): ?array {
-		if (is_array($span) === false
-			|| is_int($span['start'] ?? null) === false
-			|| is_int($span['end'] ?? null) === false
-			|| is_string($span['category'] ?? null) === false
-		) {
+		if (is_array($span) === false) {
+			return null;
+		}
+
+		if (is_int($span['start'] ?? null) === false || is_int($span['end'] ?? null) === false || is_string($span['category'] ?? null) === false) {
 			return null;
 		}
 

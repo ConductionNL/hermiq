@@ -92,16 +92,28 @@ class SessionSharePeople {
 			throw new SessionShareException(message: 'Sharing with groups is switched off.', code: 403);
 		}
 
-		if ($group === '' || $this->groupManager->groupExists($group) === false) {
-			throw new SessionShareException(message: 'There is no group with that name.', code: 400);
-		}
-
+		$this->assertGroupExists(group: $group);
 		if ($this->shareManager->shareWithGroupMembersOnly() === true
 			&& in_array($group, $this->restrictingGroupsOf(uid: $callerUid), true) === false
 		) {
 			throw new SessionShareException(message: 'You can only share with groups you are a member of.', code: 403);
 		}
 	}//end assertMayShareWithGroup()
+
+	/**
+	 * Refuse a group id that names no group.
+	 *
+	 * @param string $group The group id.
+	 *
+	 * @return void
+	 *
+	 * @throws SessionShareException 400 when there is no such group.
+	 */
+	private function assertGroupExists(string $group): void {
+		if ($group === '' || $this->groupManager->groupExists($group) === false) {
+			throw new SessionShareException(message: 'There is no group with that name.', code: 400);
+		}
+	}//end assertGroupExists()
 
 	/**
 	 * Refuse a share with a user the owner may not share with.
