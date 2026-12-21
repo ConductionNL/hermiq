@@ -834,12 +834,7 @@ class Engine implements EngineInterface {
 			$window = $this->contextWindows->forModel(provider: $prompt['provider'], model: $prompt['model']);
 		}
 
-		$usedTools = false;
-		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {
-			if (is_array($step) === true && ($step['type'] ?? '') === 'tool') {
-				$usedTools = true;
-			}
-		}
+		$usedTools = self::usedTools(turn: $turn);
 
 		return (new ContextUsageMeter())->measure(
 			usage: $this->responseHandler->lastUsage,
@@ -849,6 +844,19 @@ class Engine implements EngineInterface {
 			usedTools: $usedTools
 		);
 	}//end contextUsage()
+
+	/**
+	 * Helper for contextUsage().
+	 */
+	private static function usedTools(array $turn): bool {
+		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {
+			if (is_array($step) === true && ($step['type'] ?? '') === 'tool') {
+				return true;
+			}
+		}
+
+		return false;
+	}//end usedTools()
 
 	/**
 	 * Store the user's turn, then check whether the conversation needs a summary.

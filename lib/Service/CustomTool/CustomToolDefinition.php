@@ -189,11 +189,7 @@ final class CustomToolDefinition {
 			throw new InvalidArgumentException('inputSchema.properties: ' . $name . ' is not a valid input name');
 		}
 
-		$type = '';
-		if (is_array($property) === true) {
-			$type = (string)($property['type'] ?? '');
-		}
-
+		$type = self::propertyType(property: $property);
 		if (in_array($type, self::INPUT_TYPES, true) === false) {
 			throw new InvalidArgumentException('inputSchema.properties.' . $name . ': the type must be one of ' . implode(', ', self::INPUT_TYPES));
 		}
@@ -209,6 +205,17 @@ final class CustomToolDefinition {
 
 		return $clean;
 	}//end input()
+
+	/**
+	 * Helper for input().
+	 */
+	private static function propertyType(mixed $property): string {
+		if (is_array($property) === false) {
+			return '';
+		}
+
+		return (string)($property['type'] ?? '');
+	}//end propertyType()
 
 	/**
 	 * An input's enum: a non-empty list of strings, allowed on a string input only.
