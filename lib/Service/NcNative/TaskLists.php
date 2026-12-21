@@ -190,6 +190,28 @@ class TaskLists {
 	 * @spec openspec/specs/nc-native-tools/spec.md#requirement-an-agent-can-complete-a-task-without-losing-what-the-user-wrote-req-nctask-003
 	 */
 	public function davBackend(): ?object {
+		$backend = $this->resolveBackend();
+		if ($backend === null) {
+			return null;
+		}
+
+		$missing = $this->missingBackendMethod(backend: $backend);
+		if ($missing !== null) {
+			$this->logger->warning('Hermiq: CalDAV backend is missing expected method {method}', ['method' => $missing]);
+
+			return null;
+		}
+
+		return $backend;
+
+	}//end davBackend()
+
+	/**
+	 * Resolve the CalDAV backend object from the container, or null.
+	 *
+	 * @return object|null The backend, or null when absent or unresolvable.
+	 */
+	private function resolveBackend(): ?object {
 		if (class_exists(self::DAV_BACKEND) === false) {
 			return null;
 		}
@@ -206,16 +228,9 @@ class TaskLists {
 			return null;
 		}
 
-		$missing = $this->missingBackendMethod(backend: $backend);
-		if ($missing !== null) {
-			$this->logger->warning('Hermiq: CalDAV backend is missing expected method {method}', ['method' => $missing]);
-
-			return null;
-		}
-
 		return $backend;
 
-	}//end davBackend()
+	}//end resolveBackend()
 
 	/**
 	 * The first CalDAV backend method this app needs that the backend lacks, or null.

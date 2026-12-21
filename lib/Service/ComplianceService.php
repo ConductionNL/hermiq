@@ -413,14 +413,7 @@ class ComplianceService implements ComplianceServiceInterface {
 			];
 		}
 
-		$decided = 0;
-		foreach ($approvals as $approval) {
-			$data = $approval->getObject();
-			if ((string)($data['decidedBy'] ?? '') !== '' && (string)($data['decidedAt'] ?? '') !== '') {
-				$decided++;
-			}
-		}
-
+		$decided = $this->countDecided(approvals: $approvals);
 		if ($decided > 0) {
 			return [
 				'status' => 'satisfied',
@@ -434,6 +427,26 @@ class ComplianceService implements ComplianceServiceInterface {
 		];
 
 	}//end evidenceFromApprovals()
+
+	/**
+	 * Count the approval requests that carry both a decider and a decision time.
+	 *
+	 * @param iterable $approvals The organisation's approval objects.
+	 *
+	 * @return int The decided count.
+	 */
+	private function countDecided(iterable $approvals): int {
+		$decided = 0;
+		foreach ($approvals as $approval) {
+			$data = $approval->getObject();
+			if ((string)($data['decidedBy'] ?? '') !== '' && (string)($data['decidedAt'] ?? '') !== '') {
+				$decided++;
+			}
+		}
+
+		return $decided;
+
+	}//end countDecided()
 
 	/**
 	 * Stop-mechanism evidence: `OrganisationControlService::getForOrganisation()`.
@@ -518,6 +531,21 @@ class ComplianceService implements ComplianceServiceInterface {
 		$cutoff = (new DateTimeImmutable('now', new DateTimeZone('UTC')))
 			->modify('-' . $this->tenantOpsService->getRetentionMonths() . ' months');
 
+		$reviewed = $this->countReviewed(agents: $agents, cutoff: $cutoff);
+
+		return $this->accessReviewOutcome(reviewed: $reviewed, total: $total);
+
+	}//end evidenceFromAccessReview()
+
+	/**
+	 * Count the agents whose access review is still current.
+	 *
+	 * @param array<int, array<string, mixed>> $agents The access-review rows.
+	 * @param DateTimeImmutable $cutoff The earliest still-current review timestamp.
+	 *
+	 * @return int The reviewed count.
+	 */
+	private function countReviewed(array $agents, DateTimeImmutable $cutoff): int {
 		$reviewed = 0;
 		foreach ($agents as $agent) {
 			if ($this->isReviewedWithinWindow(agent: $agent, cutoff: $cutoff) === true) {
@@ -525,6 +553,19 @@ class ComplianceService implements ComplianceServiceInterface {
 			}
 		}
 
+		return $reviewed;
+
+	}//end countReviewed()
+
+	/**
+	 * The evidence verdict for a reviewed-of-total access-review tally.
+	 *
+	 * @param int $reviewed Agents with a current review.
+	 * @param int $total All agents.
+	 *
+	 * @return array{status: string, detail: string}
+	 */
+	private function accessReviewOutcome(int $reviewed, int $total): array {
 		if ($reviewed === $total) {
 			return [
 				'status' => 'satisfied',
@@ -544,7 +585,7 @@ class ComplianceService implements ComplianceServiceInterface {
 			'detail' => sprintf('None of the %d agent(s) has ever been reviewed.', $total),
 		];
 
-	}//end evidenceFromAccessReview()
+	}//end accessReviewOutcome()
 
 	/**
 	 * Whether an access-review row's `reviewedAt` is set and within the
