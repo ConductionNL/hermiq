@@ -446,26 +446,32 @@ class AssistantService implements AssistantServiceInterface {
 			throw new Exception('AI response was not valid PII-span JSON', 502);
 		}
 
-		$spans = [];
-		foreach ($decoded['spans'] as $span) {
-			if (is_array($span) === false
-				|| is_int($span['start'] ?? null) === false
-				|| is_int($span['end'] ?? null) === false
-				|| is_string($span['category'] ?? null) === false
-			) {
-				continue;
-			}
+		return array_values(array_filter(array_map([$this, 'validSpan'], $decoded['spans'])));
+	}//end parseDetectPiiReply()
 
-			$spans[] = [
-				'start' => $span['start'],
-				'end' => $span['end'],
-				'category' => $span['category'],
-				'confidence' => (string)($span['confidence'] ?? 'medium'),
-			];
+	/**
+	 * One PII span of the model reply in its validated shape, or null when it is malformed.
+	 *
+	 * @param mixed $span One entry of the reply's `spans`.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function validSpan(mixed $span): ?array {
+		if (is_array($span) === false
+			|| is_int($span['start'] ?? null) === false
+			|| is_int($span['end'] ?? null) === false
+			|| is_string($span['category'] ?? null) === false
+		) {
+			return null;
 		}
 
-		return $spans;
-	}//end parseDetectPiiReply()
+		return [
+			'start' => $span['start'],
+			'end' => $span['end'],
+			'category' => $span['category'],
+			'confidence' => (string)($span['confidence'] ?? 'medium'),
+		];
+	}//end validSpan()
 
 	/**
 	 * Validate the `message` field.

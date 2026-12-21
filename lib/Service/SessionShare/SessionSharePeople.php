@@ -74,20 +74,34 @@ class SessionSharePeople {
 			return;
 		}
 
+		$this->assertMayShareWithGroup(callerUid: $callerUid, group: $id);
+	}//end assertMayShare()
+
+	/**
+	 * Refuse a share with a group the owner may not share with.
+	 *
+	 * @param string $callerUid The owner.
+	 * @param string $group     The recipient group id.
+	 *
+	 * @return void
+	 *
+	 * @throws SessionShareException 400 or 403.
+	 */
+	private function assertMayShareWithGroup(string $callerUid, string $group): void {
 		if ($this->shareManager->allowGroupSharing() === false) {
 			throw new SessionShareException(message: 'Sharing with groups is switched off.', code: 403);
 		}
 
-		if ($id === '' || $this->groupManager->groupExists($id) === false) {
+		if ($group === '' || $this->groupManager->groupExists($group) === false) {
 			throw new SessionShareException(message: 'There is no group with that name.', code: 400);
 		}
 
 		if ($this->shareManager->shareWithGroupMembersOnly() === true
-			&& in_array($id, $this->restrictingGroupsOf(uid: $callerUid), true) === false
+			&& in_array($group, $this->restrictingGroupsOf(uid: $callerUid), true) === false
 		) {
 			throw new SessionShareException(message: 'You can only share with groups you are a member of.', code: 403);
 		}
-	}//end assertMayShare()
+	}//end assertMayShareWithGroup()
 
 	/**
 	 * Refuse a share with a user the owner may not share with.
