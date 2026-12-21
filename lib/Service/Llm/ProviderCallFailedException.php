@@ -130,9 +130,21 @@ class ProviderCallFailedException extends Exception {
 			return new self(message: $failure->getMessage(), kind: self::UNAVAILABLE, previous: $failure);
 		}
 
-		// A client wraps its cause (the broker client keeps the transport
-		// failure as `previous`), so the chain is read until something says
-		// what went wrong; the message stays the outermost one.
+		return (self::fromCauseChain(failure: $failure) ?? new self(message: $failure->getMessage(), kind: self::UNKNOWN, previous: $failure));
+	}//end fromThrowable()
+
+	/**
+	 * Type a failure from its cause chain, or null when nothing in it says what went wrong.
+	 *
+	 * A client wraps its cause (the broker client keeps the transport failure as
+	 * `previous`), so the chain is read until something says what went wrong; the
+	 * message stays the outermost one.
+	 *
+	 * @param Throwable $failure The client's failure.
+	 *
+	 * @return self|null
+	 */
+	private static function fromCauseChain(Throwable $failure): ?self {
 		for ($cause = $failure; $cause !== null; $cause = $cause->getPrevious()) {
 			$status = self::statusOf(failure: $cause);
 			if ($status !== null && self::kindForStatus(status: $status) !== self::UNKNOWN) {
@@ -145,8 +157,8 @@ class ProviderCallFailedException extends Exception {
 			}
 		}
 
-		return new self(message: $failure->getMessage(), kind: self::UNKNOWN, previous: $failure);
-	}//end fromThrowable()
+		return null;
+	}//end fromCauseChain()
 
 	/**
 	 * Whether the next hop of the fallback chain may answer after this failure.

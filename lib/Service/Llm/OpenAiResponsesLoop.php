@@ -152,36 +152,72 @@ final class OpenAiResponsesLoop {
 		while (true) {
 			$body = ($this->post)($payload);
 			$this->addUsage(body: $body);
-			$output = $body['output'] ?? [];
-			if (is_array($output) === false) {
-				$output = [];
-			}
-
+			$output = self::outputOf(body: $body);
 			$functionCalls = $this->functionCalls(output: $output);
 			if ($functionCalls === []) {
 				return $this->answerText(output: $output);
 			}
 
-			if ($this->toolExecutor === null) {
-				throw new ProviderUnavailableException('The model asked for a tool on a turn without tools.', 502);
-			}
-
+			$this->assertToolsAvailable();
 			if ($calls + count($functionCalls) > $this->maxToolCalls) {
 				$this->hitToolCap = true;
 				return $this->answerText(output: $output);
 			}
 
-			foreach ($functionCalls as $call) {
-				$calls++;
-				$payload['input'][] = $call;
-				$payload['input'][] = [
-					'type' => 'function_call_output',
-					'call_id' => (string)($call['call_id'] ?? ''),
-					'output' => ($this->toolExecutor)((string)($call['name'] ?? ''), $this->arguments(call: $call)),
-				];
-			}
+			$payload = $this->withToolResults(payload: $payload, functionCalls: $functionCalls);
+			$calls += count($functionCalls);
 		}//end while
 	}//end run()
+
+	/**
+	 * The payload with each function call and its executed result appended to the input.
+	 *
+	 * @param array<string,mixed>            $payload       The request payload.
+	 * @param array<int,array<string,mixed>> $functionCalls The calls the model asked for.
+	 *
+	 * @return array<string,mixed> The payload for the next round.
+	 */
+	private function withToolResults(array $payload, array $functionCalls): array {
+		foreach ($functionCalls as $call) {
+			$payload['input'][] = $call;
+			$payload['input'][] = [
+				'type' => 'function_call_output',
+				'call_id' => (string)($call['call_id'] ?? ''),
+				'output' => ($this->toolExecutor)((string)($call['name'] ?? ''), $this->arguments(call: $call)),
+			];
+		}
+
+		return $payload;
+	}//end withToolResults()
+
+	/**
+	 * The output items of an answer; anything but a list is no output.
+	 *
+	 * @param array<string,mixed> $body The answer.
+	 *
+	 * @return array<int,mixed>
+	 */
+	private static function outputOf(array $body): array {
+		$output = ($body['output'] ?? []);
+		if (is_array($output) === false) {
+			return [];
+		}
+
+		return $output;
+	}//end outputOf()
+
+	/**
+	 * Refuse a tool request on a turn that was given no tools.
+	 *
+	 * @return void
+	 *
+	 * @throws ProviderUnavailableException When the turn has no tool executor.
+	 */
+	private function assertToolsAvailable(): void {
+		if ($this->toolExecutor === null) {
+			throw new ProviderUnavailableException('The model asked for a tool on a turn without tools.', 502);
+		}
+	}//end assertToolsAvailable()
 
 	/**
 	 * The tokens of every request of the last turn.
@@ -256,30 +292,39 @@ final class OpenAiResponsesLoop {
 	private function tools(array $functions): array {
 		$tools = [];
 		foreach ($functions as $function) {
-			if (is_array($function) === false || isset($function['name']) === false) {
-				continue;
+			if (is_array($function) === true && isset($function['name']) === true) {
+				$tools[] = self::functionTool(function: $function);
 			}
-
-			$schema = $function['parameters'] ?? null;
-			if (is_array($schema) === false) {
-				$schema = ['type' => 'object'];
-			}
-
-			// An argument-less tool's empty properties must serialise as {}, not [].
-			if (isset($schema['properties']) === false || $schema['properties'] === []) {
-				$schema['properties'] = new stdClass();
-			}
-
-			$tools[] = [
-				'type' => 'function',
-				'name' => (string)$function['name'],
-				'description' => (string)($function['description'] ?? ''),
-				'parameters' => $schema,
-			];
-		}//end foreach
+		}
 
 		return $tools;
 	}//end tools()
+
+	/**
+	 * One tool as a Responses API function tool.
+	 *
+	 * @param array<string,mixed> $function The tool, carrying at least a name.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function functionTool(array $function): array {
+		$schema = $function['parameters'] ?? null;
+		if (is_array($schema) === false) {
+			$schema = ['type' => 'object'];
+		}
+
+		// An argument-less tool's empty properties must serialise as {}, not [].
+		if (isset($schema['properties']) === false || $schema['properties'] === []) {
+			$schema['properties'] = new stdClass();
+		}
+
+		return [
+			'type' => 'function',
+			'name' => (string)$function['name'],
+			'description' => (string)($function['description'] ?? ''),
+			'parameters' => $schema,
+		];
+	}//end functionTool()
 
 	/**
 	 * The function calls of an answer; anything the loop cannot run is refused.

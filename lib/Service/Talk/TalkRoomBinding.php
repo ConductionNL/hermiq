@@ -153,23 +153,37 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 		}
 
 		try {
-			$keyed = $this->firstEntity(objects: $this->sessionsBoundTo(roomToken: $roomToken, agentId: $agentId));
-			if ($keyed !== null) {
-				return $keyed;
-			}
-
-			$legacy = $this->firstEntity(objects: $this->sessionsBoundTo(roomToken: $roomToken));
-			if ($legacy === null || (string)(($legacy->getObject())['agentId'] ?? '') !== '') {
-				return null;
-			}
-
-			return $this->adopt(conversation: $legacy, agentId: $agentId);
+			return $this->keyedOrAdopted(roomToken: $roomToken, agentId: $agentId);
 		} catch (Throwable $e) {
 			$this->logRoomLookupFailure(roomToken: $roomToken, error: $e);
 			return null;
 		}
 
 	}//end findByRoomAndAgent()
+
+	/**
+	 * The agent's own session in the room, else a legacy session without an agent, now adopted by it.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 * @param string $agentId   The agent uuid.
+	 *
+	 * @return ObjectEntity|null The session, or null when the room holds none this agent may take.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	private function keyedOrAdopted(string $roomToken, string $agentId): ?ObjectEntity {
+		$keyed = $this->firstEntity(objects: $this->sessionsBoundTo(roomToken: $roomToken, agentId: $agentId));
+		if ($keyed !== null) {
+			return $keyed;
+		}
+
+		$legacy = $this->firstEntity(objects: $this->sessionsBoundTo(roomToken: $roomToken));
+		if ($legacy === null || (string)(($legacy->getObject())['agentId'] ?? '') !== '') {
+			return null;
+		}
+
+		return $this->adopt(conversation: $legacy, agentId: $agentId);
+	}//end keyedOrAdopted()
 
 	/**
 	 * Key a session that carries no agent with the agent now taking its turn.
