@@ -314,35 +314,58 @@ class ApprovalVerdictService implements ApprovalVerdictServiceInterface
      */
     private function agentIdentities(string $agentId): array
     {
-        $identities = [$agentId];
+        $agent = $this->readAgent(agentId: $agentId);
+        if ($agent === null) {
+            return [$agentId];
+        }
+
+        return array_merge([$agentId], self::principals(data: $agent->getObject()));
+
+    }//end agentIdentities()
+
+    /**
+     * The stored agent object, or null when it cannot be read.
+     *
+     * @param string $agentId The agent.
+     *
+     * @return ObjectEntity|null The agent, or null.
+     */
+    private function readAgent(string $agentId): ?ObjectEntity
+    {
         try {
-            $agent = $this->objectService->find(
-                id: $agentId,
-                options: new ObjectFindOptions(
-                	register: 'hermiq',
-                	schema: 'agent'
-                ),
-                _rbac: false,
-                _multitenancy: false
-            );
+            $options = new ObjectFindOptions(register: 'hermiq', schema: 'agent');
+            $agent   = $this->objectService->find(id: $agentId, options: $options, _rbac: false, _multitenancy: false);
         } catch (Throwable) {
-            return $identities;
+            return null;
         }
 
         if (($agent instanceof ObjectEntity) === false) {
-            return $identities;
+            return null;
         }
 
-        $data = $agent->getObject();
+        return $agent;
+
+    }//end readAgent()
+
+    /**
+     * The non-empty principals an agent object names: actingUser, then the legacy user.
+     *
+     * @param array<string, mixed> $data The agent object.
+     *
+     * @return array<int, string> The principals.
+     */
+    private static function principals(array $data): array
+    {
+        $principals = [];
         foreach (['actingUser', 'user'] as $field) {
             if (is_string($data[$field] ?? null) === true && $data[$field] !== '') {
-                $identities[] = $data[$field];
+                $principals[] = $data[$field];
             }
         }
 
-        return $identities;
+        return $principals;
 
-    }//end agentIdentities()
+    }//end principals()
 
     /**
      * Parse a stored ISO 8601 instant into UTC, or null.
