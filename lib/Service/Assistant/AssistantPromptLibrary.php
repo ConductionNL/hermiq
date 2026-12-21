@@ -338,10 +338,8 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 	public function disableAll(?string $usageScope, string $actor): int {
 		$disabled = 0;
 		foreach ($this->objects() as $object) {
-			if ($this->inScopeAndEnabled(data: $object->getObject(), usageScope: $usageScope) === true
-				&& $this->switchOff(object: $object) === true
-			) {
-				$disabled++;
+			if ($this->inScopeAndEnabled(data: $object->getObject(), usageScope: $usageScope) === true) {
+				$disabled += $this->switchOff(object: $object);
 			}
 		}
 
@@ -359,11 +357,10 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 	 * @return bool Whether disable-all switches it off.
 	 */
 	private function inScopeAndEnabled(array $data, ?string $usageScope): bool {
-		if (($data['enabled'] ?? true) === false) {
-			return false;
-		}
+		$scope = trim((string)($data['usageScope'] ?? ''));
 
-		return $usageScope === null || trim((string)($data['usageScope'] ?? '')) === $usageScope;
+		// Without a scope every prompt is in scope.
+		return ($data['enabled'] ?? true) !== false && ($usageScope ?? $scope) === $scope;
 	}//end inScopeAndEnabled()
 
 	/**
@@ -371,18 +368,18 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 	 *
 	 * @param ObjectEntity $object The prompt.
 	 *
-	 * @return bool Whether it was stored.
+	 * @return int 1 when it was stored, else 0.
 	 */
-	private function switchOff(ObjectEntity $object): bool {
-		$uuid    = (string)$object->getUuid();
-		$target  = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG);
-		$data    = ['enabled' => false, 'administered' => true] + $object->getObject();
+	private function switchOff(ObjectEntity $object): int {
+		$uuid   = (string)$object->getUuid();
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG);
+		$data   = ['enabled' => false, 'administered' => true] + $object->getObject();
 		try {
 			$this->objectService->saveObject(object: $data, options: new ObjectSaveOptions(target: $target, uuid: $uuid));
-			return true;
+			return 1;
 		} catch (Throwable $e) {
 			$this->logger->warning('Hermiq could not disable an assistant prompt: ' . $e->getMessage(), ['exception' => $e, 'prompt' => $uuid]);
-			return false;
+			return 0;
 		}
 	}//end switchOff()
 
