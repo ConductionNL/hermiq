@@ -248,16 +248,28 @@ class ApprovalVerdictService implements ApprovalVerdictServiceInterface
             return 'unknown';
         }
 
-        if (($data['toolId'] ?? null) !== $request['toolId']
-            || hash_equals($binding, $request['binding']) === false
-            || ($data['agentId'] ?? null) !== $request['actingAgent']
-        ) {
+        if ($this->bindingMatches(data: $data, request: $request) === false) {
             return 'binding-mismatch';
         }
 
         return null;
 
     }//end identityRefusal()
+
+    /**
+     * Whether the request names the approval's tool, binding and acting agent.
+     *
+     * @param array<string, mixed>  $data    The approval's fields.
+     * @param array<string, string> $request The validated request fields.
+     *
+     * @return bool
+     */
+    private function bindingMatches(array $data, array $request): bool
+    {
+        return ($data['toolId'] ?? null) === $request['toolId']
+            && hash_equals((string) $data['binding'], $request['binding']) === true
+            && ($data['agentId'] ?? null) === $request['actingAgent'];
+    }//end bindingMatches()
 
     /**
      * 'pending', 'rejected' or 'expired' when the decision does not hold now, else null.

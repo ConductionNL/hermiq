@@ -139,6 +139,11 @@ final class DepartmentEvidence {
 	private static function runSummary(array $runs, array $names, bool $aiOff, ?DateTimeImmutable $switchedAt): array {
 		$lastRun = null;
 		$refused = 0;
+		$offSince = null;
+		if ($aiOff === true) {
+			$offSince = ($switchedAt ?? new DateTimeImmutable('@0'));
+		}
+
 		foreach ($runs as $run) {
 			if (isset($names[$run['agentId']]) === false) {
 				continue;
@@ -148,15 +153,23 @@ final class DepartmentEvidence {
 				$lastRun = $run['at'];
 			}
 
-			if ($aiOff === true && $run['status'] === DepartmentSwitch::SKIPPED_STATUS
-				&& ($switchedAt === null || $run['at'] >= $switchedAt)
-			) {
-				$refused++;
-			}
+			$refused += (int)self::refusedSince(run: $run, offSince: $offSince);
 		}
 
 		return [$lastRun, $refused];
 	}//end runSummary()
+
+	/**
+	 * Whether a run was refused because the department was off: skipped at or after the switch-off.
+	 *
+	 * @param array<string,mixed>    $run      The run entry.
+	 * @param DateTimeImmutable|null $offSince When the department went off, or null while it is on.
+	 *
+	 * @return bool
+	 */
+	private static function refusedSince(array $run, ?DateTimeImmutable $offSince): bool {
+		return $offSince !== null && $run['status'] === DepartmentSwitch::SKIPPED_STATUS && $run['at'] >= $offSince;
+	}//end refusedSince()
 
 	/**
 	 * The evidence file for one department, or null when the group is not a department.

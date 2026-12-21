@@ -640,39 +640,78 @@ class AnswerCacheService {
 	 * is follow-up work, not part of this merge.
 	 */
 	private function similarEntry(ResponseTurnRun $run, mixed $entityId, ?string $versionId, string $scope): ?ObjectEntity {
-		if ((is_string($entityId) === false || $entityId === '') && is_int($entityId) === false) {
+		$entry = $this->loadEntry(entityId: $entityId);
+		if ($entry === null) {
 			return null;
 		}
 
-		$entry = $this->objects->find(
-			id: $entityId,
-			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
-			_rbac: false
-		);
-		if ($entry instanceof ObjectEntity === false) {
-			return null;
-		}
-
-		$data = $entry->getObject();
-		if ((string)($data['agentId'] ?? '') !== (string)$run->agent?->getUuid() || (string)($data['question'] ?? '') === '') {
-			return null;
-		}
-
-		if ((string)($entry->getOrganisation() ?? '') !== $this->organisationOf(run: $run)) {
-			return null;
-		}
-
-		if ((string)($data['agentVersionId'] ?? '') !== (string)$versionId || $this->expired(data: $data, now: $this->now()) === true) {
-			return null;
-		}
-
-		$userId = (string)$this->session->getUser()?->getUID();
-		if ($scope === 'user' && ($userId === '' || (string)($data['userId'] ?? '') !== $userId)) {
+		$expect = [
+			'agentId'      => (string)$run->agent?->getUuid(),
+			'organisation' => $this->organisationOf(run: $run),
+			'versionId'    => $versionId,
+			'scope'        => $scope,
+		];
+		if ($this->isLive(entry: $entry, expect: $expect) === false || $this->similarAllowed(data: $entry->getObject(), expect: $expect) === false) {
 			return null;
 		}
 
 		return $entry;
 	}//end similarEntry()
+
+	/**
+	 * The cache entry a facade row's object id points at, or null when the id is unusable or unknown.
+	 *
+	 * @param mixed $entityId The row's object id.
+	 *
+	 * @return ObjectEntity|null
+	 */
+	private function loadEntry(mixed $entityId): ?ObjectEntity {
+		if ((is_string($entityId) === false || $entityId === '') && is_int($entityId) === false) {
+			return null;
+		}
+
+		$options = new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA);
+		$entry   = $this->objects->find(id: $entityId, options: $options, _rbac: false);
+		if ($entry instanceof ObjectEntity) {
+			return $entry;
+		}
+
+		return null;
+	}//end loadEntry()
+
+	/**
+	 * Whether an entry is of the expected agent version and organisation and has not expired.
+	 *
+	 * @param ObjectEntity         $entry  The entry.
+	 * @param array<string, mixed> $expect The expected `versionId` and `organisation`.
+	 *
+	 * @return bool
+	 */
+	private function isLive(ObjectEntity $entry, array $expect): bool {
+		$data = $entry->getObject();
+
+		return (string)($data['agentVersionId'] ?? '') === (string)$expect['versionId']
+			&& (string)($entry->getOrganisation() ?? '') === $expect['organisation']
+			&& $this->expired(data: $data, now: $this->now()) === false;
+	}//end isLive()
+
+	/**
+	 * Whether a similar-question entry is the agent's, has a question, and is in the caller's scope.
+	 *
+	 * @param array<string, mixed> $data   The entry.
+	 * @param array<string, mixed> $expect The expected `agentId` and `scope`.
+	 *
+	 * @return bool
+	 */
+	private function similarAllowed(array $data, array $expect): bool {
+		if ((string)($data['agentId'] ?? '') !== $expect['agentId'] || (string)($data['question'] ?? '') === '') {
+			return false;
+		}
+
+		$userId = (string)$this->session->getUser()?->getUID();
+
+		return $expect['scope'] !== 'user' || ($userId !== '' && (string)($data['userId'] ?? '') === $userId);
+	}//end similarAllowed()
 
 	/**
 	 * The deletion of one cache entry.
@@ -703,31 +742,42 @@ class AnswerCacheService {
 			_rbac: false
 		);
 
-		$now = $this->now();
+		$expect = [
+			'keyHash'      => $keyHash,
+			'agentId'      => $agentId,
+			'versionId'    => $versionId,
+			'organisation' => $this->organisationOf(run: $run),
+		];
 		foreach ($found as $entry) {
-			if ($entry instanceof ObjectEntity === false) {
-				continue;
+			if ($this->isKeyed(entry: $entry, expect: $expect) === true) {
+				return $entry;
 			}
-
-			$data = $entry->getObject();
-			if (($data['keyHash'] ?? null) !== $keyHash || ($data['agentId'] ?? null) !== $agentId) {
-				continue;
-			}
-
-			// The organisation is in the key, and the stored row must say the same.
-			if ((string)($entry->getOrganisation() ?? '') !== $this->organisationOf(run: $run)) {
-				continue;
-			}
-
-			if ((string)($data['agentVersionId'] ?? '') !== (string)$versionId || $this->expired(data: $data, now: $now) === true) {
-				continue;
-			}
-
-			return $entry;
 		}
 
 		return null;
 	}//end find()
+
+	/**
+	 * Whether a found row is a live entry for this key, agent, version and organisation.
+	 *
+	 * @param mixed                $entry  The found row.
+	 * @param array<string, mixed> $expect The expected `keyHash`, `agentId`, `versionId` and `organisation`.
+	 *
+	 * @return bool
+	 */
+	private function isKeyed(mixed $entry, array $expect): bool {
+		if ($entry instanceof ObjectEntity === false) {
+			return false;
+		}
+
+		$data = $entry->getObject();
+		if (($data['keyHash'] ?? null) !== $expect['keyHash'] || ($data['agentId'] ?? null) !== $expect['agentId']) {
+			return false;
+		}
+
+		// The organisation is in the key, and the stored row must say the same.
+		return $this->isLive(entry: $entry, expect: $expect);
+	}//end isKeyed()
 
 	/**
 	 * Whether an entry's expiry has passed or cannot be read.

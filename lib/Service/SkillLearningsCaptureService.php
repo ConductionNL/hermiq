@@ -793,13 +793,7 @@ class SkillLearningsCaptureService implements SkillLearningsCaptureServiceInterf
 
 		$indexes = [];
 		foreach ($raw as $entry) {
-			$index = null;
-			if (is_array($entry) === true && isset($entry['candidateIndex']) === true && is_numeric($entry['candidateIndex']) === true) {
-				$index = (int)$entry['candidateIndex'];
-			} elseif (is_numeric($entry) === true) {
-				$index = (int)$entry;
-			}
-
+			$index = $this->confirmationIndex(entry: $entry);
 			if ($index === null || $index < 0 || $index >= $candidateCount) {
 				continue;
 			}
@@ -809,6 +803,25 @@ class SkillLearningsCaptureService implements SkillLearningsCaptureServiceInterf
 
 		return array_values($indexes);
 	}//end validConfirmationIndexes()
+
+	/**
+	 * The candidate index an LLM confirmation entry names: its `candidateIndex`, or the entry itself when numeric.
+	 *
+	 * @param mixed $entry One entry of the LLM's confirmation list.
+	 *
+	 * @return int|null The index, or null when the entry names none.
+	 */
+	private function confirmationIndex(mixed $entry): ?int {
+		if (is_array($entry) === true && isset($entry['candidateIndex']) === true && is_numeric($entry['candidateIndex']) === true) {
+			return (int)$entry['candidateIndex'];
+		}
+
+		if (is_numeric($entry) === true) {
+			return (int)$entry;
+		}
+
+		return null;
+	}//end confirmationIndex()
 
 	/**
 	 * Build the single extraction prompt: the skill's identity, the CURRENT candidate
