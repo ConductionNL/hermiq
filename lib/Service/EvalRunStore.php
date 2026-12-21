@@ -163,43 +163,74 @@ class EvalRunStore {
 			return null;
 		}
 
-		$matching = [];
-		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$data = $object->getObject();
-			if ((string)($data['datasetId'] ?? '') !== $datasetId) {
-				continue;
-			}
-
-			if ((string)($data['agentId'] ?? '') !== $agentId) {
-				continue;
-			}
-
-			if ((string)($data['status'] ?? '') !== 'completed') {
-				continue;
-			}
-
-			$matching[] = $object;
-		}//end foreach
+		$matching = $this->completedRunsOf(objects: $objects, datasetId: $datasetId, agentId: $agentId);
 
 		if ($matching === []) {
 			return null;
 		}
 
-		usort(
-			$matching,
-			function (ObjectEntity $left, ObjectEntity $right): int {
-				$leftCreated = ($left->getCreated() ?? new DateTime('@0'));
-				$rightCreated = ($right->getCreated() ?? new DateTime('@0'));
-				return ($rightCreated <=> $leftCreated);
-			}
-		);
+		usort($matching, $this->newestFirst(...));
 
 		return $matching[0];
 	}//end findPreviousCompletedRun()
+
+	/**
+	 * The completed EvalRuns of one dataset and agent among the listed objects.
+	 *
+	 * @param iterable $objects   The listed objects.
+	 * @param string   $datasetId The dataset UUID.
+	 * @param string   $agentId   The agent UUID.
+	 *
+	 * @return array<int, ObjectEntity> The matching runs, in listed order.
+	 */
+	private function completedRunsOf(iterable $objects, string $datasetId, string $agentId): array {
+		$matching = [];
+		foreach ($objects as $object) {
+			if ($this->isCompletedRunOf(object: $object, datasetId: $datasetId, agentId: $agentId) === true) {
+				$matching[] = $object;
+			}
+		}
+
+		return $matching;
+	}//end completedRunsOf()
+
+	/**
+	 * Order two runs newest first, a run without a creation time counting as the oldest.
+	 *
+	 * @param ObjectEntity $left  One run.
+	 * @param ObjectEntity $right The other run.
+	 *
+	 * @return int Negative when the left run is newer.
+	 */
+	private function newestFirst(ObjectEntity $left, ObjectEntity $right): int {
+		$leftCreated = ($left->getCreated() ?? new DateTime('@0'));
+		$rightCreated = ($right->getCreated() ?? new DateTime('@0'));
+		return ($rightCreated <=> $leftCreated);
+	}//end newestFirst()
+
+	/**
+	 * Whether an object is a completed EvalRun of this dataset and agent.
+	 *
+	 * @param mixed  $object    A listed object.
+	 * @param string $datasetId The dataset UUID.
+	 * @param string $agentId   The agent UUID.
+	 *
+	 * @return bool True for a completed run of the dataset and agent.
+	 */
+	private function isCompletedRunOf(mixed $object, string $datasetId, string $agentId): bool {
+		if (($object instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$data = $object->getObject();
+		foreach (['datasetId' => $datasetId, 'agentId' => $agentId, 'status' => 'completed'] as $key => $expected) {
+			if ((string)($data[$key] ?? '') !== $expected) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end isCompletedRunOf()
 
 	/**
 	 * Write `levelEvidence.l5` on each linked skill after a COMPLETED paired run —
