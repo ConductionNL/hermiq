@@ -165,15 +165,34 @@ class ToolLayerKeeper {
 	private function store(string $sha256, string $archive): void {
 		$bytes = self::verifiedBytes(sha256: $sha256, archive: $archive);
 		$store = $this->workspaces->toolLayerStore();
-		if (is_dir($store) === false && mkdir($store, 0700, true) === false && is_dir($store) === false) {
-			throw new RuntimeException('The tool layer could not be stored.');
-		}
-
 		$path = $store . '/' . $sha256 . '.tar.gz';
-		if (is_file($path) === false && file_put_contents($path, $bytes) !== strlen($bytes)) {
+		if ($this->directoryReady(directory: $store) === false || $this->written(path: $path, bytes: $bytes) === false) {
 			throw new RuntimeException('The tool layer could not be stored.');
 		}
 	}//end store()
+
+	/**
+	 * Whether the directory exists afterwards (created when missing, tolerating a concurrent create).
+	 *
+	 * @param string $directory The directory.
+	 *
+	 * @return bool True when it exists.
+	 */
+	private function directoryReady(string $directory): bool {
+		return is_dir($directory) === true || mkdir($directory, 0700, true) === true || is_dir($directory) === true;
+	}//end directoryReady()
+
+	/**
+	 * Whether the layer file is in place afterwards (an existing file is kept).
+	 *
+	 * @param string $path  The file.
+	 * @param string $bytes The layer bytes.
+	 *
+	 * @return bool True when it is in place.
+	 */
+	private function written(string $path, string $bytes): bool {
+		return is_file($path) === true || file_put_contents($path, $bytes) === strlen($bytes);
+	}//end written()
 
 	/**
 	 * The layer's bytes, checked against the hash the install reported.

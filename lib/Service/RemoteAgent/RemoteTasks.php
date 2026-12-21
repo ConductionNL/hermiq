@@ -104,7 +104,7 @@ class RemoteTasks {
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-a-remote-task-travels-through-integriq-and-may-finish-later-req-a2a-003
 	 */
 	private function refusal(?array $agent, string $remoteAgent, string $task): ?array {
-		if ($agent === null || ($agent['enabled'] ?? false) !== true) {
+		if ($this->unavailable(agent: $agent) === true) {
 			return ['error' => 'remote_agent_unavailable', 'message' => sprintf('No switched-on remote agent "%s".', $remoteAgent)];
 		}
 
@@ -114,6 +114,17 @@ class RemoteTasks {
 
 		return null;
 	}//end refusal()
+
+	/**
+	 * Whether the remote agent is missing or switched off.
+	 *
+	 * @param array<string, mixed>|null $agent The remote agent record.
+	 *
+	 * @return bool True when it cannot take a task.
+	 */
+	private function unavailable(?array $agent): bool {
+		return $agent === null || ($agent['enabled'] ?? false) !== true;
+	}//end unavailable()
 
 	/**
 	 * What the remote agent's answer means for the turn.

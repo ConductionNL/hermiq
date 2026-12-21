@@ -145,16 +145,34 @@ class AnswerCacheService {
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-the-answer-cache-is-opt-in-per-agent-and-only-for-turns-without-tools-req-acache-001
 	 */
 	public function isEligible(ResponseTurnRun $run): bool {
-		if ($run->agent === null || $run->dryRun === true || $run->answerCacheBypass === true) {
-			return false;
-		}
-
-		if (empty($run->progress->functions) === false || $run->attachments !== []) {
+		if ($this->isBypassed(run: $run) === true || $this->usesToolsOrFiles(run: $run) === true) {
 			return false;
 		}
 
 		return ($this->setting(run: $run)['enabled'] ?? false) === true;
 	}//end isEligible()
+
+	/**
+	 * Whether the run has no agent, is a dry run, or asked to skip the cache.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return bool True when the cache is bypassed.
+	 */
+	private function isBypassed(ResponseTurnRun $run): bool {
+		return $run->agent === null || $run->dryRun === true || $run->answerCacheBypass === true;
+	}//end isBypassed()
+
+	/**
+	 * Whether the turn carries tools or attachments (never cached).
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return bool True when it does.
+	 */
+	private function usesToolsOrFiles(ResponseTurnRun $run): bool {
+		return empty($run->progress->functions) === false || $run->attachments !== [];
+	}//end usesToolsOrFiles()
 
 	/**
 	 * The entry key: SHA-256 over the organisation, agent, agent version, provider,
