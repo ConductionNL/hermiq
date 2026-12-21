@@ -101,14 +101,8 @@ class RefreshAgentTalkBots implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#4-multi-agent-rooms
 	 */
 	public function run(IOutput $output): void {
-		try {
-			$agents = $this->talkEnabledAgents();
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[RefreshAgentTalkBots] Could not read the Talk-enabled agents',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
-			);
-			$output->warning('Could not refresh the agent Talk bots: ' . $e->getMessage());
+		$agents = $this->readAgents(output: $output);
+		if ($agents === null) {
 			return;
 		}
 
@@ -117,13 +111,39 @@ class RefreshAgentTalkBots implements IRepairStep {
 			return;
 		}
 
-		$refreshed = 0;
-		foreach ($agents as $agentId => $name) {
-			if ($this->refresh(agentId: $agentId, agentName: $name) === true) {
-				$refreshed++;
-			}
-		}
+		$this->refreshAll(output: $output, agents: $agents);
+	}//end run()
 
+	/**
+	 * The Talk-enabled agents, or null (logged and reported) when they cannot be read.
+	 *
+	 * @param IOutput $output Migration output channel.
+	 *
+	 * @return array<string, string>|null Agent names by agent id.
+	 */
+	private function readAgents(IOutput $output): array|null {
+		try {
+			return $this->talkEnabledAgents();
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				message: '[RefreshAgentTalkBots] Could not read the Talk-enabled agents',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
+			);
+			$output->warning('Could not refresh the agent Talk bots: ' . $e->getMessage());
+			return null;
+		}
+	}//end readAgents()
+
+	/**
+	 * Refresh every agent's bot and report how many were refreshed.
+	 *
+	 * @param IOutput               $output Migration output channel.
+	 * @param array<string, string> $agents Agent names by agent id.
+	 *
+	 * @return void
+	 */
+	private function refreshAll(IOutput $output, array $agents): void {
+		$refreshed = $this->refreshEach(agents: $agents);
 		if ($refreshed === 0) {
 			$output->info('Talk is not available — skipping the agent Talk bot refresh.');
 			return;
@@ -133,8 +153,25 @@ class RefreshAgentTalkBots implements IRepairStep {
 		if (count($agents) >= self::MAX_AGENTS) {
 			$output->warning(sprintf('Only the first %d agents were read; the rest refresh when they are saved.', self::MAX_AGENTS));
 		}
+	}//end refreshAll()
 
-	}//end run()
+	/**
+	 * Refresh every agent's bot.
+	 *
+	 * @param array<string, string> $agents Agent names by agent id.
+	 *
+	 * @return int How many bots were refreshed.
+	 */
+	private function refreshEach(array $agents): int {
+		$refreshed = 0;
+		foreach ($agents as $agentId => $name) {
+			if ($this->refresh(agentId: $agentId, agentName: $name) === true) {
+				$refreshed++;
+			}
+		}
+
+		return $refreshed;
+	}//end refreshEach()
 
 	/**
 	 * Refresh one agent's bot; a failure is logged and counts as not refreshed.
