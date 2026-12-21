@@ -121,28 +121,62 @@ class ReportSubscriptionJob extends TimedJob {
 	 * @spec openspec/specs/reports/spec.md#requirement-a-person-shall-receive-a-report-on-a-schedule-they-choose
 	 */
 	public function sendIfDue(ObjectEntity $subscription, DateTimeImmutable $now): bool {
-		$data      = $subscription->getObject();
-		$person    = (string)($data['person'] ?? '');
-		$report    = (string)($data['report'] ?? '');
-		$frequency = (string)($data['frequency'] ?? '');
+		$data   = $subscription->getObject();
+		$person = (string)($data['person'] ?? '');
+		$report = (string)($data['report'] ?? '');
 		if ($person === '' || $person !== (string)$subscription->getOwner() || isset(self::REPORT_ROUTES[$report]) === false) {
 			return false;
 		}
 
-		$due = $this->schedule->isDue(
-			status: (string)($data['status'] ?? ReportSubscriptionSchedule::ACTIVE),
-			frequency: $frequency,
-			lastSent: $this->schedule->lastSent(value: $data['lastSent'] ?? null),
-			now: $now
-		);
-		$period = $this->schedule->period(frequency: $frequency, now: $now);
-		if ($due === false || $period === null) {
+		$period = $this->duePeriod(data: $data, now: $now);
+		if ($period === null) {
 			return false;
 		}
 
 		$this->notify(subscription: $subscription, person: $person, report: $report, period: $period);
 
 		$data['lastSent'] = $this->schedule->stamp(moment: $now);
+		$this->saveSent(subscription: $subscription, data: $data);
+
+		return true;
+	}//end sendIfDue()
+
+	/**
+	 * The period a due subscription reports on, or null when it is not due.
+	 *
+	 * @param array<string, mixed> $data The subscription's object data.
+	 * @param DateTimeImmutable    $now  The moment of this run.
+	 *
+	 * @return array{from: DateTimeImmutable, to: DateTimeImmutable}|null The period, or null.
+	 *
+	 * @spec openspec/specs/reports/spec.md#requirement-a-person-shall-receive-a-report-on-a-schedule-they-choose
+	 */
+	private function duePeriod(array $data, DateTimeImmutable $now): ?array {
+		$frequency = (string)($data['frequency'] ?? '');
+		$due       = $this->schedule->isDue(
+			status: (string)($data['status'] ?? ReportSubscriptionSchedule::ACTIVE),
+			frequency: $frequency,
+			lastSent: $this->schedule->lastSent(value: $data['lastSent'] ?? null),
+			now: $now
+		);
+		if ($due === false) {
+			return null;
+		}
+
+		return $this->schedule->period(frequency: $frequency, now: $now);
+	}//end duePeriod()
+
+	/**
+	 * Save the subscription with its new lastSent stamp.
+	 *
+	 * @param ObjectEntity         $subscription The subscription.
+	 * @param array<string, mixed> $data         Its object data, lastSent already set.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/reports/spec.md#requirement-a-person-shall-receive-a-report-on-a-schedule-they-choose
+	 */
+	private function saveSent(ObjectEntity $subscription, array $data): void {
 		unset($data['@self'], $data['id']);
 		(new ObjectSaver())->save(
 			objectService: $this->objectService,
@@ -153,9 +187,7 @@ class ReportSubscriptionJob extends TimedJob {
 			rbac: false,
 			multitenancy: false
 		);
-
-		return true;
-	}//end sendIfDue()
+	}//end saveSent()
 
 	/**
 	 * The link that opens the report for the period.
