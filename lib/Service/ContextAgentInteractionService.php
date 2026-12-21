@@ -364,42 +364,40 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 	 *                'confirmation:approved' or 'confirmation:denied'.
 	 */
 	private function applyConfirmation(?int $confirmation, ConfirmationActor $actor): string {
-		$userId = $actor->userId;
-		$agentId = $actor->agentId;
 		if ($confirmation === null) {
 			return 'no-confirmation';
 		}
 
-		$pending = $this->approvalInbox->listPendingForReviewer(uid: $userId);
-		$match = null;
-		foreach ($pending as $record) {
-			if (($record['agentId'] ?? '') === $agentId) {
-				$match = $record;
-				break;
-			}
-		}
-
-		if ($match === null) {
-			return 'confirmation:no-pending';
-		}
-
-		$approval = $this->approvalService->loadApproval(uuid: (string)$match['id']);
+		$approval = $this->pendingApproval(actor: $actor);
 		if ($approval === null) {
 			return 'confirmation:no-pending';
 		}
 
 		if ($confirmation >= 1) {
-			$this->approvalService->approve(approval: $approval, deciderUid: $userId);
+			$this->approvalService->approve(approval: $approval, deciderUid: $actor->userId);
 			return 'confirmation:approved';
 		}
 
-		$this->approvalService->deny(
-			approval: $approval,
-			deciderUid: $userId,
-			reason: 'Denied via ContextAgent confirmation'
-		);
+		$this->approvalService->deny(approval: $approval, deciderUid: $actor->userId, reason: 'Denied via ContextAgent confirmation');
 		return 'confirmation:denied';
 	}//end applyConfirmation()
+
+	/**
+	 * The first approval the person may decide that is pending for this agent, or null.
+	 *
+	 * @param ConfirmationActor $actor The person and agent a confirmation is applied for.
+	 *
+	 * @return ObjectEntity|null The pending approval.
+	 */
+	private function pendingApproval(ConfirmationActor $actor): ObjectEntity|null {
+		foreach ($this->approvalInbox->listPendingForReviewer(uid: $actor->userId) as $record) {
+			if (($record['agentId'] ?? '') === $actor->agentId) {
+				return $this->approvalService->loadApproval(uuid: (string)$record['id']);
+			}
+		}
+
+		return null;
+	}//end pendingApproval()
 
 	/**
 	 * Build the `actions` output: the agent's tool allowlist plus a note that the

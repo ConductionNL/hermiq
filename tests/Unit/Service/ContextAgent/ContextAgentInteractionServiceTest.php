@@ -408,8 +408,9 @@ class ContextAgentInteractionServiceTest extends TestCase {
 
 		$approval = new ObjectEntity();
 		$approval->setUuid('appr-1');
+		// Another agent's pending approval comes first and must not be decided.
 		$this->approvalInbox->method('listPendingForReviewer')->with('alice')->willReturn(
-			[['id' => 'appr-1', 'agentId' => 'agent-1']]
+			[['id' => 'appr-0', 'agentId' => 'agent-other'], ['id' => 'appr-1', 'agentId' => 'agent-1']]
 		);
 		$this->approvalService->method('loadApproval')->with('appr-1')->willReturn($approval);
 		$this->approvalService->expects($this->once())->method('approve')->with($approval, 'alice');
