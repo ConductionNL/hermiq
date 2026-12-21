@@ -306,6 +306,23 @@ class DepartmentEvidenceTest extends TestCase {
 	}//end testTheListShowsWhoSwitchedItOffAndTheRefusedCount()
 
 	/**
+	 * A run refused at the very moment of the switch-off counts as refused while off.
+	 *
+	 * @return void
+	 */
+	public function testARunRefusedAtTheMomentOfTheSwitchCounts(): void {
+		$this->entries['run'][] = $this->entry(
+			object: 's3',
+			action: 'run',
+			context: ['agentId' => 'agent-sd', 'status' => 'skipped_department_off', 'startedAt' => '2026-11-14T14:00:00+00:00']
+		);
+
+		$rows = $this->evidence()->overview();
+
+		$this->assertSame(3, $rows[1]['refusedRuns']);
+	}//end testARunRefusedAtTheMomentOfTheSwitchCounts()
+
+	/**
 	 * An agent list that cannot be read is logged and the departments show no agents.
 	 *
 	 * @return void
