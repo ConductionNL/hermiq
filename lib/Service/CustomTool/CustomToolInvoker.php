@@ -289,13 +289,26 @@ class CustomToolInvoker {
 			return $name . ': must be a ' . $type;
 		}
 
+		return self::enumRefusal(name: $name, property: $property, value: $value);
+	}//end invalidValue()
+
+	/**
+	 * Why a value is outside the property's enum, or null when it is inside or there is none.
+	 *
+	 * @param string $name     The argument name.
+	 * @param array  $property The property in the input schema.
+	 * @param mixed  $value    The argument value.
+	 *
+	 * @return string|null The refusal naming the field, or null.
+	 */
+	private static function enumRefusal(string $name, array $property, mixed $value): ?string {
 		$enum = ($property['enum'] ?? null);
 		if (is_array($enum) === true && in_array($value, $enum, true) === false) {
 			return $name . ': must be one of ' . implode(', ', $enum);
 		}
 
 		return null;
-	}//end invalidValue()
+	}//end enumRefusal()
 
 	/**
 	 * Fill a JSON body template: a placeholder inside a string inserts the text,
@@ -557,14 +570,23 @@ class CustomToolInvoker {
 		$template = (string)($target['bodyTemplate'] ?? '');
 		if ($template !== '') {
 			$config['json'] = self::renderBody(template: $template, arguments: $arguments);
-		} elseif ($method !== 'GET' && $method !== 'DELETE') {
+		} elseif (in_array($method, ['GET', 'DELETE'], true) === false) {
 			$config['json'] = $arguments;
 		}
 
-		if ($callback === []) {
-			return $config;
-		}
+		return ($callback === []) ? $config : self::withCallback(config: $config, callback: $callback);
+	}//end requestConfig()
 
+	/**
+	 * Add the callback fields over the request body; a body that is not a JSON object is kept
+	 * under `payload`.
+	 *
+	 * @param array<string, mixed> $config   The request config.
+	 * @param array<string, mixed> $callback Fields added to the body.
+	 *
+	 * @return array<string, mixed> The config with the merged body.
+	 */
+	private static function withCallback(array $config, array $callback): array {
 		$body = ($config['json'] ?? []);
 		if (is_array($body) === false || ($body !== [] && array_is_list($body) === true)) {
 			$body = ['payload' => $body];
@@ -573,7 +595,7 @@ class CustomToolInvoker {
 		$config['json'] = array_merge($body, $callback);
 
 		return $config;
-	}//end requestConfig()
+	}//end withCallback()
 
 	/**
 	 * The tool's answer from integriq's call log: the status and the delimited body,

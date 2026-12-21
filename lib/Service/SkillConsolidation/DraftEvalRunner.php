@@ -139,17 +139,31 @@ class DraftEvalRunner {
 		}
 
 		foreach ($installed as $agentId) {
-			if (is_string($agentId) === false || $agentId === '') {
-				continue;
-			}
-
-			try {
-				return $this->agentMapper->findByUuid($agentId);
-			} catch (Throwable $e) {
-				continue;
+			$agent = $this->findAgent(agentId: $agentId);
+			if ($agent !== null) {
+				return $agent;
 			}
 		}
 
 		return null;
 	}//end resolveEvalAgent()
+
+	/**
+	 * The agent for an `installedOn` entry, or null when the entry is not a uuid or does not resolve.
+	 *
+	 * @param mixed $agentId The raw `installedOn` entry.
+	 *
+	 * @return Agent|null The agent, or null.
+	 */
+	private function findAgent(mixed $agentId): ?Agent {
+		if (is_string($agentId) === false || $agentId === '') {
+			return null;
+		}
+
+		try {
+			return $this->agentMapper->findByUuid($agentId);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end findAgent()
 }//end class

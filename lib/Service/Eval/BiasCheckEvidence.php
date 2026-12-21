@@ -172,7 +172,7 @@ class BiasCheckEvidence {
 		$latest = null;
 		foreach ($runs as $run) {
 			$started = $this->completedBiasStart(data: $run->getObject(), datasetIds: $datasetIds);
-			if ($started !== null && ($latest === null || $started > $latest['at'])) {
+			if ($this->isNewer(started: $started, latest: $latest) === true) {
 				$latest = ['at' => $started, 'run' => $run];
 			}
 		}
@@ -183,6 +183,18 @@ class BiasCheckEvidence {
 
 		return $this->evidenceOf(run: $latest['run'], started: $latest['at']);
 	}//end latestAmong()
+
+	/**
+	 * Whether a run start is later than the latest one found so far (any start beats none).
+	 *
+	 * @param DateTimeImmutable|null                          $started The run start, null when the run does not count.
+	 * @param array{at: DateTimeImmutable, run: ObjectEntity}|null $latest  The latest found so far.
+	 *
+	 * @return bool True when the run becomes the latest.
+	 */
+	private function isNewer(?DateTimeImmutable $started, ?array $latest): bool {
+		return $started !== null && ($latest === null || $started > $latest['at']);
+	}//end isNewer()
 
 	/**
 	 * When a run started, if it is a completed, dated run of a bias dataset.

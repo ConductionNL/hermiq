@@ -306,14 +306,30 @@ abstract class TimerClockSync {
 		}
 
 		$this->retire(schedule: $schedule, reason: $reason);
-		$follows = ($reason === self::REASON_MOVED || $reason === self::REASON_FOLLOW);
-		if ($follows === false || $held->runAs === null || $this->armReason(schedule: $schedule, runAs: $held->runAs, now: $now) !== null) {
+		if ($this->canRearm(schedule: $schedule, held: $held, now: $now, reason: $reason) === false) {
 			return 'retired';
 		}
 
 		$this->arm(schedule: $schedule, runAs: $held->runAs);
 		return 'rearmed';
 	}//end held()
+
+	/**
+	 * Whether a retired timer is replaced: the schedule moved or follows, and a new one can be armed.
+	 *
+	 * @param ObjectEntity      $schedule The schedule.
+	 * @param OnceTimerHold     $held     The timer it names and the identity its run acts as.
+	 * @param DateTimeImmutable $now      The clock.
+	 * @param string            $reason   Why the timer was retired.
+	 *
+	 * @return bool True when a new timer is armed.
+	 */
+	private function canRearm(ObjectEntity $schedule, OnceTimerHold $held, DateTimeImmutable $now, string $reason): bool {
+		$follows = ($reason === self::REASON_MOVED || $reason === self::REASON_FOLLOW);
+		return $follows === true
+			&& $held->runAs !== null
+			&& $this->armReason(schedule: $schedule, runAs: $held->runAs, now: $now) === null;
+	}//end canRearm()
 
 	/**
 	 * Why a schedule's timer no longer fits it, or null when it does.

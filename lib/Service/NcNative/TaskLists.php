@@ -206,17 +206,33 @@ class TaskLists {
 			return null;
 		}
 
-		foreach (['getCalendarsForUser', 'getCalendarObject', 'updateCalendarObject'] as $method) {
-			if (method_exists($backend, $method) === false) {
-				$this->logger->warning('Hermiq: CalDAV backend is missing expected method {method}', ['method' => $method]);
+		$missing = $this->missingBackendMethod(backend: $backend);
+		if ($missing !== null) {
+			$this->logger->warning('Hermiq: CalDAV backend is missing expected method {method}', ['method' => $missing]);
 
-				return null;
-			}
+			return null;
 		}
 
 		return $backend;
 
 	}//end davBackend()
+
+	/**
+	 * The first CalDAV backend method this app needs that the backend lacks, or null.
+	 *
+	 * @param object $backend The resolved backend.
+	 *
+	 * @return string|null The missing method name.
+	 */
+	private function missingBackendMethod(object $backend): ?string {
+		foreach (['getCalendarsForUser', 'getCalendarObject', 'updateCalendarObject'] as $method) {
+			if (method_exists($backend, $method) === false) {
+				return $method;
+			}
+		}
+
+		return null;
+	}//end missingBackendMethod()
 
 	/**
 	 * Whether a backend calendar row declares VTODO in its component set.

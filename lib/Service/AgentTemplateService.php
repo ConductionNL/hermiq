@@ -575,24 +575,46 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 			return [$requestedProvider, $requestedModel, false];
 		}
 
-		$default = $policy['defaultModel'];
-		if (is_array($default) === true && $default['provider'] !== '') {
-			return [$default['provider'], $default['model'], $hasSuggestion];
-		}
-
-		$allowed = $policy['allowed'];
-		$first = ($allowed[0] ?? null);
-		if (is_array($first) === true && $first['provider'] !== '') {
-			// No default pinned — the first allowed provider, no model (forces an explicit
-			// user choice rather than guessing a model id the org never vetted).
-			return [$first['provider'], '', $hasSuggestion];
-		}
-
-		// No policy anywhere allows anything (fail-closed fallback with no configured
-		// provider) — leave both empty; the created Agent is inert until an admin sets a
-		// provider, never silently wired to an unvetted one.
-		return ['', '', $hasSuggestion];
+		return $this->policyFallbackModel(policy: $policy, coerced: $hasSuggestion);
 	}//end resolveModel()
+
+	/**
+	 * The organisation's pinned default model, else its first allowed provider (no model),
+	 * else an empty pair: never a pair outside the effective policy.
+	 *
+	 * @param array<string, mixed> $policy The effective ModelPolicy.
+	 * @param bool $coerced Whether the template's suggestion was replaced.
+	 *
+	 * @return array{0: string, 1: string, 2: bool} [provider, model, modelCoerced].
+	 */
+	private function policyFallbackModel(array $policy, bool $coerced): array {
+		$default = $policy['defaultModel'];
+		if ($this->hasProvider(entry: $default) === true) {
+			return [$default['provider'], $default['model'], $coerced];
+		}
+
+		$first = ($policy['allowed'][0] ?? null);
+		if ($this->hasProvider(entry: $first) === true) {
+			// No default pinned: the first allowed provider, no model (forces an explicit
+			// user choice rather than guessing a model id the org never vetted).
+			return [$first['provider'], '', $coerced];
+		}
+
+		// No policy anywhere allows anything (fail-closed, no configured provider): leave both
+		// empty; the created Agent is inert until an admin sets a provider.
+		return ['', '', $coerced];
+	}//end policyFallbackModel()
+
+	/**
+	 * Whether a policy entry names a provider.
+	 *
+	 * @param mixed $entry A policy model entry.
+	 *
+	 * @return bool True when it is an array with a non-empty provider.
+	 */
+	private function hasProvider(mixed $entry): bool {
+		return is_array($entry) === true && $entry['provider'] !== '';
+	}//end hasProvider()
 
 	/**
 	 * Resolve a template's skillRefs best-effort: a hit that is `active` and visible to the
@@ -610,34 +632,42 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 
 		$install = [];
 		$unresolved = [];
-		foreach ($skillRefs as $ref) {
-			if (is_array($ref) === false) {
-				continue;
-			}
-
-			$skillId = (string)($ref['skillId'] ?? '');
-			$name = (string)($ref['name'] ?? '');
-			if ($skillId === '') {
-				$unresolved[] = ['skillId' => $skillId, 'name' => $name];
-				continue;
-			}
-
-			$skill = $this->skillService->getSkill(skillId: $skillId);
-			$state = '';
-			if ($skill !== null) {
-				$state = (string)($skill->getObject()['state'] ?? '');
-			}
-
-			if ($skill !== null && $state === 'active') {
+		foreach (array_filter($skillRefs, 'is_array') as $ref) {
+			$skillId = $this->refField(ref: $ref, key: 'skillId');
+			if ($skillId !== '' && $this->isActiveSkill(skillId: $skillId) === true) {
 				$install[] = $skillId;
 				continue;
 			}
 
-			$unresolved[] = ['skillId' => $skillId, 'name' => $name];
-		}//end foreach
+			$unresolved[] = ['skillId' => $skillId, 'name' => $this->refField(ref: $ref, key: 'name')];
+		}
 
 		return [$install, $unresolved];
 	}//end resolveSkillRefs()
+
+	/**
+	 * A skillRef field as a string ('' when absent).
+	 *
+	 * @param array<string, mixed> $ref The skillRef.
+	 * @param string $key The field.
+	 *
+	 * @return string The field value.
+	 */
+	private function refField(array $ref, string $key): string {
+		return (string)($ref[$key] ?? '');
+	}//end refField()
+
+	/**
+	 * Whether the skill exists (tenant-scoped) and is active.
+	 *
+	 * @param string $skillId The skill id.
+	 *
+	 * @return bool True when installable.
+	 */
+	private function isActiveSkill(string $skillId): bool {
+		$skill = $this->skillService->getSkill(skillId: $skillId);
+		return $skill !== null && (string)($skill->getObject()['state'] ?? '') === 'active';
+	}//end isActiveSkill()
 
 	/**
 	 * Build `skillRefs` from an Agent's `skillInstalls` uuids for export — resolves each
