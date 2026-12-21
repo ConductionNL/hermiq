@@ -145,6 +145,18 @@ class LearnerSignalRegister {
 			return ['slug' => null, 'reason' => self::REASON_APP_ABSENT];
 		}
 
+		return $this->registerSlugOrReason();
+	}//end slugOrReason()
+
+	/**
+	 * The register's slug on this instance, or why there is none, once the
+	 * learner-signal app is known to be installed.
+	 *
+	 * @return array{slug: ?string, reason: ?string}
+	 *
+	 * @spec openspec/specs/course-recommendations/spec.md
+	 */
+	private function registerSlugOrReason(): array {
 		// Branch on isResolved(), never on the returned value. Reading with a slug
 		// this instance does not carry returns zero rows, and zero rows is what a
 		// register with no matching objects returns too, so
@@ -161,5 +173,5 @@ class LearnerSignalRegister {
 		}
 
 		return ['slug' => $resolution->slug, 'reason' => null];
-	}//end slugOrReason()
+	}//end registerSlugOrReason()
 }//end class
