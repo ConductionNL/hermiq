@@ -550,6 +550,8 @@ class ContextAgentInteractionServiceTest extends TestCase {
 	 */
 	public function testTheFallbackTakesTheFirstAgentTheUserMayUse(): void {
 		$this->appConfig->method('getValueString')->willReturn('');
+		// Without a configured agent there is no read that skips the read rule.
+		$this->objectService->expects($this->never())->method('find');
 		$this->objectService->method('findAll')->willReturn([$this->agent('private-of-carol'), $this->agent('shared-1')]);
 		$this->agentAccess->method('canUserAccessAgent')->willReturnCallback(
 			static fn (ObjectEntity $agent, string $userId): bool => $agent->getUuid() === 'shared-1' && $userId === 'bob'
