@@ -284,18 +284,17 @@ class ObjectService {
 	}//end deleteObject()
 
 	/**
-	 * Lock an object, or with `$advisory` take the advisory lock on a key
+	 * Lock an object, or for an advisory request take the advisory lock on a key
 	 * (mirrors openregister main's ObjectService::lockObject()).
 	 *
-	 * @param LockRequest $request  The identifier, process and duration.
-	 * @param bool        $advisory Take the advisory lock on the identifier.
+	 * @param LockRequest $request The identifier, process, duration and advisory flag.
 	 *
 	 * @return array Lock information.
 	 *
 	 * @throws \OCA\OpenRegister\Exception\LockedException When the lock is held.
 	 */
-	public function lockObject(LockRequest $request, bool $advisory = false): array {
-		return ['uuid' => $request->identifier, 'locked' => ['process' => $request->process, 'duration' => $request->duration, 'advisory' => $advisory]];
+	public function lockObject(LockRequest $request): array {
+		return ['uuid' => $request->identifier, 'locked' => ['process' => $request->process, 'duration' => $request->duration, 'advisory' => $request->advisory]];
 	}//end lockObject()
 
 	/**

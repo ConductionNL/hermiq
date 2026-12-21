@@ -93,7 +93,7 @@ class OccurrenceClaim {
 	/**
 	 * Whether occurrences can be claimed on this instance.
 	 *
-	 * @return bool True when OpenRegister's `lockObject(LockRequest, advisory)` is there.
+	 * @return bool True when OpenRegister's `lockObject(LockRequest)` is there and the request carries `advisory`.
 	 *
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-each-occurrence-is-claimed-once-whatever-the-number-of-workers-req-prun-001
 	 */
@@ -117,7 +117,7 @@ class OccurrenceClaim {
 			return false;
 		}
 
-		$this->available = ($names[0] ?? '') === 'request' && in_array('advisory', $names, true) === true;
+		$this->available = ($names[0] ?? '') === 'request' && property_exists(LockRequest::class, 'advisory') === true;
 
 		return $this->available;
 	}//end isAvailable()
@@ -143,9 +143,9 @@ class OccurrenceClaim {
 				request: new LockRequest(
 					identifier: self::LOCK_PREFIX . $scheduleUuid,
 					process: $occurrenceKey,
-					duration: max(1, $ttlSeconds)
-				),
-				advisory: true
+					duration: max(1, $ttlSeconds),
+					advisory: true
+				)
 			);
 		} catch (LockedException $e) {
 			return false;
