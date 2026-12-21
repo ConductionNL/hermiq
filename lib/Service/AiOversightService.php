@@ -366,13 +366,7 @@ class AiOversightService implements AiOversightServiceInterface {
      * @return boolean True when the record may be written.
      */
     private function accepts(array $record): bool {
-        $missing = [];
-        foreach (self::REQUIRED as $key) {
-            if (isset($record[$key]) === false || (string) $record[$key] === '') {
-                $missing[] = $key;
-            }
-        }
-
+        $missing = $this->missingKeys(record: $record);
         if (empty($missing) === false) {
             // Refused, not silently stored half-formed: an oversight entry that
             // cannot say WHICH decision it records is worse than no entry,
@@ -405,6 +399,24 @@ class AiOversightService implements AiOversightServiceInterface {
         return true;
 
     }//end accepts()
+
+    /**
+     * The required keys the record leaves out or leaves empty.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array<int, string> The missing keys, in required order.
+     */
+    private function missingKeys(array $record): array {
+        $missing = [];
+        foreach (self::REQUIRED as $key) {
+            if (isset($record[$key]) === false || (string) $record[$key] === '') {
+                $missing[] = $key;
+            }
+        }
+
+        return $missing;
+    }//end missingKeys()
 
     /**
      * Build the advisory Approval object from an accepted record.
