@@ -740,7 +740,8 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 	 */
 	private function scanSystemPrompt(string $systemPrompt): array {
 		$report = $this->contentScanService->scan(content: $systemPrompt, metadata: []);
-		$report['scannedAt'] = $this->now();
+		// The scan time as a UTC ISO-8601 timestamp.
+		$report['scannedAt'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c');
 
 		return $report;
 	}//end scanSystemPrompt()
@@ -801,13 +802,4 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 
 		return $data;
 	}//end shapeAgent()
-
-	/**
-	 * The current UTC timestamp in ISO-8601.
-	 *
-	 * @return string The ISO-8601 timestamp.
-	 */
-	private function now(): string {
-		return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c');
-	}//end now()
 }//end class
