@@ -301,79 +301,112 @@ class AgentsController extends Controller {
 	 */
 	public function create(): JSONResponse {
 		try {
-			$data = $this->stripProtectedKeys(data: $this->request->getParams());
-
-			// Set default values for new properties if not provided.
-			if (isset($data['isPrivate']) === false) {
-				// Private by default.
-				$data['isPrivate'] = true;
-			}
-
-			if (isset($data['searchFiles']) === false) {
-				// Search files by default.
-				$data['searchFiles'] = true;
-			}
-
-			if (isset($data['searchObjects']) === false) {
-				// Search objects by default.
-				$data['searchObjects'] = true;
-			}
-
-			// An ensemble names only models the organisation's policy allows
-			// (models-several-models-per-turn REQ-MENS-001).
-			if (array_key_exists('ensemble', $data) === true) {
-				$uid = (string)$this->userSession->getUser()?->getUID();
-				$ensemble = $this->records->ensemble(raw: $data['ensemble'], organisation: $this->referenceModels->organisationOf(uid: $uid));
-				if ($ensemble['error'] !== null) {
-					return new JSONResponse(data: ['error' => $ensemble['error']], statusCode: Http::STATUS_BAD_REQUEST);
-				}
-
-				$data['ensemble'] = $ensemble['ensemble'];
-			}
-
-			// Give a new agent the capability meta-tools so it can build up from
-			// there. Only when `tools` was not supplied at all — an explicit
-			// empty array is a deliberate "no tools" and is respected.
-			if (isset($data['tools']) === false) {
-				$data['tools'] = self::DEFAULT_AGENT_TOOLS;
+			$data = $this->ensembleChecked(data: $this->withDefaults(data: $this->stripProtectedKeys(data: $this->request->getParams())));
+			if ($data instanceof JSONResponse) {
+				return $data;
 			}
 
 			// Create the agent object (uuid/timestamps/owner/organisation are
 			// assigned by ObjectService).
-			$agent = $this->records->insert(data: $data);
-
-			$this->logger->info(
-				message: '[AgentsController] Agent created successfully',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'id' => $agent->getUuid(),
-					'organisation' => $agent->getOrganisation(),
-					'isPrivate' => ($agent->getObject()['isPrivate'] ?? null),
-				]
-			);
-
-			return new JSONResponse(
-				data: $this->records->serialize(agent: $agent),
-				statusCode: Http::STATUS_CREATED
-			);
+			return $this->created(agent: $this->records->insert(data: $data));
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[AgentsController] Failed to create agent',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return new JSONResponse(
-				data: ['error' => 'Failed to create agent: ' . $e->getMessage()],
-				statusCode: $this->failureStatus(exception: $e)
-			);
-		}//end try
+			return $this->createFailed(exception: $e);
+		}
 	}//end create()
+
+	/**
+	 * A new agent's defaults for the fields the request left out.
+	 *
+	 * Private, searching files and objects, and holding the capability
+	 * meta-tools so it can build up from there. The tools default applies only
+	 * when `tools` was not supplied at all: an explicit empty array is a
+	 * deliberate "no tools" and is respected.
+	 *
+	 * @param array<string, mixed> $data The request data.
+	 *
+	 * @return array<string, mixed> The data with its defaults.
+	 */
+	private function withDefaults(array $data): array {
+		$defaults = ['isPrivate' => true, 'searchFiles' => true, 'searchObjects' => true, 'tools' => self::DEFAULT_AGENT_TOOLS];
+		foreach ($defaults as $key => $value) {
+			if (isset($data[$key]) === false) {
+				$data[$key] = $value;
+			}
+		}
+
+		return $data;
+	}//end withDefaults()
+
+	/**
+	 * The data with its ensemble checked against the organisation's model policy, or the 400 refusal.
+	 *
+	 * An ensemble names only models the organisation's policy allows
+	 * (models-several-models-per-turn REQ-MENS-001).
+	 *
+	 * @param array<string, mixed> $data The request data.
+	 *
+	 * @return array<string, mixed>|JSONResponse The data, or 400.
+	 */
+	private function ensembleChecked(array $data): array|JSONResponse {
+		if (array_key_exists('ensemble', $data) === false) {
+			return $data;
+		}
+
+		$uid      = (string)$this->userSession->getUser()?->getUID();
+		$ensemble = $this->records->ensemble(raw: $data['ensemble'], organisation: $this->referenceModels->organisationOf(uid: $uid));
+		if ($ensemble['error'] !== null) {
+			return new JSONResponse(data: ['error' => $ensemble['error']], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		$data['ensemble'] = $ensemble['ensemble'];
+		return $data;
+	}//end ensembleChecked()
+
+	/**
+	 * The 201 for a created agent, logged.
+	 *
+	 * @param \OCA\OpenRegister\Db\ObjectEntity $agent The created agent.
+	 *
+	 * @return JSONResponse 201 with the serialized agent.
+	 */
+	private function created($agent): JSONResponse {
+		$this->logger->info(
+			message: '[AgentsController] Agent created successfully',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'id' => $agent->getUuid(),
+				'organisation' => $agent->getOrganisation(),
+				'isPrivate' => ($agent->getObject()['isPrivate'] ?? null),
+			]
+		);
+
+		return new JSONResponse(data: $this->records->serialize(agent: $agent), statusCode: Http::STATUS_CREATED);
+	}//end created()
+
+	/**
+	 * The failure answer for a create that threw, logged.
+	 *
+	 * @param Exception $exception The failure.
+	 *
+	 * @return JSONResponse The failure status with its message.
+	 */
+	private function createFailed(Exception $exception): JSONResponse {
+		$this->logger->error(
+			message: '[AgentsController] Failed to create agent',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'error' => $exception->getMessage(),
+				'trace' => $exception->getTraceAsString(),
+			]
+		);
+
+		return new JSONResponse(
+			data: ['error' => 'Failed to create agent: ' . $exception->getMessage()],
+			statusCode: $this->failureStatus(exception: $exception)
+		);
+	}//end createFailed()
 
 	/**
 	 * Update an existing agent.
