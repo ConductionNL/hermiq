@@ -157,7 +157,7 @@ class SessionSubject {
 	 *
 	 * @spec openspec/specs/session-surface/spec.md#requirement-a-session-may-name-the-record-it-is-about
 	 */
-	private function writtenSubject(mixed $sent, ?array $stored): ?array {
+	private function writtenSubject(mixed $sent, array|null $stored): array|null {
 		if (is_array($sent) === false) {
 			return null;
 		}

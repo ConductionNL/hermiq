@@ -112,9 +112,7 @@ class WorkspacePathGuard {
 	 */
 	public function refName(string $value): string {
 		$ref = trim($value);
-		if ($ref === '' || preg_match('#^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$#', $ref) !== 1
-			|| str_contains($ref, '..') === true || str_ends_with($ref, '.lock') === true || str_ends_with($ref, '/') === true
-		) {
+		if ($this->isValidRef(ref: $ref) === false) {
 			throw new WorkspaceException(
 				errorCode: WorkspaceException::INVALID_ARGUMENT,
 				message: 'Name a branch or tag with letters, digits, dots, dashes and slashes.'
@@ -123,6 +121,21 @@ class WorkspacePathGuard {
 
 		return $ref;
 	}//end refName()
+
+	/**
+	 * Whether a trimmed value is a safe branch or tag name.
+	 *
+	 * @param string $ref The trimmed name.
+	 *
+	 * @return bool True when it is safe.
+	 */
+	private function isValidRef(string $ref): bool {
+		return $ref !== ''
+			&& preg_match('#^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$#', $ref) === 1
+			&& str_contains($ref, '..') === false
+			&& str_ends_with($ref, '.lock') === false
+			&& str_ends_with($ref, '/') === false;
+	}//end isValidRef()
 
 	/**
 	 * Check every target of a unified diff before any of it is applied.
@@ -293,7 +306,7 @@ class WorkspacePathGuard {
 	 */
 	private function segments(string $relativePath): array {
 		$path = str_replace('\\', '/', $relativePath);
-		if ($path === '' || str_contains($path, "\0") === true || self::isAbsolute(path: $path) === true) {
+		if ($this->isUnusablePath(path: $path) === true) {
 			throw $this->outside();
 		}
 
@@ -304,6 +317,17 @@ class WorkspacePathGuard {
 
 		return $segments;
 	}//end segments()
+
+	/**
+	 * Whether a relative path is empty, holds a NUL byte or is absolute.
+	 *
+	 * @param string $path The path with forward slashes.
+	 *
+	 * @return bool True when it cannot be resolved inside the workspace.
+	 */
+	private function isUnusablePath(string $path): bool {
+		return $path === '' || str_contains($path, "\0") === true || self::isAbsolute(path: $path) === true;
+	}//end isUnusablePath()
 
 	/**
 	 * Whether a path is absolute: rooted, home-relative or carrying a drive letter.

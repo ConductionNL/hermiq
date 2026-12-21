@@ -160,7 +160,7 @@ class RunCodeTool {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) the flag picks the sandbox endpoint; splitting dispatch
 	 * would duplicate its request building.
 	 */
-	private function refusal(string $toolId, mixed $code): ?array {
+	private function refusal(string $toolId, mixed $code): array|null {
 		if ($toolId !== CodeSandboxToolDescriptors::RUN_CODE) {
 			return self::err(code: 'unknown_tool', message: "Unknown tool id '" . $toolId . "'.");
 		}

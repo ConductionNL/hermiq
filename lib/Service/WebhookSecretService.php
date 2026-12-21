@@ -132,7 +132,7 @@ class WebhookSecretService implements WebhookSecretServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-07-12-agent-webhook-trigger/tasks.md#task-1-agentwebhook-schema-secret-lifecycle-service
 	 */
-	public function findForAgent(string $agentId): ?ObjectEntity {
+	public function findForAgent(string $agentId): ObjectEntity|null {
 		if ($agentId === '') {
 			return null;
 		}

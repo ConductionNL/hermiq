@@ -697,7 +697,7 @@ class ToolLoop implements ToolLoopInterface {
 	 *
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-a-run-in-progress-stops-when-its-agent-is-switched-off-req-agoff-003
 	 */
-	private function agentStillOn(?string $agentId): ?Closure {
+	private function agentStillOn(string|null $agentId): Closure|null {
 		if ($agentId === null || $agentId === '' || $this->availabilityService === null) {
 			return null;
 		}

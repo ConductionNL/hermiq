@@ -80,16 +80,23 @@ final class ApprovalTaskNotice {
 		$data = $approval->getObject();
 
 		$reviewer = ($data['reviewer'] ?? null);
-		if (self::isFilled(value: ($data['taskUuid'] ?? null)) === false || self::isFilled(value: $reviewer) === false) {
-			return null;
-		}
-
-		if ((string)($data['reviewerType'] ?? 'user') !== 'user' || class_exists($this->notifierClass) === false) {
+		if (self::isFilled(value: ($data['taskUuid'] ?? null)) === false || self::isFilled(value: $reviewer) === false || $this->notifiesUsers(data: $data) === false) {
 			return null;
 		}
 
 		return $reviewer;
 	}//end notifiedAssignee()
+
+	/**
+	 * Whether the approval's reviewer is a user and the notifier is installed.
+	 *
+	 * @param array<string, mixed> $data The approval data.
+	 *
+	 * @return bool True when a task notice can be sent.
+	 */
+	private function notifiesUsers(array $data): bool {
+		return (string)($data['reviewerType'] ?? 'user') === 'user' && class_exists($this->notifierClass) === true;
+	}//end notifiesUsers()
 
 	/**
 	 * Whether a stored field is a non-empty string.
