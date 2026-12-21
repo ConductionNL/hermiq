@@ -157,48 +157,84 @@ class HermiqWorkloadCollectNode implements ICallFlowNode {
 	 * @return array The items, each carrying the job state.
 	 */
 	public function execute(FlowNodeCall $call): array {
-		$items = $call->items;
-		$config = $call->config;
-		$context = $call->context;
-		$outKey = trim((string)($config['output'] ?? 'collected'));
-		if ($outKey === '') {
-			$outKey = 'collected';
-		}
+		$outKey = self::keyOf(config: $call->config, name: 'output', fallback: 'collected');
+		$stageKey = self::keyOf(config: $call->config, name: 'stageOutput', fallback: 'stage');
+		$uid = ($call->context['triggeredBy'] ?? null);
 
 		$out = [];
-		foreach ($items as $item) {
+		foreach ($call->items as $item) {
 			$json = (array)($item['json'] ?? []);
-			$jobId = trim($this->render(template: (string)($config['job'] ?? ''), json: $json));
-
-			// An EMPTY handle is not a job that is still running — it is a
-			// dispatch whose acknowledgement never reached the item, and
-			// answering `running` would park the flow on it forever.
-			$state = ['status' => 'unknown', 'error' => 'no job id on the item to collect with'];
-			if ($jobId !== '') {
-				$state = $this->stages->collect(jobId: $jobId, uid: ($context['triggeredBy'] ?? null));
-			}
-
-			// The stage result is published under the SAME shape a synchronous
-			// step produces, so a downstream gate reading `stage.exitCode` does
-			// not care which transport delivered it.
-			if ($state['status'] === 'done' && isset($state['result']) === true) {
-				$stageKey = trim((string)($config['stageOutput'] ?? 'stage'));
-				if ($stageKey === '') {
-					$stageKey = 'stage';
-				}
-
-				$json[$stageKey] = $state['result'];
-				unset($state['result']);
-			}
-
-			$json[$outKey] = $state;
-
-			$item['json'] = $json;
+			$state = $this->stateOf(jobTemplate: (string)($call->config['job'] ?? ''), json: $json, uid: $uid);
+			$item['json'] = self::published(json: $json, state: $state, keys: [$outKey, $stageKey]);
 			$out[] = $item;
-		}//end foreach
+		}
 
 		return $out;
 	}//end execute()
+
+	/**
+	 * The item's record with the job state under the output key.
+	 *
+	 * The stage result is published under the SAME shape a synchronous step
+	 * produces, so a downstream gate reading `stage.exitCode` does not care which
+	 * transport delivered it.
+	 *
+	 * @param array             $json  The item's record.
+	 * @param array             $state The job state.
+	 * @param array<int,string> $keys  The output key, then the stage output key.
+	 *
+	 * @return array The record.
+	 */
+	private static function published(array $json, array $state, array $keys): array {
+		if ($state['status'] === 'done' && isset($state['result']) === true) {
+			$json[$keys[1]] = $state['result'];
+			unset($state['result']);
+		}
+
+		$json[$keys[0]] = $state;
+
+		return $json;
+	}//end published()
+
+	/**
+	 * A configured output key, or its default when blank.
+	 *
+	 * @param array  $config   The step configuration.
+	 * @param string $name     The configuration key to read.
+	 * @param string $fallback The key to use when the configured one is blank.
+	 *
+	 * @return string The key.
+	 */
+	private static function keyOf(array $config, string $name, string $fallback): string {
+		$key = trim((string)($config[$name] ?? $fallback));
+		if ($key === '') {
+			return $fallback;
+		}
+
+		return $key;
+	}//end keyOf()
+
+	/**
+	 * The job state for one item.
+	 *
+	 * An EMPTY handle is not a job that is still running: it is a dispatch whose
+	 * acknowledgement never reached the item, and answering `running` would park
+	 * the flow on it forever.
+	 *
+	 * @param string      $jobTemplate The job handle template.
+	 * @param array       $json        The item's record.
+	 * @param string|null $uid         The user the run was triggered by.
+	 *
+	 * @return array The job state.
+	 */
+	private function stateOf(string $jobTemplate, array $json, ?string $uid): array {
+		$jobId = trim($this->render(template: $jobTemplate, json: $json));
+		if ($jobId === '') {
+			return ['status' => 'unknown', 'error' => 'no job id on the item to collect with'];
+		}
+
+		return $this->stages->collect(jobId: $jobId, uid: $uid);
+	}//end stateOf()
 
 	/**
 	 * Render `{{dotted.path}}` against the item.
@@ -219,23 +255,33 @@ class HermiqWorkloadCollectNode implements ICallFlowNode {
 
 		return (string)preg_replace_callback(
 			'/\{\{\s*([A-Za-z0-9_.]+)\s*\}\}/',
-			static function (array $match) use ($json): string {
-				$cursor = $json;
-				foreach (explode('.', $match[1]) as $segment) {
-					if (is_array($cursor) === false || array_key_exists($segment, $cursor) === false) {
-						return '';
-					}
-
-					$cursor = $cursor[$segment];
-				}
-
-				if (is_scalar($cursor) === false) {
-					return '';
-				}
-
-				return (string)$cursor;
-			},
+			static fn (array $match): string => self::valueAt(json: $json, path: $match[1]),
 			$template
 		);
 	}//end render()
+
+	/**
+	 * The scalar at a dotted path, or '' when the path is missing or not scalar.
+	 *
+	 * @param array  $json The item's record.
+	 * @param string $path The dotted path.
+	 *
+	 * @return string The value.
+	 */
+	private static function valueAt(array $json, string $path): string {
+		$cursor = $json;
+		foreach (explode('.', $path) as $segment) {
+			if (is_array($cursor) === false || array_key_exists($segment, $cursor) === false) {
+				return '';
+			}
+
+			$cursor = $cursor[$segment];
+		}
+
+		if (is_scalar($cursor) === false) {
+			return '';
+		}
+
+		return (string)$cursor;
+	}//end valueAt()
 }//end class
