@@ -1511,7 +1511,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @return bool
 	 */
 	private function anthropicTurnComplete(AnthropicToolLoop $loop, array $parsed): bool {
-		if ($loop->tools === [] || $loop->run->toolExecutor === null || $parsed['stopReason'] !== 'tool_use' || $parsed['toolCalls'] === []) {
+		if ($this->noToolWanted(loop: $loop, parsed: $parsed) === true) {
 			return true;
 		}
 
@@ -1522,6 +1522,22 @@ class ProviderFactory implements ProviderFactoryInterface {
 
 		return false;
 	}//end anthropicTurnComplete()
+
+	/**
+	 * Whether the model asked for no tool, or no executor can run one.
+	 *
+	 * @param AnthropicToolLoop    $loop   The loop.
+	 * @param array<string, mixed> $parsed The parsed response.
+	 *
+	 * @return bool
+	 */
+	private function noToolWanted(AnthropicToolLoop $loop, array $parsed): bool {
+		if ($loop->tools === [] || $loop->run->toolExecutor === null) {
+			return true;
+		}
+
+		return $parsed['stopReason'] !== 'tool_use' || $parsed['toolCalls'] === [];
+	}//end noToolWanted()
 
 	/**
 	 * The payload of the loop's next request.
