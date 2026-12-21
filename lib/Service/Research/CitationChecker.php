@@ -111,31 +111,46 @@ final class CitationChecker {
 		$checked   = 0;
 		$failed    = 0;
 		foreach ($sentences as $index => $sentence) {
-			$unverified = false;
-			$sentence   = (string)preg_replace_callback(
-				self::CITATION,
-				function (array $match) use ($ledger, &$checked, &$failed, &$unverified): string {
-					$checked++;
-					$source = $ledger->source(number: (int)$match[1]);
-					if ($source !== null && self::occursIn(passage: $match[2], text: $source['text']) === true) {
-						return '[' . (int)$match[1] . ']';
-					}
-
-					$failed++;
-					$unverified = true;
-					return '';
-				},
-				$sentence
-			);
-			if ($unverified === true) {
-				$sentence = self::markUnverified(sentence: $sentence);
-			}
-
-			$sentences[$index] = $sentence;
+			$one = $this->checkSentence(sentence: $sentence, ledger: $ledger);
+			$sentences[$index] = $one['sentence'];
+			$checked          += $one['checked'];
+			$failed           += $one['failed'];
 		}
 
 		return ['line' => implode('', $sentences), 'checked' => $checked, 'failed' => $failed];
 	}//end checkLine()
+
+	/**
+	 * Check the citations of one sentence; a sentence with a failed citation is marked unverified.
+	 *
+	 * @param string       $sentence The sentence.
+	 * @param SourceLedger $ledger   The ledger.
+	 *
+	 * @return array{sentence: string, checked: int, failed: int}
+	 */
+	private function checkSentence(string $sentence, SourceLedger $ledger): array {
+		$checked = 0;
+		$failed  = 0;
+		$result  = (string)preg_replace_callback(
+			self::CITATION,
+			function (array $match) use ($ledger, &$checked, &$failed): string {
+				$checked++;
+				$source = $ledger->source(number: (int)$match[1]);
+				if ($source !== null && self::occursIn(passage: $match[2], text: $source['text']) === true) {
+					return '[' . (int)$match[1] . ']';
+				}
+
+				$failed++;
+				return '';
+			},
+			$sentence
+		);
+		if ($failed > 0) {
+			$result = self::markUnverified(sentence: $result);
+		}
+
+		return ['sentence' => $result, 'checked' => $checked, 'failed' => $failed];
+	}//end checkSentence()
 
 	/**
 	 * A line cut into sentences, each keeping its closing punctuation and the space after it.

@@ -143,26 +143,44 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public function owned(string $id, string $callerUid): ObjectEntity {
-		$entity = null;
-		if ($callerUid !== '' && trim($id) !== '') {
-			try {
-				$entity = $this->objects->find(
-					id: $id,
-					options: new ObjectFindOptions(register: self::REGISTER, schema: KnowledgeBaseRetrieval::SCHEMA),
-					_rbac: false,
-					_multitenancy: false
-				);
-			} catch (Throwable) {
-				$entity = null;
-			}
-		}
-
+		$entity = $this->findOrNull(id: $id, callerUid: $callerUid);
 		if ($entity instanceof ObjectEntity === false || (string)$entity->getOwner() !== $callerUid) {
 			throw new KnowledgeBaseException('Knowledge base not found.', 404);
 		}
 
 		return $entity;
 	}//end owned()
+
+	/**
+	 * The knowledge base object, or null when the id or caller is empty or it cannot be read.
+	 *
+	 * @param string $id        The knowledge base uuid.
+	 * @param string $callerUid The caller.
+	 *
+	 * @return ObjectEntity|null The object, or null.
+	 */
+	private function findOrNull(string $id, string $callerUid): ?ObjectEntity {
+		if ($callerUid === '' || trim($id) === '') {
+			return null;
+		}
+
+		try {
+			$entity = $this->objects->find(
+				id: $id,
+				options: new ObjectFindOptions(register: self::REGISTER, schema: KnowledgeBaseRetrieval::SCHEMA),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable) {
+			return null;
+		}
+
+		if ($entity instanceof ObjectEntity) {
+			return $entity;
+		}
+
+		return null;
+	}//end findOrNull()
 
 	/**
 	 * The folder path segments of a knowledge base, cleaned of empty, `.` and `..` parts.

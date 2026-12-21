@@ -144,6 +144,17 @@ class WebSearchClient implements WebSearchClientInterface {
 			return $refusal;
 		}
 
+		return $this->fetchResults(run: $run);
+	}//end search()
+
+	/**
+	 * Fetch the search response and shape it; a failed request becomes an error envelope.
+	 *
+	 * @param WebSearchRun $run The search.
+	 *
+	 * @return array<string, mixed> The results, or the error envelope.
+	 */
+	private function fetchResults(WebSearchRun $run): array {
 		try {
 			$body = $this->fetchBody(run: $run);
 		} catch (Throwable $e) {
@@ -152,7 +163,7 @@ class WebSearchClient implements WebSearchClientInterface {
 		}
 
 		return $this->resultsOf(run: $run, body: $body);
-	}//end search()
+	}//end fetchResults()
 
 	/**
 	 * The egress guard's refusal of the admin-configured request URL, or null
