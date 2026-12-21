@@ -128,6 +128,15 @@ class AssistantPromptController extends Controller {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_FORBIDDEN);
 		}
 
+		return $this->store(id: $id, payload: $this->payload());
+	}//end save()
+
+	/**
+	 * The prompt fields the request carries, absent ones left out.
+	 *
+	 * @return array<string, mixed> The fields to store.
+	 */
+	private function payload(): array {
 		$payload = [];
 		foreach (['label', 'prompt', 'usageScope', 'order', 'enabled'] as $field) {
 			$value = $this->request->getParam($field);
@@ -136,6 +145,18 @@ class AssistantPromptController extends Controller {
 			}
 		}
 
+		return $payload;
+	}//end payload()
+
+	/**
+	 * Store one prompt and answer with it, or with the refusal or failure.
+	 *
+	 * @param string|null          $id      The prompt uuid, absent when creating.
+	 * @param array<string, mixed> $payload The fields to store.
+	 *
+	 * @return JSONResponse The stored prompt, the refusal's status, or 500.
+	 */
+	private function store(?string $id, array $payload): JSONResponse {
 		try {
 			return new JSONResponse($this->library->upsert(id: $id, payload: $payload));
 		} catch (AssistantPromptRefusedException $e) {
@@ -144,8 +165,7 @@ class AssistantPromptController extends Controller {
 			$this->logger->error('Hermiq prompt save failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not save the prompt'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
-
-	}//end save()
+	}//end store()
 
 	/**
 	 * Disable every prompt, wholesale or within one scope, in one act
