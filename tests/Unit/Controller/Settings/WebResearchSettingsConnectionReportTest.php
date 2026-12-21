@@ -119,6 +119,17 @@ class WebResearchSettingsConnectionReportTest extends TestCase {
 	}//end testAnEmptyEndpointReportsUnconfigured()
 
 	/**
+	 * An endpoint without a provider also reports unconfigured.
+	 *
+	 * @return void
+	 */
+	public function testAnEndpointWithoutAProviderReportsUnconfigured(): void {
+		$this->save(merged: ['searchProvider' => '', 'searchEndpoint' => 'https://search.example.nl/search']);
+
+		$this->assertSame(expected: ['web-search', 'unconfigured'], actual: array_slice($this->reports[0], 0, 2));
+	}//end testAnEndpointWithoutAProviderReportsUnconfigured()
+
+	/**
 	 * A generic JSON API is named as such.
 	 *
 	 * @return void
