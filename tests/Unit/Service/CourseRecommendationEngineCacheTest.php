@@ -160,7 +160,7 @@ class CourseRecommendationEngineCacheTest extends TestCase {
 					throw new RuntimeException('disk full');
 				}
 
-				$this->saved[] = [$object, $uuid];
+				$this->saved[] = [$object, $uuid, $schema];
 				return $this->entity(($uuid ?? 'new-rec'), $object);
 			}
 		);
@@ -283,6 +283,27 @@ class CourseRecommendationEngineCacheTest extends TestCase {
 		$this->assertSame('rec-3', $this->saved[0][1]);
 		$this->assertSame('fresh', $result['status']);
 	}//end testAStoredSetNotMarkedFreshIsRegenerated()
+
+	/**
+	 * Generating a learner's list writes the recommendation set and nothing else:
+	 * no Enrolment is created or changed as a side-effect.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/course-recommendations/spec.md#scenario-no-enrolment-side-effect-from-generating-recommendations
+	 */
+	public function testGeneratingRecommendationsWritesNoEnrolment(): void {
+		$objectService = $this->objectService($this->twoCandidates());
+		$this->providerFactory->method('createChatDriver')->willThrowException(new RuntimeException('no provider'));
+
+		$result = $this->engine($objectService)->getOrRegenerate('alice');
+
+		$this->assertNotEmpty($result['recommendations'] ?? $result);
+		$this->assertCount(1, $this->saved, 'Exactly one write: the recommendation set.');
+		$this->assertSame('courserecommendation', (string)$this->saved[0][2]);
+		$this->assertArrayNotHasKey('courseId', $this->saved[0][0], 'The written object is the list, not an enrolment.');
+
+	}//end testGeneratingRecommendationsWritesNoEnrolment()
 
 	/**
 	 * A failed write is logged and the computed payload is still returned (no uuid).

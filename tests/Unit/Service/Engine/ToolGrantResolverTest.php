@@ -629,6 +629,33 @@ class ToolGrantResolverTest extends TestCase {
 	}//end testAWaiverOnAnArgumentScopedGrantDoesNotCorruptTheConstraint()
 
 	/**
+	 * An argument-scoped grant resolves to the curated tool's own catalogue id,
+	 * once, and the catalogue gains no second entry for the narrowed form.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#scenario-an-argument-scoped-grant-resolves-to-the-underlying-tool
+	 */
+	public function testAnArgumentScopedGrantResolvesToTheUnderlyingTool(): void {
+		$schema  = ['type' => 'object', 'properties' => ['flowId' => ['type' => 'string'], 'label' => ['type' => 'string']]];
+		$catalog = [
+			['name' => 'openregister_runFlow', 'mcpId' => 'openregister.runFlow', 'inputSchema' => $schema],
+			['name' => 'hermiq_sendMail', 'mcpId' => 'hermiq.sendMail'],
+		];
+
+		$resolved = (new ToolGrantResolver())->resolve(
+			grants: ['openregister.runFlow?flowId=A&label=in:needs-input,retry:queued', 'openregister.runFlow?flowId=B'],
+			catalog: $catalog
+		);
+
+		$this->assertSame(['openregister.runFlow'], $resolved, 'Two narrowed grants name one catalogue tool, once, and nothing else.');
+		$this->assertCount(2, $catalog, 'The catalogue is not extended with a narrowed entry.');
+		$entry = array_values(array_filter($catalog, static fn (array $tool): bool => $tool['mcpId'] === $resolved[0]));
+		$this->assertSame([$schema], array_column($entry, 'inputSchema'), 'The resolved id carries the declared input schema.');
+
+	}//end testAnArgumentScopedGrantResolvesToTheUnderlyingTool()
+
+	/**
 	 * A waiver on a bare exact-id grant still resolves to the tool itself.
 	 *
 	 * @return void
@@ -810,4 +837,23 @@ class ToolGrantResolverTest extends TestCase {
 		);
 
 	}//end testAWaivedWildcardIsRefused()
+
+	/**
+	 * The resolver keeps no helper that hands out the catalog under default-deny
+	 * (the removed whole-catalog path), and takes no configuration that could
+	 * widen an empty grant list; the classification helper stays.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-no-unreachable-code-may-grant-tools
+	 */
+	public function testNoWholeCatalogHelperSurvivesAndClassificationStays(): void {
+		$class = new \ReflectionClass(ToolGrantResolver::class);
+
+		$this->assertFalse($class->hasMethod('applyDefaultDeny'), 'The whole-catalog helper must be removed, not left unreachable.');
+		$this->assertTrue($class->hasMethod('isWriteOrDestructive'), 'Wildcard expansion and the approval gate still classify through it.');
+		$constructor = $class->getConstructor();
+		$this->assertSame(0, ($constructor?->getNumberOfParameters() ?? 0), 'No injected configuration can widen what an empty grant list resolves to.');
+
+	}//end testNoWholeCatalogHelperSurvivesAndClassificationStays()
 }//end class

@@ -22,6 +22,8 @@ separate gateway process to run and delivery inherits Nextcloud identity and per
 When a schedule's `deliver=talk`, the system MUST post the agent's run output as a message to a configured Talk room the owner is a member of.
 
 #### Scenario: Daily briefing arrives in Talk
+
+@e2e exclude covered by DeliveryServiceTest::testTalkWithDeliverTargetPostsToRoom (phpunit)
 - GIVEN a schedule with `deliver=talk` and a target Talk room token
 - WHEN the agent run completes with output
 - THEN the system MUST post the output as a Talk message to that room authored by the Hermiq bot
@@ -31,6 +33,8 @@ When a schedule's `deliver=talk`, the system MUST post the agent's run output as
 When `deliver=notification` (or Talk is unavailable), the system MUST raise a Nextcloud notification to the owner linking to the run record.
 
 #### Scenario: Talk not installed → notification
+
+@e2e exclude covered by DeliveryServiceTest::testTalkAbsentFallsBackToNotification (phpunit)
 - GIVEN Talk (spreed) is not installed on the instance
 - WHEN a run completes for a schedule set to `deliver=talk`
 - THEN the system SHOULD fall back to a Nextcloud notification and record a delivery warning on the run
@@ -39,11 +43,16 @@ When `deliver=notification` (or Talk is unavailable), the system MUST raise a Ne
 A delivery error MUST NOT fail the run; it MUST be recorded on the run/schedule (`lastDeliveryError`).
 
 #### Scenario: Talk post fails
+
+@e2e exclude covered by ScheduleServiceTest::testDeliveryFailureRecordsErrorStepButRunStaysOk (phpunit)
+
 - GIVEN a run produced output
 - WHEN the Talk post returns an error
 - THEN the run MUST still be marked complete and audited, with the delivery error stored separately
 
 #### Scenario: Email send fails
+
+@e2e exclude covered by DeliveryServiceTest::testEmailSendFailureIsReportedNotThrown (phpunit)
 
 - GIVEN a run produced output and `deliver=email`
 - WHEN `IMailer::send()` throws
@@ -51,6 +60,8 @@ A delivery error MUST NOT fail the run; it MUST be recorded on the run/schedule 
   error stored on `lastDeliveryError`
 
 #### Scenario: Webhook delivery exhausts its retry budget
+
+@e2e exclude covered by DeliveryServiceTest::testWebhookRetryBudgetExhaustedRecordsWarning (phpunit)
 
 - GIVEN a run produced output and `deliver=webhook`
 - WHEN every retry attempt fails
@@ -68,6 +79,8 @@ the run/schedule state that was already recorded and MUST NOT fail the tick.
 
 #### Scenario: Dead-letter triggers an owner alert even when deliver=none
 
+@e2e exclude covered by DeliveryServiceTest::testDeliverFailureAlertFiresEvenWhenDeliverIsNone (phpunit)
+
 - GIVEN a schedule with `deliver='none'` and `retryEnabled=true`
 - WHEN its retry budget is exhausted and the occurrence is marked
   `dead_letter`
@@ -76,6 +89,8 @@ the run/schedule state that was already recorded and MUST NOT fail the tick.
   the schedule/run
 
 #### Scenario: Circuit-breaker trip triggers a distinct owner alert
+
+@e2e exclude covered by DeliveryServiceTest::testDeliverCircuitBreakerAlertNotifiesOwner (phpunit)
 
 - GIVEN a schedule reaches its `circuitBreakerThreshold` and is auto-paused
 - WHEN the auto-pause is recorded
@@ -91,6 +106,7 @@ the run/schedule state that was already recorded and MUST NOT fail the tick.
   `paused_circuit_breaker`) MUST remain unchanged
 - AND the delivery failure MUST only be logged, never re-thrown to the
   dispatcher
+- @e2e exclude covered by ScheduleServiceTest::testDeadLetterAlertFailuresNeverBreakTheCircuitBreaker (phpunit)
 
 ### Requirement: Deliver run output via email [MVP]
 
@@ -104,6 +120,8 @@ email leaves the Nextcloud instance.
 
 #### Scenario: A run's output arrives by email to the owner
 
+@e2e exclude covered by DeliveryServiceTest::testEmailDeliversToOwnerWhenTargetEmpty (phpunit)
+
 - GIVEN a schedule with `deliver=email` and an empty `deliverTarget`
 - WHEN the agent run completes with output
 - THEN the system MUST send an email to the schedule owner's own Nextcloud
@@ -113,6 +131,8 @@ email leaves the Nextcloud instance.
 
 #### Scenario: A run's output arrives by email to an explicit recipient
 
+@e2e exclude covered by DeliveryServiceTest::testEmailDeliversToExplicitTarget (phpunit)
+
 - GIVEN a schedule with `deliver=email` and `deliverTarget` set to a
   specific email address
 - WHEN the agent run completes with output
@@ -120,6 +140,8 @@ email leaves the Nextcloud instance.
   owner's own address
 
 #### Scenario: The owner has no email address configured and no explicit recipient is set
+
+@e2e exclude covered by DeliveryServiceTest::testEmailNoRecipientResolvedDegradesGracefully (phpunit)
 
 - GIVEN a schedule with `deliver=email`, an empty `deliverTarget`, and an
   owner whose Nextcloud account has no email address configured
@@ -137,6 +159,8 @@ digest computed with the schedule's own webhook signing secret.
 
 #### Scenario: A run's output is posted to the configured webhook URL
 
+@e2e exclude covered by DeliveryServiceTest::testWebhookPostsSignedPayload (phpunit)
+
 - GIVEN a schedule with `deliver=webhook`, a configured `deliverTarget` URL,
   and a minted webhook signing secret
 - WHEN the agent run completes with output
@@ -148,6 +172,8 @@ digest computed with the schedule's own webhook signing secret.
 
 #### Scenario: No signing secret is configured
 
+@e2e exclude covered by DeliveryServiceTest::testWebhookNoSecretFailsClosed (phpunit)
+
 - GIVEN a schedule with `deliver=webhook` and a configured `deliverTarget`
   URL, but no webhook signing secret has ever been minted for it
 - WHEN the agent run completes with output
@@ -156,6 +182,8 @@ digest computed with the schedule's own webhook signing secret.
   is configured, without failing the run
 
 #### Scenario: No URL is configured
+
+@e2e exclude covered by DeliveryServiceTest::testWebhookNoUrlFailsClosed (phpunit)
 
 - GIVEN a schedule with `deliver=webhook` and an empty `deliverTarget`
 - WHEN the agent run completes with output
@@ -176,6 +204,8 @@ timeout so a single unresponsive endpoint cannot stall the tick indefinitely.
 
 #### Scenario: A transient webhook failure is retried and eventually succeeds
 
+@e2e exclude covered by DeliveryServiceTest::testWebhookRetriesWithBackoffThenSucceeds (phpunit)
+
 - GIVEN a schedule with `deliver=webhook`, `deliverWebhookMaxAttempts=3`,
   `deliverWebhookBackoffBaseSeconds=2`
 - WHEN the first POST attempt returns a 500 response, the second attempt
@@ -186,6 +216,8 @@ timeout so a single unresponsive endpoint cannot stall the tick indefinitely.
   succeeds, with no warning
 
 #### Scenario: A webhook retry budget is exhausted
+
+@e2e exclude covered by DeliveryServiceTest::testWebhookRetryBudgetExhaustedRecordsWarning (phpunit)
 
 - GIVEN a schedule with `deliver=webhook` and `deliverWebhookMaxAttempts=3`
 - WHEN all three POST attempts fail
@@ -202,6 +234,8 @@ exceed the cap. The signature MUST be computed over the final, capped body —
 never over a pre-truncation body.
 
 #### Scenario: An oversized run output is truncated before signing
+
+@e2e exclude covered by DeliveryServiceTest::testWebhookTruncatesOversizedOutputBeforeSigning (phpunit)
 
 - GIVEN a schedule with `deliver=webhook` and a run whose output, once
   redacted, would produce an envelope larger than 65536 bytes
@@ -224,6 +258,8 @@ through the OpenRegister object API — it is stored via Nextcloud's own
 
 #### Scenario: Minting a webhook secret for the first time
 
+@e2e exclude covered by ScheduleWebhookSecretServiceTest::testMintGeneratesSecretAndStoresViaCredentialsManager (phpunit)
+
 - GIVEN a schedule with `deliver=webhook` and no webhook signing secret
 - WHEN the schedule's owner mints a new secret
 - THEN the system MUST generate a secret, store it via
@@ -234,6 +270,8 @@ through the OpenRegister object API — it is stored via Nextcloud's own
 
 #### Scenario: Rotating an existing webhook secret
 
+@e2e exclude covered by ScheduleWebhookSecretServiceTest::testRotateOverwritesPreviousSecretImmediately (phpunit)
+
 - GIVEN a schedule with an active webhook signing secret
 - WHEN the owner rotates it
 - THEN the system MUST generate and store a new secret, return it once, and
@@ -241,6 +279,8 @@ through the OpenRegister object API — it is stored via Nextcloud's own
   secret can no longer be used to reproduce a valid signature)
 
 #### Scenario: Revoking a webhook signing secret
+
+@e2e exclude covered by ScheduleWebhookSecretServiceTest::testRevokeDeletesCredentialAndClearsFlag (phpunit)
 
 - GIVEN a schedule with an active webhook signing secret and `deliver` still
   set to `webhook`
@@ -252,6 +292,8 @@ through the OpenRegister object API — it is stored via Nextcloud's own
   sending an unsigned request
 
 #### Scenario: A non-owner cannot manage another owner's schedule webhook secret
+
+@e2e exclude covered by ScheduleWebhookSecretControllerTest::testNonOwnerGets404OnEveryEndpoint (phpunit)
 
 - GIVEN a schedule owned by user A and a webhook-secret mint/rotate/revoke/
   status request from user B
@@ -268,6 +310,8 @@ by this requirement — they remain unredacted because they never leave the
 instance.
 
 #### Scenario: A secret-shaped token in the output is masked before it leaves the instance
+
+@e2e exclude covered by DeliveryServiceTest::testWebhookPayloadIsRedactedBeforeSend and DeliveryServiceTest::testEmailBodyIsRedactedBeforeSend (phpunit)
 
 - GIVEN a run whose output contains an API-key-shaped token
 - WHEN the output is delivered via `deliver=email` or `deliver=webhook`
@@ -347,10 +391,11 @@ default, delivery SHALL fall back to Note-to-self.
 Rows: `dl-target-pref`. Board: `hermiq/HmMySettings`.
 
 #### Scenario: A schedule without a room posts to the default
+
+@e2e exclude covered by DeliveryServiceTest::testEmptyTargetUsesStoredDefaultRoom (phpunit)
 - **GIVEN** a person who set "Team vergunningen" as their default delivery room
 - **WHEN** their schedule with Talk delivery and no room completes a run
 - **THEN** the output is posted in "Team vergunningen"
-@e2e exclude Needs Talk and a completed scheduled run, which the shared e2e instance does not provide; covered by DeliveryServiceTest (an empty target uses the stored default room).
 
 #### Scenario: No default is set
 - **GIVEN** a person without a default delivery room

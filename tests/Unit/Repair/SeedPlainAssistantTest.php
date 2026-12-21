@@ -31,7 +31,9 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * Tests for SeedPlainAssistant.
+ * Tests for SeedPlainAssistant and the SeedsOneObjectByName trait it runs on
+ * (seed when the name is free, leave an existing one, warn without OpenRegister
+ * or on a refused write).
  *
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */

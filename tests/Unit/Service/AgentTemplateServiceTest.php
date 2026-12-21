@@ -436,6 +436,7 @@ class AgentTemplateServiceTest extends TestCase {
 
 		$service->approveQuarantined(templateId: 't1', force: true);
 		$this->assertSame('active', $objectService->saved[1]['object']['state']);
+		$this->assertNull($objectService->saved[1]['object']['quarantineReason']);
 
 	}//end testApproveBlocksDangerousUntilForced()
 

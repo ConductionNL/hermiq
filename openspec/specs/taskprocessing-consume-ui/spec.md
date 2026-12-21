@@ -15,6 +15,9 @@ for the Hermiq admin settings panel.
 
 #### Scenario: Reading the config masks stored credentials
 
+@e2e exclude covered by LlmSettingsControllerTest::testGetMasksCredentials (phpunit)
+
+
 - **GIVEN** `hermiq.llm` has a non-empty `openaiConfig.apiKey`
 - **WHEN** an authorized admin calls `GET /api/settings/llm`
 - **THEN** the response MUST report the OpenAI key as a boolean set-flag of `true`
@@ -37,17 +40,26 @@ submitted in the patch.
 
 #### Scenario: Selecting the nextcloud provider persists it
 
+@e2e exclude covered by LlmSettingsControllerTest::testUpdateAcceptsNextcloudProvider (phpunit)
+
+
 - **GIVEN** an authorized admin
 - **WHEN** they `PATCH /api/settings/llm` with `chatProvider: "nextcloud"`
 - **THEN** the merged, persisted configuration MUST have `chatProvider` = `nextcloud`
 
 #### Scenario: An unknown provider is rejected
 
+@e2e exclude covered by LlmSettingsControllerTest::testUpdateRejectsUnknownProvider (phpunit)
+
+
 - **WHEN** an authorized admin `PATCH`es `chatProvider: "bogus"`
 - **THEN** the endpoint MUST respond with HTTP 422
 - **AND** it MUST NOT persist the change
 
 #### Scenario: A blank credential does not wipe a stored key
+
+@e2e exclude covered by LlmSettingsControllerTest::testUpdateDropsBlankCredential and LlmSettingsHandlerTest::testUpdateMergesPatchStyle (phpunit)
+
 
 - **GIVEN** `hermiq.llm.openaiConfig.apiKey` is already set
 - **WHEN** an authorized admin `PATCH`es an `openaiConfig.apiKey` of `""`

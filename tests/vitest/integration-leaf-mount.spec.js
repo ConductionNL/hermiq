@@ -7,6 +7,8 @@
  * element, picking the chat or the run widget by surface.
  */
 
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
@@ -61,7 +63,7 @@ describe('agent integration leaf', () => {
 		leaf = registered[0]
 	})
 
-	it('registers exactly one mount-mode descriptor for the agent leaf', () => {
+	it('registers exactly one mount-mode descriptor for the agent leaf', async () => {
 		expect(registered).toHaveLength(1)
 		expect(leaf).toMatchObject({
 			id: 'hermiq-agent',
@@ -87,10 +89,10 @@ describe('agent integration leaf', () => {
 		expect(leaf).not.toHaveProperty('widget')
 	})
 
-	it('renders the chat on the single-entity surface with the forwarded props', () => {
+	it('renders the chat on the single-entity surface with the forwarded props', async () => {
 		const el = hostElement()
 
-		leaf.mount(el, {
+		await leaf.mount(el, {
 			surface: 'single-entity',
 			register: 'r1',
 			schema: 's1',
@@ -111,10 +113,10 @@ describe('agent integration leaf', () => {
 
 	it.each(['detail-page', 'app-dashboard', 'user-dashboard'])(
 		'renders the run widget on %s',
-		(surface) => {
+		async (surface) => {
 			const el = hostElement()
 
-			leaf.mount(el, { surface, objectId: 'o2' })
+			await leaf.mount(el, { surface, objectId: 'o2' })
 
 			expect(el.querySelector('.runs')).not.toBeNull()
 			expect(el.querySelector('.chat')).toBeNull()
@@ -122,10 +124,10 @@ describe('agent integration leaf', () => {
 		},
 	)
 
-	it('falls back to the chat without props', () => {
+	it('falls back to the chat without props', async () => {
 		const el = hostElement()
 
-		leaf.mount(el)
+		await leaf.mount(el)
 
 		expect(
 			JSON.parse(el.querySelector('.chat').getAttribute('data-props')),
@@ -133,11 +135,11 @@ describe('agent integration leaf', () => {
 		leaf.unmount(el)
 	})
 
-	it('mounts once per element and ignores a missing element', () => {
+	it('mounts once per element and ignores a missing element', async () => {
 		const el = hostElement()
 
-		leaf.mount(el, { surface: 'single-entity', objectId: 'first' })
-		leaf.mount(el, { surface: 'detail-page', objectId: 'second' })
+		await leaf.mount(el, { surface: 'single-entity', objectId: 'first' })
+		await leaf.mount(el, { surface: 'detail-page', objectId: 'second' })
 
 		expect(el.querySelectorAll('.chat')).toHaveLength(1)
 		expect(el.querySelector('.runs')).toBeNull()
@@ -145,17 +147,17 @@ describe('agent integration leaf', () => {
 			JSON.parse(el.querySelector('.chat').getAttribute('data-props'))
 				.objectId,
 		).toBe('first')
-		expect(() => leaf.mount(null, {})).not.toThrow()
-		expect(() => leaf.mount(undefined, {})).not.toThrow()
+		await expect(leaf.mount(null, {})).resolves.toBeUndefined()
+		await expect(leaf.mount(undefined, {})).resolves.toBeUndefined()
 		leaf.unmount(el)
 	})
 
-	it('keeps separate instances for separate elements', () => {
+	it('keeps separate instances for separate elements', async () => {
 		const a = hostElement()
 		const b = hostElement()
 
-		leaf.mount(a, { surface: 'single-entity' })
-		leaf.mount(b, { surface: 'detail-page' })
+		await leaf.mount(a, { surface: 'single-entity' })
+		await leaf.mount(b, { surface: 'detail-page' })
 		leaf.unmount(a)
 
 		expect(a.innerHTML).toBe('')
@@ -163,25 +165,51 @@ describe('agent integration leaf', () => {
 		leaf.unmount(b)
 	})
 
-	it('unmount empties the element and allows a fresh mount', () => {
+	it('unmount empties the element and allows a fresh mount', async () => {
 		const el = hostElement()
 
-		leaf.mount(el, { surface: 'single-entity' })
+		await leaf.mount(el, { surface: 'single-entity' })
 		leaf.unmount(el)
 
 		expect(el.innerHTML).toBe('')
 
-		leaf.mount(el, { surface: 'detail-page' })
+		await leaf.mount(el, { surface: 'detail-page' })
 		expect(el.querySelector('.runs')).not.toBeNull()
 		leaf.unmount(el)
 	})
 
-	it('ignores unmounting an unknown element or unmounting twice', () => {
+	it('ignores unmounting an unknown element or unmounting twice', async () => {
 		const el = hostElement()
-		leaf.mount(el, { surface: 'single-entity' })
+		await leaf.mount(el, { surface: 'single-entity' })
 		leaf.unmount(el)
 
 		expect(() => leaf.unmount(el)).not.toThrow()
 		expect(() => leaf.unmount(hostElement())).not.toThrow()
+	})
+
+	it('drops a mount whose element was unmounted before the parts arrived', async () => {
+		const el = hostElement()
+
+		const pending = leaf.mount(el, { surface: 'single-entity' })
+		leaf.unmount(el)
+		await pending
+
+		expect(el.innerHTML).toBe('')
+		await leaf.mount(el, { surface: 'detail-page' })
+		expect(el.querySelector('.runs')).not.toBeNull()
+		leaf.unmount(el)
+	})
+
+	it('keeps Vue and the leaf components out of the every-page bundle', () => {
+		const source = readFileSync(
+			resolve(__dirname, '../../src/integration-leaf.js'),
+			'utf8',
+		)
+
+		expect(source).not.toMatch(/^import .* from 'vue'/m)
+		expect(source).not.toMatch(/^import .*\.vue'/m)
+		expect(source).toMatch(
+			/webpackChunkName: "agent-leaf-parts" \*\/ '\.\/integration-leaf-parts\.js'/,
+		)
 	})
 })

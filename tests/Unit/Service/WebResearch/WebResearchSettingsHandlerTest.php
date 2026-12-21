@@ -189,4 +189,35 @@ class WebResearchSettingsHandlerTest extends TestCase {
 		$this->assertSame(['', 'searxng', 'generic-json'], WebResearchSettingsHandler::ALLOWED_SEARCH_PROVIDERS);
 
 	}//end testAllowedSearchProviders()
+
+	/**
+	 * The stored configuration keeps a broker credential id only: a raw key sent in a patch is never written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/web-research-tool/spec.md#requirement-pluggable-admin-configured-search-backend
+	 */
+	public function testTheStoredConfigurationNeverContainsARawApiKey(): void {
+		$written = null;
+		$handler = new WebResearchSettingsHandler($this->appConfig('', $written));
+
+		$returned = $handler->updateWebResearchSettingsOnly(
+			[
+				'searchProvider' => 'generic-json',
+				'searchEndpoint' => 'https://api.example.test',
+				'searchCredentialId' => 'cred-uuid-search',
+				'apiKey' => 'sk-live-raw-secret',
+				'searchApiKey' => 'sk-live-raw-secret',
+				'token' => 'sk-live-raw-secret',
+			]
+		);
+
+		$this->assertSame('cred-uuid-search', $returned['searchCredentialId']);
+		$this->assertNotNull($written);
+		$this->assertStringNotContainsString('sk-live-raw-secret', $written);
+		foreach (array_keys((array)json_decode($written, true)) as $key) {
+			$this->assertDoesNotMatchRegularExpression('/key|token|secret|password/i', (string)$key);
+		}
+
+	}//end testTheStoredConfigurationNeverContainsARawApiKey()
 }//end class

@@ -80,12 +80,14 @@ organisation is supplied to the resolving call, matching the existing
 - WHEN that user runs an agent configured with `provider: "openai"`
 - THEN the system MUST use the user's personal credential for the call
 - AND the instance-wide credential MUST NOT be used for this run
+- @e2e exclude covered by CredentialScopeResolverTest::testPersonalCredentialPreferredOverOrganisation (phpunit)
 
 #### Scenario: An organisation credential is used when no personal credential exists
 - GIVEN a user with no personal OpenAI broker credential
 - AND their organisation has an organisation-scope OpenAI broker credential allowing `hermiq`
 - WHEN that user runs an agent configured with `provider: "openai"` belonging to that organisation
 - THEN the system MUST use the organisation's credential for the call
+- @e2e exclude covered by CredentialScopeResolverTest::testOrganisationCredentialUsedWhenNoPersonalMatch (phpunit)
 
 #### Scenario: A key shared with the user is used after their own and their organisation's
 - GIVEN a user with no personal OpenAI broker credential, whose organisation has none either
@@ -93,6 +95,7 @@ organisation is supplied to the resolving call, matching the existing
 - WHEN this user runs an agent configured with `provider: "openai"`
 - THEN the system MUST select the shared credential, and the broker MUST still re-run its share guard before the secret is used
 - AND a credential shared only for `read`, with someone else, or belonging to another organisation MUST NOT be selected
+- @e2e exclude covered by CredentialScopeResolverSharedTest::testAKeySharedWithTheUserIsUsed (phpunit)
 
 #### Scenario: The instance default is used when neither personal nor organisation credential exists
 - GIVEN a user with no personal OpenAI broker credential
@@ -100,12 +103,14 @@ organisation is supplied to the resolving call, matching the existing
 - WHEN that user runs an agent configured with `provider: "openai"`
 - THEN the system MUST fall back to the instance-wide credential configured in `hermiq.llm.openaiConfig.credentialId`
 - AND this MUST behave identically to the pre-existing behaviour before this capability existed
+- @e2e exclude covered by CredentialScopeResolverTest::testNullWhenNeitherPersonalNorOrganisationMatchExists (phpunit)
 
 #### Scenario: A credential for a different provider or not allowed for hermiq is never selected
 - GIVEN a user with a personal GitHub broker credential and a personal Fireworks broker credential not allowing `hermiq`
 - WHEN that user runs an agent configured with `provider: "openai"`
 - THEN neither the GitHub credential (wrong provider) nor the disallowed Fireworks credential MUST be selected
 - AND resolution MUST fall through to the organisation, then instance, default exactly as if neither existed
+- @e2e exclude covered by CredentialScopeResolverTest::testWrongProviderOrDisallowedCredentialsAreNeverSelected (phpunit)
 
 ### Requirement: Resolver selections never bypass the broker's own guards
 The system MUST treat every credential id the resolver selects as a mere
@@ -128,6 +133,7 @@ The Agent MUST accept an optional `credentialIds` map from provider to a broker 
 - GIVEN the owner of "Supplier digest" and "Permit helper", both in the same organisation
 - WHEN they open "Supplier digest" in the agent form, pick the credential "Digest OpenAI key" for openai and save
 - THEN the next turn of "Supplier digest" uses that key and "Permit helper" keeps using the organisation's key
+- @e2e exclude covered by AgentCredentialIdsSchemaTest::testAnAgentWithItsOwnKeySaves (phpunit)
 
 ### Requirement: A pinned credential goes first and is never bypassed (REQ-AGCRED-002)
 

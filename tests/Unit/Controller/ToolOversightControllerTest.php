@@ -468,6 +468,39 @@ class ToolOversightControllerTest extends TestCase {
 	}//end testTheToolActivityShowsTheMark()
 
 	/**
+	 * The owner may persist a waiver, and the stored list and the read-back both
+	 * keep the `#noapproval` entry verbatim.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-capability-reach/spec.md#scenario-a-waiver-survives-a-persist-and-read-back
+	 */
+	public function testTheOwnersWaiverIsAcceptedAndSurvivesReadBack(): void {
+		$waived = 'hermiq.sendMail' . ToolGrantResolver::WAIVER_FRAGMENT;
+		$this->objectService->method('find')->willReturn($this->agent(['tools' => ['hermiq.listFiles']], 'alice'));
+		$this->request->method('getParam')->with('grants')->willReturn(['hermiq.listFiles', $waived]);
+
+		$saved = [];
+		$this->objectService->expects($this->once())
+			->method('saveObject')
+			->willReturnCallback(
+				function (array $object) use (&$saved): ObjectEntity {
+					$saved[] = $object;
+					$entity = new ObjectEntity();
+					$entity->setObject($object);
+					return $entity;
+				}
+			);
+
+		$response = $this->controller()->updateToolGrants('agent-1');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus(), 'The owner is not obstructed.');
+		$this->assertSame(['hermiq.listFiles', $waived], $saved[0]['tools']);
+		$this->assertContains($waived, ToolGrantSet::fromStored($response->getData()['tools'])->toGrantStrings());
+
+	}//end testTheOwnersWaiverIsAcceptedAndSurvivesReadBack()
+
+	/**
 	 * updateToolGrants persists the new grant array via ObjectService::saveObject
 	 * (single write-path) for the owner.
 	 *

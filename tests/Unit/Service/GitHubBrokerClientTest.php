@@ -98,4 +98,58 @@ final class GitHubBrokerClientTest extends TestCase {
 
 		$this->assertNull($this->client(['status' => 404, 'body' => '{}'], $logger)->call(run: self::publishRun(), call: new GitHubCall(method: 'GET', path: '/repos/conduction/catalog')));
 	}//end testAFailedStatusIsNull()
+
+	/**
+	 * A failed broker call logs only the method, the path and a scrubbed reason:
+	 * never the request body, the answer body or anything token-shaped.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-template-github-store/spec.md#a-broker-call-failure-never-logs-the-token
+	 */
+	public function testAFailedBrokerCallNeverLogsTheBodyOrTheToken(): void {
+		$token = 'ghp_' . str_repeat('A1b2C3d4', 5);
+		$call = (new GitHubCall(method: 'PUT', path: '/repos/conduction/catalog/contents/agent.json'))
+			->withBody(['content' => 'secret prompt text', 'token' => $token]);
+
+		$logged = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			static function (string $message) use (&$logged): void {
+				$logged[] = $message;
+			}
+		);
+
+		$broker = new class($token) {
+			public function __construct(private string $token) {
+			}
+
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function request(string $credentialId, string $appId, string $method, string $path, array $headers, ?string $body, ?string $actingUserId): array {
+				throw new \RuntimeException('Bad credentials for token ' . $this->token);
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($broker);
+		$thrown = new GitHubBrokerClient(logger: $logger, container: $container);
+
+		$this->assertNull($thrown->call(run: self::publishRun(), call: $call));
+		$this->assertNull(
+			$this->client(['status' => 401, 'body' => '{"message":"Bad credentials ' . $token . '"}'], $logger)->call(run: self::publishRun(), call: $call)
+		);
+
+		$this->assertSame(
+			[
+				'Hermiq GitHub template publish: broker call failed for PUT /repos/conduction/catalog/contents/agent.json: Bad credentials for token [redacted-token]',
+				'Hermiq GitHub template publish: PUT /repos/conduction/catalog/contents/agent.json returned HTTP 401',
+			],
+			$logged
+		);
+		foreach ($logged as $message) {
+			$this->assertStringNotContainsString($token, $message);
+			$this->assertStringNotContainsString('secret prompt text', $message);
+		}
+	}//end testAFailedBrokerCallNeverLogsTheBodyOrTheToken()
 }//end class

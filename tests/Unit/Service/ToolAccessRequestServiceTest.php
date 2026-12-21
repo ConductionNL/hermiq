@@ -513,6 +513,58 @@ class ToolAccessRequestServiceTest extends TestCase {
 	}//end testNotifyOwnerTellsTheOwnerWhichToolWasGranted()
 
 	/**
+	 * Raising a request notifies the agent's owner (not the requester) with the
+	 * agent's name and the requested tool.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/tool-discovery-and-access-requests/spec.md#a-raised-request-reaches-the-owner
+	 */
+	public function testNotifyOwnerOfARaisedRequestNamesTheAgentAndTheTool(): void {
+		$notification = $this->createMock(\OCP\Notification\INotification::class);
+		$notification->method('setApp')->willReturnSelf();
+		$notification->method('setDateTime')->willReturnSelf();
+		$notification->method('setObject')->willReturnSelf();
+
+		$seen = [];
+		$notification->expects($this->once())->method('setUser')->willReturnCallback(
+			function (string $uid) use ($notification, &$seen) {
+				$seen['user'] = $uid;
+				return $notification;
+			}
+		);
+		$notification->expects($this->once())->method('setSubject')->willReturnCallback(
+			function (string $subject, array $params) use ($notification, &$seen) {
+				$seen['subject'] = $subject;
+				$seen['params'] = $params;
+				return $notification;
+			}
+		);
+
+		$notifications = $this->createMock(INotificationManager::class);
+		$notifications->method('createNotification')->willReturn($notification);
+		$notifications->expects($this->once())->method('notify')->with($notification);
+
+		$service = $this->service(
+			[$this->tool('hermiq.sendMail', 'write')],
+			['uuid' => 'agent-1', 'owner' => 'alice', 'name' => 'Reporter', 'tools' => []],
+			null,
+			true,
+			false,
+			$notifications
+		);
+
+		$result = $service->request('bob', 'agent-1', 'hermiq.sendMail', 'I need to mail the report.');
+
+		$this->assertSame('pending', $result['status']);
+
+		$this->assertSame('alice', $seen['user']);
+		$this->assertSame('tool_access_requested', $seen['subject']);
+		$this->assertSame(['agent' => 'Reporter', 'tool' => 'hermiq.sendMail'], $seen['params']);
+
+	}//end testNotifyOwnerOfARaisedRequestNamesTheAgentAndTheTool()
+
+	/**
 	 * An agent with no resolvable owner notifies NOBODY rather than dispatching
 	 * to an empty user id.
 	 *

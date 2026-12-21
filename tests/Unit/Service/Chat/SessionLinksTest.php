@@ -276,4 +276,27 @@ final class SessionLinksTest extends TestCase {
 		$this->assertSame([], SessionLinks::linksOf(['title' => 'no links']));
 		$this->assertNull(SessionLinks::linkTo(['links' => []], 'file', '1'));
 	}//end testMalformedStoredLinksAreDropped()
+
+	/**
+	 * A link to an object deleted since keeps what the session was about: the stored
+	 * label is read from the session payload alone, and linksOf() has no service to
+	 * resolve the target with.
+	 *
+	 * @spec openspec/specs/session-entity-links/spec.md#scenario-a-link-survives-its-target
+	 *
+	 * @return void
+	 */
+	public function testALinkSurvivesItsTarget(): void {
+		$session = [
+			'title' => 'Bezwaar',
+			'links' => [
+				['type' => 'object', 'id' => 'gone-uuid', 'label' => 'Bezwaar Kade 12', 'usedAt' => '2026-12-01T10:00:00+00:00'],
+			],
+		];
+
+		$links = SessionLinks::linksOf($session);
+
+		$this->assertSame('Bezwaar Kade 12', $links[0]['label']);
+		$this->assertSame(['object', 'gone-uuid'], [$links[0]['type'], $links[0]['id']]);
+	}//end testALinkSurvivesItsTarget()
 }//end class

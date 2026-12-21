@@ -1,16 +1,17 @@
 <?php
 
 /**
- * Unit tests for DefaultOrganisationLookup.
+ * Hermiq DefaultOrganisationLookup unit tests (which organisation the seeded flows belong to).
  *
  * @category Test
  * @package  OCA\Hermiq\Tests\Unit\Repair
  *
- * @author    Conduction Development Team <dev@conduction.nl>
+ * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @version GIT: <git-id>
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://conduction.nl
  *
@@ -26,91 +27,83 @@ use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Service\OrganisationService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
-use Psr\Log\NullLogger;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * The default organisation the flow seed writes under.
+ * Unit tests for DefaultOrganisationLookup.
  */
-final class DefaultOrganisationLookupTest extends TestCase {
+class DefaultOrganisationLookupTest extends TestCase {
 
 	/**
-	 * The lookup over a container that serves the given organisation service.
+	 * The lookup with the given organisation service (null = not resolvable).
 	 *
-	 * @param OrganisationService|null $organisations The service, or null when the container cannot serve it.
+	 * @param OrganisationService|null $organisations The service.
+	 * @param LoggerInterface|null     $logger        The logger.
 	 *
 	 * @return DefaultOrganisationLookup
 	 */
-	private function lookup(?OrganisationService $organisations): DefaultOrganisationLookup {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+	private function lookup(?OrganisationService $organisations, ?LoggerInterface $logger=null): DefaultOrganisationLookup {
+		$container = $this->createMock(ContainerInterface::class);
 		if ($organisations === null) {
-			$container->method('get')->willThrowException(new RuntimeException(message: 'OpenRegister is off'));
+			$container->method('get')->willThrowException(new RuntimeException('no OpenRegister'));
 		} else {
-			$container->method('get')->willReturn($organisations);
+			$container->method('get')->with(OrganisationService::class)->willReturn($organisations);
 		}
 
-		return new DefaultOrganisationLookup(container: $container, logger: new NullLogger());
+		return new DefaultOrganisationLookup(container: $container, logger: $logger ?? $this->createMock(LoggerInterface::class));
 	}//end lookup()
 
 	/**
-	 * An organisation with the given uuid.
-	 *
-	 * @param string|null $uuid The uuid.
-	 *
-	 * @return Organisation
-	 */
-	private static function organisation(?string $uuid): Organisation {
-		$organisation = new Organisation();
-		$organisation->setUuid($uuid);
-		return $organisation;
-	}//end organisation()
-
-	/**
-	 * A configured default is used as is; nothing is created.
+	 * A configured default organisation is used as-is.
 	 *
 	 * @return void
 	 */
-	public function testTheConfiguredDefaultIsUsed(): void {
-		$organisations = $this->createMock(originalClassName: OrganisationService::class);
-		$organisations->method('getDefaultOrganisationUuid')->willReturn('org-1');
-		$organisations->expects($this->never())->method('ensureDefaultOrganisation');
+	public function testConfiguredDefaultIsUsed(): void {
+		$organisations = $this->createMock(OrganisationService::class);
+		$organisations->method('getDefaultOrganisationUuid')->willReturn('org-default');
+		$organisations->expects(self::never())->method('ensureDefaultOrganisation');
 
-		$this->assertSame(expected: 'org-1', actual: $this->lookup(organisations: $organisations)->uuid());
-	}//end testTheConfiguredDefaultIsUsed()
+		self::assertSame('org-default', $this->lookup($organisations)->uuid());
+	}//end testConfiguredDefaultIsUsed()
 
 	/**
-	 * Without a configured default, or when reading it fails, one is ensured.
+	 * Without a configured default (empty or throwing) one is ensured.
 	 *
 	 * @return void
 	 */
-	public function testWithoutAConfiguredDefaultOneIsEnsured(): void {
-		$empty = $this->createMock(originalClassName: OrganisationService::class);
-		$empty->method('getDefaultOrganisationUuid')->willReturn('');
-		$empty->method('ensureDefaultOrganisation')->willReturn(self::organisation(uuid: 'org-2'));
-		$this->assertSame(expected: 'org-2', actual: $this->lookup(organisations: $empty)->uuid());
+	public function testMissingDefaultIsEnsured(): void {
+		$ensured = $this->createMock(Organisation::class);
+		$ensured->method('getUuid')->willReturn('org-ensured');
 
-		$failing = $this->createMock(originalClassName: OrganisationService::class);
-		$failing->method('getDefaultOrganisationUuid')->willThrowException(new RuntimeException(message: 'not set'));
-		$failing->method('ensureDefaultOrganisation')->willReturn(self::organisation(uuid: 'org-3'));
-		$this->assertSame(expected: 'org-3', actual: $this->lookup(organisations: $failing)->uuid());
-	}//end testWithoutAConfiguredDefaultOneIsEnsured()
+		$answers = [
+			static fn (): string => '',
+			static fn (): string => throw new RuntimeException('not configured'),
+		];
+		foreach ($answers as $answer) {
+			$organisations = $this->createMock(OrganisationService::class);
+			$organisations->method('getDefaultOrganisationUuid')->willReturnCallback($answer);
+			$organisations->method('ensureDefaultOrganisation')->willReturn($ensured);
+
+			self::assertSame('org-ensured', $this->lookup($organisations)->uuid());
+		}
+	}//end testMissingDefaultIsEnsured()
 
 	/**
-	 * No service, an organisation without a uuid, or a failing ensure resolves to null.
+	 * When nothing yields an organisation the lookup answers null and logs why.
 	 *
 	 * @return void
 	 */
-	public function testNothingResolvableIsNull(): void {
-		$this->assertNull(actual: $this->lookup(organisations: null)->uuid());
+	public function testNullWhenNothingYieldsAnOrganisation(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(self::stringContains('no OpenRegister'));
+		self::assertNull($this->lookup(null, $logger)->uuid());
 
-		$blank = $this->createMock(originalClassName: OrganisationService::class);
-		$blank->method('getDefaultOrganisationUuid')->willReturn(null);
-		$blank->method('ensureDefaultOrganisation')->willReturn(self::organisation(uuid: ''));
-		$this->assertNull(actual: $this->lookup(organisations: $blank)->uuid());
-
-		$failing = $this->createMock(originalClassName: OrganisationService::class);
-		$failing->method('getDefaultOrganisationUuid')->willReturn(null);
-		$failing->method('ensureDefaultOrganisation')->willThrowException(new RuntimeException(message: 'no database'));
-		$this->assertNull(actual: $this->lookup(organisations: $failing)->uuid());
-	}//end testNothingResolvableIsNull()
+		$organisations = $this->createMock(OrganisationService::class);
+		$organisations->method('getDefaultOrganisationUuid')->willReturn(null);
+		$organisations->method('ensureDefaultOrganisation')->willThrowException(new RuntimeException('db gone'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(self::stringContains('Could not ensure a default organisation: db gone'));
+		self::assertNull($this->lookup($organisations, $logger)->uuid());
+	}//end testNullWhenNothingYieldsAnOrganisation()
 }//end class

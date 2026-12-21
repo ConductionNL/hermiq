@@ -186,6 +186,8 @@ class AssistantServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testOversizedMessageIsRejected(): void {
+		$this->responseHandler->expects($this->never())->method('generateResponse');
+		$this->historyHandler->expects($this->never())->method('storeMessage');
 		$this->expectException(\Exception::class);
 		$this->expectExceptionCode(400);
 
@@ -502,6 +504,7 @@ class AssistantServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testDetectPiiOversizedTextIsRejected(): void {
+		$this->responseHandler->expects($this->never())->method('generateResponse');
 		$this->expectException(\Exception::class);
 		$this->expectExceptionCode(400);
 

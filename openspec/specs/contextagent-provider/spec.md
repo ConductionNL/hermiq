@@ -15,6 +15,9 @@ preferred provider per task type) — it MUST NOT disable or replace the stock p
 
 #### Scenario: The provider handles the contextagent interaction task type
 
+@e2e exclude covered by ContextAgentProviderTest::testTaskTypeId (phpunit)
+
+
 - **WHEN** `ContextAgentProvider::getTaskTypeId()` is read
 - **THEN** it MUST return `core:contextagent:interaction`
 
@@ -36,6 +39,9 @@ UUID), and `actions` (the serving agent's tool allowlist as JSON).
 
 #### Scenario: A first turn creates a conversation and returns its token
 
+@e2e exclude covered by ContextAgentInteractionServiceTest::testFirstTurnCreatesConversationAndReturnsShape (phpunit)
+
+
 - **GIVEN** an authenticated user, an available agent, and an empty `conversation_token`
 - **WHEN** the interaction runs
 - **THEN** a new `Conversation` MUST be created for that user and agent
@@ -43,6 +49,9 @@ UUID), and `actions` (the serving agent's tool allowlist as JSON).
 - **AND** `actions` MUST be a JSON document containing the agent's tool allowlist
 
 #### Scenario: No user context is a processing error
+
+@e2e exclude covered by ContextAgentInteractionServiceTest::testNullUserThrows (phpunit)
+
 
 - **WHEN** an interaction is attempted with a null user id
 - **THEN** it MUST throw a `ProcessingException`
@@ -55,6 +64,9 @@ The system MUST check the serving agent's organisation against the same
 invoking the engine — when the kill-switch is engaged.
 
 #### Scenario: An engaged kill-switch stops the turn
+
+@e2e exclude covered by ContextAgentInteractionServiceTest::testKillSwitchHaltsBeforeEngine (phpunit)
+
 
 - **GIVEN** the serving agent's organisation has an engaged kill-switch
 - **WHEN** an interaction runs
@@ -72,11 +84,17 @@ deferred).
 
 #### Scenario: Confirming resolves a pending approval
 
+@e2e exclude covered by ContextAgentInteractionServiceTest::testConfirmationApprovesPendingApproval (phpunit)
+
+
 - **GIVEN** the user has a pending Approval whose `agentId` is the serving agent
 - **WHEN** an interaction runs with `confirmation` = 1
 - **THEN** that approval MUST be approved via `ApprovalService`
 
 #### Scenario: Denying rejects a pending approval
+
+@e2e exclude covered by ContextAgentInteractionServiceTest::testConfirmationDeniesPendingApproval (phpunit)
+
 
 - **GIVEN** the user has a pending Approval whose `agentId` is the serving agent
 - **WHEN** an interaction runs with `confirmation` = 0

@@ -90,6 +90,7 @@ class HermiqToolProviderTest extends TestCase {
 	 * @param WebFetchService|null $webFetchService A specific WebFetchService double, or a plain mock.
 	 * @param DelegationService|null $delegationService A specific DelegationService double, or a plain mock.
 	 * @param NcNativeWriteService|null $writeService A specific NcNativeWriteService double, or a plain mock.
+	 * @param LoggerInterface|null $logger A specific logger double, or a plain mock.
 	 *
 	 * @return HermiqToolProvider
 	 */
@@ -103,6 +104,7 @@ class HermiqToolProviderTest extends TestCase {
 		?NcNativeWriteService $writeService = null,
 		?MailReadService $mailReadService = null,
 		?ContainerInterface $container = null,
+		?LoggerInterface $logger = null,
 	): HermiqToolProvider {
 		$session = $this->createMock(IUserSession::class);
 		if ($uid === null) {
@@ -131,7 +133,7 @@ class HermiqToolProviderTest extends TestCase {
 			$writeService ?? $this->createMock(NcNativeWriteService::class),
 			$mailReadService ?? $this->createMock(MailReadService::class),
 			$this->createMock(ToolAccessRequestService::class),
-			$this->createMock(LoggerInterface::class)
+			$logger ?? $this->createMock(LoggerInterface::class)
 		);
 
 	}//end provider()
@@ -1005,10 +1007,16 @@ class HermiqToolProviderTest extends TestCase {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willThrowException(new RuntimeException('service exploded'));
 
-		$result = $this->provider(uid: 'alice', container: $container)
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('warning')
+			->with($this->stringContains('service exploded'));
+
+		$result = $this->provider(uid: 'alice', container: $container, logger: $logger)
 			->invokeTool(NcTalkToolDescriptors::SEND_MESSAGE, ['token' => 'abc', 'message' => 'hi']);
 
 		$this->assertSame(expected: ['error' => ['code' => 'tool_failed', 'message' => 'The tool call failed.']], actual: $result);
+		$this->assertStringNotContainsString(needle: 'service exploded', haystack: json_encode($result));
 
 	}//end testRoutedToolFailureReturnsErrorEnvelope()
 
