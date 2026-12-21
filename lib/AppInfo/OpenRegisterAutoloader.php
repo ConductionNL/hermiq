@@ -121,34 +121,7 @@ final class OpenRegisterAutoloader {
 	 */
 	public static function register(?\OCP\App\IAppManager $appManager=null): bool {
 		try {
-			$appManager ??= \OCP\Server::get(\OCP\App\IAppManager::class);
-
-			// Checked before the short-circuit: under a long-lived worker this
-			// static outlives the request, and an OpenRegister disabled since
-			// must not stay wired.
-			if ($appManager->isEnabledForAnyone(self::OPENREGISTER_APP_ID) === false) {
-				self::unregister();
-				return false;
-			}
-
-			if (self::$loader !== null) {
-				return true;
-			}
-
-			$path = rtrim($appManager->getAppPath(self::OPENREGISTER_APP_ID), '/');
-			if (is_dir($path.'/lib') === false) {
-				return false;
-			}
-
-			self::$loader = static function (string $class) use ($path): void {
-				$file = self::classFile(appPath: $path, class: $class);
-				if ($file !== null && is_file($file) === true) {
-					require_once $file;
-				}
-			};
-			spl_autoload_register(self::$loader);
-
-			return true;
+			return self::wire(appManager: ($appManager ?? \OCP\Server::get(\OCP\App\IAppManager::class)));
 		} catch (\Throwable) {
 			// OpenRegister absent, or the server container is not up (unit
 			// tests). The caller's class_exists() guard then skips the
@@ -159,6 +132,53 @@ final class OpenRegisterAutoloader {
 		}//end try
 
 	}//end register()
+
+	/**
+	 * Wire OpenRegister's classes into the autoloader when the app is enabled.
+	 *
+	 * @param \OCP\App\IAppManager $appManager The app manager.
+	 *
+	 * @return bool True when OpenRegister's classes are loadable.
+	 */
+	private static function wire(\OCP\App\IAppManager $appManager): bool {
+		// Checked before the short-circuit: under a long-lived worker this
+		// static outlives the request, and an OpenRegister disabled since
+		// must not stay wired.
+		if ($appManager->isEnabledForAnyone(self::OPENREGISTER_APP_ID) === false) {
+			self::unregister();
+			return false;
+		}
+
+		if (self::$loader !== null) {
+			return true;
+		}
+
+		$path = rtrim($appManager->getAppPath(self::OPENREGISTER_APP_ID), '/');
+		if (is_dir($path.'/lib') === false) {
+			return false;
+		}
+
+		self::$loader = self::loaderFor(path: $path);
+		spl_autoload_register(self::$loader);
+
+		return true;
+	}//end wire()
+
+	/**
+	 * The autoload callback that requires an OpenRegister class file.
+	 *
+	 * @param string $path The OpenRegister app path.
+	 *
+	 * @return \Closure The callback.
+	 */
+	private static function loaderFor(string $path): \Closure {
+		return static function (string $class) use ($path): void {
+			$file = self::classFile(appPath: $path, class: $class);
+			if ($file !== null && is_file($file) === true) {
+				require_once $file;
+			}
+		};
+	}//end loaderFor()
 
 	/**
 	 * Take the loader off the SPL chain (tests, and OpenRegister disabled).
