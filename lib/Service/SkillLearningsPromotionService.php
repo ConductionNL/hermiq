@@ -311,24 +311,26 @@ class SkillLearningsPromotionService implements SkillLearningsPromotionServiceIn
 	private function candidateBucket(array $candidate): string {
 		if ($candidate['raw'] !== null) {
 			// An unparseable/legacy line is never promoted; it only ages out by its loose date.
-			if ($this->rawLineExpired(line: (string)$candidate['raw']) === true) {
-				return 'dropped';
-			}
-
-			return 'kept';
+			return $this->legacyBucket(line: (string)$candidate['raw']);
 		}
 
 		if (count(array_unique($candidate['runs'])) >= self::CONFIRMATION_THRESHOLD || $candidate['evalFail'] !== '') {
 			return 'promoted';
 		}
 
-		if ($this->isExpired(date: $candidate['date']) === true) {
-			return 'dropped';
-		}
-
-		return 'kept';
-
+		return ($this->isExpired(date: $candidate['date']) === true) ? 'dropped' : 'kept';
 	}//end candidateBucket()
+
+	/**
+	 * The bucket of an unparseable line: dropped once its loose date is expired, else kept.
+	 *
+	 * @param string $line The raw line.
+	 *
+	 * @return string The bucket.
+	 */
+	private function legacyBucket(string $line): string {
+		return ($this->rawLineExpired(line: $line) === true) ? 'dropped' : 'kept';
+	}//end legacyBucket()
 
 	/**
 	 * Append promoted candidates to `learnings.md` under their tagged sections,

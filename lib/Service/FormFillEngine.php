@@ -172,19 +172,35 @@ class FormFillEngine implements FormFillEngineInterface {
 	 * @return array<string, mixed>|null
 	 */
 	private static function decode(string $raw): ?array {
-		$start = strpos($raw, '{');
-		$end = strrpos($raw, '}');
-		if ($start === false || $end === false || $end < $start) {
+		$span = self::jsonSpan(raw: $raw);
+		if ($span === null) {
 			return null;
 		}
 
-		$decoded = json_decode(substr($raw, $start, ($end - $start + 1)), true);
+		$decoded = json_decode($span, true);
 		if (self::isObject(decoded: $decoded) === false) {
 			return null;
 		}
 
 		return $decoded;
 	}//end decode()
+
+	/**
+	 * The text from the first `{` to the last `}`, or null when there is no such span.
+	 *
+	 * @param string $raw The model output.
+	 *
+	 * @return string|null
+	 */
+	private static function jsonSpan(string $raw): ?string {
+		$start = strpos($raw, '{');
+		$end = strrpos($raw, '}');
+		if ($start === false || $end === false || $end < $start) {
+			return null;
+		}
+
+		return substr($raw, $start, ($end - $start + 1));
+	}//end jsonSpan()
 
 	/**
 	 * Whether decoded JSON is an object (an empty one included), not a list or a scalar.
@@ -280,16 +296,27 @@ class FormFillEngine implements FormFillEngineInterface {
 			return $value;
 		}
 
-		if (is_string($value) === true && preg_match('/^-?\d+(\.\d+)?$/', trim($value)) === 1) {
-			if (str_contains($value, '.') === true) {
-				return (float)trim($value);
-			}
-
-			return (int)trim($value);
+		if (is_string($value) === true) {
+			return self::numericString(value: trim($value));
 		}
 
 		return null;
 	}//end number()
+
+	/**
+	 * The number a trimmed string spells out exactly, or null.
+	 *
+	 * @param string $value The trimmed string.
+	 *
+	 * @return int|float|null
+	 */
+	private static function numericString(string $value): int|float|null {
+		if (preg_match('/^-?\d+(\.\d+)?$/', $value) !== 1) {
+			return null;
+		}
+
+		return (str_contains($value, '.') === true) ? (float)$value : (int)$value;
+	}//end numericString()
 
 	/**
 	 * `true` or `false`, nothing else.

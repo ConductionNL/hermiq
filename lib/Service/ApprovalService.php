@@ -849,7 +849,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-run-scoped-pre-authorisation-covers-the-run-and-nothing-else
 	 */
-	public function runPreAuthorisation(string $agentId, string $runId): ?array {
+	public function runPreAuthorisation(string $agentId, string $runId): array|null {
 		$found = null;
 		$rank = ['pending' => 1, 'denied' => 2, 'approved' => 3];
 		foreach ($this->runPreAuthorisations(correlationId: $this->runPreAuthorisationKey(agentId: $agentId, runId: $runId)) as $object) {
@@ -1560,7 +1560,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
-	private function approvalShortCircuit(ObjectEntity $approval, string $deciderUid): ?array {
+	private function approvalShortCircuit(ObjectEntity $approval, string $deciderUid): array|null {
 		$data = $approval->getObject();
 		if ((string)($data['status'] ?? '') !== 'pending') {
 			return ['status' => (string)($data['status'] ?? ''), 'ran' => false];
