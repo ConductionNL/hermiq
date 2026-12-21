@@ -582,7 +582,11 @@ class TalkBridge {
 
 		$name = $this->fetchRoomName(roomToken: $roomToken);
 
-		return ($name === '' ? null : $name);
+		if ($name === '') {
+			return null;
+		}
+
+		return $name;
 	}//end roomName()
 
 	/**

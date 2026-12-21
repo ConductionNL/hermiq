@@ -31,6 +31,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\AssistantPromptController;
 use OCA\Hermiq\Service\ActionAuthService;
 use OCA\Hermiq\Service\Assistant\AssistantPromptLibrary;
+use OCA\Hermiq\Service\Assistant\AssistantPromptRefusedException;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
@@ -251,4 +252,22 @@ class AssistantPromptControllerPathsTest extends TestCase {
 		$anonymous = $this->controller([], $this->createMock(AssistantPromptLibrary::class), null, $this->session(null))->disableAll();
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $anonymous->getStatus());
 	}//end testAFailedDisableAllIsALogged500()
+
+	/**
+	 * A refused save answers the refusal's own status and message, and logs nothing.
+	 *
+	 * @return void
+	 */
+	public function testARefusedSaveAnswersTheRefusalsStatus(): void {
+		$refusal = new AssistantPromptRefusedException(message: 'Unknown prompt', httpStatus: Http::STATUS_NOT_FOUND);
+		$library = $this->createMock(originalClassName: AssistantPromptLibrary::class);
+		$library->method('upsert')->willThrowException(exception: $refusal);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->never())->method(constraint: 'error');
+
+		$response = $this->controller(params: ['label' => 'x'], library: $library, logger: $logger)->save(id: 'missing');
+
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'Unknown prompt'], actual: $response->getData());
+	}//end testARefusedSaveAnswersTheRefusalsStatus()
 }//end class

@@ -318,7 +318,11 @@ class SkillLearningsPromotionService implements SkillLearningsPromotionServiceIn
 			return 'promoted';
 		}
 
-		return ($this->isExpired(date: $candidate['date']) === true) ? 'dropped' : 'kept';
+		if ($this->isExpired(date: $candidate['date']) === true) {
+			return 'dropped';
+		}
+
+		return 'kept';
 	}//end candidateBucket()
 
 	/**
@@ -329,7 +333,11 @@ class SkillLearningsPromotionService implements SkillLearningsPromotionServiceIn
 	 * @return string The bucket.
 	 */
 	private function legacyBucket(string $line): string {
-		return ($this->rawLineExpired(line: $line) === true) ? 'dropped' : 'kept';
+		if ($this->rawLineExpired(line: $line) === true) {
+			return 'dropped';
+		}
+
+		return 'kept';
 	}//end legacyBucket()
 
 	/**

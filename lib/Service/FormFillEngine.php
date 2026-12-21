@@ -315,7 +315,11 @@ class FormFillEngine implements FormFillEngineInterface {
 			return null;
 		}
 
-		return (str_contains($value, '.') === true) ? (float)$value : (int)$value;
+		if (str_contains($value, '.') === true) {
+			return (float)$value;
+		}
+
+		return (int)$value;
 	}//end numericString()
 
 	/**

@@ -262,26 +262,50 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 	 * @return ObjectEntity|null The agent, or null when none is available.
 	 */
 	private function resolveAgent(string $userId): ?ObjectEntity {
+		return $this->configuredAgent() ?? $this->firstAccessibleAgent(userId: $userId);
+	}//end resolveAgent()
+
+	/**
+	 * The agent named in app configuration, or null when none is named or it cannot be found.
+	 *
+	 * @return ObjectEntity|null The agent.
+	 */
+	private function configuredAgent(): ObjectEntity|null {
 		$configured = $this->appConfig->getValueString(AppIdentity::APP_ID, self::AGENT_CONFIG_KEY, '');
-		if ($configured !== '') {
-			// _rbac false: this agent was named in app configuration for every user,
-			// and new agents are private by default, so the Agent read rule
-			// (hermiq#976) would hide it from everyone but its owner. The fallback
-			// below stays under the caller's own read rule.
-			$agent = $this->objectService->find(
-				id: $configured,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				_rbac: false
-			);
-			if ($agent instanceof ObjectEntity) {
-				return $agent;
-			}
+		if ($configured === '') {
+			return null;
 		}
 
-		// The fallback is decided by AgentAccessService::canUserAccessAgent(), not by
-		// the read rule alone (REQ-AGSHARE-002): a task usually runs in the background
-		// without a user session, so there is no caller for the read rule to apply
-		// to, and the session saved below binds this agent to the task user.
+		// _rbac false: this agent was named in app configuration for every user,
+		// and new agents are private by default, so the Agent read rule
+		// (hermiq#976) would hide it from everyone but its owner. The fallback
+		// stays under the caller's own read rule.
+		$agent = $this->objectService->find(
+			id: $configured,
+			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
+			_rbac: false
+		);
+
+		if ($agent instanceof ObjectEntity) {
+			return $agent;
+		}
+
+		return null;
+	}//end configuredAgent()
+
+	/**
+	 * The first active agent the task user may use, or null.
+	 *
+	 * The fallback is decided by AgentAccessService::canUserAccessAgent(), not by
+	 * the read rule alone (REQ-AGSHARE-002): a task usually runs in the background
+	 * without a user session, so there is no caller for the read rule to apply
+	 * to, and the session saved below binds this agent to the task user.
+	 *
+	 * @param string $userId The task user.
+	 *
+	 * @return ObjectEntity|null The agent.
+	 */
+	private function firstAccessibleAgent(string $userId): ObjectEntity|null {
 		$agents = $this->objectService
 			->setRegister(self::REGISTER_SLUG)
 			->setSchema(self::AGENT_SCHEMA)
@@ -296,7 +320,7 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 		}
 
 		return null;
-	}//end resolveAgent()
+	}//end firstAccessibleAgent()
 
 	/**
 	 * Resolve the conversation for this interaction: reuse the token's conversation
@@ -364,42 +388,40 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 	 *                'confirmation:approved' or 'confirmation:denied'.
 	 */
 	private function applyConfirmation(?int $confirmation, ConfirmationActor $actor): string {
-		$userId = $actor->userId;
-		$agentId = $actor->agentId;
 		if ($confirmation === null) {
 			return 'no-confirmation';
 		}
 
-		$pending = $this->approvalInbox->listPendingForReviewer(uid: $userId);
-		$match = null;
-		foreach ($pending as $record) {
-			if (($record['agentId'] ?? '') === $agentId) {
-				$match = $record;
-				break;
-			}
-		}
-
-		if ($match === null) {
-			return 'confirmation:no-pending';
-		}
-
-		$approval = $this->approvalService->loadApproval(uuid: (string)$match['id']);
+		$approval = $this->pendingApproval(actor: $actor);
 		if ($approval === null) {
 			return 'confirmation:no-pending';
 		}
 
 		if ($confirmation >= 1) {
-			$this->approvalService->approve(approval: $approval, deciderUid: $userId);
+			$this->approvalService->approve(approval: $approval, deciderUid: $actor->userId);
 			return 'confirmation:approved';
 		}
 
-		$this->approvalService->deny(
-			approval: $approval,
-			deciderUid: $userId,
-			reason: 'Denied via ContextAgent confirmation'
-		);
+		$this->approvalService->deny(approval: $approval, deciderUid: $actor->userId, reason: 'Denied via ContextAgent confirmation');
 		return 'confirmation:denied';
 	}//end applyConfirmation()
+
+	/**
+	 * The first approval the person may decide that is pending for this agent, or null.
+	 *
+	 * @param ConfirmationActor $actor The person and agent a confirmation is applied for.
+	 *
+	 * @return ObjectEntity|null The pending approval.
+	 */
+	private function pendingApproval(ConfirmationActor $actor): ObjectEntity|null {
+		foreach ($this->approvalInbox->listPendingForReviewer(uid: $actor->userId) as $record) {
+			if (($record['agentId'] ?? '') === $actor->agentId) {
+				return $this->approvalService->loadApproval(uuid: (string)$record['id']);
+			}
+		}
+
+		return null;
+	}//end pendingApproval()
 
 	/**
 	 * Build the `actions` output: the agent's tool allowlist plus a note that the

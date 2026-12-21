@@ -274,6 +274,8 @@ class RefreshAgentTalkBotsTest extends TestCase {
 		$this->installer->expects(self::never())->method('installForAgent');
 		$this->output->expects(self::once())->method('warning')
 			->with('Could not refresh the agent Talk bots: db down');
+		// A failed read is not "no agents": nothing else is reported.
+		$this->output->expects(self::never())->method('info');
 
 		$this->step()->run($this->output);
 	}//end testAFailingReadBecomesAWarning()

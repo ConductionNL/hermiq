@@ -228,7 +228,7 @@ class ToolSearchService implements ToolSearchServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-vector-rag/tasks.md#task-3-1
 	 */
-	private function rankBySimilarity(string $query): ?array {
+	private function rankBySimilarity(string $query): array|null {
 		if ($this->vectors === null || $this->resolved === []) {
 			return null;
 		}
@@ -238,13 +238,38 @@ class ToolSearchService implements ToolSearchServiceInterface {
 			return null;
 		}
 
-		$queryVectors = $this->vectors->embedTexts(texts: [$query]);
+		$queryVector = $this->queryVector(query: $query);
+		if ($queryVector === null) {
+			return null;
+		}
+
+		return $this->bestMatches(scores: $this->scoresAtOrAboveFloor(queryVector: $queryVector, descriptors: $descriptors));
+	}//end rankBySimilarity()
+
+	/**
+	 * The query's embedding, or null when none can be made.
+	 *
+	 * @param string $query The trimmed query.
+	 *
+	 * @return array<int, float>|null The vector.
+	 */
+	private function queryVector(string $query): array|null {
+		$queryVectors = $this->vectors?->embedTexts(texts: [$query]);
 		if ($queryVectors === null || isset($queryVectors[0]) === false) {
 			return null;
 		}
 
-		$scores = $this->scoresAtOrAboveFloor(queryVector: $queryVectors[0], descriptors: $descriptors);
+		return $queryVectors[0];
+	}//end queryVector()
 
+	/**
+	 * The resolved descriptors for the best scores, best first, at most MAX_MATCHES.
+	 *
+	 * @param array<string, float> $scores The scores by descriptor id.
+	 *
+	 * @return array<int, array<string,mixed>> The matches.
+	 */
+	private function bestMatches(array $scores): array {
 		// Sorting is stable since PHP 8, so a tie keeps the resolved order.
 		arsort($scores);
 
@@ -254,7 +279,7 @@ class ToolSearchService implements ToolSearchServiceInterface {
 		}
 
 		return $matches;
-	}//end rankBySimilarity()
+	}//end bestMatches()
 
 	/**
 	 * The similarity of every resolved descriptor to the query, keeping those at or above the floor.

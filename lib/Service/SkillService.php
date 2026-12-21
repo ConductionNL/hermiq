@@ -165,30 +165,32 @@ class SkillService implements SkillServiceInterface {
 		}
 
 		$selected = $this->applyPublishFileSelection(data: $skill->getObject());
-		$files = ($selected['files'] ?? []);
+
+		return self::namedFiles(files: ($selected['files'] ?? []));
+	}//end publishFileSelection()
+
+	/**
+	 * The files that have a name, as name and content; entries that are not files are left out.
+	 *
+	 * @param mixed $files The skill's files.
+	 *
+	 * @return array<int, array{name: string, content: string}> The files.
+	 */
+	private static function namedFiles(mixed $files): array {
 		if (is_array($files) === false) {
 			return [];
 		}
 
 		$out = [];
 		foreach ($files as $file) {
-			if (is_array($file) === false) {
-				continue;
+			$name = (string)(((array)$file)['name'] ?? '');
+			if (is_array($file) === true && $name !== '') {
+				$out[] = ['name' => $name, 'content' => (string)($file['content'] ?? '')];
 			}
-
-			$name = (string)($file['name'] ?? '');
-			if ($name === '') {
-				continue;
-			}
-
-			$out[] = [
-				'name' => $name,
-				'content' => (string)($file['content'] ?? ''),
-			];
 		}
 
 		return $out;
-	}//end publishFileSelection()
+	}//end namedFiles()
 
 	/**
 	 * Apply the export file selection to a skill payload: drop

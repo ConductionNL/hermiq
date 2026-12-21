@@ -303,38 +303,53 @@ class ApprovalPreviewBuilder {
 	 * @return array<int, string> Tool ids.
 	 */
 	private function grantedTools(string $agentId): array {
-		if ($agentId === '') {
-			return [];
-		}
-
-		try {
-			$agent = $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: 'hermiq', schema: 'agent'),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			return [];
-		}
-
-		if ($agent === null) {
-			return [];
-		}
-
-		$grants = [];
-		foreach ((array)($agent->getObject()['tools'] ?? []) as $grant) {
-			if (is_string($grant) === true && $grant !== '') {
-				$grants[] = $grant;
-			}
-		}
-
+		$grants = $this->agentGrants(agentId: $agentId);
 		if ($grants === []) {
 			return [];
 		}
 
 		return array_values($this->grantResolver->resolve(grants: $grants, catalog: array_values($this->catalog())));
 	}//end grantedTools()
+
+	/**
+	 * The agent's non-empty string grants, none for an unknown or unreadable agent.
+	 *
+	 * @param string $agentId The agent UUID.
+	 *
+	 * @return array<int, string> The grants.
+	 */
+	private function agentGrants(string $agentId): array {
+		$grants = [];
+		foreach ((array)($this->agentObject(agentId: $agentId)['tools'] ?? []) as $grant) {
+			if (is_string($grant) === true && $grant !== '') {
+				$grants[] = $grant;
+			}
+		}
+
+		return $grants;
+	}//end agentGrants()
+
+	/**
+	 * The agent's data, read without RBAC, empty when absent or unreadable.
+	 *
+	 * @param string $agentId The agent UUID.
+	 *
+	 * @return array<string, mixed> The agent's object data.
+	 */
+	private function agentObject(string $agentId): array {
+		if ($agentId === '') {
+			return [];
+		}
+
+		try {
+			$options = new ObjectFindOptions(register: 'hermiq', schema: 'agent');
+			$agent   = $this->objectService->find(id: $agentId, options: $options, _rbac: false, _multitenancy: false);
+		} catch (Throwable $e) {
+			return [];
+		}
+
+		return $agent?->getObject() ?? [];
+	}//end agentObject()
 
 	/**
 	 * The catalog keyed by tool id (mcpId, else name), read once.

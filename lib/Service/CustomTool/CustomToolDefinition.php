@@ -207,7 +207,11 @@ final class CustomToolDefinition {
 	}//end input()
 
 	/**
-	 * Helper for input().
+	 * A property's declared type, '' for a property that is not an array.
+	 *
+	 * @param mixed $property The property as sent.
+	 *
+	 * @return string The type.
 	 */
 	private static function propertyType(mixed $property): string {
 		if (is_array($property) === false) {
