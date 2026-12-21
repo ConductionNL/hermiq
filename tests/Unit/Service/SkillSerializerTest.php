@@ -78,6 +78,29 @@ class SkillSerializerTest extends TestCase {
 	}//end testFromPackageExtractsNameAndDescription()
 
 	/**
+	 * One matching pair of single or double quotes is stripped; a lone or
+	 * mismatched quote is kept as written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/skills-catalog/tasks.md#task-2-1
+	 */
+	public function testOnlyAMatchingQuotePairIsStripped(): void {
+		$serializer = new SkillSerializer();
+		$cases = [
+			"'Mijn vaardigheid'" => 'Mijn vaardigheid',
+			'"' => '"',
+			"\"half'" => "\"half'",
+			'plain' => 'plain',
+		];
+		foreach ($cases as $written => $expected) {
+			$parsed = $serializer->fromPackage(package: "---\nname: {$written}\ndescription: x\n---\n# Body\n");
+			$this->assertSame($expected, $parsed['name'], 'name: ' . $written);
+		}
+
+	}//end testOnlyAMatchingQuotePairIsStripped()
+
+	/**
 	 * A package with no frontmatter fence is treated as an all-body skill.
 	 *
 	 * @return void
