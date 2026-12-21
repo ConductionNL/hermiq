@@ -146,7 +146,7 @@ class ComputerUseService implements ComputerUseServiceInterface {
 	private static function click(array $arguments): array|string {
 		$left = ($arguments['x'] ?? null);
 		$top  = ($arguments['y'] ?? null);
-		if (is_int($left) === false || is_int($top) === false || $left < 0 || $top < 0) {
+		if (self::isPixel(value: $left) === false || self::isPixel(value: $top) === false) {
 			return 'A click needs x and y as whole numbers of pixels from the top left.';
 		}
 
@@ -157,6 +157,17 @@ class ComputerUseService implements ComputerUseServiceInterface {
 
 		return ['type' => $kind, 'x' => $left, 'y' => $top];
 	}//end click()
+
+	/**
+	 * Whether a value is a whole, non-negative pixel count.
+	 *
+	 * @param mixed $value The argument value.
+	 *
+	 * @return bool True for an int of zero or more.
+	 */
+	private static function isPixel(mixed $value): bool {
+		return is_int($value) === true && $value >= 0;
+	}//end isPixel()
 
 	/**
 	 * Typing or a key press, or why it is refused.

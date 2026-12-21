@@ -274,8 +274,7 @@ class TalkTurnClaims {
 		}
 
 		try {
-			$running = $this->cache->inc('instant-running');
-			if (is_int($running) === true && $running <= $cap) {
+			if ($this->withinCap(running: $this->cache->inc('instant-running'), cap: $cap) === true) {
 				return true;
 			}
 
@@ -289,6 +288,18 @@ class TalkTurnClaims {
 
 		return false;
 	}//end takeSlot()
+
+	/**
+	 * Whether the running count after taking a slot is within the cap.
+	 *
+	 * @param mixed $running The count the cache returned.
+	 * @param int   $cap     The most instant turns allowed at once.
+	 *
+	 * @return bool True when the count is a whole number at or under the cap.
+	 */
+	private function withinCap(mixed $running, int $cap): bool {
+		return is_int($running) === true && $running <= $cap;
+	}//end withinCap()
 
 	/**
 	 * Release an instant-execution slot taken with `takeSlot()`.
