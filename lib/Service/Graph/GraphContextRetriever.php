@@ -161,13 +161,12 @@ class GraphContextRetriever {
 		$ref = (array)$node['sourceRef'];
 		$uuid = (string)$node['uuid'];
 		$type = (string)$node['sourceType'];
-		$entityId = $uuid;
-		if ($type === 'object') {
-			$entityId = (string)($ref['uuid'] ?? $uuid);
-		}
 
 		return [
-			'entity_id' => $entityId,
+			'entity_id' => match ($type) {
+				'object' => (string)($ref['uuid'] ?? $uuid),
+				default => $uuid,
+			},
 			'entity_type' => $type,
 			'text' => $this->liveText(node: $node, uid: $uid) ?? (string)$node['label'],
 			'score' => (float)$node['confidence'],
