@@ -138,45 +138,22 @@ class MarkedObjectCounter {
 		$count = 0;
 		$read  = 0;
 		foreach ($batches as $batch) {
-			$part   = $this->tallyBatch(batch: $batch, matches: $matches, read: $read);
-			$count += $part['count'];
-			$read   = $part['read'];
-			if ($part['truncated'] === true) {
+			$room = (self::MAX_OBJECTS - $read);
+			if ($room <= 0) {
+				return ['count' => $count, 'truncated' => true];
+			}
+
+			$rows   = $batch($room + 1);
+			$taken  = array_slice($rows, 0, $room);
+			$count += count(array_filter($taken, $matches));
+			$read  += count($taken);
+			if (count($rows) > $room) {
 				return ['count' => $count, 'truncated' => true];
 			}
 		}
 
 		return ['count' => $count, 'truncated' => false];
 	}//end tally()
-
-	/**
-	 * Count the matching rows of one source, stopping at MAX_OBJECTS rows read in total.
-	 *
-	 * @param callable(int): array<int, mixed> $batch   The source, read with a row limit.
-	 * @param callable(mixed): bool            $matches Whether a row counts.
-	 * @param int                              $read    The rows read so far over all sources.
-	 *
-	 * @return array{count: int, read: int, truncated: bool} `truncated` says the cap was reached with rows left.
-	 */
-	private function tallyBatch(callable $batch, callable $matches, int $read): array {
-		$count = 0;
-		if ($read >= self::MAX_OBJECTS) {
-			return ['count' => 0, 'read' => $read, 'truncated' => true];
-		}
-
-		foreach ($batch(self::MAX_OBJECTS - $read + 1) as $row) {
-			if ($read >= self::MAX_OBJECTS) {
-				return ['count' => $count, 'read' => $read, 'truncated' => true];
-			}
-
-			$read++;
-			if ($matches($row) === true) {
-				$count++;
-			}
-		}
-
-		return ['count' => $count, 'read' => $read, 'truncated' => false];
-	}//end tallyBatch()
 
 	/**
 	 * The cards of one address book, at most $limit of them; none when it cannot be read.

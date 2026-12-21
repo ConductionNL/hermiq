@@ -164,6 +164,17 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 			return null;
 		}
 
+		return $this->findQuietly(id: $id);
+	}//end findOrNull()
+
+	/**
+	 * The knowledge base object, or null when it cannot be read.
+	 *
+	 * @param string $id The knowledge base uuid.
+	 *
+	 * @return ObjectEntity|null The object, or null.
+	 */
+	private function findQuietly(string $id): ?ObjectEntity {
 		try {
 			$entity = $this->objects->find(
 				id: $id,
@@ -180,7 +191,7 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 		}
 
 		return null;
-	}//end findOrNull()
+	}//end findQuietly()
 
 	/**
 	 * The folder path segments of a knowledge base, cleaned of empty, `.` and `..` parts.

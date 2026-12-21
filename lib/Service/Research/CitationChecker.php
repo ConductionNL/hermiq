@@ -129,28 +129,67 @@ final class CitationChecker {
 	 * @return array{sentence: string, checked: int, failed: int}
 	 */
 	private function checkSentence(string $sentence, SourceLedger $ledger): array {
-		$checked = 0;
-		$failed  = 0;
-		$result  = (string)preg_replace_callback(
-			self::CITATION,
-			function (array $match) use ($ledger, &$checked, &$failed): string {
-				$checked++;
-				$source = $ledger->source(number: (int)$match[1]);
-				if ($source !== null && self::occursIn(passage: $match[2], text: $source['text']) === true) {
-					return '[' . (int)$match[1] . ']';
-				}
+		$one = $this->verifyCitations(sentence: $sentence, ledger: $ledger);
+		if ($one['failed'] > 0) {
+			$one['sentence'] = self::markUnverified(sentence: $one['sentence']);
+		}
 
-				$failed++;
-				return '';
+		return $one;
+	}//end checkSentence()
+
+	/**
+	 * Drop the citations of a sentence that its source does not support, counting both kinds.
+	 *
+	 * @param string       $sentence The sentence.
+	 * @param SourceLedger $ledger   The ledger.
+	 *
+	 * @return array{sentence: string, checked: int, failed: int}
+	 */
+	private function verifyCitations(string $sentence, SourceLedger $ledger): array {
+		$count = ['checked' => 0, 'failed' => 0];
+		$text  = (string)preg_replace_callback(
+			self::CITATION,
+			function (array $match) use ($ledger, &$count): string {
+				$count['checked']++;
+				$supported = $this->supports(match: $match, ledger: $ledger);
+				$count['failed'] += (int)($supported === false);
+				return self::rendered(match: $match, supported: $supported);
 			},
 			$sentence
 		);
-		if ($failed > 0) {
-			$result = self::markUnverified(sentence: $result);
+
+		return ['sentence' => $text, 'checked' => $count['checked'], 'failed' => $count['failed']];
+	}//end verifyCitations()
+
+	/**
+	 * Whether the cited source holds the quoted passage.
+	 *
+	 * @param array<int, string> $match  The citation match.
+	 * @param SourceLedger       $ledger The ledger.
+	 *
+	 * @return bool Whether it is supported.
+	 */
+	private function supports(array $match, SourceLedger $ledger): bool {
+		$source = $ledger->source(number: (int)$match[1]);
+
+		return $source !== null && self::occursIn(passage: $match[2], text: $source['text']) === true;
+	}//end supports()
+
+	/**
+	 * The citation as kept in the text: its bare number when supported, nothing otherwise.
+	 *
+	 * @param array<int, string> $match     The citation match.
+	 * @param bool               $supported Whether the source supports it.
+	 *
+	 * @return string The kept text.
+	 */
+	private static function rendered(array $match, bool $supported): string {
+		if ($supported === true) {
+			return '[' . (int)$match[1] . ']';
 		}
 
-		return ['sentence' => $result, 'checked' => $checked, 'failed' => $failed];
-	}//end checkSentence()
+		return '';
+	}//end rendered()
 
 	/**
 	 * A line cut into sentences, each keeping its closing punctuation and the space after it.

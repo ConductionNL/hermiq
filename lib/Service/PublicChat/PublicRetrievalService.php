@@ -167,12 +167,7 @@ class PublicRetrievalService {
 			)
 		);
 
-		$kept = [];
-		foreach ($pairs as $pair) {
-			$kept[$pair['register'] . '/' . $pair['schema']] = $pair;
-		}
-
-		return array_values($kept);
+		return array_values(array_unique($pairs, SORT_REGULAR));
 	}//end intersectScope()
 
 	/**
