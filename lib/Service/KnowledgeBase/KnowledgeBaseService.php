@@ -175,13 +175,9 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 	 * @return ObjectEntity|null The object, or null.
 	 */
 	private function findQuietly(string $id): ?ObjectEntity {
+		$options = new ObjectFindOptions(register: self::REGISTER, schema: KnowledgeBaseRetrieval::SCHEMA);
 		try {
-			$entity = $this->objects->find(
-				id: $id,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: KnowledgeBaseRetrieval::SCHEMA),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$entity = $this->objects->find(id: $id, options: $options, _rbac: false, _multitenancy: false);
 		} catch (Throwable) {
 			return null;
 		}
