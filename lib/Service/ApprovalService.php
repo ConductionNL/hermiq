@@ -729,8 +729,7 @@ class ApprovalService implements ApprovalServiceInterface {
 			throw new InvalidArgumentException('Skill-draft Approval payload is missing the scan verdict.');
 		}
 
-		$hasDelta = (isset($draftPayload['evalDelta']) === true && is_numeric($draftPayload['evalDelta']) === true);
-		if ($hasDelta === false && ($draftPayload['noEvalEvidence'] ?? false) !== true) {
+		if (self::lacksEvalEvidence(payload: $draftPayload) === true) {
 			throw new InvalidArgumentException('Skill-draft Approval payload is missing the eval delta / noEvalEvidence flag.');
 		}
 
@@ -739,6 +738,19 @@ class ApprovalService implements ApprovalServiceInterface {
 		}
 
 	}//end assertSkillDraftPayloadComplete()
+
+	/**
+	 * Whether a skill-draft payload has neither an eval delta nor the no-evidence flag.
+	 *
+	 * @param array<string, mixed> $payload The candidate payload.
+	 *
+	 * @return bool
+	 */
+	private static function lacksEvalEvidence(array $payload): bool {
+		$hasDelta = (isset($payload['evalDelta']) === true && is_numeric($payload['evalDelta']) === true);
+
+		return $hasDelta === false && ($payload['noEvalEvidence'] ?? false) !== true;
+	}//end lacksEvalEvidence()
 
 	/**
 	 * Find the open pending Approval for a skill draft, if one exists — the
@@ -814,7 +826,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @spec openspec/specs/agent-guardrails/spec.md#requirement-a-confirm-classified-tool-call-reuses-the-existing-human-approval-gate
 	 */
-	public function findApprovedUnconsumedToolCallApproval(string $correlationId): ?ObjectEntity {
+	public function findApprovedUnconsumedToolCallApproval(string $correlationId): ObjectEntity|null {
 		foreach ($this->toolCallApprovals(correlationId: $correlationId) as $object) {
 			$data = $object->getObject();
 			if ((string)($data['status'] ?? '') !== 'approved') {
@@ -849,7 +861,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-run-scoped-pre-authorisation-covers-the-run-and-nothing-else
 	 */
-	public function runPreAuthorisation(string $agentId, string $runId): ?array {
+	public function runPreAuthorisation(string $agentId, string $runId): array|null {
 		$found = null;
 		$rank = ['pending' => 1, 'denied' => 2, 'approved' => 3];
 		foreach ($this->runPreAuthorisations(correlationId: $this->runPreAuthorisationKey(agentId: $agentId, runId: $runId)) as $object) {
@@ -1560,7 +1572,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-approval-task-convergence/tasks.md#phase-3-thin-delegate-staged
 	 */
-	private function approvalShortCircuit(ObjectEntity $approval, string $deciderUid): ?array {
+	private function approvalShortCircuit(ObjectEntity $approval, string $deciderUid): array|null {
 		$data = $approval->getObject();
 		if ((string)($data['status'] ?? '') !== 'pending') {
 			return ['status' => (string)($data['status'] ?? ''), 'ran' => false];

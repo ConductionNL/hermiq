@@ -1348,7 +1348,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
 	 */
-	private function findLinkedDataset(string $skillId): ?ObjectEntity {
+	private function findLinkedDataset(string $skillId): ObjectEntity|null {
 		$objects = $this->objectService
 			->setRegister(self::REGISTER_SLUG)
 			->setSchema(self::EVALDATASET_SCHEMA)

@@ -271,7 +271,7 @@ class PublicChatGate {
 	 *
 	 * @return string|null
 	 */
-	private function agentRefusal(?ObjectEntity $agent): ?string {
+	private function agentRefusal(ObjectEntity|null $agent): string|null {
 		if ($agent === null) {
 			return 'no agent';
 		}

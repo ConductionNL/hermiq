@@ -160,7 +160,7 @@ class RunCodeTool {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) the flag picks the sandbox endpoint; splitting dispatch
 	 * would duplicate its request building.
 	 */
-	private function refusal(string $toolId, mixed $code): ?array {
+	private function refusal(string $toolId, mixed $code): array|null {
 		if ($toolId !== CodeSandboxToolDescriptors::RUN_CODE) {
 			return self::err(code: 'unknown_tool', message: "Unknown tool id '" . $toolId . "'.");
 		}
@@ -232,7 +232,7 @@ class RunCodeTool {
 	 */
 	private function workspaceInput(array $arguments, array $namedFiles): array {
 		$explicit = self::askedForWorkspace(asked: ($arguments['useWorkspace'] ?? null));
-		if ($explicit === false || ($explicit === null && $namedFiles !== [])) {
+		if (self::declinesWorkspace(explicit: $explicit, namedFiles: $namedFiles) === true) {
 			return [];
 		}
 
@@ -240,6 +240,30 @@ class RunCodeTool {
 			return self::err(code: 'invalid_argument', message: 'Name files or run on the workspace, not both. Write the file into the workspace first.');
 		}
 
+		return $this->workspaceFromPaths(arguments: $arguments, explicit: $explicit);
+	}//end workspaceInput()
+
+	/**
+	 * Whether the call declines the workspace: said no, or said nothing and names files.
+	 *
+	 * @param bool|null                $explicit   What `useWorkspace` says.
+	 * @param array<int|string, mixed> $namedFiles The acting user's files the call named.
+	 *
+	 * @return bool
+	 */
+	private static function declinesWorkspace(bool|null $explicit, array $namedFiles): bool {
+		return $explicit === false || ($explicit === null && $namedFiles !== []);
+	}//end declinesWorkspace()
+
+	/**
+	 * Pack the workspace for the call's `paths`, or refuse them when invalid.
+	 *
+	 * @param array<string, mixed> $arguments The call's arguments.
+	 * @param bool|null            $explicit  What `useWorkspace` says.
+	 *
+	 * @return array<string, mixed> `{key, files}`, `[]`, or `['error' => ...]`.
+	 */
+	private function workspaceFromPaths(array $arguments, bool|null $explicit): array {
 		$paths = ($arguments['paths'] ?? []);
 		$invalid = self::invalidPaths(paths: $paths);
 		if ($invalid !== null) {
@@ -247,7 +271,7 @@ class RunCodeTool {
 		}
 
 		return $this->packWorkspace(paths: $paths, asksForIt: ($explicit === true || $paths !== []));
-	}//end workspaceInput()
+	}//end workspaceFromPaths()
 
 	/**
 	 * What the call's `useWorkspace` says: true asked for, false declined, null not said.

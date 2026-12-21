@@ -106,17 +106,13 @@ class OrganisationHalts {
 	 *
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
 	 */
-	public function engage(string $organisation, ?string $reason): bool {
+	public function engage(string $organisation, string|null $reason): bool {
 		$service = $this->service();
 		if ($service === null || $organisation === '' || class_exists(self::REQUEST) === false) {
 			return false;
 		}
 
-		if ($this->hermiqHalts(organisation: $organisation) !== []) {
-			return true;
-		}
-
-		return $this->engageWith(
+		return $this->hermiqHalts(organisation: $organisation) !== [] || $this->engageWith(
 			service: $service,
 			halt: ['organisation' => $organisation, 'reason' => self::reasonText(reason: $reason)]
 		);
