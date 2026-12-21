@@ -168,7 +168,10 @@ class SeedComplianceControlsTest extends TestCase {
 			logger: $this->createMock(LoggerInterface::class),
 		);
 
-		$step->run(output: $this->createMock(IOutput::class));
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')
+			->with($this->stringContains('(3 framework(s), 13 control(s) new)'));
+		$step->run(output: $output);
 
 		$frameworks = array_filter($objectService->saved, static fn (array $s) => $s['schema'] === 'agentcontrolframework');
 		$controls = array_filter($objectService->saved, static fn (array $s) => $s['schema'] === 'agentcompliancecontrol');
@@ -205,7 +208,10 @@ class SeedComplianceControlsTest extends TestCase {
 			logger: $this->createMock(LoggerInterface::class),
 		);
 
-		$step->run(output: $this->createMock(IOutput::class));
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')
+			->with($this->stringContains('(2 framework(s), 12 control(s) new)'));
+		$step->run(output: $output);
 
 		$frameworks = array_filter($objectService->saved, static fn (array $s) => $s['schema'] === 'agentcontrolframework');
 		$controls = array_filter($objectService->saved, static fn (array $s) => $s['schema'] === 'agentcompliancecontrol');
