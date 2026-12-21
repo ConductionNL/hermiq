@@ -450,11 +450,7 @@ class RunCodeTool {
 	 * @return array<string, mixed> The entry's name and content, or an `error` envelope.
 	 */
 	private static function fileEntry(Folder $userFolder, mixed $entry): array {
-		$path = '';
-		if (is_array($entry) === true) {
-			$path = trim((string)($entry['path'] ?? ''));
-		}
-
+		$path = self::entryPath(entry: $entry);
 		if (trim($path, '/') === '') {
 			return self::err(code: 'invalid_argument', message: 'Every file needs a path.');
 		}
@@ -475,6 +471,17 @@ class RunCodeTool {
 
 		return ['name' => basename($path), 'content' => (string)$node->getContent()];
 	}//end fileEntry()
+
+	/**
+	 * Helper for fileEntry().
+	 */
+	private static function entryPath(mixed $entry): string {
+		if (is_array($entry) === false) {
+			return '';
+		}
+
+		return trim((string)($entry['path'] ?? ''));
+	}//end entryPath()
 
 	/**
 	 * Whether the AI feature is explicitly enabled; any failure reads as not.
