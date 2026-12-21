@@ -392,20 +392,13 @@ class AgentsController extends Controller {
 	 * @return JSONResponse The failure status with its message.
 	 */
 	private function createFailed(Exception $exception): JSONResponse {
+		$error = $exception->getMessage();
 		$this->logger->error(
 			message: '[AgentsController] Failed to create agent',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'error' => $exception->getMessage(),
-				'trace' => $exception->getTraceAsString(),
-			]
+			context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $error, 'trace' => $exception->getTraceAsString()]
 		);
 
-		return new JSONResponse(
-			data: ['error' => 'Failed to create agent: ' . $exception->getMessage()],
-			statusCode: $this->failureStatus(exception: $exception)
-		);
+		return new JSONResponse(data: ['error' => 'Failed to create agent: ' . $error], statusCode: $this->failureStatus(exception: $exception));
 	}//end createFailed()
 
 	/**
