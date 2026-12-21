@@ -229,12 +229,7 @@ class SettingsService implements SettingsServiceInterface {
 
 		$result = (new OpenRegisterAppImport())->run(
 			importer: $configurationService,
-			import: [
-				'appId'   => AppIdentity::APP_ID,
-				'data'    => $configData,
-				'version' => $configVersion,
-				'force'   => $force,
-			]
+			import: ['appId' => AppIdentity::APP_ID, 'data' => $configData, 'version' => $configVersion, 'force' => $force]
 		);
 
 		if (empty($result) === true) {
