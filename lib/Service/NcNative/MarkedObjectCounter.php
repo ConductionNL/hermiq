@@ -136,21 +136,19 @@ class MarkedObjectCounter {
 	 */
 	private function tally(array $batches, callable $matches): array {
 		$count = 0;
-		$read = 0;
+		$read  = 0;
 		foreach ($batches as $batch) {
-			if ($read >= self::MAX_OBJECTS) {
+			$room = (self::MAX_OBJECTS - $read);
+			if ($room <= 0) {
 				return ['count' => $count, 'truncated' => true];
 			}
 
-			foreach ($batch(self::MAX_OBJECTS - $read + 1) as $row) {
-				if ($read >= self::MAX_OBJECTS) {
-					return ['count' => $count, 'truncated' => true];
-				}
-
-				$read++;
-				if ($matches($row) === true) {
-					$count++;
-				}
+			$rows   = $batch($room + 1);
+			$taken  = array_slice($rows, 0, $room);
+			$count += count(array_filter($taken, $matches));
+			$read  += count($taken);
+			if (count($rows) > $room) {
+				return ['count' => $count, 'truncated' => true];
 			}
 		}
 

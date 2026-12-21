@@ -129,8 +129,21 @@ class CalendarWriteService {
 			return $this->err(code: 'invalid_argument', message: 'A summary is required.');
 		}
 
-		$start = $this->parseDate(value: (string)($arguments['start'] ?? ''));
-		$end = $this->parseDate(value: (string)($arguments['end'] ?? ''));
+		return $this->validateWindow(
+			start: $this->parseDate(value: (string)($arguments['start'] ?? '')),
+			end: $this->parseDate(value: (string)($arguments['end'] ?? ''))
+		);
+	}//end validate()
+
+	/**
+	 * The error envelope for an unreadable or reversed start/end, or null when the window is valid.
+	 *
+	 * @param mixed $start The parsed start, or null.
+	 * @param mixed $end   The parsed end, or null.
+	 *
+	 * @return array<string, mixed>|null The error envelope, or null.
+	 */
+	private function validateWindow(mixed $start, mixed $end): ?array {
 		if ($start === null || $end === null) {
 			return $this->err(code: 'invalid_argument', message: 'start and end must be ISO-8601 date-times.');
 		}
@@ -140,8 +153,7 @@ class CalendarWriteService {
 		}
 
 		return null;
-
-	}//end validate()
+	}//end validateWindow()
 
 	/**
 	 * Build and store the event.

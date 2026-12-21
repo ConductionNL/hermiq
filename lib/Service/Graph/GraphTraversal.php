@@ -190,7 +190,6 @@ class GraphTraversal {
 	 */
 	private function expand(string $uuid, string $uid, array $predicates): array {
 		$maxNodes = $this->cap(key: 'graph_max_nodes', default: 50);
-		$maxEdges = $this->cap(key: 'graph_max_edges', default: 100);
 		$added = [];
 		foreach ($this->edges(uuid: $uuid, uid: $uid, predicates: $predicates) as $edge) {
 			$other = $this->farEnd(edge: $edge, uuid: $uuid);
@@ -199,14 +198,27 @@ class GraphTraversal {
 				$added[] = $other;
 			}
 
-			if (isset($this->walkNodes[$other]) === true && count($this->walkEdges) < $maxEdges) {
-				$this->walkEdges[(string)$edge['uuid']] = $edge;
-			}
+			$this->collectEdge(edge: $edge, other: $other);
 		}
 
 		return $added;
 
 	}//end expand()
+
+	/**
+	 * Keep an edge in the walk when its far node is in the walk and the edge cap allows.
+	 *
+	 * @param array<string, mixed> $edge     The edge view.
+	 * @param string               $other    The far node.
+	 *
+	 * @return void
+	 */
+	private function collectEdge(array $edge, string $other): void {
+		$maxEdges = $this->cap(key: 'graph_max_edges', default: 100);
+		if (isset($this->walkNodes[$other]) === true && count($this->walkEdges) < $maxEdges) {
+			$this->walkEdges[(string)$edge['uuid']] = $edge;
+		}
+	}//end collectEdge()
 
 	/**
 	 * The edges the last neighbourhood walk collected, in order.
@@ -270,26 +282,35 @@ class GraphTraversal {
 		foreach (['fromEntity' => 'toEntity', 'toEntity' => 'fromEntity'] as $side => $farSide) {
 			foreach ($this->store->find(schema: GraphStore::RELATION_SCHEMA, filters: [$side => $uuid]) as $relation) {
 				$data = $relation->getObject();
-				if ($this->wanted(data: $data, predicates: $predicates) === false
-					|| $this->node(uuid: (string)($data[$farSide] ?? ''), uid: $uid) === null
-					|| $this->sourceReadable(data: $data, uid: $uid) === false
-				) {
-					continue;
+				if ($this->edgeAllowed(data: $data, view: ['farSide' => $farSide, 'uid' => $uid, 'predicates' => $predicates]) === true) {
+					$out[] = [
+						'uuid' => (string)$relation->getUuid(),
+						'from' => (string)($data['fromEntity'] ?? ''),
+						'predicate' => (string)($data['predicate'] ?? ''),
+						'to' => (string)($data['toEntity'] ?? ''),
+						'confidence' => (float)($data['confidence'] ?? 1),
+					];
 				}
-
-				$out[] = [
-					'uuid' => (string)$relation->getUuid(),
-					'from' => (string)($data['fromEntity'] ?? ''),
-					'predicate' => (string)($data['predicate'] ?? ''),
-					'to' => (string)($data['toEntity'] ?? ''),
-					'confidence' => (float)($data['confidence'] ?? 1),
-				];
 			}
 		}
 
 		return $out;
 
 	}//end edges()
+
+	/**
+	 * Whether a relation is wanted, its far node is readable and its source is readable.
+	 *
+	 * @param array<string, mixed> $data The relation payload.
+	 * @param array<string, mixed> $view The caller's view: `farSide` (payload key of the far node), `uid`, `predicates`.
+	 *
+	 * @return bool Whether the caller may see the edge.
+	 */
+	private function edgeAllowed(array $data, array $view): bool {
+		return $this->wanted(data: $data, predicates: $view['predicates']) === true
+			&& $this->node(uuid: (string)($data[$view['farSide']] ?? ''), uid: $view['uid']) !== null
+			&& $this->sourceReadable(data: $data, uid: $view['uid']) === true;
+	}//end edgeAllowed()
 
 	/**
 	 * Whether a relation passes the predicate filter and the confidence floor.
@@ -343,7 +364,7 @@ class GraphTraversal {
 
 		return $this->node(uuid: $uuid, uid: $uid);
 
-	}//end visible()
+	}//end edgeAllowed()
 
 	/**
 	 * The node view of an entity while the acting user can read its record, cached per read.

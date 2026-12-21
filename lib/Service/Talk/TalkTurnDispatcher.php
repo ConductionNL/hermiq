@@ -189,29 +189,38 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 			return false;
 		}
 
-		$executor = $instant->executor;
-		$cap = $instant->cap();
 		$instant->postResponse->defer(
-			work: function () use ($executor, $claims, $cap, $argument): void {
-				if ($claims->takeSlot(cap: $cap) === false) {
-					$this->logger->info(
-						message: '[TalkTurnDispatcher] Instant-turn cap reached; the turn stays on the queue',
-						context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $argument['roomToken'], 'cap' => $cap]
-					);
-					return;
-				}
-
-				try {
-					$executor->execute(argument: $argument);
-				} finally {
-					$claims->releaseSlot();
-				}
-			},
+			work: fn () => $this->runInstantTurn(instant: $instant, argument: $argument),
 			budgetSeconds: $claims->timeoutSeconds()
 		);
 
 		return true;
 	}//end deferInstant()
+
+	/**
+	 * Run the turn in this process when a slot of the instant-turns cap is free; otherwise leave it on the queue.
+	 *
+	 * @param TalkInstantPath $instant  The instant path: executor, claims and cap.
+	 * @param array           $argument The hand-off argument, as enqueued.
+	 *
+	 * @return void
+	 */
+	private function runInstantTurn(TalkInstantPath $instant, array $argument): void {
+		$cap = $instant->cap();
+		if ($instant->claims->takeSlot(cap: $cap) === false) {
+			$this->logger->info(
+				message: '[TalkTurnDispatcher] Instant-turn cap reached; the turn stays on the queue',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $argument['roomToken'], 'cap' => $cap]
+			);
+			return;
+		}
+
+		try {
+			$instant->executor->execute(argument: $argument);
+		} finally {
+			$instant->claims->releaseSlot();
+		}
+	}//end runInstantTurn()
 
 	/**
 	 * Nudge a triggerable runner so the queued turn is picked up immediately.

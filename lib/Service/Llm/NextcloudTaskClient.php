@@ -531,14 +531,7 @@ class NextcloudTaskClient {
 			}
 
 			if ($this->now() >= $deadline) {
-				try {
-					$this->taskManager->cancelTask($taskId);
-				} catch (Throwable $e) {
-					$this->logger->info(
-						message: '[NextcloudTaskClient] Could not cancel a timed-out task',
-						context: ['file' => __FILE__, 'line' => __LINE__, 'taskId' => $taskId, 'error' => $e->getMessage()]
-					);
-				}
+				$this->cancelQuietly(taskId: $taskId);
 
 				throw new ProviderUnavailableException(
 					"The AI provider did not answer within {$timeoutSeconds} seconds. " . $this->adminMessage(),
@@ -549,6 +542,24 @@ class NextcloudTaskClient {
 			$this->pause();
 		}//end while
 	}//end waitFor()
+
+	/**
+	 * Cancel a timed-out task; a refusal to cancel is logged, never raised.
+	 *
+	 * @param int $taskId The task id.
+	 *
+	 * @return void
+	 */
+	private function cancelQuietly(int $taskId): void {
+		try {
+			$this->taskManager->cancelTask($taskId);
+		} catch (Throwable $e) {
+			$this->logger->info(
+				message: '[NextcloudTaskClient] Could not cancel a timed-out task',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'taskId' => $taskId, 'error' => $e->getMessage()]
+			);
+		}
+	}//end cancelQuietly()
 
 	/**
 	 * The current time in seconds.

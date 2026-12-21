@@ -158,17 +158,16 @@ class PublicRetrievalService {
 			return $declared;
 		}
 
-		$kept = [];
-		foreach (self::normaliseScope(scope: $requested) as $asked) {
-			foreach ($declared as $allowed) {
-				$pair = self::narrower(asked: $asked, allowed: $allowed);
-				if ($pair !== null) {
-					$kept[$pair['register'] . '/' . $pair['schema']] = $pair;
-				}
-			}
-		}
+		$pairs = array_merge(
+			...array_map(
+				static fn (array $asked): array => array_filter(
+					array_map(static fn (array $allowed): ?array => self::narrower(asked: $asked, allowed: $allowed), $declared)
+				),
+				self::normaliseScope(scope: $requested)
+			)
+		);
 
-		return array_values($kept);
+		return array_values(array_unique($pairs, SORT_REGULAR));
 	}//end intersectScope()
 
 	/**

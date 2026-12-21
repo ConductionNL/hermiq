@@ -446,26 +446,41 @@ class AssistantService implements AssistantServiceInterface {
 			throw new Exception('AI response was not valid PII-span JSON', 502);
 		}
 
-		$spans = [];
-		foreach ($decoded['spans'] as $span) {
-			if (is_array($span) === false
-				|| is_int($span['start'] ?? null) === false
-				|| is_int($span['end'] ?? null) === false
-				|| is_string($span['category'] ?? null) === false
-			) {
-				continue;
-			}
+		return array_values(array_filter(array_map([$this, 'validSpan'], $decoded['spans'])));
+	}//end parseDetectPiiReply()
 
-			$spans[] = [
-				'start' => $span['start'],
-				'end' => $span['end'],
-				'category' => $span['category'],
-				'confidence' => (string)($span['confidence'] ?? 'medium'),
-			];
+	/**
+	 * One PII span of the model reply in its validated shape, or null when it is malformed.
+	 *
+	 * @param mixed $span One entry of the reply's `spans`.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function validSpan(mixed $span): ?array {
+		if (is_array($span) === false || $this->hasSpanShape(span: $span) === false) {
+			return null;
 		}
 
-		return $spans;
-	}//end parseDetectPiiReply()
+		return [
+			'start' => $span['start'],
+			'end' => $span['end'],
+			'category' => $span['category'],
+			'confidence' => (string)($span['confidence'] ?? 'medium'),
+		];
+	}//end validSpan()
+
+	/**
+	 * Whether a PII span has integer `start` and `end` and a string `category`.
+	 *
+	 * @param array<mixed> $span The span.
+	 *
+	 * @return bool
+	 */
+	private function hasSpanShape(array $span): bool {
+		$bounds = array_filter([($span['start'] ?? null), ($span['end'] ?? null)], 'is_int');
+
+		return count($bounds) === 2 && is_string($span['category'] ?? null);
+	}//end hasSpanShape()
 
 	/**
 	 * Validate the `message` field.
