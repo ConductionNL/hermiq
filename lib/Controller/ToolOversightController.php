@@ -161,7 +161,7 @@ class ToolOversightController extends Controller {
 		// An EMPTY uid never owns anything, even an agent whose stored owner is
 		// also empty: otherwise the two compare equal and an unowned agent
 		// becomes everyone's.
-		if ($agent === null || $user->getUID() === '' || $agent->getOwner() !== $user->getUID()) {
+		if (self::ownsAgent(agent: $agent, uid: $user->getUID()) === false) {
 			return $this->requestNotFound();
 		}
 
@@ -241,6 +241,18 @@ class ToolOversightController extends Controller {
 
 		return new JSONResponse(['status' => $resolution->decision, 'toolId' => $toolId, 'agentId' => $resolution->agentId]);
 	}//end writeDecision()
+
+	/**
+	 * Whether the caller owns the agent; an empty uid owns nothing, even an unowned agent.
+	 *
+	 * @param ObjectEntity|null $agent The agent, or null when none exists.
+	 * @param string            $uid   The caller's uid.
+	 *
+	 * @return bool
+	 */
+	private static function ownsAgent(ObjectEntity|null $agent, string $uid): bool {
+		return $agent !== null && $uid !== '' && $agent->getOwner() === $uid;
+	}//end ownsAgent()
 
 	/**
 	 * The one refusal for "no such agent", "not yours" and "no such request".

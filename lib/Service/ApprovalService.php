@@ -826,7 +826,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @spec openspec/specs/agent-guardrails/spec.md#requirement-a-confirm-classified-tool-call-reuses-the-existing-human-approval-gate
 	 */
-	public function findApprovedUnconsumedToolCallApproval(string $correlationId): ?ObjectEntity {
+	public function findApprovedUnconsumedToolCallApproval(string $correlationId): ObjectEntity|null {
 		foreach ($this->toolCallApprovals(correlationId: $correlationId) as $object) {
 			$data = $object->getObject();
 			if ((string)($data['status'] ?? '') !== 'approved') {

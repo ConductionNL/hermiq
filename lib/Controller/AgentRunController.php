@@ -319,7 +319,7 @@ class AgentRunController extends Controller {
 	 * @spec openspec/changes/archive/2026-09-06-hermiq-agent-leaf/tasks.md#task-1-3
 	 * @spec openspec/specs/agent-object-leaf/spec.md#requirement-run-on-object-authorization-is-object-permission-scoped
 	 */
-	private function resolveAccessibleAgent(string $ref, string $userId): ?Agent {
+	private function resolveAccessibleAgent(string $ref, string $userId): Agent|null {
 		if ($ref === '' || $userId === '') {
 			return null;
 		}
