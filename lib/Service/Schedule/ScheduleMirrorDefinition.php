@@ -192,16 +192,26 @@ class ScheduleMirrorDefinition {
 		}
 
 		foreach ($nodes as $node) {
-			if (is_array($node) === true && ($node['type'] ?? null) === 'hermiq.schedule-dispatch') {
-				$config = ($node['config'] ?? []);
-				if (is_array($config) === true) {
-					return trim((string)($config['scheduleId'] ?? ''));
-				}
+			if (self::isDispatchNode(node: $node) === true && is_array(($node['config'] ?? [])) === true) {
+				return trim((string)(($node['config'] ?? [])['scheduleId'] ?? ''));
 			}
 		}
 
 		return '';
 	}//end dispatchedScheduleId()
+
+	/**
+	 * Whether a stored node is the schedule-dispatch node.
+	 *
+	 * @param mixed $node The stored node.
+	 *
+	 * @return bool True for the dispatch node.
+	 *
+	 * @psalm-assert-if-true array $node
+	 */
+	private static function isDispatchNode(mixed $node): bool {
+		return (is_array($node) === true && ($node['type'] ?? null) === 'hermiq.schedule-dispatch');
+	}//end isDispatchNode()
 
 	/**
 	 * A fresh v4 uuid for a mirror flow row.

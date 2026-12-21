@@ -309,6 +309,18 @@ class AgentDraftService implements AgentDraftServiceInterface {
 			return [['field' => 'schedule', 'message' => $this->l10n->t('The schedule kind must be once, interval or cron.'), 'suggestion' => '']];
 		}
 
+		return $this->kindFindings(kind: $kind, schedule: $schedule);
+	}//end scheduleFindings()
+
+	/**
+	 * What is wrong with a schedule of a known kind: an unreadable cron or an interval under a minute.
+	 *
+	 * @param string               $kind     The schedule kind (once, interval or cron).
+	 * @param array<string, mixed> $schedule The proposed schedule.
+	 *
+	 * @return array<int, array{field: string, message: string, suggestion: string}>
+	 */
+	private function kindFindings(string $kind, array $schedule): array {
 		if ($kind === 'cron' && $this->validCron(expression: (string)($schedule['cronExpr'] ?? '')) === false) {
 			return [['field' => 'schedule', 'message' => $this->l10n->t('The schedule could not be read.'), 'suggestion' => '0 8 * * 1']];
 		}
@@ -318,7 +330,7 @@ class AgentDraftService implements AgentDraftServiceInterface {
 		}
 
 		return [];
-	}//end scheduleFindings()
+	}//end kindFindings()
 
 	/**
 	 * Whether the scheduler can read a cron expression.
