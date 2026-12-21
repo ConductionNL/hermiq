@@ -846,7 +846,11 @@ class Engine implements EngineInterface {
 	}//end contextUsage()
 
 	/**
-	 * Helper for contextUsage().
+	 * Whether a turn's provenance holds a tool step.
+	 *
+	 * @param array<string, mixed> $turn The turn.
+	 *
+	 * @return bool Whether a tool was used.
 	 */
 	private static function usedTools(array $turn): bool {
 		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {

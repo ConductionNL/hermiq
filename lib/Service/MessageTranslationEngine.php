@@ -219,7 +219,10 @@ class MessageTranslationEngine implements MessageTranslationEngineInterface {
 	 */
 	private function translatedResult(array $request, array $translation): array {
 		$detected       = ($request['sourceLanguage'] ?? '') === '';
-		$sourceLanguage = $detected === true ? $this->detectLanguage(sourceText: $request['sourceText']) : $request['sourceLanguage'];
+		$sourceLanguage = $request['sourceLanguage'];
+		if ($detected === true) {
+			$sourceLanguage = $this->detectLanguage(sourceText: $request['sourceText']);
+		}
 
 		$disclosure = $this->disclosure->forLanguages(sourceLanguage: $sourceLanguage, targetLanguage: $request['targetLanguage']);
 

@@ -497,7 +497,11 @@ class RunCodeTool {
 	}//end fileEntry()
 
 	/**
-	 * Helper for fileEntry().
+	 * The trimmed path of a listing entry, '' for an entry that is not an array.
+	 *
+	 * @param mixed $entry One listing entry.
+	 *
+	 * @return string The path.
 	 */
 	private static function entryPath(mixed $entry): string {
 		if (is_array($entry) === false) {

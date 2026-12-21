@@ -63,12 +63,12 @@ class ReadableTextExtractor {
 			return '';
 		}
 
-		$document = $this->parse($html);
+		$document = $this->parse(html: $html);
 		if ($document === null) {
 			return '';
 		}
 
-		$this->stripNoise($document);
+		$this->stripNoise(document: $document);
 
 		$text = $document->getElementsByTagName('body')->item(0)?->textContent ?? $document->textContent;
 

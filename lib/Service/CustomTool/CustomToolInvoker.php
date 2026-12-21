@@ -586,7 +586,11 @@ class CustomToolInvoker {
 			$config['json'] = $arguments;
 		}
 
-		return ($callback === []) ? $config : self::withCallback(config: $config, callback: $callback);
+		if ($callback === []) {
+			return $config;
+		}
+
+		return self::withCallback(config: $config, callback: $callback);
 	}//end requestConfig()
 
 	/**

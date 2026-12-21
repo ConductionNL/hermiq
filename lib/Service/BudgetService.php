@@ -401,6 +401,10 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 
 		$avgTotal = (int)round(((int)$metrics['tokens']['total']) / $totalRuns);
 		$rate = $this->eurRate();
+		$avgCostEur = null;
+		if ($rate !== null) {
+			$avgCostEur = round((($avgTotal * $rate) / 1000), 4);
+		}
 
 		return [
 			'agentId' => $agentId,
@@ -409,7 +413,7 @@ class BudgetService implements BudgetServiceInterface, BudgetHardCapInterface {
 			'avgPromptTokens' => (int)round(((int)$metrics['tokens']['prompt']) / $totalRuns),
 			'avgCompletionTokens' => (int)round(((int)$metrics['tokens']['completion']) / $totalRuns),
 			'avgTotalTokens' => $avgTotal,
-			'avgCostEur' => $rate === null ? null : round((($avgTotal * $rate) / 1000), 4),
+			'avgCostEur' => $avgCostEur,
 			'label' => sprintf('estimate — trailing average over last %d runs', $totalRuns),
 		];
 
