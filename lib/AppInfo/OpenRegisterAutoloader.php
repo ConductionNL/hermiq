@@ -141,11 +141,7 @@ final class OpenRegisterAutoloader {
 	 * @return bool True when OpenRegister's classes are loadable.
 	 */
 	private static function wire(\OCP\App\IAppManager $appManager): bool {
-		// Checked before the short-circuit: under a long-lived worker this
-		// static outlives the request, and an OpenRegister disabled since
-		// must not stay wired.
-		if ($appManager->isEnabledForAnyone(self::OPENREGISTER_APP_ID) === false) {
-			self::unregister();
+		if (self::stillEnabled(appManager: $appManager) === false) {
 			return false;
 		}
 
@@ -163,6 +159,25 @@ final class OpenRegisterAutoloader {
 
 		return true;
 	}//end wire()
+
+	/**
+	 * Whether OpenRegister is enabled; a disabled one is unwired first.
+	 *
+	 * Checked before the short-circuit: under a long-lived worker this static
+	 * outlives the request, and an OpenRegister disabled since must not stay wired.
+	 *
+	 * @param \OCP\App\IAppManager $appManager The app manager.
+	 *
+	 * @return bool True when OpenRegister is enabled.
+	 */
+	private static function stillEnabled(\OCP\App\IAppManager $appManager): bool {
+		if ($appManager->isEnabledForAnyone(self::OPENREGISTER_APP_ID) === false) {
+			self::unregister();
+			return false;
+		}
+
+		return true;
+	}//end stillEnabled()
 
 	/**
 	 * The autoload callback that requires an OpenRegister class file.
