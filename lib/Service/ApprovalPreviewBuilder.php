@@ -204,13 +204,17 @@ class ApprovalPreviewBuilder {
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-a-reviewer-sees-what-a-held-action-will-do-req-apprev-001
 	 */
 	private function titleOf(?array $descriptor): ?string {
-		foreach ([($descriptor['title'] ?? null), ($descriptor['annotations']['title'] ?? null)] as $candidate) {
-			if (is_string($candidate) === true && trim($candidate) !== '') {
-				return trim($candidate);
-			}
+		$candidates = [($descriptor['title'] ?? null), ($descriptor['annotations']['title'] ?? null)];
+		$titles = array_filter(
+			array_map('trim', array_filter($candidates, 'is_string')),
+			static fn (string $title): bool => $title !== ''
+		);
+
+		if ($titles === []) {
+			return null;
 		}
 
-		return null;
+		return reset($titles);
 	}//end titleOf()
 
 	/**
