@@ -365,15 +365,10 @@ class SkillBundleSerializer implements SkillBundleSerializerInterface {
 	 * @return array<int, array<string, mixed>> One parsed payload per accepted entry.
 	 */
 	private function parseDeclared(?array $declared, BundleKind $kind): array {
-		if ($declared === null) {
-			return [];
-		}
-
 		$parsed = [];
-		foreach ($declared as $name) {
-			$safeName = $this->normaliseName(name: $name);
+		foreach (($declared ?? []) as $name) {
+			$safeName = $this->safeName(name: $name, kind: $kind);
 			if ($safeName === null) {
-				$this->reject(what: $name, why: 'manifest name is not a safe bundled ' . $kind->name . ' name');
 				continue;
 			}
 
@@ -382,22 +377,52 @@ class SkillBundleSerializer implements SkillBundleSerializerInterface {
 				continue;
 			}
 
-			$payload = ($kind->load)($safeName);
-			if ($payload === null) {
-				continue;
-			}
-
-			if ((string)($payload['name'] ?? '') === '') {
-				$payload['name'] = $safeName;
-			}
-
-			$payload['bundleName'] = $safeName;
-
-			$parsed[] = $payload;
-		}//end foreach
+			// Zero or one payload: an entry the loader rejected adds nothing.
+			array_push($parsed, ...$this->loaded(safeName: $safeName, kind: $kind));
+		}
 
 		return $parsed;
 	}//end parseDeclared()
+
+	/**
+	 * The entry's name when it is safe to use as a path, else null (and the entry is rejected).
+	 *
+	 * @param string     $name The declared name.
+	 * @param BundleKind $kind The channel.
+	 *
+	 * @return string|null The safe name.
+	 */
+	private function safeName(string $name, BundleKind $kind): string|null {
+		$safeName = $this->normaliseName(name: $name);
+		if ($safeName === null) {
+			$this->reject(what: $name, why: 'manifest name is not a safe bundled ' . $kind->name . ' name');
+		}
+
+		return $safeName;
+	}//end safeName()
+
+	/**
+	 * The entry's payload, named after the entry when it has no name; none when the loader rejected it.
+	 *
+	 * @param string     $safeName The validated name.
+	 * @param BundleKind $kind     The channel.
+	 *
+	 * @return list<array<string, mixed>> The payload, or an empty list.
+	 */
+	private function loaded(string $safeName, BundleKind $kind): array {
+		$payload = ($kind->load)($safeName);
+		if ($payload === null) {
+			return [];
+		}
+
+		if ((string)($payload['name'] ?? '') === '') {
+			$payload['name'] = $safeName;
+		}
+
+		$payload['bundleName'] = $safeName;
+
+		return [$payload];
+	}//end loaded()
 
 	/**
 	 * Collect one bundled skill's own entries, stripped of its `skills/<name>/`
