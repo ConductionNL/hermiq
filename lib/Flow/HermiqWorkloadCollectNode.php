@@ -157,15 +157,12 @@ class HermiqWorkloadCollectNode implements ICallFlowNode {
 	 * @return array The items, each carrying the job state.
 	 */
 	public function execute(FlowNodeCall $call): array {
-		$outKey = self::keyOf(config: $call->config, name: 'output', fallback: 'collected');
-		$stageKey = self::keyOf(config: $call->config, name: 'stageOutput', fallback: 'stage');
-		$uid = ($call->context['triggeredBy'] ?? null);
+		$keys = ['out' => self::keyOf(config: $call->config, name: 'output'), 'stage' => self::keyOf(config: $call->config, name: 'stageOutput')];
 
 		$out = [];
 		foreach ($call->items as $item) {
 			$json = (array)($item['json'] ?? []);
-			$state = $this->stateOf(jobTemplate: (string)($call->config['job'] ?? ''), json: $json, uid: $uid);
-			$item['json'] = self::published(json: $json, state: $state, keys: [$outKey, $stageKey]);
+			$item['json'] = self::published(json: $json, plan: $keys + ['state' => $this->stateOf(json: $json, call: $call)]);
 			$out[] = $item;
 		}
 
@@ -179,19 +176,19 @@ class HermiqWorkloadCollectNode implements ICallFlowNode {
 	 * produces, so a downstream gate reading `stage.exitCode` does not care which
 	 * transport delivered it.
 	 *
-	 * @param array             $json  The item's record.
-	 * @param array             $state The job state.
-	 * @param array<int,string> $keys  The output key, then the stage output key.
+	 * @param array $json The item's record.
+	 * @param array $plan The job `state` and the `out` and `stage` keys to publish them under.
 	 *
 	 * @return array The record.
 	 */
-	private static function published(array $json, array $state, array $keys): array {
+	private static function published(array $json, array $plan): array {
+		$state = $plan['state'];
 		if ($state['status'] === 'done' && isset($state['result']) === true) {
-			$json[$keys[1]] = $state['result'];
+			$json[$plan['stage']] = $state['result'];
 			unset($state['result']);
 		}
 
-		$json[$keys[0]] = $state;
+		$json[$plan['out']] = $state;
 
 		return $json;
 	}//end published()
@@ -199,13 +196,17 @@ class HermiqWorkloadCollectNode implements ICallFlowNode {
 	/**
 	 * A configured output key, or its default when blank.
 	 *
-	 * @param array  $config   The step configuration.
-	 * @param string $name     The configuration key to read.
-	 * @param string $fallback The key to use when the configured one is blank.
+	 * @param array  $config The step configuration.
+	 * @param string $name   The configuration key to read: `output` or `stageOutput`.
 	 *
 	 * @return string The key.
 	 */
-	private static function keyOf(array $config, string $name, string $fallback): string {
+	private static function keyOf(array $config, string $name): string {
+		$fallback = 'stage';
+		if ($name === 'output') {
+			$fallback = 'collected';
+		}
+
 		$key = trim((string)($config[$name] ?? $fallback));
 		if ($key === '') {
 			return $fallback;
@@ -221,19 +222,18 @@ class HermiqWorkloadCollectNode implements ICallFlowNode {
 	 * acknowledgement never reached the item, and answering `running` would park
 	 * the flow on it forever.
 	 *
-	 * @param string      $jobTemplate The job handle template.
-	 * @param array       $json        The item's record.
-	 * @param string|null $uid         The user the run was triggered by.
+	 * @param array        $json The item's record.
+	 * @param FlowNodeCall $call The input items, the step configuration and the run context.
 	 *
 	 * @return array The job state.
 	 */
-	private function stateOf(string $jobTemplate, array $json, ?string $uid): array {
-		$jobId = trim($this->render(template: $jobTemplate, json: $json));
+	private function stateOf(array $json, FlowNodeCall $call): array {
+		$jobId = trim($this->render(template: (string)($call->config['job'] ?? ''), json: $json));
 		if ($jobId === '') {
 			return ['status' => 'unknown', 'error' => 'no job id on the item to collect with'];
 		}
 
-		return $this->stages->collect(jobId: $jobId, uid: $uid);
+		return $this->stages->collect(jobId: $jobId, uid: ($call->context['triggeredBy'] ?? null));
 	}//end stateOf()
 
 	/**
