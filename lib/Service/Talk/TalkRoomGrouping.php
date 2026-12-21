@@ -264,16 +264,27 @@ class TalkRoomGrouping implements TalkRoomGroupingInterface {
 			return [];
 		}
 
-		$ids = [];
-		foreach ($this->decodedTagIds(raw: $raw) as $id) {
+		return $this->uniqueIds(ids: $this->decodedTagIds(raw: $raw));
+	}//end currentTagIds()
+
+	/**
+	 * The trimmed, non-empty ids without duplicates, in first-seen order.
+	 *
+	 * @param array<int|string, mixed> $ids The raw ids.
+	 *
+	 * @return string[] The cleaned ids.
+	 */
+	private function uniqueIds(array $ids): array {
+		$unique = [];
+		foreach ($ids as $id) {
 			$id = trim((string)$id);
-			if ($id !== '' && in_array($id, $ids, true) === false) {
-				$ids[] = $id;
+			if ($id !== '' && in_array($id, $unique, true) === false) {
+				$unique[] = $id;
 			}
 		}
 
-		return $ids;
-	}//end currentTagIds()
+		return $unique;
+	}//end uniqueIds()
 
 	/**
 	 * The stored tag ids as a list: JSON, or the comma-separated form spreed has also stored.
