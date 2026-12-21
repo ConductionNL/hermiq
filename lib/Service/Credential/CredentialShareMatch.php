@@ -76,14 +76,26 @@ final class CredentialShareMatch {
 			return false;
 		}
 
+		return $this->anyEntryGrantsUse(sharedWith: $sharedWith, userId: (string)$actor->userId);
+	}//end grantsUse()
+
+	/**
+	 * Whether any share entry names the user or one of their groups with `use`.
+	 *
+	 * @param array<int|string, mixed> $sharedWith The share entries.
+	 * @param string                   $userId     The acting user.
+	 *
+	 * @return bool True when one entry grants use.
+	 */
+	private function anyEntryGrantsUse(array $sharedWith, string $userId): bool {
 		foreach ($sharedWith as $entry) {
-			if ($this->grantsUseTo(entry: $entry, userId: (string)$actor->userId) === true) {
+			if ($this->grantsUseTo(entry: $entry, userId: $userId) === true) {
 				return true;
 			}
 		}
 
 		return false;
-	}//end grantsUse()
+	}//end anyEntryGrantsUse()
 
 	/**
 	 * Whether the credential belongs to the actor's organisation; one without an organisation belongs to every.
