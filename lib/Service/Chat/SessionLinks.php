@@ -265,28 +265,55 @@ class SessionLinks {
 	public static function linksOf(array $sessionData): array {
 		$links = [];
 		foreach ((array)($sessionData[self::PROPERTY] ?? []) as $link) {
-			if (is_array($link) === false) {
-				continue;
+			$clean = self::cleanLink(link: $link);
+			if ($clean !== null) {
+				$links[] = $clean;
 			}
-
-			$type = self::text(value: ($link['type'] ?? null));
-			$id   = self::text(value: ($link['id'] ?? null));
-			if ($type === '' || $id === '') {
-				continue;
-			}
-
-			$clean = ['type' => $type, 'id' => $id, 'label' => self::text(value: ($link['label'] ?? null))];
-			foreach (['schema', 'linkedAt', 'lastUsedAt'] as $field) {
-				if (self::text(value: ($link[$field] ?? null)) !== '') {
-					$clean[$field] = self::text(value: $link[$field]);
-				}
-			}
-
-			$links[] = $clean;
-		}//end foreach
+		}
 
 		return $links;
 	}//end linksOf()
+
+	/**
+	 * One stored link without its malformed parts, or null when it names no entity.
+	 *
+	 * @param mixed $link The stored entry.
+	 *
+	 * @return array<string, mixed>|null The link, or null when it is no array or lacks a type or an id.
+	 */
+	private static function cleanLink(mixed $link): ?array {
+		if (is_array($link) === false) {
+			return null;
+		}
+
+		$type = self::text(value: ($link['type'] ?? null));
+		$id   = self::text(value: ($link['id'] ?? null));
+		if ($type === '' || $id === '') {
+			return null;
+		}
+
+		$clean = ['type' => $type, 'id' => $id, 'label' => self::text(value: ($link['label'] ?? null))];
+
+		return ($clean + self::optionalFields(link: $link));
+	}//end cleanLink()
+
+	/**
+	 * The optional fields of a stored link that carry a value.
+	 *
+	 * @param array<string, mixed> $link The stored entry.
+	 *
+	 * @return array<string, string> The fields that are not empty.
+	 */
+	private static function optionalFields(array $link): array {
+		$fields = [];
+		foreach (['schema', 'linkedAt', 'lastUsedAt'] as $field) {
+			if (self::text(value: ($link[$field] ?? null)) !== '') {
+				$fields[$field] = self::text(value: $link[$field]);
+			}
+		}
+
+		return $fields;
+	}//end optionalFields()
 
 	/**
 	 * The link of a session to one entity, or null when it has none.
