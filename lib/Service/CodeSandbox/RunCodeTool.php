@@ -280,14 +280,29 @@ class RunCodeTool {
 			return 'paths is a list of workspace paths.';
 		}
 
-		foreach ($paths as $path) {
-			if (is_string($path) === false || trim($path, '/') === '') {
-				return 'Every path is a workspace path.';
-			}
+		if (self::allWorkspacePaths(paths: $paths) === false) {
+			return 'Every path is a workspace path.';
 		}
 
 		return null;
 	}//end invalidPaths()
+
+	/**
+	 * Whether every entry is a non-empty workspace path (not only slashes).
+	 *
+	 * @param array<int, mixed> $paths The entries.
+	 *
+	 * @return bool True when all are workspace paths.
+	 */
+	private static function allWorkspacePaths(array $paths): bool {
+		foreach ($paths as $path) {
+			if (is_string($path) === false || trim($path, '/') === '') {
+				return false;
+			}
+		}
+
+		return true;
+	}//end allWorkspacePaths()
 
 	/**
 	 * The open workspace's key and packed files, `[]` without one, or an error envelope.
