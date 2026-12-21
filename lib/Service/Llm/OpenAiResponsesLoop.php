@@ -340,19 +340,31 @@ final class OpenAiResponsesLoop {
 	private function answerText(array $output): string {
 		$text = '';
 		foreach ($output as $item) {
-			if (is_array($item) === false || ($item['type'] ?? '') !== 'message') {
-				continue;
-			}
-
-			foreach ((array)($item['content'] ?? []) as $part) {
-				if (is_array($part) === true && ($part['type'] ?? '') === 'output_text') {
-					$text .= (string)($part['text'] ?? '');
-				}
+			if (is_array($item) === true && ($item['type'] ?? '') === 'message') {
+				$text .= self::messageText(item: $item);
 			}
 		}
 
 		return $text;
 	}//end answerText()
+
+	/**
+	 * The output text parts of one message item, joined.
+	 *
+	 * @param array<mixed> $item The message item.
+	 *
+	 * @return string
+	 */
+	private static function messageText(array $item): string {
+		$text = '';
+		foreach ((array)($item['content'] ?? []) as $part) {
+			if (is_array($part) === true && ($part['type'] ?? '') === 'output_text') {
+				$text .= (string)($part['text'] ?? '');
+			}
+		}
+
+		return $text;
+	}//end messageText()
 
 	/**
 	 * Add one response's usage to the turn's total.

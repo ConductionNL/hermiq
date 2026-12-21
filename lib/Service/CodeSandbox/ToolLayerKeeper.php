@@ -165,7 +165,7 @@ class ToolLayerKeeper {
 	private function store(string $sha256, string $archive): void {
 		$bytes = self::verifiedBytes(sha256: $sha256, archive: $archive);
 		$store = $this->workspaces->toolLayerStore();
-		if (is_dir($store) === false && mkdir($store, 0700, true) === false && is_dir($store) === false) {
+		if (self::ensureDir(store: $store) === false) {
 			throw new RuntimeException('The tool layer could not be stored.');
 		}
 
@@ -174,6 +174,17 @@ class ToolLayerKeeper {
 			throw new RuntimeException('The tool layer could not be stored.');
 		}
 	}//end store()
+
+	/**
+	 * Whether the layer directory exists afterwards, creating it when absent.
+	 *
+	 * @param string $store The layer directory.
+	 *
+	 * @return bool
+	 */
+	private static function ensureDir(string $store): bool {
+		return is_dir($store) === true || mkdir($store, 0700, true) === true || is_dir($store) === true;
+	}//end ensureDir()
 
 	/**
 	 * The layer's bytes, checked against the hash the install reported.

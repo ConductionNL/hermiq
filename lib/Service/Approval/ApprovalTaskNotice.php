@@ -76,7 +76,7 @@ final class ApprovalTaskNotice {
 	 *
 	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
 	 */
-	public function notifiedAssignee(ObjectEntity $approval): ?string {
+	public function notifiedAssignee(ObjectEntity $approval): string|null {
 		$data = $approval->getObject();
 
 		$reviewer = ($data['reviewer'] ?? null);

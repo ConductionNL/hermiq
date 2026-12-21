@@ -340,7 +340,7 @@ class WebhookSecretService implements WebhookSecretServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-07-12-agent-webhook-trigger/tasks.md#task-3-webhooktriggercontroller-public-secret-authenticated-enumeration-safe
 	 */
-	public function verifyAndLoad(string $agentId, string $providedSecret): ?ObjectEntity {
+	public function verifyAndLoad(string $agentId, string $providedSecret): ObjectEntity|null {
 		$webhook = $this->findForAgent(agentId: $agentId);
 
 		$storedHash = $this->dummyHash();

@@ -729,8 +729,7 @@ class ApprovalService implements ApprovalServiceInterface {
 			throw new InvalidArgumentException('Skill-draft Approval payload is missing the scan verdict.');
 		}
 
-		$hasDelta = (isset($draftPayload['evalDelta']) === true && is_numeric($draftPayload['evalDelta']) === true);
-		if ($hasDelta === false && ($draftPayload['noEvalEvidence'] ?? false) !== true) {
+		if (self::lacksEvalEvidence(payload: $draftPayload) === true) {
 			throw new InvalidArgumentException('Skill-draft Approval payload is missing the eval delta / noEvalEvidence flag.');
 		}
 
@@ -739,6 +738,19 @@ class ApprovalService implements ApprovalServiceInterface {
 		}
 
 	}//end assertSkillDraftPayloadComplete()
+
+	/**
+	 * Whether a skill-draft payload has neither an eval delta nor the no-evidence flag.
+	 *
+	 * @param array<string, mixed> $payload The candidate payload.
+	 *
+	 * @return bool
+	 */
+	private static function lacksEvalEvidence(array $payload): bool {
+		$hasDelta = (isset($payload['evalDelta']) === true && is_numeric($payload['evalDelta']) === true);
+
+		return $hasDelta === false && ($payload['noEvalEvidence'] ?? false) !== true;
+	}//end lacksEvalEvidence()
 
 	/**
 	 * Find the open pending Approval for a skill draft, if one exists — the

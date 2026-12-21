@@ -112,9 +112,7 @@ class WorkspacePathGuard {
 	 */
 	public function refName(string $value): string {
 		$ref = trim($value);
-		if ($ref === '' || preg_match('#^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$#', $ref) !== 1
-			|| str_contains($ref, '..') === true || str_ends_with($ref, '.lock') === true || str_ends_with($ref, '/') === true
-		) {
+		if (self::isValidRef(ref: $ref) === false) {
 			throw new WorkspaceException(
 				errorCode: WorkspaceException::INVALID_ARGUMENT,
 				message: 'Name a branch or tag with letters, digits, dots, dashes and slashes.'
@@ -123,6 +121,18 @@ class WorkspacePathGuard {
 
 		return $ref;
 	}//end refName()
+
+	/**
+	 * Whether a trimmed name is a safe branch or tag name.
+	 *
+	 * @param string $ref The trimmed name.
+	 *
+	 * @return bool
+	 */
+	private static function isValidRef(string $ref): bool {
+		return $ref !== '' && preg_match('#^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$#', $ref) === 1
+			&& str_contains($ref, '..') === false && str_ends_with($ref, '.lock') === false && str_ends_with($ref, '/') === false;
+	}//end isValidRef()
 
 	/**
 	 * Check every target of a unified diff before any of it is applied.
@@ -293,7 +303,7 @@ class WorkspacePathGuard {
 	 */
 	private function segments(string $relativePath): array {
 		$path = str_replace('\\', '/', $relativePath);
-		if ($path === '' || str_contains($path, "\0") === true || self::isAbsolute(path: $path) === true) {
+		if (self::unusablePath(path: $path) === true) {
 			throw $this->outside();
 		}
 
@@ -304,6 +314,17 @@ class WorkspacePathGuard {
 
 		return $segments;
 	}//end segments()
+
+	/**
+	 * Whether a normalised path is empty, holds a NUL byte or is absolute.
+	 *
+	 * @param string $path The path with forward slashes.
+	 *
+	 * @return bool
+	 */
+	private static function unusablePath(string $path): bool {
+		return $path === '' || str_contains($path, "\0") === true || self::isAbsolute(path: $path) === true;
+	}//end unusablePath()
 
 	/**
 	 * Whether a path is absolute: rooted, home-relative or carrying a drive letter.
