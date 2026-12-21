@@ -145,16 +145,27 @@ class AnswerCacheService {
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-the-answer-cache-is-opt-in-per-agent-and-only-for-turns-without-tools-req-acache-001
 	 */
 	public function isEligible(ResponseTurnRun $run): bool {
-		if ($run->agent === null || $run->dryRun === true || $run->answerCacheBypass === true) {
-			return false;
-		}
-
-		if (empty($run->progress->functions) === false || $run->attachments !== []) {
+		if ($this->turnBypassesCache(run: $run) === true) {
 			return false;
 		}
 
 		return ($this->setting(run: $run)['enabled'] ?? false) === true;
 	}//end isEligible()
+
+	/**
+	 * Whether the turn can never use the cache: no agent, a dry run, a bypass, tools or attachments.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return bool
+	 */
+	private function turnBypassesCache(ResponseTurnRun $run): bool {
+		if ($run->agent === null || $run->dryRun === true || $run->answerCacheBypass === true) {
+			return true;
+		}
+
+		return empty($run->progress->functions) === false || $run->attachments !== [];
+	}//end turnBypassesCache()
 
 	/**
 	 * The entry key: SHA-256 over the organisation, agent, agent version, provider,

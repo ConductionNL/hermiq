@@ -580,22 +580,29 @@ class TalkBridge {
 			return null;
 		}
 
+		$name = $this->fetchRoomName(roomToken: $roomToken);
+
+		return ($name === '' ? null : $name);
+	}//end roomName()
+
+	/**
+	 * The trimmed name of a Talk room; an empty string when it cannot be resolved.
+	 *
+	 * @param string $roomToken The room token.
+	 *
+	 * @return string The name, or an empty string.
+	 */
+	private function fetchRoomName(string $roomToken): string {
 		try {
-			$name = trim((string)$this->container->get(self::TALK_MANAGER)->getRoomByToken($roomToken)->getName());
+			return trim((string)$this->container->get(self::TALK_MANAGER)->getRoomByToken($roomToken)->getName());
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				message: '[TalkBridge] Could not resolve the room name',
 				context: $this->roomFailure(roomToken: $roomToken, error: $e)
 			);
-			return null;
+			return '';
 		}
-
-		if ($name === '') {
-			return null;
-		}
-
-		return $name;
-	}//end roomName()
+	}//end fetchRoomName()
 
 	/**
 	 * Whether an agent's own bot is a member of a room: enabled in it.

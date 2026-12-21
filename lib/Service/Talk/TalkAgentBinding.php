@@ -116,13 +116,7 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 			return [];
 		}
 
-		$agentIds = [];
-		foreach (($this->installer?->enabledAgentIds(roomToken: $roomToken) ?? []) as $agentId) {
-			if ($this->isAgentTalkEnabled(agentId: $agentId) === true) {
-				$agentIds[] = $agentId;
-			}
-		}
-
+		$agentIds = $this->optedInAgents(roomToken: $roomToken);
 		if ($agentIds !== []) {
 			return $agentIds;
 		}
@@ -134,6 +128,24 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 
 		return [$bound];
 	}//end agentsForRoom()
+
+	/**
+	 * The room's installed agents that are opted in to Talk.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 *
+	 * @return array<int, string> The agent uuids.
+	 */
+	private function optedInAgents(string $roomToken): array {
+		$agentIds = [];
+		foreach (($this->installer?->enabledAgentIds(roomToken: $roomToken) ?? []) as $agentId) {
+			if ($this->isAgentTalkEnabled(agentId: $agentId) === true) {
+				$agentIds[] = $agentId;
+			}
+		}
+
+		return $agentIds;
+	}//end optedInAgents()
 
 	/**
 	 * The uuid of the opted-in agent bound to a room, or null.

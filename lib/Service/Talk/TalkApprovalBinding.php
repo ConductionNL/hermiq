@@ -188,13 +188,7 @@ class TalkApprovalBinding implements TalkApprovalBindingInterface {
 					]
 				);
 
-			foreach ($matches as $match) {
-				if ($match instanceof ObjectEntity) {
-					return $match;
-				}
-			}
-
-			return null;
+			return $this->firstEntity(matches: $matches);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[TalkApprovalBinding] Could not resolve the approval for a reacted-to message',
@@ -209,6 +203,23 @@ class TalkApprovalBinding implements TalkApprovalBindingInterface {
 		}//end try
 
 	}//end findByMessageId()
+
+	/**
+	 * The first match that is an object entity.
+	 *
+	 * @param iterable<mixed> $matches The query result.
+	 *
+	 * @return ObjectEntity|null The first entity, or null.
+	 */
+	private function firstEntity(iterable $matches): ?ObjectEntity {
+		foreach ($matches as $match) {
+			if ($match instanceof ObjectEntity) {
+				return $match;
+			}
+		}
+
+		return null;
+	}//end firstEntity()
 
 	/**
 	 * Record how a decision arrived, for the audit record.

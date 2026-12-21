@@ -352,13 +352,7 @@ class GraphService {
 	 */
 	private function pointer(string $sourceType, array $ref): ?array {
 		$keys = (self::SOURCE_KEYS[$sourceType] ?? []);
-		$out = [];
-		foreach ($keys as $key => $type) {
-			$value = self::typedKey(value: ($ref[$key] ?? null), type: $type);
-			if ($value !== null) {
-				$out[$key] = $value;
-			}
-		}
+		$out = $this->typedKeys(keys: $keys, ref: $ref);
 
 		if ($keys === [] || empty($out[self::SOURCE_REQUIRED[$sourceType]]) === true) {
 			return null;
@@ -367,6 +361,26 @@ class GraphService {
 		return $out;
 
 	}//end pointer()
+
+	/**
+	 * The reference's values that are present, each as its declared type.
+	 *
+	 * @param array<string, string> $keys The declared keys and their types.
+	 * @param array<string, mixed>  $ref  The proposed reference.
+	 *
+	 * @return array<string, int|string> The typed values.
+	 */
+	private function typedKeys(array $keys, array $ref): array {
+		$out = [];
+		foreach ($keys as $key => $type) {
+			$value = self::typedKey(value: ($ref[$key] ?? null), type: $type);
+			if ($value !== null) {
+				$out[$key] = $value;
+			}
+		}
+
+		return $out;
+	}//end typedKeys()
 
 	/**
 	 * One pointer key's value as its type; null when it is empty or not a scalar.
