@@ -135,14 +135,16 @@ final class AssistantPromptLibraryCoverageTest extends TestCase {
 		$this->objects->method('findAll')->willReturn(
 			['junk', self::prompt('off', ['enabled' => false]), self::prompt('bad', ['enabled' => true]), self::prompt('ok', [])]
 		);
-		$saved = [];
+		$saved  = [];
+		$stored = [];
 		$this->objects->method('saveObject')->willReturnCallback(
-			function (array $object, $options) use (&$saved): ObjectEntity {
+			function (array $object, $options) use (&$saved, &$stored): ObjectEntity {
 				if ($options->uuid === 'bad') {
 					throw new RuntimeException('locked');
 				}
 
-				$saved[] = $options->uuid;
+				$saved[]  = $options->uuid;
+				$stored[] = $object;
 				return self::prompt((string)$options->uuid, $object);
 			}
 		);
@@ -154,6 +156,9 @@ final class AssistantPromptLibraryCoverageTest extends TestCase {
 
 		$this->assertSame(1, $this->library()->disableAll(usageScope: null, actor: 'admin'));
 		$this->assertSame(['ok'], $saved);
+		// Switched off, and marked as an administrator's act.
+		$this->assertFalse($stored[0]['enabled']);
+		$this->assertTrue($stored[0]['administered']);
 	}//end testDisableAllSkipsDisabledPromptsAndSurvivesAFailedSave()
 
 	/**

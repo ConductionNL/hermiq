@@ -337,43 +337,54 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 	 */
 	public function disableAll(?string $usageScope, string $actor): int {
 		$disabled = 0;
-
 		foreach ($this->objects() as $object) {
-			$data = $object->getObject();
-
-			if (($data['enabled'] ?? true) === false) {
-				continue;
-			}
-
-			$scope = trim((string)($data['usageScope'] ?? ''));
-			if ($usageScope !== null && $scope !== $usageScope) {
-				continue;
-			}
-
-			$data['enabled'] = false;
-			$data['administered'] = true;
-
-			try {
-				$this->objectService->saveObject(
-					object: $data,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
-						uuid: (string)$object->getUuid()
-					)
-				);
+			if ($this->inScopeAndEnabled(data: $object->getObject(), usageScope: $usageScope) === true
+				&& $this->switchOff(object: $object) === true
+			) {
 				$disabled++;
-			} catch (Throwable $e) {
-				$this->logger->warning(
-					'Hermiq could not disable an assistant prompt: ' . $e->getMessage(),
-					['exception' => $e, 'prompt' => (string)$object->getUuid()]
-				);
 			}
-		}//end foreach
+		}
 
 		$this->recordDisableAll(usageScope: $usageScope, actor: $actor, disabled: $disabled);
 
 		return $disabled;
 	}//end disableAll()
+
+	/**
+	 * Whether a prompt is still on and, when a scope is given, in that scope.
+	 *
+	 * @param array<string, mixed> $data       The prompt.
+	 * @param string|null          $usageScope The scope to disable, or null for every prompt.
+	 *
+	 * @return bool Whether disable-all switches it off.
+	 */
+	private function inScopeAndEnabled(array $data, ?string $usageScope): bool {
+		if (($data['enabled'] ?? true) === false) {
+			return false;
+		}
+
+		return $usageScope === null || trim((string)($data['usageScope'] ?? '')) === $usageScope;
+	}//end inScopeAndEnabled()
+
+	/**
+	 * Store one prompt as switched off by an administrator; a failure is logged.
+	 *
+	 * @param ObjectEntity $object The prompt.
+	 *
+	 * @return bool Whether it was stored.
+	 */
+	private function switchOff(ObjectEntity $object): bool {
+		$uuid    = (string)$object->getUuid();
+		$target  = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG);
+		$data    = ['enabled' => false, 'administered' => true] + $object->getObject();
+		try {
+			$this->objectService->saveObject(object: $data, options: new ObjectSaveOptions(target: $target, uuid: $uuid));
+			return true;
+		} catch (Throwable $e) {
+			$this->logger->warning('Hermiq could not disable an assistant prompt: ' . $e->getMessage(), ['exception' => $e, 'prompt' => $uuid]);
+			return false;
+		}
+	}//end switchOff()
 
 	/**
 	 * Install a consuming app's initial library. A prompt an administrator has
