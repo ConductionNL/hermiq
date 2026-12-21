@@ -127,8 +127,8 @@ class ScheduleEngineNextRunSync {
 	 */
 	private function engineNextRunOf(ObjectEntity $schedule, array $engine): ?DateTimeInterface {
 		$data = $schedule->getObject();
-		$flowId = trim((string)($data['engineFlowId'] ?? ''));
-		if (($data['enabled'] ?? false) !== true || $flowId === '' || isset($engine[$flowId]) === false) {
+		$flowId = self::enabledFlowId(data: $data);
+		if ($flowId === '' || isset($engine[$flowId]) === false) {
 			return null;
 		}
 
@@ -139,6 +139,21 @@ class ScheduleEngineNextRunSync {
 
 		return $next;
 	}//end engineNextRunOf()
+
+	/**
+	 * The engine flow an enabled schedule is delegated to, or '' when it is disabled or not delegated.
+	 *
+	 * @param array<string, mixed> $data The schedule object.
+	 *
+	 * @return string The flow uuid, or ''.
+	 */
+	private static function enabledFlowId(array $data): string {
+		if (($data['enabled'] ?? false) !== true) {
+			return '';
+		}
+
+		return trim((string)($data['engineFlowId'] ?? ''));
+	}//end enabledFlowId()
 
 	/**
 	 * Whether the schedule's stored next run is already the engine's; an empty or unreadable one is not.

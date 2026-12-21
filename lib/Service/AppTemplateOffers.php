@@ -175,6 +175,18 @@ class AppTemplateOffers implements AppTemplateOffersInterface {
 			return null;
 		}
 
+		return $this->namedPackage(appId: $appId, package: $package);
+	}//end acceptable()
+
+	/**
+	 * The parsed package when it carries a name, or null (logged) when it has none.
+	 *
+	 * @param string $appId   The offering app.
+	 * @param string $package The offered package, a JSON object.
+	 *
+	 * @return array<string, mixed>|null The parsed package, or null.
+	 */
+	private function namedPackage(string $appId, string $package): ?array {
 		$parsed = $this->serializer->fromPackage(package: $package);
 		if (trim((string)$parsed['name']) === '') {
 			$this->logger->warning('[hermiq] Refused an agent template from ' . $appId . ': the package has no name.');
@@ -182,7 +194,7 @@ class AppTemplateOffers implements AppTemplateOffersInterface {
 		}
 
 		return $parsed;
-	}//end acceptable()
+	}//end namedPackage()
 
 	/**
 	 * The templates earlier collects imported, by "app/name".
