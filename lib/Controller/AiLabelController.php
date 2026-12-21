@@ -82,6 +82,28 @@ class AiLabelController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function markReviewed(int $fileId): JSONResponse {
+		$refusal = $this->reviewRefusal(fileId: $fileId);
+		if ($refusal instanceof JSONResponse) {
+			return $refusal;
+		}
+
+		try {
+			$this->marker->markReviewed(fileId: $fileId);
+		} catch (ArtefactMarkingFailedException $e) {
+			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: 500);
+		}
+
+		return new JSONResponse(data: ['fileId' => $fileId, 'reviewed' => true], statusCode: 200);
+	}//end markReviewed()
+
+	/**
+	 * The refusal that stops a review mark (401, 404 or 409), or null when it may go ahead.
+	 *
+	 * @param int $fileId The file.
+	 *
+	 * @return JSONResponse|null The refusal.
+	 */
+	private function reviewRefusal(int $fileId): JSONResponse|null {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			return new JSONResponse(data: ['error' => 'Authentication required'], statusCode: 401);
@@ -95,14 +117,8 @@ class AiLabelController extends Controller {
 			return new JSONResponse(data: ['error' => 'This file is not marked as made with AI.'], statusCode: 409);
 		}
 
-		try {
-			$this->marker->markReviewed(fileId: $fileId);
-		} catch (ArtefactMarkingFailedException $e) {
-			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: 500);
-		}
-
-		return new JSONResponse(data: ['fileId' => $fileId, 'reviewed' => true], statusCode: 200);
-	}//end markReviewed()
+		return null;
+	}//end reviewRefusal()
 
 	/**
 	 * The label counts for the caller, limited to the files they can read.
