@@ -189,9 +189,8 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 			return null;
 		}
 
-		$map = $this->roomAgentMap();
-		$bound = ($map[$roomToken] ?? null);
-		if (is_string($bound) === true && $bound !== '') {
+		$bound = $this->roomBinding(roomToken: $roomToken);
+		if ($bound !== null) {
 			return $bound;
 		}
 
@@ -202,6 +201,22 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 
 		return $default;
 	}//end boundAgentId()
+
+	/**
+	 * The agent uuid bound to one room in the map, if any.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 *
+	 * @return string|null The bound agent uuid, or null.
+	 */
+	private function roomBinding(string $roomToken): ?string {
+		$bound = ($this->roomAgentMap()[$roomToken] ?? null);
+		if (is_string($bound) === true && $bound !== '') {
+			return $bound;
+		}
+
+		return null;
+	}//end roomBinding()
 
 	/**
 	 * The full room-token → agent-uuid map.
