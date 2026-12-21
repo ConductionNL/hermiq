@@ -125,30 +125,61 @@ class ParallelDelegation {
 		$outcomes = [];
 		$capacity = $this->maxParallel();
 		while ($waiting !== [] || $active !== []) {
-			foreach ($waiting as $slot => $record) {
-				if (count($active) >= $capacity) {
-					break;
-				}
+			[$waiting, $active] = $this->fillSlots(waiting: $waiting, active: $active, capacity: $capacity);
 
-				$active[$slot] = $this->handOut(record: $record);
-				unset($waiting[$slot]);
-			}
-
-			foreach ($active as $slot => $part) {
-				$outcome = $this->poll(part: $part, runInline: $runInline);
-				if ($outcome !== null) {
-					$outcomes[$slot] = $outcome;
-					unset($active[$slot]);
-				}
-			}
+			[$active, $finished] = $this->settle(active: $active, runInline: $runInline);
+			$outcomes += $finished;
 
 			if ($active !== []) {
 				$this->clock->wait(milliseconds: self::POLL_MS);
 			}
-		}//end while
+		}
 
 		return $outcomes;
 	}//end run()
+
+	/**
+	 * Hand waiting parts out until the active set is at capacity.
+	 *
+	 * @param array<int, array<string, mixed>> $waiting  Parts not yet handed out, by slot.
+	 * @param array<int, array<string, mixed>> $active   Parts handed out, by slot.
+	 * @param int                              $capacity The most parts active at once.
+	 *
+	 * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>} The waiting and the active parts.
+	 */
+	private function fillSlots(array $waiting, array $active, int $capacity): array {
+		foreach ($waiting as $slot => $record) {
+			if (count($active) >= $capacity) {
+				break;
+			}
+
+			$active[$slot] = $this->handOut(record: $record);
+			unset($waiting[$slot]);
+		}
+
+		return [$waiting, $active];
+	}//end fillSlots()
+
+	/**
+	 * Poll every active part once and collect the outcomes of those that finished.
+	 *
+	 * @param array<int, array<string, mixed>> $active    Parts handed out, by slot.
+	 * @param callable                         $runInline Runs a part inline.
+	 *
+	 * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>} The parts still active and the finished outcomes.
+	 */
+	private function settle(array $active, callable $runInline): array {
+		$finished = [];
+		foreach ($active as $slot => $part) {
+			$outcome = $this->poll(part: $part, runInline: $runInline);
+			if ($outcome !== null) {
+				$finished[$slot] = $outcome;
+				unset($active[$slot]);
+			}
+		}
+
+		return [$active, $finished];
+	}//end settle()
 
 	/**
 	 * Write a part, queue its job, and note when.

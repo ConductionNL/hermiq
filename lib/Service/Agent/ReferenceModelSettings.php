@@ -178,23 +178,37 @@ class ReferenceModelSettings {
 
 		$references = [];
 		foreach ($raw as $entry) {
-			if (is_array($entry) === false) {
-				throw new InvalidArgumentException('Each reference model must be an object with provider and model');
-			}
-
-			$provider = trim($this->textOf(value: ($entry['provider'] ?? '')));
-			$model = trim($this->textOf(value: ($entry['model'] ?? '')));
-			if ($provider === '' || $model === ''
-				|| $this->policies->isAllowed(organisation: $organisation, provider: $provider, model: $model) === false
-			) {
-				throw new InvalidArgumentException(self::NOT_ALLOWED);
-			}
-
-			$references[] = ['provider' => $provider, 'model' => $model];
+			$references[] = $this->referenceOf(entry: $entry, organisation: $organisation);
 		}
 
 		return $references;
 	}//end referencesOf()
+
+	/**
+	 * One reference model entry, checked against the policy.
+	 *
+	 * @param mixed  $entry        One raw `{provider, model}` entry.
+	 * @param string $organisation The organisation whose policy applies.
+	 *
+	 * @return array{provider: string, model: string} The trimmed reference.
+	 *
+	 * @throws InvalidArgumentException When the entry is not an object or names a model the policy does not allow.
+	 */
+	private function referenceOf(mixed $entry, string $organisation): array {
+		if (is_array($entry) === false) {
+			throw new InvalidArgumentException('Each reference model must be an object with provider and model');
+		}
+
+		$provider = trim($this->textOf(value: ($entry['provider'] ?? '')));
+		$model = trim($this->textOf(value: ($entry['model'] ?? '')));
+		if ($provider === '' || $model === ''
+			|| $this->policies->isAllowed(organisation: $organisation, provider: $provider, model: $model) === false
+		) {
+			throw new InvalidArgumentException(self::NOT_ALLOWED);
+		}
+
+		return ['provider' => $provider, 'model' => $model];
+	}//end referenceOf()
 
 	/**
 	 * A string field as text, '' when it is not a string.
