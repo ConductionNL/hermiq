@@ -314,8 +314,16 @@ class ComplianceService implements ComplianceServiceInterface {
 				[$this, 'shapeApprovalForFactsheet'],
 				$this->approvalService->listForAgent(agentId: $agentId)
 			),
+			// One factsheet row per incident.
 			'incidents' => array_map(
-				[$this, 'shapeIncidentForFactsheet'],
+				static function (ObjectEntity $incident): array {
+					$data = $incident->getObject();
+					return [
+						'description' => (string)($data['description'] ?? ''),
+						'impact' => (string)($data['impact'] ?? ''),
+						'createdAt' => ($data['createdAt'] ?? null),
+					];
+				},
 				$this->loadIncidentsForAgent(agentId: $agentId)
 			),
 			'lastReviewedAt' => ($data['reviewedAt'] ?? null),
@@ -771,27 +779,6 @@ class ComplianceService implements ComplianceServiceInterface {
 		];
 
 	}//end shapeApprovalForFactsheet()
-
-	/**
-	 * Shape an Incident object into a factsheet incident row.
-	 *
-	 * @param ObjectEntity $incident The incident object.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @SuppressWarnings(PHPMD.UnusedPrivateMethod) Invoked via the `[$this, 'shapeIncidentForFactsheet']`
-	 *   array-callable in `factsheet()` — PHPMD cannot see array-callable references.
-	 */
-	private function shapeIncidentForFactsheet(ObjectEntity $incident): array {
-		$data = $incident->getObject();
-
-		return [
-			'description' => (string)($data['description'] ?? ''),
-			'impact' => (string)($data['impact'] ?? ''),
-			'createdAt' => ($data['createdAt'] ?? null),
-		];
-
-	}//end shapeIncidentForFactsheet()
 
 	/**
 	 * Load every Incident linking to the given agent, system-wide (RBAC-off — the
