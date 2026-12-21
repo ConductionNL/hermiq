@@ -157,8 +157,8 @@ final class AssistantPromptLibraryCoverageTest extends TestCase {
 		$this->assertSame(1, $this->library()->disableAll(usageScope: null, actor: 'admin'));
 		$this->assertSame(['ok'], $saved);
 		// Switched off, and marked as an administrator's act.
-		$this->assertFalse($stored[0]['enabled']);
-		$this->assertTrue($stored[0]['administered']);
+		$this->assertFalse(condition: $stored[0]['enabled']);
+		$this->assertTrue(condition: $stored[0]['administered']);
 	}//end testDisableAllSkipsDisabledPromptsAndSurvivesAFailedSave()
 
 	/**

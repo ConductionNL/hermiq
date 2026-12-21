@@ -259,14 +259,15 @@ class AssistantPromptControllerPathsTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedSaveAnswersTheRefusalsStatus(): void {
-		$library = $this->createMock(AssistantPromptLibrary::class);
-		$library->method('upsert')->willThrowException(new AssistantPromptRefusedException('Unknown prompt', Http::STATUS_NOT_FOUND));
-		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects($this->never())->method('error');
+		$refusal = new AssistantPromptRefusedException(message: 'Unknown prompt', httpStatus: Http::STATUS_NOT_FOUND);
+		$library = $this->createMock(originalClassName: AssistantPromptLibrary::class);
+		$library->method('upsert')->willThrowException(exception: $refusal);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->never())->method(constraint: 'error');
 
-		$response = $this->controller(['label' => 'x'], $library, $logger)->save('missing');
+		$response = $this->controller(params: ['label' => 'x'], library: $library, logger: $logger)->save(id: 'missing');
 
-		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
-		$this->assertSame(['error' => 'Unknown prompt'], $response->getData());
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'Unknown prompt'], actual: $response->getData());
 	}//end testARefusedSaveAnswersTheRefusalsStatus()
 }//end class
