@@ -103,7 +103,7 @@ class AgentAvailabilityController extends Controller {
 				$this->currentUid()
 			);
 		} catch (RuntimeException $e) {
-			return $this->failure($e);
+			return $this->failure(e: $e);
 		}
 
 		return new JSONResponse($this->shape(agent: $agent));
