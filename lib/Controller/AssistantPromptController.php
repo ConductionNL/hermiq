@@ -85,12 +85,12 @@ class AssistantPromptController extends Controller {
 			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$scope = $this->request->getParam('scope');
+		$scope = $this->scopeParam();
 
 		try {
 			$prompts = null;
-			if (is_string($scope) === true && trim($scope) !== '') {
-				$prompts = $this->library->forScope(usageScope: trim($scope));
+			if ($scope !== null) {
+				$prompts = $this->library->forScope(usageScope: $scope);
 			}
 
 			if ($prompts === null) {
@@ -171,11 +171,7 @@ class AssistantPromptController extends Controller {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_FORBIDDEN);
 		}
 
-		$scope = $this->request->getParam('scope');
-		$usageScope = null;
-		if (is_string($scope) === true && trim($scope) !== '') {
-			$usageScope = trim($scope);
-		}
+		$usageScope = $this->scopeParam();
 
 		try {
 			$disabled = $this->library->disableAll(usageScope: $usageScope, actor: $user->getUID());
@@ -186,4 +182,19 @@ class AssistantPromptController extends Controller {
 
 		return new JSONResponse(['disabled' => $disabled, 'scope' => ($usageScope ?? '*')]);
 	}//end disableAll()
+
+	/**
+	 * The trimmed `scope` request parameter, or null when absent or blank.
+	 *
+	 * @return string|null The usage scope.
+	 */
+	private function scopeParam(): ?string {
+		$scope = $this->request->getParam('scope');
+		if (is_string($scope) === true && trim($scope) !== '') {
+			return trim($scope);
+		}
+
+		return null;
+
+	}//end scopeParam()
 }//end class
