@@ -238,6 +238,18 @@ class CustomToolInvoker {
 			return $missing;
 		}
 
+		return self::firstInvalidValue(properties: $properties, arguments: $arguments);
+	}//end invalidArgument()
+
+	/**
+	 * The refusal for the first argument whose value its property does not accept, or null.
+	 *
+	 * @param array<mixed, mixed>  $properties The schema's properties.
+	 * @param array<string, mixed> $arguments  The arguments.
+	 *
+	 * @return string|null The refusal naming the field, or null.
+	 */
+	private static function firstInvalidValue(array $properties, array $arguments): ?string {
 		foreach ($arguments as $name => $value) {
 			$refusal = self::invalidValue(name: (string)$name, property: ($properties[$name] ?? null), value: $value);
 			if ($refusal !== null) {
@@ -246,7 +258,7 @@ class CustomToolInvoker {
 		}
 
 		return null;
-	}//end invalidArgument()
+	}//end firstInvalidValue()
 
 	/**
 	 * The refusal for the first required input that is absent or null.

@@ -94,19 +94,32 @@ class ScheduleQuota {
 		// Hermiq's own container answers has() false for another app's service,
 		// while get() resolves it through the server container; so get() it.
 		try {
-			$organisation = (string)($this->container->get('OCA\OpenRegister\Db\OrganisationMapper')
-				->getActiveOrganisationWithFallback($uid) ?? '');
-			$schemaId = $this->schemas->idFor(registerSlug: self::REGISTER_SLUG, schemaSlug: self::SCHEDULE_SCHEMA);
-			if ($organisation === '' || $schemaId === null) {
-				return null;
-			}
-
-			return $this->countAndLimit(organisation: $organisation, schemaId: $schemaId);
+			return $this->organisationStatus(uid: $uid);
 		} catch (Throwable $e) {
 			$this->logger->warning('[hermiq] schedule quota could not be read from OpenRegister: ' . $e->getMessage());
 			return null;
 		}
 	}//end status()
+
+	/**
+	 * The quota status of the user's active organisation, or null when it has none or the schema is absent.
+	 *
+	 * @param string $uid The signed-in user.
+	 *
+	 * @return array{count: int, limit: int}|null The status.
+	 *
+	 * @throws Throwable When OpenRegister cannot be read.
+	 */
+	private function organisationStatus(string $uid): ?array {
+		$organisation = (string)($this->container->get('OCA\OpenRegister\Db\OrganisationMapper')
+			->getActiveOrganisationWithFallback($uid) ?? '');
+		$schemaId = $this->schemas->idFor(registerSlug: self::REGISTER_SLUG, schemaSlug: self::SCHEDULE_SCHEMA);
+		if ($organisation === '' || $schemaId === null) {
+			return null;
+		}
+
+		return $this->countAndLimit(organisation: $organisation, schemaId: $schemaId);
+	}//end organisationStatus()
 
 	/**
 	 * The organisation's schedule count against the cap the schedule schema declares.

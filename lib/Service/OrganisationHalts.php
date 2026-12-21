@@ -174,17 +174,30 @@ class OrganisationHalts {
 
 		$released = 0;
 		foreach ($this->hermiqHalts(organisation: $organisation) as $halt) {
-			try {
-				if ($service->release((string)($halt['id'] ?? '')) === true) {
-					$released++;
-				}
-			} catch (Throwable $e) {
-				$this->logger->warning('[hermiq] could not release OpenRegister halt ' . ($halt['id'] ?? '') . ': ' . $e->getMessage());
+			if ($this->releaseOne(service: $service, haltId: (string)($halt['id'] ?? '')) === true) {
+				$released++;
 			}
 		}
 
 		return $released;
 	}//end release()
+
+	/**
+	 * Ask OpenRegister's halt service to release one halt; a failure is logged, never thrown.
+	 *
+	 * @param object $service The OpenRegister halt service.
+	 * @param string $haltId  The halt id.
+	 *
+	 * @return bool True when the halt was released.
+	 */
+	private function releaseOne(object $service, string $haltId): bool {
+		try {
+			return ($service->release($haltId) === true);
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] could not release OpenRegister halt ' . $haltId . ': ' . $e->getMessage());
+			return false;
+		}
+	}//end releaseOne()
 
 	/**
 	 * The hermiq halts, of one organisation or of all.

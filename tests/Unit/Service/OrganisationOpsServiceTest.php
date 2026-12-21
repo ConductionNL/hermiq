@@ -506,6 +506,13 @@ class OrganisationOpsServiceTest extends TestCase {
 		$service = new OrganisationOpsService($objectService, $mapper, $this->appConfig(100, 50), $this->userManager());
 
 		$this->assertStringContainsString('2026-07-10', (string)$service->accessReviewList()['agents'][0]['lastRunAt']);
+
+		$reversed = $this->createMock(AuditTrailMapper::class);
+		$reversed->method('findAll')->willReturnCallback(
+			static fn (?int $limit = null, ?int $offset = null, ?array $filters = []): array => (($filters['object_uuid'] ?? '') === 'sched-1' ? [$newer] : [$older])
+		);
+		$service = new OrganisationOpsService($objectService, $reversed, $this->appConfig(100, 50), $this->userManager());
+		$this->assertStringContainsString('2026-07-10', (string)$service->accessReviewList()['agents'][0]['lastRunAt'], 'An older later schedule must not replace the latest run.');
 	}//end testAccessReviewLastRunIsTheLatestAcrossSchedules()
 
 	/**

@@ -70,28 +70,55 @@ class AppRegisterScope
             return [];
         }
 
-        try {
-            $registers = $this->registerMapper->findAll(filters: ['application' => $app]);
-        } catch (Throwable $e) {
-            $this->logger->warning('[AppRegisterScope] Registers of '.$app.' could not be read: '.$e->getMessage());
-            return [];
-        }
-
         $scope = [];
-        foreach ($registers as $register) {
-            if (($register instanceof Register) === false || $register->getId() === null) {
-                continue;
+        foreach ($this->appRegisters(app: $app) as $register) {
+            $entry = $this->scopeEntry(register: $register);
+            if ($entry !== null) {
+                $scope[] = $entry;
             }
-
-            $scope[] = [
-                'id'   => (int) $register->getId(),
-                'name' => (string) ($register->getTitle() ?? $register->getSlug() ?? ''),
-            ];
         }
 
         return $scope;
 
     }//end registersFor()
+
+    /**
+     * The registers an app owns, or none when they cannot be read (logged).
+     *
+     * @param string $app The app id or slug.
+     *
+     * @return iterable<mixed> The mapper rows.
+     */
+    private function appRegisters(string $app): iterable
+    {
+        try {
+            return $this->registerMapper->findAll(filters: ['application' => $app]);
+        } catch (Throwable $e) {
+            $this->logger->warning('[AppRegisterScope] Registers of '.$app.' could not be read: '.$e->getMessage());
+            return [];
+        }
+
+    }//end appRegisters()
+
+    /**
+     * The scope entry of one register, or null when it is not a stored register.
+     *
+     * @param mixed $register The mapper row.
+     *
+     * @return array{id: int, name: string}|null The entry, or null.
+     */
+    private function scopeEntry(mixed $register): ?array
+    {
+        if (($register instanceof Register) === false || $register->getId() === null) {
+            return null;
+        }
+
+        return [
+            'id'   => (int) $register->getId(),
+            'name' => (string) ($register->getTitle() ?? $register->getSlug() ?? ''),
+        ];
+
+    }//end scopeEntry()
 
     /**
      * The app a register belongs to, as OpenRegister records it on import, or ''.

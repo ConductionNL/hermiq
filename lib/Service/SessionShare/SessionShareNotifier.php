@@ -71,31 +71,55 @@ class SessionShareNotifier {
 	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
 	 */
 	public function notifyRecipients(string $type, string $id, string $callerUid, string $uuid, string $title): void {
-		$uids = [$id];
-		if ($type === 'group') {
-			$uids = [];
-			foreach (($this->groupManager->get($id)?->getUsers() ?? []) as $member) {
-				$uids[] = $member->getUID();
-			}
-		}
-
 		$owner = ($this->userManager->get($callerUid)?->getDisplayName() ?? $callerUid);
-		foreach (array_unique($uids) as $uid) {
-			if ($uid === $callerUid) {
-				continue;
-			}
-
-			try {
-				$notification = $this->notifications->createNotification();
-				$notification->setApp(AppIdentity::APP_ID)
-					->setUser($uid)
-					->setDateTime(new DateTime())
-					->setObject('session', $uuid)
-					->setSubject(SessionShareService::SUBJECT_SHARED, ['owner' => $owner, 'name' => $title]);
-				$this->notifications->notify($notification);
-			} catch (Throwable $e) {
-				$this->logger->warning('[SessionShareService] notification failed: ' . $e->getMessage());
+		$share = ['uuid' => $uuid, 'subject' => ['owner' => $owner, 'name' => $title]];
+		foreach ($this->recipientUids(type: $type, id: $id) as $uid) {
+			if ($uid !== $callerUid) {
+				$this->notifyOne(uid: $uid, share: $share);
 			}
 		}
 	}//end notifyRecipients()
+
+	/**
+	 * The user ids a share reaches: the user, or every member of the group (once each).
+	 *
+	 * @param string $type `user` or `group`.
+	 * @param string $id   The user id or group id.
+	 *
+	 * @return list<string> The user ids.
+	 */
+	private function recipientUids(string $type, string $id): array {
+		if ($type !== 'group') {
+			return [$id];
+		}
+
+		$uids = [];
+		foreach (($this->groupManager->get($id)?->getUsers() ?? []) as $member) {
+			$uids[] = $member->getUID();
+		}
+
+		return array_values(array_unique($uids));
+	}//end recipientUids()
+
+	/**
+	 * Send one recipient the shared-session notification; a failure is logged, never thrown.
+	 *
+	 * @param string                                                       $uid   The recipient.
+	 * @param array{uuid: string, subject: array{owner: string, name: string}} $share The session uuid and the subject parameters.
+	 *
+	 * @return void
+	 */
+	private function notifyOne(string $uid, array $share): void {
+		try {
+			$notification = $this->notifications->createNotification();
+			$notification->setApp(AppIdentity::APP_ID)
+				->setUser($uid)
+				->setDateTime(new DateTime())
+				->setObject('session', $share['uuid'])
+				->setSubject(SessionShareService::SUBJECT_SHARED, $share['subject']);
+			$this->notifications->notify($notification);
+		} catch (Throwable $e) {
+			$this->logger->warning('[SessionShareService] notification failed: ' . $e->getMessage());
+		}
+	}//end notifyOne()
 }//end class

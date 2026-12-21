@@ -125,6 +125,20 @@ class EvalTemplateGuardListenerTest extends TestCase {
 	}//end testAnOrdinaryDatasetStaysEditable()
 
 	/**
+	 * An update without a stored object to compare with is left alone.
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateWithoutAStoredObjectIsLeftAlone(): void {
+		$event = new ObjectUpdatingEvent(self::dataset(data: ['template' => true]), null);
+
+		$this->listener()->handle($event);
+
+		self::assertFalse(condition: $event->isPropagationStopped());
+		self::assertSame(expected: [], actual: $event->getErrors());
+	}//end testAnUpdateWithoutAStoredObjectIsLeftAlone()
+
+	/**
 	 * Another schema's object with a template field is not hermiq's dataset.
 	 *
 	 * @return void

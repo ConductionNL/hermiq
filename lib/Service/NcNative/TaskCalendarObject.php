@@ -227,8 +227,7 @@ class TaskCalendarObject {
 	private function logicalLines(array $physical): array {
 		$logical = [];
 		foreach ($physical as $line) {
-			$continues = ($line !== '' && ($line[0] === ' ' || $line[0] === "\t"));
-			if ($continues === true && $logical !== []) {
+			if ($logical !== [] && self::isContinuation(line: $line) === true) {
 				$logical[(count($logical) - 1)][] = $line;
 				continue;
 			}
@@ -239,6 +238,18 @@ class TaskCalendarObject {
 		return $logical;
 
 	}//end logicalLines()
+
+	/**
+	 * Whether a physical line continues the one above it (it starts with a space or tab).
+	 *
+	 * @param string $line The physical line.
+	 *
+	 * @return bool True for a folded continuation line.
+	 */
+	private static function isContinuation(string $line): bool {
+		return ($line !== '' && ($line[0] === ' ' || $line[0] === "\t"));
+
+	}//end isContinuation()
 
 	/**
 	 * Drop the completion properties of the task that begins at `$start` and add

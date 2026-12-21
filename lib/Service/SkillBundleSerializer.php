@@ -584,10 +584,7 @@ class SkillBundleSerializer implements SkillBundleSerializerInterface {
 		// `../../etc/passwd` into a tidy `etc` would accept a hostile value under
 		// a clean-looking folder, which is worse than refusing it. Only genuinely
 		// punctuated names (`intelligence:update`) reach the sanitiser below.
-		if (str_contains($candidate, '/') === true
-			|| str_contains($candidate, '\\') === true
-			|| str_contains($candidate, '..') === true
-		) {
+		if (self::isPathLike(candidate: $candidate) === true) {
 			return null;
 		}
 
@@ -603,6 +600,19 @@ class SkillBundleSerializer implements SkillBundleSerializerInterface {
 
 		return $candidate;
 	}//end normaliseName()
+
+	/**
+	 * Whether a candidate name carries a path separator or a traversal sequence.
+	 *
+	 * @param string $candidate The lower-cased, trimmed name.
+	 *
+	 * @return bool True for anything path-like.
+	 */
+	private static function isPathLike(string $candidate): bool {
+		return (str_contains($candidate, '/') === true
+			|| str_contains($candidate, '\\') === true
+			|| str_contains($candidate, '..') === true);
+	}//end isPathLike()
 
 	/**
 	 * Log a rejected bundle entry. Names/paths are logged; content never is.

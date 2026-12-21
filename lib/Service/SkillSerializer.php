@@ -351,16 +351,22 @@ class SkillSerializer {
 			return '';
 		}
 
-		$value = trim($matches[1]);
-		// Strip a single pair of surrounding quotes, if present.
-		if (strlen($value) >= 2) {
-			$first = $value[0];
-			$last = $value[(strlen($value) - 1)];
-			if (($first === '"' && $last === '"') || ($first === "'" && $last === "'")) {
-				$value = substr($value, 1, -1);
-			}
+		return self::unquote(value: trim($matches[1]));
+	}//end extractField()
+
+	/**
+	 * Strip a single pair of surrounding quotes (double or single), if present.
+	 *
+	 * @param string $value The trimmed value.
+	 *
+	 * @return string The value without its surrounding quotes.
+	 */
+	private static function unquote(string $value): string {
+		$quote = substr($value, 0, 1);
+		if (strlen($value) >= 2 && in_array($quote, ['"', "'"], true) === true && str_ends_with($value, $quote) === true) {
+			return substr($value, 1, -1);
 		}
 
 		return $value;
-	}//end extractField()
+	}//end unquote()
 }//end class

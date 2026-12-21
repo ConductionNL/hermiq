@@ -44,6 +44,10 @@ class ScheduleMirrorDefinitionTest extends TestCase {
 		$this->assertSame('bob', $definition->triggerRunAs(nodes: $nodes));
 		$this->assertSame('Europe/Amsterdam', $definition->triggerTimezone(nodes: $nodes));
 		$this->assertSame('s-1', $definition->dispatchedScheduleId(nodes: $nodes));
+
+		// A dispatch node whose config is not an object is skipped, not read as ''.
+		$broken = [['type' => 'hermiq.schedule-dispatch', 'config' => 'oops'], 'not a node', ...$nodes];
+		$this->assertSame('s-1', $definition->dispatchedScheduleId(nodes: $broken));
 	}//end testNodesWithoutTheNodeAnswerEmpty()
 
 	/**

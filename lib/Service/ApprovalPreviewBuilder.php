@@ -232,12 +232,22 @@ class ApprovalPreviewBuilder {
 			return 'changes';
 		}
 
-		$scope = (string)($descriptor['scope'] ?? '');
-		if (($descriptor['readOnlyHint'] ?? false) === true || $scope === 'read') {
+		if (self::isReadOnly(descriptor: $descriptor) === true) {
 			return 'reads';
 		}
 
-		if ($scope === 'delete') {
+		return self::writeEffect(descriptor: $descriptor);
+	}//end effect()
+
+	/**
+	 * What a writing tool does: deletes, sends (reaches outside), or changes.
+	 *
+	 * @param array<string, mixed> $descriptor The catalog descriptor.
+	 *
+	 * @return string One of deletes, sends, changes.
+	 */
+	private static function writeEffect(array $descriptor): string {
+		if (($descriptor['scope'] ?? '') === 'delete') {
 			return 'deletes';
 		}
 
@@ -246,7 +256,18 @@ class ApprovalPreviewBuilder {
 		}
 
 		return 'changes';
-	}//end effect()
+	}//end writeEffect()
+
+	/**
+	 * Whether a catalog descriptor only reads: a read-only hint or the read scope.
+	 *
+	 * @param array<string, mixed> $descriptor The catalog descriptor.
+	 *
+	 * @return bool True for a reading tool.
+	 */
+	private static function isReadOnly(array $descriptor): bool {
+		return (($descriptor['readOnlyHint'] ?? false) === true || (string)($descriptor['scope'] ?? '') === 'read');
+	}//end isReadOnly()
 
 	/**
 	 * How far a tool reaches: the descriptor's own declaration, else OpenRegister's resolver.

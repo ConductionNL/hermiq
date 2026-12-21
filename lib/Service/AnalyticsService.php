@@ -689,29 +689,36 @@ class AnalyticsService implements AnalyticsServiceInterface
      */
     private function visibleAgentsOn(array $page, ?string $agentId): array
     {
-        $agents = [];
-        foreach ($page as $object) {
-            if (($object instanceof ObjectEntity) === false) {
-                continue;
-            }
-
-            $uuid = (string) $object->getUuid();
-
         // Narrowing to one agent happens HERE, against the visible set, rather
         // than by trusting the caller-supplied id: an agentId the caller may not
         // see simply finds no match and yields an empty map, so the agent-scoped
         // detail page cannot be used to read another tenant's run metrics.
-            if ($agentId !== null && $agentId !== '' && $uuid !== $agentId) {
-                continue;
+        $agents = [];
+        foreach ($page as $object) {
+            if (($object instanceof ObjectEntity) === true
+                && self::isNarrowedAway(uuid: (string) $object->getUuid(), agentId: $agentId) === false
+            ) {
+                $agents[(string) $object->getUuid()] = trim((string) ($object->getObject()['name'] ?? ''));
             }
-
-            $data          = $object->getObject();
-            $agents[$uuid] = trim((string) ($data['name'] ?? ''));
         }
 
         return $agents;
 
     }//end visibleAgentsOn()
+
+    /**
+     * Whether an agent falls outside the one agent the caller narrowed to.
+     *
+     * @param string      $uuid    The visible agent.
+     * @param string|null $agentId The agent narrowed to, or null/empty for all.
+     *
+     * @return bool True when the agent is narrowed away.
+     */
+    private static function isNarrowedAway(string $uuid, ?string $agentId): bool
+    {
+        return ($agentId !== null && $agentId !== '' && $uuid !== $agentId);
+
+    }//end isNarrowedAway()
 
     /**
      * A percentage rate rounded to one decimal (0 when the denominator is 0).

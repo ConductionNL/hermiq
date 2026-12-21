@@ -161,20 +161,7 @@ class ScheduleMirrorDefinition {
 	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	private function triggerValue(mixed $nodes, string $key): string {
-		if (is_array($nodes) === false) {
-			return '';
-		}
-
-		foreach ($nodes as $node) {
-			if (is_array($node) === true && ($node['type'] ?? null) === 'openregister.trigger-schedule') {
-				$config = ($node['config'] ?? []);
-				if (is_array($config) === true) {
-					return trim((string)($config[$key] ?? ''));
-				}
-			}
-		}
-
-		return '';
+		return trim((string)(self::nodeConfig(nodes: $nodes, type: 'openregister.trigger-schedule')[$key] ?? ''));
 	}//end triggerValue()
 
 	/**
@@ -187,21 +174,44 @@ class ScheduleMirrorDefinition {
 	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-3-1
 	 */
 	public function dispatchedScheduleId(mixed $nodes): string {
+		return trim((string)(self::nodeConfig(nodes: $nodes, type: 'hermiq.schedule-dispatch')['scheduleId'] ?? ''));
+	}//end dispatchedScheduleId()
+
+	/**
+	 * The config of the first stored node of a type whose config is an object, or [] when there is none.
+	 *
+	 * @param mixed  $nodes The stored nodes.
+	 * @param string $type  The node type.
+	 *
+	 * @return array<string, mixed> The node's config.
+	 */
+	private static function nodeConfig(mixed $nodes, string $type): array {
 		if (is_array($nodes) === false) {
-			return '';
+			return [];
 		}
 
 		foreach ($nodes as $node) {
-			if (is_array($node) === true && ($node['type'] ?? null) === 'hermiq.schedule-dispatch') {
-				$config = ($node['config'] ?? []);
-				if (is_array($config) === true) {
-					return trim((string)($config['scheduleId'] ?? ''));
-				}
+			if (self::isNodeOfType(node: $node, type: $type) === true && is_array(($node['config'] ?? [])) === true) {
+				return ($node['config'] ?? []);
 			}
 		}
 
-		return '';
-	}//end dispatchedScheduleId()
+		return [];
+	}//end nodeConfig()
+
+	/**
+	 * Whether a stored node is of the given type.
+	 *
+	 * @param mixed  $node The stored node.
+	 * @param string $type The node type.
+	 *
+	 * @return bool True for a node of that type.
+	 *
+	 * @psalm-assert-if-true array $node
+	 */
+	private static function isNodeOfType(mixed $node, string $type): bool {
+		return (is_array($node) === true && ($node['type'] ?? null) === $type);
+	}//end isNodeOfType()
 
 	/**
 	 * A fresh v4 uuid for a mirror flow row.

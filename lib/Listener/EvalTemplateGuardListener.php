@@ -100,11 +100,7 @@ class EvalTemplateGuardListener implements IEventListener {
 		}
 
 		$stored = $event->getOldObject();
-		if ($stored === null || ($stored->getObject()['template'] ?? false) !== true) {
-			return;
-		}
-
-		if ($this->isDataset(object: $stored) === false) {
+		if ($this->isTemplateDataset(stored: $stored) === false) {
 			return;
 		}
 
@@ -115,6 +111,23 @@ class EvalTemplateGuardListener implements IEventListener {
 			['uuid' => (string)$stored->getUuid()]
 		);
 	}//end handle()
+
+	/**
+	 * Whether the stored object is an eval dataset marked as a template.
+	 *
+	 * @param ObjectEntity|null $stored The object before the update.
+	 *
+	 * @return bool True for a template dataset.
+	 *
+	 * @psalm-assert-if-true ObjectEntity $stored
+	 */
+	private function isTemplateDataset(?ObjectEntity $stored): bool {
+		if ($stored === null || ($stored->getObject()['template'] ?? false) !== true) {
+			return false;
+		}
+
+		return $this->isDataset(object: $stored);
+	}//end isTemplateDataset()
 
 	/**
 	 * Whether an object is one of hermiq's eval datasets. The register check
