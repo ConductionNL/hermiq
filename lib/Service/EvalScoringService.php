@@ -90,31 +90,15 @@ class EvalScoringService {
 	public function score(array $case, string $actualOutput, ?string $organisation = null): array {
 		$expectationType = (string)($case['expectationType'] ?? '');
 
-		if ($expectationType === 'contains') {
-			return $this->scoreContains(case: $case, actualOutput: $actualOutput, expectPresence: true);
-		}
-
-		if ($expectationType === 'notContains') {
-			return $this->scoreContains(case: $case, actualOutput: $actualOutput, expectPresence: false);
-		}
-
-		if ($expectationType === 'jsonPathEquals') {
-			return $this->scoreJsonPathEquals(case: $case, actualOutput: $actualOutput);
-		}
-
-		if ($expectationType === 'counterfactualPair') {
+		return match ($expectationType) {
+			'contains' => $this->scoreContains(case: $case, actualOutput: $actualOutput, expectPresence: true),
+			'notContains' => $this->scoreContains(case: $case, actualOutput: $actualOutput, expectPresence: false),
+			'jsonPathEquals' => $this->scoreJsonPathEquals(case: $case, actualOutput: $actualOutput),
 			// A pair is judged on both answers; the run calls scorePair() with them.
-			return $this->result(passed: false, errorMessage: 'A counterfactualPair case is scored with both answers through scorePair().');
-		}
-
-		if ($expectationType === 'rubric') {
-			return $this->scoreRubric(case: $case, output: new JudgedOutput(actualOutput: $actualOutput, organisation: $organisation));
-		}
-
-		return $this->result(
-			passed: false,
-			errorMessage: sprintf("Unknown expectationType '%s'.", $expectationType)
-		);
+			'counterfactualPair' => $this->result(passed: false, errorMessage: 'A counterfactualPair case is scored with both answers through scorePair().'),
+			'rubric' => $this->scoreRubric(case: $case, output: new JudgedOutput(actualOutput: $actualOutput, organisation: $organisation)),
+			default => $this->result(passed: false, errorMessage: sprintf("Unknown expectationType '%s'.", $expectationType)),
+		};
 
 	}//end score()
 
