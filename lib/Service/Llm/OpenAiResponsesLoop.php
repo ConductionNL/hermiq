@@ -256,30 +256,39 @@ final class OpenAiResponsesLoop {
 	private function tools(array $functions): array {
 		$tools = [];
 		foreach ($functions as $function) {
-			if (is_array($function) === false || isset($function['name']) === false) {
-				continue;
+			if (is_array($function) === true && isset($function['name']) === true) {
+				$tools[] = self::functionTool(function: $function);
 			}
-
-			$schema = $function['parameters'] ?? null;
-			if (is_array($schema) === false) {
-				$schema = ['type' => 'object'];
-			}
-
-			// An argument-less tool's empty properties must serialise as {}, not [].
-			if (isset($schema['properties']) === false || $schema['properties'] === []) {
-				$schema['properties'] = new stdClass();
-			}
-
-			$tools[] = [
-				'type' => 'function',
-				'name' => (string)$function['name'],
-				'description' => (string)($function['description'] ?? ''),
-				'parameters' => $schema,
-			];
-		}//end foreach
+		}
 
 		return $tools;
 	}//end tools()
+
+	/**
+	 * One tool as a Responses API function tool.
+	 *
+	 * @param array<string,mixed> $function The tool, carrying at least a name.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function functionTool(array $function): array {
+		$schema = $function['parameters'] ?? null;
+		if (is_array($schema) === false) {
+			$schema = ['type' => 'object'];
+		}
+
+		// An argument-less tool's empty properties must serialise as {}, not [].
+		if (isset($schema['properties']) === false || $schema['properties'] === []) {
+			$schema['properties'] = new stdClass();
+		}
+
+		return [
+			'type' => 'function',
+			'name' => (string)$function['name'],
+			'description' => (string)($function['description'] ?? ''),
+			'parameters' => $schema,
+		];
+	}//end functionTool()
 
 	/**
 	 * The function calls of an answer; anything the loop cannot run is refused.
