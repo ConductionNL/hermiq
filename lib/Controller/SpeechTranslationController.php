@@ -223,18 +223,39 @@ class SpeechTranslationController extends Controller {
 	 */
 	private function recording(string $uid, int $fileId): array|JSONResponse {
 		if ($fileId > 0) {
-			$file = $this->chain->readRecording(uid: $uid, fileId: $fileId, maxBytes: self::MAX_AUDIO_BYTES);
-			if ($file === null) {
-				return $this->refusal(message: $this->l10n->t('This recording does not exist.'), code: 'not_found', status: 404);
-			}
-
-			if ($file['size'] > self::MAX_AUDIO_BYTES) {
-				return $this->refusal(message: $this->tooLarge(size: $file['size']), code: 'invalid_request', status: 400);
-			}
-
-			return ['bytes' => $file['bytes'], 'name' => $file['name']];
+			return $this->storedRecording(uid: $uid, fileId: $fileId);
 		}
 
+		return $this->uploadedRecording();
+	}//end recording()
+
+	/**
+	 * The recording from the caller's Files.
+	 *
+	 * @param string $uid    The caller.
+	 * @param int    $fileId The file id.
+	 *
+	 * @return array{bytes: string, name: string}|JSONResponse The recording, or 404 or 400.
+	 */
+	private function storedRecording(string $uid, int $fileId): array|JSONResponse {
+		$file = $this->chain->readRecording(uid: $uid, fileId: $fileId, maxBytes: self::MAX_AUDIO_BYTES);
+		if ($file === null) {
+			return $this->refusal(message: $this->l10n->t('This recording does not exist.'), code: 'not_found', status: 404);
+		}
+
+		if ($file['size'] > self::MAX_AUDIO_BYTES) {
+			return $this->refusal(message: $this->tooLarge(size: $file['size']), code: 'invalid_request', status: 400);
+		}
+
+		return ['bytes' => $file['bytes'], 'name' => $file['name']];
+	}//end storedRecording()
+
+	/**
+	 * The recording uploaded with the request.
+	 *
+	 * @return array{bytes: string, name: string}|JSONResponse The recording, or 400.
+	 */
+	private function uploadedRecording(): array|JSONResponse {
 		$upload = $this->request->getUploadedFile(key: 'audio');
 		if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
 			return $this->refusal(message: $this->l10n->t('No recording was supplied.'), code: 'invalid_request', status: 400);
@@ -251,7 +272,7 @@ class SpeechTranslationController extends Controller {
 		}
 
 		return ['bytes' => $bytes, 'name' => (string)($upload['name'] ?? 'recording')];
-	}//end recording()
+	}//end uploadedRecording()
 
 	/**
 	 * The message for a recording above the cap, with its size.
