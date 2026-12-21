@@ -426,6 +426,23 @@ class SessionLinks {
 			return null;
 		}
 
+		$name = $this->readableFileName(fileId: $fileId, userId: $userId);
+		if ($name === null) {
+			return null;
+		}
+
+		return basename(str_replace('\\', '/', $name));
+	}//end fileLabel()
+
+	/**
+	 * The raw name of a file in the user's folder, or null when it cannot be read.
+	 *
+	 * @param int    $fileId The file id.
+	 * @param string $userId The user.
+	 *
+	 * @return string|null The node name, or null.
+	 */
+	private function readableFileName(int $fileId, string $userId): ?string {
 		try {
 			$node = $this->rootFolder->getUserFolder($userId)->getFirstNodeById($fileId);
 		} catch (Throwable $e) {
@@ -436,8 +453,8 @@ class SessionLinks {
 			return null;
 		}
 
-		return basename(str_replace('\\', '/', (string)$node->getName()));
-	}//end fileLabel()
+		return (string)$node->getName();
+	}//end readableFileName()
 
 	/**
 	 * The link to an object the caller can read, labelled with its name.

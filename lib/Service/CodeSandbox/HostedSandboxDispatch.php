@@ -153,17 +153,7 @@ class HostedSandboxDispatch {
 			return null;
 		}
 
-		try {
-			$objects = $this->container->get(self::OBJECT_SERVICE)->findAll(
-				config: ['filters' => ['register' => 'integriq', 'schema' => 'source'], 'limit' => 500],
-				_rbac: false
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('[HostedSandboxDispatch] the integriq sources could not be read', ['reason' => $e->getMessage()]);
-			return null;
-		}
-
-		foreach ($objects as $object) {
+		foreach ($this->integriqSources() as $object) {
 			if ($this->isSource(object: $object, sourceId: $sourceId) === true) {
 				return $object;
 			}
@@ -171,6 +161,24 @@ class HostedSandboxDispatch {
 
 		return null;
 	}//end source()
+
+	/**
+	 * Every integriq source, or none when they cannot be read (logged).
+	 *
+	 * @return iterable<object> The source entities.
+	 */
+	private function integriqSources(): iterable {
+		try {
+			return $this->container->get(self::OBJECT_SERVICE)->findAll(
+				config: ['filters' => ['register' => 'integriq', 'schema' => 'source'], 'limit' => 500],
+				_rbac: false
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning('[HostedSandboxDispatch] the integriq sources could not be read', ['reason' => $e->getMessage()]);
+			return [];
+		}
+
+	}//end integriqSources()
 
 	/**
 	 * Whether an object is the integriq source with this uuid, slug or id.
