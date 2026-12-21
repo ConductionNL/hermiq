@@ -336,18 +336,32 @@ class HandoffService {
 		$filters = ['kind' => $kind, 'externalRef' => $externalRef, 'status' => self::WAITING];
 		$found   = $this->records->matching(filters: $filters, limit: 10);
 		foreach ($found as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$data = $object->getObject();
-			if (array_intersect_assoc(array_map('strval', array_intersect_key($data, $filters)), $filters) === $filters) {
+			if (self::matchesFilters(object: $object, filters: $filters) === true) {
 				return (string) $object->getUuid();
 			}
 		}
 
 		return null;
 	}//end waitingFor()
+
+	/**
+	 * Whether a found row is a stored object whose fields equal every filter (compared as strings).
+	 *
+	 * @param mixed                 $object  The found row.
+	 * @param array<string, string> $filters The filters.
+	 *
+	 * @return bool True for an exact match.
+	 *
+	 * @psalm-assert-if-true ObjectEntity $object
+	 */
+	private static function matchesFilters(mixed $object, array $filters): bool {
+		if (($object instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$data = $object->getObject();
+		return (array_intersect_assoc(array_map('strval', array_intersect_key($data, $filters)), $filters) === $filters);
+	}//end matchesFilters()
 
 	/**
 	 * Expire a waiting handoff whose deadline has passed.
