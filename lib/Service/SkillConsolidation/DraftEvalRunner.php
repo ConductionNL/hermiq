@@ -70,7 +70,6 @@ class DraftEvalRunner {
 	 */
 	public function run(ObjectEntity $dataset, DraftEvalSubject $subject): ?array {
 		$skill = $subject->skill;
-		$data = $subject->data;
 		$agent = $this->resolveEvalAgent(skill: $skill);
 		if ($agent === null) {
 			$this->logger->info(
@@ -82,22 +81,44 @@ class DraftEvalRunner {
 			return null;
 		}
 
+		$outcome = $this->comparison(dataset: $dataset, agent: $agent, subject: $subject);
+		if ($outcome === null || (string)$outcome['status'] !== 'draft-comparison') {
+			// Blocked (kill-switch/budget) or failed — gates are evidence, never
+			// bypassed: no advancement without a real measurement.
+			return null;
+		}
+
+		return $this->evidenceOf(dataset: $dataset, outcome: $outcome);
+	}//end run()
+
+	/**
+	 * Run the paired comparison, or null (logged) when it throws.
+	 *
+	 * @param ObjectEntity     $dataset The linked EvalDataset.
+	 * @param Agent            $agent   The agent the comparison executes as.
+	 * @param DraftEvalSubject $subject The skill and draft content an eval runs against.
+	 *
+	 * @return array<string, mixed>|null The comparison outcome, or null.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 */
+	private function comparison(ObjectEntity $dataset, Agent $agent, DraftEvalSubject $subject): ?array {
 		try {
 			$outcome = $this->evalRunService->runDraftComparison(
 				dataset: $dataset,
 				agent: $agent,
-				skillId: (string)$skill->getUuid(),
+				skillId: (string)$subject->skill->getUuid(),
 				draftContent: [
-					'name' => (string)($skill->getObject()['name'] ?? ''),
-					'description' => (string)($skill->getObject()['description'] ?? ''),
-					'body' => (string)($data['proposedBody'] ?? ''),
+					'name' => (string)($subject->skill->getObject()['name'] ?? ''),
+					'description' => (string)($subject->skill->getObject()['description'] ?? ''),
+					'body' => (string)($subject->data['proposedBody'] ?? ''),
 				]
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				sprintf(
 					'Hermiq consolidation: paired draft eval failed for skill %s: %s',
-					(string)$skill->getUuid(),
+					(string)$subject->skill->getUuid(),
 					$e->getMessage()
 				),
 				['exception' => $e]
@@ -105,12 +126,20 @@ class DraftEvalRunner {
 			return null;
 		}//end try
 
-		if ((string)$outcome['status'] !== 'draft-comparison') {
-			// Blocked (kill-switch/budget) or failed — gates are evidence, never
-			// bypassed: no advancement without a real measurement.
-			return null;
-		}
+		return $outcome;
+	}//end comparison()
 
+	/**
+	 * Shape a draft-comparison outcome as the draft's `evalEvidence`.
+	 *
+	 * @param ObjectEntity         $dataset The linked EvalDataset.
+	 * @param array<string, mixed> $outcome The `draft-comparison` outcome.
+	 *
+	 * @return array<string, mixed> The `evalEvidence` map.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 */
+	private function evidenceOf(ObjectEntity $dataset, array $outcome): array {
 		return [
 			'datasetId' => (string)$dataset->getUuid(),
 			'draftPassRate' => (float)$outcome['draftPassRate'],
@@ -119,8 +148,7 @@ class DraftEvalRunner {
 			'draftEvalRunId' => (string)$outcome['evalRunId'],
 			'activeEvalRunId' => (string)$outcome['evalRunId'],
 		];
-
-	}//end run()
+	}//end evidenceOf()
 
 	/**
 	 * Resolve the agent the paired comparison executes as: the first of the skill's
