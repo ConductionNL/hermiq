@@ -25,16 +25,20 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\Hermiq\Controller\SetupController;
 use OCA\Hermiq\Kernel\Contracts\ActionAuthServiceInterface;
 use OCA\Hermiq\Service\AnswerCache\SimilarQuestionSearch;
 use OCA\Hermiq\Tenant\ManageableOrganisations;
 use OCP\App\IAppManager;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Services\IInitialState;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use Psr\Container\ContainerInterface;
+use Throwable;
 
 /**
  * Provides the dashboard page's capabilities to the SPA via IInitialState.
@@ -78,6 +82,7 @@ class DashboardPageState {
 	 *   can match similar questions (answer cache). Resolves the facade lazily and
 	 *   guarded, so this route stays loadable without OpenRegister.
 	 * @param IConfig|null $config User values, read for the walkthrough preferences the page carries.
+	 * @param ContainerInterface|null $container Resolves the setup controller only when the page renders.
 	 *
 	 * @return void
 	 */
@@ -90,6 +95,7 @@ class DashboardPageState {
 		private readonly ActionAuthServiceInterface $actions,
 		private readonly ?SimilarQuestionSearch $similarQuestions=null,
 		private readonly ?IConfig $config=null,
+		private readonly ?ContainerInterface $container=null,
 	) {
 	}//end __construct()
 
@@ -104,9 +110,44 @@ class DashboardPageState {
 		$this->provideKillSwitchCapability();
 		$this->provideActingUserCapability();
 		$this->provideVectorSearchCapability();
+		// Speed: an administrator's page carries the setup status, so the shell skips GET /api/setup/status.
+		if ($this->container !== null) {
+			$this->initialState->provideLazyInitialState('setup_status', fn (): ?array => $this->setupStatusPayload());
+		}
+
 		$this->initialState->provideLazyInitialState('walkthrough_preferences', fn (): array => $this->walkthroughPreferences());
 		$this->initialState->provideLazyInitialState('user_preferences', fn (): ?array => $this->userPreferences());
 	}//end provide()
+
+	/**
+	 * The document `GET /api/setup/status` answers an administrator, or null for anyone else or on failure.
+	 *
+	 * Only a full administrator gets it; anyone else, a delegated admin included, is left to ask the endpoint,
+	 * which answers them 403 (the shell treats that as settled). Null also means the shell asks, so a page never fails on it.
+	 *
+	 * @return array<string, mixed>|null The status document, or null.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function setupStatusPayload(): ?array {
+		try {
+			$user = $this->userSession->getUser();
+			if ($user === null || $this->groupManager->isAdmin($user->getUID()) !== true) {
+				return null;
+			}
+
+			$response = $this->container?->get(SetupController::class)->status();
+		} catch (Throwable) {
+			return null;
+		}
+
+		$data = $response?->getData();
+		if ($response === null || $response->getStatus() !== Http::STATUS_OK || is_array($data) === false) {
+			return null;
+		}
+
+		return $data;
+	}//end setupStatusPayload()
 
 	/**
 	 * Tell the agent form whether similar questions can be matched
