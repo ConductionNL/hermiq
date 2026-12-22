@@ -793,13 +793,7 @@ class SkillLearningsCaptureService implements SkillLearningsCaptureServiceInterf
 
 		$indexes = [];
 		foreach ($raw as $entry) {
-			$index = null;
-			if (is_array($entry) === true && isset($entry['candidateIndex']) === true && is_numeric($entry['candidateIndex']) === true) {
-				$index = (int)$entry['candidateIndex'];
-			} elseif (is_numeric($entry) === true) {
-				$index = (int)$entry;
-			}
-
+			$index = $this->confirmationIndex(entry: $entry);
 			if ($index === null || $index < 0 || $index >= $candidateCount) {
 				continue;
 			}
@@ -809,6 +803,29 @@ class SkillLearningsCaptureService implements SkillLearningsCaptureServiceInterf
 
 		return array_values($indexes);
 	}//end validConfirmationIndexes()
+
+	/**
+	 * Read the candidate index out of one confirmation entry (an object with
+	 * `candidateIndex`, or a bare number).
+	 *
+	 * @param mixed $entry One entry of the LLM's `confirmations` value.
+	 *
+	 * @return int|null The index, or null when the entry carries none.
+	 *
+	 * @spec openspec/specs/skill-learnings/spec.md#requirement-a-post-run-capture-pass-appends-dated-atomic-candidates-per-exercised-skill
+	 */
+	private function confirmationIndex(mixed $entry): ?int {
+		$value = $entry;
+		if (is_array($entry) === true) {
+			$value = ($entry['candidateIndex'] ?? null);
+		}
+
+		if (is_numeric($value) === false) {
+			return null;
+		}
+
+		return (int)$value;
+	}//end confirmationIndex()
 
 	/**
 	 * Build the single extraction prompt: the skill's identity, the CURRENT candidate

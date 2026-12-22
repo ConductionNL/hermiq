@@ -1434,17 +1434,8 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 				continue;
 			}
 
-			$data = $object->getObject();
-			if ((string)($data['datasetId'] ?? '') !== $datasetId) {
-				continue;
-			}
-
-			if ((string)($data['regressionGateResult'] ?? '') !== 'failed') {
-				continue;
-			}
-
-			$endedAt = (string)($data['endedAt'] ?? '');
-			if ($after !== '' && strcmp($endedAt, $after) <= 0) {
+			$endedAt = $this->failedRunEndedAt(object: $object, datasetId: $datasetId);
+			if ($endedAt === null || ($after !== '' && strcmp($endedAt, $after) <= 0)) {
 				continue;
 			}
 
@@ -1456,6 +1447,25 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 
 		return $latest;
 	}//end latestFailedRegressionRun()
+
+	/**
+	 * The endedAt of an EvalRun when it belongs to the dataset and its regression gate failed.
+	 *
+	 * @param ObjectEntity $object The EvalRun.
+	 * @param string $datasetId The dataset UUID.
+	 *
+	 * @return string|null The ISO endedAt ('' when unset), or null when the run does not qualify.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-post-acceptance-regression-surfaces-a-rollback-suggestion
+	 */
+	private function failedRunEndedAt(ObjectEntity $object, string $datasetId): ?string {
+		$data = $object->getObject();
+		if ((string)($data['datasetId'] ?? '') !== $datasetId || (string)($data['regressionGateResult'] ?? '') !== 'failed') {
+			return null;
+		}
+
+		return (string)($data['endedAt'] ?? '');
+	}//end failedRunEndedAt()
 
 	/**
 	 * The most recently accepted draft for a skill (the regression watch's anchor).
