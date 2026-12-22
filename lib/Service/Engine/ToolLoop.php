@@ -790,7 +790,10 @@ class ToolLoop implements ToolLoopInterface {
 	private function expandLegacyIds(array $ids): array {
 		$expanded = [];
 		foreach ($ids as $id) {
-			if (is_string($id) === false || $id === '') {
+			// A blank or whitespace-only entry grants nothing: an all-blank list
+			// is the empty grant list (agent-tool-governance, 'Empty grants
+			// yield nothing'), not a grant the facade is asked to match.
+			if (is_string($id) === false || trim($id) === '') {
 				continue;
 			}
 

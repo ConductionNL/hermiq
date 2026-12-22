@@ -198,7 +198,7 @@ final class ProviderFallbackLoop {
 	 */
 	public function skipCoolingFirst(ResponseTurnRun $run, Closure $driverFor, Closure $answer): string {
 		$first = $run->progress->driver;
-		$run->trace?->recordProviderAttempt(
+		$run->trace?->providerRecord()->recordAttempt(
 			provider: $first->provider,
 			model: $first->model,
 			outcome: 'cooling',
@@ -266,7 +266,7 @@ final class ProviderFallbackLoop {
 
 		$stopped = self::whyNotMoved(run: $run);
 		if ($stopped !== null) {
-			$run->trace?->recordFallbackNote(note: $stopped, outcome: 'stopped');
+			$run->trace?->recordNote(type: 'fallback', note: $stopped, outcome: 'stopped');
 			throw $failure;
 		}
 	}//end assertMayMove()
@@ -287,7 +287,7 @@ final class ProviderFallbackLoop {
 	 */
 	private function tryHop(ResponseTurnRun $run, array $hop, Closure $driverFor, Closure $answer): string|Exception|null {
 		if ($this->cooldown?->isCooling(organisation: (string)$run->progress->organisation, provider: $hop['provider']) === true) {
-			$run->trace?->recordProviderAttempt(
+			$run->trace?->providerRecord()->recordAttempt(
 				provider: $hop['provider'],
 				model: $hop['model'],
 				outcome: 'cooling',
@@ -329,7 +329,7 @@ final class ProviderFallbackLoop {
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-every-attempt-is-on-the-run-record-req-mfail-005
 	 */
 	private function recordAnswered(ResponseTurnRun $run, ChatDriver $driver, float $startedAt): void {
-		$run->trace?->recordProviderAttempt(
+		$run->trace?->providerRecord()->recordAttempt(
 			provider: $driver->provider,
 			model: $driver->model,
 			outcome: 'answered',
@@ -354,7 +354,7 @@ final class ProviderFallbackLoop {
 		try {
 			return $driverFor($hop['provider'], $hop['model']);
 		} catch (ModelPolicyViolationException | ResidencyViolationException | RedactionRequiredException | ProviderUnavailableException $refusal) {
-			$run->trace?->recordProviderAttempt(
+			$run->trace?->providerRecord()->recordAttempt(
 				provider: $hop['provider'],
 				model: $hop['model'],
 				outcome: 'skipped',
@@ -383,7 +383,7 @@ final class ProviderFallbackLoop {
 	 */
 	private function recordFailure(ResponseTurnRun $run, ChatDriver $driver, Exception $failure, float $startedAt): void {
 		$typed = ProviderCallFailedException::fromThrowable(failure: $failure);
-		$run->trace?->recordProviderAttempt(
+		$run->trace?->providerRecord()->recordAttempt(
 			provider: $driver->provider,
 			model: $driver->model,
 			outcome: 'failed',
@@ -407,7 +407,8 @@ final class ProviderFallbackLoop {
 	 */
 	private function noteAnswered(ResponseTurnRun $run, ChatDriver $first, string $why): void {
 		$driver = $run->progress->driver;
-		$run->trace?->recordFallbackNote(
+		$run->trace?->recordNote(
+			type: 'fallback',
 			note: sprintf('%s %s. Answered by %s %s.', self::label(provider: $first->provider), $why, $driver->provider, $driver->model),
 			outcome: 'answered'
 		);
@@ -423,11 +424,12 @@ final class ProviderFallbackLoop {
 	 * @spec openspec/specs/tenant-model-policy/spec.md#scenario-a-failure-after-a-tool-call-is-not-retried-elsewhere
 	 */
 	private static function whyNotMoved(ResponseTurnRun $run): ?string {
-		if ($run->channel?->toolCalled() === true || $run->trace?->hasToolStep() === true) {
+		$delivered = $run->channel?->delivered();
+		if (($delivered['tool'] ?? false) === true || $run->trace?->hasToolStep() === true) {
 			return self::TOOL_RAN;
 		}
 
-		if ($run->channel?->answerShown() === true) {
+		if (($delivered['answer'] ?? false) === true) {
 			return self::ANSWER_SHOWN;
 		}
 

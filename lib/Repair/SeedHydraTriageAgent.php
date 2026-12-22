@@ -66,10 +66,8 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Repair;
 
 use OCA\Hermiq\Kernel\AppIdentity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Hermiq\Service\ObjectSaver;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
-use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
@@ -259,11 +257,13 @@ class SeedHydraTriageAgent implements IRepairStep {
 
 			$grants = $this->grants();
 
-			$objectService->saveObject(
+			(new ObjectSaver())->save(
+				objectService: $objectService,
 				object: $this->agentObject(grants: $grants),
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)),
-				_rbac: false,
-				_multitenancy: false
+				register: self::REGISTER_SLUG,
+				schema: self::AGENT_SCHEMA,
+				rbac: false,
+				multitenancy: false
 			);
 
 			$output->info('Hydra Triage agent seeded with ' . count($grants) . ' grant(s).');
@@ -467,7 +467,7 @@ class SeedHydraTriageAgent implements IRepairStep {
 			);
 
 		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
+			if (is_object($object) === false || method_exists($object, 'getObject') === false) {
 				continue;
 			}
 

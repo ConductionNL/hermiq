@@ -155,6 +155,7 @@ class RecordingAsyncStageDispatchService extends AsyncStageDispatchService {
 
 /**
  * @covers \OCA\Hermiq\Service\StageDispatchService
+ * @covers \OCA\Hermiq\Service\StageResultMapper
  * @covers \OCA\Hermiq\Service\AsyncStageDispatchService
  *
  * @uses \OCA\Hermiq\Service\Llm\RunTokenService

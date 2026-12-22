@@ -94,6 +94,7 @@ vi.mock('../../src/api/chat.js', async (orig) => {
 })
 
 const api = await import('../../src/api/chat.js')
+const { partitionSessions } = await import('../../src/views/chatSessionGroups.js')
 const agentsApi = await import('../../src/api/agents.js')
 const { default: Chat } = await import('../../src/views/Chat.vue')
 
@@ -210,6 +211,25 @@ describe('session list', () => {
 		expect(w.vm.agentNameFor({})).toBe('')
 		expect(w.vm.rowMeta({ agentId: 'a1' })).toBe('Helper · ')
 		expect(w.vm.rowMeta({})).toBe('')
+	})
+
+	// session-surface: the split is tested with sessions that really carry a
+	// non-human origin, since an empty automated group proves nothing.
+	it('lists cron, event and flow sessions as automated and human ones as started by you', async () => {
+		const w = await mountChat()
+		const sessions = ['cron', 'event', 'flow', 'human'].map((origin) => ({
+			uuid: origin,
+			role: 'owner',
+			triggerOrigin: origin,
+		}))
+
+		const parts = partitionSessions(sessions, (session) =>
+			w.vm.isAutomated(session),
+		)
+
+		expect(parts.automated.map((s) => s.uuid)).toEqual(['cron', 'event', 'flow'])
+		expect(parts.human.map((s) => s.uuid)).toEqual(['human'])
+		expect(parts.automated.length).toBeGreaterThan(0)
 	})
 
 	it('lets only the owner of a live, non-Talk session invite', async () => {

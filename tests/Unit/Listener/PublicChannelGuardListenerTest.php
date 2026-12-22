@@ -84,12 +84,12 @@ class PublicChannelGuardListenerTest extends TestCase {
 			$this->createMock(LoggerInterface::class)
 		);
 
-		$schema = $this->createMock(Schema::class);
-		$schema->method('getSlug')->willReturn('agentpublicchannel');
+		$schema = new Schema();
+		$schema->setSlug('agentpublicchannel');
 		$schemas = $this->createMock(SchemaMapper::class);
-		$schemas->method('find')->willReturnCallback(fn (int $id): Schema => ($id === 7 ? $schema : $this->createMock(Schema::class)));
-		$register = $this->createMock(Register::class);
-		$register->method('getSlug')->willReturn('hermiq');
+		$schemas->method('find')->willReturnCallback(fn (int $id): Schema => ($id === 7 ? $schema : new Schema()));
+		$register = new Register();
+		$register->setSlug('hermiq');
 		$registers = $this->createMock(RegisterMapper::class);
 		$registers->method('find')->willReturn($register);
 

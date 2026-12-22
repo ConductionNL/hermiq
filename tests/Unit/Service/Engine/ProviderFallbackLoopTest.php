@@ -124,12 +124,12 @@ class ProviderFallbackLoopTest extends TestCase {
 		$this->assertSame(['ollama'], $this->called);
 		$this->assertSame(
 			[['anthropic', 'failed', 'rate_limit', true], ['ollama', 'answered', '', true]],
-			array_map(static fn (array $a): array => [$a['provider'], $a['outcome'], $a['reason'], $a['received']], $run->trace->providerAttempts())
+			array_map(static fn (array $a): array => [$a['provider'], $a['outcome'], $a['reason'], $a['received']], $run->trace->providerRecord()->attempts())
 		);
 		$this->assertSame('Anthropic was rate limited. Answered by ollama qwen2.5.', $run->trace->toArray()[0]['name']);
 		$this->assertSame(
 			[['provider' => 'anthropic', 'model' => 'claude-opus-4-8'], ['provider' => 'ollama', 'model' => 'qwen2.5']],
-			$run->trace->receivedBy()
+			$run->trace->providerRecord()->receivedBy()
 		);
 	}//end testARateLimitMovesTheTurnToTheNextHop()
 
@@ -154,9 +154,9 @@ class ProviderFallbackLoopTest extends TestCase {
 
 		$this->assertSame('from fireworks', $text);
 		$this->assertSame(['fireworks'], $this->called);
-		$attempts = $run->trace->providerAttempts();
+		$attempts = $run->trace->providerRecord()->attempts();
 		$this->assertSame(['openai', 'skipped', 'residency', false], [$attempts[1]['provider'], $attempts[1]['outcome'], $attempts[1]['reason'], $attempts[1]['received']]);
-		$this->assertNotContains(['provider' => 'openai', 'model' => 'gpt-4o-mini'], $run->trace->receivedBy());
+		$this->assertNotContains(['provider' => 'openai', 'model' => 'gpt-4o-mini'], $run->trace->providerRecord()->receivedBy());
 	}//end testAHopThatBreaksResidencyIsSkippedWithoutACall()
 
 	/**
@@ -278,7 +278,7 @@ class ProviderFallbackLoopTest extends TestCase {
 		$this->assertSame(['ollama'], $this->called);
 		$this->assertSame(
 			['failed', 'skipped', 'failed'],
-			array_column($run->trace->providerAttempts(), 'outcome')
+			array_column($run->trace->providerRecord()->attempts(), 'outcome')
 		);
 	}//end testAnExhaustedChainSaysSo()
 
@@ -298,7 +298,7 @@ class ProviderFallbackLoopTest extends TestCase {
 
 		$this->assertSame('from ollama', $text);
 		$this->assertSame(['ollama'], $this->called);
-		$this->assertSame(['cooling', 'answered'], array_column($run->trace->providerAttempts(), 'outcome'));
+		$this->assertSame(['cooling', 'answered'], array_column($run->trace->providerRecord()->attempts(), 'outcome'));
 		$this->assertSame('Anthropic was cooling down. Answered by ollama qwen2.5.', $run->trace->toArray()[0]['name']);
 	}//end testACoolingFirstProviderIsSkipped()
 
@@ -369,7 +369,7 @@ class ProviderFallbackLoopTest extends TestCase {
 		$this->assertSame(expected: ['anthropic'], actual: $this->called);
 		$this->assertSame(
 			expected: [['anthropic', 'failed', 'timeout'], ['anthropic', 'answered', '']],
-			actual: array_map(static fn (array $a): array => [$a['provider'], $a['outcome'], $a['reason']], $run->trace->providerAttempts())
+			actual: array_map(static fn (array $a): array => [$a['provider'], $a['outcome'], $a['reason']], $run->trace->providerRecord()->attempts())
 		);
 	}//end testATimeoutIsRetriedAtTheFirstProvider()
 
@@ -399,7 +399,7 @@ class ProviderFallbackLoopTest extends TestCase {
 		$this->assertSame(expected: ['anthropic', 'ollama'], actual: $this->called);
 		$this->assertSame(
 			expected: [['anthropic', 'failed'], ['anthropic', 'failed'], ['ollama', 'answered']],
-			actual: array_map(static fn (array $a): array => [$a['provider'], $a['outcome']], $run->trace->providerAttempts())
+			actual: array_map(static fn (array $a): array => [$a['provider'], $a['outcome']], $run->trace->providerRecord()->attempts())
 		);
 	}//end testTwoTimeoutsMoveTheTurnAfterTheAttempts()
 
@@ -455,7 +455,7 @@ class ProviderFallbackLoopTest extends TestCase {
 		}
 
 		$this->assertSame(expected: ['anthropic', 'anthropic'], actual: $this->called);
-		$this->assertCount(expectedCount: 3, haystack: $run->trace->providerAttempts());
+		$this->assertCount(expectedCount: 3, haystack: $run->trace->providerRecord()->attempts());
 	}//end testRetriesWithoutAChainEndInTheLastFailure()
 
 	/**

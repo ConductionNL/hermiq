@@ -89,11 +89,13 @@ return the run result synchronously, because v1 dispatch mode is async only.
 - **GIVEN** an authenticated user who can read object O and a valid agent id A
 - **WHEN** the user POSTs register, schema, and objectId for O to `/api/agents/A/run-on-object`
 - **THEN** the endpoint MUST dispatch a governed run and return 202 with a correlation id
+- @e2e exclude covered by AgentRunControllerTest::testHappyPathDispatchesGovernedEvent (phpunit)
 
 #### Scenario: Missing required body field is rejected
 - **GIVEN** an authenticated user
 - **WHEN** the user POSTs a body missing register, schema, or objectId
 - **THEN** the endpoint MUST return 400 and MUST NOT dispatch a run
+- @e2e exclude covered by AgentRunControllerTest::testMissingRequiredFieldReturns400 (phpunit)
 
 ### Requirement: Run-on-object authorization is object-permission-scoped
 The run-on-object endpoint MUST authorize the request against the triggering
@@ -111,6 +113,7 @@ cannot be used to probe for objects the caller may not see.
 - **GIVEN** a user who cannot read object O
 - **WHEN** the user calls run-on-object for O
 - **THEN** the endpoint MUST return 404 and MUST NOT dispatch a run
+- @e2e exclude covered by AgentRunControllerTest::testUnreadableObjectReturns404 (phpunit)
 
 ### Requirement: Run-on-object rides the existing governed recipe
 The run-on-object endpoint MUST start the run by dispatching the existing typed
@@ -130,6 +133,7 @@ request-body field that downgrades an approval requirement.
 - **GIVEN** an agent whose policy requires human approval
 - **WHEN** a run-on-object request is dispatched for it
 - **THEN** the run MUST enter the approval gate regardless of any request-body value
+- @e2e exclude covered by AgentRunControllerTest::testApprovalCannotBeDowngradedByBody (phpunit)
 
 ### Requirement: Declarative bounded agent-context allowlist
 Hermiq's agent leaf and run-on-object endpoint MUST build the forwarded object
@@ -144,11 +148,13 @@ read from an object of that schema.
 - **GIVEN** a schema allowlist naming title, status, and description
 - **WHEN** a context is built for an object that also holds an unlisted confidential field
 - **THEN** the context MUST contain only title, status, and description and MUST NOT contain the confidential field
+- @e2e exclude covered by AgentContextBuilderTest::testOnlyAllowlistedFieldsReturned (phpunit)
 
 #### Scenario: No allowlist yields an empty context
 - **GIVEN** a schema with no `x-openregister-agent-context` declaration
 - **WHEN** a context is built for an object of that schema
 - **THEN** the context MUST be empty and no object property MUST be forwarded
+- @e2e exclude covered by AgentContextBuilderTest::testNoAllowlistYieldsEmptyContext (phpunit)
 
 ### Requirement: Manifest agent action-type contract
 The system MUST support triggering a run-on-object run from an OpenBuild

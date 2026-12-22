@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Agent;
 
 use OCA\Hermiq\Service\Agent\AgentAvailabilityService;
+use OCA\Hermiq\Service\Agent\AgentRecords;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -136,7 +137,7 @@ class AgentAvailabilityServiceTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 
 		$this->service = new AgentAvailabilityService(
-			objectService: $this->objectService,
+			records: new AgentRecords($this->objectService, $logger),
 			agentAccess: new AgentAccessService($this->objectService, $logger, $this->groupManager),
 			groupManager: $this->groupManager,
 			organisationMapper: $this->organisationMapper,

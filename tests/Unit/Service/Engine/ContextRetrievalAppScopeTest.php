@@ -22,6 +22,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\AppRegisterScope;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -69,16 +70,12 @@ final class ContextRetrievalAppScopeTest extends TestCase {
 		$mapper = $this->createMock(RegisterMapper::class);
 		$mapper->method('findAll')->willReturnCallback(
 			function (...$args) use ($registers): array {
-				$this->registerFilters[] = ($args['filters'] ?? $args[2] ?? []);
+				$this->registerFilters[] = ($args['filters'] ?? $args[0] ?? $args[2] ?? []);
 				return $registers;
 			}
 		);
 
-		return new ContextRetrievalHandler(
-			objectService: $objects,
-			logger: new NullLogger(),
-			appScope: new AppRegisterScope(registerMapper: $mapper, logger: new NullLogger())
-		);
+		return new ContextRetrievalHandler(objectService: $objects, logger: new NullLogger(), sources: new RetrievalSources(appScope: new AppRegisterScope(registerMapper: $mapper, logger: new NullLogger())));
 	}//end handler()
 
 	private function agent(array $data): ObjectEntity {

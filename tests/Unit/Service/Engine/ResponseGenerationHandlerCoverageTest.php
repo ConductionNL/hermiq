@@ -19,6 +19,7 @@ use LLPhant\Chat\FunctionInfo\FunctionInfo;
 use LLPhant\Chat\OpenAIChat;
 use OCA\Hermiq\Service\AiFeature\FeatureProviderResolver;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\RunProviderRecord;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
@@ -47,6 +48,9 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Llm\ProviderCallFailedException
  * @uses   \OCA\Hermiq\Service\Llm\ReasoningOllamaChat
  * @uses   \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
+ * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
+ * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
  */
 final class ResponseGenerationHandlerCoverageTest extends TestCase {
 
@@ -129,8 +133,10 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 
 		$resolver = $this->createMock(FeatureProviderResolver::class);
 		$resolver->expects($this->atLeastOnce())->method('disclosureFor')->with('', 'openai', 'gpt-5')->willReturn(['provider' => 'openai']);
+		$record = $this->createMock(RunProviderRecord::class);
+		$record->expects($this->atLeastOnce())->method('recordDisclosure')->with(['provider' => 'openai']);
 		$trace = $this->createMock(RunTraceCollector::class);
-		$trace->expects($this->atLeastOnce())->method('recordProviderDisclosure')->with(['provider' => 'openai']);
+		$trace->method('providerRecord')->willReturn($record);
 		$trace->expects($this->once())->method('recordStopWhen')->with(true, $this->anything());
 
 		$runIds = [];
@@ -157,14 +163,11 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 		$factory->method('getLlmConfig')->willReturn(['chatProvider' => 'fireworks']);
 		$factory->method('instanceModelDefaults')->willReturn([]);
 		$factory->method('fallbackChainFor')->willReturn([['provider' => 'anthropic', 'model' => 'claude-small']]);
-		$factory->method('createChatDriver')->willReturnCallback(
-			static function (...$arguments): ChatDriver {
-				if (($arguments[9] ?? null) === 'anthropic') {
-					return new ChatDriver(provider: 'anthropic', chat: null, model: 'claude-small', credentialId: 'c', baseUrl: 'https://a');
-				}
-
-				return new ChatDriver(provider: 'fireworks', chat: null, model: 'llama', credentialId: 'c', baseUrl: 'https://f');
-			}
+		$factory->method('createChatDriver')->willReturn(
+			new ChatDriver(provider: 'fireworks', chat: null, model: 'llama', credentialId: 'c', baseUrl: 'https://f')
+		);
+		$factory->method('createChatDriverForRequest')->willReturn(
+			new ChatDriver(provider: 'anthropic', chat: null, model: 'claude-small', credentialId: 'c', baseUrl: 'https://a')
 		);
 		$factory->expects($this->never())->method('callFireworksChat');
 		$factory->method('callAnthropicChat')->willReturn('From the hop.');

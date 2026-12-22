@@ -47,6 +47,9 @@ fetch may be attempted before the store has been configured.
 
 #### Scenario: Store is configured at boot
 
+@e2e exclude covered by tests/vitest/frontend-data-stores.spec.js (vitest)
+
+
 - GIVEN a freshly created object store with empty `baseUrl`
 - WHEN `configure({ baseUrl, schemaBaseUrl })` is called with the OpenRegister object/schema API URLs
 - THEN the store MUST persist `baseUrl` and `schemaBaseUrl` in its state
@@ -61,12 +64,18 @@ unregistered type MUST be a no-op that warns rather than throwing.
 
 #### Scenario: A type is registered
 
+@e2e exclude covered by tests/vitest/frontend-data-stores.spec.js (vitest)
+
+
 - GIVEN a configured object store
 - WHEN `registerObjectType('item', '<schemaId>', '<registerId>')` is called
 - THEN the store MUST record `{ schema, register }` under `objectTypes.item`
 - AND it MUST initialise `objects.item` to an empty array if it was unset
 
 #### Scenario: Fetching an unregistered type
+
+@e2e exclude covered by tests/vitest/frontend-data-stores.spec.js (vitest)
+
 
 - GIVEN a configured store with no `item` type registered
 - WHEN `fetchObjects('item')` is called
@@ -84,6 +93,9 @@ and it MUST clear the per-type loading flag in all cases.
 
 #### Scenario: Successful fetch
 
+@e2e exclude covered by tests/vitest/frontend-data-stores.spec.js (vitest)
+
+
 - GIVEN a registered, configured `item` type
 - WHEN `fetchObjects('item', { limit: 10 })` resolves with HTTP 200
 - THEN the request URL MUST carry `register`, `schema`, and `limit=10` query parameters
@@ -92,6 +104,9 @@ and it MUST clear the per-type loading flag in all cases.
 - AND `loading.item` MUST be cleared to `false`
 
 #### Scenario: Network failure
+
+@e2e exclude covered by tests/vitest/frontend-data-stores.spec.js (vitest)
+
 
 - GIVEN a registered type
 - WHEN the fetch rejects or returns a non-OK status
@@ -112,6 +127,9 @@ failure rather than throwing.
 
 #### Scenario: Settings load
 
+@e2e exclude covered by tests/vitest/frontend-data-stores.spec.js (vitest)
+
+
 - GIVEN the backend `GET /api/settings` returns HTTP 200
 - WHEN `fetchSettings()` runs
 - THEN the store MUST store the returned settings object
@@ -120,12 +138,18 @@ failure rather than throwing.
 
 #### Scenario: Settings save
 
+@e2e exclude covered by tests/vitest/frontend-data-stores.spec.js (vitest)
+
+
 - GIVEN an admin user changes a setting
 - WHEN `saveSettings({ register: 'x' })` is called
 - THEN the store MUST `POST` the payload as JSON with the `requesttoken` header
 - AND on HTTP 200 it MUST replace its local settings with the freshly-returned config and return it
 
 #### Scenario: Settings request fails
+
+@e2e exclude covered by tests/vitest/frontend-data-stores.spec.js (vitest)
+
 
 - GIVEN any settings request rejects or returns a non-OK status
 - WHEN the action handles the failure

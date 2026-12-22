@@ -22,6 +22,7 @@ The sender's request MUST never be held for a turn.
 - **GIVEN** the same Talk message delivered to the listener twice
 - **WHEN** both deliveries are handed off
 - **THEN** exactly one turn MUST execute and exactly one answer MUST be posted
+- @e2e exclude covered by TalkTurnClaimsTest::testTheTurnIdIsDeterministicPerRoomMessageAndAgent and ::testOnlyOneExecutorHoldsAClaimAndADoneTurnStaysDone (phpunit)
 
 #### Scenario: A crashed immediate turn is recovered by the queue
 - **GIVEN** an immediate-path turn whose process dies mid-execution
@@ -46,6 +47,7 @@ signal.
 - **WHEN** an addressed message lands
 - **THEN** the ⏳ reaction MUST be added within the invocation handling itself
 - **AND** the answer or a failure notice MUST follow from the executed turn
+- @e2e exclude covered by TalkBotInvokeListenerTest::testAddressedMessageIsAcknowledgedAndHandedOff (phpunit)
 
 ### Requirement: Replies stream progressively where Talk supports message editing
 When the Talk installation supports bot message editing, the system MUST post an
@@ -61,16 +63,19 @@ progressive delivery MUST NOT be able to lose or truncate an answer.
 - **THEN** the room MUST receive an initial partial reply followed by throttled
   edits
 - **AND** the final state of the message MUST be the complete answer
+- @e2e exclude covered by TalkProgressiveReplyTest::testALongAnswerArrivesProgressivelyAndEndsExact (phpunit)
 
 #### Scenario: No edit support falls back to a whole message
 - **GIVEN** a Talk installation without bot message editing
 - **WHEN** an agent answers
 - **THEN** the answer MUST be delivered as a single complete message
+- @e2e exclude covered by TalkProgressiveReplyTest::testWithoutEditSupportTheAnswerIsOneMessage (phpunit)
 
 #### Scenario: An edit failure does not eat the answer
 - **GIVEN** progressive delivery whose edit call starts failing mid-answer
 - **WHEN** generation completes
 - **THEN** the complete answer MUST still be delivered to the room
+- @e2e exclude covered by TalkProgressiveReplyTest::testAnEditFailureDoesNotEatTheAnswer (phpunit)
 
 ### Requirement: A room may host several agents, managed by Talk moderators
 The system MUST register one Talk bot identity per Talk-enabled agent, so that a
@@ -103,15 +108,18 @@ treating every message as a turn.
 - **GIVEN** a group room with agents A and B enabled
 - **WHEN** a participant mentions only A
 - **THEN** A MUST take a turn and B MUST NOT
+- @e2e exclude covered by TalkBotInvokeListenerAgentsTest::testOnlyTheAddressedAgentTakesTheTurn (phpunit)
 
 #### Scenario: Two agents mentioned in one message
 - **WHEN** a participant mentions both A and B in one message
 - **THEN** A and B MUST each take exactly one turn
+- @e2e exclude covered by TalkBotInvokeListenerAgentsTest::testTwoMentionedAgentsTakeTwoTurns (phpunit)
 
 #### Scenario: An unaddressed message triggers nobody
 - **GIVEN** a group room with several agents enabled
 - **WHEN** a participant posts without mentioning or replying to any agent
 - **THEN** no agent MUST take a turn
+- @e2e exclude covered by TalkBotInvokeListenerAgentsTest::testAnUnaddressedMessageTriggersNobody (phpunit)
 
 ### Requirement: Sessions are per room per agent and ordered
 The system MUST maintain one session per (room, agent) pair, and MUST execute the
@@ -143,12 +151,14 @@ files and credentials, never as an agent or other participant.
 - **GIVEN** a room with agents A and B, and a human turn to A whose reply mentions B
 - **WHEN** A's reply is posted
 - **THEN** B MUST take one turn, attributed in chain terms to the originating human
+- @e2e exclude covered by TalkAgentChainTest::testAMentionedAgentTakesOneTurnAsTheRootingHuman (phpunit)
 
 #### Scenario: A mention ping-pong is stopped by the hop budget
 - **GIVEN** agents A and B whose replies keep mentioning each other
 - **WHEN** the chain reaches the configured maximum hop count
 - **THEN** the system MUST take no further agent-triggered turn on that chain
 - **AND** MUST post a brief notice that the chain ended
+- @e2e exclude covered by TalkAgentChainTest::testTheHopBudgetEndsTheChainWithANotice (phpunit)
 
 #### Scenario: A chain cannot exceed its rooting human's access
 - **GIVEN** an agent-triggered turn in a chain rooted by a given participant
@@ -159,4 +169,5 @@ files and credentials, never as an agent or other participant.
 #### Scenario: An agent message without a mention is inert
 - **WHEN** an agent posts a reply mentioning no agent
 - **THEN** no agent-triggered turn MUST follow from that message
+- @e2e exclude covered by TalkAgentChainTest::testNoMentionAndASelfMentionAreInert (phpunit)
 

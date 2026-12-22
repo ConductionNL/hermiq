@@ -47,19 +47,15 @@ use OCA\Hermiq\Kernel\Contracts\ProviderFactoryInterface;
 use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\TalkTurnMirrorInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
-use OCA\Hermiq\Service\Agent\AgentSwitchedOffException;
-use OCA\Hermiq\Service\AiFeature\DataUseViolationException;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
 use OCA\Hermiq\Service\AppAssistantResolver;
 use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Chat\TurnScope;
 use OCA\Hermiq\Service\Chat\TurnScopeException;
-use OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\Hermiq\Service\GuardrailBlockedException;
-use OCA\Hermiq\Service\Literacy\LiteracyRequiredException;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -140,6 +136,13 @@ class ChatController extends Controller {
 	private const FEEDBACK_SCHEMA = 'feedback';
 
 	/**
+	 * The failure sentences and message shapes of a chat turn.
+	 *
+	 * @var ChatFailureResponses
+	 */
+	private ChatFailureResponses $responses;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request object.
@@ -180,6 +183,7 @@ class ChatController extends Controller {
 		private readonly ?SessionLinks $sessionLinks = null,
 		private readonly ?AnswerCacheService $answerCache = null,
 	) {
+		$this->responses = new ChatFailureResponses(l10n: $this->l10n);
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
 
@@ -423,11 +427,11 @@ class ChatController extends Controller {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 */
 	private function sendMessageFailureResponse(Exception $exception): JSONResponse {
-		$statusCode = $this->failureStatusCode(exception: $exception);
+		$statusCode = $this->responses->failureStatusCode(exception: $exception);
 		$this->logSendMessageFailure(exception: $exception, statusCode: $statusCode);
 
 		$data = [
-			'error' => $this->failureError(statusCode: $statusCode),
+			'error' => $this->responses->failureError(statusCode: $statusCode),
 			'message' => $exception->getMessage(),
 		];
 
@@ -438,133 +442,14 @@ class ChatController extends Controller {
 			$data['errorCode'] = 'guardrail_blocked';
 		}
 
-		return new JSONResponse(data: $this->withRefusalSentence(data: $data, exception: $exception), statusCode: $statusCode);
+		return new JSONResponse(data: $this->responses->withRefusalSentence(data: $data, exception: $exception), statusCode: $statusCode);
 	}//end sendMessageFailureResponse()
 
-	/**
-	 * The HTTP status for a failed turn: the exception code when it is an HTTP error
-	 * status. A code outside that range is not a status — a library throwing code 0
-	 * or 23 would otherwise become a nonsense response — so it becomes 500.
-	 *
-	 * @param Exception $exception The failure.
-	 *
-	 * @return int The status code.
-	 */
-	private function failureStatusCode(Exception $exception): int {
-		$statusCode = (int)$exception->getCode();
-		if ($statusCode < 400 || $statusCode >= 600) {
-			return 500;
-		}
 
-		return $statusCode;
 
-	}//end failureStatusCode()
 
-	/**
-	 * The error sentence for a failed turn's status.
-	 *
-	 * @param int $statusCode The status code.
-	 *
-	 * @return string The translated error sentence.
-	 */
-	private function failureError(int $statusCode): string {
-		return match ($statusCode) {
-			400 => $this->l10n->t('Missing conversation or agentUuid'),
-			401 => $this->l10n->t('Authentication required'),
-			403 => $this->l10n->t('Access denied'),
-			404 => $this->l10n->t('Conversation not found'),
-			409 => $this->l10n->t('This agent is switched off.'),
-			422 => $this->l10n->t('Message blocked by the organisation\'s guardrail policy'),
-			503 => $this->l10n->t('AI service not configured'),
-			default => $this->l10n->t('Failed to process message'),
-		};
 
-	}//end failureError()
 
-	/**
-	 * Replace the failure's message and code with the sentence of the first known
-	 * refusal in its cause chain, so the person reads why rather than the engine's
-	 * wrapped text.
-	 *
-	 * @param array<string, mixed> $data The failure response data.
-	 * @param Exception $exception The failure.
-	 *
-	 * @return array<string, mixed> The response data.
-	 */
-	private function withRefusalSentence(array $data, Exception $exception): array {
-		for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
-			$sentence = $this->refusalSentence(cause: $cause);
-			if ($sentence !== null) {
-				return array_merge($data, $sentence);
-			}
-		}
-
-		return $data;
-
-	}//end withRefusalSentence()
-
-	/**
-	 * The message, stable code and (for the literacy course) link of a known refusal.
-	 *
-	 * @param \Throwable $cause One exception in the failure's cause chain.
-	 *
-	 * @return array<string, string>|null The fields to set, or null for any other exception.
-	 */
-	private function refusalSentence(\Throwable $cause): ?array {
-		$errorCode = $this->refusalCode(cause: $cause);
-		if ($errorCode === null) {
-			return null;
-		}
-
-		$fields = ['message' => $this->refusalMessages()[$errorCode], 'errorCode' => $errorCode];
-		if ($errorCode === LiteracyRequiredException::ERROR_CODE) {
-			$fields['courseUrl'] = LiteracyRequiredException::COURSE_PATH;
-		}
-
-		return $fields;
-
-	}//end refusalSentence()
-
-	/**
-	 * The stable code of a known refusal, checked in this order.
-	 *
-	 * @param \Throwable $cause One exception in the failure's cause chain.
-	 *
-	 * @return string|null The refusal's code, or null for any other exception.
-	 */
-	private function refusalCode(\Throwable $cause): ?string {
-		return match (true) {
-			$cause instanceof PinnedCredentialRefusedException => PinnedCredentialRefusedException::ERROR_CODE,
-			$cause instanceof AgentSwitchedOffException => AgentSwitchedOffException::ERROR_CODE,
-			$cause instanceof LiteracyRequiredException => LiteracyRequiredException::ERROR_CODE,
-			$cause instanceof DataUseViolationException => DataUseViolationException::ERROR_CODE,
-			default => null,
-		};
-
-	}//end refusalCode()
-
-	/**
-	 * The sentence the person reads for each known refusal, keyed by its code.
-	 *
-	 * A refused pinned credential stops the turn (operations-a-credential-per-agent);
-	 * a switched-off agent gives no answer, only the sentence (agents-switch-off-and-stop);
-	 * the organisation may require the course Working with AI first
-	 * (compliance-ai-literacy); and it may only allow providers that never train on its
-	 * data (models-no-training-guarantee).
-	 *
-	 * @return array<string, string> The translated sentences.
-	 */
-	private function refusalMessages(): array {
-		return [
-			PinnedCredentialRefusedException::ERROR_CODE => $this->l10n->t('The credential pinned to this agent cannot be used for this run.'),
-			AgentSwitchedOffException::ERROR_CODE => $this->l10n->t('This agent is switched off.'),
-			LiteracyRequiredException::ERROR_CODE => $this->l10n->t('Finish the short course Working with AI first.'),
-			DataUseViolationException::ERROR_CODE => $this->l10n->t(
-				'This assistant cannot answer: your organisation only allows AI providers that never train on its data.'
-			),
-		];
-
-	}//end refusalMessages()
 
 	/**
 	 * The answer for a failure caused by a refused attachment: its status (400, or
@@ -685,7 +570,7 @@ class ChatController extends Controller {
 			$messages = $this->findMessages(conversationId: $conversationId, limit: $limit, offset: $offset);
 
 			$serializedMessages = array_map(
-				fn (ObjectEntity $msg): array => $this->serializeMessage(message: $msg),
+				fn (ObjectEntity $msg): array => $this->responses->serializeMessage(message: $msg),
 				$messages
 			);
 
@@ -920,7 +805,7 @@ class ChatController extends Controller {
 				]
 			);
 
-			return new JSONResponse(data: $this->serializeFeedback(feedback: $feedback), statusCode: 200);
+			return new JSONResponse(data: $this->responses->serializeFeedback(feedback: $feedback), statusCode: 200);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[ChatController] Failed to save feedback',
@@ -1454,62 +1339,7 @@ class ChatController extends Controller {
 		return null;
 	}//end findExistingFeedback()
 
-	/**
-	 * Serialize a message object to the OR-compatible response shape.
-	 *
-	 * @param ObjectEntity $message The message object.
-	 *
-	 * @return array<string, mixed> Serialized message.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function serializeMessage(ObjectEntity $message): array {
-		$data = $message->getObject();
 
-		return [
-			'id' => $message->getUuid(),
-			'uuid' => $message->getUuid(),
-			// 🔴 THE STORED FIELD IS `sessionId`; THE RESPONSE KEY STAYS `conversationId`
-			// FOR NOW. session-api-rename moves the backend and explicitly does NOT move
-			// the frontend, which is the next spec — so reading the new field while still
-			// emitting the old key is what keeps the Chat page working unchanged through
-			// this deploy. `sessionId` is emitted alongside it so the frontend has
-			// something to move ONTO, and `conversationId` is dropped there.
-			// Falling back to the old field keeps a turn written before the migration
-			// readable.
-			'sessionId' => ($data['sessionId'] ?? $data['conversationId'] ?? null),
-			'conversationId' => ($data['sessionId'] ?? $data['conversationId'] ?? null),
-			'role' => ($data['role'] ?? null),
-			'content' => ($data['content'] ?? null),
-			'sources' => ($data['sources'] ?? []),
-			'created' => $message->getCreated()?->format('c'),
-		];
-	}//end serializeMessage()
-
-	/**
-	 * Serialize a feedback object to the OR-compatible response shape.
-	 *
-	 * @param ObjectEntity $feedback The feedback object.
-	 *
-	 * @return array<string, mixed> Serialized feedback.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function serializeFeedback(ObjectEntity $feedback): array {
-		$data = $feedback->getObject();
-
-		return [
-			'id' => $feedback->getUuid(),
-			'uuid' => $feedback->getUuid(),
-			'messageId' => ($data['messageId'] ?? null),
-			'conversationId' => ($data['conversationId'] ?? null),
-			'agentId' => ($data['agentId'] ?? null),
-			'userId' => ($data['userId'] ?? null),
-			'type' => ($data['type'] ?? null),
-			'comment' => ($data['comment'] ?? null),
-			'created' => $feedback->getCreated()?->format('c'),
-		];
-	}//end serializeFeedback()
 
 	/**
 	 * Resolve the current user id or throw a 401-coded exception.

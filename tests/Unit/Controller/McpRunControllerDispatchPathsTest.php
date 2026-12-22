@@ -61,6 +61,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses   \OCA\Hermiq\Controller\McpInputSchema
  * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
  * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
+ * @uses   \OCA\Hermiq\Controller\McpRunShapes
  *
  * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-tool-call-is-governed-not-passed-through
  */

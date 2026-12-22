@@ -32,10 +32,6 @@ use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\OrganisationMapper;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Service\ObjectService;
 use OCP\IGroupManager;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -54,24 +50,9 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	public const AUDIT_ACTION = 'agent.availability';
 
 	/**
-	 * Register slug.
-	 */
-	private const REGISTER_SLUG = 'hermiq';
-
-	/**
-	 * Agent schema slug.
-	 */
-	private const AGENT_SCHEMA = 'agent';
-
-	/**
-	 * Schedule schema slug.
-	 */
-	private const SCHEDULE_SCHEMA = 'schedule';
-
-	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService $objectService OpenRegister objects.
+	 * @param AgentRecords $records The agent and its schedules in OpenRegister.
 	 * @param AgentAccessService $agentAccess Who may read and modify an agent.
 	 * @param IGroupManager $groupManager Instance admin check.
 	 * @param OrganisationMapper $organisationMapper Organisation owner check.
@@ -79,7 +60,7 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	 * @param LoggerInterface $logger Logger.
 	 */
 	public function __construct(
-		private readonly ObjectService $objectService,
+		private readonly AgentRecords $records,
 		private readonly AgentAccessService $agentAccess,
 		private readonly IGroupManager $groupManager,
 		private readonly OrganisationMapper $organisationMapper,
@@ -129,15 +110,7 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 			$data['availabilityReason'] = $reason;
 		}
 
-		$stored = $this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				uuid: (string)$agent->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$stored = $this->records->store(agent: $agent, data: $data);
 
 		$this->audit(
 			agent: $stored,
@@ -270,19 +243,7 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-deleting-an-agent-removes-its-schedules-req-agoff-004
 	 */
 	public function scheduleCount(string $agentId): int {
-		try {
-			$result = $this->objectService->setRegister(self::REGISTER_SLUG)->setSchema(self::SCHEDULE_SCHEMA)
-				->searchObjectsPaginated(
-					query: ['agentId' => $agentId, '_limit' => 1],
-					_rbac: false,
-					_multitenancy: false
-				);
-		} catch (Throwable $e) {
-			$this->logger->warning('Hermiq could not count the schedules of an agent: ' . $e->getMessage(), ['exception' => $e]);
-			return 0;
-		}
-
-		return (int)($result['total'] ?? 0);
+		return $this->records->scheduleCount(agentId: $agentId);
 
 	}//end scheduleCount()
 
@@ -317,20 +278,7 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	 * @return ObjectEntity|null The agent.
 	 */
 	private function findAgent(string $agentId): ?ObjectEntity {
-		if ($agentId === '') {
-			return null;
-		}
-
-		try {
-			return $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			return null;
-		}
+		return $this->records->agent(agentId: $agentId);
 
 	}//end findAgent()
 

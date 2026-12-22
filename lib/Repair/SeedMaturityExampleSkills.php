@@ -45,8 +45,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Repair;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use OCA\Hermiq\Kernel\Contracts\SeedFreshnessServiceInterface;
 use OCA\Hermiq\Repair\Seed\LearningsSeedTarget;
 use OCA\Hermiq\Service\NamedObjectRows;
@@ -575,7 +573,7 @@ class SeedMaturityExampleSkills implements IRepairStep {
 	 * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
 	 */
 	private static function seedDate(): string {
-		return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d');
+		return gmdate('Y-m-d');
 	}//end seedDate()
 
 	/**

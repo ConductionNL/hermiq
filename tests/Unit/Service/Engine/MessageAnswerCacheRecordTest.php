@@ -34,6 +34,7 @@ use Psr\Log\NullLogger;
  * thumbs down can find the entry; an answer the model gave carries none.
  *
  * @covers \OCA\Hermiq\Service\Engine\MessageHistoryHandler
+ * @uses   \OCA\Hermiq\Service\Engine\MessagePayload
  *
  * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
  */
@@ -94,7 +95,7 @@ final class MessageAnswerCacheRecordTest extends TestCase {
 			conversationId: 'conv-1',
 			role: 'assistant',
 			content: 'Op maandag.',
-			answerCache: $answerCache
+			extras: ['answerCache' => $answerCache]
 		);
 
 		return $saved;

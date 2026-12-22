@@ -59,6 +59,7 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Research\CitationCheck
  * @uses   \OCA\Hermiq\Service\TenantKillSwitch
  * @uses \OCA\Hermiq\Service\Research\ReportWriter
+ * @uses   \OCA\Hermiq\Service\Engine\TurnStoppedException
  */
 final class ResearchRunnerTest extends TestCase {
 

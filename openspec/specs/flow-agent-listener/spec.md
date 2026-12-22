@@ -14,6 +14,9 @@ than `"async"` MUST be logged and dropped without enqueuing.
 
 #### Scenario: An async agent-run request is enqueued
 
+@e2e exclude covered by AgentRunRequestedListenerTest::testAsyncModeEnqueuesJobWithPayload (phpunit)
+
+
 - **GIVEN** OpenRegister dispatches an `AgentRunRequestedEvent` with `mode: "async"`
 - **WHEN** `AgentRunRequestedListener::handle()` receives it
 - **THEN** it MUST enqueue `AgentRunRequestedJob` via `IJobList::add()` carrying the
@@ -21,6 +24,9 @@ than `"async"` MUST be logged and dropped without enqueuing.
 - **AND** it MUST NOT invoke the agent runtime synchronously within `handle()`
 
 #### Scenario: An unsupported mode is dropped
+
+@e2e exclude covered by AgentRunRequestedListenerTest::testUnsupportedModeIsSkippedAndLogged (phpunit)
+
 
 - **GIVEN** an `AgentRunRequestedEvent` with `mode` other than `"async"`
 - **WHEN** the listener receives it
@@ -37,6 +43,9 @@ MUST still be recorded via a redacted `agent-run` AuditTrail entry with
 `status: "skipped_killswitch"`.
 
 #### Scenario: An engaged kill-switch halts the run
+
+@e2e exclude covered by FlowAgentRunServiceTest::testKillSwitchHaltsRunBeforeAgent (phpunit)
+
 
 - **GIVEN** the triggering object's organisation has an engaged `TenantControl`
 - **WHEN** `FlowAgentRunService::run()` processes the request
@@ -56,6 +65,9 @@ MUST default to the resolved agent's `owner`, falling back to the `admin` group
 when the agent has no owner.
 
 #### Scenario: A gated request creates a pending flow-sourced approval
+
+@e2e exclude covered by FlowAgentRunServiceTest::testApprovalGateEnsuresPendingAndSkipsRun (phpunit)
+
 
 - **GIVEN** an `AgentRunRequestedEvent` with `requiresApproval: true`
 - **WHEN** `FlowAgentRunService::run()` processes it without a bypass
@@ -84,6 +96,9 @@ re-implement the impersonation or engine-selection logic.
 
 #### Scenario: The agent turn is dispatched through ScheduleService
 
+@e2e exclude covered by FlowAgentRunServiceTest::testHappyPathWritesResultAndAudits (phpunit)
+
+
 - **GIVEN** an ungated, resolvable `AgentRunRequestedEvent` request
 - **WHEN** `FlowAgentRunService` runs the agent turn
 - **THEN** it MUST call `ScheduleService::runAgentAsOwner(owner, agentId, prompt)`
@@ -99,12 +114,18 @@ entry MUST carry `status: "error"`.
 
 #### Scenario: A successful run writes the result field
 
+@e2e exclude covered by FlowAgentRunServiceTest::testHappyPathWritesResultAndAudits (phpunit)
+
+
 - **GIVEN** an ungated, resolvable request with `resultField: "categorySlug"`
 - **WHEN** the agent turn succeeds with output `"Kennel"`
 - **THEN** the triggering object's `categorySlug` field MUST be saved as `"Kennel"`
 - **AND** an `agent-run` AuditTrail entry with `status: "ok"` MUST be recorded
 
 #### Scenario: A failed run is audited and never throws
+
+@e2e exclude covered by FlowAgentRunServiceTest::testRunFailureIsAuditedAndNeverThrows (phpunit)
+
 
 - **GIVEN** an ungated, resolvable request
 - **WHEN** the agent turn throws

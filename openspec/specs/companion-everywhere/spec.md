@@ -24,12 +24,14 @@ template of ours on those pages to add one to.
 - **WHEN** the person clicks the companion's button
 - **THEN** the companion panel MUST open above the editor
 - **AND** when the Viewer closes the companion MUST drop back below other modals
+- @e2e exclude covered by tests/vitest/companion-mount.spec.js 'rises above the Viewer while it is open and drops back when it closes' (vitest)
 
 #### Scenario: Nothing suite-specific is added
 
 - **GIVEN** the companion mounting logic
 - **WHEN** it is inspected
 - **THEN** it MUST NOT branch on which office suite is present, so no capability comes to depend on a named suite (ADR-087 §5)
+- @e2e exclude covered by tests/vitest/companion-suite-independence.spec.js (vitest)
 
 ### Requirement: The companion MUST NOT mount twice
 
@@ -52,6 +54,7 @@ under a sub-path.
 - **GIVEN** a page where the bundle is evaluated more than once
 - **WHEN** it runs again
 - **THEN** it MUST detect its own container and not mount a second instance
+- @e2e exclude covered by tests/vitest/companion-mount.spec.js 'does not mount a second companion when a root already exists' (vitest)
 
 ### Requirement: The companion MUST carry the open document's context
 
@@ -65,6 +68,7 @@ Absence of a file id MUST be normal and silent — most pages are not showing a 
 - **GIVEN** a document open at `/apps/eurooffice/24753` or `?fileId=24753`
 - **WHEN** the companion mounts
 - **THEN** it MUST receive `24753` as its document context
+- @e2e exclude covered by tests/vitest/companion-mount.spec.js 'takes the same file id from the path and from the query string' (vitest)
 
 #### Scenario: A page with no file passes none, without error
 

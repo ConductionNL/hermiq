@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Service;
 
 use DateInterval;
 use DateTimeImmutable;
+use DateTimeInterface;
 
 /**
  * The due rule and the covered period of a weekly or monthly report subscription.
@@ -90,6 +91,46 @@ final class ReportSubscriptionSchedule {
 
 		return ['from' => $now->sub($interval), 'to' => $now];
 	}//end period()
+
+	/**
+	 * A stored `lastSent` moment, or null when it is absent or unreadable.
+	 *
+	 * An unreadable value counts as never sent, so the subscription is due at once.
+	 *
+	 * @param mixed $value The stored value.
+	 *
+	 * @return DateTimeImmutable|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\DateTimeImmutable` is PHP's own date named constructor;
+	 *   there is nothing to inject.
+	 *
+	 * @spec openspec/specs/reports/spec.md#requirement-a-person-shall-receive-a-report-on-a-schedule-they-choose
+	 */
+	public function lastSent(mixed $value): ?DateTimeImmutable {
+		if (is_string($value) === false || $value === '') {
+			return null;
+		}
+
+		$parsed = DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $value);
+		if ($parsed === false) {
+			return null;
+		}
+
+		return $parsed;
+	}//end lastSent()
+
+	/**
+	 * The moment a report went out, as `lastSent` stores it.
+	 *
+	 * @param DateTimeImmutable $moment The moment.
+	 *
+	 * @return string The ATOM timestamp.
+	 *
+	 * @spec openspec/specs/reports/spec.md#requirement-a-person-shall-receive-a-report-on-a-schedule-they-choose
+	 */
+	public function stamp(DateTimeImmutable $moment): string {
+		return $moment->format(DateTimeInterface::ATOM);
+	}//end stamp()
 
 	/**
 	 * The length of one period.

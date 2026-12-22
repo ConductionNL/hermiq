@@ -53,6 +53,7 @@ use Stringable;
  *
  * @covers \OCA\Hermiq\Service\BudgetService
  * @covers \OCA\Hermiq\Service\BudgetLimits
+ * @uses   \OCA\Hermiq\Service\BudgetPayloadRules
  *
  * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-2-budgetservice-status-hard-cap-check-soft-threshold-warn-estimate
  */

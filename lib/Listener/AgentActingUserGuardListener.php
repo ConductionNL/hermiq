@@ -212,14 +212,17 @@ class AgentActingUserGuardListener implements IEventListener {
 	/**
 	 * Stop the write and name why.
 	 *
-	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event   The pre-save event.
-	 * @param string                                  $message The reason.
-	 * @param string                                  $writer  Who tried, for the log.
+	 * @param Event  $event   The pre-save event.
+	 * @param string $message The reason.
+	 * @param string $writer  Who tried, for the log.
 	 *
 	 * @return void
 	 */
-	private function refuse(ObjectCreatingEvent|ObjectUpdatingEvent $event, string $message, string $writer): void {
-		$event->setErrors([self::FIELD => $message]);
+	private function refuse(Event $event, string $message, string $writer): void {
+		if ($event instanceof ObjectCreatingEvent || $event instanceof ObjectUpdatingEvent) {
+			$event->setErrors([self::FIELD => $message]);
+		}
+
 		$event->stopPropagation();
 		$this->logger->info(
 			'[AgentActingUserGuardListener] Refused naming an agent\'s acting user: {message}',

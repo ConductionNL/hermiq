@@ -97,7 +97,7 @@ class GuardrailPolicyService implements GuardrailPolicyServiceInterface {
 	 *
 	 * @var array<int, string>
 	 */
-	private const PII_ACTIONS = ['off', 'redact', 'block'];
+	private const PII_ACTIONS = GuardrailPolicyReader::PII_ACTIONS;
 
 	/**
 	 * Allowed input prompt-injection action values (no `redact` — an override
@@ -105,14 +105,14 @@ class GuardrailPolicyService implements GuardrailPolicyServiceInterface {
 	 *
 	 * @var array<int, string>
 	 */
-	private const INJECTION_ACTIONS = ['off', 'block'];
+	private const INJECTION_ACTIONS = GuardrailPolicyReader::INJECTION_ACTIONS;
 
 	/**
 	 * Allowed per-tool classification values.
 	 *
 	 * @var array<int, string>
 	 */
-	private const TOOL_CLASSIFICATIONS = ['auto', 'confirm', 'deny'];
+	private const TOOL_CLASSIFICATIONS = GuardrailPolicyReader::TOOL_CLASSIFICATIONS;
 
 	/**
 	 * A small, fixed list of known instruction-override / jailbreak phrasings
@@ -560,7 +560,7 @@ class GuardrailPolicyService implements GuardrailPolicyServiceInterface {
 				throw new InvalidArgumentException('packageAllowlist must be a list of package names');
 			}
 
-			$data['packageAllowlist'] = $this->lenientPackageAllowlist(raw: $payload['packageAllowlist']);
+			$data['packageAllowlist'] = $this->reader()->lenientPackageAllowlist(raw: $payload['packageAllowlist']);
 		}
 
 		// Pin the policy to the TARGET organisation, not the actor's active
@@ -751,133 +751,21 @@ class GuardrailPolicyService implements GuardrailPolicyServiceInterface {
 			'id' => (string)($policy->getUuid() ?? ''),
 			'organisation' => (string)($policy->getOrganisation() ?? ''),
 			'source' => $source,
-			'inputFilters' => $this->lenientInputFilters(raw: $data['inputFilters'] ?? []),
-			'outputFilters' => $this->lenientOutputFilters(raw: $data['outputFilters'] ?? []),
-			'toolPolicy' => $this->lenientToolPolicy(raw: $data['toolPolicy'] ?? []),
-			'packageAllowlist' => $this->lenientPackageAllowlist(raw: $data['packageAllowlist'] ?? []),
+			'inputFilters' => $this->reader()->lenientInputFilters(raw: $data['inputFilters'] ?? []),
+			'outputFilters' => $this->reader()->lenientOutputFilters(raw: $data['outputFilters'] ?? []),
+			'toolPolicy' => $this->reader()->lenientToolPolicy(raw: $data['toolPolicy'] ?? []),
+			'packageAllowlist' => $this->reader()->lenientPackageAllowlist(raw: $data['packageAllowlist'] ?? []),
 			'enabled' => ($data['enabled'] ?? true) !== false,
 		];
 
 	}//end shape()
 
 	/**
-	 * A lenient read of a stored `packageAllowlist`: the non-empty strings,
-	 * trimmed; anything else reads as no list.
+	 * The lenient stored-value reader (pure, stateless).
 	 *
-	 * @param mixed $raw The stored `packageAllowlist` value.
-	 *
-	 * @return array<int, string>
-	 *
-	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-agent-installs-command-line-tools-only-from-an-allowlisted-registry-without-install-scripts-req-wksp-004
+	 * @return GuardrailPolicyReader
 	 */
-	private function lenientPackageAllowlist(mixed $raw): array {
-		if (is_array($raw) === false) {
-			return [];
-		}
-
-		$entries = [];
-		foreach ($raw as $entry) {
-			if (is_string($entry) === true && trim($entry) !== '') {
-				$entries[] = trim($entry);
-			}
-		}
-
-		return array_values(array_unique($entries));
-	}//end lenientPackageAllowlist()
-
-	/**
-	 * A lenient (non-throwing) read of a stored `inputFilters` value — falls
-	 * back to `off`/`off` for garbage rather than failing a read.
-	 *
-	 * @param mixed $raw The stored `inputFilters` value.
-	 *
-	 * @return array{piiAction:string,promptInjectionAction:string}
-	 */
-	private function lenientInputFilters(mixed $raw): array {
-		if (is_array($raw) === false) {
-			$raw = [];
-		}
-
-		$piiAction = (string)($raw['piiAction'] ?? 'off');
-		if (in_array($piiAction, self::PII_ACTIONS, true) === false) {
-			$piiAction = 'off';
-		}
-
-		$injectionAction = (string)($raw['promptInjectionAction'] ?? 'off');
-		if (in_array($injectionAction, self::INJECTION_ACTIONS, true) === false) {
-			$injectionAction = 'off';
-		}
-
-		return ['piiAction' => $piiAction, 'promptInjectionAction' => $injectionAction];
-	}//end lenientInputFilters()
-
-	/**
-	 * A lenient (non-throwing) read of a stored `outputFilters` value.
-	 *
-	 * @param mixed $raw The stored `outputFilters` value.
-	 *
-	 * @return array{piiAction:string}
-	 */
-	private function lenientOutputFilters(mixed $raw): array {
-		if (is_array($raw) === false) {
-			$raw = [];
-		}
-
-		$piiAction = (string)($raw['piiAction'] ?? 'off');
-		if (in_array($piiAction, self::PII_ACTIONS, true) === false) {
-			$piiAction = 'off';
-		}
-
-		return ['piiAction' => $piiAction];
-	}//end lenientOutputFilters()
-
-	/**
-	 * A lenient (non-throwing) read of a stored `toolPolicy` value.
-	 *
-	 * @param mixed $raw The stored `toolPolicy` value.
-	 *
-	 * @return list<array{toolId:string,classification:string}>
-	 */
-	private function lenientToolPolicy(mixed $raw): array {
-		if (is_array($raw) === false) {
-			return [];
-		}
-
-		$out = [];
-		foreach ($raw as $entry) {
-			$policyEntry = $this->storedToolPolicyEntry(entry: $entry);
-			if ($policyEntry !== null) {
-				$out[] = $policyEntry;
-			}
-		}
-
-		return $out;
-	}//end lenientToolPolicy()
-
-	/**
-	 * Read one stored toolPolicy entry; a malformed one is skipped and an unknown
-	 * classification reads as `auto`.
-	 *
-	 * @param mixed $entry The entry.
-	 *
-	 * @return array{toolId: string, classification: string}|null The entry, or null when skipped.
-	 */
-	private function storedToolPolicyEntry(mixed $entry): ?array {
-		if (is_array($entry) === false) {
-			return null;
-		}
-
-		$toolId = (string)($entry['toolId'] ?? '');
-		if ($toolId === '') {
-			return null;
-		}
-
-		$classification = (string)($entry['classification'] ?? 'auto');
-		if (in_array($classification, self::TOOL_CLASSIFICATIONS, true) === false) {
-			$classification = 'auto';
-		}
-
-		return ['toolId' => $toolId, 'classification' => $classification];
-
-	}//end storedToolPolicyEntry()
+	private function reader(): GuardrailPolicyReader {
+		return new GuardrailPolicyReader();
+	}//end reader()
 }//end class

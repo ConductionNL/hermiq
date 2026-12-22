@@ -30,7 +30,7 @@ function readRegistry() {
 						.trim(),
 				)
 				.filter(Boolean)
-				.map((name) => `const ${name} = {}`)
+				.map((name) => `const ${name} = () => ({})`)
 				.join('; '),
 		)
 		.replace(

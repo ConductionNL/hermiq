@@ -73,7 +73,8 @@ final class EnableEngineOnInstallTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheStepRunsOnInstallOnly(): void {
-		$info = simplexml_load_file(dirname(__DIR__, 3) . '/appinfo/info.xml');
+		// simplexml_load_string(), not _load_file(): the server's base.php disables libxml's entity loader under CI.
+		$info = simplexml_load_string((string) file_get_contents(dirname(__DIR__, 3) . '/appinfo/info.xml'));
 		$this->assertNotFalse($info);
 
 		$install = array_map('strval', $info->xpath('/info/repair-steps/install/step'));

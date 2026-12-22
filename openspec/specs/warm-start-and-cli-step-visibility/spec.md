@@ -40,6 +40,7 @@ than treated as an error.
 - **WHEN** the warm-up is requested for it
 - **THEN** the response reports that nothing was warmed
 - **AND** the status is 200
+- @e2e exclude covered by ChatControllerUncoveredPathsTest::testWarmForANonCliAgentSaysWhy (phpunit)
 
 ### Requirement: A failed warm-up is invisible to the chat
 
@@ -57,6 +58,7 @@ stale conversation id — not a hypothetical one.
 - **WHEN** the endpoint runs
 - **THEN** the status is 200 and the response reports that nothing was warmed
 - **AND** the chat is given no error to display for a request the user never made
+- @e2e exclude covered by ChatControllerTest::testWarmSwallowsAFailedLookup (phpunit)
 
 ### Requirement: A cli turn's tool calls are visible in the chat
 
@@ -85,3 +87,4 @@ and giving them a schema, a migration and a cleanup job would imply they were.
 - **WHEN** the turn's records are drained
 - **THEN** they are read once and expire on their own
 - **AND** no migration or cleanup job is required to remove them
+- @e2e exclude covered by RunStepBusTest::testARecordedStepExpiresOnItsOwn (phpunit)

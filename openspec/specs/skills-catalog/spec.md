@@ -32,6 +32,9 @@ package and back, and a round trip (serialize then deserialize) MUST reproduce t
 frontmatter and body byte-for-byte.
 
 #### Scenario: A skill is exported then re-imported
+
+@e2e exclude covered by SkillSerializerTest::testRoundTripIsByteForByte (phpunit)
+
 - GIVEN an existing `Skill` object with frontmatter and body content
 - WHEN `SkillSerializer` exports it to an agentskills.io package and then re-imports that package
 - THEN the resulting `Skill` object's frontmatter and body MUST be identical to the original
@@ -85,12 +88,14 @@ change, not this schema change.
 - THEN `ConfigurationService::importFromApp()` MUST re-import the `agentskill` schema
 - AND the imported `Skill` schema MUST expose `githubOwner`, `githubRepo`, and `publishedAt` as optional
   string properties (with `publishedAt` typed `date-time`)
+- @e2e exclude covered by SkillProvenanceSchemaShapeTest::testTheSkillSchemaExposesTheThreeOptionalProvenanceFields (phpunit)
 
 #### Scenario: Existing skills stay valid and unchanged when the fields are added
 - GIVEN a `Skill` object created before this change, with no `githubOwner`/`githubRepo`/`publishedAt`
 - WHEN the schema is re-imported with the three new optional fields
 - THEN the existing `Skill` object MUST remain valid without modification
 - AND its three provenance fields MUST be absent/empty (no backfill, no data transformation)
+- @e2e exclude covered by SkillProvenanceSchemaShapeTest::testAnExistingSkillWithoutProvenanceStaysValidAndIsNotBackfilled (phpunit)
 
 ### Requirement: A dedicated markdown authoring form replaces the generic Skill create/edit dialog
 
@@ -179,6 +184,9 @@ content).
 
 #### Scenario: A fresh install exposes an installable skill-creator skill
 
+@e2e exclude covered by SeedSkillCreatorTest::testFreshInstallSeedsSkillCreator (phpunit)
+
+
 - GIVEN a Hermiq install/upgrade runs its repair steps
 - WHEN `SeedSkillCreator` runs and no Skill named `skill-creator` yet exists
 - THEN exactly one `agentskill` object named `skill-creator` MUST be created with `state`
@@ -186,6 +194,9 @@ content).
 - AND a user MUST be able to install it onto an agent via the existing install-onto-agent path
 
 #### Scenario: Re-running the seed never duplicates or overwrites
+
+@e2e exclude covered by SeedSkillCreatorTest::testReRunIsIdempotentAndPreservesEdits (phpunit)
+
 
 - GIVEN a `skill-creator` Skill already exists (possibly edited by an admin)
 - WHEN the repair step runs again on a later upgrade

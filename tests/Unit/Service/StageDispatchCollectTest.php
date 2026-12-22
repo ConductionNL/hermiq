@@ -82,6 +82,7 @@ class ExposedCollectStageDispatchService extends StageDispatchService {
 
 /**
  * @covers \OCA\Hermiq\Service\StageDispatchService
+ * @covers \OCA\Hermiq\Service\StageResultMapper
  *
  * @uses \OCA\Hermiq\Service\Llm\RunTokenService
  * @uses \OCA\Hermiq\Service\StageOptions

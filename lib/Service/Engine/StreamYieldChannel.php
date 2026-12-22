@@ -282,26 +282,18 @@ class StreamYieldChannel {
 	}//end emitToolResult()
 
 	/**
-	 * Whether part of the answer was already shown, so the turn cannot move to another provider.
+	 * What was already delivered in this turn, so the turn cannot move to another provider.
 	 *
-	 * @return bool
-	 *
-	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
-	 */
-	public function answerShown(): bool {
-		return $this->answerShown;
-	}//end answerShown()
-
-	/**
-	 * Whether a tool was called in this turn, so the turn cannot move to another provider.
-	 *
-	 * @return bool
+	 * @return array{answer: bool, tool: bool} Whether part of the answer was shown and whether a tool was called.
 	 *
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
 	 */
-	public function toolCalled(): bool {
-		return $this->toolCalled;
-	}//end toolCalled()
+	public function delivered(): array {
+		return [
+			'answer' => $this->answerShown,
+			'tool'   => $this->toolCalled,
+		];
+	}//end delivered()
 
 	/**
 	 * Screen what tool-call and tool-result frames show from now on.

@@ -284,8 +284,9 @@ class SkillService implements SkillServiceInterface {
 			return null;
 		}
 
+		// A partial payload keeps every stored field: saveObject replaces, so merge first.
 		$guarded = $this->maturityService->preserveComputedFields(
-			incoming: $data,
+			incoming: array_merge($skill->getObject(), $data),
 			stored: $skill->getObject()
 		);
 

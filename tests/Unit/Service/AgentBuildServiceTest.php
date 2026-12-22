@@ -262,6 +262,31 @@ final class AgentBuildServiceTest extends TestCase {
 		self::assertSame(['agent', ['id' => 'agent-1', 'pinnedBuildId' => 'build-2'], 'agent-1', false], $this->saved[0]);
 	}//end testARollbackToTheVersionOfBuildTwoPinsBuildTwo()
 
+	/**
+	 * After a rollback to build 2's version, the next new conversation restores build 2, not build 3.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 */
+	public function testTheNextConversationAfterARollbackStartsFromBuildTwo(): void {
+		$this->builds = [self::build(uuid: 'build-3', number: 3, versionId: 'v3'), self::build(uuid: 'build-2', number: 2, versionId: 'v2')];
+		$this->service()->repinForVersion(agent: self::entity(uuid: 'agent-1', data: ['pinnedBuildId' => 'build-3']), versionId: 'v2');
+		$repinned = self::entity(uuid: 'agent-1', data: $this->saved[0][1]);
+
+		$this->objects->method('find')->willReturnCallback(
+			fn (string $id): ObjectEntity => self::build(uuid: $id, number: ($id === 'build-2' ? 2 : 3), versionId: ($id === 'build-2' ? 'v2' : 'v3'))
+		);
+		$this->workspaces->method('exists')->willReturn(false);
+		$this->snapshots->expects(self::once())->method('restore')->with(
+			'session:agent-1:conv-2:bob',
+			self::HASH,
+			['repository' => 'org/app', 'ref' => 'main', 'buildId' => 'build-2']
+		);
+
+		self::assertSame('build-2', $this->service()->startWorkspace(agent: $repinned, workspaceKey: 'session:agent-1:conv-2:bob'));
+	}//end testTheNextConversationAfterARollbackStartsFromBuildTwo()
+
 	public function testARollbackToAVersionWithoutABuildKeepsThePin(): void {
 		$this->builds = [self::build(uuid: 'build-3', number: 3, versionId: 'v3')];
 
@@ -318,6 +343,34 @@ final class AgentBuildServiceTest extends TestCase {
 
 		self::assertNull($this->service()->startWorkspace(agent: self::entity(uuid: 'agent-1', data: ['pinnedBuildId' => 'build-3']), workspaceKey: 'session:agent-1:conv-1:bob'));
 	}//end testAnOpenWorkspaceIsLeftAsItIs()
+
+	/**
+	 * Two case handlers starting a conversation each restore the same build archive and are told the same build.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
+	 */
+	public function testTwoUsersGetTheSameStartingPoint(): void {
+		$this->objects->method('find')->willReturn(self::build(uuid: 'build-3', number: 3, versionId: 'v3'));
+		$this->workspaces->method('exists')->willReturn(false);
+		$restored = [];
+		$this->snapshots->method('restore')->willReturnCallback(
+			function (string $key, string $hash, array $source) use (&$restored): void {
+				$restored[$key] = [$hash, $source];
+			}
+		);
+		$agent = self::entity(uuid: 'agent-1', data: ['pinnedBuildId' => 'build-3']);
+
+		$first = $this->service()->startWorkspace(agent: $agent, workspaceKey: 'session:agent-1:conv-1:bob');
+		$second = $this->service()->startWorkspace(agent: $agent, workspaceKey: 'session:agent-1:conv-2:carol');
+
+		self::assertSame('build-3', $first);
+		self::assertSame('build-3', $second);
+		self::assertCount(2, $restored);
+		self::assertSame($restored['session:agent-1:conv-1:bob'], $restored['session:agent-1:conv-2:carol']);
+		self::assertSame(self::HASH, $restored['session:agent-1:conv-1:bob'][0]);
+	}//end testTwoUsersGetTheSameStartingPoint()
 
 	public function testARunKeyedWorkspaceNeverStartsFromABuild(): void {
 		$this->workspaces->expects(self::never())->method('exists');

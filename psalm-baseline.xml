@@ -5,10 +5,8 @@
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedHtml>
     <TaintedTextWithQuotes>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
@@ -151,19 +149,15 @@
     </InvalidOperand>
     <UnusedMethod>
       <code><![CDATA[agentRow]]></code>
-      <code><![CDATA[computerActions]]></code>
-      <code><![CDATA[computerFacts]]></code>
       <code><![CDATA[countRun]]></code>
       <code><![CDATA[displayName]]></code>
       <code><![CDATA[entryStamps]]></code>
-      <code><![CDATA[labelRows]]></code>
       <code><![CDATA[latency]]></code>
       <code><![CDATA[loadVisibleAgents]]></code>
       <code><![CDATA[newestFirst]]></code>
       <code><![CDATA[rate]]></code>
       <code><![CDATA[runFacts]]></code>
       <code><![CDATA[runRows]]></code>
-      <code><![CDATA[runUsage]]></code>
       <code><![CDATA[tallyRuns]]></code>
       <code><![CDATA[toRunRow]]></code>
       <code><![CDATA[tokens]]></code>
@@ -364,6 +358,8 @@
       <code><![CDATA[provideActingUserCapability]]></code>
       <code><![CDATA[provideKillSwitchCapability]]></code>
       <code><![CDATA[provideVectorSearchCapability]]></code>
+      <code><![CDATA[storedPreferences]]></code>
+      <code><![CDATA[userPreferences]]></code>
       <code><![CDATA[walkthroughPreferences]]></code>
     </UnusedMethod>
   </file>
@@ -501,12 +497,6 @@
   <file src="lib/Service/EvalRegressionNotifier.php">
     <InvalidOperand>
       <code><![CDATA[(float)$passRate * 100]]></code>
-    </InvalidOperand>
-  </file>
-  <file src="lib/Service/EvalRunService.php">
-    <InvalidOperand>
-      <code><![CDATA[($previousPassRate - $passRate) * 100]]></code>
-      <code><![CDATA[(float)$passedCount / $totalCases]]></code>
     </InvalidOperand>
   </file>
   <file src="lib/Service/FederatedStoreCatalog.php">
@@ -746,35 +736,6 @@
   <file src="lib/Service/PublicChat/PublicChannelStore.php">
     <UnusedMethod>
       <code><![CDATA[firstChannel]]></code>
-      <code><![CDATA[read]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/PublicChat/PublicChatGate.php">
-    <UnusedMethod>
-      <code><![CDATA[agentRefusal]]></code>
-      <code><![CDATA[channelRefusal]]></code>
-      <code><![CDATA[countDurably]]></code>
-      <code><![CDATA[counter]]></code>
-      <code><![CDATA[featureEnabled]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/PublicChat/PublicChatService.php">
-    <UnusedMethod>
-      <code><![CDATA[contextOf]]></code>
-      <code><![CDATA[historyOf]]></code>
-      <code><![CDATA[policyFor]]></code>
-      <code><![CDATA[validQuestion]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/PublicChat/PublicRetrievalService.php">
-    <UnusedMethod>
-      <code><![CDATA[anonymously]]></code>
-      <code><![CDATA[excerptOf]]></code>
-      <code><![CDATA[firstString]]></code>
-      <code><![CDATA[linkOf]]></code>
-      <code><![CDATA[narrower]]></code>
-      <code><![CDATA[rowsOf]]></code>
-      <code><![CDATA[sourceOf]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Redaction/AssignmentRedactor.php">
@@ -898,7 +859,6 @@
       <code><![CDATA[judgementEvent]]></code>
       <code><![CDATA[keyMatch]]></code>
       <code><![CDATA[keyedMatch]]></code>
-      <code><![CDATA[lastJoinedAt]]></code>
       <code><![CDATA[openGroups]]></code>
       <code><![CDATA[record]]></code>
       <code><![CDATA[scoredMatch]]></code>
@@ -1041,19 +1001,18 @@
       <code><![CDATA[saveRoster]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/SessionShare/SessionSharePeople.php">
+    <UnusedMethod>
+      <code><![CDATA[assertMayShareWithUser]]></code>
+      <code><![CDATA[restrictingGroupsOf]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/SessionShareService.php">
     <UnusedMethod>
-      <code><![CDATA[assertMayShare]]></code>
-      <code><![CDATA[assertMayShareWithUser]]></code>
       <code><![CDATA[findSession]]></code>
       <code><![CDATA[groupShare]]></code>
-      <code><![CDATA[groupsOf]]></code>
       <code><![CDATA[indexOf]]></code>
-      <code><![CDATA[notifyRecipients]]></code>
-      <code><![CDATA[restrictingGroupsOf]]></code>
-      <code><![CDATA[saveShares]]></code>
       <code><![CDATA[sharedUnder]]></code>
-      <code><![CDATA[withSharer]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/SkillBundleInstaller.php">
@@ -1104,23 +1063,18 @@
       <code><![CDATA[checkL6]]></code>
       <code><![CDATA[checkL7]]></code>
       <code><![CDATA[checkOutcome]]></code>
-      <code><![CDATA[containsWhenToUsePhrase]]></code>
       <code><![CDATA[descriptionOf]]></code>
       <code><![CDATA[descriptionReasons]]></code>
       <code><![CDATA[fileNameOf]]></code>
       <code><![CDATA[fileNames]]></code>
-      <code><![CDATA[frontmatterField]]></code>
       <code><![CDATA[frontmatterReasons]]></code>
       <code><![CDATA[hasEntryUnder]]></code>
       <code><![CDATA[isCompleteEvalEvidence]]></code>
       <code><![CDATA[isNumericEntry]]></code>
       <code><![CDATA[levelEntry]]></code>
-      <code><![CDATA[lineCount]]></code>
       <code><![CDATA[now]]></code>
       <code><![CDATA[persistQualification]]></code>
-      <code><![CDATA[startsWithTriggerVerb]]></code>
       <code><![CDATA[stringOf]]></code>
-      <code><![CDATA[withoutQuotes]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/SkillMergeService.php">
@@ -1154,17 +1108,20 @@
       <code><![CDATA[slug]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ToolAccessRequestService.php">
+  <file src="lib/Service/ToolAccessApprovals.php">
     <UnusedMethod>
       <code><![CDATA[approvalEntry]]></code>
-      <code><![CDATA[collectPendingApprovals]]></code>
       <code><![CDATA[findPendingRequests]]></code>
       <code><![CDATA[logPendingApprovalsFailure]]></code>
-      <code><![CDATA[openRegisterAvailable]]></code>
       <code><![CDATA[pendingApproval]]></code>
       <code><![CDATA[requestIdOf]]></code>
       <code><![CDATA[requestToolOf]]></code>
       <code><![CDATA[resolvePath]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/ToolAccessRequestService.php">
+    <UnusedMethod>
+      <code><![CDATA[openRegisterAvailable]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/ToolInvocationRows.php">
@@ -1207,15 +1164,14 @@
       <code><![CDATA[microtime(true) + $command->timeoutSeconds]]></code>
     </InvalidOperand>
   </file>
-  <file src="lib/Service/Workspace/ServerSideWorkspaceProvider.php">
-    <UnusedMethod>
-      <code><![CDATA[assertArchivePaths]]></code>
-      <code><![CDATA[extractArchive]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Workspace/WorkspaceFiles.php">
     <UnusedMethod>
       <code><![CDATA[folderFor]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Workspace/WorkspaceTree.php">
+    <UnusedMethod>
+      <code><![CDATA[assertArchivePaths]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Tenant/OpenRegisterManageableOrganisations.php">

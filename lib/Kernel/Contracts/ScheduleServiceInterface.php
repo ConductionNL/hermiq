@@ -465,4 +465,24 @@ interface ScheduleServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-an-agents-page-offers-one-choice-of-how-it-starts-req-sched-002
 	 */
 	public function getLastRunUsage(): array;
+
+	/**
+	 * Whether the organisation's kill-switch is engaged.
+	 *
+	 * @param string $organisation The organisation identifier to check.
+	 *
+	 * @return bool True when the organisation's kill-switch is engaged.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-an-agents-page-offers-one-choice-of-how-it-starts-req-sched-002
+	 */
+	public function isOrganisationEngaged(string $organisation): bool;
+
+	/**
+	 * The skills the last `runAgentAsOwner()` call exposed, `[]` when none.
+	 *
+	 * @return array<int,string> The skill identifiers.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-an-agents-page-offers-one-choice-of-how-it-starts-req-sched-002
+	 */
+	public function getLastRunSkillsUsed(): array;
 }//end interface

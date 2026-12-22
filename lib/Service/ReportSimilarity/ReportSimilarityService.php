@@ -622,44 +622,8 @@ class ReportSimilarityService implements ReportSimilarityServiceInterface {
 			return false;
 		}
 
-		return ($this->lastJoinedAt(data: $data) < $evaluation->cutoff) === false;
+		return ((new GroupLastJoined())->moment(data: $data) < $evaluation->cutoff) === false;
 	}//end isOpenGroup()
-
-	/**
-	 * When a group last gained a member, which is what keeps it open. A group with
-	 * no readable timestamp is treated as beginning of time and therefore closed:
-	 * failing closed here means an extra group, never a wrong merge.
-	 *
-	 * @param array<string, mixed> $data The group's data.
-	 *
-	 * @return DateTimeImmutable The moment.
-	 */
-	private function lastJoinedAt(array $data): DateTimeImmutable {
-		$latest = new DateTimeImmutable('@0');
-
-		foreach ((array)($data['members'] ?? []) as $member) {
-			if (is_array($member) === false) {
-				continue;
-			}
-
-			$joinedAt = (string)($member['joinedAt'] ?? '');
-			if ($joinedAt === '') {
-				continue;
-			}
-
-			try {
-				$moment = new DateTimeImmutable($joinedAt);
-			} catch (Throwable $e) {
-				continue;
-			}
-
-			if ($moment > $latest) {
-				$latest = $moment;
-			}
-		}//end foreach
-
-		return $latest;
-	}//end lastJoinedAt()
 
 	/**
 	 * The text a group is compared against: the terms it already carries, which is
