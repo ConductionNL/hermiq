@@ -554,13 +554,7 @@ class ChatController extends Controller {
 			// Get conversation and verify ownership (gate-7 ownership guard).
 			$conversation = $this->findConversation(uuid: $conversationId);
 			if ($this->participation->mayTakeTurn(conversationData: $conversation->getObject(), userId: $userId) === false) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Access denied'),
-						'message' => $this->l10n->t('You do not have access to this conversation'),
-					],
-					statusCode: 403
-				);
+				return $this->responses->feedbackError(statusCode: 403);
 			}
 
 			// Get messages.
@@ -717,13 +711,7 @@ class ChatController extends Controller {
 
 			// Validate feedback type.
 			if (in_array($type, ['positive', 'negative'], true) === false) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Invalid feedback type'),
-						'message' => $this->l10n->t('type must be "positive" or "negative"'),
-					],
-					statusCode: 400
-				);
+				return $this->responses->feedbackError(statusCode: 400);
 			}
 
 			// Get conversation by UUID and verify ownership (gate-7 ownership guard).
@@ -750,33 +738,23 @@ class ChatController extends Controller {
 			if ($message === null
 				|| ($message->getObject()['sessionId'] ?? null) !== $conversationUuid
 			) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Message not found'),
-						'message' => $this->l10n->t('Message does not belong to this conversation'),
-					],
-					statusCode: 404
-				);
+				return $this->responses->feedbackError(statusCode: 404);
 			}
 
 			// Check if feedback already exists for this message by this user.
 			$existingFeedback = $this->findExistingFeedback(messageId: $messageId, userId: $userId);
 
-			$payload = [
-				'messageId' => $messageId,
-				'conversationId' => $conversationUuid,
-				'agentId' => (string)($conversation->getObject()['agentId'] ?? ''),
-				'userId' => $userId,
-				'type' => $type,
-				'comment' => $comment,
-			];
-
-			$feedbackUuid = null;
-			if ($existingFeedback !== null) {
-				// Update existing feedback in place (keep its identity).
-				$payload = array_merge($existingFeedback->getObject(), ['type' => $type, 'comment' => $comment]);
-				$feedbackUuid = $existingFeedback->getUuid();
-			}
+			$payload = $this->responses->feedbackPayload(
+				fresh: [
+					'messageId' => $messageId,
+					'conversationId' => $conversationUuid,
+					'agentId' => (string)($conversation->getObject()['agentId'] ?? ''),
+					'userId' => $userId,
+					'type' => $type,
+					'comment' => $comment,
+				],
+				existing: $existingFeedback
+			);
 
 			// `_rbac: false`: Feedback grants `read` only, so the default save refuses
 			// every non-admin (hermiq#1086). The participation check and the
@@ -785,7 +763,7 @@ class ChatController extends Controller {
 				object: $this->sanitizeForSave(data: $payload),
 				options: new ObjectSaveOptions(
 					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::FEEDBACK_SCHEMA),
-					uuid: $feedbackUuid
+					uuid: $existingFeedback?->getUuid()
 				),
 				_rbac: false
 			);
@@ -819,13 +797,7 @@ class ChatController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => $this->l10n->t('Failed to save feedback'),
-					'message' => $e->getMessage(),
-				],
-				statusCode: 500
-			);
+			return $this->responses->feedbackError(statusCode: 500, detail: $e->getMessage());
 		}//end try
 	}//end sendFeedback()
 
