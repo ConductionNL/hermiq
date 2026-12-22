@@ -200,24 +200,7 @@ class ContextRetrievalHandler {
 		$fileFilters = ($agentData['ragFileFilters'] ?? null);
 
 		try {
-			$floor = self::validatedFloor(agentData: $agentData, validated: $validated);
-			$found = $this->scopedCandidates(run: $run, validated: $validated);
-			$passing = ValidatedMode::aboveFloor(rows: $found['results'], floor: ($floor ?? 0.0));
-			$found['results'] = $passing['rows'];
-			$collected = (new RetrievalSourceCollector(settings: $run['settings']))->collect(found: $found);
-			$this->logRetrieved(run: $run, collected: $collected + ['rawResultsCount' => count($found['results'])]);
-
-			return [
-				'text' => $collected['text'],
-				'sources' => $collected['sources'],
-				'retrievalScope' => ValidatedMode::record(
-					fileFilters: $fileFilters,
-					validated: $validated,
-					floor: $floor,
-					passed: count($collected['sources']),
-					best: $passing['best']
-				),
-			];
+			return $this->scopedRetrieval(run: $run, validated: $validated);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[ContextRetrievalHandler] Failed to retrieve context',
@@ -241,6 +224,42 @@ class ContextRetrievalHandler {
 			];
 		}//end try
 	}//end searchContext()
+
+	/**
+	 * Retrieve the in-scope candidates of a run, drop those under the validated-mode floor and collect the sources.
+	 *
+	 * @param array<string, mixed> $run       The run: query, speaker, agent data, settings and view filters.
+	 * @param bool                 $validated Whether validated mode is on.
+	 *
+	 * @return array{text: string, sources: array<int, mixed>, retrievalScope: mixed} The context.
+	 *
+	 * @throws Exception When the retrieval fails.
+	 *
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
+	 */
+	private function scopedRetrieval(array $run, bool $validated): array {
+		$floor = self::validatedFloor(agentData: $run['agentData'], validated: $validated);
+		$found = $this->scopedCandidates(run: $run, validated: $validated);
+		$passing = ValidatedMode::aboveFloor(rows: $found['results'], floor: ($floor ?? 0.0));
+		$found['results'] = $passing['rows'];
+		$collected = (new RetrievalSourceCollector(settings: $run['settings']))->collect(found: $found);
+		$this->logRetrieved(run: $run, collected: $collected + ['rawResultsCount' => count($found['results'])]);
+
+		return [
+			'text' => $collected['text'],
+			'sources' => $collected['sources'],
+			'retrievalScope' => ValidatedMode::record(
+				fileFilters: $run['agentData']['ragFileFilters'] ?? null,
+				validated: $validated,
+				floor: $floor,
+				passed: count($collected['sources']),
+				best: $passing['best']
+			),
+		];
+	}//end scopedRetrieval()
 
 	/**
 	 * The relevance floor of a validated turn; null when the agent is not in validated mode.
