@@ -532,11 +532,9 @@ class ChatController extends Controller {
 			$conversationId = (string)$this->request->getParam('conversationId');
 
 			if (empty($conversationId) === true) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Missing conversationId'),
-						'message' => $this->l10n->t('conversationId is required'),
-					],
+				return $this->errors->error(
+					error: $this->l10n->t('Missing conversationId'),
+					message: $this->l10n->t('conversationId is required'),
 					statusCode: 400
 				);
 			}
@@ -544,7 +542,7 @@ class ChatController extends Controller {
 			// Get conversation and verify ownership (gate-7 ownership guard).
 			$conversation = $this->findConversation(uuid: $conversationId);
 			if ($this->participation->mayTakeTurn(conversationData: $conversation->getObject(), userId: $userId) === false) {
-				return $this->errors->feedbackError(statusCode: 403);
+				return $this->errors->accessDenied();
 			}
 
 			// Get messages.
@@ -577,11 +575,9 @@ class ChatController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => $this->l10n->t('Failed to fetch conversation history'),
-					'message' => $e->getMessage(),
-				],
+			return $this->errors->error(
+				error: $this->l10n->t('Failed to fetch conversation history'),
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -608,11 +604,7 @@ class ChatController extends Controller {
 			$conversationId = (string)$this->request->getParam('conversationId');
 
 			if (empty($conversationId) === true) {
-				return $this->errors->error(
-					error: $this->l10n->t('Missing conversationId'),
-					message: $this->l10n->t('conversationId is required'),
-					statusCode: 400
-				);
+				return $this->errors->missingConversation();
 			}
 
 			// Get conversation and verify ownership (gate-7 ownership guard).
@@ -695,11 +687,9 @@ class ChatController extends Controller {
 			// Get conversation by UUID and verify ownership (gate-7 ownership guard).
 			$conversation = $this->findConversation(uuid: $conversationUuid);
 			if ($this->participation->mayTakeTurn(conversationData: $conversation->getObject(), userId: $userId) === false) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Access denied'),
-						'message' => $this->l10n->t('You do not have access to this conversation'),
-					],
+				return $this->errors->error(
+					error: $this->l10n->t('Access denied'),
+					message: $this->l10n->t('You do not have access to this conversation'),
 					statusCode: 403
 				);
 			}
@@ -817,11 +807,9 @@ class ChatController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => $this->l10n->t('Failed to get chat statistics'),
-					'message' => $e->getMessage(),
-				],
+			return $this->errors->error(
+				error: $this->l10n->t('Failed to get chat statistics'),
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try

@@ -94,4 +94,19 @@ class ChatErrorResponses
             statusCode: 403
         );
     }//end accessDenied()
+
+    /**
+     * The 400 answer for a request that names no conversation.
+     *
+     * @return JSONResponse The refusal.
+     *
+     * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+     */
+    public function missingConversation(): JSONResponse {
+        return $this->error(
+            error: $this->l10n->t('Missing conversationId'),
+            message: $this->l10n->t('conversationId is required'),
+            statusCode: 400
+        );
+    }//end missingConversation()
 }//end class
