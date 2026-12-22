@@ -226,47 +226,10 @@ class ChatController extends Controller {
 
 			$this->verifyConversationAccess(conversation: $conversation, userId: $userId);
 
-			$agent = $this->objectService->find(
-				id: $agentUuid,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'agent')
+			return new JSONResponse(
+				data: $this->warmAgent(agentUuid: $agentUuid, conversationUuid: $conversationUuid),
+				statusCode: 200
 			);
-			if ($agent === null) {
-				return new JSONResponse(data: ['warmed' => false], statusCode: 200);
-			}
-
-			$agentData = $agent->getObject();
-
-			// Only the `cli` transport has a process to warm. Every other
-			// provider is a plain HTTP call with nothing to pre-start.
-			$llmConfig = $this->providerFactory->getLlmConfig();
-			$model = $agentData['model'] ?? null;
-			if (is_string($model) === false) {
-				$model = null;
-			}
-
-			$driver = $this->providerFactory->createChatDriver(
-				llmConfig: $llmConfig,
-				agentModel: $model,
-				organisation: null
-			);
-			if ($driver->provider !== 'anthropic' || $driver->executionMode !== 'cli') {
-				return new JSONResponse(data: ['warmed' => false, 'reason' => 'not a cli agent'], statusCode: 200);
-			}
-
-			// Governed matches whether the agent actually holds tools, so the
-			// warmed process carries the same argv the first turn will need.
-			$tools = ($agentData['tools'] ?? []);
-			$governed = (is_array($tools) === true && $tools !== []);
-
-			$warmed = $this->providerFactory->warmAnthropicCli(
-				credentialId: (string)$driver->credentialId,
-				model: (string)$driver->model,
-				agentId: $agentUuid,
-				conversationId: $conversationUuid,
-				governed: $governed
-			);
-
-			return new JSONResponse(data: ['warmed' => $warmed], statusCode: 200);
 		} catch (Exception $e) {
 			$this->logger->debug(
 				message: '[ChatController] Warm-up skipped',
@@ -277,6 +240,59 @@ class ChatController extends Controller {
 		}//end try
 
 	}//end warm()
+
+	/**
+	 * Warm the agent's pooled CLI process when its provider runs as a `cli` transport.
+	 *
+	 * @param string $agentUuid        The agent to warm.
+	 * @param string $conversationUuid The conversation the process is warmed for.
+	 *
+	 * @return array<string, mixed> `{warmed: bool}`, plus a `reason` when the agent is not a cli agent.
+	 *
+	 * @spec openspec/changes/warm-start-and-cli-step-visibility/specs/warm-start-and-cli-step-visibility/spec.md#requirement-a-failed-warm-up-is-invisible-to-the-chat
+	 */
+	private function warmAgent(string $agentUuid, string $conversationUuid): array {
+		$agent = $this->objectService->find(
+			id: $agentUuid,
+			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'agent')
+		);
+		if ($agent === null) {
+			return ['warmed' => false];
+		}
+
+		$agentData = $agent->getObject();
+
+		// Only the `cli` transport has a process to warm. Every other
+		// provider is a plain HTTP call with nothing to pre-start.
+		$model = $agentData['model'] ?? null;
+		if (is_string($model) === false) {
+			$model = null;
+		}
+
+		$driver = $this->providerFactory->createChatDriver(
+			llmConfig: $this->providerFactory->getLlmConfig(),
+			agentModel: $model,
+			organisation: null
+		);
+		if ($driver->provider !== 'anthropic' || $driver->executionMode !== 'cli') {
+			return ['warmed' => false, 'reason' => 'not a cli agent'];
+		}
+
+		// Governed matches whether the agent actually holds tools, so the
+		// warmed process carries the same argv the first turn will need.
+		$tools = ($agentData['tools'] ?? []);
+
+		return [
+			'warmed' => $this->providerFactory->warmAnthropicCli(
+				credentialId: (string)$driver->credentialId,
+				model: (string)$driver->model,
+				agentId: $agentUuid,
+				conversationId: $conversationUuid,
+				governed: (is_array($tools) === true && $tools !== [])
+			),
+		];
+
+	}//end warmAgent()
 
 	/**
 	 * Send a chat message in a conversation and get the AI response.

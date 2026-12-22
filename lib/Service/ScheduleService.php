@@ -3592,8 +3592,6 @@ class ScheduleService implements ScheduleServiceInterface {
 		$dryRun = $request->dryRun;
 		$anchor = $request->anchor;
 		$skillSetOverride = $request->skillSetOverride;
-		$startValues = $request->startValues;
-		$continueSessionUuid = $request->continueSessionUuid;
 		$agent = $this->objectService->find(
 			id: $agentId,
 			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)
@@ -3602,16 +3600,7 @@ class ScheduleService implements ScheduleServiceInterface {
 			throw new RuntimeException("Agent '{$agentId}' does not exist in the hermiq register");
 		}
 
-		$title = 'Hermiq scheduled run';
-		if ($dryRun === true) {
-			$title = 'Hermiq dry-run preview';
-		}
-
-		$conversation = $this->continuedSession(sessionUuid: (string)$continueSessionUuid, owner: $owner, dryRun: $dryRun)
-			?? $this->objectService->saveObject(
-				object: $this->runSession(title: $title, owner: $owner, agent: $agent, startValues: $startValues),
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA))
-			);
+		$conversation = $this->runConversation(request: $request, agent: $agent);
 
 		// Remember which conversation this run produced so a Talk-room delivery
 		// can bind it and become repliable. A dry run's scratch conversation is
@@ -3650,46 +3639,7 @@ class ScheduleService implements ScheduleServiceInterface {
 				skillSetOverride: $skillSetOverride
 			);
 
-			// Capture the LLM token/latency usage identically to the flag-off path, so
-			// writeRunAudit records it for run-analytics (run-cost recording). The
-			// defensive shape checks mirror the flag-off path so a future engine
-			// return-shape change can never silently break run-cost recording (hence
-			// the phpstan ignores on the shape-narrowed reads).
-			// @phpstan-ignore-next-line -- deliberate defensive fallback, see above.
-			$usage = ($result['usage'] ?? []);
-			if (is_array($usage) === true) {
-				$this->lastRunUsage = $usage;
-			}
-
-			// Skill-evals: which skill uuids the seam actually exposed to this run's
-			// context — recorded on the run's audit entry for ALL runs (skillsUsed).
-			// @phpstan-ignore-next-line -- deliberate defensive fallback, see above.
-			$skillsUsed = ($result['skillsUsed'] ?? []);
-			if (is_array($skillsUsed) === true) {
-				$this->lastRunSkillsUsed = array_values(
-					array_filter($skillsUsed, static fn ($uuid): bool => is_string($uuid) === true && $uuid !== '')
-				);
-			}
-
-			// Prefer the collector's own record (this call owns it end-to-end); fall
-			// back to the envelope's `steps` key (identical content, per Engine's
-			// contract) only if a future engine swap ever stops accepting `$trace`.
-			$this->lastRunSteps = $trace->toArray();
-			$this->lastRunDisclosure = $trace->providerRecord()->disclosure();
-			// Oversight-ask-and-hold: the question this run asked, for the reviewer.
-			$this->lastRunQuestion = $trace->question();
-			$this->lastRunProviderAttempts = $trace->providerRecord()->attempts();
-			$this->lastRunReferenceAnswers = $trace->providerRecord()->referenceAnswers();
-			if ($this->lastRunSteps === []) {
-				// @phpstan-ignore-next-line -- deliberate defensive fallback, see above.
-				$envelopeSteps = ($result['steps'] ?? []);
-				if (is_array($envelopeSteps) === true) {
-					$this->lastRunSteps = $envelopeSteps;
-				}
-			}
-
-			// @phpstan-ignore-next-line -- deliberate defensive fallback, see above.
-			return (string)($result['message'] ?? '');
+			return $this->captureRunResult(result: $result, trace: $trace);
 		} finally {
 			// Sub-agent-delegation: pop THIS run's frame — always, so
 			// DelegationContext::current() reverts to the CALLING run's frame (or
@@ -3706,6 +3656,84 @@ class ScheduleService implements ScheduleServiceInterface {
 		}//end try
 
 	}//end runAgentViaEngine()
+
+	/**
+	 * The conversation an Engine run writes into: the continued session, or a fresh one.
+	 *
+	 * @param EngineRunRequest $request One agent turn the scheduler hands to the Engine.
+	 * @param ObjectEntity     $agent   The resolved agent object.
+	 *
+	 * @return ObjectEntity The conversation object.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#6-feature-flag-the-engine-and-pivot-scheduleservice
+	 */
+	private function runConversation(EngineRunRequest $request, ObjectEntity $agent): ObjectEntity {
+		$title = 'Hermiq scheduled run';
+		if ($request->dryRun === true) {
+			$title = 'Hermiq dry-run preview';
+		}
+
+		return $this->continuedSession(sessionUuid: (string)$request->continueSessionUuid, owner: $request->owner, dryRun: $request->dryRun)
+			?? $this->objectService->saveObject(
+				object: $this->runSession(title: $title, owner: $request->owner, agent: $agent, startValues: $request->startValues),
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA))
+			);
+
+	}//end runConversation()
+
+	/**
+	 * Record an Engine turn's usage, skills, trace and question on the run, and return its answer.
+	 *
+	 * @param array<string, mixed> $result The Engine::processMessage() envelope.
+	 * @param RunTraceCollector    $trace  The collector this run threaded through the turn.
+	 *
+	 * @return string The agent's response text.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#6-feature-flag-the-engine-and-pivot-scheduleservice
+	 */
+	private function captureRunResult(array $result, RunTraceCollector $trace): string {
+		// Capture the LLM token/latency usage identically to the flag-off path, so
+		// writeRunAudit records it for run-analytics (run-cost recording). The
+		// defensive shape checks mirror the flag-off path so a future engine
+		// return-shape change can never silently break run-cost recording (hence
+		// the phpstan ignores on the shape-narrowed reads).
+		// @phpstan-ignore-next-line -- deliberate defensive fallback, see above.
+		$usage = ($result['usage'] ?? []);
+		if (is_array($usage) === true) {
+			$this->lastRunUsage = $usage;
+		}
+
+		// Skill-evals: which skill uuids the seam actually exposed to this run's
+		// context — recorded on the run's audit entry for ALL runs (skillsUsed).
+		// @phpstan-ignore-next-line -- deliberate defensive fallback, see above.
+		$skillsUsed = ($result['skillsUsed'] ?? []);
+		if (is_array($skillsUsed) === true) {
+			$this->lastRunSkillsUsed = array_values(
+				array_filter($skillsUsed, static fn ($uuid): bool => is_string($uuid) === true && $uuid !== '')
+			);
+		}
+
+		// Prefer the collector's own record (this call owns it end-to-end); fall
+		// back to the envelope's `steps` key (identical content, per Engine's
+		// contract) only if a future engine swap ever stops accepting `$trace`.
+		$this->lastRunSteps = $trace->toArray();
+		$this->lastRunDisclosure = $trace->providerRecord()->disclosure();
+		// Oversight-ask-and-hold: the question this run asked, for the reviewer.
+		$this->lastRunQuestion = $trace->question();
+		$this->lastRunProviderAttempts = $trace->providerRecord()->attempts();
+		$this->lastRunReferenceAnswers = $trace->providerRecord()->referenceAnswers();
+		if ($this->lastRunSteps === []) {
+			// @phpstan-ignore-next-line -- deliberate defensive fallback, see above.
+			$envelopeSteps = ($result['steps'] ?? []);
+			if (is_array($envelopeSteps) === true) {
+				$this->lastRunSteps = $envelopeSteps;
+			}
+		}
+
+		// @phpstan-ignore-next-line -- deliberate defensive fallback, see above.
+		return (string)($result['message'] ?? '');
+
+	}//end captureRunResult()
 
 	/**
 	 * Delete a dry-run's scratch `Conversation` and every `Message` bound to it
