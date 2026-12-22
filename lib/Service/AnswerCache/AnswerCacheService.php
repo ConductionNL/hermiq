@@ -625,11 +625,6 @@ class AnswerCacheService {
 	 * @param string          $scope     `user` or `organisation`.
 	 *
 	 * @return ObjectEntity|null
-	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) carried in with models-prompt-and-answer-cache; splitting
-	 * it is follow-up work, not part of this merge.
-	 * @SuppressWarnings(PHPMD.NPathComplexity) carried in with models-prompt-and-answer-cache; splitting it
-	 * is follow-up work, not part of this merge.
 	 */
 	private function similarEntry(ResponseTurnRun $run, mixed $entityId, ?string $versionId, string $scope): ?ObjectEntity {
 		if ((is_string($entityId) === false || $entityId === '') && is_int($entityId) === false) {
@@ -645,26 +640,40 @@ class AnswerCacheService {
 			return null;
 		}
 
-		$data = $entry->getObject();
-		if ((string)($data['agentId'] ?? '') !== (string)$run->agent?->getUuid() || (string)($data['question'] ?? '') === '') {
-			return null;
-		}
-
-		if ((string)($entry->getOrganisation() ?? '') !== $this->organisationOf(run: $run)) {
-			return null;
-		}
-
-		if ((string)($data['agentVersionId'] ?? '') !== (string)$versionId || $this->expired(data: $data, now: $this->now()) === true) {
-			return null;
-		}
-
-		$userId = (string)$this->session->getUser()?->getUID();
-		if ($scope === 'user' && ($userId === '' || (string)($data['userId'] ?? '') !== $userId)) {
+		if ($this->entryPassesRechecks(entry: $entry, run: $run, versionId: $versionId, scope: $scope) === false) {
 			return null;
 		}
 
 		return $entry;
 	}//end similarEntry()
+
+	/**
+	 * Whether a cache entry belongs to this agent, organisation, version and (for user scope) user, and is unexpired.
+	 *
+	 * @param ObjectEntity    $entry     The cache entry.
+	 * @param ResponseTurnRun $run       The turn.
+	 * @param string|null     $versionId The agent's current version id.
+	 * @param string          $scope     `user` or `organisation`.
+	 *
+	 * @return bool
+	 */
+	private function entryPassesRechecks(ObjectEntity $entry, ResponseTurnRun $run, ?string $versionId, string $scope): bool {
+		$data = $entry->getObject();
+		if ((string)($data['agentId'] ?? '') !== (string)$run->agent?->getUuid() || (string)($data['question'] ?? '') === '') {
+			return false;
+		}
+
+		if ((string)($entry->getOrganisation() ?? '') !== $this->organisationOf(run: $run)) {
+			return false;
+		}
+
+		if ((string)($data['agentVersionId'] ?? '') !== (string)$versionId || $this->expired(data: $data, now: $this->now()) === true) {
+			return false;
+		}
+
+		$userId = (string)$this->session->getUser()?->getUID();
+		return !($scope === 'user' && ($userId === '' || (string)($data['userId'] ?? '') !== $userId));
+	}//end entryPassesRechecks()
 
 	/**
 	 * The deletion of one cache entry.
