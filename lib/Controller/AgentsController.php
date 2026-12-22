@@ -217,10 +217,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Failed to retrieve agents'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->errorResponse(message: 'Failed to retrieve agents', statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end index()
 
@@ -241,10 +238,7 @@ class AgentsController extends Controller {
 			$userId = (string)$this->userSession->getUser()?->getUID();
 			$agent = $this->records->find(id: $id);
 			if ($agent === null) {
-				return new JSONResponse(
-					data: ['error' => 'Agent not found'],
-					statusCode: Http::STATUS_NOT_FOUND
-				);
+				return $this->errorResponse(message: 'Agent not found', statusCode: Http::STATUS_NOT_FOUND);
 			}
 
 			// Per-object visibility check (gate-7). A refusal is a 404, so a
@@ -252,10 +246,7 @@ class AgentsController extends Controller {
 			// admin gets the reduced row (agents-sharing-and-catalog-columns).
 			$row = $this->catalog->row(agent: $agent, uid: $userId);
 			if ($row === null) {
-				return new JSONResponse(
-					data: ['error' => 'Agent not found'],
-					statusCode: Http::STATUS_NOT_FOUND
-				);
+				return $this->errorResponse(message: 'Agent not found', statusCode: Http::STATUS_NOT_FOUND);
 			}
 
 			return new JSONResponse(data: $row, statusCode: Http::STATUS_OK);
@@ -270,10 +261,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Agent not found'],
-				statusCode: Http::STATUS_NOT_FOUND
-			);
+			return $this->errorResponse(message: 'Agent not found', statusCode: Http::STATUS_NOT_FOUND);
 		}//end try
 	}//end show()
 
@@ -424,18 +412,12 @@ class AgentsController extends Controller {
 			$userId = (string)$this->userSession->getUser()?->getUID();
 			$agent = $this->records->find(id: $id);
 			if ($agent === null) {
-				return new JSONResponse(
-					data: ['error' => 'Agent not found'],
-					statusCode: Http::STATUS_NOT_FOUND
-				);
+				return $this->errorResponse(message: 'Agent not found', statusCode: Http::STATUS_NOT_FOUND);
 			}
 
 			// Owner-only modification guard (gate-7).
 			if ($this->agentAccess->canUserModifyAgent(agent: $agent, userId: $userId) === false) {
-				return new JSONResponse(
-					data: ['error' => 'You do not have permission to modify this agent'],
-					statusCode: Http::STATUS_FORBIDDEN
-				);
+				return $this->errorResponse(message: 'You do not have permission to modify this agent', statusCode: Http::STATUS_FORBIDDEN);
 			}
 
 			$data = $this->stripProtectedKeys(data: $this->request->getParams());
@@ -481,10 +463,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Failed to update agent: ' . $e->getMessage()],
-				statusCode: $this->failureStatus(exception: $e)
-			);
+			return $this->errorResponse(message: 'Failed to update agent: ' . $e->getMessage(), statusCode: $this->failureStatus(exception: $e));
 		}//end try
 	}//end update()
 
@@ -526,26 +505,17 @@ class AgentsController extends Controller {
 		try {
 			$userId = $this->userSession->getUser()?->getUID();
 			if ($userId === null) {
-				return new JSONResponse(
-					data: ['error' => 'User not authenticated'],
-					statusCode: Http::STATUS_FORBIDDEN
-				);
+				return $this->errorResponse(message: 'User not authenticated', statusCode: Http::STATUS_FORBIDDEN);
 			}
 
 			$agent = $this->records->find(id: $id);
 			if ($agent === null) {
-				return new JSONResponse(
-					data: ['error' => 'Failed to delete agent'],
-					statusCode: Http::STATUS_BAD_REQUEST
-				);
+				return $this->errorResponse(message: 'Failed to delete agent', statusCode: Http::STATUS_BAD_REQUEST);
 			}
 
 			// Owner-only modification guard (gate-7).
 			if ($this->agentAccess->canUserModifyAgent(agent: $agent, userId: $userId) === false) {
-				return new JSONResponse(
-					data: ['error' => 'You do not have permission to delete this agent'],
-					statusCode: Http::STATUS_FORBIDDEN
-				);
+				return $this->errorResponse(message: 'You do not have permission to delete this agent', statusCode: Http::STATUS_FORBIDDEN);
 			}
 
 			$this->records->remove(id: $id);
@@ -574,10 +544,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Failed to delete agent'],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return $this->errorResponse(message: 'Failed to delete agent', statusCode: Http::STATUS_BAD_REQUEST);
 		}//end try
 	}//end destroy()
 
@@ -622,10 +589,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Failed to retrieve statistics'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->errorResponse(message: 'Failed to retrieve statistics', statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end stats()
 
@@ -687,10 +651,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Failed to retrieve tools'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->errorResponse(message: 'Failed to retrieve tools', statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end tools()
 
@@ -776,4 +737,17 @@ class AgentsController extends Controller {
 		return (int)($paginated['total'] ?? 0);
 	}//end countAgents()
 
+	/**
+	 * A JSON `{error}` response with the given status.
+	 *
+	 * @param string $message    The error text.
+	 * @param int    $statusCode The HTTP status.
+	 *
+	 * @return JSONResponse The error response.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	private function errorResponse(string $message, int $statusCode): JSONResponse {
+		return new JSONResponse(data: ['error' => $message], statusCode: $statusCode);
+	}//end errorResponse()
 }//end class

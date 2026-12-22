@@ -271,68 +271,85 @@ class SkillBundleInstaller implements SkillBundleInstallerInterface {
 		$counts = ['installed' => 0, 'updated' => 0, 'unchanged' => 0, 'skipped' => 0, 'failed' => 0];
 
 		foreach ($parsed as $skill) {
-			$name = (string)($skill['bundleName'] ?? ($skill['name'] ?? ''));
+			$entry      = $this->installOne(skill: $skill, createdBy: $createdBy, owner: $owner, repo: $repo);
+			$outcomes[] = $entry;
 
-			// The canonical identity of this skill. Without it installFromSource
-			// cannot tell a re-install from a new skill and duplicates it.
-			$sourceUrl = $this->identityResolver->canonicalUrl(
-				owner: $owner,
-				repo: $repo,
-				bundleName: $name
-			);
+			// An unrecognised verdict counts as an install rather than being
+			// dropped: a count that silently loses an item is the defect this
+			// whole change exists to remove.
+			$verdict = $entry['outcome'];
+			if (array_key_exists($verdict, $counts) === false) {
+				$verdict = 'installed';
+			}
 
-			$outcome = null;
-
-			try {
-				$installed = $this->marketplaceService->installFromSource(
-					package: $this->bundleSerializer->packageOf(skill: $skill),
-					source: 'hub',
-					createdBy: $createdBy,
-					auxFiles: ($skill['files'] ?? []),
-					sourceUrl: $sourceUrl,
-					outcome: $outcome
-				);
-
-				$object = $installed->getObject();
-				$verdict = (string)($outcome['outcome'] ?? 'installed');
-				$outcomes[] = [
-					'name' => $name,
-					'outcome' => $verdict,
-					'state' => (string)($object['state'] ?? ''),
-					'severity' => (string)(($object['scanReport'] ?? [])['severity'] ?? ''),
-					'learningsKept' => (bool)($outcome['learningsKept'] ?? false),
-					'matchedBy' => (string)($outcome['matchedBy'] ?? ''),
-					'sourceUrl' => (string)($outcome['sourceUrl'] ?? ''),
-				];
-
-				// An unrecognised verdict counts as an install rather than being
-				// dropped: a count that silently loses an item is the defect this
-				// whole change exists to remove.
-				if (array_key_exists($verdict, $counts) === false) {
-					$verdict = 'installed';
-				}
-
-				$counts[$verdict]++;
-			} catch (DoesNotExistException $e) {
-				// OpenRegister re-throws this from the write path when the hermiq
-				// register/schema cannot be resolved. Recorded per skill so one
-				// failure never aborts the remaining installs.
-				$this->logger->error(
-					'Hermiq bundle install: skill "' . $name . '" could not be persisted: ' . $e->getMessage(),
-					['exception' => $e]
-				);
-				$outcomes[] = ['name' => $name, 'outcome' => 'failed'];
-				$counts['failed']++;
-			} catch (Throwable $e) {
-				$this->logger->error(
-					'Hermiq bundle install: skill "' . $name . '" failed: ' . $e->getMessage(),
-					['exception' => $e]
-				);
-				$outcomes[] = ['name' => $name, 'outcome' => 'failed'];
-				$counts['failed']++;
-			}//end try
+			$counts[$verdict]++;
 		}//end foreach
 
 		return ['outcomes' => $outcomes, 'counts' => $counts];
 	}//end installParsed()
+
+	/**
+	 * Install one skill of a bundle; a failure is an outcome, never an exception.
+	 *
+	 * @param array<string, mixed> $skill     The parsed skill.
+	 * @param string               $createdBy The uid the install is attributed to.
+	 * @param string               $owner     Repo owner, for skill identity.
+	 * @param string               $repo      Repo name, for skill identity.
+	 *
+	 * @return array<string, mixed> The outcome entry: name, outcome and, when installed, its state and scan severity.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-a-bundle-installs-as-many-individually-quarantined-skills
+	 */
+	private function installOne(array $skill, string $createdBy, string $owner, string $repo): array {
+		$name = (string)($skill['bundleName'] ?? ($skill['name'] ?? ''));
+
+		// The canonical identity of this skill. Without it installFromSource
+		// cannot tell a re-install from a new skill and duplicates it.
+		$sourceUrl = $this->identityResolver->canonicalUrl(
+			owner: $owner,
+			repo: $repo,
+			bundleName: $name
+		);
+
+		$outcome = null;
+
+		try {
+			$installed = $this->marketplaceService->installFromSource(
+				package: $this->bundleSerializer->packageOf(skill: $skill),
+				source: 'hub',
+				createdBy: $createdBy,
+				auxFiles: ($skill['files'] ?? []),
+				sourceUrl: $sourceUrl,
+				outcome: $outcome
+			);
+
+			$object = $installed->getObject();
+			$verdict = (string)($outcome['outcome'] ?? 'installed');
+
+			return [
+				'name' => $name,
+				'outcome' => $verdict,
+				'state' => (string)($object['state'] ?? ''),
+				'severity' => (string)(($object['scanReport'] ?? [])['severity'] ?? ''),
+				'learningsKept' => (bool)($outcome['learningsKept'] ?? false),
+				'matchedBy' => (string)($outcome['matchedBy'] ?? ''),
+				'sourceUrl' => (string)($outcome['sourceUrl'] ?? ''),
+			];
+		} catch (DoesNotExistException $e) {
+			// OpenRegister re-throws this from the write path when the hermiq
+			// register/schema cannot be resolved. Recorded per skill so one
+			// failure never aborts the remaining installs.
+			$this->logger->error(
+				'Hermiq bundle install: skill "' . $name . '" could not be persisted: ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return ['name' => $name, 'outcome' => 'failed'];
+		} catch (Throwable $e) {
+			$this->logger->error(
+				'Hermiq bundle install: skill "' . $name . '" failed: ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return ['name' => $name, 'outcome' => 'failed'];
+		}//end try
+	}//end installOne()
 }//end class

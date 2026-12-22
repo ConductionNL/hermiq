@@ -190,28 +190,16 @@ class SkillMarketplaceService implements SkillMarketplaceServiceInterface {
 			);
 		}
 
-		$object = ['name' => $name] + self::packageContent(parsed: $parsed) + [
-			'state' => 'quarantined',
-			'source' => $source,
-			'quarantineReason' => $reason,
-			'scanReport' => $scan,
-			'lastActivityAt' => $now,
-			'createdBy' => $createdBy,
-			'installedOn' => [],
-		];
-
-		if ($sourceUrl !== '') {
-			$object['sourceUrl'] = $sourceUrl;
-			$object['sourceUpdatedAt'] = $now;
-		}
-
 		$outcome = ['outcome' => 'installed', 'learningsKept' => false, 'sourceUrl' => $sourceUrl];
 
 		return $this->objectService->saveObject(
-			object: $object,
+			object: (new QuarantinedSkillRecord())->build(
+				parsed: ['name' => $name] + $parsed,
+				install: ['source' => $source, 'reason' => $reason, 'createdBy' => $createdBy, 'sourceUrl' => $sourceUrl, 'now' => $now],
+				scan: $scan
+			),
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA))
 		);
-
 	}//end installFromSource()
 
 	/**

@@ -337,31 +337,12 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 			return false;
 		}
 
-		$agent = $this->resolveAgent(ref: $agentRef);
-		if ($agent === null) {
-			$this->logger->warning(
-				sprintf('Hermiq flow-agent run: agent "%s" could not be resolved; skipping.', $agentRef)
-			);
+		$actingUser = $this->actingOwner(agentRef: $agentRef);
+		if ($actingUser === null) {
 			return false;
 		}
 
-		$actingUser = (string)($agent->getOwner() ?? '');
-		if ($actingUser === '') {
-			$this->logger->warning(
-				sprintf('Hermiq flow-agent run: agent "%s" has no owner to act as; skipping.', $agentRef)
-			);
-			return false;
-		}
-
-		$effectivePrompt = $prompt;
-		if (is_string($skill) === true && trim($skill) !== '') {
-			// V1: skills become `hermiq.skill.{slug}` TOOLS once installed on the agent
-			// (skills-catalog) — there is no runtime skill-injection parameter on
-			// ScheduleService::runAgentAsOwner()/ChatService::processMessage() yet, so
-			// the reference is surfaced to the model as a prompt directive. Full skill
-			// routing lands with the per-agent capability profile (SPECTR-NEXTCLOUD-PLAN.md §6.3).
-			$effectivePrompt = sprintf('[skill: %s] %s', trim($skill), $prompt);
-		}
+		$effectivePrompt = $this->effectivePrompt(prompt: $prompt, skill: $skill);
 
 		$startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		$status = 'ok';
@@ -408,6 +389,60 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 
 		return $status === 'ok';
 	}//end runAgentAndWriteBack()
+
+	/**
+	 * The uid the run acts as: the owner of the resolved agent, or null (logged) when the agent
+	 * cannot be resolved or has no owner.
+	 *
+	 * @param string $agentRef The agent reference of the flow payload.
+	 *
+	 * @return string|null The owner uid, or null when the run must be skipped.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
+	 */
+	private function actingOwner(string $agentRef): ?string {
+		$agent = $this->resolveAgent(ref: $agentRef);
+		if ($agent === null) {
+			$this->logger->warning(
+				sprintf('Hermiq flow-agent run: agent "%s" could not be resolved; skipping.', $agentRef)
+			);
+			return null;
+		}
+
+		$actingUser = (string)($agent->getOwner() ?? '');
+		if ($actingUser === '') {
+			$this->logger->warning(
+				sprintf('Hermiq flow-agent run: agent "%s" has no owner to act as; skipping.', $agentRef)
+			);
+			return null;
+		}
+
+		return $actingUser;
+	}//end actingOwner()
+
+	/**
+	 * The prompt sent to the agent: the payload prompt, led by the skill reference when one is named.
+	 *
+	 * @param string $prompt The payload prompt.
+	 * @param mixed  $skill  The payload skill reference, if any.
+	 *
+	 * @return string The prompt to run.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
+	 */
+	private function effectivePrompt(string $prompt, mixed $skill): string {
+		$effectivePrompt = $prompt;
+		if (is_string($skill) === true && trim($skill) !== '') {
+			// V1: skills become `hermiq.skill.{slug}` TOOLS once installed on the agent
+			// (skills-catalog) — there is no runtime skill-injection parameter on
+			// ScheduleService::runAgentAsOwner()/ChatService::processMessage() yet, so
+			// the reference is surfaced to the model as a prompt directive. Full skill
+			// routing lands with the per-agent capability profile (SPECTR-NEXTCLOUD-PLAN.md §6.3).
+			$effectivePrompt = sprintf('[skill: %s] %s', trim($skill), $prompt);
+		}
+
+		return $effectivePrompt;
+	}//end effectivePrompt()
 
 	/**
 	 * Resolve the configured agent reference. UUID only in v1 — OpenRegister's

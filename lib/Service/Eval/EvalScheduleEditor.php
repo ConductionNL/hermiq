@@ -138,14 +138,9 @@ class EvalScheduleEditor {
 			return null;
 		}
 
-		$stored = [];
-		if ($scheduleId !== null) {
-			$existing = $this->ownership->owned(schema: self::SCHEMA, id: $scheduleId, uid: $uid);
-			if ($existing === null || ($existing->getObject()['datasetId'] ?? '') !== $datasetId) {
-				return null;
-			}
-
-			$stored = $existing->getObject();
+		$stored = $this->storedSchedule(datasetId: $datasetId, uid: $uid, scheduleId: $scheduleId);
+		if ($stored === null) {
+			return null;
 		}
 
 		$data = array_merge(
@@ -166,6 +161,28 @@ class EvalScheduleEditor {
 
 		return self::view(schedule: $saved);
 	}//end save()
+
+	/**
+	 * The stored fields of the schedule being edited, an empty list for a new one, or null when it is not this user's schedule of the dataset.
+	 *
+	 * @param string      $datasetId  The dataset id.
+	 * @param string      $uid        The acting user's uid.
+	 * @param string|null $scheduleId The schedule being edited, or null for a new one.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function storedSchedule(string $datasetId, string $uid, ?string $scheduleId): ?array {
+		if ($scheduleId === null) {
+			return [];
+		}
+
+		$existing = $this->ownership->owned(schema: self::SCHEMA, id: $scheduleId, uid: $uid);
+		if ($existing === null || ($existing->getObject()['datasetId'] ?? '') !== $datasetId) {
+			return null;
+		}
+
+		return $existing->getObject();
+	}//end storedSchedule()
 
 	/**
 	 * The validated cron expression, switch, threshold and next run of a save.
