@@ -186,18 +186,35 @@ class TranslationChain {
 			allowNextcloud: $allowNextcloud
 		);
 
+		return $this->finish(
+			heard: $heard,
+			translation: $translation,
+			run: ['source' => $sourceLanguage, 'target' => $targetLanguage, 'driver' => $driver, 'uid' => (string)$uid]
+		);
+	}//end translate()
+
+	/**
+	 * Speak the translation, record the run and shape the result.
+	 *
+	 * @param array{text: string, language: string, engine: string} $heard The transcript.
+	 * @param string $translation The translated text.
+	 * @param array{source: string, target: string, driver: array{provider: string, model: string}, uid: string} $run The run facts.
+	 *
+	 * @return array<string, mixed> The translate() result.
+	 */
+	private function finish(array $heard, string $translation, array $run): array {
 		$record = $this->record(
 			heard: $heard,
-			run: ['source' => $sourceLanguage, 'target' => $targetLanguage, 'driver' => $driver]
+			run: ['source' => $run['source'], 'target' => $run['target'], 'driver' => $run['driver']]
 		);
 
-		$spoken = $this->speak(text: $translation, targetLanguage: $targetLanguage);
+		$spoken = $this->speak(text: $translation, targetLanguage: $run['target']);
 		$record['ttsEngine'] = $spoken['engine'];
 		$record['ttsVoice'] = $spoken['voice'];
 
 		$this->logger->info(
 			message: '[TranslationChain] Recording translated',
-			context: ['user' => (string)$uid, 'record' => $record, 'spoken' => $spoken['audio'] !== null]
+			context: ['user' => $run['uid'], 'record' => $record, 'spoken' => $spoken['audio'] !== null]
 		);
 
 		return [
@@ -207,7 +224,7 @@ class TranslationChain {
 			'spoken' => $spoken['audio'] !== null,
 			'record' => $record,
 		];
-	}//end translate()
+	}//end finish()
 
 	/**
 	 * Refuse the run while the AI feature is not enabled.
