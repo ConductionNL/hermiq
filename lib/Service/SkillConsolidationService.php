@@ -608,6 +608,20 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	}//end prequalifyDraft()
 
 	/**
+	 * Audit a draft transition performed by the current actor.
+	 *
+	 * @param ObjectEntity $draft The persisted draft.
+	 * @param array<string, mixed> $extra The transition name and gate evidence.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-every-draft-is-content-scanned-with-learnings-treated-as-instruction-content
+	 */
+	private function auditTransition(ObjectEntity $draft, array $extra): void {
+		$this->audit->draftTransition(draft: $draft, context: array_merge(['actor' => $this->actorId()], $extra));
+	}//end auditTransition()
+
+	/**
 	 * Discard a draft that the paired eval rated strictly worse, and audit the transition.
 	 *
 	 * @param ObjectEntity $draft The draft.
@@ -620,11 +634,10 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	private function discardForEval(ObjectEntity $draft, array $data): ObjectEntity {
 		$outcome = $data['evalEvidence'];
 		$draft = $this->discardDraft(draft: $draft, data: $data);
-		$this->audit->draftTransition(
+		$this->auditTransition(
 			draft: $draft,
-			context: [
+			extra: [
 				'transition' => self::STATUS_DISCARDED,
-				'actor' => $this->actorId(),
 				'gate' => 'paired-eval',
 				'draftPassRate' => $outcome['draftPassRate'],
 				'activePassRate' => $outcome['activePassRate'],
@@ -647,11 +660,10 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	private function advanceDraft(ObjectEntity $draft, array $data): ObjectEntity {
 		$data['status'] = self::STATUS_AWAITING_APPROVAL;
 		$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
-		$this->audit->draftTransition(
+		$this->auditTransition(
 			draft: $draft,
-			context: [
+			extra: [
 				'transition' => self::STATUS_AWAITING_APPROVAL,
-				'actor' => $this->actorId(),
 				'scanVerdict' => (string)$data['scanVerdict'],
 				'noEvalEvidence' => (bool)$data['noEvalEvidence'],
 			]
@@ -670,17 +682,8 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-every-draft-is-content-scanned-with-learnings-treated-as-instruction-content
 	 */
 	private function scanGate(ObjectEntity $draft, array &$data): ?ObjectEntity {
-		try {
-			$scan = $this->scanDraftContent(data: $data);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				sprintf(
-					'Hermiq consolidation: content scan unavailable for draft %s — staying proposed (fail closed): %s',
-					(string)$draft->getUuid(),
-					$e->getMessage()
-				),
-				['exception' => $e]
-			);
+		$scan = $this->scanOrNull(draft: $draft, data: $data);
+		if ($scan === null) {
 			return $draft;
 		}
 
@@ -697,17 +700,38 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 		$data['auditNote'] = 'Discarded by the content scan: verdict dangerous ('
 			. count(($scan['findings'] ?? [])) . ' finding(s)). No override path exists for a self-modified draft.';
 		$draft = $this->discardDraft(draft: $draft, data: $data);
-		$this->audit->draftTransition(
+		$this->auditTransition(
 			draft: $draft,
-			context: [
-				'transition' => self::STATUS_DISCARDED,
-				'actor' => $this->actorId(),
-				'gate' => 'content-scan',
-				'scanVerdict' => $verdict,
-			]
+			extra: ['transition' => self::STATUS_DISCARDED, 'gate' => 'content-scan', 'scanVerdict' => $verdict]
 		);
 		return $draft;
 	}//end scanGate()
+
+	/**
+	 * Run the content scan, logging and returning null when it is unavailable (fail closed).
+	 *
+	 * @param ObjectEntity $draft The draft (for the log line).
+	 * @param array<string, mixed> $data The draft payload.
+	 *
+	 * @return array<string, mixed>|null The scan report, or null when the scan could not run.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-every-draft-is-content-scanned-with-learnings-treated-as-instruction-content
+	 */
+	private function scanOrNull(ObjectEntity $draft, array $data): ?array {
+		try {
+			return $this->scanDraftContent(data: $data);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				sprintf(
+					'Hermiq consolidation: content scan unavailable for draft %s — staying proposed (fail closed): %s',
+					(string)$draft->getUuid(),
+					$e->getMessage()
+				),
+				['exception' => $e]
+			);
+			return null;
+		}
+	}//end scanOrNull()
 
 	/**
 	 * Gate 2: the paired draft-vs-active eval, when a dataset is linked.
@@ -731,9 +755,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 			return 'hold';
 		}
 
-		$data['evalEvidence'] = $evalOutcome;
-		$data['noEvalEvidence'] = false;
-
+		$data = array_merge($data, ['evalEvidence' => $evalOutcome, 'noEvalEvidence' => false]);
 		if ((float)$evalOutcome['draftPassRate'] >= (float)$evalOutcome['activePassRate']) {
 			return 'advance';
 		}
