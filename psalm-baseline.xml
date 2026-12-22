@@ -181,7 +181,6 @@
   <file src="lib/Service/AnswerCache/AnswerCacheService.php">
     <UnusedMethod>
       <code><![CDATA[entryIdsOf]]></code>
-      <code><![CDATA[idsOfAgentOnPage]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/AppAssistantResolver.php">
@@ -366,7 +365,6 @@
       <code><![CDATA[normaliseArray]]></code>
       <code><![CDATA[placedRows]]></code>
       <code><![CDATA[shapeApprovalForFactsheet]]></code>
-      <code><![CDATA[shapeIncidentForFactsheet]]></code>
       <code><![CDATA[withCoverage]]></code>
     </UnusedMethod>
   </file>
@@ -1119,11 +1117,6 @@
       <code><![CDATA[auditEdit]]></code>
       <code><![CDATA[withReplacedContent]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/SkillLearningsPromotionService.php">
-    <InvalidOperand>
-      <code><![CDATA[$sorted['dropped']++]]></code>
-    </InvalidOperand>
   </file>
   <file src="lib/Service/SkillMarketplaceService.php">
     <UnusedReturnValue>
