@@ -695,17 +695,31 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 			return null;
 		}
 
+		return $this->discardDangerous(draft: $draft, data: $data);
+	}//end scanGate()
+
+	/**
+	 * Discard a draft the content scan rated dangerous, and audit it.
+	 *
+	 * @param ObjectEntity $draft The draft.
+	 * @param array<string, mixed> $data The draft payload with scanVerdict / scanReport.
+	 *
+	 * @return ObjectEntity The discarded draft.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-every-draft-is-content-scanned-with-learnings-treated-as-instruction-content
+	 */
+	private function discardDangerous(ObjectEntity $draft, array $data): ObjectEntity {
 		// Design.md Decision 5: a self-modified draft rated dangerous is discarded
 		// with NO override affordance — the force button does not exist here.
 		$data['auditNote'] = 'Discarded by the content scan: verdict dangerous ('
-			. count(($scan['findings'] ?? [])) . ' finding(s)). No override path exists for a self-modified draft.';
+			. count(($data['scanReport']['findings'] ?? [])) . ' finding(s)). No override path exists for a self-modified draft.';
 		$draft = $this->discardDraft(draft: $draft, data: $data);
 		$this->auditTransition(
 			draft: $draft,
-			extra: ['transition' => self::STATUS_DISCARDED, 'gate' => 'content-scan', 'scanVerdict' => $verdict]
+			extra: ['transition' => self::STATUS_DISCARDED, 'gate' => 'content-scan', 'scanVerdict' => $data['scanVerdict']]
 		);
 		return $draft;
-	}//end scanGate()
+	}//end discardDangerous()
 
 	/**
 	 * Run the content scan, logging and returning null when it is unavailable (fail closed).
@@ -760,8 +774,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 			return 'advance';
 		}
 
-		// Strictly worse → auto-discard; the driving learnings are RETAINED (they may
-		// drive a better proposal). A TIE deliberately SURVIVES (design.md Decision 4).
+		// Strictly worse → auto-discard; learnings RETAINED. A TIE deliberately SURVIVES (design.md Decision 4).
 		$data['auditNote'] = $this->pairedEvalNote(outcome: $evalOutcome);
 		return 'discard';
 	}//end evalGate()
