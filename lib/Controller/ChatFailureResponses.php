@@ -236,28 +236,6 @@ final class ChatFailureResponses
 	}//end serializeFeedback()
 
 	/**
-	 * The error response of a refused or failed feedback submission.
-	 *
-	 * @param int         $statusCode The HTTP status: 400 (invalid type), 403 (no access), 404 (message not in this conversation) or 500.
-	 * @param string|null $detail     The failure detail for a 500, null for the fixed refusals.
-	 *
-	 * @return JSONResponse The error response.
-	 *
-	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-a-person-rates-an-answer-up-or-down-with-an-optional-comment-req-chfb-001
-	 */
-	public function feedbackError(int $statusCode, ?string $detail=null): JSONResponse {
-		$texts = [
-			400 => [$this->l10n->t('Invalid feedback type'), $this->l10n->t('type must be "positive" or "negative"')],
-			403 => [$this->l10n->t('Access denied'), $this->l10n->t('You do not have access to this conversation')],
-			404 => [$this->l10n->t('Message not found'), $this->l10n->t('Message does not belong to this conversation')],
-			500 => [$this->l10n->t('Failed to save feedback'), (string)$detail],
-		];
-		[$error, $message] = $texts[$statusCode];
-
-		return new JSONResponse(data: ['error' => $error, 'message' => $message], statusCode: $statusCode);
-	}//end feedbackError()
-
-	/**
 	 * The fields to save for a feedback: the existing object with the new type and comment, or a fresh one.
 	 *
 	 * @param array<string, mixed>      $fresh    The fields of a new feedback.
@@ -274,4 +252,5 @@ final class ChatFailureResponses
 
 		return array_merge($existing->getObject(), ['type' => $fresh['type'], 'comment' => $fresh['comment']]);
 	}//end feedbackPayload()
+
 }//end class

@@ -150,6 +150,13 @@ class ChatController extends Controller {
 	private ChatTurnFollowUp $followUp;
 
 	/**
+	 * The JSON error answers.
+	 *
+	 * @var ChatErrorResponses
+	 */
+	private ChatErrorResponses $errors;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request object.
@@ -191,6 +198,7 @@ class ChatController extends Controller {
 		private readonly ?AnswerCacheService $answerCache = null,
 	) {
 		$this->responses = new ChatFailureResponses(l10n: $this->l10n);
+		$this->errors    = new ChatErrorResponses(l10n: $this->l10n);
 		$this->followUp  = new ChatTurnFollowUp(
 			runStepBus: $this->runStepBus,
 			accessRequests: $this->accessRequests,
@@ -316,11 +324,9 @@ class ChatController extends Controller {
 
 			// Validate message is not empty.
 			if (empty($params['message']) === true) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Missing message'),
-						'message' => $this->l10n->t('message content is required'),
-					],
+				return $this->errors->error(
+					error: $this->l10n->t('Missing message'),
+					message: $this->l10n->t('message content is required'),
 					statusCode: 400
 				);
 			}
@@ -535,7 +541,7 @@ class ChatController extends Controller {
 			// Get conversation and verify ownership (gate-7 ownership guard).
 			$conversation = $this->findConversation(uuid: $conversationId);
 			if ($this->participation->mayTakeTurn(conversationData: $conversation->getObject(), userId: $userId) === false) {
-				return $this->responses->feedbackError(statusCode: 403);
+				return $this->errors->feedbackError(statusCode: 403);
 			}
 
 			// Get messages.
@@ -599,11 +605,9 @@ class ChatController extends Controller {
 			$conversationId = (string)$this->request->getParam('conversationId');
 
 			if (empty($conversationId) === true) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Missing conversationId'),
-						'message' => $this->l10n->t('conversationId is required'),
-					],
+				return $this->errors->error(
+					error: $this->l10n->t('Missing conversationId'),
+					message: $this->l10n->t('conversationId is required'),
 					statusCode: 400
 				);
 			}
@@ -611,13 +615,7 @@ class ChatController extends Controller {
 			// Get conversation and verify ownership (gate-7 ownership guard).
 			$conversation = $this->findConversation(uuid: $conversationId);
 			if ($this->participation->mayTakeTurn(conversationData: $conversation->getObject(), userId: $userId) === false) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Access denied'),
-						'message' => $this->l10n->t('You do not have access to this conversation'),
-					],
-					statusCode: 403
-				);
+				return $this->errors->accessDenied();
 			}
 
 			// Soft delete conversation (payload-level archive marker).
@@ -651,11 +649,9 @@ class ChatController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => $this->l10n->t('Failed to clear conversation'),
-					'message' => $e->getMessage(),
-				],
+			return $this->errors->error(
+				error: $this->l10n->t('Failed to clear conversation'),
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -692,7 +688,7 @@ class ChatController extends Controller {
 
 			// Validate feedback type.
 			if (in_array($type, ['positive', 'negative'], true) === false) {
-				return $this->responses->feedbackError(statusCode: 400);
+				return $this->errors->feedbackError(statusCode: 400);
 			}
 
 			// Get conversation by UUID and verify ownership (gate-7 ownership guard).
@@ -719,7 +715,7 @@ class ChatController extends Controller {
 			if ($message === null
 				|| ($message->getObject()['sessionId'] ?? null) !== $conversationUuid
 			) {
-				return $this->responses->feedbackError(statusCode: 404);
+				return $this->errors->feedbackError(statusCode: 404);
 			}
 
 			// Check if feedback already exists for this message by this user.
@@ -778,7 +774,7 @@ class ChatController extends Controller {
 				]
 			);
 
-			return $this->responses->feedbackError(statusCode: 500, detail: $e->getMessage());
+			return $this->errors->feedbackError(statusCode: 500, detail: $e->getMessage());
 		}//end try
 	}//end sendFeedback()
 

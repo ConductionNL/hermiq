@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
+use OCA\Hermiq\Controller\ChatErrorResponses;
 use OCA\Hermiq\Controller\ChatFailureResponses;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IL10N;
@@ -40,11 +41,21 @@ class ChatFeedbackResponsesTest extends TestCase
      */
     private function responses(): ChatFailureResponses
     {
+        return new ChatFailureResponses(l10n: $this->translator());
+    }//end responses()
+
+    /**
+     * A pass-through translator.
+     *
+     * @return IL10N
+     */
+    private function translator(): IL10N
+    {
         $l10n = $this->createMock(IL10N::class);
         $l10n->method('t')->willReturnArgument(0);
 
-        return new ChatFailureResponses(l10n: $l10n);
-    }//end responses()
+        return $l10n;
+    }//end translator()
 
     /**
      * Each refusal answers its status and sentences; a failure carries its detail.
@@ -53,7 +64,7 @@ class ChatFeedbackResponsesTest extends TestCase
      */
     public function testFeedbackErrorAnswersEachStatus(): void
     {
-        $responses = $this->responses();
+        $responses = new ChatErrorResponses(l10n: $this->translator());
 
         $denied = $responses->feedbackError(statusCode: 403);
         self::assertSame(403, $denied->getStatus());
