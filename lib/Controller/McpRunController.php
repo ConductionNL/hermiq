@@ -643,50 +643,66 @@ class McpRunController extends Controller {
 				continue;
 			}
 
-			// Record the step so the CHAT can show it. This request is the only
-			// place that knows the tool ran: on this transport the model calls
-			// Hermiq's MCP endpoint, so the turn's own StreamYieldChannel — which
-			// the UI is listening to — is never touched. The run token binds this
-			// request to its conversation, which is what lets the two be joined.
-			$startedAt = microtime(true);
-			$policy = $this->chatPolicy(conversationId: $conversationId);
-			$shownArguments = $this->shownInChat(policy: $policy, value: $arguments);
-
-			try {
-				$resultJson = (string)$functionInfo->callWithArguments($arguments);
-			} catch (Throwable $e) {
-				$this->logger->error(
-					message: '[McpRunController] Governed tool dispatch failed',
-					context: ['tool' => $name, 'error' => $e->getMessage()]
-				);
-
-				$this->runStepBus->record(
-					conversationId: $conversationId,
-					toolName: $name,
-					arguments: $shownArguments,
-					result: 'The tool call could not be completed.',
-					durationMs: (int)round((microtime(true) - $startedAt) * 1000),
-					outcome: RunStepBusInterface::OUTCOME_ERROR
-				);
-
-				return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolError(text: 'The tool call could not be completed.'));
-			}
-
-			$this->runStepBus->record(
-				conversationId: $conversationId,
-				toolName: $name,
-				arguments: $shownArguments,
-				result: $this->shownResult(policy: $policy, resultJson: $resultJson),
-				durationMs: (int)round((microtime(true) - $startedAt) * 1000)
-			);
-
-			return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolResultFromInvoker(resultJson: $resultJson));
+			return $this->callRecordingStep(id: $id, functionInfo: $functionInfo, arguments: $arguments, conversationId: $conversationId);
 		}
 
 		// Granted but no FunctionInfo built (e.g. a descriptor the loop skipped) —
 		// treat as ungranted rather than executing an unbuilt path.
 		return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolError(text: "Tool '{$name}' is not available to this agent."));
 	}//end handleToolCall()
+
+	/**
+	 * Call one governed tool and record the step on the run step bus.
+	 *
+	 * @param mixed                $id             The JSON-RPC request id.
+	 * @param object               $functionInfo   The built tool function (an LLPhant FunctionInfo: name and callWithArguments).
+	 * @param array<string, mixed> $arguments      The call arguments.
+	 * @param string               $conversationId The conversation the run belongs to.
+	 *
+	 * @return Response The JSON-RPC response (the tool result, or a tool-level error).
+	 *
+	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-governed-refusal-is-visible-to-the-model-not-a-transport-failure
+	 */
+	private function callRecordingStep(mixed $id, object $functionInfo, array $arguments, string $conversationId): Response {
+		// Record the step so the CHAT can show it. This request is the only
+		// place that knows the tool ran: on this transport the model calls
+		// Hermiq's MCP endpoint, so the turn's own StreamYieldChannel — which
+		// the UI is listening to — is never touched. The run token binds this
+		// request to its conversation, which is what lets the two be joined.
+		$startedAt = microtime(true);
+		$policy = $this->chatPolicy(conversationId: $conversationId);
+		$shownArguments = $this->shownInChat(policy: $policy, value: $arguments);
+
+		try {
+			$resultJson = (string)$functionInfo->callWithArguments($arguments);
+		} catch (Throwable $e) {
+			$this->logger->error(
+				message: '[McpRunController] Governed tool dispatch failed',
+				context: ['tool' => $functionInfo->name, 'error' => $e->getMessage()]
+			);
+
+			$this->runStepBus->record(
+				conversationId: $conversationId,
+				toolName: $functionInfo->name,
+				arguments: $shownArguments,
+				result: 'The tool call could not be completed.',
+				durationMs: (int)round((microtime(true) - $startedAt) * 1000),
+				outcome: RunStepBusInterface::OUTCOME_ERROR
+			);
+
+			return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolError(text: 'The tool call could not be completed.'));
+		}
+
+		$this->runStepBus->record(
+			conversationId: $conversationId,
+			toolName: $functionInfo->name,
+			arguments: $shownArguments,
+			result: $this->shownResult(policy: $policy, resultJson: $resultJson),
+			durationMs: (int)round((microtime(true) - $startedAt) * 1000)
+		);
+
+		return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolResultFromInvoker(resultJson: $resultJson));
+	}//end callRecordingStep()
 
 	/**
 	 * The resolved (grant-filtered) descriptor set for the agent id.
