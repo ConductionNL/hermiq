@@ -38,8 +38,8 @@ class SessionResponsesLinkRemovalTest extends TestCase {
 	public function testMissingTypeOrIdIsBadRequest(): void {
 		$responses = new SessionResponses();
 
-		$this->assertSame(400, $responses->linkRemovalRefusal(scope: ['type' => '', 'id' => '1'], linksAvailable: true)->getStatus());
-		$this->assertSame(400, $responses->linkRemovalRefusal(scope: ['type' => 'file', 'id' => ''], linksAvailable: false)->getStatus());
+		$this->assertSame(expected: 400, actual: $responses->linkRemovalRefusal(scope: ['type' => '', 'id' => '1'], linksAvailable: true)->getStatus());
+		$this->assertSame(expected: 400, actual: $responses->linkRemovalRefusal(scope: ['type' => 'file', 'id' => ''], linksAvailable: false)->getStatus());
 	}
 
 	/**
@@ -50,8 +50,8 @@ class SessionResponsesLinkRemovalTest extends TestCase {
 	public function testMissingServiceIsUnavailable(): void {
 		$response = (new SessionResponses())->linkRemovalRefusal(scope: ['type' => 'file', 'id' => '1'], linksAvailable: false);
 
-		$this->assertSame(503, $response->getStatus());
-		$this->assertSame('Unavailable', $response->getData()['error']);
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: 'Unavailable', actual: $response->getData()['error']);
 	}
 
 	/**
