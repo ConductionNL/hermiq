@@ -600,26 +600,53 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 		}
 
 		if ($gate === 'discard') {
-			$evalOutcome = $data['evalEvidence'];
-			$draft = $this->discardDraft(draft: $draft, data: $data);
-			$this->audit->draftTransition(
-				draft: $draft,
-				context: [
-					'transition' => self::STATUS_DISCARDED,
-					'actor' => $this->actorId(),
-					'gate' => 'paired-eval',
-					'draftPassRate' => $evalOutcome['draftPassRate'],
-					'activePassRate' => $evalOutcome['activePassRate'],
-					'evalRunId' => $evalOutcome['draftEvalRunId'],
-				]
-			);
-			return $draft;
+			return $this->discardForEval(draft: $draft, data: $data);
 		}
 
 		// ADVANCE — the human gate is next; the Approval carries the decision evidence.
+		return $this->ensureApprovalForDraft(draft: $this->advanceDraft(draft: $draft, data: $data), skill: $skill);
+	}//end prequalifyDraft()
+
+	/**
+	 * Discard a draft that the paired eval rated strictly worse, and audit the transition.
+	 *
+	 * @param ObjectEntity $draft The draft.
+	 * @param array<string, mixed> $data The draft payload with `evalEvidence`.
+	 *
+	 * @return ObjectEntity The discarded draft.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 */
+	private function discardForEval(ObjectEntity $draft, array $data): ObjectEntity {
+		$outcome = $data['evalEvidence'];
+		$draft = $this->discardDraft(draft: $draft, data: $data);
+		$this->audit->draftTransition(
+			draft: $draft,
+			context: [
+				'transition' => self::STATUS_DISCARDED,
+				'actor' => $this->actorId(),
+				'gate' => 'paired-eval',
+				'draftPassRate' => $outcome['draftPassRate'],
+				'activePassRate' => $outcome['activePassRate'],
+				'evalRunId' => $outcome['draftEvalRunId'],
+			]
+		);
+		return $draft;
+	}//end discardForEval()
+
+	/**
+	 * Move a draft that passed both gates to `awaiting-approval` and audit it.
+	 *
+	 * @param ObjectEntity $draft The draft.
+	 * @param array<string, mixed> $data The draft payload with the gate evidence.
+	 *
+	 * @return ObjectEntity The persisted draft.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 */
+	private function advanceDraft(ObjectEntity $draft, array $data): ObjectEntity {
 		$data['status'] = self::STATUS_AWAITING_APPROVAL;
 		$draft = $this->persistDraft(data: $data, uuid: (string)$draft->getUuid(), owner: (string)($draft->getOwner() ?? ''));
-
 		$this->audit->draftTransition(
 			draft: $draft,
 			context: [
@@ -629,9 +656,8 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 				'noEvalEvidence' => (bool)$data['noEvalEvidence'],
 			]
 		);
-
-		return $this->ensureApprovalForDraft(draft: $draft, skill: $skill);
-	}//end prequalifyDraft()
+		return $draft;
+	}//end advanceDraft()
 
 	/**
 	 * Gate 1: content-scan the draft (fail closed). Records the verdict on `$data`.
@@ -712,17 +738,29 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 			return 'advance';
 		}
 
-		// Strictly worse → auto-discard, both rates in the audit note; the
-		// driving learnings are RETAINED (they may drive a better proposal).
-		// A TIE deliberately SURVIVES (design.md Decision 4).
-		$data['auditNote'] = sprintf(
-			'Discarded by the paired eval gate: draft pass rate %.2f < active pass rate %.2f (eval run %s). Learnings retained.',
-			(float)$evalOutcome['draftPassRate'],
-			(float)$evalOutcome['activePassRate'],
-			(string)$evalOutcome['draftEvalRunId']
-		);
+		// Strictly worse → auto-discard; the driving learnings are RETAINED (they may
+		// drive a better proposal). A TIE deliberately SURVIVES (design.md Decision 4).
+		$data['auditNote'] = $this->pairedEvalNote(outcome: $evalOutcome);
 		return 'discard';
 	}//end evalGate()
+
+	/**
+	 * The audit note for a draft the paired eval discarded, with both pass rates.
+	 *
+	 * @param array<string, mixed> $outcome The eval outcome.
+	 *
+	 * @return string The note.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 */
+	private function pairedEvalNote(array $outcome): string {
+		return sprintf(
+			'Discarded by the paired eval gate: draft pass rate %.2f < active pass rate %.2f (eval run %s). Learnings retained.',
+			(float)$outcome['draftPassRate'],
+			(float)$outcome['activePassRate'],
+			(string)$outcome['draftEvalRunId']
+		);
+	}//end pairedEvalNote()
 
 	/**
 	 * Persist the draft as discarded (the audit note is already on `$data`).
