@@ -130,6 +130,7 @@ class ChatController extends Controller {
 	 */
 	private const MESSAGE_SCHEMA = 'agentsessionturn';
 
+	/**
 	 * The failure sentences and message shapes of a chat turn.
 	 *
 	 * @var ChatFailureResponses
