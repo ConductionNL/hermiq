@@ -211,38 +211,61 @@ class PublicRetrievalService {
 		$sources = [];
 		$hits    = [];
 		foreach ($scope as $pair) {
-			$query = ['_limit' => $limit, '_register' => $pair['register'], '_schema' => null];
-			if ($pair['schema'] !== '') {
-				$query['_schema'] = $pair['schema'];
-			}
-
-			$schemas = ($this->scopeSchemas?->schemasOf(pair: $pair) ?? []);
-			if ($schemas !== []) {
-				$query['_schemas'] = $schemas;
-			}
-
-			foreach ($this->terms->termsOf(question: $question) as $term) {
-				$rows = $this->anonymously(
-					organisation: $organisation,
-					operation: fn (): mixed => $this->objectService->searchObjectsPaginated(
-						query: array_merge(['_search' => $term], $query),
-						_rbac: true,
-						_multitenancy: true
-					)
-				);
-
-				foreach ($this->rowsOf(result: $rows) as $row) {
-					$source = $this->sourceOf(row: $row, pair: $pair);
-					if ($source !== null) {
-						$sources[$source['id']] ??= $source;
-						$hits[$source['id']] = (($hits[$source['id']] ?? 0) + 1);
-					}
-				}
-			}
-		}//end foreach
+			$this->collectPair(
+				pair: $pair,
+				question: $question,
+				organisation: $organisation,
+				limit: $limit,
+				sources: $sources,
+				hits: $hits
+			);
+		}
 
 		return array_slice($this->terms->rankByHits(items: $sources, hits: $hits), 0, $limit);
 	}//end retrieve()
+
+	/**
+	 * Search one scope pair per question term and add the rows found to the sources and hit counts.
+	 *
+	 * @param array{register: string, schema: string}                     $pair         The scope pair.
+	 * @param string                                                      $question     The visitor's question.
+	 * @param string                                                      $organisation The channel's organisation.
+	 * @param int                                                         $limit        The most rows per search.
+	 * @param array<string, array<string, string>>                        $sources      The sources so far, by id.
+	 * @param array<string, int>                                          $hits         The hit counts so far, by id.
+	 *
+	 * @return void
+	 */
+	private function collectPair(array $pair, string $question, string $organisation, int $limit, array &$sources, array &$hits): void {
+		$query = ['_limit' => $limit, '_register' => $pair['register'], '_schema' => null];
+		if ($pair['schema'] !== '') {
+			$query['_schema'] = $pair['schema'];
+		}
+
+		$schemas = ($this->scopeSchemas?->schemasOf(pair: $pair) ?? []);
+		if ($schemas !== []) {
+			$query['_schemas'] = $schemas;
+		}
+
+		foreach ($this->terms->termsOf(question: $question) as $term) {
+			$rows = $this->anonymously(
+				organisation: $organisation,
+				operation: fn (): mixed => $this->objectService->searchObjectsPaginated(
+					query: array_merge(['_search' => $term], $query),
+					_rbac: true,
+					_multitenancy: true
+				)
+			);
+
+			foreach ($this->rowsOf(result: $rows) as $row) {
+				$source = $this->sourceOf(row: $row, pair: $pair);
+				if ($source !== null) {
+					$sources[$source['id']] ??= $source;
+					$hits[$source['id']] = (($hits[$source['id']] ?? 0) + 1);
+				}
+			}
+		}
+	}//end collectPair()
 
 	/**
 	 * The narrower of a requested pair and a declared one, or null when they do not overlap.
