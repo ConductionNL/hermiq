@@ -48,6 +48,7 @@ use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\TalkTurnMirrorInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
+use OCA\Hermiq\Service\Chat\ChatFeedbackStore;
 use OCA\Hermiq\Service\AppAssistantResolver;
 use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
 use OCA\Hermiq\Service\Chat\SessionSubject;
@@ -157,6 +158,13 @@ class ChatController extends Controller {
 	private ChatErrorResponses $errors;
 
 	/**
+	 * The stored feedback of answers.
+	 *
+	 * @var ChatFeedbackStore
+	 */
+	private ChatFeedbackStore $feedback;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request object.
@@ -199,6 +207,7 @@ class ChatController extends Controller {
 	) {
 		$this->responses = new ChatFailureResponses(l10n: $this->l10n);
 		$this->errors    = new ChatErrorResponses(l10n: $this->l10n);
+		$this->feedback  = new ChatFeedbackStore(objectService: $this->objectService, answerCache: $this->answerCache);
 		$this->followUp  = new ChatTurnFollowUp(
 			runStepBus: $this->runStepBus,
 			accessRequests: $this->accessRequests,
@@ -431,12 +440,6 @@ class ChatController extends Controller {
 
 		return new JSONResponse(data: $this->responses->withRefusalSentence(data: $data, exception: $exception), statusCode: $statusCode);
 	}//end sendMessageFailureResponse()
-
-
-
-
-
-
 
 	/**
 	 * The answer for a failure caused by a refused attachment: its status (400, or
@@ -674,8 +677,6 @@ class ChatController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
-	 *
 	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-a-person-rates-an-answer-up-or-down-with-an-optional-comment-req-chfb-001
 	 */
 	public function sendFeedback(string $conversationUuid, string $messageId): JSONResponse {
@@ -719,7 +720,7 @@ class ChatController extends Controller {
 			}
 
 			// Check if feedback already exists for this message by this user.
-			$existingFeedback = $this->findExistingFeedback(messageId: $messageId, userId: $userId);
+			$existingFeedback = $this->feedback->existing(messageId: $messageId, userId: $userId);
 
 			$payload = $this->responses->feedbackPayload(
 				fresh: [
@@ -736,16 +737,9 @@ class ChatController extends Controller {
 			// `_rbac: false`: Feedback grants `read` only, so the default save refuses
 			// every non-admin (hermiq#1086). The participation check and the
 			// sessionId check above are the guard, and `userId` is the caller.
-			$feedback = $this->objectService->saveObject(
-				object: $this->sanitizeForSave(data: $payload),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::FEEDBACK_SCHEMA),
-					uuid: $existingFeedback?->getUuid()
-				),
-				_rbac: false
-			);
+			$feedback = $this->feedback->save(payload: $payload, uuid: $existingFeedback?->getUuid());
 
-			$this->forgetCachedAnswer(type: $type, message: $message);
+			$this->feedback->forgetCachedAnswer(type: $type, message: $message);
 
 			$this->logger->info(
 				message: '[ChatController] Message feedback saved',
@@ -1225,70 +1219,6 @@ class ChatController extends Controller {
 
 		return (int)($paginated['total'] ?? 0);
 	}//end countObjects()
-
-	/**
-	 * Delete the answer-cache entry that served a message given a thumbs down.
-	 *
-	 * Anyone who may rate the turn may remove the entry, so a wrong cached
-	 * answer is not served again. A message the model answered carries no entry.
-	 *
-	 * @param string       $type    The feedback type, `positive` or `negative`.
-	 * @param ObjectEntity $message The rated message.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
-	 */
-	private function forgetCachedAnswer(string $type, ObjectEntity $message): void {
-		if ($type !== 'negative' || $this->answerCache === null) {
-			return;
-		}
-
-		$served = ($message->getObject()['answerCache'] ?? null);
-		if (is_array($served) === false) {
-			return;
-		}
-
-		$entryId = (string)($served['entryId'] ?? '');
-		if ($entryId !== '') {
-			$this->answerCache->remove(entryId: $entryId);
-		}
-	}//end forgetCachedAnswer()
-
-	/**
-	 * Find the caller's existing feedback object for a message, if any.
-	 *
-	 * @param string $messageId Message UUID.
-	 * @param string $userId Current user id.
-	 *
-	 * @return ObjectEntity|null The existing feedback object, or null.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function findExistingFeedback(string $messageId, string $userId): ?ObjectEntity {
-		$existing = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema(self::FEEDBACK_SCHEMA)
-			->findAll(
-				config: [
-					'filters' => [
-						'messageId' => $messageId,
-						'userId' => $userId,
-					],
-					'limit' => 1,
-				]
-			);
-
-		foreach ($existing as $candidate) {
-			if ($candidate instanceof ObjectEntity) {
-				return $candidate;
-			}
-		}
-
-		return null;
-	}//end findExistingFeedback()
-
-
 
 	/**
 	 * Resolve the current user id or throw a 401-coded exception.
