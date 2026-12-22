@@ -154,6 +154,25 @@ class SessionArchive {
 	}//end isArchived()
 
 	/**
+	 * The sessions whose archive state is the one asked for.
+	 *
+	 * @param array<int, ObjectEntity> $sessions The sessions to partition.
+	 * @param bool                     $archived True for the archived sessions, false for the active ones.
+	 *
+	 * @return array<int, ObjectEntity> The matching sessions, in order.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function withState(array $sessions, bool $archived): array {
+		return array_values(
+			array_filter(
+				$sessions,
+				fn (ObjectEntity $conversation): bool => $this->isArchived(conversation: $conversation) === $archived
+			)
+		);
+	}//end withState()
+
+	/**
 	 * Log an archived conversation and confirm it to the caller.
 	 *
 	 * @param string $uuid Conversation UUID.

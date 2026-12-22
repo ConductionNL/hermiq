@@ -329,13 +329,7 @@ class SessionController extends Controller {
 			$scope = $this->linkScope->linkScope(params: $params);
 			$all = SessionLinks::about(sessions: $all, type: $scope['type'], id: $scope['id']);
 
-			$matching = [];
-			foreach ($all as $conversation) {
-
-				if ($this->archive->isArchived(conversation: $conversation) === $showDeleted) {
-					$matching[] = $conversation;
-				}
-			}
+			$matching = $this->archive->withState(sessions: $all, archived: $showDeleted);
 
 			$term = (string)($params['search'] ?? '');
 			if (SessionSearchService::searches(term: $term) === true) {
