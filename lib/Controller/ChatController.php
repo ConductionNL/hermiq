@@ -130,14 +130,6 @@ class ChatController extends Controller {
 	 */
 	private const MESSAGE_SCHEMA = 'agentsessionturn';
 
-	/**
-	 * Schema slug for feedback objects.
-	 *
-	 * @var string
-	 */
-	private const FEEDBACK_SCHEMA = 'feedback';
-
-	/**
 	 * The failure sentences and message shapes of a chat turn.
 	 *
 	 * @var ChatFailureResponses
