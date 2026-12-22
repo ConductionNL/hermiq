@@ -1640,18 +1640,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 */
 	private function resumeGatedRun(string $sourceType, array $data): bool {
 		if ($sourceType === 'skill-draft') {
-			// Skill-self-improvement: the pending→approved TRANSITION is the ONE
-			// applier — a decision from ANY surface (SkillDetail review card or the
-			// generic approval inbox) lands here and applies the draft's content
-			// onto the Skill through the normal versioned write path. Resolved
-			// lazily (the ScheduleService pattern) to avoid a constructor cycle.
-			$consolidation = $this->container->get(SkillConsolidationService::class);
-			$versionId = $consolidation->applyDraft(
-				draftId: (string)($data['draftId'] ?? ''),
-				deciderUid: (string)($data['decidedBy'] ?? '')
-			);
-
-			return ($versionId !== null);
+			return $this->applyApprovedSkillDraft(data: $data);
 		}
 
 		if ($sourceType === 'toolcall' || $sourceType === 'tool' || $sourceType === 'workspace-run') {
@@ -1666,25 +1655,57 @@ class ApprovalService implements ApprovalServiceInterface {
 		}
 
 		if ($sourceType === 'webhook') {
-			$webhookContext = $data['webhookContext'] ?? [];
-			if (is_array($webhookContext) === false) {
-				$webhookContext = [];
-			}
-
-			return $this->runApprovedWebhookRun(webhookContext: $webhookContext);
+			return $this->runApprovedWebhookRun(webhookContext: $this->contextOf(data: $data, key: 'webhookContext'));
 		}
 
 		if ($sourceType === 'flow') {
-			$flowContext = $data['flowContext'] ?? [];
-			if (is_array($flowContext) === false) {
-				$flowContext = [];
-			}
-
-			return $this->runApprovedFlowRun(flowContext: $flowContext);
+			return $this->runApprovedFlowRun(flowContext: $this->contextOf(data: $data, key: 'flowContext'));
 		}
 
 		return $this->runApprovedSchedule(scheduleId: (string)($data['scheduleId'] ?? ''));
 	}//end resumeGatedRun()
+
+	/**
+	 * Apply an approved skill draft through the consolidation service.
+	 *
+	 * Skill-self-improvement: the pending→approved TRANSITION is the ONE applier — a
+	 * decision from ANY surface (SkillDetail review card or the generic approval
+	 * inbox) lands here and applies the draft's content onto the Skill through the
+	 * normal versioned write path. The service is resolved lazily (the
+	 * ScheduleService pattern) to avoid a constructor cycle.
+	 *
+	 * @param array<string, mixed> $data The approval's data.
+	 *
+	 * @return bool Whether a new skill version was written.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-proposes-a-draft-version-and-never-edits-the-active-skill
+	 */
+	private function applyApprovedSkillDraft(array $data): bool {
+		$consolidation = $this->container->get(SkillConsolidationService::class);
+		$versionId     = $consolidation->applyDraft(
+			draftId: (string)($data['draftId'] ?? ''),
+			deciderUid: (string)($data['decidedBy'] ?? '')
+		);
+
+		return ($versionId !== null);
+	}//end applyApprovedSkillDraft()
+
+	/**
+	 * One stored run context of an approval, or an empty one when it is not a list.
+	 *
+	 * @param array<string, mixed> $data The approval's data.
+	 * @param string $key The context's key.
+	 *
+	 * @return array<string, mixed> The context.
+	 */
+	private function contextOf(array $data, string $key): array {
+		$context = ($data[$key] ?? []);
+		if (is_array($context) === false) {
+			return [];
+		}
+
+		return $context;
+	}//end contextOf()
 
 	/**
 	 * Deny a pending Approval — the gated run never executes.
