@@ -263,20 +263,13 @@ class Engine implements EngineInterface {
 	 *                                     set. Null (every non-eval caller)
 	 *                                     exposes the agent's stored
 	 *                                     `skillInstalls`.
-	 * @param string|null $authorId Uid of the human who produced this turn,
-	 *                              persisted on the user-authored Message
-	 *                              so a shared session records who spoke
-	 *                              (talk-shared-sessions). Null for
-	 *                              single-speaker callers — byte-for-byte
-	 *                              unchanged behavior.
-	 * @param string|null $authorDisplayName That human's display name AT SEND TIME,
-	 *                                       captured deliberately and never re-resolved
-	 *                                       so a transcript stays legible after a
-	 *                                       rename or a deleted account (ADR-004).
-	 * @param array $attachments The files the turn names, as the request sent them
-	 *                           ({fileId} or {path}). Resolved in the speaker's Files
-	 *                           before the turn is stored or any model is called, and
-	 *                           kept on the user turn as references only.
+	 * @param string|null $authorId Uid of the human who produced this turn, persisted on the user
+	 *                              message so a shared session records who spoke (talk-shared-sessions).
+	 *                              Null for single-speaker callers.
+	 * @param string|null $authorDisplayName That human's display name at send time, never re-resolved
+	 *                                       so a transcript stays legible after a rename (ADR-004).
+	 * @param array $attachments The files the turn names ({fileId} or {path}), resolved in the
+	 *                           speaker's Files before the turn is stored; kept as references only.
 	 * @param string|null $turnChannel Where the human turn was typed, `talk` or `hermiq`, stored
 	 *                                 on the user turn (chat-carry-a-conversation-across-channels).
 	 *                                 Null leaves it unset, which reads as `hermiq`.
@@ -300,16 +293,12 @@ class Engine implements EngineInterface {
 	 *   is a cross-cutting mode threaded through the engine as a flag by design.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
 	 * @spec openspec/changes/archive/2026-07-12-run-trace-observability/tasks.md#task-2-thread-the-collector-through-engine-toolloop-facadetoolinvoker
 	 * @spec openspec/changes/archive/2026-07-13-run-replay-and-dry-run/tasks.md#task-3-thread-dryrun-through-toolloop-engine-and-responsegenerationhandler
 	 * @spec openspec/specs/agent-evals/spec.md#requirement-the-engine-run-loop-exposes-the-effective-skill-set-to-a-run
 	 * @spec openspec/specs/chat-attachments/spec.md#requirement-an-attachment-is-read-as-the-person-who-sent-it-req-catt-003
 	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-model-receives-the-users-turn-once
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength) each parameter it threads adds a line; splitting the
-	 * turn set-up is follow-up work, not part of this merge.
 	 */
 	public function processMessage(
 		string $conversationId,
@@ -364,13 +353,10 @@ class Engine implements EngineInterface {
 				'answerCacheBypass' => $answerCacheBypass,
 			];
 
-			// The agent's attached Context objects (agent-context-system) and the
-			// effective skill set's content (skill-evals), ahead of the RAG block.
+			// The agent's Context objects and the effective skill set, ahead of the RAG block.
 			$turn += $this->turnPreamble(turn: $turn, skillSetOverride: $skillSetOverride);
 
-			// Agent-guardrails: the policy is resolved once for the turn, and the input
-			// filter runs BEFORE the user Message is stored and BEFORE any model call.
-			// A block throws; a redaction replaces the text that is stored and sent.
+			// Guardrails: the input filter runs before the user message is stored and before any model call.
 			$turn['organisation'] = (string)($turn['conversation']->getOrganisation() ?? '');
 			$guardrail = new TurnGuardrail(policies: $this->guardrailPolicyService, trace: $trace);
 			$guardrail->resolve(organisation: $turn['organisation']);
@@ -379,37 +365,7 @@ class Engine implements EngineInterface {
 
 			$turn['userTurn'] = $this->storeUserTurn(turn: $turn);
 
-			$timings = [];
-			$ragContext = $this->turnContext(turn: $turn, timings: $timings);
-			$turnHistory = $this->turnHistory(turn: $turn, timings: $timings);
-			$aiResponse = $this->answerOrAbstain(
-				turn: $turn + ['ragContext' => $ragContext, 'turnHistory' => $turnHistory, 'guardrail' => $guardrail],
-				timings: $timings
-			);
-
-			// Chat-attachments-and-images D8: an image the agent created in this turn
-			// is stored on the answer, so the thread shows it where it was asked for.
-			$turn += [
-				'aiResponse' => $aiResponse,
-				'answerAttachments' => ($this->images?->takeCreated() ?? []),
-				'sources' => $ragContext['sources'],
-				'retrievalScope' => ($ragContext['retrievalScope'] ?? null),
-			];
-			// Chat-how-an-answer-came-about D1: identities and outcomes, never content.
-			$turn['provenance'] = (new AnswerProvenance())->build(trace: $trace, sources: $turn['sources']);
-			// D3: the model's reasoning, filtered and redacted before it is stored.
-			$turn += (new TurnReasoning(guardrail: $guardrail, redaction: $this->redaction))->review(
-				raw: $this->responseHandler->lastReasoning
-			);
-			$turn['assistantStored'] = $this->storeAnswer(turn: $turn);
-			// D4: how full the model's context is, kept on the session.
-			$turn['contextUsage'] = $this->contextUsage(turn: $turn);
-			$this->conversationHandler->recordContextUsage(
-				conversationId: $turn['conversationId'],
-				contextUsage: $turn['contextUsage']
-			);
-
-			return $this->exportTurn(turn: $turn, envelope: $this->turnEnvelope(turn: $turn, timings: $timings), timings: $timings);
+			return $this->answerTurn(turn: $turn, guardrail: $guardrail, trace: $trace);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[Engine] Message processing failed',
@@ -422,6 +378,50 @@ class Engine implements EngineInterface {
 			throw $e;
 		}//end try
 	}//end processMessage()
+
+	/**
+	 * Answer an admitted turn and store the answer, its provenance, reasoning and context usage.
+	 *
+	 * @param array<string, mixed>   $turn      The admitted turn, with its stored user message.
+	 * @param TurnGuardrail          $guardrail The turn's resolved guardrail.
+	 * @param RunTraceCollector|null $trace     The run trace collector, if any.
+	 *
+	 * @return array<string, mixed> The exported turn.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
+	 */
+	private function answerTurn(array $turn, TurnGuardrail $guardrail, ?RunTraceCollector $trace): array {
+		$timings = [];
+		$ragContext = $this->turnContext(turn: $turn, timings: $timings);
+		$turnHistory = $this->turnHistory(turn: $turn, timings: $timings);
+		$aiResponse = $this->answerOrAbstain(
+			turn: $turn + ['ragContext' => $ragContext, 'turnHistory' => $turnHistory, 'guardrail' => $guardrail],
+			timings: $timings
+		);
+
+		// D8: an image the agent created in this turn is stored on the answer.
+		$turn += [
+			'aiResponse' => $aiResponse,
+			'answerAttachments' => ($this->images?->takeCreated() ?? []),
+			'sources' => $ragContext['sources'],
+			'retrievalScope' => ($ragContext['retrievalScope'] ?? null),
+		];
+		// Chat-how-an-answer-came-about D1: identities and outcomes, never content.
+		$turn['provenance'] = (new AnswerProvenance())->build(trace: $trace, sources: $turn['sources']);
+		// D3: the model's reasoning, filtered and redacted before it is stored.
+		$turn += (new TurnReasoning(guardrail: $guardrail, redaction: $this->redaction))->review(
+			raw: $this->responseHandler->lastReasoning
+		);
+		$turn['assistantStored'] = $this->storeAnswer(turn: $turn);
+		// D4: how full the model's context is, kept on the session.
+		$turn['contextUsage'] = $this->contextUsage(turn: $turn);
+		$this->conversationHandler->recordContextUsage(
+			conversationId: $turn['conversationId'],
+			contextUsage: $turn['contextUsage']
+		);
+
+		return $this->exportTurn(turn: $turn, envelope: $this->turnEnvelope(turn: $turn, timings: $timings), timings: $timings);
+	}//end answerTurn()
 
 	/**
 	 * Admit a turn: the conversation exists, the caller may take a turn in it,
