@@ -1959,38 +1959,72 @@ class ScheduleService implements ScheduleServiceInterface {
 			return 'deferred';
 		}
 
-		$ttl = RunConcurrencySettings::CLAIM_TTL_SECONDS;
-		if ($this->occurrenceClaim === null || $this->claimsOccurrences() === false
-			|| $this->occurrenceClaim->claim(scheduleUuid: $scheduleUuid, occurrenceKey: $occurrenceKey, ttlSeconds: $ttl) === false
-		) {
+		if ($this->claimOccurrence(scheduleUuid: $scheduleUuid, occurrenceKey: $occurrenceKey) === false) {
 			return 'claimed_elsewhere';
 		}
 
 		try {
-			$schedule = $this->findSchedule(uuid: $scheduleUuid);
-			if ($schedule === null || OccurrenceClaim::pendingOf(data: $schedule->getObject()) !== $occurrenceKey) {
-				return 'stale';
-			}
-
-			try {
-				$this->dispatch(
-					schedule: $schedule,
-					options: new DispatchOptions(
-						now: $now,
-						engagedOrganisations: $this->tenantKillSwitch->engagedOrganisations(),
-						mode: DispatchOptions::MODE_CLAIMED
-					)
-				);
-			} catch (Throwable $e) {
-				$this->recordFailure(schedule: $schedule, error: $e);
-			}
-
-			return 'ran';
+			return $this->runClaimedQueued(scheduleUuid: $scheduleUuid, occurrenceKey: $occurrenceKey, now: $now);
 		} finally {
 			$this->occurrenceClaim->release(scheduleUuid: $scheduleUuid);
-		}//end try
+		}
 
 	}//end runQueued()
+
+	/**
+	 * Claim one queued occurrence for this worker.
+	 *
+	 * @param string $scheduleUuid The schedule.
+	 * @param string $occurrenceKey The occurrence.
+	 *
+	 * @return bool False when claiming is not wired, not on, or another worker holds it.
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#requirement-an-administrator-limits-how-many-runs-go-at-once-req-prun-003
+	 */
+	private function claimOccurrence(string $scheduleUuid, string $occurrenceKey): bool {
+		if ($this->occurrenceClaim === null || $this->claimsOccurrences() === false) {
+			return false;
+		}
+
+		return $this->occurrenceClaim->claim(
+			scheduleUuid: $scheduleUuid,
+			occurrenceKey: $occurrenceKey,
+			ttlSeconds: RunConcurrencySettings::CLAIM_TTL_SECONDS
+		);
+	}//end claimOccurrence()
+
+	/**
+	 * Run a claimed queued occurrence, unless the schedule moved on since the claim.
+	 *
+	 * @param string $scheduleUuid The schedule.
+	 * @param string $occurrenceKey The occurrence that was claimed.
+	 * @param DateTimeImmutable $now The worker's moment.
+	 *
+	 * @return string `stale` when the schedule is gone or its pending occurrence changed, else `ran`.
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#requirement-an-administrator-limits-how-many-runs-go-at-once-req-prun-003
+	 */
+	private function runClaimedQueued(string $scheduleUuid, string $occurrenceKey, DateTimeImmutable $now): string {
+		$schedule = $this->findSchedule(uuid: $scheduleUuid);
+		if ($schedule === null || OccurrenceClaim::pendingOf(data: $schedule->getObject()) !== $occurrenceKey) {
+			return 'stale';
+		}
+
+		try {
+			$this->dispatch(
+				schedule: $schedule,
+				options: new DispatchOptions(
+					now: $now,
+					engagedOrganisations: $this->tenantKillSwitch->engagedOrganisations(),
+					mode: DispatchOptions::MODE_CLAIMED
+				)
+			);
+		} catch (Throwable $e) {
+			$this->recordFailure(schedule: $schedule, error: $e);
+		}
+
+		return 'ran';
+	}//end runClaimedQueued()
 
 	/**
 	 * Whether one more scheduled run fits under the limits, counting the runs
