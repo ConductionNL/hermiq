@@ -53,6 +53,7 @@ use OCA\Hermiq\Service\Schedule\EngineRunRequest;
 use OCA\Hermiq\Service\Schedule\FailedAttempt;
 use OCA\Hermiq\Service\Schedule\GateSkip;
 use OCA\Hermiq\Service\Schedule\OutputHold;
+use OCA\Hermiq\Service\Schedule\ReplayPayload;
 use OCA\Hermiq\Service\Schedule\RunAuditRecord;
 use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\Schedule\ScheduleRecordNormaliser;
@@ -1428,13 +1429,7 @@ class ScheduleService implements ScheduleServiceInterface {
 		$prompt = (string)($data['prompt'] ?? '');
 		$startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
-		$this->lastRunUsage = [];
-		$this->lastRunSteps = [];
-		$this->lastRunDisclosure = null;
-		$this->lastRunProviderAttempts = [];
-		$this->lastRunReferenceAnswers = [];
-		$this->lastRunAsUser = (string)($schedule->getOwner() ?? '');
-		$this->lastRunId = '';
+		$this->resetRunState(owner: (string)($schedule->getOwner() ?? ''));
 
 		$status = 'ok';
 		$summary = '';
@@ -1511,10 +1506,7 @@ class ScheduleService implements ScheduleServiceInterface {
 			throw new EngineRequiredException('Replay requires the in-app agent engine. Enable the engine.enabled feature flag first.');
 		}
 
-		$originalPrompt = ($originalTrace['prompt'] ?? null);
-		if (is_string($originalPrompt) === false || $originalPrompt === '') {
-			throw new RuntimeException('This run is not available for replay — it was recorded before replay support shipped.');
-		}
+		$originalPrompt = (new ReplayPayload())->originalPrompt(originalTrace: $originalTrace);
 
 		$gate = $this->evaluateGates(schedule: $schedule);
 		if ($gate !== null) {
@@ -1524,13 +1516,7 @@ class ScheduleService implements ScheduleServiceInterface {
 		$data = $schedule->getObject();
 		$startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
-		$this->lastRunUsage = [];
-		$this->lastRunSteps = [];
-		$this->lastRunDisclosure = null;
-		$this->lastRunProviderAttempts = [];
-		$this->lastRunReferenceAnswers = [];
-		$this->lastRunAsUser = (string)($schedule->getOwner() ?? '');
-		$this->lastRunId = '';
+		$this->resetRunState(owner: (string)($schedule->getOwner() ?? ''));
 
 		$status = 'ok';
 		$summary = '';
@@ -1566,27 +1552,20 @@ class ScheduleService implements ScheduleServiceInterface {
 		$replaySummary = $this->redactionService->redact($summary);
 		$originalSummary = (string)($originalTrace['summary'] ?? '');
 
-		return [
-			'status' => $status,
-			'scheduleId' => (string)$schedule->getUuid(),
-			'replayOf' => $runId,
-			'original' => [
-				'status' => ($originalTrace['status'] ?? null),
-				'steps' => ($originalTrace['steps'] ?? []),
-				'summary' => ($originalTrace['summary'] ?? null),
-			],
-			'replay' => [
-				'status' => $status,
-				'steps' => $this->lastRunSteps,
-				'summary' => $replaySummary,
-			],
-			'diff' => $this->diffTrace(
+		return (new ReplayPayload())->build(
+			status: $status,
+			scheduleId: (string)$schedule->getUuid(),
+			runId: $runId,
+			originalTrace: $originalTrace,
+			replaySteps: $this->lastRunSteps,
+			replaySummary: $replaySummary,
+			diff: $this->diffTrace(
 				originalSteps: ($originalTrace['steps'] ?? []),
 				replaySteps: $this->lastRunSteps,
 				originalSummary: $originalSummary,
 				replaySummary: $replaySummary
-			),
-		];
+			)
+		);
 
 	}//end replayRun()
 
