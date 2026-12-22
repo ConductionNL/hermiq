@@ -1166,6 +1166,28 @@ class SkillConsolidationServiceTest extends TestCase {
 	}//end testRunPassProposesASkillOverTheThreshold()
 
 	/**
+	 * A skill with exactly the threshold's number of learnings is proposed: the threshold itself counts.
+	 *
+	 * @return void
+	 */
+	public function testRunPassProposesASkillAtExactlyTheThreshold(): void {
+		$service = $this->service();
+		$this->skill(entryCount: 20);
+
+		$this->providerFactory->expects($this->once())->method('generateText')->willReturn('IMPROVED BODY');
+		$this->versionService->method('currentVersionId')->willReturn('base-v1');
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$approval = new ObjectEntity();
+		$approval->setUuid('approval-1');
+		$this->approvalService->method('ensurePendingApprovalForSkillDraft')->willReturn($approval);
+
+		$summary = $service->runPass();
+
+		$this->assertSame(1, $summary['proposed']);
+
+	}//end testRunPassProposesASkillAtExactlyTheThreshold()
+
+	/**
 	 * A skill under the threshold with no open draft and no regression is left alone.
 	 *
 	 * @return void

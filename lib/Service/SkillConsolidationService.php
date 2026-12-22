@@ -306,55 +306,75 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-proposes-a-draft-version-and-never-edits-the-active-skill
 	 */
 	private function passForSkill(ObjectEntity $skill, array &$summary): void {
-		$skillId = (string)$skill->getUuid();
-
-		$openDraft = $this->findOpenDraftForSkill(skillId: $skillId);
+		$openDraft = $this->findOpenDraftForSkill(skillId: (string)$skill->getUuid());
 		if ($openDraft !== null) {
-			$status = (string)($openDraft->getObject()['status'] ?? '');
-			if ($status === self::STATUS_PROPOSED) {
-				$this->prequalifyDraft(draft: $openDraft);
-				$summary['advanced']++;
-				return;
-			}
-
-			// Awaiting-approval: (re)create a missing Approval, then reconcile a
-			// decision made on any surface whose transition event was missed.
-			if ((string)($openDraft->getObject()['approvalId'] ?? '') === '') {
-				$this->ensureApprovalForDraft(draft: $openDraft, skill: $skill);
-				return;
-			}
-
-			if ($this->reconcileDraftApproval(draft: $openDraft) === true) {
-				$summary['reconciled']++;
-			}
-
+			$this->passForOpenDraft(skill: $skill, openDraft: $openDraft, summary: $summary);
 			return;
-		}//end if
+		}
 
 		// No open draft — evaluate the automatic triggers (a) threshold and
 		// (b) linked-eval regression. (c) manual comes through the endpoint.
 		$regressionRunId = $this->pendingRegressionTriggerRunId(skill: $skill);
 		if ($regressionRunId !== null) {
-			$result = $this->proposeForSkill(skill: $skill, trigger: 'regression', triggerEvalRunId: $regressionRunId);
-			if ($result['created'] === true) {
-				$summary['proposed']++;
-			}
-
+			$this->countProposal(result: $this->proposeForSkill(skill: $skill, trigger: 'regression', triggerEvalRunId: $regressionRunId), summary: $summary);
 			return;
 		}
 
 		if ($this->learningsEntryCount(skill: $skill) >= $this->threshold()) {
-			$result = $this->proposeForSkill(skill: $skill, trigger: 'threshold');
-			if ($result['created'] === true) {
-				$summary['proposed']++;
-			}
-
+			$this->countProposal(result: $this->proposeForSkill(skill: $skill, trigger: 'threshold'), summary: $summary);
 			return;
 		}
 
 		$this->watchPostAcceptanceRegression(skill: $skill);
 
 	}//end passForSkill()
+
+	/**
+	 * The pass over a skill that already has an open draft: pre-qualify a proposed
+	 * one, (re)create a missing approval for one that awaits it, or reconcile a
+	 * decision made on a surface whose transition event was missed.
+	 *
+	 * @param ObjectEntity $skill The skill.
+	 * @param ObjectEntity $openDraft Its open draft.
+	 * @param array<string, int> $summary Mutable pass summary.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-proposes-a-draft-version-and-never-edits-the-active-skill
+	 */
+	private function passForOpenDraft(ObjectEntity $skill, ObjectEntity $openDraft, array &$summary): void {
+		$data = $openDraft->getObject();
+		if ((string)($data['status'] ?? '') === self::STATUS_PROPOSED) {
+			$this->prequalifyDraft(draft: $openDraft);
+			$summary['advanced']++;
+			return;
+		}
+
+		if ((string)($data['approvalId'] ?? '') === '') {
+			$this->ensureApprovalForDraft(draft: $openDraft, skill: $skill);
+			return;
+		}
+
+		if ($this->reconcileDraftApproval(draft: $openDraft) === true) {
+			$summary['reconciled']++;
+		}
+
+	}//end passForOpenDraft()
+
+	/**
+	 * Count a created proposal in the pass summary.
+	 *
+	 * @param array{created: bool, status: string, draft: ObjectEntity|null} $result The proposal's outcome.
+	 * @param array<string, int> $summary Mutable pass summary.
+	 *
+	 * @return void
+	 */
+	private function countProposal(array $result, array &$summary): void {
+		if ($result['created'] === true) {
+			$summary['proposed']++;
+		}
+
+	}//end countProposal()
 
 	/**
 	 * Propose a draft for one skill — the shared body of all three triggers.
