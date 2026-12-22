@@ -770,14 +770,28 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 		}
 
 		$data['evalEvidence'] = $evalOutcome;
-		if ((float)$evalOutcome['draftPassRate'] >= (float)$evalOutcome['activePassRate']) {
+		return $this->evalVerdict(data: $data);
+	}//end evalGate()
+
+	/**
+	 * Judge the paired eval: a draft strictly worse than the active skill is discarded.
+	 *
+	 * @param array<string, mixed> $data The draft payload with `evalEvidence`; gains an auditNote on discard.
+	 *
+	 * @return string 'advance' or 'discard'.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 */
+	private function evalVerdict(array &$data): string {
+		$outcome = $data['evalEvidence'];
+		if ((float)$outcome['draftPassRate'] >= (float)$outcome['activePassRate']) {
 			return 'advance';
 		}
 
 		// Strictly worse → auto-discard; learnings RETAINED. A TIE deliberately SURVIVES (design.md Decision 4).
-		$data['auditNote'] = $this->pairedEvalNote(outcome: $evalOutcome);
+		$data['auditNote'] = $this->pairedEvalNote(outcome: $outcome);
 		return 'discard';
-	}//end evalGate()
+	}//end evalVerdict()
 
 	/**
 	 * The audit note for a draft the paired eval discarded, with both pass rates.
