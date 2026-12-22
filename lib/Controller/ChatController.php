@@ -48,6 +48,7 @@ use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\TalkTurnMirrorInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
+use OCA\Hermiq\Service\Chat\ChatCliWarmer;
 use OCA\Hermiq\Service\Chat\ChatFeedbackStore;
 use OCA\Hermiq\Service\AppAssistantResolver;
 use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
@@ -165,6 +166,13 @@ class ChatController extends Controller {
 	private ChatFeedbackStore $feedback;
 
 	/**
+	 * Pre-warms an agent's CLI process.
+	 *
+	 * @var ChatCliWarmer
+	 */
+	private ChatCliWarmer $warmer;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request object.
@@ -207,6 +215,7 @@ class ChatController extends Controller {
 	) {
 		$this->responses = new ChatFailureResponses(l10n: $this->l10n);
 		$this->errors    = new ChatErrorResponses(l10n: $this->l10n);
+		$this->warmer    = new ChatCliWarmer(objectService: $this->objectService, providerFactory: $this->providerFactory);
 		$this->feedback  = new ChatFeedbackStore(objectService: $this->objectService, answerCache: $this->answerCache);
 		$this->followUp  = new ChatTurnFollowUp(
 			runStepBus: $this->runStepBus,
@@ -256,47 +265,10 @@ class ChatController extends Controller {
 
 			$this->verifyConversationAccess(conversation: $conversation, userId: $userId);
 
-			$agent = $this->objectService->find(
-				id: $agentUuid,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'agent')
+			return new JSONResponse(
+				data: $this->warmer->warm(agentUuid: $agentUuid, conversationUuid: $conversationUuid),
+				statusCode: 200
 			);
-			if ($agent === null) {
-				return new JSONResponse(data: ['warmed' => false], statusCode: 200);
-			}
-
-			$agentData = $agent->getObject();
-
-			// Only the `cli` transport has a process to warm. Every other
-			// provider is a plain HTTP call with nothing to pre-start.
-			$llmConfig = $this->providerFactory->getLlmConfig();
-			$model = $agentData['model'] ?? null;
-			if (is_string($model) === false) {
-				$model = null;
-			}
-
-			$driver = $this->providerFactory->createChatDriver(
-				llmConfig: $llmConfig,
-				agentModel: $model,
-				organisation: null
-			);
-			if ($driver->provider !== 'anthropic' || $driver->executionMode !== 'cli') {
-				return new JSONResponse(data: ['warmed' => false, 'reason' => 'not a cli agent'], statusCode: 200);
-			}
-
-			// Governed matches whether the agent actually holds tools, so the
-			// warmed process carries the same argv the first turn will need.
-			$tools = ($agentData['tools'] ?? []);
-			$governed = (is_array($tools) === true && $tools !== []);
-
-			$warmed = $this->providerFactory->warmAnthropicCli(
-				credentialId: (string)$driver->credentialId,
-				model: (string)$driver->model,
-				agentId: $agentUuid,
-				conversationId: $conversationUuid,
-				governed: $governed
-			);
-
-			return new JSONResponse(data: ['warmed' => $warmed], statusCode: 200);
 		} catch (Exception $e) {
 			$this->logger->debug(
 				message: '[ChatController] Warm-up skipped',
