@@ -214,8 +214,8 @@ class KnowledgeBaseScopeResolver {
 	/**
 	 * Collect one readable node: recurse into a folder, add a file.
 	 *
-	 * @param Node  $node  The node.
-	 * @param array $files The files so far, by reference.
+	 * @param Node            $node  The node.
+	 * @param array<int, int> $files The file ids so far, by reference.
 	 *
 	 * @return void
 	 */
