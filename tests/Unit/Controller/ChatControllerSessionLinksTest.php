@@ -139,11 +139,23 @@ final class ChatControllerSessionLinksTest extends TestCase {
 			}
 
 			$body = implode('', array_slice($file, ($method->getStartLine() - 1), ($method->getEndLine() - $method->getStartLine() + 1)));
-			if (str_contains($body, 'recordTurn') === true) {
+			if (str_contains($body, 'recordTurn') === true || str_contains($body, 'followUp->complete') === true) {
 				$reaching[] = $method->getName();
 			}
 		}
 
 		$this->assertSame(['sendMessage'], $reaching);
+
+		$recorders = [];
+		$followUp = new \ReflectionClass(\OCA\Hermiq\Controller\ChatTurnFollowUp::class);
+		$followUpFile = (array)file($followUp->getFileName());
+		foreach ($followUp->getMethods() as $method) {
+			$body = implode('', array_slice($followUpFile, ($method->getStartLine() - 1), ($method->getEndLine() - $method->getStartLine() + 1)));
+			if (str_contains($body, 'recordTurn') === true) {
+				$recorders[] = $method->getName();
+			}
+		}
+
+		$this->assertSame(['complete'], $recorders);
 	}//end testOnlySendingATurnCanRecordALink()
 }//end class

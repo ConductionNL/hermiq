@@ -143,6 +143,13 @@ class ChatController extends Controller {
 	private ChatFailureResponses $responses;
 
 	/**
+	 * The work that follows an answered turn.
+	 *
+	 * @var ChatTurnFollowUp
+	 */
+	private ChatTurnFollowUp $followUp;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request object.
@@ -184,6 +191,12 @@ class ChatController extends Controller {
 		private readonly ?AnswerCacheService $answerCache = null,
 	) {
 		$this->responses = new ChatFailureResponses(l10n: $this->l10n);
+		$this->followUp  = new ChatTurnFollowUp(
+			runStepBus: $this->runStepBus,
+			accessRequests: $this->accessRequests,
+			mirror: $this->mirror,
+			sessionLinks: $this->sessionLinks
+		);
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
 
@@ -371,39 +384,7 @@ class ChatController extends Controller {
 			// Oversight-ask-and-hold: the question the agent asked the person, or null.
 			$result['question'] = $trace->question();
 
-			// A session with a Talk room gets this turn in the room too, queued so
-			// the answer here never waits on Talk (chat-carry-a-conversation-across-channels D2).
-			$this->mirror?->enqueue(
-				session: (array)$conversation->getObject(),
-				sessionId: (string)$conversation->getUuid(),
-				userId: $userId,
-				question: (string)$params['message'],
-				answer: (string)($result['message'] ?? '')
-			);
-
-			// Session-entity-links D2: a SENT turn records what the page it came
-			// from shows; opening the panel records nothing.
-			$this->sessionLinks?->recordTurn(
-				sessionUuid: (string)$conversation->getUuid(),
-				context: (array)$params['context'],
-				userId: $userId
-			);
-
-			// The tool calls this turn made over the governed MCP transport.
-			// `CnAiMessageList` already renders `message.toolCalls` with
-			// expand/collapse — it was simply never given any, because those
-			// calls happen in a different request than this one.
-			$result['toolCalls'] = $this->runStepBus->drain(
-				conversationId: (string)$conversation->getUuid()
-			);
-
-			// Anything the agent is now waiting on the owner to decide. Sent on
-			// every turn so an approval raised mid-conversation is actionable
-			// where the user already is, instead of on an oversight screen they
-			// would have to know about and go and find.
-			$result['pendingApprovals'] = $this->accessRequests->pendingApprovals(
-				agentId: $params['agentUuid']
-			);
+			$result = $this->followUp->complete(result: $result, conversation: $conversation, params: $params, userId: $userId);
 
 			return new JSONResponse(data: $result, statusCode: 200);
 		} catch (Exception $e) {
