@@ -540,25 +540,43 @@ class ScheduleService implements ScheduleServiceInterface {
 			return 0;
 		}
 
-		$actingUserCache = [];
 		$flaggedAgentIds = [];
-		$pausedCount = 0;
+		$pausedCount     = $this->pauseOwnedSchedules(schedules: $schedules, uid: $uid, flaggedAgentIds: $flaggedAgentIds);
+
+		foreach (array_keys($flaggedAgentIds) as $agentId) {
+			$this->flagAgentForReassignment(agentId: $agentId);
+		}
+
+		return $pausedCount;
+	}//end pauseForUser()
+
+	/**
+	 * Pause every enabled schedule that belongs to a user and collect their agents.
+	 *
+	 * A schedule belongs to a user when the user owns it or acts for its agent. The
+	 * agent of every such schedule is flagged for reassignment, also when the
+	 * schedule was already disabled.
+	 *
+	 * @param iterable<mixed> $schedules The loaded schedules.
+	 * @param string $uid The offboarded user.
+	 * @param array<string,bool> $flaggedAgentIds The agents to flag (by reference, keyed by agentId).
+	 *
+	 * @return int How many schedules were paused.
+	 *
+	 * @spec openspec/specs/agent-lifecycle-governance/spec.md#requirement-automatic-offboarding-pause-on-nextcloud-user-deletion-or-disable
+	 */
+	private function pauseOwnedSchedules(iterable $schedules, string $uid, array &$flaggedAgentIds): int {
+		$actingUserCache = [];
+		$pausedCount     = 0;
 
 		foreach ($schedules as $schedule) {
 			if (($schedule instanceof ObjectEntity) === false) {
 				continue;
 			}
 
-			$data = $schedule->getObject();
-			$owner = (string)($schedule->getOwner() ?? '');
+			$data    = $schedule->getObject();
 			$agentId = (string)($data['agentId'] ?? '');
-
-			$matches = ($owner === $uid);
-			if ($matches === false && $agentId !== '') {
-				$matches = ($this->rawAgentActingUser(agentId: $agentId, cache: $actingUserCache) === $uid);
-			}
-
-			if ($matches === false) {
+			if ($this->belongsToUser(schedule: $schedule, agentId: $agentId, uid: $uid, actingUserCache: $actingUserCache) === false) {
 				continue;
 			}
 
@@ -572,7 +590,7 @@ class ScheduleService implements ScheduleServiceInterface {
 				continue;
 			}
 
-			$data['enabled'] = false;
+			$data['enabled']    = false;
 			$data['lastStatus'] = 'paused_offboarding';
 
 			$this->persist(schedule: $schedule, data: $data);
@@ -580,12 +598,28 @@ class ScheduleService implements ScheduleServiceInterface {
 			$pausedCount++;
 		}//end foreach
 
-		foreach (array_keys($flaggedAgentIds) as $agentId) {
-			$this->flagAgentForReassignment(agentId: $agentId);
+		return $pausedCount;
+	}//end pauseOwnedSchedules()
+
+	/**
+	 * Whether a schedule belongs to a user: they own it, or they act for its agent.
+	 *
+	 * @param ObjectEntity $schedule The schedule.
+	 * @param string $agentId The schedule's agent, or an empty string.
+	 * @param string $uid The user.
+	 * @param array<string,string|null> $actingUserCache Per-call acting-user cache (by reference).
+	 *
+	 * @return bool Whether it belongs to the user.
+	 *
+	 * @spec openspec/specs/agent-lifecycle-governance/spec.md#requirement-automatic-offboarding-pause-on-nextcloud-user-deletion-or-disable
+	 */
+	private function belongsToUser(ObjectEntity $schedule, string $agentId, string $uid, array &$actingUserCache): bool {
+		if ((string)($schedule->getOwner() ?? '') === $uid) {
+			return true;
 		}
 
-		return $pausedCount;
-	}//end pauseForUser()
+		return ($agentId !== '' && $this->rawAgentActingUser(agentId: $agentId, cache: $actingUserCache) === $uid);
+	}//end belongsToUser()
 
 	/**
 	 * Read an Agent's raw, unresolved `actingUser` field (no fallback, no
