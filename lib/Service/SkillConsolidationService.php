@@ -759,8 +759,8 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	 */
 	private function evalGate(ObjectEntity $skill, array &$data): string {
 		$dataset = $this->findLinkedDataset(skillId: (string)($data['skillId'] ?? ''));
+		$data['noEvalEvidence'] = ($dataset === null);
 		if ($dataset === null) {
-			$data['noEvalEvidence'] = true;
 			return 'advance';
 		}
 
@@ -769,7 +769,7 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 			return 'hold';
 		}
 
-		$data = array_merge($data, ['evalEvidence' => $evalOutcome, 'noEvalEvidence' => false]);
+		$data['evalEvidence'] = $evalOutcome;
 		if ((float)$evalOutcome['draftPassRate'] >= (float)$evalOutcome['activePassRate']) {
 			return 'advance';
 		}
