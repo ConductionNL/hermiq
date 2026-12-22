@@ -670,14 +670,8 @@ class ChatController extends Controller {
 			// turn is readable by its owner only (hermiq#976), and a participant may
 			// rate a turn somebody else's request produced. The participation check
 			// above and the sessionId check below scope it to this conversation.
-			$message = $this->objectService->find(
-				id: $messageId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::MESSAGE_SCHEMA),
-				_rbac: false
-			);
-			if ($message === null
-				|| ($message->getObject()['sessionId'] ?? null) !== $conversationUuid
-			) {
+			$message = $this->feedback->messageOf(messageId: $messageId, conversationUuid: $conversationUuid);
+			if ($message === null) {
 				return $this->errors->feedbackError(statusCode: 404);
 			}
 

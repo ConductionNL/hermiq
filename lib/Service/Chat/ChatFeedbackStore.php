@@ -27,6 +27,7 @@ namespace OCA\Hermiq\Service\Chat;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -42,6 +43,8 @@ class ChatFeedbackStore {
 	private const REGISTER_SLUG = 'hermiq';
 
 	private const FEEDBACK_SCHEMA = 'feedback';
+
+	private const MESSAGE_SCHEMA = 'agentsessionturn';
 
 	/**
 	 * Constructor.
@@ -78,6 +81,33 @@ class ChatFeedbackStore {
 			_rbac: false
 		);
 	}//end save()
+
+	/**
+	 * The message of a conversation, read without RBAC, or null when it is not one of that conversation's.
+	 *
+	 * `_rbac: false`: a turn is readable by its owner only (hermiq#976), and a participant may rate
+	 * a turn somebody else's request produced; the caller's participation check and this session id
+	 * check scope it to the conversation.
+	 *
+	 * @param string $messageId        The message UUID.
+	 * @param string $conversationUuid The conversation UUID.
+	 *
+	 * @return ObjectEntity|null The message, or null.
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-a-person-rates-an-answer-up-or-down-with-an-optional-comment-req-chfb-001
+	 */
+	public function messageOf(string $messageId, string $conversationUuid): ?ObjectEntity {
+		$message = $this->objectService->find(
+			id: $messageId,
+			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::MESSAGE_SCHEMA),
+			_rbac: false
+		);
+		if ($message === null || ($message->getObject()['sessionId'] ?? null) !== $conversationUuid) {
+			return null;
+		}
+
+		return $message;
+	}//end messageOf()
 
 	/**
 	 * Find the caller's existing feedback object for a message, if any.
