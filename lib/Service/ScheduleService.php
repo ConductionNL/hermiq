@@ -1742,19 +1742,67 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-fire-due-schedules-and-run-the-agent-mvp
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength) carried in with operations-parallel-run-workers;
-	 * splitting it is follow-up work, not part of this merge.
 	 */
 	private function runCommitted(ObjectEntity $schedule, array $occurrence, DateTimeImmutable $now): void {
-		$data = $occurrence['data'];
 		$attemptNumber = $occurrence['attemptNumber'];
-		$deferDisable = $occurrence['deferDisable'];
 		$limitReached = $occurrence['limitReached'];
-		$retryEnabled = $occurrence['retryEnabled'];
 
 		// Wall-clock start of the agent turn, for the run-audit timing (run-audit-log).
 		$startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+		['data' => $data, 'summary' => $summary, 'succeeded' => $succeeded] = $this->runTurn(schedule: $schedule, occurrence: $occurrence, now: $now);
+
+		// The outcome is recorded: no occurrence is in flight any more.
+		$data = self::withoutPending(data: $data);
+
+		// Write the explicit, redacted per-run AuditTrail entry (run-audit-log). Done
+		// for BOTH success and error, and BEFORE any delete, so no run — including the
+		// final occurrence of a finite repeat — escapes the immutable trail. Never
+		// fatal to the tick (ADR-004): a redaction/audit failure is logged, not raised.
+		$this->writeRunAudit(
+			schedule: $schedule,
+			record: new RunAuditRecord(
+				data: $data,
+				summary: $summary,
+				startedAt: $startedAt,
+				attempt: $attemptNumber
+			)
+		);
+
+		// Personal-preferences: the owner asked to hear when a run is done. Only a
+		// run that resolved (not one waiting for a retry), and never fatal.
+		if (($data['lastStatus'] ?? '') !== 'retry_pending') {
+			$this->notifyRunDone(schedule: $schedule, data: $data, succeeded: $succeeded);
+		}
+
+		// Run-reliability: the deferred finite-repeat delete only fires once the
+		// occurrence has actually RESOLVED (ok / error / dead_letter /
+		// paused_circuit_breaker) — never while a retry is still pending, or the
+		// schedule would be destroyed mid-sequence and the pending retry lost.
+		if ($limitReached === true && $data['lastStatus'] !== 'retry_pending') {
+			$this->deleteSchedule(schedule: $schedule);
+			return;
+		}
+
+		$this->persist(schedule: $schedule, data: $data);
+
+	}//end runCommitted()
+
+	/**
+	 * Run the agent turn of a committed occurrence, deliver it and apply its outcome.
+	 *
+	 * Operates on the SAME data that already carries the committed advance; see the crash-safety note inside.
+	 *
+	 * @param ObjectEntity         $schedule   The schedule.
+	 * @param array<string, mixed> $occurrence The committed occurrence (see runCommitted()).
+	 * @param DateTimeImmutable    $now        The dispatch moment.
+	 *
+	 * @return array{data: array<string, mixed>, summary: string, succeeded: bool} The data after the outcome, the run summary and whether it succeeded.
+	 */
+	private function runTurn(ObjectEntity $schedule, array $occurrence, DateTimeImmutable $now): array {
+		$data = $occurrence['data'];
+		$attemptNumber = $occurrence['attemptNumber'];
+		$deferDisable = $occurrence['deferDisable'];
+		$retryEnabled = $occurrence['retryEnabled'];
 		$summary = '';
 		$succeeded = false;
 
@@ -1812,41 +1860,8 @@ class ScheduleService implements ScheduleServiceInterface {
 			$summary = 'error: ' . $e->getMessage();
 		}//end try
 
-		// The outcome is recorded: no occurrence is in flight any more.
-		$data = self::withoutPending(data: $data);
-
-		// Write the explicit, redacted per-run AuditTrail entry (run-audit-log). Done
-		// for BOTH success and error, and BEFORE any delete, so no run — including the
-		// final occurrence of a finite repeat — escapes the immutable trail. Never
-		// fatal to the tick (ADR-004): a redaction/audit failure is logged, not raised.
-		$this->writeRunAudit(
-			schedule: $schedule,
-			record: new RunAuditRecord(
-				data: $data,
-				summary: $summary,
-				startedAt: $startedAt,
-				attempt: $attemptNumber
-			)
-		);
-
-		// Personal-preferences: the owner asked to hear when a run is done. Only a
-		// run that resolved (not one waiting for a retry), and never fatal.
-		if (($data['lastStatus'] ?? '') !== 'retry_pending') {
-			$this->notifyRunDone(schedule: $schedule, data: $data, succeeded: $succeeded);
-		}
-
-		// Run-reliability: the deferred finite-repeat delete only fires once the
-		// occurrence has actually RESOLVED (ok / error / dead_letter /
-		// paused_circuit_breaker) — never while a retry is still pending, or the
-		// schedule would be destroyed mid-sequence and the pending retry lost.
-		if ($limitReached === true && $data['lastStatus'] !== 'retry_pending') {
-			$this->deleteSchedule(schedule: $schedule);
-			return;
-		}
-
-		$this->persist(schedule: $schedule, data: $data);
-
-	}//end runCommitted()
+		return ['data' => $data, 'summary' => $summary, 'succeeded' => $succeeded];
+	}//end runTurn()
 
 	/**
 	 * Commit a due occurrence and queue it for a background worker.
