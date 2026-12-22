@@ -1165,18 +1165,11 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#3-dispatcher-kill-switch-scheduleservice
 	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#2-dispatcher-approval-gate-scheduleservice
 	 * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-3-wire-the-budget-gate-into-the-dispatch-path-soft-threshold-delivery
-	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) carried in with this batch's feature work; splitting it
-	 * is follow-up work, not part of this merge.
 	 */
 	private function dispatch(ObjectEntity $schedule, DispatchOptions $options): void {
 		$now = $options->now;
-		$engagedOrganisations = $options->engagedOrganisations;
-		$bypassApprovalGate = $options->bypassApprovalGate;
 		$data = $schedule->getObject();
 		$owner = (string)($schedule->getOwner() ?? '');
-		$organisation = (string)($schedule->getOrganisation() ?? '');
-		$agentId = (string)($data['agentId'] ?? '');
 
 		// Reset per-schedule run-identity/usage/steps BEFORE either gate can short-circuit
 		// to writeRunAudit(): without this, a gate-skipped schedule's audit entry could leak
@@ -1186,69 +1179,11 @@ class ScheduleService implements ScheduleServiceInterface {
 		// reset (pre-existing gap since skill-evals) — a gate-skipped entry must never leak
 		// a previous run's exposed skill set, or capture could be enqueued for a run that
 		// never happened.
-		$this->lastRunAsUser = $owner;
-		$this->lastRunUsage = [];
-		$this->lastRunSteps = [];
-		$this->lastRunDisclosure = null;
-		$this->lastRunProviderAttempts = [];
-		$this->lastRunReferenceAnswers = [];
-		$this->lastRunId = '';
-		$this->lastRunSkillsUsed = [];
-		$this->lastRunQuestion = null;
+		$this->clearPreviousRunState(owner: $owner);
 
-		// GATE 0 — THE AGENT IS SWITCHED OFF (agents-switch-off-and-stop): recorded
-		// like a kill-switch skip, and the next run still advances.
-		if ($this->agentIsSwitchedOff(agentId: $agentId) === true) {
-			$this->recordGateSkip(schedule: $schedule, skip: new GateSkip(data: $data, owner: $owner, now: $now, status: 'skipped_agent_off'));
-			return;
-		}
-
-		// GATE 1 — KILL-SWITCH (highest priority; halts even an authorised approval-run).
-		if ($organisation !== '' && in_array($organisation, $engagedOrganisations, true) === true) {
-			$this->recordGateSkip(schedule: $schedule, skip: new GateSkip(data: $data, owner: $owner, now: $now, status: 'skipped_killswitch'));
-			return;
-		}
-
-		// GATE 1b — THE AGENT'S DEPARTMENT IS SWITCHED OFF (oversight-switch-ai-off-per-department).
-		// After the kill-switch, so the organisation switch still stops everything.
-		if ($this->departmentSwitch->offDepartmentOf(agentId: $agentId) !== null) {
-			$this->recordGateSkip(schedule: $schedule, skip: new GateSkip(data: $data, owner: $owner, now: $now, status: DepartmentSwitch::SKIPPED_STATUS));
-			return;
-		}
-
-		// GATE 2 — BUDGET HARD CAP (cost-guardrails). A soft-threshold warning is
-		// independent of the block (runs continue when only the soft threshold is
-		// crossed), so it is checked unconditionally here, every tick the schedule is
-		// due — never fatal to the dispatch. The hard-cap block itself halts even an
-		// authorised approval-run bypass, exactly like the kill-switch.
-		try {
-			$this->budgetService->checkAndDeliverWarnings(organisation: $organisation, agentId: $agentId);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				sprintf('Hermiq budget soft-threshold check failed for %s: %s', (string)$schedule->getUuid(), $e->getMessage()),
-				['exception' => $e]
-			);
-		}
-
-		if ($this->budgetService->isBlocked(organisation: $organisation, agentId: $agentId) === true) {
-			$this->recordGateSkip(schedule: $schedule, skip: new GateSkip(data: $data, owner: $owner, now: $now, status: 'skipped_budget'));
-			return;
-		}
-
-		// GATE 3 — HUMAN APPROVAL (Art. 14). A gated, unauthorised occurrence does not
-		// run: ensure a single pending Approval (idempotent) and mark awaiting_approval.
-		if ($bypassApprovalGate === false && ($data['requiresApproval'] ?? false) === true) {
-			try {
-				$this->approvalService->ensurePendingApproval(schedule: $schedule);
-			} catch (Throwable $e) {
-				// Gate-setup failure is non-fatal: log and still block the run.
-				$this->logger->warning(
-					sprintf('Hermiq approval gate setup failed for %s: %s', (string)$schedule->getUuid(), $e->getMessage()),
-					['exception' => $e]
-				);
-			}
-
-			$this->recordGateSkip(schedule: $schedule, skip: new GateSkip(data: $data, owner: $owner, now: $now, status: 'awaiting_approval'));
+		$status = $this->blockingGate(schedule: $schedule, options: $options);
+		if ($status !== null) {
+			$this->recordGateSkip(schedule: $schedule, skip: new GateSkip(data: $data, owner: $owner, now: $now, status: $status));
 			return;
 		}
 
@@ -1259,6 +1194,105 @@ class ScheduleService implements ScheduleServiceInterface {
 		};
 
 	}//end dispatch()
+
+	/**
+	 * Clear the per-schedule run identity, usage, steps and skill set of the previous schedule in this tick.
+	 *
+	 * @param string $owner The schedule's owner, the run identity until a run says otherwise.
+	 *
+	 * @return void
+	 */
+	private function clearPreviousRunState(string $owner): void {
+		$this->lastRunAsUser = $owner;
+		$this->lastRunUsage = [];
+		$this->lastRunSteps = [];
+		$this->lastRunDisclosure = null;
+		$this->lastRunProviderAttempts = [];
+		$this->lastRunReferenceAnswers = [];
+		$this->lastRunId = '';
+		$this->lastRunSkillsUsed = [];
+		$this->lastRunQuestion = null;
+	}//end clearPreviousRunState()
+
+	/**
+	 * The gate that blocks this occurrence, or null when it may run.
+	 *
+	 * Order: agent switched off, kill-switch, department switch, budget hard cap, human approval.
+	 * Delivers the budget soft-threshold warning and sets up the pending approval on the way,
+	 * neither of which is fatal to the dispatch.
+	 *
+	 * @param ObjectEntity    $schedule The due schedule.
+	 * @param DispatchOptions $options  The dispatch options.
+	 *
+	 * @return string|null The skip status, or null when every gate passes.
+	 */
+	private function blockingGate(ObjectEntity $schedule, DispatchOptions $options): ?string {
+		$data         = $schedule->getObject();
+		$organisation = (string)($schedule->getOrganisation() ?? '');
+		$agentId      = (string)($data['agentId'] ?? '');
+
+		if ($this->agentIsSwitchedOff(agentId: $agentId) === true) {
+			return 'skipped_agent_off';
+		}
+
+		if ($organisation !== '' && in_array($organisation, $options->engagedOrganisations, true) === true) {
+			return 'skipped_killswitch';
+		}
+
+		if ($this->departmentSwitch->offDepartmentOf(agentId: $agentId) !== null) {
+			return DepartmentSwitch::SKIPPED_STATUS;
+		}
+
+		$this->deliverBudgetWarnings(schedule: $schedule, organisation: $organisation, agentId: $agentId);
+		if ($this->budgetService->isBlocked(organisation: $organisation, agentId: $agentId) === true) {
+			return 'skipped_budget';
+		}
+
+		if ($options->bypassApprovalGate === false && ($data['requiresApproval'] ?? false) === true) {
+			$this->ensureApprovalOrLog(schedule: $schedule);
+			return 'awaiting_approval';
+		}
+
+		return null;
+	}//end blockingGate()
+
+	/**
+	 * Deliver the budget soft-threshold warning; a failure is logged, never fatal.
+	 *
+	 * @param ObjectEntity $schedule     The due schedule.
+	 * @param string       $organisation The organisation.
+	 * @param string       $agentId      The agent.
+	 *
+	 * @return void
+	 */
+	private function deliverBudgetWarnings(ObjectEntity $schedule, string $organisation, string $agentId): void {
+		try {
+			$this->budgetService->checkAndDeliverWarnings(organisation: $organisation, agentId: $agentId);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				sprintf('Hermiq budget soft-threshold check failed for %s: %s', (string)$schedule->getUuid(), $e->getMessage()),
+				['exception' => $e]
+			);
+		}
+	}//end deliverBudgetWarnings()
+
+	/**
+	 * Make sure the gated occurrence has its one pending Approval; a setup failure is logged and the run stays blocked.
+	 *
+	 * @param ObjectEntity $schedule The gated schedule.
+	 *
+	 * @return void
+	 */
+	private function ensureApprovalOrLog(ObjectEntity $schedule): void {
+		try {
+			$this->approvalService->ensurePendingApproval(schedule: $schedule);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				sprintf('Hermiq approval gate setup failed for %s: %s', (string)$schedule->getUuid(), $e->getMessage()),
+				['exception' => $e]
+			);
+		}
+	}//end ensureApprovalOrLog()
 
 	/**
 	 * Evaluate the kill-switch/budget-hard-cap/approval-required gates for a
@@ -1708,19 +1742,67 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-fire-due-schedules-and-run-the-agent-mvp
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength) carried in with operations-parallel-run-workers;
-	 * splitting it is follow-up work, not part of this merge.
 	 */
 	private function runCommitted(ObjectEntity $schedule, array $occurrence, DateTimeImmutable $now): void {
-		$data = $occurrence['data'];
 		$attemptNumber = $occurrence['attemptNumber'];
-		$deferDisable = $occurrence['deferDisable'];
 		$limitReached = $occurrence['limitReached'];
-		$retryEnabled = $occurrence['retryEnabled'];
 
 		// Wall-clock start of the agent turn, for the run-audit timing (run-audit-log).
 		$startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+		['data' => $data, 'summary' => $summary, 'succeeded' => $succeeded] = $this->runTurn(schedule: $schedule, occurrence: $occurrence, now: $now);
+
+		// The outcome is recorded: no occurrence is in flight any more.
+		$data = self::withoutPending(data: $data);
+
+		// Write the explicit, redacted per-run AuditTrail entry (run-audit-log). Done
+		// for BOTH success and error, and BEFORE any delete, so no run — including the
+		// final occurrence of a finite repeat — escapes the immutable trail. Never
+		// fatal to the tick (ADR-004): a redaction/audit failure is logged, not raised.
+		$this->writeRunAudit(
+			schedule: $schedule,
+			record: new RunAuditRecord(
+				data: $data,
+				summary: $summary,
+				startedAt: $startedAt,
+				attempt: $attemptNumber
+			)
+		);
+
+		// Personal-preferences: the owner asked to hear when a run is done. Only a
+		// run that resolved (not one waiting for a retry), and never fatal.
+		if (($data['lastStatus'] ?? '') !== 'retry_pending') {
+			$this->notifyRunDone(schedule: $schedule, data: $data, succeeded: $succeeded);
+		}
+
+		// Run-reliability: the deferred finite-repeat delete only fires once the
+		// occurrence has actually RESOLVED (ok / error / dead_letter /
+		// paused_circuit_breaker) — never while a retry is still pending, or the
+		// schedule would be destroyed mid-sequence and the pending retry lost.
+		if ($limitReached === true && $data['lastStatus'] !== 'retry_pending') {
+			$this->deleteSchedule(schedule: $schedule);
+			return;
+		}
+
+		$this->persist(schedule: $schedule, data: $data);
+
+	}//end runCommitted()
+
+	/**
+	 * Run the agent turn of a committed occurrence, deliver it and apply its outcome.
+	 *
+	 * Operates on the SAME data that already carries the committed advance; see the crash-safety note inside.
+	 *
+	 * @param ObjectEntity         $schedule   The schedule.
+	 * @param array<string, mixed> $occurrence The committed occurrence (see runCommitted()).
+	 * @param DateTimeImmutable    $now        The dispatch moment.
+	 *
+	 * @return array{data: array<string, mixed>, summary: string, succeeded: bool} The data after the outcome, the run summary and whether it succeeded.
+	 */
+	private function runTurn(ObjectEntity $schedule, array $occurrence, DateTimeImmutable $now): array {
+		$data = $occurrence['data'];
+		$attemptNumber = $occurrence['attemptNumber'];
+		$deferDisable = $occurrence['deferDisable'];
+		$retryEnabled = $occurrence['retryEnabled'];
 		$summary = '';
 		$succeeded = false;
 
@@ -1778,41 +1860,8 @@ class ScheduleService implements ScheduleServiceInterface {
 			$summary = 'error: ' . $e->getMessage();
 		}//end try
 
-		// The outcome is recorded: no occurrence is in flight any more.
-		$data = self::withoutPending(data: $data);
-
-		// Write the explicit, redacted per-run AuditTrail entry (run-audit-log). Done
-		// for BOTH success and error, and BEFORE any delete, so no run — including the
-		// final occurrence of a finite repeat — escapes the immutable trail. Never
-		// fatal to the tick (ADR-004): a redaction/audit failure is logged, not raised.
-		$this->writeRunAudit(
-			schedule: $schedule,
-			record: new RunAuditRecord(
-				data: $data,
-				summary: $summary,
-				startedAt: $startedAt,
-				attempt: $attemptNumber
-			)
-		);
-
-		// Personal-preferences: the owner asked to hear when a run is done. Only a
-		// run that resolved (not one waiting for a retry), and never fatal.
-		if (($data['lastStatus'] ?? '') !== 'retry_pending') {
-			$this->notifyRunDone(schedule: $schedule, data: $data, succeeded: $succeeded);
-		}
-
-		// Run-reliability: the deferred finite-repeat delete only fires once the
-		// occurrence has actually RESOLVED (ok / error / dead_letter /
-		// paused_circuit_breaker) — never while a retry is still pending, or the
-		// schedule would be destroyed mid-sequence and the pending retry lost.
-		if ($limitReached === true && $data['lastStatus'] !== 'retry_pending') {
-			$this->deleteSchedule(schedule: $schedule);
-			return;
-		}
-
-		$this->persist(schedule: $schedule, data: $data);
-
-	}//end runCommitted()
+		return ['data' => $data, 'summary' => $summary, 'succeeded' => $succeeded];
+	}//end runTurn()
 
 	/**
 	 * Commit a due occurrence and queue it for a background worker.
