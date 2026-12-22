@@ -75,6 +75,21 @@ class SessionResponses {
 	}//end accessDeniedResponse()
 
 	/**
+	 * A JSON error response: `{error, message}` with the given status.
+	 *
+	 * @param string $error      The short error.
+	 * @param string $message    The detail.
+	 * @param int    $statusCode The HTTP status.
+	 *
+	 * @return JSONResponse The error response.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function error(string $error, string $message, int $statusCode): JSONResponse {
+		return new JSONResponse(data: ['error' => $error, 'message' => $message], statusCode: $statusCode);
+	}//end error()
+
+	/**
 	 * The HTTP status a failed write answers with.
 	 *
 	 * An exception that carries a 4xx code (401 from requireUserId(), a 403 refusal,

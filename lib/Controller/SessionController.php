@@ -369,11 +369,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to fetch conversations',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to fetch conversations',
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -533,11 +531,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to fetch conversation',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to fetch conversation',
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -590,11 +586,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to fetch messages',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to fetch messages',
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -690,11 +684,9 @@ class SessionController extends Controller {
 
 			$requested = (string)($data['agentId'] ?? $data['agentUuid'] ?? '');
 			if ($requested === '') {
-				return new JSONResponse(
-					data: [
-						'error' => 'Agent required',
-						'message' => 'Choose an agent to start a session with.',
-					],
+				return $this->responses->error(
+					error: 'Agent required',
+					message: 'Choose an agent to start a session with.',
 					statusCode: 400
 				);
 			}
@@ -703,11 +695,9 @@ class SessionController extends Controller {
 			// one, so this path cannot confirm that it exists (ADR-005 Rule 3).
 			$agent = $this->agentAccess->loadAccessibleAgent(agentId: $requested, userId: $userId);
 			if ($agent === null) {
-				return new JSONResponse(
-					data: [
-						'error' => 'Agent not found',
-						'message' => 'This agent does not exist or is not shared with you.',
-					],
+				return $this->responses->error(
+					error: 'Agent not found',
+					message: 'This agent does not exist or is not shared with you.',
 					statusCode: 404
 				);
 			}
@@ -737,11 +727,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to create conversation',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to create conversation',
+				message: $e->getMessage(),
 				statusCode: $this->responses->failureStatus(error: $e)
 			);
 		}//end try
@@ -951,11 +939,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to update conversation',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to update conversation',
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -1017,11 +1003,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to delete conversation',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to delete conversation',
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -1075,11 +1059,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to restore conversation',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to restore conversation',
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -1162,11 +1144,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to permanently delete conversation',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to permanently delete conversation',
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
