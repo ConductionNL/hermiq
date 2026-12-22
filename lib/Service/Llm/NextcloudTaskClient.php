@@ -357,15 +357,9 @@ class NextcloudTaskClient {
 
 		// At most one task per allowed tool call plus the closing one.
 		for ($iteration = 0; $iteration <= $cap; $iteration++) {
-			$output = $this->run(
-				taskTypeId: self::TYPE_CHAT_WITH_TOOLS,
-				input: [
-					'system_prompt' => $split['system'],
-					'input' => $input,
-					'history' => $history,
-					'tools' => $tools,
-					'tool_message' => $this->mapper->encodeList(list: $toolMessages),
-				],
+			$output = $this->toolRound(
+				split: $split,
+				state: ['input' => $input, 'history' => $history, 'tools' => $tools, 'toolMessages' => $toolMessages],
 				userId: $userId,
 				timeoutSeconds: $timeoutSeconds
 			);
@@ -398,6 +392,31 @@ class NextcloudTaskClient {
 
 		return $text;
 	}//end chatWithTools()
+
+	/**
+	 * Run one chat-with-tools task for the current round.
+	 *
+	 * @param array{system: string, input: string, history: list<string>} $split The mapped history.
+	 * @param array{input: string, history: list<string>, tools: string, toolMessages: array} $state The round state.
+	 * @param string|null $userId The user hermiq works for.
+	 * @param integer $timeoutSeconds How long to wait for the task.
+	 *
+	 * @return array<string, mixed> The task output.
+	 */
+	private function toolRound(array $split, array $state, ?string $userId, int $timeoutSeconds): array {
+		return $this->run(
+			taskTypeId: self::TYPE_CHAT_WITH_TOOLS,
+			input: [
+				'system_prompt' => $split['system'],
+				'input' => $state['input'],
+				'history' => $state['history'],
+				'tools' => $state['tools'],
+				'tool_message' => $this->mapper->encodeList(list: $state['toolMessages']),
+			],
+			userId: $userId,
+			timeoutSeconds: $timeoutSeconds
+		);
+	}//end toolRound()
 
 	/**
 	 * Run each requested tool through the governed executor, up to the cap.

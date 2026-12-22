@@ -127,6 +127,20 @@ final class ScheduleServiceParallelRunsTest extends TestCase {
 	private bool $lockHeld = false;
 
 	/**
+	 * The time-to-live, in seconds, of every claim taken.
+	 *
+	 * @var int[]
+	 */
+	private array $lockDurations = [];
+
+	/**
+	 * What to do the moment a claim is taken (null: nothing).
+	 *
+	 * @var callable|null
+	 */
+	private $onLock = null;
+
+	/**
 	 * Every save, as [uuid, data].
 	 *
 	 * @var array<int, array{0: string, 1: array<string, mixed>}>
@@ -202,6 +216,11 @@ final class ScheduleServiceParallelRunsTest extends TestCase {
 			}
 
 			$this->locks[] = 'lock:' . $request->identifier . ':' . $request->process;
+			$this->lockDurations[] = $request->duration;
+			if ($this->onLock !== null) {
+				($this->onLock)();
+			}
+
 			return ['uuid' => $request->identifier];
 		});
 		$this->objectService->method('unlockObject')->willReturnCallback(function (UnlockRequest $request): bool {
@@ -225,7 +244,7 @@ final class ScheduleServiceParallelRunsTest extends TestCase {
 		$this->budgetService->method('isBlocked')->willReturn(false);
 	}//end setUp()
 
-	private function service(): ScheduleService {
+	private function service(?OccurrenceClaim $claim = null): ScheduleService {
 		$config = $this->createMock(IConfig::class);
 		$logger = $this->createMock(LoggerInterface::class);
 
@@ -252,7 +271,7 @@ final class ScheduleServiceParallelRunsTest extends TestCase {
 			guardrailPolicyService: $this->createMock(GuardrailPolicyService::class),
 			delegationContext: new DelegationContext(),
 			jobList: $this->jobList,
-			occurrenceClaim: new OccurrenceClaim(objectService: $this->objectService, logger: $logger),
+			occurrenceClaim: ($claim ?? new OccurrenceClaim(objectService: $this->objectService, logger: $logger)),
 			runConcurrency: new RunConcurrencySettings(appConfig: $this->appConfig),
 		);
 	}//end service()
@@ -367,6 +386,58 @@ final class ScheduleServiceParallelRunsTest extends TestCase {
 		$this->assertSame([], $this->saves);
 		$this->assertSame([], $this->jobs);
 	}//end testAWorkerThatLosesTheClaimDoesNotRun()
+
+	/**
+	 * The claim lives for the configured time-to-live, so a worker that dies does not hold an occurrence for ever.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#requirement-each-occurrence-is-claimed-once-whatever-the-number-of-workers-req-prun-001
+	 */
+	public function testTheClaimIsTakenForTheConfiguredTimeToLive(): void {
+		$this->schedule('sched-1', ['pendingOccurrence' => 'sched-1:k', 'lastStatus' => 'queued', 'pendingSince' => self::ago('1 minute'), 'nextRun' => '2999-01-01T00:00:00+00:00']);
+
+		$this->service()->runQueued(scheduleUuid: 'sched-1', occurrenceKey: 'sched-1:k');
+
+		$this->assertSame([RunConcurrencySettings::CLAIM_TTL_SECONDS], $this->lockDurations);
+	}//end testTheClaimIsTakenForTheConfiguredTimeToLive()
+
+	/**
+	 * An occurrence that was replaced between the check and the claim is stale: nothing runs and the claim is released.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#requirement-each-occurrence-is-claimed-once-whatever-the-number-of-workers-req-prun-001
+	 */
+	public function testAnOccurrenceReplacedAfterTheClaimIsStale(): void {
+		$entity = $this->schedule('sched-1', ['pendingOccurrence' => 'sched-1:k', 'lastStatus' => 'queued', 'pendingSince' => self::ago('1 minute')]);
+		$this->onLock = static function () use ($entity): void {
+			$entity->setObject(array_merge($entity->getObject(), ['pendingOccurrence' => 'sched-1:newer']));
+		};
+
+		$this->assertSame('stale', $this->service()->runQueued(scheduleUuid: 'sched-1', occurrenceKey: 'sched-1:k'));
+
+		$this->assertSame([], $this->saves);
+		$this->assertSame(['lock:hermiq-schedule-run:sched-1:sched-1:k', 'unlock:hermiq-schedule-run:sched-1'], $this->locks);
+	}//end testAnOccurrenceReplacedAfterTheClaimIsStale()
+
+	/**
+	 * Where claiming is not available on this instance the occurrence is left to another worker, never run unclaimed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#requirement-each-occurrence-is-claimed-once-whatever-the-number-of-workers-req-prun-001
+	 */
+	public function testAnOccurrenceIsNotRunWhereClaimingIsUnavailable(): void {
+		$this->schedule('sched-1', ['pendingOccurrence' => 'sched-1:k', 'lastStatus' => 'queued', 'pendingSince' => self::ago('1 minute')]);
+		$claim = $this->createMock(OccurrenceClaim::class);
+		$claim->method('isAvailable')->willReturn(false);
+		$claim->expects($this->never())->method('claim');
+
+		$this->assertSame('claimed_elsewhere', $this->service(claim: $claim)->runQueued(scheduleUuid: 'sched-1', occurrenceKey: 'sched-1:k'));
+
+		$this->assertSame([], $this->saves);
+	}//end testAnOccurrenceIsNotRunWhereClaimingIsUnavailable()
 
 	/**
 	 * A kill switch engaged after queueing stops the run: the occurrence is recorded as skipped, its claim released.

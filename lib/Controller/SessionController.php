@@ -408,18 +408,9 @@ class SessionController extends Controller {
 			}
 
 			$scope = $this->linkScope->linkScope(params: ['linkedType' => $this->request->getParam('type'), 'linkedId' => $this->request->getParam('id')]);
-			if ($scope['type'] === '' || $scope['id'] === '') {
-				return new JSONResponse(
-					data: ['error' => 'Bad request', 'message' => 'Name the link to remove with type and id.'],
-					statusCode: 400
-				);
-			}
-
-			if ($this->links === null) {
-				return new JSONResponse(
-					data: ['error' => 'Unavailable', 'message' => 'Session links are not available.'],
-					statusCode: 503
-				);
+			$refusal = $this->responses->linkRemovalRefusal(scope: $scope, linksAvailable: $this->links !== null);
+			if ($refusal !== null) {
+				return $refusal;
 			}
 
 			$updated = $this->links->remove(session: $session, type: $scope['type'], id: $scope['id']);

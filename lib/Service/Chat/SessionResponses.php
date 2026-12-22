@@ -110,4 +110,32 @@ class SessionResponses {
 
 		return 500;
 	}//end failureStatus()
+
+	/**
+	 * The refusal for a link removal that cannot be attempted, or null when it can.
+	 *
+	 * @param array{type: string, id: string} $scope          The link the request names.
+	 * @param bool                            $linksAvailable Whether the session-links service is wired.
+	 *
+	 * @return JSONResponse|null 400 without type or id, 503 without the service; null otherwise.
+	 *
+	 * @spec openspec/specs/session-entity-links/spec.md
+	 */
+	public function linkRemovalRefusal(array $scope, bool $linksAvailable): ?JSONResponse {
+		if ($scope['type'] === '' || $scope['id'] === '') {
+			return new JSONResponse(
+				data: ['error' => 'Bad request', 'message' => 'Name the link to remove with type and id.'],
+				statusCode: 400
+			);
+		}
+
+		if ($linksAvailable === false) {
+			return new JSONResponse(
+				data: ['error' => 'Unavailable', 'message' => 'Session links are not available.'],
+				statusCode: 503
+			);
+		}
+
+		return null;
+	}//end linkRemovalRefusal()
 }//end class
