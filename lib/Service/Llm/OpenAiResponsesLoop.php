@@ -155,13 +155,13 @@ final class OpenAiResponsesLoop {
 			$output = self::outputOf(body: $body);
 			$functionCalls = $this->functionCalls(output: $output);
 			if ($functionCalls === []) {
-				return $this->answerText(output: $output);
+				return (new ResponsesAnswerText())->joined(output: $output);
 			}
 
 			$this->assertToolsAvailable();
 			if ($calls + count($functionCalls) > $this->maxToolCalls) {
 				$this->hitToolCap = true;
-				return $this->answerText(output: $output);
+				return (new ResponsesAnswerText())->joined(output: $output);
 			}
 
 			$payload = $this->withToolResults(payload: $payload, functionCalls: $functionCalls);
@@ -374,42 +374,6 @@ final class OpenAiResponsesLoop {
 
 		return $decoded;
 	}//end arguments()
-
-	/**
-	 * The text of an answer's message items.
-	 *
-	 * @param array<int,mixed> $output The answer's output items.
-	 *
-	 * @return string
-	 */
-	private function answerText(array $output): string {
-		$text = '';
-		foreach ($output as $item) {
-			if (is_array($item) === true && ($item['type'] ?? '') === 'message') {
-				$text .= self::messageText(item: $item);
-			}
-		}
-
-		return $text;
-	}//end answerText()
-
-	/**
-	 * The output text parts of one message item, joined.
-	 *
-	 * @param array<mixed> $item The message item.
-	 *
-	 * @return string
-	 */
-	private static function messageText(array $item): string {
-		$text = '';
-		foreach ((array)($item['content'] ?? []) as $part) {
-			if (is_array($part) === true && ($part['type'] ?? '') === 'output_text') {
-				$text .= (string)($part['text'] ?? '');
-			}
-		}
-
-		return $text;
-	}//end messageText()
 
 	/**
 	 * Add one response's usage to the turn's total.

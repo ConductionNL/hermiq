@@ -332,7 +332,7 @@ class TalkBotInvokeListener implements IEventListener {
 	 * satisfy this rule would reintroduce exactly that hole.
 	 */
 	private function readPayload(Event $event): array|null {
-		if ($this->isOurBotEvent(event: $event) === false) {
+		if (method_exists($event, 'getMessage') === false || $this->isOurBotEvent(event: $event) === false) {
 			return null;
 		}
 

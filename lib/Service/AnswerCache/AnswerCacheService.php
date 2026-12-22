@@ -397,32 +397,13 @@ class AnswerCacheService {
 				_rbac: false,
 				_multitenancy: false
 			);
-			$entryIds = array_merge($entryIds, self::idsOfAgentOnPage(page: $page, agentId: $agentId));
+			$entryIds = array_merge($entryIds, (new AgentEntryIds())->onPage(page: $page, agentId: $agentId));
 			$offset  += self::PURGE_PAGE;
 			$fullPage = (count($page) === self::PURGE_PAGE);
 		} while ($fullPage === true);
 
 		return $entryIds;
 	}//end entryIdsOf()
-
-	/**
-	 * The uuids of the entries on one page that belong to the agent.
-	 *
-	 * @param array<int|string, mixed> $page    The page read.
-	 * @param string                   $agentId The agent's UUID.
-	 *
-	 * @return array<int, string>
-	 */
-	private static function idsOfAgentOnPage(array $page, string $agentId): array {
-		$ids = [];
-		foreach ($page as $entry) {
-			if ($entry instanceof ObjectEntity === true && (string)(($entry->getObject())['agentId'] ?? '') === $agentId) {
-				$ids[] = (string)$entry->getUuid();
-			}
-		}
-
-		return $ids;
-	}//end idsOfAgentOnPage()
 
 	/**
 	 * The similarity layer's scope for this turn: `user`, `organisation`, or null when off.
