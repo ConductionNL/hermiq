@@ -529,18 +529,12 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	): ?ObjectEntity {
 		try {
 			$roster = self::rosterOf(participants: $participants, ownerUid: $ownerUid);
-			$session = [
-				'title' => self::boundTitle(roomName: $roomName),
-				'userId' => $ownerUid,
-				'agentId' => $agentId,
-				'talkRoomToken' => $roomToken,
-				'participants' => $roster,
-			];
-
-			$origin = $this->roomOrigin(roomToken: $roomToken);
-			if ($origin !== '') {
-				$session['talkRoomOrigin'] = $origin;
-			}
+			$session = $this->boundSession(
+				room: ['token' => $roomToken, 'name' => $roomName],
+				agentId: $agentId,
+				ownerUid: $ownerUid,
+				roster: $roster
+			);
 
 			$created = $this->objectService->saveObject(
 				object: $session,
@@ -568,6 +562,35 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 		}//end try
 
 	}//end createBound()
+
+	/**
+	 * The session object of a conversation bound to a Talk room.
+	 *
+	 * @param array{token: string, name: string|null} $room    The room token and name.
+	 * @param string                                  $agentId  The agent.
+	 * @param string                                  $ownerUid The owner's uid.
+	 * @param array<int, mixed>                       $roster   The participant roster.
+	 *
+	 * @return array<string, mixed> The session to store.
+	 *
+	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-a-room-message-becomes-a-turn-on-the-bound-session-and-is-answered-in-the-room
+	 */
+	private function boundSession(array $room, string $agentId, string $ownerUid, array $roster): array {
+		$session = [
+			'title' => self::boundTitle(roomName: $room['name']),
+			'userId' => $ownerUid,
+			'agentId' => $agentId,
+			'talkRoomToken' => $room['token'],
+			'participants' => $roster,
+		];
+
+		$origin = $this->roomOrigin(roomToken: $room['token']);
+		if ($origin !== '') {
+			$session['talkRoomOrigin'] = $origin;
+		}
+
+		return $session;
+	}//end boundSession()
 
 	/**
 	 * The invited participants: non-empty uids other than the owner.
