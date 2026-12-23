@@ -338,7 +338,6 @@ Rows: `sk-curator` (hermiq matrix).
 
 #### Scenario: An approved merge archives the duplicate and moves its agents
 
-@e2e exclude covered by SkillMergeServiceTest::testAnApprovedMergeArchivesTheDuplicateAndMovesItsAgents (phpunit)
 - **GIVEN** a merge proposal and an agent that uses the duplicate skill
 - **WHEN** a person approves the merge
 - **THEN** the duplicate is archived, not deleted
@@ -346,7 +345,6 @@ Rows: `sk-curator` (hermiq matrix).
 
 #### Scenario: A rejected merge changes nothing
 
-@e2e exclude covered by SkillMergeServiceTest::testARejectedMergeChangesNothingAndIsNotProposedAgain (phpunit)
 - **WHEN** a person rejects a merge proposal
 - **THEN** both skills stay active and the curator does not propose the same pair again
 
@@ -596,7 +594,6 @@ The system MUST install every skill in a bundle through the same per-skill path 
 
 #### Scenario: A partial failure is reported, not hidden
 
-@e2e exclude covered by SkillBundleInstallerFromRepoTest::testAnUnresolvableRegisterFailsOnlyThatSkill (phpunit)
 - GIVEN a bundle in which one entry cannot be parsed
 - WHEN the bundle is installed
 - THEN the response MUST report a non-zero `failed` count
@@ -608,7 +605,6 @@ The system MUST validate each skill name from the bundle manifest as a kebab-cas
 
 #### Scenario: A crafted skill name cannot escape the bundle
 
-@e2e exclude covered by SkillBundleSerializerTest::testCraftedManifestNameIsRejected and SkillBundleSerializerTest::testTraversalCharactersCannotReachAPath (phpunit)
 - GIVEN a bundle manifest declaring a skill named `../../etc`
 - WHEN the bundle is installed
 - THEN that entry MUST be rejected
@@ -635,7 +631,6 @@ The system MUST persist auxiliary files supplied with an installed skill into th
 
 #### Scenario: A single-file package still installs unchanged
 
-@e2e exclude covered by SkillSerializerTest::testDirectoryFormWithOnlySkillFileYieldsNoAuxFiles (phpunit)
 
 - GIVEN a package consisting only of a `---` fenced frontmatter block and a body
 - WHEN a user installs that package
@@ -655,7 +650,6 @@ The system MUST reject an auxiliary file whose name is absolute, contains a `.` 
 
 #### Scenario: A traversal path is rejected, not sanitised
 
-@e2e exclude covered by SkillSerializerTest::testUnsafeAuxiliaryPathsAreRejectedNotSanitised and SkillSerializerTest::testTheWireFormBecomesADirectoryMapAndUnsafePathsAreLogged (phpunit)
 
 - GIVEN a package carrying an auxiliary file named `../../etc/passwd`
 - WHEN a user installs that package

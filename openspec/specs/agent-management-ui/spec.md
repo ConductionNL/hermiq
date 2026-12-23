@@ -39,7 +39,6 @@ saving an agent whose provider/model falls outside that effective policy.
 - **GIVEN** the create form
 - **WHEN** the user fills in name, selects a model, writes a prompt, and saves
 - **THEN** the system MUST create the agent as an OpenRegister object owned by the user's organisation
-@e2e exclude pre-existing behaviour (config-only create modal, unchanged by this change); live-verified during this change's verification (created an agent via the form → 201). Playwright coverage owned by the agent-management-ui base change.
 
 #### Scenario: Edit a config field inline from the detail view
 - **GIVEN** an agent detail view rendering the schema-driven config widget
@@ -488,7 +487,6 @@ The system MUST grant read and use of a private agent to a member of any group i
 - GIVEN the same agent
 - WHEN a user who is not the owner, not invited and not in the group calls `GET /api/agents/{id}`
 - THEN the answer is HTTP 404
-- @e2e exclude authorization contract on the endpoint, covered by PHPUnit and Newman
 
 ### Requirement: The agent catalog shows owner, sharing and status (REQ-AGSHARE-003)
 

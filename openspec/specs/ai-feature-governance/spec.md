@@ -156,7 +156,6 @@ and `AI::Assistance`, permissions `admin.ai_provider` and
 
 #### Scenario: Two features, two providers
 
-@e2e exclude covered by FeatureProviderResolverTest::testTwoFeaturesResolveToTheirOwnProviders (phpunit)
 
 
 - **GIVEN** an organisation whose `ModelPolicy` permits both `ollama` and `openai`
@@ -165,7 +164,6 @@ and `AI::Assistance`, permissions `admin.ai_provider` and
 
 #### Scenario: A binding outside the policy is refused at write time
 
-@e2e exclude covered by AiFeatureBindingServiceTest::testABindingOutsideThePolicyIsRefusedAtWriteTime (phpunit)
 
 
 - **GIVEN** an organisation whose `ModelPolicy` permits only `ollama`
@@ -218,7 +216,6 @@ can rely on, and reliance is the whole purpose of the field.
 
 #### Scenario: Residency is a statement, not a guess
 
-@e2e exclude covered by ProviderResidencyRegistryTest::testAnUndeclaredProviderIsUndeclaredNotGuessed (phpunit)
 
 
 - **WHEN** a provider is configured with an endpoint whose hostname suggests one
@@ -228,7 +225,6 @@ can rely on, and reliance is the whole purpose of the field.
 
 #### Scenario: The detail an enum cannot carry is kept
 
-@e2e exclude covered by ProviderResidencyRegistryTest::testTheLocationAnEnumCannotCarryIsKept (phpunit)
 
 
 - **GIVEN** a provider declared `eu`

@@ -323,7 +323,6 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 
 #### Scenario: Rolling back restores content as a new version
 
-@e2e exclude covered by SkillVersionServiceTest::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit)
 
 - GIVEN a skill whose current body differs from version V's body
 - WHEN the owner posts `/api/skills/{id}/rollback` with version V
@@ -332,7 +331,6 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 
 #### Scenario: Rollback leaves non-versioned fields alone
 
-@e2e exclude covered by SkillVersionServiceTest::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit)
 
 - GIVEN the skill's `state`, `maturityLevel`, and `publishedAt` changed since version V
 - WHEN the owner rolls back to version V
