@@ -2989,18 +2989,13 @@ class ScheduleService implements ScheduleServiceInterface {
 			// the legacy ChatService path; both inside this impersonation. The output
 			// filter is re-applied here too (design.md Decision 7) — idempotent.
 			if ($this->isEngineEnabled() === true) {
-				$output = $this->runAgentViaEngine(
-					request: new EngineRunRequest(
-						owner: $impersonateAs,
-						agentId: $request->agentId,
-						prompt: $request->prompt,
-						dryRun: $request->dryRun,
-						anchor: $request->anchor,
-						skillSetOverride: $request->skillSetOverride,
-						startValues: $this->filterStartValues(policy: $guardrailPolicy, values: $request->startValues),
-						continueSessionUuid: $request->continueSessionUuid
-					)
-				);
+				$engineRun = new EngineRunRequest(owner: $impersonateAs, agentId: $request->agentId, prompt: $request->prompt);
+				$engineRun->dryRun = $request->dryRun;
+				$engineRun->anchor = $request->anchor;
+				$engineRun->skillSetOverride = $request->skillSetOverride;
+				$engineRun->startValues = $this->filterStartValues(policy: $guardrailPolicy, values: $request->startValues);
+				$engineRun->continueSessionUuid = $request->continueSessionUuid;
+				$output = $this->runAgentViaEngine(request: $engineRun);
 				return $this->applyOutputGuardrail(policy: $guardrailPolicy, output: $output);
 			}
 

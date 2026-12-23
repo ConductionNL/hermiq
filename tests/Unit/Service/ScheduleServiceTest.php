@@ -39,6 +39,7 @@ use OCA\Hermiq\Service\DeliveryResult;
 use OCA\Hermiq\Service\DeliveryService;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\EngineRequiredException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
@@ -4196,6 +4197,34 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertTrue($this->auditCalls[0]['context']['dryRun']);
 
 	}//end testReplayRunIsAlwaysARecordedDryRun()
+
+	/**
+	 * An eval half's skill-set override reaches the engine turn unchanged on the
+	 * in-app engine path.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#requirement-the-engine-run-loop-exposes-the-effective-skill-set-to-a-run
+	 */
+	public function testASkillSetOverrideReachesTheEngineTurn(): void {
+		$this->wireEngineEnabled(['message' => 'eval output']);
+
+		$seen = 'unset';
+		$this->engine = $this->createMock(Engine::class);
+		$this->engine->method('processMessage')->willReturnCallback(
+			static function (EngineTurnRequest $request) use (&$seen): array {
+				$seen = $request->skillSetOverride;
+				return ['message' => 'eval output'];
+			}
+		);
+		$this->service = $this->makeService();
+
+		$output = $this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-uuid', prompt: 'go', skillSetOverride: ['skill-a']));
+
+		$this->assertSame('eval output', $output);
+		$this->assertSame(['skill-a'], $seen);
+
+	}//end testASkillSetOverrideReachesTheEngineTurn()
 
 	/**
 	 * The replay diff reports a changed tool sequence position-by-position
