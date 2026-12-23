@@ -1553,18 +1553,20 @@ class ScheduleService implements ScheduleServiceInterface {
 		$originalSummary = (string)($originalTrace['summary'] ?? '');
 
 		return (new ReplayPayload())->build(
-			status: $status,
 			scheduleId: (string)$schedule->getUuid(),
 			runId: $runId,
 			originalTrace: $originalTrace,
-			replaySteps: $this->lastRunSteps,
-			replaySummary: $replaySummary,
-			diff: $this->diffTrace(
-				originalSteps: ($originalTrace['steps'] ?? []),
-				replaySteps: $this->lastRunSteps,
-				originalSummary: $originalSummary,
-				replaySummary: $replaySummary
-			)
+			replay: [
+				'status' => $status,
+				'steps' => $this->lastRunSteps,
+				'summary' => $replaySummary,
+				'diff' => $this->diffTrace(
+					originalSteps: ($originalTrace['steps'] ?? []),
+					replaySteps: $this->lastRunSteps,
+					originalSummary: $originalSummary,
+					replaySummary: $replaySummary
+				),
+			]
 		);
 
 	}//end replayRun()

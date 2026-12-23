@@ -42,13 +42,10 @@ class ReplayPayloadTest extends TestCase {
 	 */
 	public function testBuildShapesOriginalReplayAndDiff(): void {
 		$payload = (new ReplayPayload())->build(
-			status: 'ok',
 			scheduleId: 'sch-1',
 			runId: 'run-9',
 			originalTrace: ['status' => 'ok', 'steps' => [['tool' => 'a']], 'summary' => 'old'],
-			replaySteps: [['tool' => 'b']],
-			replaySummary: 'new',
-			diff: ['changed' => true]
+			replay: ['status' => 'ok', 'steps' => [['tool' => 'b']], 'summary' => 'new', 'diff' => ['changed' => true]]
 		);
 
 		self::assertSame('ok', $payload['status']);
@@ -66,7 +63,7 @@ class ReplayPayloadTest extends TestCase {
 	 * @return void
 	 */
 	public function testBuildDefaultsMissingOriginalFields(): void {
-		$payload = (new ReplayPayload())->build('error', 's', 'r', [], [], '', []);
+		$payload = (new ReplayPayload())->build('s', 'r', [], ['status' => 'error', 'steps' => [], 'summary' => '', 'diff' => []]);
 
 		self::assertSame(['status' => null, 'steps' => [], 'summary' => null], $payload['original']);
 
