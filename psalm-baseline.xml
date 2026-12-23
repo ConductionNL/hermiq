@@ -574,6 +574,7 @@
     <UnusedMethod>
       <code><![CDATA[isPercent]]></code>
       <code><![CDATA[scheduleFields]]></code>
+      <code><![CDATA[storedSchedule]]></code>
       <code><![CDATA[threshold]]></code>
       <code><![CDATA[view]]></code>
     </UnusedMethod>
@@ -1125,33 +1126,10 @@
       <code><![CDATA[withRoom]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/SessionParticipantService.php">
-    <UnusedMethod>
-      <code><![CDATA[editableSession]]></code>
-      <code><![CDATA[notifyAdded]]></code>
-      <code><![CDATA[saveRoster]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/SessionShare/SessionShareNotifier.php">
-    <UnusedMethod>
-      <code><![CDATA[notifyOne]]></code>
-      <code><![CDATA[recipientUids]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/SessionShare/SessionSharePeople.php">
-    <UnusedMethod>
-      <code><![CDATA[assertGroupExists]]></code>
-      <code><![CDATA[assertMayShareWithGroup]]></code>
-      <code><![CDATA[assertMayShareWithUser]]></code>
-      <code><![CDATA[restrictingGroupsOf]]></code>
-      <code><![CDATA[sharesNoGroup]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/SessionShareService.php">
     <UnusedMethod>
       <code><![CDATA[findSession]]></code>
       <code><![CDATA[groupShare]]></code>
-      <code><![CDATA[indexOf]]></code>
       <code><![CDATA[sharedUnder]]></code>
     </UnusedMethod>
   </file>
@@ -1164,6 +1142,7 @@
     <UnusedMethod>
       <code><![CDATA[agentExists]]></code>
       <code><![CDATA[installAgent]]></code>
+      <code><![CDATA[installOne]]></code>
       <code><![CDATA[saveAgent]]></code>
     </UnusedMethod>
   </file>
