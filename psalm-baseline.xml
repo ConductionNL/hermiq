@@ -358,6 +358,8 @@
       <code><![CDATA[provideActingUserCapability]]></code>
       <code><![CDATA[provideKillSwitchCapability]]></code>
       <code><![CDATA[provideVectorSearchCapability]]></code>
+      <code><![CDATA[storedPreferences]]></code>
+      <code><![CDATA[userPreferences]]></code>
       <code><![CDATA[walkthroughPreferences]]></code>
     </UnusedMethod>
   </file>
