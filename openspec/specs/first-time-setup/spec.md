@@ -39,6 +39,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - WHEN the server answers
 - THEN the answer carries `success: false`
 - AND no pick or decision is stored
+- @e2e exclude covered by SetupControllerDemoDataTest::testAFailedCardLoadStoresNothing (phpunit)
 
 ### Requirement: Setup status reports every manifest step
 
