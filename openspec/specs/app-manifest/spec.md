@@ -8,6 +8,8 @@ The system's `src/manifest.json` MUST NOT declare a page, route, or main-navigat
 whose schema/register binding is the app-template's placeholder `example` schema.
 
 #### Scenario: A user opens the app's main navigation
+@e2e exclude covered by tests/vitest/no-template-scaffold.spec.js (vitest)
+
 - **GIVEN** the Hermiq app is loaded for any authenticated user
 - **WHEN** the user views the main navigation
 - **THEN** the navigation MUST NOT contain an "Examples" entry
@@ -18,6 +20,8 @@ The system's `hermiq` OpenRegister register MUST NOT declare the placeholder `ex
 schema.
 
 #### Scenario: An admin browses the hermiq register's schemas
+@e2e exclude covered by tests/vitest/no-template-scaffold.spec.js (vitest)
+
 - **GIVEN** an admin viewing OpenRegister's schema browser for the `hermiq` register
 - **WHEN** the admin lists the register's schemas
 - **THEN** no schema slug `example` MUST be present
