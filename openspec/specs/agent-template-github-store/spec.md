@@ -177,6 +177,7 @@ new action surface.
 - WHEN the user inspects the navigation menu and the router
 - THEN there is no "Agent templates" menu item and no `/agent-templates` route
 - AND the unified "Store" page is reachable and shows both agent-template and skill discovery
+- @e2e exclude covered by tests/vitest/store-replaces-agent-templates.spec.js (vitest; menu, route and Store page are manifest-declared)
 
 #### Scenario: An in-app link that used to open the gallery now opens the Store
 - GIVEN an in-app action previously navigated to the `AgentTemplateGallery` route
