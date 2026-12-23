@@ -880,9 +880,8 @@ class Engine implements EngineInterface {
 			conversationId: $turn['conversationId'],
 			role: 'user',
 			content: $turn['userMessage'],
-			authorId: $turn['authorId'],
-			authorDisplayName: $turn['authorDisplayName'],
-			channel: ($turn['turnChannel'] ?? null),
+			author: ['authorId' => $turn['authorId'], 'authorDisplayName' => $turn['authorDisplayName']],
+			turn: ['channel' => ($turn['turnChannel'] ?? null)],
 			extras: [
 				'context'     => $turn['cnAiContext'],
 				'attachments' => $turn['resolvedAttachments'],
@@ -920,8 +919,7 @@ class Engine implements EngineInterface {
 			conversationId: $turn['conversationId'],
 			role: 'assistant',
 			content: $turn['aiResponse'],
-			reasoning: $turn['reasoning'],
-			reasoningWithheld: $turn['reasoningWithheld'],
+			turn: ['reasoning' => $turn['reasoning'], 'reasoningWithheld' => $turn['reasoningWithheld']],
 			extras: [
 				'sources'        => $turn['sources'],
 				'attachments'    => $turn['answerAttachments'],
