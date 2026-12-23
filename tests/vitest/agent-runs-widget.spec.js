@@ -154,6 +154,27 @@ describe('loadHistory', () => {
 		expect(ctx.loadingHistory).toBe(false)
 	})
 
+	it('shows the gate outcome of a run the kill-switch, the budget or the approval gate blocked', async () => {
+		vi.stubGlobal(
+			'fetch',
+			answering(200, {
+				results: [
+					{ action: 'agent-run', context: { status: 'skipped_killswitch', summary: 'Halted' } },
+					{ action: 'agent-run', context: { status: 'skipped_budget', summary: 'Over the cap' } },
+					{ action: 'agent-run', context: { status: 'awaiting_approval', summary: 'Waiting' } },
+				],
+			}),
+		)
+		const ctx = widget({})
+		await ctx.loadHistory()
+		expect(ctx.runs.map((run) => run.status)).toEqual(['skipped_killswitch', 'skipped_budget', 'awaiting_approval'])
+		expect(ctx.runs.map((run) => ctx.statusLabel(run.status))).toEqual([
+			'Blocked (kill-switch)',
+			'Blocked (budget)',
+			'Awaiting approval',
+		])
+	})
+
 	it.each([
 		[answering(500, {})],
 		[answering(200, [null])],
