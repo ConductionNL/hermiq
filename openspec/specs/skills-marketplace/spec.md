@@ -22,13 +22,14 @@ The system MUST place any skill installed from another organisation or an extern
 quarantine state and MUST run OR's `SecurityService` scan on it before the skill can transition to
 `active`.
 
+#### Scenario: An org installs a skill published by another tenant
+
 @e2e exclude legacy skills-marketplace scenario predating this wave (swept into diff
 scope by the skill-self-improvement publish delta only); no committed Playwright
 fixture provisions a second organisation — covered by
 SkillMarketplaceServiceTest::testInstallFromSourceQuarantines and
 testInstallRecordsDangerousScanReport.
 
-#### Scenario: An org installs a skill published by another tenant
 - GIVEN organisation B publishes a skill to the shared marketplace
 - WHEN organisation A installs that skill
 - THEN the system MUST place the installed skill in a quarantine state
