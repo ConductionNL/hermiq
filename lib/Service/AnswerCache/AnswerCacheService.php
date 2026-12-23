@@ -149,7 +149,7 @@ class AnswerCacheService {
 			return false;
 		}
 
-		return ($this->setting(run: $run)['enabled'] ?? false) === true;
+		return $this->setting(run: $run)->value(key: 'enabled', default: false) === true;
 	}//end isEligible()
 
 	/**
@@ -262,7 +262,7 @@ class AnswerCacheService {
 		try {
 			$versionId = $this->versions->currentVersionId(agentUuid: (string)$run->agent?->getUuid());
 			$now       = $this->now();
-			$minutes   = $this->ttlMinutes(run: $run);
+			$minutes   = $this->setting(run: $run)->ttlMinutes(default: self::DEFAULT_TTL_MINUTES, max: self::MAX_TTL_MINUTES);
 			$entry     = [
 				'agentId' => (string)$run->agent?->getUuid(),
 				'agentVersionId' => (string)$versionId,
@@ -418,7 +418,7 @@ class AnswerCacheService {
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-similar-questions-match-only-through-openregisters-vector-facade-req-acache-003
 	 */
 	public function similarityScope(ResponseTurnRun $run): ?string {
-		$scope = ($this->setting(run: $run)['similarity'] ?? 'off');
+		$scope = $this->setting(run: $run)->value(key: 'similarity', default: 'off');
 		if ($scope === 'user') {
 			return 'user';
 		}
@@ -774,32 +774,11 @@ class AnswerCacheService {
 	 *
 	 * @param ResponseTurnRun $run The turn.
 	 *
-	 * @return array<string, mixed>
+	 * @return AnswerCacheSetting
 	 */
-	private function setting(ResponseTurnRun $run): array {
-		$setting = ($run->agentData()['answerCache'] ?? []);
-		if (is_array($setting) === false) {
-			return [];
-		}
-
-		return $setting;
+	private function setting(ResponseTurnRun $run): AnswerCacheSetting {
+		return new AnswerCacheSetting(agentData: $run->agentData());
 	}//end setting()
-
-	/**
-	 * The agent's lifetime in minutes, within 1 and the cap.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return int
-	 */
-	private function ttlMinutes(ResponseTurnRun $run): int {
-		$minutes = ($this->setting(run: $run)['ttlMinutes'] ?? self::DEFAULT_TTL_MINUTES);
-		if (is_int($minutes) === false || $minutes < 1) {
-			return self::DEFAULT_TTL_MINUTES;
-		}
-
-		return min($minutes, self::MAX_TTL_MINUTES);
-	}//end ttlMinutes()
 
 	/**
 	 * Now, in UTC.
