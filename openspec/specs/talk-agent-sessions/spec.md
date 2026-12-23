@@ -47,7 +47,7 @@ on the URL and secret together and a changed secret on an existing URL is reject
 - **GIVEN** an agent that is not Talk-enabled
 - **WHEN** it is Talk-enabled
 - **THEN** a bot MUST be registered for that agent
-@e2e Playwright: enable Talk on a seeded agent through the agent UI and assert the admin Talk-bridge surface reports a bot for it.
+@e2e exclude covered by AgentBotLifecycleListenerTest::testCreatingATalkEnabledAgentInstallsItsBot (phpunit)
 
 #### Scenario: Renaming an agent renames its bot
 
@@ -55,7 +55,7 @@ on the URL and secret together and a changed secret on an existing URL is reject
 - **WHEN** the agent is renamed
 - **THEN** the registered bot's name MUST become the agent's new name
 - **AND** no second bot MUST be registered for that agent
-@e2e Playwright: rename a Talk-enabled agent and assert the admin Talk-bridge surface reports exactly one bot, under the new name.
+@e2e exclude covered by AgentBotLifecycleListenerTest::testRenamingAnAgentReinstallsUnderTheNewName (phpunit)
 
 #### Scenario: Disabling an agent uninstalls its bot
 
@@ -63,7 +63,7 @@ on the URL and secret together and a changed secret on an existing URL is reject
 - **WHEN** the agent is Talk-disabled or deleted
 - **THEN** its bot MUST be uninstalled
 - **AND** subsequent messages MUST NOT produce a turn for that agent
-@e2e Playwright: disable Talk on the agent and assert the admin Talk-bridge surface no longer reports a bot for it.
+@e2e exclude covered by AgentBotLifecycleListenerTest::testDisablingTalkUninstallsTheBot and AgentBotLifecycleListenerTest::testDeletingAnAgentUninstallsItsBot (phpunit)
 
 ### Requirement: Hermiq recognises any of its own bot URLs and resolves the agent from it
 
@@ -114,14 +114,14 @@ from being created or used from Hermiq's own UI.
 - **THEN** a Talk room MUST exist for that session, named after it
 - **AND** the session MUST carry that room's token
 - **AND** the session MUST record that Hermiq created the room
-@e2e Playwright: create a chat session with a Talk-enabled agent and assert the session carries a room token and a created-room origin.
+@e2e exclude covered by TalkSessionRoomTest::testARoomIsCreatedNamedAfterTheSessionAndTheBotEnabledInIt and TalkSessionRoomTest::testAttachingRecordsTheRoomAsCreatedAndKeepsThePayload (phpunit)
 
 #### Scenario: The owner and the agent's bot are in the room
 
 - **WHEN** a session's room is created
 - **THEN** the session owner MUST be a participant of it
 - **AND** that agent's bot MUST be enabled in it
-@e2e Playwright: create a session and assert the admin Talk-bridge surface reports the room with the agent's bot enabled.
+@e2e exclude covered by TalkSessionRoomTest::testARoomIsCreatedNamedAfterTheSessionAndTheBotEnabledInIt (phpunit)
 
 #### Scenario: A room-creation failure does not fail the session
 
@@ -136,7 +136,7 @@ from being created or used from Hermiq's own UI.
 - **GIVEN** an agent that is not Talk-enabled
 - **WHEN** a user creates a chat session with it
 - **THEN** no Talk room MUST be created
-@e2e Playwright: create a session with a Talk-disabled agent and assert it carries no room token.
+@e2e exclude covered by TalkSessionRoomOptInTest::testNoRoomIsCreatedForATalkDisabledAgent (phpunit)
 
 ### Requirement: Renaming a session renames its room
 
@@ -149,7 +149,7 @@ not own. A rename failure MUST NOT fail the session rename.
 - **GIVEN** a session that owns a Talk room
 - **WHEN** the session's title is changed
 - **THEN** the room's name MUST become the new title
-@e2e Playwright: rename a session that owns a room and assert the bound room's name follows.
+@e2e exclude covered by TalkSessionRoomTest::testAnOwnedRoomIsRenamedWithItsSession (phpunit)
 
 #### Scenario: A bound room is not renamed
 
