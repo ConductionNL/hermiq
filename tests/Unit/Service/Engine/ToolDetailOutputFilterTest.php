@@ -205,7 +205,7 @@ final class ToolDetailOutputFilterTest extends TestCase {
 		$responseHandler->lastUsage = [];
 		$responseHandler->method('generateResponse')->willReturnCallback(
 			function (string $text, array $context, array $history, ?ObjectEntity $agent, array $tools, ?StreamYieldChannel $channel) use ($loop, $agentOrg, &$model): string {
-				$infos = $loop->buildFunctionInfos(functions: [$this->descriptor()], channel: $channel, organisation: $agentOrg);
+				$infos = $loop->buildFunctionInfos(run: ToolSurfaceRunBuilder::make(functions: [$this->descriptor()], properties: ['channel' => $channel, 'organisation' => $agentOrg]));
 				$model = (string)$infos[0]->callWithArguments(['q' => 'find ' . self::SECRET]);
 				return 'done';
 			}

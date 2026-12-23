@@ -31,6 +31,7 @@ namespace OCA\Hermiq\Service\Research;
 
 use LLPhant\Chat\FunctionInfo\FunctionInfo;
 use OCA\Hermiq\Service\Engine\ToolLoop;
+use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
 
 /**
  * Opens a research toolbox over the agent's governed tool chain.
@@ -87,12 +88,13 @@ class GovernedResearchTools implements ResearchTools {
 			return null;
 		}
 
-		$infos = $this->toolLoop->buildFunctionInfos(
-			functions: array_values($functions),
-			agent: $agent,
-			organisation: $organisation,
-			conversationId: $conversationId
-		);
+		$run = new ToolSurfaceRun();
+		$run->functions      = array_values($functions);
+		$run->agent          = $agent;
+		$run->organisation   = $organisation;
+		$run->conversationId = $conversationId;
+
+		$infos = $this->toolLoop->buildFunctionInfos(run: $run);
 
 		$search = $this->infoNamed(infos: $infos, name: (string)$functions[self::SEARCH]['name']);
 		$fetch  = $this->infoNamed(infos: $infos, name: (string)$functions[self::FETCH]['name']);

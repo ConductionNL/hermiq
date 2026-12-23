@@ -66,6 +66,7 @@ use OCA\Hermiq\Kernel\Contracts\ToolSearchServiceInterface;
 use OCA\Hermiq\Service\Agent\AgentAvailability;
 use OCA\Hermiq\Service\AgentBuildService;
 use OCA\Hermiq\Service\Engine\RunToolCallCounter;
+use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
 use OCA\Hermiq\Service\Engine\TurnGuard;
 use OCA\Hermiq\Service\Workspace\WorkspaceRunScope;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -629,14 +630,15 @@ class McpRunController extends Controller {
 
 		// The project key comes from the verified token, never from the model:
 		// the invoker sets it on the memory tool calls (memory-project-scopes).
-		$functionInfos = $this->toolLoop->buildFunctionInfos(
-			functions: $descriptors,
-			agent: $agent,
-			organisation: $this->shapes->organisationOf(agent: $agent),
-			conversationId: $conversationId,
-			runId: $this->runId,
-			projectKey: $call->projectKey
-		);
+		$surface = new ToolSurfaceRun();
+		$surface->functions      = $descriptors;
+		$surface->agent          = $agent;
+		$surface->organisation   = $this->shapes->organisationOf(agent: $agent);
+		$surface->conversationId = $conversationId;
+		$surface->runId          = $this->runId;
+		$surface->projectKey     = $call->projectKey;
+
+		$functionInfos = $this->toolLoop->buildFunctionInfos(run: $surface);
 
 		foreach ($functionInfos as $functionInfo) {
 			if ($functionInfo->name !== $name) {
