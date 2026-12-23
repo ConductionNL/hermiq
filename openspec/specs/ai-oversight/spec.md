@@ -32,6 +32,7 @@ access decision SHALL be taken on the server before the records are read.
 - **GIVEN** a signed-in user without the oversight role
 - **WHEN** the user lists hermiq's `approval` schema through OpenRegister
 - **THEN** no row with `sourceType: advisory` is returned
+- @e2e exclude covered by ApprovalSchemaAdvisoryReadTest::testAuthenticatedReadersAreExcludedFromAdvisoryRows (phpunit)
 
 #### Scenario: The oversight role reads every record
 
