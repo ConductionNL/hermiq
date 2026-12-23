@@ -1241,96 +1241,25 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * format both ways; it NEVER executes a tool itself. The return contract mirrors the
 	 * OpenAI/Fireworks path exactly: the final assistant text as a plain string.
 	 *
-	 * @param string $credentialId Broker credential UUID — NOT a key. Hermiq has
-	 *                             no Anthropic secret; the broker holds it and
-	 *                             injects it.
-	 * @param string $model Model identifier (e.g. `claude-opus-4-8`).
-	 * @param string $baseUrl Base API URL (e.g. `https://api.anthropic.com/v1`).
-	 * @param array $messageHistory Array of LLPhant Message objects.
-	 * @param string $authMode Auth mode: `api_key` (default) or `oauth`.
-	 * @param int|null $maxTokens Max output tokens; null uses the 4096 default.
-	 *                            The Messages API requires a value, so null is
-	 *                            resolved at the request rather than omitted.
-	 * @param array $functions OpenAI-style function/tool definitions.
-	 * @param callable|null $toolExecutor `fn(string $name, array $input): string` — Hermiq's
-	 *                                    governed tool executor. When null, tools are NOT
-	 *                                    offered to the model (a pure text turn), so the
-	 *                                    model can never request a tool Hermiq cannot run.
-	 * @param string $executionMode Transport: `http` (default — the direct Messages
-	 *                              API, unchanged) or `cli` (the `hermiq-llm-runner`
-	 *                              ExApp running the official `claude` CLI). Defaulted
-	 *                              so the signature stays backward-compatible: a call
-	 *                              site that does not pass it keeps today's exact
-	 *                              behaviour. On `cli`, a text-only turn runs
-	 *                              directly and a tool-requiring turn is served
-	 *                              over Hermiq's governed MCP endpoint —
-	 *                              {@see answerCliTurn()}.
-	 * @param string|null $agentId The acting agent's UUID (cli-runner-governed-mcp-and-egress).
-	 *                             Required to govern a tool-requiring `cli` turn: it
-	 *                             binds the per-run token and lets the governed MCP
-	 *                             endpoint resolve the run's granted tools. Null on the
-	 *                             `http` path and on text-only `cli` turns, where it is
-	 *                             unused.
-	 * @param string $conversationId The conversation this turn belongs to. Threaded through
-	 *                               so a tool step published on the run-step bus reaches
-	 *                               the stream watching this conversation.
-	 * @param int|null $maxToolCalls The tool calls this turn may make (Agent.maxToolCalls);
-	 *                               null is the default of 10. Past it no tool runs and
-	 *                               the turn ends with the model's last answer.
-	 * @param string $projectKey The session's project (memory-project-scopes); on `cli` it
-	 *                           is bound into the run token for the memory tools. '' outside
-	 *                           a project.
-	 * @param bool $showReasoning Ask for extended thinking (Agent.showReasoning,
-	 *                            chat-how-an-answer-came-about D3). Off by default, so a
-	 *                            call site that does not pass it is unchanged. Read the
-	 *                            reasoning with lastCallReasoning(). Ignored on `cli`.
+	 * @param AnthropicChatRun $run The call: credential and model on construction; base URL, message
+	 *                              history, auth mode, max tokens, functions, tool executor,
+	 *                              execution mode (`http` or `cli`), agent, conversation, max tool
+	 *                              calls, project key and the reasoning request as properties.
 	 *
 	 * @return string Generated response text (the final assistant turn).
 	 *
 	 * @throws \Exception If the HTTP call fails or the response is malformed.
 	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Mirrors callFireworksChat's direct-HTTP signature
-	 *
 	 * @spec openspec/specs/anthropic-agent-provider/spec.md#requirement-both-api-key-and-claude-max-oauth-auth-modes-are-supported
 	 * @spec openspec/changes/cli-runner-text-turn-dispatch/specs/cli-execution-mode/spec.md#requirement-execution-mode-selects-the-anthropic-transport-and-defaults-to-http
-	 *
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) showReasoning is the agent's stored setting, passed on as
-	 * a request option.
 	 */
-	public function callAnthropicChat(
-		string $credentialId,
-		string $model,
-		string $baseUrl,
-		array $messageHistory,
-		string $authMode = 'api_key',
-		?int $maxTokens = null,
-		array $functions = [],
-		?callable $toolExecutor = null,
-		string $executionMode = 'http',
-		?string $agentId = null,
-		string $conversationId = '',
-		?int $maxToolCalls = null,
-		string $projectKey = '',
-		bool $showReasoning = false,
-	): string {
+	public function callAnthropicChat(AnthropicChatRun $run): string {
 		$this->resetCallState();
-		$run = new AnthropicChatRun(credentialId: $credentialId, model: $model);
-		$run->baseUrl = $baseUrl;
-		$run->messageHistory = $messageHistory;
-		$run->authMode = $authMode;
-		$run->maxTokens = $maxTokens;
-		$run->functions = $functions;
-		$run->toolExecutor = $toolExecutor;
-		$run->agentId = $agentId;
-		$run->conversationId = $conversationId;
-		$run->maxToolCalls = $maxToolCalls;
-		$run->projectKey = $projectKey;
-		$run->showReasoning = $showReasoning;
 
 		// `cli` routes the turn through the hermiq-llm-runner ExApp instead of the direct
 		// Messages API. Branch BEFORE any HTTP assembly: the two transports share nothing
 		// below this point, and `http` must stay bit-for-bit unaffected.
-		if ($executionMode === 'cli') {
+		if ($run->executionMode === 'cli') {
 			return $this->callAnthropicCliTurn(run: $run);
 		}
 
@@ -2428,14 +2357,12 @@ class ProviderFactory implements ProviderFactoryInterface {
 		}
 
 		if ($driver->provider === 'anthropic') {
-			return $this->callAnthropicChat(
-				credentialId: (string)$driver->credentialId,
-				model: $driver->model,
-				baseUrl: (string)$driver->baseUrl,
-				messageHistory: [LLPhantMessage::user($prompt)],
-				authMode: (string)$driver->authMode,
-				executionMode: $driver->executionMode
-			);
+			$anthropicRun = new AnthropicChatRun(credentialId: (string)$driver->credentialId, model: $driver->model);
+			$anthropicRun->baseUrl = (string)$driver->baseUrl;
+			$anthropicRun->messageHistory = [LLPhantMessage::user($prompt)];
+			$anthropicRun->authMode = (string)$driver->authMode;
+			$anthropicRun->executionMode = $driver->executionMode;
+			return $this->callAnthropicChat(run: $anthropicRun);
 		}
 
 		if ($driver->apiMode === self::API_MODE_RESPONSES) {

@@ -36,6 +36,7 @@ use OCA\Hermiq\Service\Llm\ChatDriverRequest;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use LLPhant\Chat\OpenAIChat;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OpenAI\Responses\Chat\CreateResponse;
@@ -175,7 +176,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 				authMode: 'api_key'
 			)
 		);
-		$factory->method('callAnthropicChat')->willReturnCallback(
+		$factory->method('callAnthropicChat')->willReturnCallback(AnthropicChatArgs::spread(
 			function (
 				string $credentialId,
 				string $model,
@@ -189,7 +190,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 				$capturedExecutor = $toolExecutor;
 				return 'done.';
 			}
-		);
+		));
 
 		// A tool instance whose method-call (via __call, since the named tool
 		// method is not declared) echoes its input — mirroring how LLPhant's
@@ -244,12 +245,12 @@ class ResponseGenerationHandlerTest extends TestCase {
 			$factory->method('createChatDriver')->willReturn(
 				new ChatDriver(provider: 'anthropic', chat: null, model: 'claude-x', credentialId: 'cred', baseUrl: 'https://api.anthropic.com/v1', authMode: 'api_key')
 			);
-			$factory->method('callAnthropicChat')->willReturnCallback(
+			$factory->method('callAnthropicChat')->willReturnCallback(AnthropicChatArgs::spread(
 				function (...$args) use (&$asked): string {
 					$asked = $args['showReasoning'] ?? $args[13] ?? null;
 					return 'answer.';
 				}
-			);
+			));
 			$factory->method('lastCallReasoning')->willReturn('thought');
 			$factory->method('lastCallUsage')->willReturn([]);
 

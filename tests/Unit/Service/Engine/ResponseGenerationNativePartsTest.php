@@ -33,6 +33,7 @@ use OCA\Hermiq\Service\Llm\AttachmentPartBuilder;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ModelCapabilityRegistry;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\Hermiq\Tests\Unit\Service\Llm\AttachmentPartBuilderTest;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -80,7 +81,7 @@ class ResponseGenerationNativePartsTest extends TestCase {
 			return 'Ja.';
 		};
 		$factory->method('callFireworksChat')->willReturnCallback($capture);
-		$factory->method('callAnthropicChat')->willReturnCallback($capture);
+		$factory->method('callAnthropicChat')->willReturnCallback(AnthropicChatArgs::spread($capture));
 
 		$loop = $this->createMock(ToolLoop::class);
 		$loop->method('listAgentFunctions')->willReturn([]);

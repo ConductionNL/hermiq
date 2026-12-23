@@ -22,6 +22,7 @@ use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\ProviderCallFailedException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -95,7 +96,7 @@ class ProviderCallFailedTypingTest extends TestCase {
 		$factory = $this->factory(response: $response);
 		try {
 			if ($provider === 'anthropic') {
-				$factory->callAnthropicChat(credentialId: 'cred', model: 'claude-x', baseUrl: 'https://api.anthropic.com/v1', messageHistory: [LLPhantMessage::user('Hallo')]);
+				$factory->callAnthropicChat(run: AnthropicChatArgs::request(credentialId: 'cred', model: 'claude-x', baseUrl: 'https://api.anthropic.com/v1', messageHistory: [LLPhantMessage::user('Hallo')]));
 			} else {
 				$factory->callFireworksChat(credentialId: 'cred', model: 'llama', baseUrl: 'https://api.fireworks.ai/inference/v1', messageHistory: [LLPhantMessage::user('Hallo')]);
 			}

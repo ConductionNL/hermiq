@@ -24,6 +24,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Engine;
 
+use Closure;
+use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\OpenRegister\Db\ObjectEntity;
 
 /**
@@ -164,6 +166,38 @@ final class ResponseTurnRun {
 	) {
 		$this->progress = new TurnProgress();
 	}//end __construct()
+
+	/**
+	 * The Anthropic call of this turn, from its resolved driver and progress.
+	 *
+	 * @param Closure|null $toolExecutor  Runs a requested tool, or null for a text-only turn.
+	 * @param int|null     $maxToolCalls  The agent's tool-call cap, or null for the default.
+	 * @param bool         $showReasoning Whether the turn asks for the model's reasoning.
+	 *
+	 * @return AnthropicChatRun
+	 *
+	 * @spec openspec/changes/cli-runner-text-turn-dispatch/specs/cli-execution-mode/spec.md#requirement-execution-mode-selects-the-anthropic-transport-and-defaults-to-http
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) the reasoning request is a turn input, not a mode of this method.
+	 */
+	public function anthropicRun(?Closure $toolExecutor, ?int $maxToolCalls, bool $showReasoning): AnthropicChatRun {
+		$driver = $this->progress->driver;
+		$call = new AnthropicChatRun(credentialId: (string)$driver->credentialId, model: $driver->model);
+		$call->baseUrl = (string)$driver->baseUrl;
+		$call->messageHistory = $this->messageHistory;
+		$call->authMode = (string)$driver->authMode;
+		$call->maxTokens = $driver->maxTokens;
+		$call->functions = $this->progress->functions;
+		$call->toolExecutor = $toolExecutor;
+		$call->executionMode = $driver->executionMode;
+		$call->agentId = $this->progress->cliAgentId;
+		$call->conversationId = $this->conversationId;
+		$call->maxToolCalls = $maxToolCalls;
+		$call->projectKey = $this->projectKey;
+		$call->showReasoning = $showReasoning;
+
+		return $call;
+	}//end anthropicRun()
 
 	/**
 	 * The agent's object data, or [] without an agent.
