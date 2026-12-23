@@ -126,11 +126,6 @@ class LeafSurfaceParityTest extends TestCase {
 	 */
 	public function testTheDashboardSurfacesAreDeclaredBecauseTheLeafShipsAWidget(): void {
 		$source = file_get_contents(__DIR__ . '/../../../src/integration-leaf.js');
-		// The leaf loads its components on first mount from this chunk.
-		$parts = file_get_contents(__DIR__ . '/../../../src/integration-leaf-parts.js');
-
-		$this->assertStringContainsString('integration-leaf-parts', (string)$source);
-		$this->assertStringContainsString('CnAgentRunsWidget', (string)$parts);
 		// The leaf loads its components on first mount, from this lazy chunk.
 		$parts = file_get_contents(__DIR__ . '/../../../src/integration-leaf-parts.js');
 
