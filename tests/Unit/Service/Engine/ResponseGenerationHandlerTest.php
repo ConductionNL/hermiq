@@ -28,14 +28,15 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use Exception;
 use LLPhant\Chat\Enums\ChatRole;
+use LLPhant\Chat\OpenAIChat;
 use OCA\Hermiq\Service\Engine\ProviderTurnCall;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\ToolLoop;
+use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ChatDriverRequest;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
-use LLPhant\Chat\OpenAIChat;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OpenAI\Responses\Chat\CreateResponse;
 use OpenAI\Responses\Meta\MetaInformation;
@@ -175,17 +176,8 @@ class ResponseGenerationHandlerTest extends TestCase {
 			)
 		);
 		$factory->method('callAnthropicChat')->willReturnCallback(
-			function (
-				string $credentialId,
-				string $model,
-				string $baseUrl,
-				array $messageHistory,
-				string $authMode,
-				?int $maxTokens,
-				array $functions,
-				?callable $toolExecutor,
-			) use (&$capturedExecutor): string {
-				$capturedExecutor = $toolExecutor;
+			function (AnthropicChatRun $run) use (&$capturedExecutor): string {
+				$capturedExecutor = $run->toolExecutor;
 				return 'done.';
 			}
 		);
@@ -244,8 +236,8 @@ class ResponseGenerationHandlerTest extends TestCase {
 				new ChatDriver(provider: 'anthropic', chat: null, model: 'claude-x', credentialId: 'cred', baseUrl: 'https://api.anthropic.com/v1', authMode: 'api_key')
 			);
 			$factory->method('callAnthropicChat')->willReturnCallback(
-				function (...$args) use (&$asked): string {
-					$asked = $args['showReasoning'] ?? $args[13] ?? null;
+				function (AnthropicChatRun $run) use (&$asked): string {
+					$asked = $run->showReasoning;
 					return 'answer.';
 				}
 			);

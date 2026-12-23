@@ -1148,15 +1148,7 @@ class ProviderFactoryTest extends TestCase {
 		[$factory] = $this->factory();
 
 		try {
-			$factory->callAnthropicChat(
-				credentialId: '00000000-0000-0000-0000-000000000000',
-				model: 'claude-opus-4-8',
-				baseUrl: 'https://api.anthropic.com/v1',
-				messageHistory: [LLPhantMessage::user('Book me a room.')],
-				functions: [['name' => 'book_room', 'description' => 'Book a room', 'parameters' => []]],
-				executionMode: 'cli',
-				agentId: 'agent-uuid-1'
-			);
+			$factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: '00000000-0000-0000-0000-000000000000', model: 'claude-opus-4-8', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => [LLPhantMessage::user('Book me a room.')], 'functions' => [['name' => 'book_room', 'description' => 'Book a room', 'parameters' => []]], 'executionMode' => 'cli', 'agentId' => 'agent-uuid-1']));
 			$this->fail('A cli turn without an app manager must fail loud.');
 		} catch (ProviderUnavailableException $e) {
 			$this->assertSame(503, $e->getCode());
@@ -1179,13 +1171,7 @@ class ProviderFactoryTest extends TestCase {
 		[$factory] = $this->factory();
 
 		try {
-			$factory->callAnthropicChat(
-				credentialId: '00000000-0000-0000-0000-000000000000',
-				model: 'claude-opus-4-8',
-				baseUrl: 'https://api.anthropic.com/v1',
-				messageHistory: [LLPhantMessage::user('Hello.')],
-				executionMode: 'cli'
-			);
+			$factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: '00000000-0000-0000-0000-000000000000', model: 'claude-opus-4-8', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => [LLPhantMessage::user('Hello.')], 'executionMode' => 'cli']));
 			$this->fail('A cli turn without an app manager must be refused.');
 		} catch (ProviderUnavailableException $e) {
 			$this->assertSame(503, $e->getCode());
@@ -1322,18 +1308,7 @@ class ProviderFactoryTest extends TestCase {
 		);
 
 		try {
-			$factory->callAnthropicChat(
-				credentialId: 'cred-uuid-anthropic',
-				model: 'claude-opus-4-8',
-				baseUrl: 'https://api.anthropic.com/v1',
-				messageHistory: [new LLPhantMessage()],
-				authMode: 'oauth',
-				maxTokens: 1024,
-				functions: [],
-				toolExecutor: null,
-				executionMode: 'cli',
-				agentId: null
-			);
+			$factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: 'cred-uuid-anthropic', model: 'claude-opus-4-8', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => [new LLPhantMessage()], 'authMode' => 'oauth', 'maxTokens' => 1024, 'functions' => [], 'toolExecutor' => null, 'executionMode' => 'cli', 'agentId' => null]));
 		} catch (\Throwable $e) {
 			$this->assertStringNotContainsString(
 				'without an agent',

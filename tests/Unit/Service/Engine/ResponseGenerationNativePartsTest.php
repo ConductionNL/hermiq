@@ -28,6 +28,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\ToolLoop;
+use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\Hermiq\Service\Llm\AttachmentMessage;
 use OCA\Hermiq\Service\Llm\AttachmentPartBuilder;
 use OCA\Hermiq\Service\Llm\ChatDriver;
@@ -79,7 +80,12 @@ class ResponseGenerationNativePartsTest extends TestCase {
 			return 'Ja.';
 		};
 		$factory->method('callFireworksChat')->willReturnCallback($capture);
-		$factory->method('callAnthropicChat')->willReturnCallback($capture);
+		$factory->method('callAnthropicChat')->willReturnCallback(
+			function (AnthropicChatRun $run): string {
+				$this->sent = $run->messageHistory;
+				return 'Ja.';
+			}
+		);
 
 		$loop = $this->createMock(ToolLoop::class);
 		$loop->method('listAgentFunctions')->willReturn([]);
