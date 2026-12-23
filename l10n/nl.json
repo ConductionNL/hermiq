@@ -1548,7 +1548,7 @@
         "{ms} ms": "{ms} ms",
         "{percent}% coverage": "{percent}% dekking",
         "{count} granted": "{count} toegekend",
-        "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Each card has its own Load button. Pick \"None\" on a production install.": "Voorbeeldgegevens vullen de lijsten, detailpagina’s en dashboards, zodat je de app meteen ziet werken. Elke kaart heeft een eigen knop Laden. Kies \"Geen\" op een productieomgeving.",
+        "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Tick the sets you want and press Load. The ticked sets load one after the other, each with its progress on its own card. Pick \"None\" on a production install.": "Voorbeeldgegevens vullen de lijsten, detailpagina’s en dashboards, zodat je de app meteen ziet werken. Vink de sets aan die je wilt en klik op Laden. De aangevinkte sets laden na elkaar, elk met de voortgang op de eigen kaart. Kies \"Geen\" op een productieomgeving.",
         "Demo data (optional)": "Demovoorbeelddata (optioneel)",
         "Load a small example dataset of agents, skills and conversations, so the lists and detail pages show a working product straight away. The data is obviously sample data, it is safe to run more than once, and it can be removed afterwards. Skip this on a production install.": "Laad een kleine voorbeeldset met agents, skills en gesprekken, zodat de lijsten en detailpagina's meteen een werkend product laten zien. De data is duidelijk voorbeelddata, veilig om meerdere keren uit te voeren en achteraf te verwijderen. Sla dit over op een productie-installatie.",
         "Accept the proposed draft": "Het voorgestelde concept accepteren",
