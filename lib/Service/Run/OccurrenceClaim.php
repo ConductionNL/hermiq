@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
 use OCA\OpenRegister\Service\ObjectService;
 use Psr\Log\LoggerInterface;
+use ReflectionClass;
 use ReflectionException;
 use ReflectionMethod;
 use Throwable;
@@ -91,9 +92,17 @@ class OccurrenceClaim {
 	private ?bool $available = null;
 
 	/**
+	 * Whether the advisory flag travels on the LockRequest (OpenRegister after
+	 * 23 Dec 2026) rather than as lockObject's second argument; null until asked.
+	 *
+	 * @var boolean|null
+	 */
+	private ?bool $flagOnRequest = null;
+
+	/**
 	 * Whether occurrences can be claimed on this instance.
 	 *
-	 * @return bool True when OpenRegister's `lockObject(LockRequest, advisory)` is there.
+	 * @return bool True when OpenRegister's advisory lock is there, with the flag on lockObject or on its LockRequest.
 	 *
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-each-occurrence-is-claimed-once-whatever-the-number-of-workers-req-prun-001
 	 */
@@ -117,10 +126,58 @@ class OccurrenceClaim {
 			return false;
 		}
 
-		$this->available = ($names[0] ?? '') === 'request' && in_array('advisory', $names, true) === true;
+		// OpenRegister moved the advisory flag from lockObject's second argument
+		// onto the LockRequest itself; either shape takes the same advisory lock.
+		$this->flagOnRequest = (in_array('advisory', $names, true) === false);
+		$this->available = ($names[0] ?? '') === 'request'
+			&& ($this->flagOnRequest === false || self::requestCarriesTheFlag() === true);
 
 		return $this->available;
 	}//end isAvailable()
+
+	/**
+	 * Whether OpenRegister's LockRequest takes the advisory flag itself.
+	 *
+	 * @return bool True when its constructor has an `advisory` parameter.
+	 */
+	private static function requestCarriesTheFlag(): bool {
+		try {
+			$constructor = (new ReflectionClass(LockRequest::class))->getConstructor();
+		} catch (ReflectionException $e) {
+			return false;
+		}
+
+		foreach (($constructor?->getParameters() ?? []) as $parameter) {
+			if ($parameter->getName() === 'advisory') {
+				return true;
+			}
+		}
+
+		return false;
+	}//end requestCarriesTheFlag()
+
+	/**
+	 * Take the advisory lock in the shape this OpenRegister accepts.
+	 *
+	 * @param string $identifier The synthetic lock key.
+	 * @param string $process    The occurrence holding it.
+	 * @param int    $duration   Its time-to-live in seconds.
+	 *
+	 * @return void
+	 */
+	private function takeAdvisoryLock(string $identifier, string $process, int $duration): void {
+		if ($this->flagOnRequest === true) {
+			$this->objectService->lockObject(
+				request: new LockRequest(identifier: $identifier, process: $process, duration: $duration, advisory: true)
+			);
+			return;
+		}
+
+		$this->objectService->lockObject(
+			request: new LockRequest(identifier: $identifier, process: $process, duration: $duration),
+			advisory: true
+		);
+	}//end takeAdvisoryLock()
 
 	/**
 	 * Claim the schedule's occurrence for this worker.
@@ -139,13 +196,11 @@ class OccurrenceClaim {
 		}
 
 		try {
-			$this->objectService->lockObject(
-				request: new LockRequest(
-					identifier: self::LOCK_PREFIX . $scheduleUuid,
-					process: $occurrenceKey,
-					duration: max(1, $ttlSeconds)
-				),
-				advisory: true
+			$this->isAvailable();
+			$this->takeAdvisoryLock(
+				identifier: self::LOCK_PREFIX . $scheduleUuid,
+				process: $occurrenceKey,
+				duration: max(1, $ttlSeconds)
 			);
 		} catch (LockedException $e) {
 			return false;
