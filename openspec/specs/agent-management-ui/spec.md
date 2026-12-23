@@ -90,12 +90,14 @@ binding and the same disabled/loading affordances. -->
 - THEN the system MUST run the agent's real prompt/model/tools with side-effecting tool calls
   neutralised, and show the resulting step timeline clearly labelled as a dry-run
 - AND no real side effect (message sent, object written, notification delivered) MUST occur
+@e2e exclude covered by ScheduleServiceTest::testDryRunNowWritesMarkedAuditEntryAndDoesNotMutateSchedule (phpunit)
 
 #### Scenario: Dry-run is unavailable without the in-app engine
 - GIVEN an agent whose instance has `hermiq.engine.enabled` off (the default)
 - WHEN the user clicks "Dry-run"
 - THEN the system MUST show a clear, actionable message explaining the feature flag is required,
   rather than silently running the agent for real
+@e2e exclude covered by ScheduleServiceTest::testDryRunNowThrowsWhenEngineDisabled (phpunit)
 
 ### Requirement: Run history view [MVP]
 Each agent's detail view MUST show its run history (see `run-audit-log`) with status, timing, and
@@ -129,6 +131,7 @@ built on the same trace data already fetched for the Details expand. -->
 - THEN the system MUST retrieve the run's full trace via the owner-scoped endpoint and save it as a
   local JSON file
 - AND the downloaded content MUST be the same already-redacted data shown in the expanded timeline
+@e2e exclude covered by tests/vitest/json-download.spec.js 'downloads the expanded trace as run-trace-<id>.json' (vitest)
 
 #### Scenario: Replay a past run and see the diff
 - GIVEN a completed run in the Run history section
@@ -518,11 +521,13 @@ SHALL NOT change which agents a page holds or the total.
 - **AND** a person who set no default chat agent
 - **WHEN** they open the AI companion in any app
 - **THEN** the companion starts on "Assistant", not on "Agent builder"
+@e2e exclude covered by PreferredAgentsFirstTest::testThePlainAssistantLeadsAndTheBuilderTrails (phpunit)
 
 #### Scenario: The person's own default wins
 - **GIVEN** a person who set "Standaardagent in de chat" to "Hulp bij Woo-besluit"
 - **WHEN** the agent list is read for them
 - **THEN** "Hulp bij Woo-besluit" is the first agent, before "Assistant"
+@e2e exclude covered by PreferredAgentsFirstTest::testThePersonsDefaultAgentComesFirst (phpunit)
 
 #### Scenario: An admin's edit of the assistant survives an upgrade
 - **GIVEN** an admin who switched the seeded "Assistant" off

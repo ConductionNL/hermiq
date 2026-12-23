@@ -221,7 +221,7 @@ binding rather than assuming a single result.
 - **WHEN** a participant addresses the agent
 - **THEN** a new conversation MUST be created and bound to that room's token
 - **AND** subsequent messages in the room MUST resolve to that same conversation
-@e2e Live Talk round-trip: first message in an unbound room, then a second message, asserting both land on one conversation.
+@e2e exclude covered by TalkRoomBindingTest::testOpeningASessionForARoomStoresItBoundWithTheRoster and TalkRoomBindingLookupTest (phpunit)
 
 #### Scenario: Duplicate bindings resolve deterministically
 
