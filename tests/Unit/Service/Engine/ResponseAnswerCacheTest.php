@@ -92,7 +92,7 @@ class ResponseAnswerCacheTest extends TestCase {
 		$cache->expects($this->never())->method('store');
 		$handler = new ResponseGenerationHandler($this->factory($calls), $this->loop(), new NullLogger(), null, null, answerCache: $cache);
 
-		$this->assertSame('From the cache.', $handler->generateResponse(userMessage: 'Q', context: ['text' => '', 'sources' => []], messageHistory: [], agent: $this->agent()));
+		$this->assertSame('From the cache.', $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Q', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent()])));
 		$this->assertSame(0, $calls);
 		$this->assertSame(['layer' => 'exact', 'entryId' => 'entry-1'], $handler->lastCache);
 		$this->assertSame(0, $handler->lastUsage['promptTokens']);
@@ -105,7 +105,7 @@ class ResponseAnswerCacheTest extends TestCase {
 		$cache->method('lookup')->willReturn(['answer' => 'From a similar question.', 'entryId' => 'entry-2', 'layer' => 'similar', 'similarity' => 0.97]);
 		$handler = new ResponseGenerationHandler($this->factory($calls), $this->loop(), new NullLogger(), null, null, answerCache: $cache);
 
-		$this->assertSame('From a similar question.', $handler->generateResponse(userMessage: 'Q', context: ['text' => '', 'sources' => []], messageHistory: [], agent: $this->agent()));
+		$this->assertSame('From a similar question.', $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Q', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent()])));
 		$this->assertSame(0, $calls);
 		$this->assertSame(['layer' => 'similar', 'entryId' => 'entry-2', 'similarity' => 0.97], $handler->lastCache);
 	}
@@ -117,7 +117,7 @@ class ResponseAnswerCacheTest extends TestCase {
 		$cache->expects($this->once())->method('store')->with($this->isInstanceOf(ResponseTurnRun::class), 'From the model.');
 		$handler = new ResponseGenerationHandler($this->factory($calls), $this->loop(), new NullLogger(), null, null, answerCache: $cache);
 
-		$this->assertSame('From the model.', $handler->generateResponse(userMessage: 'Q', context: ['text' => '', 'sources' => []], messageHistory: [], agent: $this->agent()));
+		$this->assertSame('From the model.', $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Q', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent()])));
 		$this->assertSame(1, $calls);
 		$this->assertSame([], $handler->lastCache);
 		$this->assertSame(40, $handler->lastUsage['promptTokens']);
@@ -127,7 +127,7 @@ class ResponseAnswerCacheTest extends TestCase {
 		$calls = 0;
 		$handler = new ResponseGenerationHandler($this->factory($calls), $this->loop(), new NullLogger());
 
-		$handler->generateResponse(userMessage: 'Q', context: ['text' => '', 'sources' => []], messageHistory: [], agent: $this->agent());
+		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Q', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent()]));
 		$this->assertSame(1, $calls);
 		$this->assertSame([], $handler->lastCache);
 	}
@@ -144,8 +144,8 @@ class ResponseAnswerCacheTest extends TestCase {
 		);
 		$handler = new ResponseGenerationHandler($this->factory($calls), $this->loop(), new NullLogger(), null, null, answerCache: $cache);
 
-		$handler->generateResponse(userMessage: 'Q', context: ['text' => '', 'sources' => []], messageHistory: [], agent: $this->agent(), answerCacheBypass: true);
-		$handler->generateResponse(userMessage: 'Q', context: ['text' => '', 'sources' => []], messageHistory: [], agent: $this->agent());
+		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Q', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent(), 'answerCacheBypass' => true]));
+		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Q', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent()]));
 
 		$this->assertSame([true, false], $seen);
 		$this->assertSame(2, $calls);

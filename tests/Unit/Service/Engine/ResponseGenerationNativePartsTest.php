@@ -129,14 +129,7 @@ class ResponseGenerationNativePartsTest extends TestCase {
 		$agent = new ObjectEntity();
 		$agent->setObject(['prompt' => 'Je bent een inspecteur.']);
 
-		$handler->generateResponse(
-			userMessage: 'Zie je lekkage?',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: $agent,
-			attachments: [['fileId' => 7, 'name' => 'dakgoot-noordzijde.png', 'mimeType' => 'image/png', 'size' => 70, 'origin' => 'files']],
-			speaker: 'inspecteur'
-		);
+		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Zie je lekkage?', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $agent, 'attachments' => [['fileId' => 7, 'name' => 'dakgoot-noordzijde.png', 'mimeType' => 'image/png', 'size' => 70, 'origin' => 'files']], 'speaker' => 'inspecteur']));
 
 		$this->assertNotNull($this->sent);
 		return $this->sent[count($this->sent) - 1];

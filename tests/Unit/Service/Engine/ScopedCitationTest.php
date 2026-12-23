@@ -197,12 +197,7 @@ class ScopedCitationTest extends TestCase {
 		$handler = new ResponseGenerationHandler($providers, $this->createMock(ToolLoop::class), new NullLogger());
 		$handler->lastUsage = ['promptTokens' => 9];
 
-		$reply = $handler->generateResponse(
-			userMessage: 'Hoe hoog is de parkeerboete?',
-			context: ['text' => '', 'sources' => [], 'scoped' => true, 'noMatch' => 'This document does not answer this question.'],
-			messageHistory: [],
-			agent: null
-		);
+		$reply = $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hoe hoog is de parkeerboete?', context: ['text' => '', 'sources' => [], 'scoped' => true, 'noMatch' => 'This document does not answer this question.'], properties: ['messageHistory' => [], 'agent' => null]));
 
 		$this->assertSame('This document does not answer this question.', $reply);
 		$this->assertSame([], $handler->lastUsage);

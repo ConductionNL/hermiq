@@ -103,14 +103,7 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 	 * @return string
 	 */
 	private static function turn(ResponseGenerationHandler $handler, ?ObjectEntity $agent=null, ?RunTraceCollector $trace=null, string $conversationId=''): string {
-		return $handler->generateResponse(
-			userMessage: 'Hoi',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: $agent,
-			trace: $trace,
-			conversationId: $conversationId
-		);
+		return $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hoi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $agent, 'trace' => $trace, 'conversationId' => $conversationId]));
 	}//end turn()
 
 	/**

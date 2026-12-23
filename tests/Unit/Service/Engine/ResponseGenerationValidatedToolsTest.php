@@ -60,13 +60,7 @@ class ResponseGenerationValidatedToolsTest extends TestCase {
 		$agent->setUuid('agent-1');
 		$agent->setObject($agentData + ['prompt' => 'You answer citizens.', 'tools' => ['openregister.objects.search']]);
 
-		return (new ResponseGenerationHandler($factory, $loop, new NullLogger()))->generateResponse(
-			userMessage: 'Wanneer is het KCC open?',
-			context: ['text' => 'Openingstijden KCC: 8 tot 17 uur.', 'sources' => []],
-			messageHistory: [],
-			agent: $agent,
-			selectedTools: ['openregister.objects.search']
-		);
+		return (new ResponseGenerationHandler($factory, $loop, new NullLogger()))->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Wanneer is het KCC open?', context: ['text' => 'Openingstijden KCC: 8 tot 17 uur.', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $agent, 'selectedTools' => ['openregister.objects.search']]));
 	}//end answer()
 
 	public function testAValidatedTurnListsNoTools(): void {

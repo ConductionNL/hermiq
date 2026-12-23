@@ -167,6 +167,32 @@ final class ResponseTurnRun {
 	}//end __construct()
 
 	/**
+	 * Take the Engine turn's inputs: tools, channel, context, trace, dry-run, conversation,
+	 * prompt variables, attachments with their speaker, project and answer-cache bypass.
+	 *
+	 * @param array<string, mixed>  $turn            The Engine's prepared turn.
+	 * @param array<string, string> $promptVariables The placeholder values for this turn.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
+	 */
+	public function applyTurn(array $turn, array $promptVariables): void {
+		$this->selectedTools     = $turn['selectedTools'];
+		$this->channel           = $turn['channel'];
+		$this->cnAiContext       = $turn['cnAiContext'];
+		$this->contextPreamble   = $turn['contextPreamble'];
+		$this->trace             = $turn['trace'];
+		$this->dryRun            = $turn['dryRun'];
+		$this->conversationId    = $turn['conversationId'];
+		$this->promptVariables   = $promptVariables;
+		$this->attachments       = $turn['resolvedAttachments'];
+		$this->speaker           = ($turn['authorId'] ?? $turn['userId']);
+		$this->projectKey        = (string)($turn['conversationData']['projectKey'] ?? '');
+		$this->answerCacheBypass = ($turn['answerCacheBypass'] ?? false);
+	}//end applyTurn()
+
+	/**
 	 * The agent's object data, or [] without an agent.
 	 *
 	 * @return array<string, mixed>

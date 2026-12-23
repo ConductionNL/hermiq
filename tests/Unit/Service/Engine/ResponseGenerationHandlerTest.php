@@ -112,22 +112,16 @@ class ResponseGenerationHandlerTest extends TestCase {
 
 		$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
 
-		$response = $handler->generateResponse(
-			userMessage: 'What now?',
-			context: [
+		$response = $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'What now?', context: [
 				'text' => 'Doc excerpt.',
 				'sources' => [],
-			],
-			messageHistory: [],
-			agent: $this->agent(
+			], properties: ['messageHistory' => [], 'agent' => $this->agent(
 				[
 					'prompt' => 'You are the meeting assistant.',
 					'model' => 'llama-custom',
 					'temperature' => 0.2,
 				]
-			),
-			cnAiContext: ['app' => 'decidesk', 'view' => 'meetings']
-		);
+			), 'cnAiContext' => ['app' => 'decidesk', 'view' => 'meetings']]));
 
 		$this->assertSame('The answer.', $response);
 
@@ -205,13 +199,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$loop->method('buildFunctionInfos')->willReturn([$functionInfo]);
 
 		$handler = new ResponseGenerationHandler($factory, $loop, new NullLogger());
-		$handler->generateResponse(
-			userMessage: 'weather in Paris?',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: $this->agent(['prompt' => 'You are helpful.']),
-			cnAiContext: []
-		);
+		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'weather in Paris?', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent(['prompt' => 'You are helpful.']), 'cnAiContext' => []]));
 
 		$this->assertIsCallable($capturedExecutor, 'A toolExecutor must be passed when the agent has tools.');
 		$this->assertSame('weather:Paris', $capturedExecutor(toolName: 'get_weather', toolInput: ['city' => 'Paris']));
@@ -250,13 +238,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 			}
 
 			$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
-			$handler->generateResponse(
-				userMessage: 'Compare A and B',
-				context: ['text' => '', 'sources' => []],
-				messageHistory: [],
-				agent: $this->agent($agentData),
-				cnAiContext: []
-			);
+			$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Compare A and B', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent($agentData), 'cnAiContext' => []]));
 
 			$this->assertSame($expected, $asked, 'stored ' . json_encode($stored));
 			$this->assertSame('thought', $handler->lastReasoning);
@@ -324,12 +306,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$loop->method('buildFunctionInfos')->willReturn([$functionInfo]);
 
 		$handler = new ResponseGenerationHandler($factory, $loop, new NullLogger());
-		$reply = $handler->generateResponse(
-			userMessage: 'weather in Paris?',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: $this->agent(['prompt' => 'You are helpful.'])
-		);
+		$reply = $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'weather in Paris?', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent(['prompt' => 'You are helpful.'])]));
 
 		$this->assertSame('Nextcloud AI answer', $reply);
 		$this->assertSame(ChatRole::System, $captured['history'][0]->role);
@@ -359,12 +336,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 
 		$this->expectException(Exception::class);
 		$this->expectExceptionMessage('Failed to generate response: Chat provider is not configured');
-		$handler->generateResponse(
-			userMessage: 'Hi',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: null
-		);
+		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => null]));
 
 	}//end testProviderUnavailableIsWrapped()
 
@@ -391,12 +363,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
 
 		try {
-			$handler->generateResponse(
-				userMessage: 'Hi',
-				context: ['text' => '', 'sources' => []],
-				messageHistory: [],
-				agent: $this->agent(['credentialIds' => ['fireworks' => 'cred-fw', 'openai' => '', 'bad' => 7]])
-			);
+			$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent(['credentialIds' => ['fireworks' => 'cred-fw', 'openai' => '', 'bad' => 7]])]));
 			$this->fail('A refused pin must stop the turn.');
 		} catch (Exception $e) {
 			$this->assertInstanceOf(\OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException::class, $e->getPrevious());
@@ -431,16 +398,10 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
 
 		try {
-			$handler->generateResponse(
-				userMessage: 'Vat samen',
-				context: ['text' => '', 'sources' => []],
-				messageHistory: [],
-				agent: $this->agent([]),
-				attachments: [
+			$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Vat samen', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent([]), 'attachments' => [
 					['fileId' => 48213, 'name' => 'offerte.pdf', 'mimeType' => 'application/pdf', 'size' => 1, 'origin' => 'files'],
 					['fileId' => 501, 'name' => 'dak.jpg', 'mimeType' => 'image/jpeg', 'size' => 1, 'origin' => 'upload'],
-				]
-			);
+				]]));
 			$this->fail('The sentinel did not stop the turn.');
 		} catch (Exception) {
 			// Expected: the factory double stops the turn.
@@ -476,13 +437,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$agent->setOrganisation('org-7');
 
 		try {
-			$handler->generateResponse(
-				userMessage: 'Hi',
-				context: ['text' => '', 'sources' => []],
-				messageHistory: [],
-				agent: $agent,
-				cnAiContext: ['fileId' => '  ', 'documentId' => ' doc-9 ', 'objectId' => 'obj-1']
-			);
+			$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $agent, 'cnAiContext' => ['fileId' => '  ', 'documentId' => ' doc-9 ', 'objectId' => 'obj-1']]));
 			$this->fail('The sentinel did not stop the turn.');
 		} catch (Exception $e) {
 			$this->assertSame('Failed to generate response: stop before the model', $e->getMessage());
@@ -527,13 +482,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 		];
 		foreach ($agents as $agent) {
 			try {
-				$handler->generateResponse(
-					userMessage: 'Hi',
-					context: ['text' => '', 'sources' => []],
-					messageHistory: [],
-					agent: $agent,
-					cnAiContext: ['objectId' => ['not' => 'scalar']]
-				);
+				$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $agent, 'cnAiContext' => ['objectId' => ['not' => 'scalar']]]));
 			} catch (Exception) {
 				// Expected: the factory double stops the turn.
 			}
@@ -566,12 +515,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 
 		$this->assertSame(
 			'The agent was switched off.',
-			$handler->generateResponse(
-				userMessage: 'Hi',
-				context: ['text' => '', 'sources' => []],
-				messageHistory: [],
-				agent: null
-			)
+			$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => null]))
 		);
 
 	}//end testAStoppedTurnEndsWithItsMessage()
@@ -600,14 +544,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 		);
 
 		$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
-		$handler->generateResponse(
-			userMessage: 'Now?',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [\LLPhant\Chat\Message::user('Before'), \LLPhant\Chat\Message::assistant('Reply')],
-			agent: $this->agent(['prompt' => 'Base.']),
-			cnAiContext: ['app' => 'decidesk', 'filters' => ['a' => '/b']],
-			contextPreamble: 'PREAMBLE'
-		);
+		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Now?', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [\LLPhant\Chat\Message::user('Before'), \LLPhant\Chat\Message::assistant('Reply')], 'agent' => $this->agent(['prompt' => 'Base.']), 'cnAiContext' => ['app' => 'decidesk', 'filters' => ['a' => '/b']], 'contextPreamble' => 'PREAMBLE']));
 
 		$this->assertCount(5, $captured);
 		$this->assertSame("Base.\n\nPREAMBLE", $captured[0]->content);
@@ -651,12 +588,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 		);
 
 		$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
-		$handler->generateResponse(
-			userMessage: 'Hi',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: null
-		);
+		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => null]));
 
 		$system = $capturedHistory[0];
 		$this->assertStringContainsString('helpful AI assistant', $system->content);
@@ -693,13 +625,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 	 * @return string The answer.
 	 */
 	private function turn(ResponseGenerationHandler $handler): string {
-		return $handler->generateResponse(
-			userMessage: 'What is due?',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: $this->agent(['prompt' => 'You are helpful.']),
-			cnAiContext: []
-		);
+		return $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'What is due?', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $this->agent(['prompt' => 'You are helpful.']), 'cnAiContext' => []]));
 	}//end turn()
 
 	/**
@@ -803,13 +729,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 		);
 		$trace = new \OCA\Hermiq\Service\Engine\RunTraceCollector();
 
-		$response = (new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger()))->generateResponse(
-			userMessage: 'Hi',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: null,
-			trace: $trace
-		);
+		$response = (new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger()))->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => null, 'trace' => $trace]));
 
 		$this->assertSame('Answer from llama-small', $response);
 		$this->assertSame([[null, null], ['fireworks', 'llama-small']], $overrides);

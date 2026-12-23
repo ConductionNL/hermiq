@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\PromptVariableResolver;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
@@ -115,8 +116,8 @@ class EnginePromptVariablesTest extends TestCase {
 		$captured = null;
 		$response = $this->createMock(ResponseGenerationHandler::class);
 		$response->method('generateResponse')->willReturnCallback(
-			static function (...$args) use (&$captured): string {
-				$captured = $args;
+			static function (ResponseTurnRun $run) use (&$captured): string {
+				$captured = $run;
 				throw new RuntimeException('stop after the model call is prepared');
 			}
 		);
@@ -151,7 +152,7 @@ class EnginePromptVariablesTest extends TestCase {
 		$this->assertNotNull($captured, 'The turn never reached the response handler.');
 		// PHPUnit hands the callback the arguments by position, in the order of
 		// ResponseGenerationHandler::generateResponse(): promptVariables is the 12th.
-		$variables = ($captured[11] ?? []);
+		$variables = $captured->promptVariables;
 		$this->assertSame('Fatima el Amrani', ($variables['user.displayName'] ?? null));
 		$this->assertSame('Permits', ($variables['field.department'] ?? null));
 		$this->assertSame('dossiq', ($variables['app.id'] ?? null));
@@ -187,13 +188,7 @@ class EnginePromptVariablesTest extends TestCase {
 		$agent->setUuid('agent-1');
 		$agent->setObject(['prompt' => 'Address {{user.displayName}}. Today is {{today}}.']);
 
-		(new ResponseGenerationHandler($factory, $loop, new NullLogger()))->generateResponse(
-			userMessage: 'Show me {{user.id}}',
-			context: ['text' => 'A memo for {{user.id}}.', 'sources' => []],
-			messageHistory: [],
-			agent: $agent,
-			promptVariables: $this->resolver()->variablesFor(userId: 'fatima', agentData: [])
-		);
+		(new ResponseGenerationHandler($factory, $loop, new NullLogger()))->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Show me {{user.id}}', context: ['text' => 'A memo for {{user.id}}.', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $agent, 'promptVariables' => $this->resolver()->variablesFor(userId: 'fatima', agentData: [])]));
 
 		$this->assertNotNull($captured);
 		$system = (string)$captured[0]->content;

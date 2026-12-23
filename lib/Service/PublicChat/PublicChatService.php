@@ -30,6 +30,7 @@ namespace OCA\Hermiq\Service\PublicChat;
 use LLPhant\Chat\Enums\ChatRole;
 use LLPhant\Chat\Message as LLPhantMessage;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCP\AppFramework\Utility\ITimeFactory;
 
@@ -168,12 +169,11 @@ class PublicChatService {
 	 * @return string The reply.
 	 */
 	private function reply(string $question, array $ask): string {
-		$reply = $this->responses->generateResponse(
-			userMessage: $question,
-			context: self::contextOf(sources: $ask['sources'], locale: $ask['locale']),
-			messageHistory: self::historyOf(turns: $ask['turns']),
-			agent: $ask['agent']
-		);
+		$run = new ResponseTurnRun(userMessage: $question, context: self::contextOf(sources: $ask['sources'], locale: $ask['locale']));
+		$run->messageHistory = self::historyOf(turns: $ask['turns']);
+		$run->agent = $ask['agent'];
+
+		$reply = $this->responses->generateResponse(run: $run);
 
 		$output = $this->guardrails?->filterOutput(policy: $ask['policy'], text: $reply) ?? ['text' => $reply];
 		return (string)($output['text'] ?? '');
