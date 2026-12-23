@@ -33,9 +33,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\BrokerCredential;
 use OCA\Hermiq\Service\FederatedStorePublisher;
-use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use PHPUnit\Framework\TestCase;
@@ -106,9 +104,11 @@ final class FederatedStorePublisherWireTest extends TestCase {
 	public function testEveryBrokerCallNamesHermiqAndTheActingUser(): void {
 		$this->service()->push(
 			package: '{"name":"Demo"}',
-			target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
+			owner: 'acme',
+			repo: 'demo',
 			visibility: 'private',
-			credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: 'alice')
+			credentialId: 'cred-uuid',
+			actingUserId: 'alice'
 		);
 
 		self::assertNotEmpty(actual: $this->calls);
@@ -130,9 +130,11 @@ final class FederatedStorePublisherWireTest extends TestCase {
 		try {
 			$this->service()->push(
 				package: '{"name":"Demo"}',
-				target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
+				owner: 'acme',
+				repo: 'demo',
 				visibility: 'private',
-				credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: 'alice')
+				credentialId: 'cred-uuid',
+				actingUserId: 'alice'
 			);
 		} catch (RuntimeException $e) {
 			$refusal = $e;
@@ -150,8 +152,8 @@ final class FederatedStorePublisherWireTest extends TestCase {
 	 * @return void
 	 */
 	public function testPushCreatesTheRepositoryWithTheChosenVisibility(): void {
-		$this->service()->push(package: '{}', target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'), visibility: 'private', credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: 'alice'));
-		$this->service()->push(package: '{}', target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'), visibility: 'public', credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: 'alice'));
+		$this->service()->push(package: '{}', owner: 'acme', repo: 'demo', visibility: 'private', credentialId: 'cred-uuid', actingUserId: 'alice');
+		$this->service()->push(package: '{}', owner: 'acme', repo: 'demo', visibility: 'public', credentialId: 'cred-uuid', actingUserId: 'alice');
 
 		$creates = $this->callsTo(method: 'POST', path: '/orgs/acme/repos');
 		self::assertCount(expectedCount: 2, haystack: $creates);
@@ -170,9 +172,11 @@ final class FederatedStorePublisherWireTest extends TestCase {
 	public function testPushReturnsTheEnginesCommitSha(): void {
 		$result = $this->service()->push(
 			package: '{}',
-			target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
+			owner: 'acme',
+			repo: 'demo',
 			visibility: 'private',
-			credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: 'alice')
+			credentialId: 'cred-uuid',
+			actingUserId: 'alice'
 		);
 
 		self::assertSame(expected: 'engine-commit-sha', actual: $result['commitSha']);
@@ -303,8 +307,10 @@ final class FederatedStorePublisherWireTest extends TestCase {
 		try {
 			$this->service()->pushUpdate(
 				package: '---\nname: demo\n---\n',
-				target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
-				credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: 'alice')
+				owner: 'acme',
+				repo: 'demo',
+				credentialId: 'cred-uuid',
+				actingUserId: 'alice'
 			);
 		} catch (RuntimeException $e) {
 			$refusal = $e;
@@ -329,8 +335,10 @@ final class FederatedStorePublisherWireTest extends TestCase {
 
 		$this->service()->pushUpdate(
 			package: '---\nname: demo\n---\n',
-			target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
-			credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: 'alice'),
+			owner: 'acme',
+			repo: 'demo',
+			credentialId: 'cred-uuid',
+			actingUserId: 'alice',
 			kind: FederatedStorePublisher::KIND_SKILL,
 			auxFiles: [
 				['name' => 'references/steps.md', 'content' => 'steps'],

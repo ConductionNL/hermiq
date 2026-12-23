@@ -34,7 +34,6 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
@@ -180,16 +179,24 @@ class EngineTest extends TestCase {
 		$responseHandler->expects($this->once())
 			->method('generateResponse')
 			->willReturnCallback(
-				function (ResponseTurnRun $run) use ($agent, $ragContext): string {
-					$this->assertSame('Hello?', $run->userMessage);
-					$this->assertSame($ragContext, $run->context);
-					$this->assertSame(['history'], $run->messageHistory);
-					$this->assertSame($agent, $run->agent);
-					$this->assertSame(['a.one'], $run->selectedTools);
-					$this->assertNull($run->channel);
+				function (
+					string $userMessage,
+					array $context,
+					array $messageHistory,
+					?ObjectEntity $agentArg,
+					array $selectedTools,
+					$channel,
+					array $cnAiContext,
+				) use ($agent, $ragContext): string {
+					$this->assertSame('Hello?', $userMessage);
+					$this->assertSame($ragContext, $context);
+					$this->assertSame(['history'], $messageHistory);
+					$this->assertSame($agent, $agentArg);
+					$this->assertSame(['a.one'], $selectedTools);
+					$this->assertNull($channel);
 					// The CnAiContext snapshot must reach the LLM, not be
 					// overwritten by the RAG context reuse of `$context`.
-					$this->assertSame(['app' => 'decidesk'], $run->cnAiContext);
+					$this->assertSame(['app' => 'decidesk'], $cnAiContext);
 					return 'Hi there!';
 				}
 			);
@@ -214,8 +221,11 @@ class EngineTest extends TestCase {
 				string $conversationId,
 				string $role,
 				string $content,
-				array $author = [],
-				array $turn = [],
+				?string $authorId = null,
+				?string $authorDisplayName = null,
+				?string $channel = null,
+				?string $reasoning = null,
+				bool $reasoningWithheld = false,
 				array $extras = [],
 			) use (&$storedRoles): ObjectEntity {
 				$storedRoles[] = [
@@ -336,7 +346,7 @@ class EngineTest extends TestCase {
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->expects($this->once())
 			->method('generateResponse')
-			->with($this->callback(static fn (ResponseTurnRun $run): bool => $run->userMessage === 'My email is [REDACTED].'))
+			->with($this->equalTo('My email is [REDACTED].'))
 			->willReturn('Here is the SECRET answer.');
 		$responseHandler->lastUsage = [];
 
@@ -596,8 +606,17 @@ class EngineTest extends TestCase {
 
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->method('generateResponse')->willReturnCallback(
-			static function (ResponseTurnRun $run): string {
-				$trace = $run->trace;
+			static function (
+				string $userMessage,
+				array $context,
+				array $messageHistory,
+				?ObjectEntity $agentArg,
+				array $selectedTools,
+				$channel,
+				array $cnAiContext,
+				string $contextPreamble,
+				?RunTraceCollector $trace,
+			): string {
 				// Simulate a tool call happening mid-generation, on the SAME collector
 				// Engine passed through — exactly what ToolLoop/FacadeToolInvoker do.
 				$token = $trace?->startStep(type: 'tool', name: 'openregister.searchObjects');
@@ -712,8 +731,19 @@ class EngineTest extends TestCase {
 		$receivedDryRun = null;
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->method('generateResponse')->willReturnCallback(
-			function (ResponseTurnRun $run) use (&$receivedDryRun): string {
-				$receivedDryRun = $run->dryRun;
+			function (
+				string $userMessage,
+				array $context,
+				array $messageHistory,
+				?ObjectEntity $agent,
+				array $selectedTools,
+				$channel,
+				array $cnAiContext,
+				string $contextPreamble,
+				$trace,
+				bool $dryRun,
+			) use (&$receivedDryRun): string {
+				$receivedDryRun = $dryRun;
 				return 'Hi there!';
 			}
 		);
@@ -770,7 +800,7 @@ class EngineTest extends TestCase {
 			$historyHandler = $this->createMock(MessageHistoryHandler::class);
 			$recorded = [];
 			$historyHandler->method('storeMessage')->willReturnCallback(
-				function (string $conversationId, string $role, string $content, array $author = [], array $turn = [], array $extras = []) use (&$recorded): ObjectEntity {
+				function (string $conversationId, string $role, string $content, ?string $authorId = null, ?string $authorDisplayName = null, ?string $channel = null, ?string $reasoning = null, bool $reasoningWithheld = false, array $extras = []) use (&$recorded): ObjectEntity {
 					$recorded[$role] = ($extras['answerCache'] ?? null);
 					return $this->entity('msg-' . $role, ['role' => $role, 'content' => $content]);
 				}
@@ -811,8 +841,8 @@ class EngineTest extends TestCase {
 		$received = [];
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->method('generateResponse')->willReturnCallback(
-			static function (ResponseTurnRun $run) use (&$received): string {
-				$received[] = $run->answerCacheBypass;
+			static function (...$arguments) use (&$received): string {
+				$received[] = ($arguments['answerCacheBypass'] ?? $arguments[15] ?? null);
 				return 'Hi there!';
 			}
 		);

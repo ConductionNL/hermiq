@@ -83,18 +83,4 @@ final class GitHubRepoTarget {
 	public function defaultUrl(): string {
 		return 'https://github.com/' . $this->owner . '/' . $this->repo;
 	}//end defaultUrl()
-
-	/**
-	 * The broker credential a caller publishes to this repository with.
-	 *
-	 * @param string      $credentialId The broker credential UUID (never a token).
-	 * @param string|null $actingUserId The credential owner; required when there is no user session.
-	 *
-	 * @return BrokerCredential The credential reference.
-	 *
-	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-let-a-template-owner-publish-it-to-a-new-tagged-github-repository
-	 */
-	public function withCredential(string $credentialId, ?string $actingUserId): BrokerCredential {
-		return new BrokerCredential(credentialId: $credentialId, actingUserId: $actingUserId);
-	}//end withCredential()
 }//end class

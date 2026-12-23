@@ -27,7 +27,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Llm;
 
 /**
- * One Anthropic chat turn. Built by the callers of ProviderFactory::callAnthropicChat() and read inside ProviderFactory.
+ * One Anthropic chat turn. Built and read only inside ProviderFactory.
  *
  * @spec openspec/specs/anthropic-agent-provider/spec.md#requirement-anthropic-is-a-selectable-chat-provider
  */
@@ -110,13 +110,6 @@ final class AnthropicChatRun {
 	 * @var boolean
 	 */
 	public bool $showReasoning = false;
-
-	/**
-	 * The transport: `http` (the Messages API directly) or `cli` (the hermiq-llm-runner ExApp).
-	 *
-	 * @var string
-	 */
-	public string $executionMode = 'http';
 
 	/**
 	 * Constructor.

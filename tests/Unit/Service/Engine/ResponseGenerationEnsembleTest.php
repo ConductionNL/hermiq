@@ -144,7 +144,13 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 		$handler = new ResponseGenerationHandler($this->factory(), $this->loopWithATool(), new NullLogger());
 		$trace = new RunTraceCollector();
 
-		$response = $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Welke regels gelden voor een terrasvergunning?', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => self::agent(ensemble: ['enabled' => true, 'referenceModels' => [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']]]), 'trace' => $trace]));
+		$response = $handler->generateResponse(
+			userMessage: 'Welke regels gelden voor een terrasvergunning?',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']]]),
+			trace: $trace
+		);
 
 		self::assertSame('Answer from llama-agent', $response);
 		self::assertSame(['ref-a', 'ref-b', 'llama-agent'], array_column($this->calls, 'model'));
@@ -173,7 +179,13 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 		$handler = new ResponseGenerationHandler($this->factory(), $this->loopWithATool(), new NullLogger(), null, null, null, $budget);
 		$trace = new RunTraceCollector();
 
-		$response = $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => self::agent(ensemble: ['enabled' => true, 'referenceModels' => [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']]]), 'trace' => $trace]));
+		$response = $handler->generateResponse(
+			userMessage: 'Hi',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']]]),
+			trace: $trace
+		);
 
 		self::assertSame('Answer from llama-agent', $response);
 		self::assertSame(['llama-agent'], array_column($this->calls, 'model'));
@@ -191,7 +203,12 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	public function testAnAgentWithoutAnEnsembleRunsOneCall(): void {
 		$handler = new ResponseGenerationHandler($this->factory(), $this->loopWithATool(), new NullLogger());
 
-		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => self::agent(ensemble: ['enabled' => false, 'referenceModels' => [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']]])]));
+		$handler->generateResponse(
+			userMessage: 'Hi',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => false, 'referenceModels' => [['provider' => 'fireworks', 'model' => 'ref-a'], ['provider' => 'fireworks', 'model' => 'ref-b']]])
+		);
 
 		self::assertSame(['llama-agent'], array_column($this->calls, 'model'));
 		self::assertArrayNotHasKey('usageByModel', $handler->lastUsage);
@@ -215,7 +232,13 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 		);
 		$trace = new RunTraceCollector();
 
-		$response = $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => self::agent(ensemble: ['enabled' => true, 'referenceModels' => $references]), 'trace' => $trace]));
+		$response = $handler->generateResponse(
+			userMessage: 'Hi',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => $references]),
+			trace: $trace
+		);
 
 		self::assertSame(expected: 'Answer from llama-agent', actual: $response);
 		self::assertSame(expected: ['llama-agent'], actual: array_column($this->calls, 'model'));
@@ -227,7 +250,12 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 			toolLoop: $this->loopWithATool(),
 			logger: new NullLogger()
 		);
-		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => self::agent(ensemble: ['enabled' => true, 'referenceModels' => []])]));
+		$handler->generateResponse(
+			userMessage: 'Hi',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => []])
+		);
 
 		self::assertSame(expected: ['ref-a', 'ref-b', 'llama-agent'], actual: array_column($this->calls, 'model'));
 	}//end testTheInstanceSwitchAndDefaultReferences()
@@ -248,7 +276,12 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 			logger: new NullLogger()
 		);
 
-		$response = $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => self::agent(ensemble: ['enabled' => true, 'referenceModels' => $references])]));
+		$response = $handler->generateResponse(
+			userMessage: 'Hi',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => $references])
+		);
 
 		self::assertSame(expected: 'Answer from merge-x', actual: $response);
 		self::assertSame(expected: ['ref-a', 'ref-b', 'merge-x'], actual: array_column($this->calls, 'model'));
@@ -261,7 +294,13 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 			toolLoop: $this->loopWithATool(),
 			logger: new NullLogger()
 		);
-		$response = $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => self::agent(ensemble: ['enabled' => true, 'referenceModels' => $references]), 'trace' => $trace]));
+		$response = $handler->generateResponse(
+			userMessage: 'Hi',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: self::agent(ensemble: ['enabled' => true, 'referenceModels' => $references]),
+			trace: $trace
+		);
 
 		self::assertSame(expected: 'Answer from llama-agent', actual: $response);
 		self::assertSame(expected: ['ref-a', 'ref-b', 'llama-agent'], actual: array_column($this->calls, 'model'));

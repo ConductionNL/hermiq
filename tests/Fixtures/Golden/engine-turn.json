@@ -655,13 +655,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -757,10 +752,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -1011,13 +1002,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -1662,13 +1648,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -1730,10 +1709,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -1988,13 +1963,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -2077,10 +2047,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -2490,13 +2456,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -2566,10 +2525,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -2799,13 +2754,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "bob"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "bob",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -2893,10 +2843,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -3186,13 +3132,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -3659,13 +3600,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -3764,10 +3700,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -4390,13 +4322,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -4492,10 +4419,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says [REDACTED] to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -4931,13 +4854,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -5039,10 +4955,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -5360,13 +5272,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -5458,10 +5365,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -5706,13 +5609,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -5992,13 +5890,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -6094,10 +5987,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -6704,13 +6593,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -6826,10 +6710,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -7128,13 +7008,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -7208,10 +7083,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -7329,13 +7200,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -7619,13 +7485,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -7728,10 +7587,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -8145,13 +8000,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -8879,13 +8729,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -8967,10 +8812,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -9162,13 +9003,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -9513,13 +9349,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -9840,13 +9671,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -10143,13 +9967,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -10314,13 +10133,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -11294,13 +11106,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -11404,10 +11209,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -12584,13 +12385,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -12678,10 +12472,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -13535,13 +13325,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -13627,10 +13412,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -13782,13 +13563,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -13858,10 +13632,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -14056,13 +13826,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -14615,13 +14378,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -14948,13 +14706,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -15028,10 +14781,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -15338,13 +15087,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -15443,10 +15187,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -15932,13 +15672,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -16155,13 +15890,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -16239,10 +15969,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -16473,13 +16199,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -17187,13 +16908,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -17299,10 +17015,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says [REDACTED] to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -17776,13 +17488,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "alice",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -17881,10 +17588,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -17997,13 +17700,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -18386,13 +18084,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -18495,10 +18186,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -18909,13 +18596,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -19124,13 +18806,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "bob"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "bob",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -19221,10 +18898,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -19677,13 +19350,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "bob"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "bob",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -19768,10 +19436,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -19944,13 +19608,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -20599,13 +20258,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -20673,10 +20327,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -20969,13 +20619,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -21045,10 +20690,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says [REDACTED] to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -21857,13 +21498,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -21923,10 +21557,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -22033,13 +21663,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "bob"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "bob",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -22255,13 +21880,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -22361,10 +21981,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -22978,13 +22594,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -23049,10 +22660,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -23259,13 +22866,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -23781,13 +23383,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -23865,10 +23462,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -25305,13 +24898,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "bob"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "bob",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -25403,10 +24991,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -25594,13 +25178,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -25697,10 +25276,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says [REDACTED] to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -26948,13 +26523,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -27210,13 +26778,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -27307,10 +26870,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -27526,13 +27085,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "bob"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "bob",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -27825,13 +27379,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -27915,10 +27464,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -28284,13 +27829,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -28370,10 +27908,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -28636,13 +28170,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -28852,13 +28381,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -28959,10 +28481,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says [REDACTED] to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -29408,13 +28926,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -29562,13 +29075,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -29924,13 +29432,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -30027,10 +29530,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -30486,13 +29985,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -30707,13 +30201,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -30774,10 +30263,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -31037,13 +30522,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -31156,10 +30636,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -31383,13 +30859,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -31465,10 +30936,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -31658,13 +31125,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -31847,13 +31309,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -32317,13 +31774,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -32411,10 +31863,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -32545,13 +31993,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -33601,13 +33044,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -33822,13 +33260,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -33930,10 +33363,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -34379,13 +33808,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -34454,10 +33876,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -34651,13 +34069,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -35047,13 +34460,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -35664,13 +35072,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -35982,13 +35383,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -36078,10 +35474,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -36277,13 +35669,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -36451,13 +35838,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -36741,13 +36123,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -36825,10 +36202,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -36957,13 +36330,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -37529,13 +36897,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -37621,10 +36984,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -37965,13 +37324,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -38174,13 +37528,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -38470,13 +37819,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -38546,10 +37890,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -38774,13 +38114,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -38864,10 +38199,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -39154,13 +38485,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -39651,13 +38977,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -39737,10 +39058,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -39895,13 +39212,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -39979,10 +39291,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says [REDACTED] to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -40278,13 +39586,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -40560,13 +39863,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -40650,10 +39946,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -40789,13 +40081,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -40958,13 +40245,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -41130,13 +40412,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "alice",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -41354,13 +40631,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -41450,10 +40722,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says [REDACTED] to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -41672,13 +40940,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -41757,10 +41018,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -42354,13 +41611,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -42446,10 +41696,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says [REDACTED] to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -42834,13 +42080,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -43037,13 +42278,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -43118,10 +42354,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -43975,13 +43207,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -44207,13 +43434,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -44468,13 +43690,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "bob"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "bob",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -44561,10 +43778,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -44823,13 +44036,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -45195,13 +44403,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -45293,10 +44496,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -45427,13 +44626,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "bob"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "bob",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -45735,13 +44929,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Alice Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Alice Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -47524,13 +46713,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -48397,13 +47581,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -48514,10 +47693,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -48709,13 +47884,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -48815,10 +47985,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says [REDACTED] to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -49279,13 +48445,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -49388,10 +48549,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -49736,13 +48893,6 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": null,
-                        "authorDisplayName": null
-                    },
-                    "turn": {
-                        "channel": null
-                    },
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -50237,13 +49387,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -50618,13 +49763,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "alice",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -50731,10 +49871,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -50980,13 +50116,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -51088,10 +50219,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -51332,13 +50459,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -51581,13 +50703,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": [
@@ -51841,13 +50958,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is [REDACTED]",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -51927,10 +51039,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -52107,13 +51215,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -52192,10 +51295,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -52525,13 +51624,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -52645,10 +51739,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The response was withheld.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -53428,13 +52518,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -53527,10 +52612,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -53773,13 +52854,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -53857,10 +52933,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -54432,13 +53504,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "carol",
-                        "authorDisplayName": "Shown carol"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "carol",
+                    "authorDisplayName": "Shown carol",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -54529,10 +53596,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -54977,13 +54040,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "hello there",
-                    "author": {
-                        "authorId": "alice",
-                        "authorDisplayName": "Shown alice"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "alice",
+                    "authorDisplayName": "Shown alice",
                     "extras": {
                         "context": {
                             "appId": "dossiq"
@@ -55066,10 +54124,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {
@@ -55310,13 +54364,8 @@
                     "conversationId": "conv-1",
                     "role": "user",
                     "content": "my secret is 1234",
-                    "author": {
-                        "authorId": "bob",
-                        "authorDisplayName": "Bob Display"
-                    },
-                    "turn": {
-                        "channel": null
-                    },
+                    "authorId": "bob",
+                    "authorDisplayName": "Bob Display",
                     "extras": {
                         "context": [],
                         "attachments": []
@@ -55412,10 +54461,6 @@
                     "conversationId": "conv-1",
                     "role": "assistant",
                     "content": "The model says 1234 to you.",
-                    "turn": {
-                        "reasoning": null,
-                        "reasoningWithheld": false
-                    },
                     "extras": {
                         "sources": [
                             {

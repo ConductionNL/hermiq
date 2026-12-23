@@ -157,10 +157,10 @@ class EngineReasoningAndContextTest extends TestCase {
 		$this->assertFalse($result['reasoningWithheld']);
 		$this->assertStringNotContainsString('Look it up', $result['message']);
 
-		// The rest after content: author, turn (channel, reasoning, reasoningWithheld), extras.
-		$this->assertSame($result['reasoning'], $this->stored['assistant'][1]['reasoning']);
-		$this->assertFalse($this->stored['assistant'][1]['reasoningWithheld']);
-		$this->assertNull(($this->stored['user'][1]['reasoning'] ?? null));
+		// The rest after content: authorId, authorDisplayName, channel, reasoning, reasoningWithheld, extras.
+		$this->assertSame($result['reasoning'], $this->stored['assistant'][3]);
+		$this->assertFalse($this->stored['assistant'][4]);
+		$this->assertNull($this->stored['user'][3]);
 
 		$usage = ['usedTokens' => 850, 'windowTokens' => 1000, 'estimated' => false];
 		$this->assertSame($usage, $result['contextUsage']);
@@ -177,8 +177,8 @@ class EngineReasoningAndContextTest extends TestCase {
 
 		$this->assertNull($result['reasoning']);
 		$this->assertTrue($result['reasoningWithheld']);
-		$this->assertNull($this->stored['assistant'][1]['reasoning']);
-		$this->assertTrue($this->stored['assistant'][1]['reasoningWithheld']);
+		$this->assertNull($this->stored['assistant'][3]);
+		$this->assertTrue($this->stored['assistant'][4]);
 		// No provider count: an estimate of (400 + 11 characters) / 4.
 		$this->assertSame(['usedTokens' => 103, 'windowTokens' => 1000, 'estimated' => true], $result['contextUsage']);
 	}//end testABlockedReasoningIsWithheld()

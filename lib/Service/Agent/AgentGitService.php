@@ -39,10 +39,8 @@ use OCA\Hermiq\Kernel\Contracts\AgentGitServiceInterface;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\Hermiq\Service\AgentTemplateSerializer;
 use OCA\Hermiq\Service\AgentTemplateService;
-use OCA\Hermiq\Service\BrokerCredential;
 use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Service\FederatedStorePublisher;
-use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -127,9 +125,11 @@ class AgentGitService implements AgentGitServiceInterface {
 		$result = $this->callGitHub(
 			call: fn (): array => $this->push->push(
 				package: $this->package(agentId: $agentId),
-				target: new GitHubRepoTarget(owner: $githubOwner, repo: $repo),
-				credential: new BrokerCredential(credentialId: $credentialId, actingUserId: $uid),
+				owner: $githubOwner,
+				repo: $repo,
 				visibility: $visibility,
+				credentialId: $credentialId,
+				actingUserId: $uid,
 				kind: FederatedStorePublisher::KIND_AGENT_TEMPLATE
 			)
 		);
@@ -160,8 +160,10 @@ class AgentGitService implements AgentGitServiceInterface {
 		return $this->callGitHub(
 			call: fn (): array => $this->push->pushUpdate(
 				package: $this->package(agentId: $agentId),
-				target: new GitHubRepoTarget(owner: (string)$data['gitOwner'], repo: (string)$data['gitRepo']),
-				credential: new BrokerCredential(credentialId: $credentialId, actingUserId: $uid),
+				owner: (string)$data['gitOwner'],
+				repo: (string)$data['gitRepo'],
+				credentialId: $credentialId,
+				actingUserId: $uid,
 				kind: FederatedStorePublisher::KIND_AGENT_TEMPLATE
 			)
 		);

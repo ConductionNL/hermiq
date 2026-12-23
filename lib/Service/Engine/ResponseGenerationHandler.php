@@ -45,11 +45,10 @@ namespace OCA\Hermiq\Service\Engine;
 
 use Exception;
 use LLPhant\Chat\Message as LLPhantMessage;
-use OCA\Hermiq\Kernel\Contracts\BudgetHardCapInterface;
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
+use OCA\Hermiq\Kernel\Contracts\BudgetHardCapInterface;
 use OCA\Hermiq\Service\AiFeature\FeatureProviderResolver;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
-use OCA\Hermiq\Service\Llm\AgentModelChoice;
 use OCA\Hermiq\Service\Llm\AttachmentPartBuilder;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ChatDriverRequest;
@@ -192,22 +191,66 @@ class ResponseGenerationHandler {
 	/**
 	 * Generate a response using the configured LLM provider.
 	 *
-	 * @param ResponseTurnRun $run The turn: the user's message, RAG context, the turns BEFORE this one
-	 *                             (this method appends the current turn and its attachments exactly
-	 *                             once, so a caller never includes it: user-turn-sent-once), the
-	 *                             acting agent, selected tools, streaming channel (when set the
-	 *                             handler streams token / tool-call / tool-result events to it,
-	 *                             otherwise it blocks), AI Chat Companion context, context preamble
-	 *                             (agent-context-system), run-trace collector, dry-run flag
-	 *                             (run-replay-and-dry-run), conversation id, per-turn prompt
-	 *                             variables (agents-instruction-variables), the resolved attachments
-	 *                             and the speaker they were resolved for, the session's project
-	 *                             (memory-project-scopes) and the answer-cache bypass (true when the
-	 *                             person asked the model again).
+	 * @param string $userMessage User's message text.
+	 * @param array $context RAG context with 'text' and 'sources' keys.
+	 * @param array $messageHistory Array of LLPhant Message objects: the turns BEFORE
+	 *                              this one. This method appends the current turn
+	 *                              (`$userMessage` plus its attachments) exactly once,
+	 *                              so a caller never includes it (user-turn-sent-once).
+	 * @param ObjectEntity|null $agent Agent object (optional).
+	 * @param array $selectedTools Tools selected for this request (optional).
+	 * @param StreamYieldChannel|null $channel Streaming channel; when supplied the handler
+	 *                                         attempts the LLPhant streaming surface and
+	 *                                         forwards token / tool-call / tool-result
+	 *                                         events to the channel. When null the handler
+	 *                                         runs in blocking mode.
+	 * @param array $cnAiContext Optional AI Chat Companion context snapshot.
+	 * @param string $contextPreamble Optional assembled Context preamble
+	 *                                (agent-context-system, from
+	 *                                `ContextAssembler::assembleForAgent()`);
+	 *                                prepended to the system prompt right after
+	 *                                `Agent.prompt`, ahead of CnAiContext/RAG.
+	 * @param RunTraceCollector|null $trace Optional run-trace collector; threaded
+	 *                                      onto `ToolLoop::buildFunctionInfos()` so
+	 *                                      each tool call is timed as a `tool` step
+	 *                                      (run-trace-observability).
+	 * @param bool $dryRun Whether this turn is a dry-run preview
+	 *                     (run-replay-and-dry-run); threaded onto
+	 *                     `ToolLoop::buildFunctionInfos()` so a
+	 *                     side-effecting tool call is neutralised
+	 *                     instead of actually invoked. False (every
+	 *                     pre-existing caller) is byte-for-byte
+	 *                     unchanged behavior.
+	 * @param string $conversationId The conversation this turn belongs to, so a step
+	 *                               published on the run-step bus reaches the right
+	 *                               stream and the performance log can be joined to
+	 *                               the runner's own timings.
+	 * @param array<string, string> $promptVariables Placeholder values for this turn
+	 *                                               (agents-instruction-variables,
+	 *                                               `PromptVariableResolver::variablesFor()`);
+	 *                                               empty leaves Agent.prompt as written.
+	 * @param array<int, array<string, mixed>> $attachments The turn's attachments, already
+	 *                                                      resolved as the speaker
+	 *                                                      (TurnAttachmentResolver).
+	 * @param string $speaker The uid the attachments were resolved for; their bytes are
+	 *                        read as this person when the model reads them natively.
+	 * @param string $projectKey The session's project (memory-project-scopes): the memory
+	 *                           tools read and write that project's memory beside the
+	 *                           shared one. '' is a session without a project.
+	 * @param bool   $answerCacheBypass True when the person asked the model again: the
+	 *                                  answer cache is neither read nor written.
 	 *
 	 * @return string Generated response text.
 	 *
 	 * @throws \Exception If the LLM provider is not configured or the API call fails.
+	 *
+	 * @psalm-param array{text: string, sources: list<array>} $context
+	 *
+	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Each parameter is a distinct, independently
+	 * optional input to prompt assembly (agent-context-system adds one more to an already-wide,
+	 * long-established list) — grouping them would obscure, not simplify, the call site.
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)    Dry-run preview (run-replay-and-dry-run)
+	 * is a cross-cutting mode threaded through the engine as a flag by design.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-2-1
@@ -221,10 +264,27 @@ class ResponseGenerationHandler {
 	 * @spec openspec/changes/archive/2026-11-25-chat-about-a-document-cites-its-sources/specs/document-chat/spec.md#requirement-every-scoped-answer-cites-its-sources-req-dchat-003
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
 	 */
-	public function generateResponse(ResponseTurnRun $run): string {
+	public function generateResponse(
+		string $userMessage,
+		array $context,
+		array $messageHistory,
+		?ObjectEntity $agent,
+		array $selectedTools = [],
+		?StreamYieldChannel $channel = null,
+		array $cnAiContext = [],
+		string $contextPreamble = '',
+		?RunTraceCollector $trace = null,
+		bool $dryRun = false,
+		string $conversationId = '',
+		array $promptVariables = [],
+		array $attachments = [],
+		string $speaker = '',
+		string $projectKey = '',
+		bool $answerCacheBypass = false,
+	): string {
 		// Chat-about-a-document: a scoped turn with nothing in scope is answered
 		// with that fact, and the model is never asked to answer from general knowledge.
-		$noMatch = self::scopedNoMatchReply(context: $run->context);
+		$noMatch = self::scopedNoMatchReply(context: $context);
 		if ($noMatch !== null) {
 			$this->attachmentNotices = [];
 			$this->lastUsage = [];
@@ -233,7 +293,20 @@ class ResponseGenerationHandler {
 			return $noMatch;
 		}
 
-		$run = $this->startTurn(run: $run, agent: $run->agent);
+		$run = $this->startTurn(run: new ResponseTurnRun(userMessage: $userMessage, context: $context), agent: $agent);
+		$run->selectedTools = $selectedTools;
+		$run->messageHistory = $messageHistory;
+		$run->channel = $channel;
+		$run->cnAiContext = $cnAiContext;
+		$run->contextPreamble = $contextPreamble;
+		$run->trace = $trace;
+		$run->dryRun = $dryRun;
+		$run->conversationId = $conversationId;
+		$run->projectKey = $projectKey;
+		$run->promptVariables = $promptVariables;
+		$run->attachments = $attachments;
+		$run->speaker = $speaker;
+		$run->answerCacheBypass = $answerCacheBypass;
 
 		return $this->runTurn(run: $run);
 	}//end generateResponse()
@@ -614,16 +687,14 @@ class ResponseGenerationHandler {
 	private function createDriver(array $llmConfig, ChatDriverInputs $inputs): ChatDriver {
 		return $this->providerFactory->createChatDriver(
 			llmConfig: $llmConfig,
+			agentModel: $inputs->model(),
+			agentTemperature: $inputs->temperature(),
 			organisation: $inputs->organisation(),
+			agentMaxTokens: $inputs->maxTokens(),
 			aiFeature: $inputs->aiFeature(),
 			documentReference: $inputs->documentReference(),
-			attachmentReferences: $inputs->attachmentReferences(),
-			agent: new AgentModelChoice(
-				model: $inputs->model(),
-				temperature: $inputs->temperature(),
-				maxTokens: $inputs->maxTokens(),
-				credentialIds: $inputs->credentialIds()
-			)
+			agentCredentialIds: $inputs->credentialIds(),
+			attachmentReferences: $inputs->attachmentReferences()
 		);
 	}//end createDriver()
 

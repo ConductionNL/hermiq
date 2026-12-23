@@ -503,12 +503,6 @@ class ToolLoop implements ToolLoopInterface {
 	 * @param ToolSurfaceRun $run The turn's tool surface: the flattened descriptors, and the
 	 *                         channel, trace, agent, organisation, dry-run flag, conversation,
 	 *                         run and project the shared `FacadeToolInvoker` carries.
-	 * @param ToolSurfaceRun $run The descriptors (from `listAgentFunctions()`) and the turn they
-	 *                           are built for: streaming channel, run-trace collector, agent
-	 *                           (agent-tool-governance-and-disclosure), organisation
-	 *                           (agent-guardrails), dry-run flag (run-replay-and-dry-run),
-	 *                           conversation id (flows-hand-off-and-wait), run id (computer
-	 *                           action approvals) and project key (memory-project-scopes).
 	 *
 	 * @return array<int, FunctionInfo> FunctionInfo objects ready for `setTools()`.
 	 *

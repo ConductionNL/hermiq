@@ -32,17 +32,11 @@ use OCA\Hermiq\Service\Agent\AgentGitService;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\Hermiq\Service\AgentTemplateSerializer;
 use OCA\Hermiq\Service\AgentTemplateService;
-use OCA\Hermiq\Service\BrokerCredential;
-use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Service\FederatedStorePublisher;
-use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\Hermiq\Service\SkillService;
-use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
-use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
+use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ContentScanService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IGroupManager;
@@ -50,6 +44,10 @@ use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
+use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
 /**
  * An owner keeps an agent in git: publish once, push to that repository only, pull back after a diff.
@@ -398,15 +396,13 @@ final class AgentGitServiceTest extends TestCase {
 
 		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$push->method('push')->willReturnCallback(
-			function (string $package, GitHubRepoTarget $target, BrokerCredential $credential, string $visibility, string $kind = '', array $auxFiles = []): array {
-				[$owner, $repo, $credentialId, $actingUserId] = [$target->owner, $target->repo, $credential->credentialId, $credential->actingUserId];
+			function (string $package, string $owner, string $repo, string $visibility, string $credentialId, ?string $actingUserId = null, string $kind = '', array $auxFiles = []): array {
 				$this->pushCalls['push'][] = compact('package', 'owner', 'repo', 'visibility', 'credentialId', 'actingUserId', 'kind');
 				return ['repoUrl' => 'https://github.com/' . $owner . '/' . $repo, 'commitSha' => 'c0ffee'];
 			}
 		);
 		$push->method('pushUpdate')->willReturnCallback(
-			function (string $package, GitHubRepoTarget $target, BrokerCredential $credential, string $kind = '', array $auxFiles = []): array {
-				[$owner, $repo, $credentialId, $actingUserId] = [$target->owner, $target->repo, $credential->credentialId, $credential->actingUserId];
+			function (string $package, string $owner, string $repo, string $credentialId, ?string $actingUserId = null, string $kind = '', array $auxFiles = []): array {
 				if ($this->pushFailure !== null) {
 					throw $this->pushFailure;
 				}

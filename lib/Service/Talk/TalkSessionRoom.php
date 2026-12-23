@@ -57,9 +57,6 @@ use Throwable;
  * @psalm-api
  *
  * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
- *
- * @SuppressWarnings(PHPMD.CouplingBetweenObjects) One room needs the container, the user manager, the
- * object store and its value objects; one over the limit, splitting is follow-up work.
  */
 class TalkSessionRoom implements TalkSessionRoomInterface {
 

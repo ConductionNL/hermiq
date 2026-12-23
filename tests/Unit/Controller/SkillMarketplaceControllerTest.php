@@ -30,9 +30,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\SkillMarketplaceController;
 use OCA\Hermiq\Service\ActionAuthService;
-use OCA\Hermiq\Service\BrokerCredential;
 use OCA\Hermiq\Service\FederatedStorePublisher;
-use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\Hermiq\Service\SkillMarketplaceService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -568,9 +566,11 @@ Body.');
 			->method('push')
 			->with(
 				$this->anything(),
-				new GitHubRepoTarget(owner: 'acme', repo: 'demo-skill'),
-				new BrokerCredential(credentialId: 'cred-uuid', actingUserId: 'admin'),
+				'acme',
+				'demo-skill',
 				'private',
+				'cred-uuid',
+				'admin',
 				FederatedStorePublisher::KIND_SKILL
 			)
 			->willReturn(['repoUrl' => 'https://github.com/acme/demo-skill', 'commitSha' => 'abc123']);

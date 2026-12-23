@@ -209,7 +209,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 		 * @return string The answer.
 		 */
 		private function turn(ProviderFactory $factory): string {
-			return $factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: 'cred-1', model: 'claude-sonnet', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => [LLPhantMessage::system('Be brief.'), LLPhantMessage::user(''), LLPhantMessage::user('Hello')], 'executionMode' => 'cli']));
+			return $factory->callAnthropicChat(
+				credentialId: 'cred-1',
+				model: 'claude-sonnet',
+				baseUrl: 'https://api.anthropic.com/v1',
+				messageHistory: [LLPhantMessage::system('Be brief.'), LLPhantMessage::user(''), LLPhantMessage::user('Hello')],
+				executionMode: 'cli'
+			);
 		}//end turn()
 
 		/**

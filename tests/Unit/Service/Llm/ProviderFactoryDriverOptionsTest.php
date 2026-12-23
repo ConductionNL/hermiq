@@ -28,7 +28,6 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 
 use LLPhant\Chat\OllamaChat;
 use LLPhant\Chat\OpenAIChat;
-use OCA\Hermiq\Service\Llm\AgentModelChoice;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
@@ -92,7 +91,11 @@ class ProviderFactoryDriverOptionsTest extends TestCase {
 	 */
 	public function testOpenAiCarriesTheAgentsModelTemperatureAndCeiling(): void {
 		$driver = $this->factory()->createChatDriver(
-			llmConfig: ['chatProvider' => 'openai', 'openaiConfig' => ['credentialId' => 'cred-o', 'chatModel' => 'gpt-config']], agent: new AgentModelChoice(model: 'gpt-agent', temperature: 0.3, maxTokens: 700));
+			llmConfig: ['chatProvider' => 'openai', 'openaiConfig' => ['credentialId' => 'cred-o', 'chatModel' => 'gpt-config']],
+			agentModel: 'gpt-agent',
+			agentTemperature: 0.3,
+			agentMaxTokens: 700
+		);
 
 		$this->assertInstanceOf(OpenAIChat::class, $driver->chat);
 		$this->assertSame('gpt-agent', $driver->model);
@@ -110,7 +113,9 @@ class ProviderFactoryDriverOptionsTest extends TestCase {
 	 */
 	public function testOpenAiDefaultsItsModelAndSetsNoOptions(): void {
 		$driver = $this->factory()->createChatDriver(
-			llmConfig: ['chatProvider' => 'openai', 'openaiConfig' => ['credentialId' => 'cred-o']], agent: new AgentModelChoice(model: ''));
+			llmConfig: ['chatProvider' => 'openai', 'openaiConfig' => ['credentialId' => 'cred-o']],
+			agentModel: ''
+		);
 
 		$this->assertSame('gpt-4o-mini', $driver->model);
 		$this->assertNull($driver->maxTokens);
@@ -127,7 +132,11 @@ class ProviderFactoryDriverOptionsTest extends TestCase {
 	public function testOllamaCarriesTheAgentsOptionsAndDefaultsItsModel(): void {
 		$factory = $this->factory();
 		$driver = $factory->createChatDriver(
-			llmConfig: ['chatProvider' => 'ollama', 'ollamaConfig' => ['url' => 'http://ollama:11434/']], agent: new AgentModelChoice(model: 'mistral', temperature: 0.9, maxTokens: 64));
+			llmConfig: ['chatProvider' => 'ollama', 'ollamaConfig' => ['url' => 'http://ollama:11434/']],
+			agentModel: 'mistral',
+			agentTemperature: 0.9,
+			agentMaxTokens: 64
+		);
 
 		$this->assertInstanceOf(OllamaChat::class, $driver->chat);
 		$config = $this->configOf($driver->chat);
@@ -149,7 +158,11 @@ class ProviderFactoryDriverOptionsTest extends TestCase {
 	 */
 	public function testFireworksTakesTheAgentsModel(): void {
 		$driver = $this->factory()->createChatDriver(
-			llmConfig: ['chatProvider' => 'fireworks', 'fireworksConfig' => ['credentialId' => 'cred-f', 'chatModel' => 'fw-config', 'baseUrl' => 'https://fw/v1/']], agent: new AgentModelChoice(model: 'fw-agent', temperature: 0.5, maxTokens: 10));
+			llmConfig: ['chatProvider' => 'fireworks', 'fireworksConfig' => ['credentialId' => 'cred-f', 'chatModel' => 'fw-config', 'baseUrl' => 'https://fw/v1/']],
+			agentModel: 'fw-agent',
+			agentTemperature: 0.5,
+			agentMaxTokens: 10
+		);
 
 		$this->assertSame('fw-agent', $driver->model);
 		$this->assertSame('https://fw/v1', $driver->baseUrl);
@@ -165,7 +178,9 @@ class ProviderFactoryDriverOptionsTest extends TestCase {
 	 */
 	public function testAnthropicCarriesTheCeilingAndNormalisesItsModes(): void {
 		$driver = $this->factory()->createChatDriver(
-			llmConfig: ['chatProvider' => 'anthropic', 'anthropicConfig' => ['credentialId' => 'cred-a', 'authMode' => 'other', 'baseUrl' => 'https://a/v1/']], agent: new AgentModelChoice(maxTokens: 300));
+			llmConfig: ['chatProvider' => 'anthropic', 'anthropicConfig' => ['credentialId' => 'cred-a', 'authMode' => 'other', 'baseUrl' => 'https://a/v1/']],
+			agentMaxTokens: 300
+		);
 
 		$this->assertSame(300, $driver->maxTokens);
 		$this->assertSame('api_key', $driver->authMode);

@@ -631,14 +631,12 @@ class McpRunController extends Controller {
 		// The project key comes from the verified token, never from the model:
 		// the invoker sets it on the memory tool calls (memory-project-scopes).
 		$surface                 = new ToolSurfaceRun();
-		$surface = new ToolSurfaceRun();
 		$surface->functions      = $descriptors;
 		$surface->agent          = $agent;
 		$surface->organisation   = $this->shapes->organisationOf(agent: $agent);
 		$surface->conversationId = $conversationId;
 		$surface->runId          = $this->runId;
 		$surface->projectKey     = $call->projectKey;
-
 		$functionInfos = $this->toolLoop->buildFunctionInfos(run: $surface);
 
 		foreach ($functionInfos as $functionInfo) {

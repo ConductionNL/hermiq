@@ -263,8 +263,6 @@ class AnswerCacheService {
 			$versionId = $this->versions->currentVersionId(agentUuid: (string)$run->agent?->getUuid());
 			$now       = $this->now();
 			$minutes   = $this->setting(run: $run)->ttlMinutes(default: self::DEFAULT_TTL_MINUTES, max: self::MAX_TTL_MINUTES);
-			$minutes   = ($this->setting(run: $run)['ttlMinutes'] ?? self::DEFAULT_TTL_MINUTES);
-			$minutes   = (is_int($minutes) === true && $minutes >= 1) ? min($minutes, self::MAX_TTL_MINUTES) : self::DEFAULT_TTL_MINUTES;
 			$entry     = [
 				'agentId' => (string)$run->agent?->getUuid(),
 				'agentVersionId' => (string)$versionId,

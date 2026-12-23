@@ -504,13 +504,13 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 	 * @param string $conversationId Conversation UUID.
 	 * @param string $role Message role (system|user|assistant|tool).
 	 * @param string $content Message content.
-	 * @param array{authorId?: string|null, authorDisplayName?: string|null} $author The human who produced a
-	 *        `role=user` turn: their uid and their display name AT SEND TIME (talk-shared-sessions).
-	 * @param array{channel?: string|null, reasoning?: string|null, reasoningWithheld?: bool} $turn How the turn
-	 *        came about: `channel` is where a human turn was typed, `talk` or `hermiq` (stored on role=user turns
-	 *        only; chat-carry-a-conversation-across-channels); `reasoning` is the model's reasoning, already
-	 *        filtered and redacted, null or '' stores none (chat-how-an-answer-came-about D3); `reasoningWithheld`
-	 *        is true when the output filter blocked the reasoning.
+	 * @param string|null $authorId Uid of the human who produced this turn — `role=user` only.
+	 * @param string|null $authorDisplayName That human's display name AT SEND TIME (talk-shared-sessions).
+	 * @param string|null $channel Where a human turn was typed: `talk` or `hermiq`; stored on
+	 *                             role=user turns only, anything else is left unset.
+	 * @param string|null $reasoning The model's reasoning, already filtered and redacted;
+	 *                               null or '' stores none (chat-how-an-answer-came-about D3).
+	 * @param bool $reasoningWithheld True when the output filter blocked the reasoning.
 	 * @param array<string, mixed> $extras The optional parts, all keyed and all nullable: `sources`
 	 *        (RAG sources), `context` (AI Chat Companion snapshot), `attachments` (the turn's
 	 *        attachments as references: fileId, name, mimeType, size, origin; resolved as the
@@ -532,13 +532,18 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 	 * @spec openspec/specs/speech-services/spec.md#requirement-the-languages-and-engines-used-are-recorded-req-strn-002
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
 	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) reasoningWithheld is a stored fact of the turn, written as
+	 * data, not a behaviour switch.
 	 */
 	public function storeMessage(
 		string $conversationId,
 		string $role,
 		string $content,
-		array $author = [],
-		array $turn = [],
+		?string $authorId = null,
+		?string $authorDisplayName = null,
+		?string $channel = null,
+		?string $reasoning = null,
+		bool $reasoningWithheld = false,
 		array $extras = [],
 	): ObjectEntity {
 		$payload = $this->payloads->build(
@@ -547,21 +552,19 @@ class MessageHistoryHandler implements MessageHistoryHandlerInterface {
 		);
 
 		// Chat-how-an-answer-came-about D3: the reasoning arrives filtered and redacted.
-		$reasoning = ($turn['reasoning'] ?? null);
 		if ($reasoning !== null && $reasoning !== '') {
 			$payload['reasoning'] = $reasoning;
 		}
 
-		if (($turn['reasoningWithheld'] ?? false) === true) {
+		if ($reasoningWithheld === true) {
 			$payload['reasoningWithheld'] = true;
 		}
 
 		$payload = $this->payloads->withAuthorship(
 			payload: $payload,
-			author: ($author + ['authorId' => null, 'authorDisplayName' => null])
+			author: ['authorId' => $authorId, 'authorDisplayName' => $authorDisplayName]
 		);
 
-		$channel = ($turn['channel'] ?? null);
 		if ($role === 'user' && in_array($channel, self::TURN_CHANNELS, true) === true) {
 			$payload['channel'] = $channel;
 		}

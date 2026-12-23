@@ -25,7 +25,6 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Chat;
 
 use OCA\Hermiq\Kernel\Contracts\ProviderFactoryInterface;
-use OCA\Hermiq\Service\Llm\AgentModelChoice;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 
@@ -79,8 +78,8 @@ class ChatCliWarmer {
 
 		$driver = $this->providerFactory->createChatDriver(
 			llmConfig: $llmConfig,
-			organisation: null,
-			agent: new AgentModelChoice(model: $model)
+			agentModel: $model,
+			organisation: null
 		);
 		if ($driver->provider !== 'anthropic' || $driver->executionMode !== 'cli') {
 			return ['warmed' => false, 'reason' => 'not a cli agent'];

@@ -127,7 +127,7 @@ class TranslationChainTest extends TestCase {
 		$providers = $this->createMock(ProviderFactoryInterface::class);
 		$providers->method('getLlmConfig')->willReturn(['chatProvider' => 'ollama']);
 		$providers->method('createChatDriver')->willReturnCallback(
-			function (array $llmConfig, ?string $organisation = null, ?string $aiFeature = null) use ($driverFails): ChatDriver {
+			function (array $llmConfig, ?string $agentModel = null, ?float $agentTemperature = null, ?string $organisation = null, ?int $agentMaxTokens = null, ?string $aiFeature = null) use ($driverFails): ChatDriver {
 				$this->calls[] = 'driver:' . $organisation . ':' . $aiFeature;
 				if ($driverFails !== null) {
 					throw $driverFails;

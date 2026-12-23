@@ -33,9 +33,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\BrokerCredential;
 use OCA\Hermiq\Service\FederatedStorePublisher;
-use OCA\Hermiq\Service\GitHubRepoTarget;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -79,15 +77,13 @@ final class FederatedStorePublisherTest extends TestCase {
 	 */
 	public function testPushTakesACredentialIdAndAnActingUser(): void {
 		$reflection = new ReflectionMethod(FederatedStorePublisher::class, 'push');
-		$types = array_map(static fn ($p) => (string)$p->getType(), $reflection->getParameters());
+		$names = array_map(static fn ($p) => $p->getName(), $reflection->getParameters());
 
-		self::assertContains(BrokerCredential::class, $types, 'push() must take a broker credential reference');
-
-		$credential = new ReflectionClass(BrokerCredential::class);
-		self::assertTrue($credential->hasProperty('credentialId'), 'the credential reference holds the broker credential UUID');
-		self::assertTrue(
-			$credential->hasProperty('actingUserId'),
-			'the credential reference holds the credential owner for the broker\'s ownership guard'
+		self::assertContains('credentialId', $names, 'push() must take a broker credential UUID');
+		self::assertContains(
+			'actingUserId',
+			$names,
+			'push() must take the credential owner for the broker\'s ownership guard'
 		);
 	}//end testPushTakesACredentialIdAndAnActingUser()
 
@@ -126,9 +122,10 @@ final class FederatedStorePublisherTest extends TestCase {
 
 		$service->push(
 			package: '{"name":"Demo"}',
-			target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
+			owner: 'acme',
+			repo: 'demo',
 			visibility: 'private',
-			credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: null)
+			credentialId: 'cred-uuid'
 		);
 	}//end testPushFailsClosedWhenTheBrokerCannotServeTheCall()
 
@@ -159,9 +156,10 @@ final class FederatedStorePublisherTest extends TestCase {
 
 		$service->push(
 			package: '{"name":"Demo"}',
-			target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
+			owner: 'acme',
+			repo: 'demo',
 			visibility: 'private',
-			credential: new BrokerCredential(credentialId: '', actingUserId: null)
+			credentialId: ''
 		);
 	}//end testPushRefusesAnEmptyCredential()
 
@@ -177,9 +175,10 @@ final class FederatedStorePublisherTest extends TestCase {
 
 		$service->push(
 			package: '{"name":"Demo"}',
-			target: new GitHubRepoTarget(owner: '../evil', repo: 'demo'),
+			owner: '../evil',
+			repo: 'demo',
 			visibility: 'private',
-			credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: null)
+			credentialId: 'cred-uuid'
 		);
 	}//end testPushRefusesInvalidRepo()
 
@@ -233,9 +232,11 @@ final class FederatedStorePublisherTest extends TestCase {
 
 		$service->push(
 			package: "---\nname: Demo\n---\nBody.",
-			target: new GitHubRepoTarget(owner: '../evil', repo: 'demo-skill'),
+			owner: '../evil',
+			repo: 'demo-skill',
 			visibility: 'private',
-			credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: null),
+			credentialId: 'cred-uuid',
+			actingUserId: null,
 			kind: FederatedStorePublisher::KIND_SKILL
 		);
 	}//end testPushRefusesInvalidRepoForSkillKindToo()

@@ -67,7 +67,7 @@ class TurnChannelTest extends TestCase {
 			conversationId: 'sess-1',
 			role: $role,
 			content: 'Wat is de status van de inkoop?',
-			turn: ['channel' => $channel]
+			channel: $channel
 		);
 
 		return $saved;
@@ -132,8 +132,9 @@ class TurnChannelTest extends TestCase {
 		$history = $this->createMock(MessageHistoryHandler::class);
 		$history->method('storeMessage')->willReturnCallback(
 			static function (...$args) use (&$captured): void {
-				// By position, in the order of storeMessage(): the `turn` array is the 5th argument.
-				$captured = ($args[4]['channel'] ?? null);
+				// By position, in the order of storeMessage(): channel is the 6th (after the author),
+				// the body, with the optional parts grouped last.
+				$captured = ($args[5] ?? null);
 				throw new RuntimeException('stop after the user turn is stored');
 			}
 		);

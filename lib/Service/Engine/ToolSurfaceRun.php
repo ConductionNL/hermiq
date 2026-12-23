@@ -29,7 +29,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 /**
  * One tool-surface build: the descriptors and the turn they are built for.
  *
- * Built by the callers of ToolLoop::buildFunctionInfos() and read inside ToolLoop.
+ * Built and read only inside ToolLoop.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-3-1
  */

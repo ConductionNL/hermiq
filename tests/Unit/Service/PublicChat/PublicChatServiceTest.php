@@ -29,7 +29,6 @@ use LLPhant\Chat\Enums\ChatRole;
 use OCA\Hermiq\Service\Agent\AgentAvailability;
 use OCA\Hermiq\Service\AiFeatureService;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\PublicChat\PublicAnswer;
 use OCA\Hermiq\Service\PublicChat\PublicChannelStore;
@@ -198,8 +197,8 @@ class PublicChatServiceTest extends TestCase {
 		});
 
 		$responses = $this->createMock(ResponseGenerationHandler::class);
-		$responses->method('generateResponse')->willReturnCallback(function (ResponseTurnRun $run) use ($options): string {
-			$this->modelCalls[] = ['message' => $run->userMessage, 'context' => $run->context, 'history' => $run->messageHistory, 'agent' => $run->agent, 'tools' => $run->selectedTools];
+		$responses->method('generateResponse')->willReturnCallback(function (string $userMessage, array $context, array $messageHistory, ?ObjectEntity $agent, array $selectedTools) use ($options): string {
+			$this->modelCalls[] = ['message' => $userMessage, 'context' => $context, 'history' => $messageHistory, 'agent' => $agent, 'tools' => $selectedTools];
 			return ($options['reply'] ?? 'On the first Monday [1].');
 		});
 
