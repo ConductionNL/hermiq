@@ -308,3 +308,5 @@ The system MUST let the owner pull the package from the stamped repository and r
 - GIVEN a commit whose prompt the content scan rates dangerous
 - WHEN the owner chooses "Pull from git"
 - THEN the pull is refused with the scan reason and the agent is unchanged
+
+@e2e exclude covered by AgentGitServiceTest::testADangerousPromptBlocksThePullAndLeavesTheAgentAlone (phpunit)
