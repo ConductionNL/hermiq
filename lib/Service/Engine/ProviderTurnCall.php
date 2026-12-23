@@ -286,22 +286,13 @@ class ProviderTurnCall {
 	 * @return string The response text.
 	 */
 	private function requestAnthropic(ResponseTurnRun $run, ?Closure $toolExecutor): string {
-		return $this->providerFactory->callAnthropicChat(
-			credentialId: (string)$run->progress->driver->credentialId,
-			model: $run->progress->driver->model,
-			baseUrl: (string)$run->progress->driver->baseUrl,
-			messageHistory: $run->messageHistory,
-			authMode: (string)$run->progress->driver->authMode,
-			functions: $run->progress->functions,
+		$call = $run->anthropicRun(
 			toolExecutor: $toolExecutor,
-			executionMode: $run->progress->driver->executionMode,
-			agentId: $run->progress->cliAgentId,
-			maxTokens: $run->progress->driver->maxTokens,
-			conversationId: $run->conversationId,
 			maxToolCalls: (new AgentAvailability())->maxToolCalls(agent: $run->agent),
-			projectKey: $run->projectKey,
 			showReasoning: self::showsReasoning(run: $run)
 		);
+
+		return $this->providerFactory->callAnthropicChat(run: $call);
 	}//end requestAnthropic()
 
 	/**
@@ -365,6 +356,7 @@ class ProviderTurnCall {
 		$surface->projectKey     = $run->projectKey;
 
 		return $this->toolLoop->buildFunctionInfos(run: $surface);
+		return $this->toolLoop->buildFunctionInfos(run: $run->toolSurface(approvalRunId: self::approvalRunOf(run: $run)));
 	}//end functionInfosFor()
 
 	/**

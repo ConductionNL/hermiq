@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Kernel\Contracts;
 
+use OCA\Hermiq\Service\Llm\AgentModelChoice;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
@@ -46,8 +47,6 @@ interface ProviderFactoryInterface {
 	 *
 	 * @param array $llmConfig The `hermiq.llm` configuration
 	 *                         (LlmSettingsHandler::getLLMSettingsOnly()).
-	 * @param string|null $agentModel Agent-level model override, when set and non-empty.
-	 * @param float|null $agentTemperature Agent-level temperature override.
 	 * @param string|null $organisation The calling agent's organisation
 	 *                                  (tenant-model-policy). When non-null (including
 	 *                                  `''` for an organisation-less agent/instance
@@ -59,8 +58,6 @@ interface ProviderFactoryInterface {
 	 *                                  flow listener) shares. When null, no check is made
 	 *                                  (opt-in; existing callers that do not pass an
 	 *                                  organisation see zero behavior change).
-	 * @param int|null $agentMaxTokens Agent-level max-tokens override, applied to the
-	 *                                 resolved driver when set and non-null.
 	 * @param string|null $aiFeature The slug of the registered AI feature this run belongs
 	 *                               to, when the run names one. It selects the feature's
 	 *                               own provider binding and the residency that feature
@@ -70,11 +67,11 @@ interface ProviderFactoryInterface {
 	 *                                       handed one. A feature declaring `requiresRedaction`
 	 *                                       is refused unless filinq has redacted it; a run with
 	 *                                       no document reference passes that gate untouched.
-	 * @param array<string, string>|null $agentCredentialIds The agent's own credential per
-	 *                                                       provider (`credentialIds`). A pin for the resolved
-	 *                                                       provider is used first and never bypassed.
 	 * @param array<int, string> $attachmentReferences The file ids attached to this turn,
 	 *                                                 each checked by the feature's gates on its own.
+	 * @param AgentModelChoice|null $agent The agent's own model, temperature, token limit and pinned
+	 *                                     credentials (a pin for the resolved provider is used first
+	 *                                     and never bypassed); null leaves the configured settings.
 	 *
 	 * @return ChatDriver The resolved driver.
 	 *
@@ -99,14 +96,11 @@ interface ProviderFactoryInterface {
 	 */
 	public function createChatDriver(
 		array $llmConfig,
-		?string $agentModel = null,
-		?float $agentTemperature = null,
 		?string $organisation = null,
-		?int $agentMaxTokens = null,
 		?string $aiFeature = null,
 		?string $documentReference = null,
-		?array $agentCredentialIds = null,
 		array $attachmentReferences = [],
+		?AgentModelChoice $agent = null,
 	): ChatDriver;
 
 	/**

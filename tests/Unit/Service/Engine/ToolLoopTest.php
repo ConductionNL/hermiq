@@ -598,6 +598,7 @@ class ToolLoopTest extends TestCase {
 		$loop = $this->loop(facade: $facade);
 
 		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor]));
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceRunBuilder::make(functions: [$descriptor]));
 
 		$this->assertCount(1, $infos);
 		$info = $infos[0];
@@ -643,6 +644,7 @@ class ToolLoopTest extends TestCase {
 
 		$loop = $this->loop(facade: $this->createMock(ToolRegistryFacade::class));
 		$infos = $loop->buildFunctionInfos(run: self::surface(functions: $functions));
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceRunBuilder::make(functions: $functions));
 
 		$this->assertCount(2, $infos);
 		$this->assertSame('demo_bare', $infos[0]->name);
@@ -749,6 +751,7 @@ class ToolLoopTest extends TestCase {
 
 		$loop = $this->loop(facade: $facade);
 		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor], trace: new RunTraceCollector(), dryRun: true));
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceRunBuilder::make(functions: [$descriptor], properties: ['trace' => new RunTraceCollector(), 'dryRun' => true]));
 
 		$invoker = $infos[0]->instance;
 		$encoded = $invoker->demo_create(name: 'x');
@@ -782,6 +785,7 @@ class ToolLoopTest extends TestCase {
 
 		$loop = $this->loop(facade: $facade);
 		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor], dryRun: true));
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceRunBuilder::make(functions: [$descriptor], properties: ['dryRun' => true]));
 
 		$infos[0]->instance->pipelinq_searchLeads(query: 'x');
 
@@ -817,6 +821,7 @@ class ToolLoopTest extends TestCase {
 
 		$loop = $this->loop(facade: $facade);
 		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor], trace: new RunTraceCollector(), dryRun: true));
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceRunBuilder::make(functions: [$descriptor], properties: ['trace' => new RunTraceCollector(), 'dryRun' => true]));
 
 		$decoded = json_decode($infos[0]->instance->hermiq_webFetch(url: 'https://example.com'), true);
 

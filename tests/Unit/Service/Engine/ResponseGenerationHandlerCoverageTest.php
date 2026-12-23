@@ -21,6 +21,7 @@ use OCA\Hermiq\Service\AiFeature\FeatureProviderResolver;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\RunProviderRecord;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
+use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderCooldown;
@@ -83,8 +84,8 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 		$loop = $this->createMock(ToolLoop::class);
 		$loop->method('listAgentFunctions')->willReturn($functions);
 		$loop->method('buildFunctionInfos')->willReturnCallback(
-			static function (...$arguments) use ($infos, &$runIds): array {
-				$runIds[] = $arguments[7];
+			static function (ToolSurfaceRun $run) use ($infos, &$runIds): array {
+				$runIds[] = $run->runId;
 				return $infos;
 			}
 		);
@@ -102,14 +103,7 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 	 * @return string
 	 */
 	private static function turn(ResponseGenerationHandler $handler, ?ObjectEntity $agent=null, ?RunTraceCollector $trace=null, string $conversationId=''): string {
-		return $handler->generateResponse(
-			userMessage: 'Hoi',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: $agent,
-			trace: $trace,
-			conversationId: $conversationId
-		);
+		return $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hoi', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $agent, 'trace' => $trace, 'conversationId' => $conversationId]));
 	}//end turn()
 
 	/**

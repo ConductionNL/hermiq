@@ -66,12 +66,7 @@ final class ProviderTurnCallResponsesModeTest extends TestCase {
 		$agent->setObject(['prompt' => 'You are helpful.']);
 
 		$handler = new ResponseGenerationHandler($factory, $loop, new NullLogger());
-		$reply = $handler->generateResponse(
-			userMessage: 'weather in Paris?',
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: $agent
-		);
+		$reply = $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'weather in Paris?', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $agent]));
 
 		$this->assertSame('Responses answer', $reply);
 		$this->assertSame($driver, $captured['driver']);

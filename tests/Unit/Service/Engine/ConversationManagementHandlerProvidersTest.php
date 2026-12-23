@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
+use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -52,7 +53,7 @@ class ConversationManagementHandlerProvidersTest extends TestCase {
 		$factory = $this->createMock(ProviderFactory::class);
 		$factory->method('getLlmConfig')->willReturn(['chatProvider' => $driver->provider]);
 		$factory->expects($this->once())->method('createChatDriver')
-			->with(['chatProvider' => $driver->provider], null, null, $organisation)
+			->with(['chatProvider' => $driver->provider], $organisation)
 			->willReturn($driver);
 
 		return $factory;
@@ -76,10 +77,10 @@ class ConversationManagementHandlerProvidersTest extends TestCase {
 		$factory = $this->factory(driver: $driver, organisation: 'org-1');
 		$factory->expects($this->never())->method('callFireworksChat');
 		$factory->expects($this->once())->method('callAnthropicChat')->willReturnCallback(
-			function (string $credentialId, string $model, string $baseUrl, array $messageHistory, string $authMode = 'api_key', ?int $maxTokens = null, array $functions = [], ?callable $toolExecutor = null, string $executionMode = 'http'): string {
-				$this->assertSame(['cred-a', 'claude-x', 'https://api.anthropic.test', 'oauth', 'cli'], [$credentialId, $model, $baseUrl, $authMode, $executionMode]);
-				$this->assertCount(1, $messageHistory);
-				$this->assertSame('Summarise this', $messageHistory[0]->content);
+			function (AnthropicChatRun $run): string {
+				$this->assertSame(['cred-a', 'claude-x', 'https://api.anthropic.test', 'oauth', 'cli'], [$run->credentialId, $run->model, $run->baseUrl, $run->authMode, $run->executionMode]);
+				$this->assertCount(1, $run->messageHistory);
+				$this->assertSame('Summarise this', $run->messageHistory[0]->content);
 				return 'An answer';
 			}
 		);

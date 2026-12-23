@@ -35,6 +35,7 @@ use OCA\Hermiq\Kernel\Contracts\ProviderFactoryInterface;
 use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
 use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
+use OCA\Hermiq\Service\Llm\AgentModelChoice;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -215,7 +216,7 @@ final class ChatControllerUncoveredPathsTest extends TestCase {
 		$this->providerFactory->method('getLlmConfig')->willReturn(['provider' => 'openai']);
 		$this->providerFactory->expects(self::once())
 			->method('createChatDriver')
-			->with(['provider' => 'openai'], null)
+			->with(['provider' => 'openai'])
 			->willReturn(new ChatDriver(provider: 'openai', chat: null, model: 'gpt-x'));
 		$this->providerFactory->expects(self::never())->method('warmAnthropicCli');
 
@@ -240,7 +241,7 @@ final class ChatControllerUncoveredPathsTest extends TestCase {
 		$this->providerFactory->method('getLlmConfig')->willReturn([]);
 		$this->providerFactory->expects(self::once())
 			->method('createChatDriver')
-			->with([], 'claude-x')
+			->with([], null, null, null, [], self::equalTo(new AgentModelChoice(model: 'claude-x')))
 			->willReturn(new ChatDriver(provider: 'anthropic', chat: null, model: 'claude-x', credentialId: 'cred-7', executionMode: 'cli'));
 		$this->providerFactory->expects(self::once())
 			->method('warmAnthropicCli')

@@ -31,14 +31,16 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use LLPhant\Chat\FunctionInfo\FunctionInfo;
-use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Kernel\Contracts\GuardrailPolicyServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\RunTokenServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolLoopInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolSearchServiceInterface;
+use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
+use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
@@ -53,7 +55,6 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * The governed tools/call dispatch of McpRunController.
@@ -372,7 +373,7 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 		$guardrail->method('effectivePolicyFor')->willReturn(['source' => 'default']);
 		$guardrail->method('filterOutputValue')->willReturnArgument(1);
 		$this->toolLoop->expects(self::once())->method('buildFunctionInfos')
-			->with(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), 'conv-1', 'run-1')
+			->with(self::callback(static fn (ToolSurfaceRun $run): bool => $run->conversationId === 'conv-1' && $run->runId === 'run-1'))
 			->willReturn([$this->functionInfo(self::TOOL, '{"n":1}')]);
 
 		$this->controller(body: $this->callBody(), guardrail: $guardrail)->handle();
@@ -524,7 +525,7 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 	public function testTheTokensProjectKeyReachesTheInvoker(): void {
 		$this->toolLoop->expects(self::once())
 			->method('buildFunctionInfos')
-			->with(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), 'omgevingsvisie-2040')
+			->with(self::callback(static fn (ToolSurfaceRun $run): bool => $run->projectKey === 'omgevingsvisie-2040'))
 			->willReturn([$this->functionInfo(self::TOOL, '{}')]);
 
 		$this->controller(body: $this->callBody(), binding: ['projectKey' => 'omgevingsvisie-2040'])->handle();
@@ -540,7 +541,7 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 	public function testATokenWithoutAProjectBuildsNoProjectKey(): void {
 		$this->toolLoop->expects(self::once())
 			->method('buildFunctionInfos')
-			->with(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), '')
+			->with(self::callback(static fn (ToolSurfaceRun $run): bool => $run->projectKey === ''))
 			->willReturn([$this->functionInfo(self::TOOL, '{}')]);
 
 		$this->controller(body: $this->callBody())->handle();

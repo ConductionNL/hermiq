@@ -105,6 +105,13 @@ final class GovernedResearchToolsTest extends TestCase {
 						&& $run->conversationId === 'conv-1'
 				)
 			)
+			->with(self::callback(
+				fn (ToolSurfaceRun $run): bool => $run->functions === $functions
+					&& $run->agent === $this->agent
+					&& $run->organisation === 'org-1'
+					&& $run->dryRun === false
+					&& $run->conversationId === 'conv-1'
+			))
 			->willReturn($this->infos(search: 'hermiq_webSearch', fetch: 'hermiq_webFetch'));
 
 		$toolbox = $this->tools()->open(agentId: 'agent-1', organisation: 'org-1', conversationId: 'conv-1');

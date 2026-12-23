@@ -2038,6 +2038,9 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @return string Always `ran`; a failed dispatch is recorded on the schedule.
 	 *
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-an-administrator-limits-how-many-runs-go-at-once-req-prun-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) OccurrenceClaim is a set of pure functions over a schedule's
+	 * stored data; it holds no state to inject.
 	 */
 	private function runClaimedQueued(ObjectEntity $schedule, DateTimeImmutable $now): string {
 		try {

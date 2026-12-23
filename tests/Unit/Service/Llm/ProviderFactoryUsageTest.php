@@ -151,14 +151,7 @@ class ProviderFactoryUsageTest extends TestCase {
 			]
 		);
 
-		$text = $factory->callAnthropicChat(
-			credentialId: 'cred-anthropic',
-			model: 'claude-opus-4-8',
-			baseUrl: 'https://api.anthropic.com/v1',
-			messageHistory: $this->history(),
-			functions: [['name' => 'list_cases', 'description' => 'List cases', 'parameters' => ['type' => 'object', 'properties' => []]]],
-			toolExecutor: static fn (string $name, array $input): string => '[]'
-		);
+		$text = $factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: 'cred-anthropic', model: 'claude-opus-4-8', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => $this->history(), 'functions' => [['name' => 'list_cases', 'description' => 'List cases', 'parameters' => ['type' => 'object', 'properties' => []]]], 'toolExecutor' => static fn (string $name, array $input): string => '[]']));
 
 		$this->assertSame('Two cases are due.', $text);
 		$this->assertSame(['promptTokens' => 920, 'completionTokens' => 100], $factory->lastCallUsage());
@@ -181,18 +174,10 @@ class ProviderFactoryUsageTest extends TestCase {
 		$factory = $this->factory(array_fill(0, 12, $askAgain));
 
 		$executed = 0;
-		$factory->callAnthropicChat(
-			credentialId: 'cred-anthropic',
-			model: 'claude-opus-4-8',
-			baseUrl: 'https://api.anthropic.com/v1',
-			messageHistory: $this->history(),
-			functions: [['name' => 'list_cases', 'description' => 'List cases', 'parameters' => ['type' => 'object', 'properties' => []]]],
-			toolExecutor: static function (string $name, array $input) use (&$executed): string {
+		$factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: 'cred-anthropic', model: 'claude-opus-4-8', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => $this->history(), 'functions' => [['name' => 'list_cases', 'description' => 'List cases', 'parameters' => ['type' => 'object', 'properties' => []]]], 'toolExecutor' => static function (string $name, array $input) use (&$executed): string {
 				$executed++;
 				return '[]';
-			},
-			maxToolCalls: 2
-		);
+			}, 'maxToolCalls' => 2]));
 
 		$this->assertSame(2, $executed, 'The third tool call must not run.');
 		$this->assertSame(3, $factory->lastCallUsage()['promptTokens'], 'Two tool rounds and one closing request.');
@@ -218,20 +203,10 @@ class ProviderFactoryUsageTest extends TestCase {
 			]
 		);
 
-		$factory->callAnthropicChat(
-			credentialId: 'cred-anthropic',
-			model: 'claude-opus-4-8',
-			baseUrl: 'https://api.anthropic.com/v1',
-			messageHistory: $this->history()
-		);
+		$factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: 'cred-anthropic', model: 'claude-opus-4-8', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => $this->history()]));
 		$this->assertSame(['promptTokens' => 10, 'completionTokens' => 2], $factory->lastCallUsage());
 
-		$factory->callAnthropicChat(
-			credentialId: 'cred-anthropic',
-			model: 'claude-opus-4-8',
-			baseUrl: 'https://api.anthropic.com/v1',
-			messageHistory: $this->history()
-		);
+		$factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: 'cred-anthropic', model: 'claude-opus-4-8', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => $this->history()]));
 		$this->assertSame([], $factory->lastCallUsage());
 	}//end testAnAnswerWithoutUsageReportsNone()
 }//end class

@@ -89,19 +89,12 @@ class ProviderFactoryAnthropicCachingTest extends TestCase {
 	 * @return string
 	 */
 	private function toolTurn(ProviderFactory $factory): string {
-		return $factory->callAnthropicChat(
-			credentialId: 'cred',
-			model: 'claude-x',
-			baseUrl: 'https://api.anthropic.com/v1',
-			messageHistory: [
+		return $factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: 'cred', model: 'claude-x', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => [
 				LLPhantMessage::system('You are the case assistant.'),
 				LLPhantMessage::user('First question'),
 				LLPhantMessage::assistant('First answer'),
 				LLPhantMessage::user('List my cases'),
-			],
-			functions: [['name' => 'list_cases', 'description' => 'List cases', 'parameters' => ['type' => 'object', 'properties' => []]]],
-			toolExecutor: static fn (): string => '["case-1"]'
-		);
+			], 'functions' => [['name' => 'list_cases', 'description' => 'List cases', 'parameters' => ['type' => 'object', 'properties' => []]]], 'toolExecutor' => static fn (): string => '["case-1"]']));
 	}//end toolTurn()
 
 	/**
@@ -150,12 +143,7 @@ class ProviderFactoryAnthropicCachingTest extends TestCase {
 			]
 		);
 		foreach (['CONTEXT: document A', 'CONTEXT: document B'] as $retrieved) {
-			$factory->callAnthropicChat(
-				credentialId: 'cred',
-				model: 'claude-x',
-				baseUrl: 'https://api.anthropic.com/v1',
-				messageHistory: [LLPhantMessage::system('You are the case assistant.'), LLPhantMessage::system($retrieved), LLPhantMessage::user('Question')]
-			);
+			$factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: 'cred', model: 'claude-x', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => [LLPhantMessage::system('You are the case assistant.'), LLPhantMessage::system($retrieved), LLPhantMessage::user('Question')]]));
 		}
 
 		[$first, $second] = $this->bodies;
