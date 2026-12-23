@@ -43,7 +43,7 @@ final class ObjectSaver {
 	 * @param object                                                         $objectService OpenRegister's object service.
 	 * @param array<string, mixed>                                           $object        The object data.
 	 * @param ObjectFindTarget                                               $target        The register and schema to save at.
-	 * @param array<string, mixed> $options       Optional: uuid to update (absent creates), rbac and multitenancy flags (absent keeps the service default).
+	 * @param array<string, mixed> $options       uuid (update), rbac, multitenancy; absent keeps the default.
 	 *
 	 * @return mixed The saved object as the object service returns it.
 	 *
