@@ -58,6 +58,8 @@ use OCA\Hermiq\Kernel\Contracts\ActionAuthServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\GitHubTemplatePushServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\SkillMarketplaceServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\SkillServiceInterface;
+use OCA\Hermiq\Service\BrokerCredential;
+use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -528,11 +530,9 @@ class SkillMarketplaceController extends Controller {
 	private function pushPackage(SkillGithubPublishRun $run): array {
 		return $this->pushService->push(
 			package: $run->package,
-			owner: $run->owner,
-			repo: $run->repo,
+			target: new GitHubRepoTarget(owner: $run->owner, repo: $run->repo),
+			credential: new BrokerCredential(credentialId: $run->credentialId, actingUserId: $run->user->getUID()),
 			visibility: $run->repositoryVisibility(),
-			credentialId: $run->credentialId,
-			actingUserId: $run->user->getUID(),
 			kind: GitHubTemplatePushServiceInterface::KIND_SKILL,
 			// Publish-time file SELECTION (skills-marketplace delta): learnings.md
 			// ships, learning-candidates.md is stripped — same selection as republish.

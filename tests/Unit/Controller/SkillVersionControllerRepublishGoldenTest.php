@@ -32,7 +32,9 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use Error;
 use OCA\Hermiq\Controller\SkillVersionController;
 use OCA\Hermiq\Service\ActionAuthService;
+use OCA\Hermiq\Service\BrokerCredential;
 use OCA\Hermiq\Service\FederatedStorePublisher;
+use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\Hermiq\Service\SeedCustodyService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\Hermiq\Service\SkillVersionService;
@@ -324,7 +326,7 @@ class SkillVersionControllerRepublishGoldenTest extends TestCase {
 		$this->skillService->expects($this->once())->method('exportSkill')->with('skill-1');
 		$this->skillService->expects($this->once())->method('publishFileSelection')->with('skill-1')->willReturn(null);
 		$this->pushService->expects($this->once())->method('pushUpdate')
-			->with('PACKAGE', 'acme', 'hermiq-skill-x', 'cred-1', 'alice', FederatedStorePublisher::KIND_SKILL, [])
+			->with('PACKAGE', new GitHubRepoTarget(owner: 'acme', repo: 'hermiq-skill-x'), new BrokerCredential(credentialId: 'cred-1', actingUserId: 'alice'), FederatedStorePublisher::KIND_SKILL, [])
 			->willReturn(['repoUrl' => 'u', 'commitSha' => 'sha-1']);
 		$this->skillService->expects($this->once())->method('stampGithubPublish')
 			->with('skill-1', 'acme', 'hermiq-skill-x', $this->matchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/'));

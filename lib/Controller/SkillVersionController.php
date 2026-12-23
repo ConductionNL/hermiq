@@ -45,6 +45,8 @@ use OCA\Hermiq\Kernel\Contracts\GitHubTemplatePushServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\SeedCustodyServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\SkillServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\SkillVersionServiceInterface;
+use OCA\Hermiq\Service\BrokerCredential;
+use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -443,10 +445,8 @@ class SkillVersionController extends Controller {
 	private function pushPackage(IUser $user, SkillRepublishRun $run): array {
 		return $this->pushService->pushUpdate(
 			package: $run->package,
-			owner: $run->owner(),
-			repo: $run->repo(),
-			credentialId: $run->credentialId,
-			actingUserId: $user->getUID(),
+			target: new GitHubRepoTarget(owner: $run->owner(), repo: $run->repo()),
+			credential: new BrokerCredential(credentialId: $run->credentialId, actingUserId: $user->getUID()),
 			kind: GitHubTemplatePushServiceInterface::KIND_SKILL,
 			auxFiles: ($this->skillService->publishFileSelection(skillId: $run->skillId) ?? [])
 		);
