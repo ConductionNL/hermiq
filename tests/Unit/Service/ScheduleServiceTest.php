@@ -49,6 +49,7 @@ use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\Hermiq\Service\SkillVersionService;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Mcp\Db\Agent;
 
@@ -2303,11 +2304,11 @@ class ScheduleServiceTest extends TestCase {
 			}
 		);
 
-		$this->service->runAgentAsOwner(owner: 'alice', agentId: 'agent-uuid', prompt: 'Continue working on the goal', continueSessionUuid: 'goal-session');
+		$this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-uuid', prompt: 'Continue working on the goal', continueSessionUuid: 'goal-session'));
 		$this->assertSame([], $created, 'a goal turn opens no new session');
 		$this->assertSame(['goal-session'], $conversations);
 
-		$this->service->runAgentAsOwner(owner: 'alice', agentId: 'agent-uuid', prompt: 'Continue working on the goal', continueSessionUuid: 'bob-session');
+		$this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-uuid', prompt: 'Continue working on the goal', continueSessionUuid: 'bob-session'));
 		$this->assertCount(1, $created, 'another person\'s session is never continued');
 		$this->assertSame(['goal-session', 'new-session'], $conversations);
 
@@ -4712,7 +4713,7 @@ class ScheduleServiceTest extends TestCase {
 
 		$this->expectException(AgentSwitchedOffException::class);
 
-		$this->service->runAgentAsOwner(owner: 'alice', agentId: 'agent-off', prompt: 'go');
+		$this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-off', prompt: 'go'));
 
 	}//end testRunAgentAsOwnerRefusesASwitchedOffAgent()
 
@@ -4933,7 +4934,7 @@ class ScheduleServiceTest extends TestCase {
 
 		$this->expectException(GuardrailBlockedException::class);
 
-		$this->service->runAgentAsOwner(owner: 'alice', agentId: 'agent-uuid', prompt: 'go');
+		$this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-uuid', prompt: 'go'));
 
 	}//end testABlockingInputFilterRefusesTheLegacyRunBeforeAnyConversation()
 
@@ -4962,7 +4963,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->service = $this->makeService();
 		$this->objectService->method('findAll')->willReturn([]);
 
-		$output = $this->service->runAgentAsOwner(owner: 'alice', agentId: 'agent-uuid', prompt: 'mail jan@example.nl');
+		$output = $this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-uuid', prompt: 'mail jan@example.nl'));
 
 		$this->assertSame('done', $output);
 

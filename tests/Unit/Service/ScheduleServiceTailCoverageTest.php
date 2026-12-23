@@ -38,6 +38,7 @@ use OCA\Hermiq\Service\RunDoneNotifier;
 use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -569,7 +570,7 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 	 */
 	public function testADryRunWithoutTheEngineIsRefused(): void {
 		$this->expectException(EngineRequiredException::class);
-		$this->service()->runAgentAsOwner(owner: 'alice', agentId: 'agent-1', prompt: 'p', dryRun: true);
+		$this->service()->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-1', prompt: 'p', dryRun: true));
 	}//end testADryRunWithoutTheEngineIsRefused()
 
 	/**
@@ -616,7 +617,7 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 
 		$thrown = null;
 		try {
-			$this->service()->runAgentAsOwner(owner: 'alice', agentId: 'agent-1', prompt: 'p');
+			$this->service()->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-1', prompt: 'p'));
 		} catch (Throwable $e) {
 			// The run itself cannot go on without the agent; only the fallback is under test.
 			$thrown = $e;
