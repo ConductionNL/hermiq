@@ -29,8 +29,8 @@ const pageIds = new Set(manifest.pages.map((page) => page.id))
 const steps = manifest.walkthrough.tours.flatMap((tour) =>
 	tour.steps.map((step) => ({ tour: tour.id, ...step })),
 )
-function forKind (pick) {
-  return steps.filter(pick).map((step) => [`${step.tour}/${step.id}`, step])
+function forKind(pick) {
+	return steps.filter(pick).map((step) => [`${step.tour}/${step.id}`, step])
 }
 
 describe('walkthrough targets', () => {
