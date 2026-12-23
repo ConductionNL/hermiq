@@ -27,6 +27,7 @@ namespace OCA\Hermiq\BackgroundJob;
 use DateTime;
 use DateTimeImmutable;
 use OCA\Hermiq\Service\ObjectSaver;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\Hermiq\Service\ReportSubscriptionSchedule;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -181,11 +182,8 @@ class ReportSubscriptionJob extends TimedJob {
 		(new ObjectSaver())->save(
 			objectService: $this->objectService,
 			object: $data,
-			register: self::REGISTER,
-			schema: self::SCHEMA,
-			uuid: (string)$subscription->getUuid(),
-			rbac: false,
-			multitenancy: false
+			target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+			options: ['uuid' => (string)$subscription->getUuid(), 'rbac' => false, 'multitenancy' => false]
 		);
 	}//end saveSent()
 
