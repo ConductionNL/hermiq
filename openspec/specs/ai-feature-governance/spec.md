@@ -172,8 +172,6 @@ and `AI::Assistance`, permissions `admin.ai_provider` and
 
 #### Scenario: An unbound feature keeps today's behaviour
 
-@e2e exclude covered by FeatureProviderResolverTest::testAnUnboundFeatureFallsBackToThePolicyDefault (phpunit)
-
 
 - **GIVEN** a feature with no provider or model set
 - **WHEN** it runs
