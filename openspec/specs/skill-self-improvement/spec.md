@@ -431,6 +431,7 @@ draft lineage is reconstructable.
 - WHEN an auditor reads the skill's audit entries
 - THEN an entry MUST show the transition to `discarded`, the acting principal (the
   consolidation job), both pass rates, and the timestamp
+- @e2e exclude covered by SkillConsolidationServiceTest::testAnAutoDiscardIsReconstructableFromTheAuditTrail (phpunit)
 
 ### Requirement: The SkillDetail review surface presents diff, provenance, and verdicts with three actions
 
