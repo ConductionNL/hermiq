@@ -159,15 +159,31 @@ describe('loadHistory', () => {
 			'fetch',
 			answering(200, {
 				results: [
-					{ action: 'agent-run', context: { status: 'skipped_killswitch', summary: 'Halted' } },
-					{ action: 'agent-run', context: { status: 'skipped_budget', summary: 'Over the cap' } },
-					{ action: 'agent-run', context: { status: 'awaiting_approval', summary: 'Waiting' } },
+					{
+						action: 'agent-run',
+						context: { status: 'skipped_killswitch', summary: 'Halted' },
+					},
+					{
+						action: 'agent-run',
+						context: {
+							status: 'skipped_budget',
+							summary: 'Over the cap',
+						},
+					},
+					{
+						action: 'agent-run',
+						context: { status: 'awaiting_approval', summary: 'Waiting' },
+					},
 				],
 			}),
 		)
 		const ctx = widget({})
 		await ctx.loadHistory()
-		expect(ctx.runs.map((run) => run.status)).toEqual(['skipped_killswitch', 'skipped_budget', 'awaiting_approval'])
+		expect(ctx.runs.map((run) => run.status)).toEqual([
+			'skipped_killswitch',
+			'skipped_budget',
+			'awaiting_approval',
+		])
 		expect(ctx.runs.map((run) => ctx.statusLabel(run.status))).toEqual([
 			'Blocked (kill-switch)',
 			'Blocked (budget)',
