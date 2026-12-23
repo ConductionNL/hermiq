@@ -30,3 +30,4 @@ The system's `l10n/nl.json` MUST contain a non-empty translation for every key p
 - **GIVEN** `l10n/nl.json`
 - **WHEN** each of its keys is checked against `l10n/en.json`
 - **THEN** every key MUST have a matching key in `l10n/en.json`
+- @e2e exclude covered by DutchCatalogueParityTest::testNoDutchKeyIsOrphaned (phpunit)

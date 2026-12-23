@@ -67,6 +67,7 @@ the AI-feature governance register.
 - **WHEN** an instance admin views its row on the Algorithm register tab
 - **THEN** the Publish button MUST be disabled
 - **AND** a tooltip/reason MUST name `wettelijkeGrondslag` as a missing condition
+- @e2e exclude covered by tests/vitest/ai-feature-register-rows.spec.js 'offers publish to an unpublished row and withdraw to a published one' (vitest; the disabled button and its missing-conditions tooltip)
 
 #### Scenario: Non-high-risk features do not appear
 - **GIVEN** `AiFeature` records with `riskCategory` of `minimal`, `limited`, and `high`
