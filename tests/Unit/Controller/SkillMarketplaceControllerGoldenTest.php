@@ -31,7 +31,9 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use Error;
 use OCA\Hermiq\Controller\SkillMarketplaceController;
 use OCA\Hermiq\Service\ActionAuthService;
+use OCA\Hermiq\Service\BrokerCredential;
 use OCA\Hermiq\Service\FederatedStorePublisher;
+use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\Hermiq\Service\SkillMarketplaceService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -387,7 +389,7 @@ class SkillMarketplaceControllerGoldenTest extends TestCase {
 			$this->skills->expects($this->once())->method('publishFileSelection')->with('skill-1')->willReturn([['name' => 'learnings.md']]);
 			$this->push->method('isBrokerAvailable')->willReturn(true);
 			$this->push->expects($this->once())->method('push')
-				->with('PKG', 'acme.co', 'demo_skill-1', $expected, 'cred-1', 'alice', FederatedStorePublisher::KIND_SKILL, [['name' => 'learnings.md']])
+				->with('PKG', new GitHubRepoTarget(owner: 'acme.co', repo: 'demo_skill-1'), new BrokerCredential(credentialId: 'cred-1', actingUserId: 'alice'), $expected, FederatedStorePublisher::KIND_SKILL, [['name' => 'learnings.md']])
 				->willReturn(['repoUrl' => 'u', 'commitSha' => 's']);
 			$this->skills->expects($this->once())->method('stampGithubPublish')
 				->with('skill-1', 'acme.co', 'demo_skill-1', $this->matchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/'));

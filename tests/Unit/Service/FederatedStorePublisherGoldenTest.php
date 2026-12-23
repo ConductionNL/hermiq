@@ -23,7 +23,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
+use OCA\Hermiq\Service\BrokerCredential;
 use OCA\Hermiq\Service\FederatedStorePublisher;
+use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\Hermiq\Tests\Unit\Support\GitHubBackedEngine;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use PHPUnit\Framework\TestCase;
@@ -246,11 +248,9 @@ final class FederatedStorePublisherGoldenTest extends TestCase {
 	public function testPushOfASkill(): void {
 		$result = $this->service()->push(
 			package: 'PKG',
-			owner: 'acme',
-			repo: 'demo',
+			target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
 			visibility: 'public',
-			credentialId: 'cred-1',
-			actingUserId: 'alice',
+			credential: new BrokerCredential(credentialId: 'cred-1', actingUserId: 'alice'),
 			kind: FederatedStorePublisher::KIND_SKILL,
 			auxFiles: [
 				'x',
@@ -312,11 +312,9 @@ final class FederatedStorePublisherGoldenTest extends TestCase {
 		$this->answers['PUT /repos/acme/demo/topics'] = ['status' => 422, 'body' => ''];
 		$result = $this->service()->push(
 			package: '{}',
-			owner: 'acme',
-			repo: 'demo',
+			target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
 			visibility: 'private',
-			credentialId: 'cred-1',
-			actingUserId: 'alice'
+			credential: new BrokerCredential(credentialId: 'cred-1', actingUserId: 'alice')
 		);
 
 		$this->assertSame(expected: ['repoUrl' => 'https://github.com/acme/demo', 'commitSha' => 'engine-commit-sha'], actual: $result);
@@ -366,7 +364,7 @@ final class FederatedStorePublisherGoldenTest extends TestCase {
 	 */
 	public function testPushRefusals(): void {
 		$push = fn (string $credential = 'cred-1', string $owner = 'acme') => fn () => $this->service()->push(
-			package: '{}', owner: $owner, repo: 'demo', visibility: 'private', credentialId: $credential, actingUserId: 'alice'
+			package: '{}', target: new GitHubRepoTarget(owner: $owner, repo: 'demo'), visibility: 'private', credential: new BrokerCredential(credentialId: $credential, actingUserId: 'alice')
 		);
 
 		$this->assertSame(expected: 'GitHub publish requires a broker credential.', actual: $this->refusal(publish: $push(credential: '')));
@@ -423,10 +421,8 @@ final class FederatedStorePublisherGoldenTest extends TestCase {
 		$this->answers['GET /repos/acme/demo'] = ['status' => 200, 'body' => '{"default_branch":"trunk"}'];
 		$result = $this->service()->pushUpdate(
 			package: 'PKG',
-			owner: 'acme',
-			repo: 'demo',
-			credentialId: 'cred-1',
-			actingUserId: 'alice',
+			target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
+			credential: new BrokerCredential(credentialId: 'cred-1', actingUserId: 'alice'),
 			auxFiles: [['name' => 'learnings.md', 'content' => 'L']]
 		);
 		$this->assertSame(expected: ['repoUrl' => 'https://github.com/acme/demo', 'commitSha' => 'engine-commit-sha'], actual: $result);
@@ -457,10 +453,8 @@ final class FederatedStorePublisherGoldenTest extends TestCase {
 			actual: $this->refusal(
 				publish: fn () => $this->service()->pushUpdate(
 					package: 'P',
-					owner: 'acme',
-					repo: 'demo',
-					credentialId: 'cred-1',
-					actingUserId: 'alice'
+					target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
+					credential: new BrokerCredential(credentialId: 'cred-1', actingUserId: 'alice')
 				)
 			)
 		);
@@ -475,16 +469,16 @@ final class FederatedStorePublisherGoldenTest extends TestCase {
 		$this->setUp();
 		$this->assertSame(
 			expected: 'GitHub republish requires a broker credential.',
-			actual: $this->refusal(publish: fn () => $this->service()->pushUpdate(package: 'P', owner: 'acme', repo: 'demo', credentialId: ''))
+			actual: $this->refusal(publish: fn () => $this->service()->pushUpdate(package: 'P', target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'), credential: new BrokerCredential(credentialId: '', actingUserId: null)))
 		);
 		$this->assertSame(
 			expected: 'GitHub republish requires a valid owner and repository name.',
-			actual: $this->refusal(publish: fn () => $this->service()->pushUpdate(package: 'P', owner: 'acme', repo: '', credentialId: 'c'))
+			actual: $this->refusal(publish: fn () => $this->service()->pushUpdate(package: 'P', target: new GitHubRepoTarget(owner: 'acme', repo: ''), credential: new BrokerCredential(credentialId: 'c', actingUserId: null)))
 		);
 		$failed = $this->refusal(publish: function () {
 			$this->answers['GET /repos/acme/demo'] = ['status' => 200, 'body' => '{}'];
 			$this->failEngine = true;
-			$this->service()->pushUpdate(package: 'P', owner: 'acme', repo: 'demo', credentialId: 'cred-1', actingUserId: 'alice');
+			$this->service()->pushUpdate(package: 'P', target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'), credential: new BrokerCredential(credentialId: 'cred-1', actingUserId: 'alice'));
 		});
 		$this->assertSame(expected: 'GitHub publish: OpenRegister\'s federated config engine did not commit; nothing was published.', actual: $failed);
 	}//end testRepublish()

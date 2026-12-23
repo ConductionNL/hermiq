@@ -353,17 +353,18 @@ class ProviderTurnCall {
 	 * @return array<int, \LLPhant\Chat\FunctionInfo\FunctionInfo>
 	 */
 	private function functionInfosFor(ResponseTurnRun $run): array {
-		return $this->toolLoop->buildFunctionInfos(
-			functions: $run->progress->functions,
-			channel: $run->channel,
-			trace: $run->trace,
-			agent: $run->agent,
-			organisation: $run->progress->organisation,
-			dryRun: $run->dryRun,
-			conversationId: $run->conversationId,
-			runId: self::approvalRunOf(run: $run),
-			projectKey: $run->projectKey
-		);
+		$surface = new ToolSurfaceRun();
+		$surface->functions      = $run->progress->functions;
+		$surface->channel        = $run->channel;
+		$surface->trace          = $run->trace;
+		$surface->agent          = $run->agent;
+		$surface->organisation   = $run->progress->organisation;
+		$surface->dryRun         = $run->dryRun;
+		$surface->conversationId = $run->conversationId;
+		$surface->runId          = self::approvalRunOf(run: $run);
+		$surface->projectKey     = $run->projectKey;
+
+		return $this->toolLoop->buildFunctionInfos(run: $surface);
 	}//end functionInfosFor()
 
 	/**

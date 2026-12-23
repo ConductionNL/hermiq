@@ -164,7 +164,7 @@ final class ToolLoopCoverageTest extends TestCase {
 	 * @return array<string, mixed> The decoded answer.
 	 */
 	private static function runFlow(ToolLoop $loop, ?ObjectEntity $agent): array {
-		$infos = $loop->buildFunctionInfos(functions: [self::RUN_FLOW], agent: $agent);
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceRunBuilder::make(functions: [self::RUN_FLOW], properties: ['agent' => $agent]));
 		return (array)json_decode((string)$infos[0]->callWithArguments(['flowId' => 'f-1']), true);
 	}//end runFlow()
 
@@ -246,7 +246,7 @@ final class ToolLoopCoverageTest extends TestCase {
 			->willReturn(['toolPolicy' => [['toolId' => 'openregister.runFlow', 'classification' => 'deny']]]);
 		$loop = $this->loop(facade: $this->facade(), session: $this->session(uid: 'bob'), guardrails: $guardrails);
 
-		$infos = $loop->buildFunctionInfos(functions: [self::RUN_FLOW], agent: self::agent(), organisation: 'org-x');
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceRunBuilder::make(functions: [self::RUN_FLOW], properties: ['agent' => self::agent(), 'organisation' => 'org-x']));
 		$answer = (array)json_decode((string)$infos[0]->callWithArguments(['flowId' => 'f-1']), true);
 
 		$this->assertSame([], $this->invoked);
