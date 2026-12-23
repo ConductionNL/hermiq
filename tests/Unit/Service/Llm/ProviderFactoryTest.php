@@ -28,21 +28,22 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 use LLPhant\Chat\Message as LLPhantMessage;
 use LLPhant\Chat\OllamaChat;
 use LLPhant\Chat\OpenAIChat;
-use OCA\Hermiq\Service\Credential\CredentialScopeResolver;
-use OCA\Hermiq\Service\Llm\CliTurn;
-use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\AiFeature\DataUseGate;
 use OCA\Hermiq\Service\AiFeature\DataUseViolationException;
 use OCA\Hermiq\Service\AiFeature\ProviderDataUseRegistry;
+use OCA\Hermiq\Service\Credential\CredentialScopeResolver;
+use OCA\Hermiq\Service\EffectiveModelPolicy;
+use OCA\Hermiq\Service\Llm\AgentModelChoice;
+use OCA\Hermiq\Service\Llm\CliTurn;
+use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
-use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\Hermiq\Service\OrganisationModelPolicyService;
 use OCP\App\IAppManager;
+use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
-use OCP\IAppConfig;
 use OCP\TaskProcessing\IManager;
 use OCP\TaskProcessing\Task;
 use OCP\TaskProcessing\TaskTypes\TextToText;
@@ -102,9 +103,7 @@ class ProviderFactoryTest extends TestCase {
 			llmConfig: [
 				'chatProvider' => 'ollama',
 				'ollamaConfig' => ['url' => 'http://ollama:11434', 'chatModel' => 'llama3'],
-			],
-			agentMaxTokens: 512
-		);
+			], agent: new AgentModelChoice(maxTokens: 512));
 
 		$this->assertSame(512, $driver->maxTokens);
 
@@ -331,10 +330,7 @@ class ProviderFactoryTest extends TestCase {
 					'url' => 'http://localhost:11434',
 					'chatModel' => 'llama2',
 				],
-			],
-			agentModel: 'qwen3.5',
-			agentTemperature: 0.3
-		);
+			], agent: new AgentModelChoice(model: 'qwen3.5', temperature: 0.3));
 
 		$this->assertSame('ollama', $driver->provider);
 		$this->assertInstanceOf(OllamaChat::class, $driver->chat);
@@ -486,9 +482,7 @@ class ProviderFactoryTest extends TestCase {
 					'authMode' => 'oauth',
 					'baseUrl' => 'https://api.anthropic.com/v1/',
 				],
-			],
-			agentModel: 'claude-opus-4-8'
-		);
+			], agent: new AgentModelChoice(model: 'claude-opus-4-8'));
 
 		$this->assertSame('anthropic', $driver->provider);
 		$this->assertNull($driver->chat);
@@ -886,9 +880,7 @@ class ProviderFactoryTest extends TestCase {
 
 		$driver = $factory->createChatDriver(
 			llmConfig: $this->openAiConfig(),
-			organisation: 'org-a',
-			agentCredentialIds: ['openai' => 'cred-digest']
-		);
+			organisation: 'org-a', agent: new AgentModelChoice(credentialIds: ['openai' => 'cred-digest']));
 
 		$this->assertSame('cred-digest', $driver->credentialId);
 
@@ -917,9 +909,7 @@ class ProviderFactoryTest extends TestCase {
 			try {
 				$factory->createChatDriver(
 					llmConfig: $this->openAiConfig(),
-					organisation: $organisation,
-					agentCredentialIds: ['openai' => 'cred-digest']
-				);
+					organisation: $organisation, agent: new AgentModelChoice(credentialIds: ['openai' => 'cred-digest']));
 				$this->fail('A refused pin must stop the turn.');
 			} catch (\OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException $e) {
 				$this->assertSame('The credential pinned to this agent cannot be used for this run.', $e->getMessage());
@@ -940,9 +930,7 @@ class ProviderFactoryTest extends TestCase {
 
 		$this->factoryWithCredentialResolver(null)->createChatDriver(
 			llmConfig: $this->openAiConfig(),
-			organisation: 'org-a',
-			agentCredentialIds: ['openai' => 'cred-digest']
-		);
+			organisation: 'org-a', agent: new AgentModelChoice(credentialIds: ['openai' => 'cred-digest']));
 
 	}//end testAPinWithoutAResolverIsRefused()
 
@@ -960,9 +948,7 @@ class ProviderFactoryTest extends TestCase {
 
 		$driver = $factory->createChatDriver(
 			llmConfig: $this->openAiConfig(),
-			organisation: 'org-a',
-			agentCredentialIds: ['fireworks' => 'cred-fw']
-		);
+			organisation: 'org-a', agent: new AgentModelChoice(credentialIds: ['fireworks' => 'cred-fw']));
 		$this->assertSame('cred-alice', $driver->credentialId);
 
 		$unscoped = $factory->createChatDriver(llmConfig: $this->openAiConfig());

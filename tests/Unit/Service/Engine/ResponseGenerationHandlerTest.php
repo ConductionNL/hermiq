@@ -32,6 +32,7 @@ use LLPhant\Chat\OpenAIChat;
 use OCA\Hermiq\Service\Engine\ProviderTurnCall;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\ToolLoop;
+use OCA\Hermiq\Service\Llm\AgentModelChoice;
 use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ChatDriverRequest;
@@ -91,8 +92,11 @@ class ResponseGenerationHandlerTest extends TestCase {
 			->method('createChatDriver')
 			->with(
 				['chatProvider' => 'fireworks'],
-				'llama-custom',
-				0.2
+				$this->anything(),
+				$this->anything(),
+				$this->anything(),
+				$this->anything(),
+				$this->callback(static fn (AgentModelChoice $agent): bool => $agent->model === 'llama-custom' && $agent->temperature === 0.2)
 			)
 			->willReturn(
 				new ChatDriver(
@@ -369,9 +373,9 @@ class ResponseGenerationHandlerTest extends TestCase {
 			$this->assertInstanceOf(\OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException::class, $e->getPrevious());
 		}
 
-		// The eighth argument is agentCredentialIds, passed as stored; the resolver
+		// The agent's credentialIds are passed as stored; the resolver
 		// reads only non-empty string pins (CredentialScopeResolverTest).
-		$this->assertSame(['fireworks' => 'cred-fw', 'openai' => '', 'bad' => 7], $seen[7] ?? null);
+		$this->assertSame(['fireworks' => 'cred-fw', 'openai' => '', 'bad' => 7], $seen[5]->credentialIds ?? null);
 
 	}//end testTheAgentsPinsReachTheFactoryAndARefusalStopsTheTurn()
 
@@ -407,8 +411,8 @@ class ResponseGenerationHandlerTest extends TestCase {
 			// Expected: the factory double stops the turn.
 		}
 
-		// The ninth argument is attachmentReferences.
-		$this->assertSame(['48213', '501'], $seen[8] ?? null);
+		// The fifth argument is attachmentReferences.
+		$this->assertSame(['48213', '501'], $seen[4] ?? null);
 
 	}//end testTheTurnsAttachmentsReachTheFactory()
 
@@ -444,14 +448,14 @@ class ResponseGenerationHandlerTest extends TestCase {
 		}
 
 		$this->assertSame(['chatProvider' => 'fireworks'], $seen[0]);
-		$this->assertSame('m-1', $seen[1]);
-		$this->assertSame(0.5, $seen[2]);
-		$this->assertSame('org-7', $seen[3]);
-		$this->assertSame(900, $seen[4]);
-		$this->assertSame('summarise', $seen[5]);
-		$this->assertSame('doc-9', $seen[6]);
-		$this->assertSame([], $seen[7]);
-		$this->assertSame([], $seen[8]);
+		$this->assertSame('org-7', $seen[1]);
+		$this->assertSame('summarise', $seen[2]);
+		$this->assertSame('doc-9', $seen[3]);
+		$this->assertSame([], $seen[4]);
+		$this->assertSame('m-1', $seen[5]->model);
+		$this->assertSame(0.5, $seen[5]->temperature);
+		$this->assertSame(900, $seen[5]->maxTokens);
+		$this->assertSame([], $seen[5]->credentialIds);
 
 	}//end testTheAgentsSettingsAndTheDocumentReachTheFactory()
 
@@ -488,8 +492,8 @@ class ResponseGenerationHandlerTest extends TestCase {
 			}
 		}
 
-		$this->assertSame([[], null, null, '', null, null, null, [], []], $seen[0]);
-		$this->assertSame([[], null, null, null, null, null, null, [], []], $seen[1]);
+		$this->assertEquals([[], '', null, null, [], new AgentModelChoice(credentialIds: [])], $seen[0]);
+		$this->assertEquals([[], null, null, null, [], new AgentModelChoice(credentialIds: [])], $seen[1]);
 
 	}//end testUnsetAgentSettingsReachTheFactoryAsNull()
 

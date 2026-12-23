@@ -45,10 +45,11 @@ namespace OCA\Hermiq\Service\Engine;
 
 use Exception;
 use LLPhant\Chat\Message as LLPhantMessage;
-use OCA\Hermiq\Mcp\ComputerToolDescriptors;
 use OCA\Hermiq\Kernel\Contracts\BudgetHardCapInterface;
+use OCA\Hermiq\Mcp\ComputerToolDescriptors;
 use OCA\Hermiq\Service\AiFeature\FeatureProviderResolver;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
+use OCA\Hermiq\Service\Llm\AgentModelChoice;
 use OCA\Hermiq\Service\Llm\AttachmentPartBuilder;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ChatDriverRequest;
@@ -613,14 +614,16 @@ class ResponseGenerationHandler {
 	private function createDriver(array $llmConfig, ChatDriverInputs $inputs): ChatDriver {
 		return $this->providerFactory->createChatDriver(
 			llmConfig: $llmConfig,
-			agentModel: $inputs->model(),
-			agentTemperature: $inputs->temperature(),
 			organisation: $inputs->organisation(),
-			agentMaxTokens: $inputs->maxTokens(),
 			aiFeature: $inputs->aiFeature(),
 			documentReference: $inputs->documentReference(),
-			agentCredentialIds: $inputs->credentialIds(),
-			attachmentReferences: $inputs->attachmentReferences()
+			attachmentReferences: $inputs->attachmentReferences(),
+			agent: new AgentModelChoice(
+				model: $inputs->model(),
+				temperature: $inputs->temperature(),
+				maxTokens: $inputs->maxTokens(),
+				credentialIds: $inputs->credentialIds()
+			)
 		);
 	}//end createDriver()
 

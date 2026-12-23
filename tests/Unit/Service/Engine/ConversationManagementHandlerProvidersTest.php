@@ -53,7 +53,7 @@ class ConversationManagementHandlerProvidersTest extends TestCase {
 		$factory = $this->createMock(ProviderFactory::class);
 		$factory->method('getLlmConfig')->willReturn(['chatProvider' => $driver->provider]);
 		$factory->expects($this->once())->method('createChatDriver')
-			->with(['chatProvider' => $driver->provider], null, null, $organisation)
+			->with(['chatProvider' => $driver->provider], $organisation)
 			->willReturn($driver);
 
 		return $factory;
