@@ -172,7 +172,7 @@ NOT be added to the roster, because the owner is implicitly a participant and a 
 - **WHEN** a second user is added to that room
 - **THEN** that user MUST appear in the session's participant roster
 - **AND** MUST be permitted to take a turn in that session
-@e2e Playwright: seed a session with a second uid in its roster and assert that user's turn is accepted while an unlisted user's is refused.
+@e2e exclude covered by ConversationParticipationTest::testListedParticipantMayTakeTurn and ConversationParticipationTest::testNonParticipantIsRefused (phpunit)
 
 #### Scenario: The roster excludes bots and the owner
 

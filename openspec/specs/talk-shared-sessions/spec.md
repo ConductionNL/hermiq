@@ -98,7 +98,7 @@ MUST NOT derive permission implicitly from live Talk room membership at read tim
 - **GIVEN** a conversation owned by one user with a second user listed in `participants`
 - **WHEN** the second user sends a message to that conversation
 - **THEN** the turn MUST be accepted and processed
-@e2e Live: with two users, add the second to a conversation's roster and assert their message is answered.
+@e2e exclude covered by ConversationParticipationTest::testListedParticipantMayTakeTurn (phpunit)
 
 #### Scenario: A non-participant is refused at the controller
 
@@ -136,7 +136,7 @@ transcript continues to show the name as it was when the message was sent.
 - **WHEN** a listed participant sends a message in a shared conversation
 - **THEN** the persisted message MUST carry that user's uid in `authorId`
 - **AND** MUST carry their display name at send time in `authorDisplayName`
-@e2e Live: send a message as a participant and assert the stored turn carries their uid and display name.
+@e2e exclude covered by EngineSharedSessionAuthorTest::testASharedSessionRecordsWhoAsked (phpunit)
 
 #### Scenario: The agent's own turn is unattributed
 
