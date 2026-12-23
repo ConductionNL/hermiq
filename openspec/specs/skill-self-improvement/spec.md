@@ -388,6 +388,7 @@ explicit human action.
 - THEN SkillDetail MUST show a rollback suggestion targeting version V
 - AND the accepting reviewer MUST receive a notification
 - AND no rollback MUST occur without an explicit rollback request
+@e2e exclude covered by tests/vitest/skill-memory-schedule.spec.js 'suggests a rollback only after a failed regression gate on a linked dataset since the last accept' (vitest)
 
 ### Requirement: An accepted version behind the published copy raises an explicit republish signal
 
