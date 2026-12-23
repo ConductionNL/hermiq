@@ -262,7 +262,8 @@ class AnswerCacheService {
 		try {
 			$versionId = $this->versions->currentVersionId(agentUuid: (string)$run->agent?->getUuid());
 			$now       = $this->now();
-			$minutes   = $this->ttlMinutes(run: $run);
+			$minutes   = ($this->setting(run: $run)['ttlMinutes'] ?? self::DEFAULT_TTL_MINUTES);
+			$minutes   = (is_int($minutes) === true && $minutes >= 1) ? min($minutes, self::MAX_TTL_MINUTES) : self::DEFAULT_TTL_MINUTES;
 			$entry     = [
 				'agentId' => (string)$run->agent?->getUuid(),
 				'agentVersionId' => (string)$versionId,
@@ -784,22 +785,6 @@ class AnswerCacheService {
 
 		return $setting;
 	}//end setting()
-
-	/**
-	 * The agent's lifetime in minutes, within 1 and the cap.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return int
-	 */
-	private function ttlMinutes(ResponseTurnRun $run): int {
-		$minutes = ($this->setting(run: $run)['ttlMinutes'] ?? self::DEFAULT_TTL_MINUTES);
-		if (is_int($minutes) === false || $minutes < 1) {
-			return self::DEFAULT_TTL_MINUTES;
-		}
-
-		return min($minutes, self::MAX_TTL_MINUTES);
-	}//end ttlMinutes()
 
 	/**
 	 * Now, in UTC.

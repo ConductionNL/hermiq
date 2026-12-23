@@ -214,11 +214,8 @@ class EngineTest extends TestCase {
 				string $conversationId,
 				string $role,
 				string $content,
-				?string $authorId = null,
-				?string $authorDisplayName = null,
-				?string $channel = null,
-				?string $reasoning = null,
-				bool $reasoningWithheld = false,
+				array $author = [],
+				array $turn = [],
 				array $extras = [],
 			) use (&$storedRoles): ObjectEntity {
 				$storedRoles[] = [
@@ -773,7 +770,7 @@ class EngineTest extends TestCase {
 			$historyHandler = $this->createMock(MessageHistoryHandler::class);
 			$recorded = [];
 			$historyHandler->method('storeMessage')->willReturnCallback(
-				function (string $conversationId, string $role, string $content, ?string $authorId = null, ?string $authorDisplayName = null, ?string $channel = null, ?string $reasoning = null, bool $reasoningWithheld = false, array $extras = []) use (&$recorded): ObjectEntity {
+				function (string $conversationId, string $role, string $content, array $author = [], array $turn = [], array $extras = []) use (&$recorded): ObjectEntity {
 					$recorded[$role] = ($extras['answerCache'] ?? null);
 					return $this->entity('msg-' . $role, ['role' => $role, 'content' => $content]);
 				}

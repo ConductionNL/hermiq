@@ -2033,6 +2033,9 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @return string `stale` when the schedule is gone or its pending occurrence changed, else `ran`.
 	 *
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-an-administrator-limits-how-many-runs-go-at-once-req-prun-003
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) OccurrenceClaim is a set of pure functions over a schedule's
+	 * stored data; it holds no state to inject.
 	 */
 	private function runClaimedQueued(string $scheduleUuid, string $occurrenceKey, DateTimeImmutable $now): string {
 		$schedule = $this->findSchedule(uuid: $scheduleUuid);
