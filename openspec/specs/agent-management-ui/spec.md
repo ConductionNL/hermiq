@@ -534,6 +534,8 @@ SHALL NOT change which agents a page holds or the total.
 - **WHEN** hermiq is upgraded
 - **THEN** the "Assistant" is still switched off and there is still only one
 
+@e2e exclude covered by SeedPlainAssistantTest::testAnExistingAssistantIsLeftAloneAndOthersDoNotCount (phpunit)
+
 ## User Stories
 
 - As an agent builder, I want a form to create and configure an agent so that I do not edit JSON by hand.
