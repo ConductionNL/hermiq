@@ -44,6 +44,7 @@ use OCA\Hermiq\Service\Agent\AgentSwitchedOffException;
 use OCA\Hermiq\Service\Agent\StartFields;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Run\OccurrenceClaim;
 use OCA\Hermiq\Service\Run\RunConcurrencySettings;
@@ -3611,14 +3612,11 @@ class ScheduleService implements ScheduleServiceInterface {
 		$this->lastRunId = $runId;
 
 		try {
-			$result = $this->engine->processMessage(
-				conversationId: (string)$conversation->getUuid(),
-				userId: $owner,
-				userMessage: $prompt,
-				trace: $trace,
-				dryRun: $dryRun,
-				skillSetOverride: $skillSetOverride
-			);
+			$request = new EngineTurnRequest(conversationId: (string)$conversation->getUuid(), userId: $owner, userMessage: $prompt);
+			$request->trace = $trace;
+			$request->dryRun = $dryRun;
+			$request->skillSetOverride = $skillSetOverride;
+			$result = $this->engine->processMessage(request: $request);
 
 			return $this->captureRunResult(result: $result, trace: $trace);
 		} finally {

@@ -36,6 +36,7 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Files\File;
@@ -206,12 +207,12 @@ class EngineAttachmentsTest extends TestCase {
 		$engine = $this->engine();
 
 		try {
-			$engine->processMessage(
+			$engine->processMessage(request: EngineTurnArgs::request(
 				conversationId: 'sess-1',
 				userId: 'bram',
 				userMessage: 'Wat staat hierin?',
 				attachments: [['fileId' => 48213]]
-			);
+			));
 			$this->fail('The colleague\'s file was attached.');
 		} catch (AttachmentRefusedException $refusal) {
 			$this->assertSame('This file is not available to you', $refusal->getMessage());
@@ -234,14 +235,14 @@ class EngineAttachmentsTest extends TestCase {
 		$engine = $this->engine();
 
 		$this->expectException(AttachmentRefusedException::class);
-		$engine->processMessage(
+		$engine->processMessage(request: EngineTurnArgs::request(
 			conversationId: 'sess-1',
 			userId: 'anne',
 			userMessage: 'Kijk even mee',
 			authorId: 'bram',
 			authorDisplayName: 'Bram',
 			attachments: [['fileId' => 48213]]
-		);
+		));
 
 	}//end testTheAuthorIsTheSpeakerNotTheRunningUser()
 
@@ -255,12 +256,12 @@ class EngineAttachmentsTest extends TestCase {
 	public function testAReadableFileIsStoredOnTheTurnAndHandedOn(): void {
 		$engine = $this->engine();
 
-		$engine->processMessage(
+		$engine->processMessage(request: EngineTurnArgs::request(
 			conversationId: 'sess-1',
 			userId: 'anne',
 			userMessage: 'Wat staat er over de oplevertermijn?',
 			attachments: [['fileId' => 48213, 'origin' => 'files']]
-		);
+		));
 
 		$expected = [['fileId' => 48213, 'name' => 'offerte-dakrenovatie-2026.pdf', 'mimeType' => 'application/pdf', 'size' => 184233, 'origin' => 'files']];
 		// PHPUnit hands the callback positional arguments in the order of
@@ -293,12 +294,12 @@ class EngineAttachmentsTest extends TestCase {
 		);
 
 		try {
-			$engine->processMessage(
+			$engine->processMessage(request: EngineTurnArgs::request(
 				conversationId: 'sess-1',
 				userId: 'anne',
 				userMessage: 'Vat samen',
 				attachments: [['fileId' => 48213]]
-			);
+			));
 			$this->fail('The unredacted attachment was not refused.');
 		} catch (AttachmentRefusedException $refusal) {
 			$this->assertStringContainsString('offerte-dakrenovatie-2026.pdf', $refusal->getMessage());
@@ -317,12 +318,12 @@ class EngineAttachmentsTest extends TestCase {
 	public function testTheAttachmentNoticesTravelOnTheResult(): void {
 		$notice = 'This model cannot see images. plattegrond.png was not sent.';
 
-		$result = $this->engine(null, [$notice])->processMessage(
+		$result = $this->engine(null, [$notice])->processMessage(request: EngineTurnArgs::request(
 			conversationId: 'sess-1',
 			userId: 'anne',
 			userMessage: 'Waar is de nooduitgang?',
 			attachments: [['fileId' => 48213, 'origin' => 'files']]
-		);
+		));
 
 		$this->assertSame([$notice], ($result['attachmentNotices'] ?? null));
 
@@ -337,7 +338,7 @@ class EngineAttachmentsTest extends TestCase {
 	 */
 	public function testATurnWithoutAttachmentsIsUnchanged(): void {
 		$engine = $this->engine();
-		$engine->processMessage(conversationId: 'sess-1', userId: 'bram', userMessage: 'Hallo');
+		$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'sess-1', userId: 'bram', userMessage: 'Hallo'));
 
 		$this->assertSame([], ($this->stored[0][8]['attachments'] ?? []));
 		$this->assertSame([], $this->handed);
@@ -354,11 +355,11 @@ class EngineAttachmentsTest extends TestCase {
 	public function testAnImageTheAgentCreatedIsStoredOnTheAnswer(): void {
 		$image = ['fileId' => 902, 'name' => 'image-1.png', 'mimeType' => 'image/png', 'size' => 2048, 'origin' => 'generated'];
 
-		$result = $this->engine(null, [], [$image])->processMessage(
+		$result = $this->engine(null, [], [$image])->processMessage(request: EngineTurnArgs::request(
 			conversationId: 'sess-1',
 			userId: 'anne',
 			userMessage: 'Maak een infographic met de afvalkalender van april'
-		);
+		));
 
 		$assistant = array_values(array_filter($this->stored, static fn (array $args): bool => ($args[1] ?? null) === 'assistant'));
 		$this->assertCount(1, $assistant);
@@ -372,7 +373,7 @@ class EngineAttachmentsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAnswerWithoutAnImageCarriesNoAttachments(): void {
-		$result = $this->engine()->processMessage(conversationId: 'sess-1', userId: 'anne', userMessage: 'Hallo');
+		$result = $this->engine()->processMessage(request: EngineTurnArgs::request(conversationId: 'sess-1', userId: 'anne', userMessage: 'Hallo'));
 
 		$this->assertSame([], ($result['attachments'] ?? null));
 	}//end testAnAnswerWithoutAnImageCarriesNoAttachments()

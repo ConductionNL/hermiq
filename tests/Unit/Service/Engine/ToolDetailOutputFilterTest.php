@@ -39,6 +39,7 @@ use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ToolSearchService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
@@ -254,7 +255,7 @@ final class ToolDetailOutputFilterTest extends TestCase {
 			$frames[] = ['tool_result', $payload];
 		});
 
-		$engine->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'hi', channel: $channel);
+		$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'hi', channel: $channel));
 
 		return ['frames' => $frames, 'model' => $model];
 	}//end streamOneCall()

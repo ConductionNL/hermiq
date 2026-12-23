@@ -54,6 +54,7 @@ use OCA\Hermiq\Kernel\Contracts\ContextAgentInteractionServiceInterface;
 use OCA\Hermiq\Service\Approval\ApprovalInbox;
 use OCA\Hermiq\Service\ContextAgent\ConfirmationActor;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -241,7 +242,8 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 	private function runTurn(ObjectEntity $conversation, array $turn): array {
 		$conversationId = (string)$conversation->getUuid();
 		try {
-			return $this->engine->processMessage(conversationId: $conversationId, userId: $turn['userId'], userMessage: $turn['input']);
+			$request = new EngineTurnRequest(conversationId: $conversationId, userId: $turn['userId'], userMessage: $turn['input']);
+			return $this->engine->processMessage(request: $request);
 		} catch (Throwable $e) {
 			$this->audit(object: $conversation, status: 'error', summary: $e->getMessage(), agentId: $turn['agentId']);
 			$this->logger->warning(

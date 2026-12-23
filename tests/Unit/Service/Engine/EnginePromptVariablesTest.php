@@ -35,6 +35,7 @@ use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -143,7 +144,7 @@ class EnginePromptVariablesTest extends TestCase {
 		);
 
 		try {
-			$engine->processMessage(conversationId: 'sess-1', userId: 'fatima', userMessage: 'Kan ik een dakkapel bouwen?', context: ['appId' => 'dossiq']);
+			$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'sess-1', userId: 'fatima', userMessage: 'Kan ik een dakkapel bouwen?', context: ['appId' => 'dossiq']));
 		} catch (Throwable) {
 			// The sentinel stops the run once the model call is prepared.
 		}

@@ -48,6 +48,7 @@ use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Mcp\Db\Agent;
 
@@ -2092,11 +2093,11 @@ class ScheduleServiceTest extends TestCase {
 
 		// The in-app Engine runs the turn against the created conversation UUID.
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->expects($this->once())->method('processMessage')->with(
+		$this->engine->expects($this->once())->method('processMessage')->with(EngineTurnArgs::matches(
 			$this->equalTo('conv-uuid-1'),
 			$this->equalTo('alice'),
 			$this->equalTo('go')
-		)->willReturn(
+		))->willReturn(
 			[
 				'message' => 'engine output',
 				'usage' => [
@@ -2259,12 +2260,12 @@ class ScheduleServiceTest extends TestCase {
 		$this->appConfig->method('getValueString')->willReturn('true');
 		$conversations = [];
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (string $conversationId) use (&$conversations): array {
 				$conversations[] = $conversationId;
 				return ['message' => 'engine output', 'usage' => []];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$agentObject = new ObjectEntity();
@@ -2328,7 +2329,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->appConfig->method('getValueString')->willReturn('true');
 
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (
 				string $conversationId,
 				string $userId,
@@ -2349,7 +2350,7 @@ class ScheduleServiceTest extends TestCase {
 
 				return ['message' => 'engine output', 'usage' => []];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$agentObject = new ObjectEntity();
@@ -2411,7 +2412,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->appConfig->method('getValueString')->willReturn('true');
 
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (
 				string $conversationId,
 				string $userId,
@@ -2437,7 +2438,7 @@ class ScheduleServiceTest extends TestCase {
 
 				return ['message' => 'engine output', 'usage' => []];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$agentObject = new ObjectEntity();
@@ -2710,11 +2711,11 @@ class ScheduleServiceTest extends TestCase {
 		$this->appConfig->method('getValueString')->willReturn('true');
 
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->expects($this->once())->method('processMessage')->with(
+		$this->engine->expects($this->once())->method('processMessage')->with(EngineTurnArgs::matches(
 			$this->equalTo('conv-uuid-1'),
 			$this->equalTo('svc-bot'),
 			$this->equalTo('go')
-		)->willReturn(['message' => 'engine output', 'usage' => []]);
+		))->willReturn(['message' => 'engine output', 'usage' => []]);
 		$this->service = $this->makeService();
 
 		$agentObject = new ObjectEntity();
@@ -4139,12 +4140,12 @@ class ScheduleServiceTest extends TestCase {
 
 		$capturedPrompt = null;
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			function (string $conversationId, string $userId, string $userMessage) use (&$capturedPrompt): array {
 				$capturedPrompt = $userMessage;
 				return ['message' => 'replay output'];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$result = $this->service->replayRun(
@@ -4175,12 +4176,12 @@ class ScheduleServiceTest extends TestCase {
 
 		$engineDryRun = null;
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			function (string $conversationId, string $userId, string $userMessage, array $selectedViews = [], array $selectedTools = [], array $ragSettings = [], array $context = [], $channel = null, $trace = null, bool $dryRun = false) use (&$engineDryRun): array {
 				$engineDryRun = $dryRun;
 				return ['message' => 'replay output'];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$this->service->replayRun(
@@ -4210,7 +4211,7 @@ class ScheduleServiceTest extends TestCase {
 			]
 		);
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			function (string $conversationId, string $userId, string $userMessage, array $selectedViews = [], array $selectedTools = [], array $ragSettings = [], array $context = [], $channel = null, $trace = null): array {
 				$trace?->startStep(type: 'context', name: 'Context retrieval');
 				$token = $trace?->startStep(type: 'tool', name: 'app.a');
@@ -4219,7 +4220,7 @@ class ScheduleServiceTest extends TestCase {
 				$trace?->endStep(token: $token, outcome: 'would-have-called');
 				return ['message' => 'replay output'];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$result = $this->service->replayRun(
@@ -4998,11 +4999,11 @@ class ScheduleServiceTest extends TestCase {
 		$this->appConfig = $this->createMock(IAppConfig::class);
 		$this->appConfig->method('getValueString')->willReturn('true');
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (string $conversationId, string $userId, string $userMessage, array $views = [], array $tools = [], array $rag = [], array $context = [], mixed $channel = null, ?RunTraceCollector $trace = null) use ($answer): array {
 				return ['message' => $answer($userMessage, $trace), 'usage' => []];
 			}
-		);
+		));
 		$agent = new ObjectEntity();
 		$agent->setUuid('agent-uuid');
 		$agent->setObject(['name' => 'Reporter']);
