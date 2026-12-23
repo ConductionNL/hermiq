@@ -27,6 +27,7 @@ use OCA\Hermiq\Service\Llm\ProviderCooldown;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCA\Hermiq\Service\Llm\ReasoningOllamaChat;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -82,12 +83,12 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 	private function loop(array $functions, array $infos=[], array &$runIds=[]): ToolLoop {
 		$loop = $this->createMock(ToolLoop::class);
 		$loop->method('listAgentFunctions')->willReturn($functions);
-		$loop->method('buildFunctionInfos')->willReturnCallback(
+		$loop->method('buildFunctionInfos')->willReturnCallback(ToolSurfaceArgs::spread(
 			static function (...$arguments) use ($infos, &$runIds): array {
 				$runIds[] = $arguments[7];
 				return $infos;
 			}
-		);
+		));
 		return $loop;
 	}//end loop()
 
