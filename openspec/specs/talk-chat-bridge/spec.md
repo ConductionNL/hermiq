@@ -334,6 +334,8 @@ in a given room without inspecting the database.
 - **WHEN** an administrator opens Hermiq's admin settings
 - **THEN** the page MUST render without error and MUST indicate Talk is unavailable
 
+@e2e exclude covered by TalkBridgeStatusTest::testTalkAbsentStillDescribes (phpunit)
+
 ## User Stories
 
 - As a team member, I want to ask our triage agent a follow-up straight from Talk on my phone, so that I do not have to open a browser to understand a report I just received.
