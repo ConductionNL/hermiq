@@ -606,19 +606,17 @@ class Engine implements EngineInterface {
 		$token = $turn['trace']?->startStep(type: 'llm', name: 'LLM generation');
 		$startTime = microtime(true);
 		try {
-			$aiResponse = $this->responseHandler->generateResponse(
-				userMessage: $turn['turnHistory']['turnText'],
-				context: $turn['ragContext'],
-				messageHistory: $turn['turnHistory']['history'],
-				agent: $turn['agent'],
-				selectedTools: $turn['selectedTools'],
-				channel: $turn['channel'],
-				cnAiContext: $turn['cnAiContext'],
-				contextPreamble: $turn['contextPreamble'],
-				trace: $turn['trace'],
-				dryRun: $turn['dryRun'],
-				conversationId: $turn['conversationId'],
-				promptVariables: $this->promptVariablesFor(
+			$responseRun = new ResponseTurnRun(userMessage: $turn['turnHistory']['turnText'], context: $turn['ragContext']);
+			$responseRun->messageHistory = $turn['turnHistory']['history'];
+			$responseRun->agent = $turn['agent'];
+			$responseRun->selectedTools = $turn['selectedTools'];
+			$responseRun->channel = $turn['channel'];
+			$responseRun->cnAiContext = $turn['cnAiContext'];
+			$responseRun->contextPreamble = $turn['contextPreamble'];
+			$responseRun->trace = $turn['trace'];
+			$responseRun->dryRun = $turn['dryRun'];
+			$responseRun->conversationId = $turn['conversationId'];
+			$responseRun->promptVariables = $this->promptVariablesFor(
 					userId: $turn['userId'],
 					scope: new PromptVariableScope(
 						agent: $turn['agent'],
@@ -626,12 +624,12 @@ class Engine implements EngineInterface {
 						appContext: $turn['cnAiContext'],
 						conversationData: $turn['conversationData']
 					)
-				),
-				attachments: $turn['resolvedAttachments'],
-				speaker: ($turn['authorId'] ?? $turn['userId']),
-				projectKey: (string)($turn['conversationData']['projectKey'] ?? ''),
-				answerCacheBypass: ($turn['answerCacheBypass'] ?? false)
-			);
+				);
+			$responseRun->attachments = $turn['resolvedAttachments'];
+			$responseRun->speaker = ($turn['authorId'] ?? $turn['userId']);
+			$responseRun->projectKey = (string)($turn['conversationData']['projectKey'] ?? '');
+			$responseRun->answerCacheBypass = ($turn['answerCacheBypass'] ?? false);
+			$aiResponse = $this->responseHandler->generateResponse(run: $responseRun);
 		} catch (Exception $e) {
 			throw $this->attachmentRefusalFor(exception: $e, attachments: $turn['resolvedAttachments']);
 		}

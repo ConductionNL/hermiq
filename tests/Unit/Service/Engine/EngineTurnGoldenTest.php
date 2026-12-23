@@ -43,6 +43,7 @@ use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\BackgroundJob\IJobList;
@@ -338,9 +339,9 @@ class EngineTurnGoldenTest extends TestCase {
 		$handler = $this->createMock(ResponseGenerationHandler::class);
 		$handler->lastUsage = ['promptTokens' => 3];
 		$handler->attachmentNotices = ['notice-1'];
-		$handler->method('generateResponse')->willReturnCallback(
+		$handler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (...$args) use ($outcome): string {
-				$this->events[] = ['generateResponse' => $this->named(class: ResponseGenerationHandler::class, method: 'generateResponse', args: $args)];
+				$this->events[] = ['generateResponse' => $this->named(class: ResponseTurnArgs::class, method: 'request', args: $args)];
 				if ($outcome === 'fails') {
 					throw new RuntimeException('provider down');
 				}
@@ -351,7 +352,7 @@ class EngineTurnGoldenTest extends TestCase {
 
 				return 'The model says 1234 to you.';
 			}
-		);
+		));
 
 		return $handler;
 	}//end responseHandler()

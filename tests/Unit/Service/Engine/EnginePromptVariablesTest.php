@@ -36,6 +36,7 @@ use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -115,12 +116,12 @@ class EnginePromptVariablesTest extends TestCase {
 
 		$captured = null;
 		$response = $this->createMock(ResponseGenerationHandler::class);
-		$response->method('generateResponse')->willReturnCallback(
+		$response->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			static function (...$args) use (&$captured): string {
 				$captured = $args;
 				throw new RuntimeException('stop after the model call is prepared');
 			}
-		);
+		));
 		$retrieval = $this->createMock(ContextRetrievalHandler::class);
 		$retrieval->method('retrieveContext')->willReturn(['text' => '', 'sources' => []]);
 		$history = $this->createMock(MessageHistoryHandler::class);
@@ -188,13 +189,13 @@ class EnginePromptVariablesTest extends TestCase {
 		$agent->setUuid('agent-1');
 		$agent->setObject(['prompt' => 'Address {{user.displayName}}. Today is {{today}}.']);
 
-		(new ResponseGenerationHandler($factory, $loop, new NullLogger()))->generateResponse(
+		(new ResponseGenerationHandler($factory, $loop, new NullLogger()))->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Show me {{user.id}}',
 			context: ['text' => 'A memo for {{user.id}}.', 'sources' => []],
 			messageHistory: [],
 			agent: $agent,
 			promptVariables: $this->resolver()->variablesFor(userId: 'fatima', agentData: [])
-		);
+		));
 
 		$this->assertNotNull($captured);
 		$system = (string)$captured[0]->content;

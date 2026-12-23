@@ -27,6 +27,7 @@ use OCA\Hermiq\Service\Llm\ProviderCooldown;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCA\Hermiq\Service\Llm\ReasoningOllamaChat;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -103,14 +104,14 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 	 * @return string
 	 */
 	private static function turn(ResponseGenerationHandler $handler, ?ObjectEntity $agent=null, ?RunTraceCollector $trace=null, string $conversationId=''): string {
-		return $handler->generateResponse(
+		return $handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Hoi',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: $agent,
 			trace: $trace,
 			conversationId: $conversationId
-		);
+		));
 	}//end turn()
 
 	/**

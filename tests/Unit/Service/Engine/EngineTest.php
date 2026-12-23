@@ -38,6 +38,7 @@ use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\BackgroundJob\IJobList;
@@ -179,7 +180,7 @@ class EngineTest extends TestCase {
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->expects($this->once())
 			->method('generateResponse')
-			->willReturnCallback(
+			->willReturnCallback(ResponseTurnArgs::spread(
 				function (
 					string $userMessage,
 					array $context,
@@ -200,7 +201,7 @@ class EngineTest extends TestCase {
 					$this->assertSame(['app' => 'decidesk'], $cnAiContext);
 					return 'Hi there!';
 				}
-			);
+			));
 		// Simulate the provider filling per-run usage (public property).
 		$responseHandler->lastUsage = [
 			'promptTokens' => 120,
@@ -347,7 +348,7 @@ class EngineTest extends TestCase {
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->expects($this->once())
 			->method('generateResponse')
-			->with($this->equalTo('My email is [REDACTED].'))
+			->with(ResponseTurnArgs::matches($this->equalTo('My email is [REDACTED].')))
 			->willReturn('Here is the SECRET answer.');
 		$responseHandler->lastUsage = [];
 
@@ -606,7 +607,7 @@ class EngineTest extends TestCase {
 		$contextHandler->method('retrieveContext')->willReturn(['text' => '', 'sources' => []]);
 
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
-		$responseHandler->method('generateResponse')->willReturnCallback(
+		$responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			static function (
 				string $userMessage,
 				array $context,
@@ -627,7 +628,7 @@ class EngineTest extends TestCase {
 
 				return 'Hi there!';
 			}
-		);
+		));
 		$responseHandler->lastUsage = [];
 
 		$conversationHandler = $this->createMock(ConversationManagementHandler::class);
@@ -731,7 +732,7 @@ class EngineTest extends TestCase {
 
 		$receivedDryRun = null;
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
-		$responseHandler->method('generateResponse')->willReturnCallback(
+		$responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (
 				string $userMessage,
 				array $context,
@@ -747,7 +748,7 @@ class EngineTest extends TestCase {
 				$receivedDryRun = $dryRun;
 				return 'Hi there!';
 			}
-		);
+		));
 		$responseHandler->lastUsage = [];
 
 		$conversationHandler = $this->createMock(ConversationManagementHandler::class);
@@ -841,12 +842,12 @@ class EngineTest extends TestCase {
 
 		$received = [];
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
-		$responseHandler->method('generateResponse')->willReturnCallback(
+		$responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			static function (...$arguments) use (&$received): string {
 				$received[] = ($arguments['answerCacheBypass'] ?? $arguments[15] ?? null);
 				return 'Hi there!';
 			}
-		);
+		));
 		$responseHandler->lastUsage = [];
 
 		$historyHandler = $this->createMock(MessageHistoryHandler::class);

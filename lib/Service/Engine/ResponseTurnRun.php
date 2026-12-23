@@ -3,8 +3,8 @@
 /**
  * Hermiq: the inputs and progress of one ResponseGenerationHandler turn.
  *
- * `ResponseGenerationHandler::generateResponse()` takes the turn's inputs one by
- * one; they travel together, with what the turn learns on the way (the agent's
+ * `ResponseGenerationHandler::generateResponse()` takes the turn's inputs as one
+ * run; they travel together, with what the turn learns on the way (the agent's
  * functions, the resolved driver, the timings), through the turn's steps.
  *
  * @category Service
@@ -27,7 +27,8 @@ namespace OCA\Hermiq\Service\Engine;
 use OCA\OpenRegister\Db\ObjectEntity;
 
 /**
- * One response-generation turn. Built and read only inside ResponseGenerationHandler.
+ * One response-generation turn. Callers of ResponseGenerationHandler::generateResponse() build it;
+ * the handler records the turn's progress on it.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
  *

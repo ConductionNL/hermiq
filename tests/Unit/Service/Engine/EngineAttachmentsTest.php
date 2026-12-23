@@ -37,6 +37,7 @@ use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Files\File;
@@ -143,7 +144,7 @@ class EngineAttachmentsTest extends TestCase {
 		);
 
 		$response = $this->createMock(ResponseGenerationHandler::class);
-		$response->method('generateResponse')->willReturnCallback(
+		$response->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (...$args) use ($responseFailure, $notices, &$response): string {
 				$response->attachmentNotices = $notices;
 				// Positional, in the order of generateResponse(): attachments is the 13th.
@@ -156,7 +157,7 @@ class EngineAttachmentsTest extends TestCase {
 
 				return 'Antwoord';
 			}
-		);
+		));
 
 		$context = $this->createMock(ContextRetrievalHandler::class);
 		$context->method('retrieveContext')->willReturn(['text' => '', 'sources' => []]);
