@@ -42,6 +42,7 @@ namespace OCA\Hermiq\Service\Talk;
 
 use OCA\Hermiq\Kernel\Contracts\TalkSessionRoomInterface;
 use OCA\Hermiq\Service\ObjectSaver;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -266,9 +267,8 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 			return (new ObjectSaver())->save(
 				objectService: $this->objectService,
 				object: $payload,
-				register: self::REGISTER_SLUG,
-				schema: self::CONVERSATION_SCHEMA,
-				uuid: (string)$conversation->getUuid()
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
+				options: ['uuid' => (string)$conversation->getUuid()]
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning(

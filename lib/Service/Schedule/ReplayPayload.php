@@ -59,29 +59,18 @@ final class ReplayPayload {
 	/**
 	 * Build the payload comparing the original run with its replay.
 	 *
-	 * @param string               $status        Replay status (ok or error).
 	 * @param string               $scheduleId    UUID of the schedule.
 	 * @param string               $runId         Id of the replayed run.
 	 * @param array<string, mixed> $originalTrace The original run's trace.
-	 * @param array<int, mixed>    $replaySteps   Steps the replay recorded.
-	 * @param string               $replaySummary Redacted replay summary.
-	 * @param array<string, mixed> $diff          Diff of original against replay.
+	 * @param array<string, mixed> $replay        The replay: status (ok or error), steps, summary (redacted) and diff of original against replay.
 	 *
 	 * @return array<string, mixed> The replay response payload.
 	 *
 	  * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-replay-re-executes-a-run-s-exact-recorded-prompt-as-a-dry-run-and-diffs-the-outcome
 	 */
-	public function build(
-		string $status,
-		string $scheduleId,
-		string $runId,
-		array $originalTrace,
-		array $replaySteps,
-		string $replaySummary,
-		array $diff
-	): array {
+	public function build(string $scheduleId, string $runId, array $originalTrace, array $replay): array {
 		return [
-			'status' => $status,
+			'status' => $replay['status'],
 			'scheduleId' => $scheduleId,
 			'replayOf' => $runId,
 			'original' => [
@@ -90,11 +79,11 @@ final class ReplayPayload {
 				'summary' => ($originalTrace['summary'] ?? null),
 			],
 			'replay' => [
-				'status' => $status,
-				'steps' => $replaySteps,
-				'summary' => $replaySummary,
+				'status' => $replay['status'],
+				'steps' => $replay['steps'],
+				'summary' => $replay['summary'],
 			],
-			'diff' => $diff,
+			'diff' => $replay['diff'],
 		];
 
 	}//end build()
