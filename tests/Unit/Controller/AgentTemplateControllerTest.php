@@ -32,10 +32,8 @@ use OCA\Hermiq\Controller\AgentTemplateController;
 use OCA\Hermiq\Service\ActionAuthService;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\Hermiq\Service\AgentTemplateService;
-use OCA\Hermiq\Service\BrokerCredential;
 use OCA\Hermiq\Service\FederatedStoreCatalog;
 use OCA\Hermiq\Service\FederatedStorePublisher;
-use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\Hermiq\Service\SeedCustodyService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\OrganisationMapper;
@@ -708,7 +706,7 @@ class AgentTemplateControllerTest extends TestCase {
 		$push->method('isBrokerAvailable')->willReturn(true);
 		$push->expects($this->once())
 			->method('push')
-			->with('{"name":"Demo"}', new GitHubRepoTarget(owner: 'acme', repo: 'demo'), new BrokerCredential(credentialId: 'cred-1', actingUserId: 'alice'), 'private')
+			->with('{"name":"Demo"}', 'acme', 'demo', 'private', 'cred-1', 'alice')
 			->willReturn(['repoUrl' => 'https://github.com/acme/demo', 'commitSha' => 'abc123']);
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'demo', 'credentialId' => 'cred-1']);
@@ -1178,7 +1176,7 @@ class AgentTemplateControllerTest extends TestCase {
 		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
 		$push->method('isBrokerAvailable')->willReturn(true);
 		$push->method('push')->willReturnCallback(
-			function (string $package, GitHubRepoTarget $target, BrokerCredential $credential, string $visibility) use (&$visibilities): array {
+			function (string $package, string $owner, string $repo, string $visibility) use (&$visibilities): array {
 				$visibilities[] = $visibility;
 				if ($visibility === 'public') {
 					throw new RuntimeException('Repository acme/demo already exists');

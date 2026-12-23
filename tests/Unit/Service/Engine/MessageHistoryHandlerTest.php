@@ -144,9 +144,9 @@ class MessageHistoryHandlerTest extends TestCase {
 		);
 		$handler = new MessageHistoryHandler($objectService, new NullLogger());
 
-		$handler->storeMessage(conversationId: 'c', role: 'assistant', content: 'A', turn: ['reasoning' => 'Because.']);
-		$handler->storeMessage(conversationId: 'c', role: 'assistant', content: 'B', turn: ['reasoning' => null, 'reasoningWithheld' => true]);
-		$handler->storeMessage(conversationId: 'c', role: 'assistant', content: 'C', turn: ['reasoning' => '']);
+		$handler->storeMessage(conversationId: 'c', role: 'assistant', content: 'A', reasoning: 'Because.');
+		$handler->storeMessage(conversationId: 'c', role: 'assistant', content: 'B', reasoning: null, reasoningWithheld: true);
+		$handler->storeMessage(conversationId: 'c', role: 'assistant', content: 'C', reasoning: '');
 
 		$this->assertSame('Because.', $saved[0]['reasoning']);
 		$this->assertArrayNotHasKey('reasoningWithheld', $saved[0]);

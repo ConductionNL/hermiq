@@ -22,19 +22,18 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
-use OCA\Hermiq\Controller\McpRunController;
 use OCA\Hermiq\Controller\McpRunImpersonation;
+use OCA\Hermiq\Controller\McpRunController;
 use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Engine\ToolLoop;
-use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\ToolSearchService;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
+use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
@@ -210,8 +209,8 @@ final class McpRunControllerToolPolicyTest extends TestCase {
 		$organisations = [];
 		$toolLoop = $this->createMock(ToolLoop::class);
 		$toolLoop->method('buildFunctionInfos')->willReturnCallback(
-			static function (ToolSurfaceRun $run) use (&$organisations): array {
-				$organisations[] = $run->organisation;
+			static function (array $functions, mixed $channel, mixed $trace, mixed $agent, ?string $organisation) use (&$organisations): array {
+				$organisations[] = $organisation;
 				return [];
 			}
 		);

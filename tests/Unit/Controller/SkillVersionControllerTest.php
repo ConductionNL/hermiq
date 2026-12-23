@@ -33,9 +33,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\SkillVersionController;
 use OCA\Hermiq\Service\ActionAuthService;
-use OCA\Hermiq\Service\BrokerCredential;
 use OCA\Hermiq\Service\FederatedStorePublisher;
-use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\Hermiq\Service\SeedCustodyService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\Hermiq\Service\SkillVersionService;
@@ -253,15 +251,17 @@ class SkillVersionControllerTest extends TestCase {
 		$this->pushService->expects($this->once())->method('pushUpdate')->willReturnCallback(
 			function (
 				string $package,
-				GitHubRepoTarget $target,
-				BrokerCredential $credential,
+				string $owner,
+				string $repo,
+				string $credentialId,
+				?string $actingUserId = null,
 				string $kind = 'skill',
 				array $auxFiles = [],
 			) use (&$captured): array {
-				unset($package, $credential, $kind);
+				unset($package, $credentialId, $actingUserId, $kind);
 				$captured = [
-					'owner' => $target->owner,
-					'repo' => $target->repo,
+					'owner' => $owner,
+					'repo' => $repo,
 					'auxFiles' => $auxFiles,
 				];
 				return [

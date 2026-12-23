@@ -26,7 +26,6 @@ use OCA\Hermiq\Service\Assistant\AssistantPromptLibrary;
 use OCA\Hermiq\Service\Assistant\RecordSummaryService;
 use OCA\Hermiq\Service\Engine\AppRegisterScope;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -125,8 +124,8 @@ final class RecordSummaryServiceCoverageTest extends TestCase {
 
 		$model = $this->createMock(ResponseGenerationHandler::class);
 		$model->method('generateResponse')->willReturnCallback(
-			function (ResponseTurnRun $run): string {
-				$this->modelText = (string)$run->context['text'];
+			function (string $userMessage, array $context): string {
+				$this->modelText = (string)$context['text'];
 				return ' raw reply ';
 			}
 		);

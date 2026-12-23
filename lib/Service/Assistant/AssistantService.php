@@ -39,7 +39,6 @@ use OCA\Hermiq\Kernel\Contracts\AssistantServiceInterface;
 use OCA\Hermiq\Service\Agent\AgentAvailability;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
@@ -275,15 +274,13 @@ class AssistantService implements AssistantServiceInterface {
 		$userTurn = $this->historyHandler->storeMessage(conversationId: $conversationId, role: 'user', content: $turn['message'], extras: $extras);
 		$turnHistory = $this->historyHandler->buildTurnHistory(conversationId: $conversationId, currentTurn: $userTurn, turnText: $turn['message']);
 
-		$run = new ResponseTurnRun(
+		return $this->responseHandler->generateResponse(
 			userMessage: $turnHistory['turnText'],
-			context: ['text' => $this->renderContextData(context: $turn['context']), 'sources' => []]
+			context: ['text' => $this->renderContextData(context: $turn['context']), 'sources' => []],
+			messageHistory: $turnHistory['history'],
+			agent: $turn['agent'],
+			cnAiContext: $this->cnAiContextFor(context: $turn['context'])
 		);
-		$run->messageHistory = $turnHistory['history'];
-		$run->agent = $turn['agent'];
-		$run->cnAiContext = $this->cnAiContextFor(context: $turn['context']);
-
-		return $this->responseHandler->generateResponse(run: $run);
 	}//end replyTo()
 
 	/**
@@ -335,11 +332,18 @@ class AssistantService implements AssistantServiceInterface {
 
 		$agent = $this->findOrCreateDetectorAgent(app: $app);
 
-		$run = new ResponseTurnRun(userMessage: $text, context: ['text' => '', 'sources' => []]);
-		$run->agent = $agent;
-		$run->cnAiContext = $this->cnAiContextFor(context: $context);
-
-		$reply = $this->responseHandler->generateResponse(run: $run);
+		$reply = $this->responseHandler->generateResponse(
+			userMessage: $text,
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: $agent,
+			selectedTools: [],
+			channel: null,
+			cnAiContext: $this->cnAiContextFor(context: $context),
+			contextPreamble: '',
+			trace: null,
+			dryRun: false
+		);
 
 		$spans = $this->parseDetectPiiReply(reply: $reply);
 

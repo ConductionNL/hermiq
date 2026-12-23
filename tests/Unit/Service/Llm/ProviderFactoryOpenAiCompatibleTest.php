@@ -29,7 +29,6 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 
 use LLPhant\Chat\OpenAIChat;
 use OCA\Hermiq\Kernel\Contracts\WebResearchEgressGuardInterface;
-use OCA\Hermiq\Service\Llm\AgentModelChoice;
 use OCA\Hermiq\Service\Llm\BrokerHttpClient;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
@@ -160,7 +159,9 @@ class ProviderFactoryOpenAiCompatibleTest extends TestCase {
 					'baseUrl' => ' https://llm.rekencentrum.example.nl/v1/ ',
 					'chatModel' => 'mistral-small-3.2',
 				],
-			], agent: new AgentModelChoice(maxTokens: 400));
+			],
+			agentMaxTokens: 400
+		);
 
 		$this->assertSame('openai-compatible', $driver->provider);
 		$this->assertInstanceOf(OpenAIChat::class, $driver->chat);
@@ -264,7 +265,9 @@ class ProviderFactoryOpenAiCompatibleTest extends TestCase {
 			llmConfig: [
 				'chatProvider' => 'openai-compatible',
 				'openaiCompatibleConfig' => ['baseUrl' => 'https://llm.example/v1', 'chatModel' => 'configured'],
-			], agent: new AgentModelChoice(model: 'agent-model'));
+			],
+			agentModel: 'agent-model'
+		);
 
 		$this->assertSame('agent-model', $driver->model);
 	}//end testTheAgentsModelWins()

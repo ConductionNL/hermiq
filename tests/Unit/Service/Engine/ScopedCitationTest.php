@@ -103,7 +103,7 @@ class ScopedCitationTest extends TestCase {
 	private function history(array &$stored): MessageHistoryHandler {
 		$history = $this->createMock(MessageHistoryHandler::class);
 		$history->method('storeMessage')->willReturnCallback(
-			static function (string $conversationId, string $role, string $content, array $author = [], array $turn = [], array $extras = []) use (&$stored): ObjectEntity {
+			static function (string $conversationId, string $role, string $content, ?string $authorId = null, ?string $authorDisplayName = null, ?string $channel = null, ?string $reasoning = null, bool $reasoningWithheld = false, array $extras = []) use (&$stored): ObjectEntity {
 				$stored[] = ['role' => $role, 'content' => $content, 'sources' => ($extras['sources'] ?? null)];
 				$entity = new ObjectEntity();
 				$entity->setUuid('msg-' . $role);
@@ -197,7 +197,12 @@ class ScopedCitationTest extends TestCase {
 		$handler = new ResponseGenerationHandler($providers, $this->createMock(ToolLoop::class), new NullLogger());
 		$handler->lastUsage = ['promptTokens' => 9];
 
-		$reply = $handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Hoe hoog is de parkeerboete?', context: ['text' => '', 'sources' => [], 'scoped' => true, 'noMatch' => 'This document does not answer this question.'], properties: ['messageHistory' => [], 'agent' => null]));
+		$reply = $handler->generateResponse(
+			userMessage: 'Hoe hoog is de parkeerboete?',
+			context: ['text' => '', 'sources' => [], 'scoped' => true, 'noMatch' => 'This document does not answer this question.'],
+			messageHistory: [],
+			agent: null
+		);
 
 		$this->assertSame('This document does not answer this question.', $reply);
 		$this->assertSame([], $handler->lastUsage);

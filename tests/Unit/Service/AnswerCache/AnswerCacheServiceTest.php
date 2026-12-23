@@ -44,6 +44,7 @@ use RuntimeException;
 
 /**
  * @covers \OCA\Hermiq\Service\AnswerCache\AnswerCacheService
+ * @uses \OCA\Hermiq\Service\AnswerCache\AnswerCacheSetting
  * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
  * @uses \OCA\Hermiq\Service\Llm\ChatDriver
  */

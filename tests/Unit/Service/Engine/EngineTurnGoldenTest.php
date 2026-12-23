@@ -38,12 +38,10 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\PromptVariableResolver;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
-use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\BackgroundJob\IJobList;
@@ -57,6 +55,7 @@ use ReflectionMethod;
 use RuntimeException;
 use Stringable;
 use Throwable;
+use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Golden comparison of one engine turn.
@@ -261,44 +260,6 @@ class EngineTurnGoldenTest extends TestCase {
 	}//end named()
 
 	/**
-	 * The turn's inputs under the names generateResponse() once took them by, defaults left out.
-	 *
-	 * @param ResponseTurnRun $run The turn handed to the response handler.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function turnArguments(ResponseTurnRun $run): array {
-		$all = [
-			'userMessage' => [$run->userMessage, null],
-			'context' => [$run->context, null],
-			'messageHistory' => [$run->messageHistory, null],
-			'agent' => [$run->agent, null],
-			'selectedTools' => [$run->selectedTools, []],
-			'channel' => [$run->channel, null],
-			'cnAiContext' => [$run->cnAiContext, []],
-			'contextPreamble' => [$run->contextPreamble, ''],
-			'trace' => [$run->trace, null],
-			'dryRun' => [$run->dryRun, false],
-			'conversationId' => [$run->conversationId, ''],
-			'promptVariables' => [$run->promptVariables, []],
-			'attachments' => [$run->attachments, []],
-			'speaker' => [$run->speaker, ''],
-			'projectKey' => [$run->projectKey, ''],
-			'answerCacheBypass' => [$run->answerCacheBypass, false],
-		];
-		$named = [];
-		foreach ($all as $name => [$value, $default]) {
-			if (in_array($name, ['userMessage', 'context', 'messageHistory', 'agent'], true) === false && $value === $default) {
-				continue;
-			}
-
-			$named[$name] = $this->plain(value: $value);
-		}
-
-		return $named;
-	}//end turnArguments()
-
-	/**
 	 * A JSON-safe view of a value: entities by uuid, objects by class.
 	 *
 	 * @param mixed $value The value.
@@ -377,8 +338,8 @@ class EngineTurnGoldenTest extends TestCase {
 		$handler->lastUsage = ['promptTokens' => 3];
 		$handler->attachmentNotices = ['notice-1'];
 		$handler->method('generateResponse')->willReturnCallback(
-			function (ResponseTurnRun $run) use ($outcome): string {
-				$this->events[] = ['generateResponse' => $this->turnArguments(run: $run)];
+			function (...$args) use ($outcome): string {
+				$this->events[] = ['generateResponse' => $this->named(class: ResponseGenerationHandler::class, method: 'generateResponse', args: $args)];
 				if ($outcome === 'fails') {
 					throw new RuntimeException('provider down');
 				}

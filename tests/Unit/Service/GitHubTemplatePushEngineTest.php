@@ -28,9 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\BrokerCredential;
 use OCA\Hermiq\Service\FederatedStorePublisher;
-use OCA\Hermiq\Service\GitHubRepoTarget;
 use OCA\OpenRegister\Service\Config\FederatedConfigService;
 use OCA\OpenRegister\Service\Config\RepoFilesPublish;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
@@ -77,9 +75,11 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 
 		$result = $this->service(engine: $engine)->push(
 			package: '{"name":"Demo"}',
-			target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
+			owner: 'acme',
+			repo: 'demo',
 			visibility: 'private',
-			credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: 'alice')
+			credentialId: 'cred-uuid',
+			actingUserId: 'alice'
 		);
 
 		self::assertSame(expected: 'engine-sha', actual: $result['commitSha']);
@@ -111,7 +111,7 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 
 		$this->expectException(exception: RuntimeException::class);
 		try {
-			$this->service(engine: $engine)->push(package: '{}', target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'), visibility: 'public', credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: null));
+			$this->service(engine: $engine)->push(package: '{}', owner: 'acme', repo: 'demo', visibility: 'public', credentialId: 'cred-uuid');
 		} finally {
 			self::assertSame(expected: [], actual: $engine->requests);
 		}
@@ -128,8 +128,10 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 
 		$result = $this->service(engine: $engine)->pushUpdate(
 			package: 'skill',
-			target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
-			credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: 'alice'),
+			owner: 'acme',
+			repo: 'demo',
+			credentialId: 'cred-uuid',
+			actingUserId: 'alice',
 			kind: FederatedStorePublisher::KIND_SKILL,
 			auxFiles: [
 				['name' => 'references/steps.md', 'content' => 'steps'],
@@ -153,7 +155,7 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 
 		$this->expectExceptionMessage(message: 'does not exist');
 		try {
-			$this->service(engine: $engine)->pushUpdate(package: 'skill', target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'), credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: null));
+			$this->service(engine: $engine)->pushUpdate(package: 'skill', owner: 'acme', repo: 'demo', credentialId: 'cred-uuid');
 		} finally {
 			self::assertSame(expected: [], actual: $engine->requests, message: 'The engine would have created it.');
 		}
@@ -191,9 +193,10 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 		try {
 			$this->service(engine: $this->engine(commit: null))->push(
 				package: '{}',
-				target: new GitHubRepoTarget(owner: 'acme', repo: 'demo'),
+				owner: 'acme',
+				repo: 'demo',
 				visibility: 'private',
-				credential: new BrokerCredential(credentialId: 'cred-uuid', actingUserId: null)
+				credentialId: 'cred-uuid'
 			);
 		} catch (RuntimeException $e) {
 			$refusal = $e;

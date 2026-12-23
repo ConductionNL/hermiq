@@ -102,7 +102,8 @@ class SessionTurns {
 			conversationId: $sessionId,
 			role: 'user',
 			content: $user['content'],
-			author: ['authorId' => $user['authorId'], 'authorDisplayName' => $user['authorDisplayName']]
+			authorId: $user['authorId'],
+			authorDisplayName: $user['authorDisplayName']
 		);
 		$assistantTurn = $this->history->storeMessage(
 			conversationId: $sessionId,

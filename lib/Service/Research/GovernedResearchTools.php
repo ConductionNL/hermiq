@@ -88,13 +88,12 @@ class GovernedResearchTools implements ResearchTools {
 			return null;
 		}
 
-		$run = new ToolSurfaceRun();
-		$run->functions      = array_values($functions);
-		$run->agent          = $agent;
-		$run->organisation   = $organisation;
-		$run->conversationId = $conversationId;
-
-		$infos = $this->toolLoop->buildFunctionInfos(run: $run);
+		$surface                 = new ToolSurfaceRun();
+		$surface->functions      = array_values($functions);
+		$surface->agent          = $agent;
+		$surface->organisation   = $organisation;
+		$surface->conversationId = $conversationId;
+		$infos = $this->toolLoop->buildFunctionInfos(run: $surface);
 
 		$search = $this->infoNamed(infos: $infos, name: (string)$functions[self::SEARCH]['name']);
 		$fetch  = $this->infoNamed(infos: $infos, name: (string)$functions[self::FETCH]['name']);

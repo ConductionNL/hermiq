@@ -24,8 +24,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Engine;
 
-use Closure;
-use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\OpenRegister\Db\ObjectEntity;
 
 /**
@@ -167,32 +165,6 @@ final class ResponseTurnRun {
 	}//end __construct()
 
 	/**
-	 * Take the Engine turn's inputs: tools, channel, context, trace, dry-run, conversation,
-	 * prompt variables, attachments with their speaker, project and answer-cache bypass.
-	 *
-	 * @param array<string, mixed>  $turn            The Engine's prepared turn.
-	 * @param array<string, string> $promptVariables The placeholder values for this turn.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
-	 */
-	public function applyTurn(array $turn, array $promptVariables): void {
-		$this->selectedTools     = $turn['selectedTools'];
-		$this->channel           = $turn['channel'];
-		$this->cnAiContext       = $turn['cnAiContext'];
-		$this->contextPreamble   = $turn['contextPreamble'];
-		$this->trace             = $turn['trace'];
-		$this->dryRun            = $turn['dryRun'];
-		$this->conversationId    = $turn['conversationId'];
-		$this->promptVariables   = $promptVariables;
-		$this->attachments       = $turn['resolvedAttachments'];
-		$this->speaker           = ($turn['authorId'] ?? $turn['userId']);
-		$this->projectKey        = (string)($turn['conversationData']['projectKey'] ?? '');
-		$this->answerCacheBypass = ($turn['answerCacheBypass'] ?? false);
-	}//end applyTurn()
-
-	/**
 	 * The agent's object data, or [] without an agent.
 	 *
 	 * @return array<string, mixed>
@@ -206,58 +178,4 @@ final class ResponseTurnRun {
 
 		return $this->agent->getObject();
 	}//end agentData()
-
-	/**
-	 * The tool surface the turn's functions are built for.
-	 *
-	 * @param string $approvalRunId The run a computer action's approval is scoped to; '' offers none.
-	 *
-	 * @return ToolSurfaceRun
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-3-1
-	 */
-	public function toolSurface(string $approvalRunId): ToolSurfaceRun {
-		$surface = new ToolSurfaceRun();
-		$surface->functions      = $this->progress->functions;
-		$surface->channel        = $this->channel;
-		$surface->trace          = $this->trace;
-		$surface->agent          = $this->agent;
-		$surface->organisation   = $this->progress->organisation;
-		$surface->dryRun         = $this->dryRun;
-		$surface->conversationId = $this->conversationId;
-		$surface->runId          = $approvalRunId;
-		$surface->projectKey     = $this->projectKey;
-
-		return $surface;
-	}//end toolSurface()
-
-	/**
-	 * The Anthropic request of the turn, over the resolved driver.
-	 *
-	 * @param Closure|null $toolExecutor  Runs a requested tool, or null for a text-only turn.
-	 * @param int|null     $maxToolCalls  The agent's tool-call limit, or null for the default.
-	 * @param bool         $showReasoning Whether the agent's owner asked for the model's reasoning.
-	 *
-	 * @return AnthropicChatRun
-	 *
-	 * @spec openspec/specs/anthropic-agent-provider/spec.md#requirement-anthropic-is-a-selectable-chat-provider
-	 */
-	public function anthropicRun(?Closure $toolExecutor, ?int $maxToolCalls, bool $showReasoning): AnthropicChatRun {
-		$driver = $this->progress->driver;
-		$call   = new AnthropicChatRun(credentialId: (string)$driver->credentialId, model: $driver->model);
-		$call->baseUrl         = (string)$driver->baseUrl;
-		$call->messageHistory  = $this->messageHistory;
-		$call->authMode        = (string)$driver->authMode;
-		$call->functions       = $this->progress->functions;
-		$call->toolExecutor    = $toolExecutor;
-		$call->executionMode   = $driver->executionMode;
-		$call->agentId         = $this->progress->cliAgentId;
-		$call->maxTokens       = $driver->maxTokens;
-		$call->conversationId  = $this->conversationId;
-		$call->maxToolCalls    = $maxToolCalls;
-		$call->projectKey      = $this->projectKey;
-		$call->showReasoning   = $showReasoning;
-
-		return $call;
-	}//end anthropicRun()
 }//end class

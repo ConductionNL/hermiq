@@ -95,7 +95,7 @@ class ProviderCallFailedTypingTest extends TestCase {
 		$factory = $this->factory(response: $response);
 		try {
 			if ($provider === 'anthropic') {
-				$factory->callAnthropicChat(run: AnthropicChatRunBuilder::make(credentialId: 'cred', model: 'claude-x', properties: ['baseUrl' => 'https://api.anthropic.com/v1', 'messageHistory' => [LLPhantMessage::user('Hallo')]]));
+				$factory->callAnthropicChat(credentialId: 'cred', model: 'claude-x', baseUrl: 'https://api.anthropic.com/v1', messageHistory: [LLPhantMessage::user('Hallo')]);
 			} else {
 				$factory->callFireworksChat(credentialId: 'cred', model: 'llama', baseUrl: 'https://api.fireworks.ai/inference/v1', messageHistory: [LLPhantMessage::user('Hallo')]);
 			}

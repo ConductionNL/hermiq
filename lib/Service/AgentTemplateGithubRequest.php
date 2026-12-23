@@ -271,13 +271,13 @@ final class AgentTemplateGithubRequest {
 	 * @return array<string, mixed> The push result (`{repoUrl, commitSha}`).
 	 */
 	private function pushToGithub(string $package, string $userId): array {
-		$target = new GitHubRepoTarget(owner: $this->stringParam(key: 'owner'), repo: $this->stringParam(key: 'repo'));
-
 		return $this->pushService->push(
 			package: $package,
-			target: $target,
-			credential: $target->withCredential(credentialId: $this->stringParam(key: 'credentialId'), actingUserId: $userId),
-			visibility: $this->visibilityParam()
+			owner: $this->stringParam(key: 'owner'),
+			repo: $this->stringParam(key: 'repo'),
+			visibility: $this->visibilityParam(),
+			credentialId: $this->stringParam(key: 'credentialId'),
+			actingUserId: $userId
 		);
 
 	}//end pushToGithub()

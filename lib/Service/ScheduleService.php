@@ -1994,7 +1994,13 @@ class ScheduleService implements ScheduleServiceInterface {
 		}
 
 		try {
-			return $this->runClaimedQueued(scheduleUuid: $scheduleUuid, occurrenceKey: $occurrenceKey, now: $now);
+			// Read again after the claim: another worker may have run it meanwhile.
+			$schedule = $this->findSchedule(uuid: $scheduleUuid);
+			if ($schedule === null || OccurrenceClaim::pendingOf(data: $schedule->getObject()) !== $occurrenceKey) {
+				return 'stale';
+			}
+
+			return $this->runClaimedQueued(schedule: $schedule, now: $now);
 		} finally {
 			$this->occurrenceClaim->release(scheduleUuid: $scheduleUuid);
 		}
@@ -2024,25 +2030,16 @@ class ScheduleService implements ScheduleServiceInterface {
 	}//end claimOccurrence()
 
 	/**
-	 * Run a claimed queued occurrence, unless the schedule moved on since the claim.
+	 * Run a claimed queued occurrence that is still the schedule's pending one.
 	 *
-	 * @param string $scheduleUuid The schedule.
-	 * @param string $occurrenceKey The occurrence that was claimed.
-	 * @param DateTimeImmutable $now The worker's moment.
+	 * @param ObjectEntity      $schedule The schedule, read again after the claim.
+	 * @param DateTimeImmutable $now      The worker's moment.
 	 *
-	 * @return string `stale` when the schedule is gone or its pending occurrence changed, else `ran`.
+	 * @return string Always `ran`; a failed dispatch is recorded on the schedule.
 	 *
 	 * @spec openspec/specs/agent-schedule/spec.md#requirement-an-administrator-limits-how-many-runs-go-at-once-req-prun-003
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) OccurrenceClaim is a set of pure functions over a schedule's
-	 * stored data; it holds no state to inject.
 	 */
-	private function runClaimedQueued(string $scheduleUuid, string $occurrenceKey, DateTimeImmutable $now): string {
-		$schedule = $this->findSchedule(uuid: $scheduleUuid);
-		if ($schedule === null || OccurrenceClaim::pendingOf(data: $schedule->getObject()) !== $occurrenceKey) {
-			return 'stale';
-		}
-
+	private function runClaimedQueued(ObjectEntity $schedule, DateTimeImmutable $now): string {
 		try {
 			$this->dispatch(
 				schedule: $schedule,

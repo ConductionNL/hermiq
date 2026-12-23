@@ -681,15 +681,32 @@ class Engine implements EngineInterface {
 		$token = $turn['trace']?->startStep(type: 'llm', name: 'LLM generation');
 		$startTime = microtime(true);
 		try {
-			$run = new ResponseTurnRun(userMessage: $turn['turnHistory']['turnText'], context: $turn['ragContext']);
-			$run->messageHistory = $turn['turnHistory']['history'];
-			$run->agent = $turn['agent'];
-			$scope = new PromptVariableScope(
-				agent: $turn['agent'], organisation: $turn['organisation'], appContext: $turn['cnAiContext'], conversationData: $turn['conversationData']
+			$aiResponse = $this->responseHandler->generateResponse(
+				userMessage: $turn['turnHistory']['turnText'],
+				context: $turn['ragContext'],
+				messageHistory: $turn['turnHistory']['history'],
+				agent: $turn['agent'],
+				selectedTools: $turn['selectedTools'],
+				channel: $turn['channel'],
+				cnAiContext: $turn['cnAiContext'],
+				contextPreamble: $turn['contextPreamble'],
+				trace: $turn['trace'],
+				dryRun: $turn['dryRun'],
+				conversationId: $turn['conversationId'],
+				promptVariables: $this->promptVariablesFor(
+					userId: $turn['userId'],
+					scope: new PromptVariableScope(
+						agent: $turn['agent'],
+						organisation: $turn['organisation'],
+						appContext: $turn['cnAiContext'],
+						conversationData: $turn['conversationData']
+					)
+				),
+				attachments: $turn['resolvedAttachments'],
+				speaker: ($turn['authorId'] ?? $turn['userId']),
+				projectKey: (string)($turn['conversationData']['projectKey'] ?? ''),
+				answerCacheBypass: ($turn['answerCacheBypass'] ?? false)
 			);
-			$run->applyTurn(turn: $turn, promptVariables: $this->promptVariablesFor(userId: $turn['userId'], scope: $scope));
-
-			$aiResponse = $this->responseHandler->generateResponse(run: $run);
 		} catch (Exception $e) {
 			throw $this->attachmentRefusalFor(exception: $e, attachments: $turn['resolvedAttachments']);
 		}
@@ -863,8 +880,9 @@ class Engine implements EngineInterface {
 			conversationId: $turn['conversationId'],
 			role: 'user',
 			content: $turn['userMessage'],
-			author: ['authorId' => $turn['authorId'], 'authorDisplayName' => $turn['authorDisplayName']],
-			turn: ['channel' => ($turn['turnChannel'] ?? null)],
+			authorId: $turn['authorId'],
+			authorDisplayName: $turn['authorDisplayName'],
+			channel: ($turn['turnChannel'] ?? null),
 			extras: [
 				'context'     => $turn['cnAiContext'],
 				'attachments' => $turn['resolvedAttachments'],
@@ -902,7 +920,8 @@ class Engine implements EngineInterface {
 			conversationId: $turn['conversationId'],
 			role: 'assistant',
 			content: $turn['aiResponse'],
-			turn: ['reasoning' => $turn['reasoning'], 'reasoningWithheld' => $turn['reasoningWithheld']],
+			reasoning: $turn['reasoning'],
+			reasoningWithheld: $turn['reasoningWithheld'],
 			extras: [
 				'sources'        => $turn['sources'],
 				'attachments'    => $turn['answerAttachments'],

@@ -25,10 +25,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Kernel\Contracts;
 
 use LLPhant\Chat\FunctionInfo\FunctionInfo;
-use OCA\Hermiq\Service\Engine\RunTraceCollector;
-use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
-use OCA\OpenRegister\Db\ObjectEntity;
 
 /**
  * Contract of ToolLoop.
@@ -52,7 +49,9 @@ interface ToolLoopInterface {
 	 * additionally fans `tool_call`/`tool_result` frames out to it (absorbing
 	 * OR's `StreamingToolInstanceWrapper` — see FacadeToolInvoker).
 	 *
-	 * @param ToolSurfaceRun $run The descriptors and the turn they are built for.
+	 * @param ToolSurfaceRun $run The turn's tool surface: the flattened descriptors, and the
+	 *                         channel, trace, agent, organisation, dry-run flag, conversation,
+	 *                         run and project the shared `FacadeToolInvoker` carries.
 	 *
 	 * @return array<int, FunctionInfo> FunctionInfo objects ready for `setTools()`.
 	 *

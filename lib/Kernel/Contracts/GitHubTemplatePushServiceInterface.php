@@ -24,8 +24,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Kernel\Contracts;
 
-use OCA\Hermiq\Service\BrokerCredential;
-use OCA\Hermiq\Service\GitHubRepoTarget;
 use RuntimeException;
 
 /**
@@ -106,11 +104,14 @@ interface GitHubTemplatePushServiceInterface {
 	 * Publish a serialized AgentTemplate package to a new, tagged GitHub repository.
 	 *
 	 * @param string $package The JSON package string (`AgentTemplateSerializer::toPackage()` output).
-	 * @param GitHubRepoTarget $target The target GitHub repository (owner and name).
-	 * @param BrokerCredential $credential The broker credential UUID for a `github` provider credential
-	 *                                     (not a token: the secret stays behind the broker) and its
-	 *                                     owner, required when there is no user session.
+	 * @param string $owner Target GitHub owner (user or organisation).
+	 * @param string $repo Target repository name.
 	 * @param string $visibility Repository visibility (`public`|`private`).
+	 * @param string $credentialId Broker credential UUID for a `github` provider credential.
+	 *                             Not a token: this service cannot read the secret behind
+	 *                             it.
+	 * @param string|null $actingUserId Credential owner. Required when there is no user
+	 *                                  session for the broker's ownership guard to read.
 	 * @param string $kind The publish kind (`KIND_AGENT_TEMPLATE`|`KIND_SKILL`,
 	 *                     hermiq-github-store). Defaults to `KIND_AGENT_TEMPLATE` —
 	 *                     every existing caller that omits `$kind` gets EXACTLY the
@@ -133,9 +134,11 @@ interface GitHubTemplatePushServiceInterface {
 	 */
 	public function push(
 		string $package,
-		GitHubRepoTarget $target,
-		BrokerCredential $credential,
+		string $owner,
+		string $repo,
 		string $visibility,
+		string $credentialId,
+		?string $actingUserId = null,
 		string $kind = self::KIND_AGENT_TEMPLATE,
 		array $auxFiles = [],
 	): array;
@@ -151,10 +154,10 @@ interface GitHubTemplatePushServiceInterface {
 	 * logged. The repo MUST already exist — the inverse of `assertRepoAbsent()`.
 	 *
 	 * @param string $package The serialized package string.
-	 * @param GitHubRepoTarget $target The target GitHub repository (owner and name).
-	 * @param BrokerCredential $credential The broker credential UUID for a `github` provider credential
-	 *                                     (not a token: the secret stays behind the broker) and its
-	 *                                     owner, required when there is no user session.
+	 * @param string $owner The provenance-stamped GitHub owner.
+	 * @param string $repo The provenance-stamped repository name.
+	 * @param string $credentialId Broker credential UUID for a `github` provider credential.
+	 * @param string|null $actingUserId Credential owner.
 	 * @param string $kind The publish kind (`KIND_SKILL` for skills).
 	 * @param array $auxFiles Additional repo-root files (already selection-filtered).
 	 *
@@ -168,8 +171,10 @@ interface GitHubTemplatePushServiceInterface {
 	 */
 	public function pushUpdate(
 		string $package,
-		GitHubRepoTarget $target,
-		BrokerCredential $credential,
+		string $owner,
+		string $repo,
+		string $credentialId,
+		?string $actingUserId = null,
 		string $kind = self::KIND_SKILL,
 		array $auxFiles = [],
 	): array;

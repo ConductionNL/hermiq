@@ -34,14 +34,13 @@ use OCA\Hermiq\Service\Assistant\AssistantPromptLibrary;
 use OCA\Hermiq\Service\Assistant\RecordSummaryService;
 use OCA\Hermiq\Service\Engine\AppRegisterScope;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the record summary: authorization, the feature switch, caching per
@@ -188,14 +187,8 @@ final class RecordSummaryServiceTest extends TestCase {
 
 		$model = $this->createMock(ResponseGenerationHandler::class);
 		$model->method('generateResponse')->willReturnCallback(
-			function (ResponseTurnRun $run): string {
-				$this->modelCalls[] = [
-					'userMessage' => $run->userMessage,
-					'context' => $run->context,
-					'messageHistory' => $run->messageHistory,
-					'agent' => $run->agent,
-					'selectedTools' => $run->selectedTools,
-				];
+			function (string $userMessage, array $context, array $messageHistory, ?ObjectEntity $agent, array $selectedTools = []): string {
+				$this->modelCalls[] = compact('userMessage', 'context', 'messageHistory', 'agent', 'selectedTools');
 				return 'The application asks for a playground subsidy. It is waiting for a decision.';
 			}
 		);

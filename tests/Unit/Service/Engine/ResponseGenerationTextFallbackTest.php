@@ -125,7 +125,14 @@ class ResponseGenerationTextFallbackTest extends TestCase {
 		$agent = new ObjectEntity();
 		$agent->setObject(['prompt' => 'Je bent een controller.']);
 
-		$handler->generateResponse(run: ResponseTurnRunBuilder::make(userMessage: 'Wat zijn de totale kosten?', context: ['text' => '', 'sources' => []], properties: ['messageHistory' => [], 'agent' => $agent, 'attachments' => $attachments, 'speaker' => 'controller']));
+		$handler->generateResponse(
+			userMessage: 'Wat zijn de totale kosten?',
+			context: ['text' => '', 'sources' => []],
+			messageHistory: [],
+			agent: $agent,
+			attachments: $attachments,
+			speaker: 'controller'
+		);
 
 		$this->assertNotNull($this->sent);
 		return $this->sent[count($this->sent) - 1];

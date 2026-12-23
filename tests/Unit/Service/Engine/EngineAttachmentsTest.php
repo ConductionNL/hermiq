@@ -35,7 +35,6 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -144,11 +143,12 @@ class EngineAttachmentsTest extends TestCase {
 
 		$response = $this->createMock(ResponseGenerationHandler::class);
 		$response->method('generateResponse')->willReturnCallback(
-			function (ResponseTurnRun $run) use ($responseFailure, $notices, &$response): string {
+			function (...$args) use ($responseFailure, $notices, &$response): string {
 				$response->attachmentNotices = $notices;
-				$this->handed = $run->attachments;
-				// The speaker is the person whose Files the native parts are read from.
-				$this->handedSpeaker = $run->speaker;
+				// Positional, in the order of generateResponse(): attachments is the 13th.
+				$this->handed = ($args[12] ?? []);
+				// The 14th is the speaker, whose Files the native parts are read from.
+				$this->handedSpeaker = ($args[13] ?? null);
 				if ($responseFailure !== null) {
 					throw $responseFailure;
 				}
@@ -265,9 +265,9 @@ class EngineAttachmentsTest extends TestCase {
 		$expected = [['fileId' => 48213, 'name' => 'offerte-dakrenovatie-2026.pdf', 'mimeType' => 'application/pdf', 'size' => 184233, 'origin' => 'files']];
 		// PHPUnit hands the callback positional arguments in the order of
 		// MessageHistoryHandler::storeMessage(): the optional parts are the 9th, keyed.
-		$this->assertSame($expected, ($this->stored[0][5]['attachments'] ?? null), 'The user turn carries the reference.');
+		$this->assertSame($expected, ($this->stored[0][8]['attachments'] ?? null), 'The user turn carries the reference.');
 		$this->assertSame('user', $this->stored[0][1]);
-		$this->assertSame([], ($this->stored[1][5]['attachments'] ?? []), 'The assistant turn carries none.');
+		$this->assertSame([], ($this->stored[1][8]['attachments'] ?? []), 'The assistant turn carries none.');
 		$this->assertSame($expected, $this->handed);
 		$this->assertSame('anne', $this->handedSpeaker, 'The speaker is handed on, so native parts are read as her.');
 
@@ -339,7 +339,7 @@ class EngineAttachmentsTest extends TestCase {
 		$engine = $this->engine();
 		$engine->processMessage(conversationId: 'sess-1', userId: 'bram', userMessage: 'Hallo');
 
-		$this->assertSame([], ($this->stored[0][5]['attachments'] ?? []));
+		$this->assertSame([], ($this->stored[0][8]['attachments'] ?? []));
 		$this->assertSame([], $this->handed);
 
 	}//end testATurnWithoutAttachmentsIsUnchanged()
@@ -362,7 +362,7 @@ class EngineAttachmentsTest extends TestCase {
 
 		$assistant = array_values(array_filter($this->stored, static fn (array $args): bool => ($args[1] ?? null) === 'assistant'));
 		$this->assertCount(1, $assistant);
-		$this->assertSame([$image], ($assistant[0][5]['attachments'] ?? null));
+		$this->assertSame([$image], ($assistant[0][8]['attachments'] ?? null));
 		$this->assertSame([$image], ($result['attachments'] ?? null));
 	}//end testAnImageTheAgentCreatedIsStoredOnTheAnswer()
 
