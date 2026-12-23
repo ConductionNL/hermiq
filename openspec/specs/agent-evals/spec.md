@@ -404,6 +404,7 @@ the stored installs — the run-loop consumption the skills-catalog spec reserve
 - WHEN a paired run executes
 - THEN the WITH-half case MUST pass and the WITHOUT-half case MUST fail
 - AND `baselineDelta` MUST be positive (the seam demonstrably feeds the engine)
+- @e2e exclude covered by EvalRunServicePairedTest::testJointPairedRunRecordsBothHalvesAndDelta (phpunit)
 
 #### Scenario: A quarantined skill is never exposed
 
