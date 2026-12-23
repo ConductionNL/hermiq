@@ -157,11 +157,13 @@ and `AI::Assistance`, permissions `admin.ai_provider` and
 #### Scenario: Two features, two providers
 
 
+
 - **GIVEN** an organisation whose `ModelPolicy` permits both `ollama` and `openai`
 - **WHEN** one feature is bound to `ollama` and another to `openai`
 - **THEN** each feature's runs MUST use its own provider
 
 #### Scenario: A binding outside the policy is refused at write time
+
 
 
 - **GIVEN** an organisation whose `ModelPolicy` permits only `ollama`
@@ -213,12 +215,14 @@ can rely on, and reliance is the whole purpose of the field.
 #### Scenario: Residency is a statement, not a guess
 
 
+
 - **WHEN** a provider is configured with an endpoint whose hostname suggests one
   region
 - **THEN** the system MUST NOT set a residency from that hostname, and MUST require
   the administrator to state it
 
 #### Scenario: The detail an enum cannot carry is kept
+
 
 
 - **GIVEN** a provider declared `eu`

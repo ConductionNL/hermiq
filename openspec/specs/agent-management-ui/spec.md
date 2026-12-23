@@ -487,7 +487,6 @@ The system MUST grant read and use of a private agent to a member of any group i
 - GIVEN the same agent
 - WHEN a user who is not the owner, not invited and not in the group calls `GET /api/agents/{id}`
 - THEN the answer is HTTP 404
-- @e2e exclude authorization contract on the endpoint, covered by PHPUnit and Newman
 
 ### Requirement: The agent catalog shows owner, sharing and status (REQ-AGSHARE-003)
 

@@ -203,6 +203,7 @@ Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 
 #### Scenario: Someone else cannot consolidate
 
+
 - **WHEN** a user who does not own the agent calls the consolidate endpoint
 - **THEN** the call is refused and the memory is unchanged
 

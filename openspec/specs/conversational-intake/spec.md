@@ -110,6 +110,7 @@ term, and nobody notices until the term has run.
 
 #### Scenario: The threshold is readable
 
+
 - **WHEN** an administrator asks what the abstention threshold is
 - **THEN** the system MUST answer with the value in force
 

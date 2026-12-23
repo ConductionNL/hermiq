@@ -12,7 +12,9 @@ describe('the Store replaces the Agent templates gallery', () => {
 	it('has no Agent templates menu item and no /agent-templates route', () => {
 		for (const item of manifest.menu) {
 			expect(String(item.label).toLowerCase()).not.toBe('agent templates')
-			expect(String(item.route ?? '')).not.toMatch(/agenttemplategallery|agent-templates/i)
+			expect(String(item.route ?? '')).not.toMatch(
+				/agenttemplategallery|agent-templates/i,
+			)
 		}
 		for (const page of manifest.pages) {
 			expect(page.id).not.toBe('AgentTemplateGallery')

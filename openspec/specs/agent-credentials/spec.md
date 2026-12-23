@@ -124,6 +124,7 @@ selected credential is used for.
 - WHEN the run attempts to call the broker with the now-deleted credential id
 - THEN the broker MUST refuse the call (the credential no longer resolves to a valid, owned object)
 - AND the run MUST fail closed with a clear error, never silently substitute a different credential
+- @e2e exclude covered by ProviderFallbackLoopTest::testAnAuthFailureOrARefusalNeverMovesTheTurn (phpunit)
 
 ### Requirement: An agent can carry its own credential per provider (REQ-AGCRED-001)
 
