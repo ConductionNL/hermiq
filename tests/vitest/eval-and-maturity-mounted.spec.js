@@ -299,8 +299,11 @@ describe('SkillEvalEvidence mounted', () => {
 		w.vm.selectedDataset = { value: 'd1' }
 		w.vm.selectedAgent = { value: 'a1' }
 		evals.runEval.mockResolvedValueOnce({ passRate: 1 })
+		const loadsBefore = skillStore.fetchObject.mock.calls.length
 		await w.vm.runPaired()
 		expect(evals.runEval).toHaveBeenCalledWith('d1', 'a1', { baseline: true })
+		// the card refreshes its stored l5 evidence once the run completes
+		expect(skillStore.fetchObject.mock.calls.length).toBe(loadsBefore + 1)
 		evals.runEval.mockRejectedValueOnce({
 			response: { data: { error: 'No budget' } },
 		})
