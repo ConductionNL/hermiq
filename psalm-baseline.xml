@@ -574,6 +574,7 @@
     <UnusedMethod>
       <code><![CDATA[isPercent]]></code>
       <code><![CDATA[scheduleFields]]></code>
+      <code><![CDATA[storedSchedule]]></code>
       <code><![CDATA[threshold]]></code>
       <code><![CDATA[view]]></code>
     </UnusedMethod>
@@ -1164,6 +1165,7 @@
     <UnusedMethod>
       <code><![CDATA[agentExists]]></code>
       <code><![CDATA[installAgent]]></code>
+      <code><![CDATA[installOne]]></code>
       <code><![CDATA[saveAgent]]></code>
     </UnusedMethod>
   </file>
