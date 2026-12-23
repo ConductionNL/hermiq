@@ -18,7 +18,9 @@ describe('AI oversight pages', () => {
 	it('shows only advisory records, with the three decision counts', () => {
 		const widgets = list.config.widgets
 		const counts = widgets.filter((widget) => widget.type === 'stats-block')
-		expect(counts.map((widget) => widget.dataSource.filters.status).sort()).toEqual(['approved', 'denied', 'overridden'])
+		expect(
+			counts.map((widget) => widget.dataSource.filters.status).sort(),
+		).toEqual(['approved', 'denied', 'overridden'])
 		for (const widget of counts) {
 			expect(widget.dataSource.schema).toBe('approval')
 			expect(widget.dataSource.filters.sourceType).toBe('advisory')
@@ -37,9 +39,19 @@ describe('AI oversight pages', () => {
 	})
 
 	it('offers no edit, delete or lifecycle action on one decision', () => {
-		const text = JSON.stringify({ ...detail, config: { ...detail.config, _note: undefined } })
+		const text = JSON.stringify({
+			...detail,
+			config: { ...detail.config, _note: undefined },
+		})
 		expect(detail.type).toBe('detail')
-		for (const key of ['lifecycleActions', 'headerActions', 'actions', 'rowActions', 'deleteAction', 'editAction']) {
+		for (const key of [
+			'lifecycleActions',
+			'headerActions',
+			'actions',
+			'rowActions',
+			'deleteAction',
+			'editAction',
+		]) {
 			expect(detail.config).not.toHaveProperty(key)
 			expect(detail).not.toHaveProperty(key)
 		}
