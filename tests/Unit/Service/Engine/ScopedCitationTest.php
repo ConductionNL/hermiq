@@ -103,7 +103,7 @@ class ScopedCitationTest extends TestCase {
 	private function history(array &$stored): MessageHistoryHandler {
 		$history = $this->createMock(MessageHistoryHandler::class);
 		$history->method('storeMessage')->willReturnCallback(
-			static function (string $conversationId, string $role, string $content, ?string $authorId = null, ?string $authorDisplayName = null, ?string $channel = null, ?string $reasoning = null, bool $reasoningWithheld = false, array $extras = []) use (&$stored): ObjectEntity {
+			static function (string $conversationId, string $role, string $content, array $author = [], array $turn = [], array $extras = []) use (&$stored): ObjectEntity {
 				$stored[] = ['role' => $role, 'content' => $content, 'sources' => ($extras['sources'] ?? null)];
 				$entity = new ObjectEntity();
 				$entity->setUuid('msg-' . $role);
