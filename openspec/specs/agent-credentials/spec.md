@@ -14,15 +14,19 @@ Because the credential surface filters to app-declared providers, a provider her
 not offered to the user at all — so the declaration, not the catalogue entry, is what makes a credential
 reachable.
 
+#### Scenario: A user opens hermiq's credential settings and sees what hermiq uses
+
 @e2e exclude Manifest-declared credential metadata rendered by the shared credential surface — the surface itself is covered by this capability's existing personal and organisation credential-management requirements
 
-#### Scenario: A user opens hermiq's credential settings and sees what hermiq uses
 - GIVEN hermiq's manifest declares `credentials: [{provider: "openai", reason: "Chat/embedding generation for agents using the OpenAI driver."}, ...]`
 - WHEN a user opens the "Agent credentials" section of hermiq's Settings page
 - THEN the personal-scope credential surface MUST show "What Hermiq uses" listing OpenAI, Fireworks AI, and GitHub with their declared reasons
 - AND no secret value is ever displayed anywhere on this surface
 
 #### Scenario: The manifest declares the anthropic-cli credential with a reason
+
+@e2e exclude Manifest-declared credential metadata rendered by the shared credential surface — the surface itself is covered by this capability's existing personal and organisation credential-management requirements
+
 - GIVEN hermiq's `src/manifest.json`
 - WHEN its `credentials[]` array is read
 - THEN it MUST contain an entry whose `provider` is `anthropic-cli`
@@ -158,9 +162,10 @@ constrain. The `authScheme` on an inject-only entry is **descriptive only** — 
 how to inject. The catalogue file is runtime-immutable: the entry MUST ship in a reviewed release and MUST
 NOT be creatable or widenable through any API.
 
+#### Scenario: The catalogue registers anthropic-cli without a baseUrl or allowRules
+
 @e2e exclude Declarative provider-catalogue registration in a runtime-immutable backend JSON file with no UI surface — covered by OpenRegister's own PHPUnit coverage of the catalogue loader and `resolveInjectable()`
 
-#### Scenario: The catalogue registers anthropic-cli without a baseUrl or allowRules
 - GIVEN OpenRegister's `lib/Settings/credential-providers.json`
 - WHEN the credential-provider catalogue is loaded
 - THEN it MUST contain a provider whose `identifier` is `anthropic-cli`
@@ -177,6 +182,9 @@ NOT be creatable or widenable through any API.
 - AND the credential object MUST hold only a reference to the secret, never the secret itself
 
 #### Scenario: An unknown provider is still rejected
+
+@e2e exclude Declarative provider-catalogue registration in a runtime-immutable backend JSON file with no UI surface — covered by OpenRegister's own PHPUnit coverage of the catalogue loader and `resolveInjectable()`
+
 - GIVEN a catalogue that registers `anthropic-cli`
 - WHEN a caller attempts to create a credential for a provider identifier the catalogue does not register
 - THEN the system MUST reject the write
@@ -196,8 +204,6 @@ the trusted same-instance calling app, which is a weakening of the zero-knowledg
 host-locked `anthropic` and `anthropic-oauth` proxy providers preserve, and it is accepted only because a
 CLI cannot be reached through a proxy seam at all.
 
-@e2e exclude Backend broker enforcement with no UI surface — covered by OpenRegister's PHPUnit coverage of `CredentialBrokerService::request()` and `resolveInjectable()`
-
 #### Scenario: The broker refuses to proxy an anthropic-cli credential
 - GIVEN a stored `anthropic-cli` credential owned by the acting user and allowing `hermiq`
 - WHEN a caller asks the broker to perform a proxied request with that credential
@@ -206,24 +212,36 @@ CLI cannot be reached through a proxy seam at all.
 - AND no secret MUST appear in the denial response or in any log line
 
 #### Scenario: App-side resolution returns the secret only after both guards pass
+
+@e2e exclude Backend broker enforcement with no UI surface — covered by OpenRegister's PHPUnit coverage of `CredentialBrokerService::request()` and `resolveInjectable()`
+
 - GIVEN a stored `anthropic-cli` credential owned by the acting user and allowing `hermiq`
 - WHEN `hermiq` resolves the credential for app-side injection
 - THEN the system MUST enforce the owner guard and the allowed-app guard before returning anything
 - AND MUST return the raw secret only when both guards pass
 
 #### Scenario: A credential belonging to another user is never resolvable
+
+@e2e exclude Backend broker enforcement with no UI surface — covered by OpenRegister's PHPUnit coverage of `CredentialBrokerService::request()` and `resolveInjectable()`
+
 - GIVEN an `anthropic-cli` credential owned by a different user
 - WHEN the acting user resolves that credential by its identifier for app-side injection
 - THEN the system MUST deny the resolution on the owner guard
 - AND MUST NOT return the secret
 
 #### Scenario: A credential that does not allow hermiq is never resolvable by hermiq
+
+@e2e exclude Backend broker enforcement with no UI surface — covered by OpenRegister's PHPUnit coverage of `CredentialBrokerService::request()` and `resolveInjectable()`
+
 - GIVEN an `anthropic-cli` credential owned by the acting user whose `allowedApps` does not include `hermiq`
 - WHEN `hermiq` resolves that credential for app-side injection
 - THEN the system MUST deny the resolution on the allowed-app guard
 - AND MUST NOT return the secret
 
 #### Scenario: A host-locked proxy provider stays zero-knowledge
+
+@e2e exclude Backend broker enforcement with no UI surface — covered by OpenRegister's PHPUnit coverage of `CredentialBrokerService::request()` and `resolveInjectable()`
+
 - GIVEN a stored `anthropic-oauth` credential owned by the acting user and allowing `hermiq`
 - WHEN `hermiq` resolves that credential for app-side injection
 - THEN the system MUST NOT return a secret, signalling that the credential is a proxy credential
