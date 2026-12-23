@@ -36,6 +36,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\Engine\ToolLoop;
@@ -343,8 +344,8 @@ final class ToolDetailDriveTest extends TestCase {
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->lastUsage = [];
 		$responseHandler->method('generateResponse')->willReturnCallback(
-			static function (string $text, array $context, array $history, ?ObjectEntity $agent, array $tools, ?StreamYieldChannel $channel) use ($inTurn): string {
-				$inTurn($channel);
+			static function (ResponseTurnRun $run) use ($inTurn): string {
+				$inTurn($run->channel);
 				return 'done';
 			}
 		);

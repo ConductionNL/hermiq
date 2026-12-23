@@ -30,13 +30,15 @@ use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Assistant\AssistantService;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\ToolSearchService;
+use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -44,7 +46,6 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for AssistantService.
@@ -352,11 +353,7 @@ class AssistantServiceTest extends TestCase {
 		$this->historyHandler->expects($this->exactly(2))->method('storeMessage');
 
 		$this->responseHandler->method('generateResponse')->with(
-			$this->anything(),
-			$this->anything(),
-			$this->anything(),
-			$this->anything(),
-			$this->equalTo([])
+			$this->callback(static fn (ResponseTurnRun $run): bool => $run->selectedTools === [])
 		)->willReturn('The case is currently in review.');
 		$this->responseHandler->lastUsage = ['promptTokens' => 10, 'completionTokens' => 5];
 
@@ -408,8 +405,8 @@ class AssistantServiceTest extends TestCase {
 
 		$seen = [];
 		$this->responseHandler->method('generateResponse')->willReturnCallback(
-			function (string $userMessage, array $context) use (&$seen): string {
-				$seen = ['userMessage' => $userMessage, 'context' => $context['text']];
+			function (ResponseTurnRun $run) use (&$seen): string {
+				$seen = ['userMessage' => $run->userMessage, 'context' => $run->context['text']];
 				return 'In review, Jan Jansen.';
 			}
 		);
@@ -583,8 +580,8 @@ class AssistantServiceTest extends TestCase {
 
 		$capturedMessage = null;
 		$this->responseHandler->method('generateResponse')->willReturnCallback(
-			function (string $userMessage) use (&$capturedMessage) {
-				$capturedMessage = $userMessage;
+			function (ResponseTurnRun $run) use (&$capturedMessage) {
+				$capturedMessage = $run->userMessage;
 				return '{"spans":[]}';
 			}
 		);

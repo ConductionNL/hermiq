@@ -30,6 +30,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\RedactionService;
@@ -247,13 +248,8 @@ class EngineStreamedOutputGuardrailTest extends TestCase {
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->lastUsage = [];
 		$responseHandler->method('generateResponse')->willReturnCallback(
-			function (mixed ...$args) use ($chunks, $blockingAnswer): string {
-				$streamChannel = null;
-				foreach ($args as $arg) {
-					if ($arg instanceof StreamYieldChannel) {
-						$streamChannel = $arg;
-					}
-				}
+			function (ResponseTurnRun $run) use ($chunks, $blockingAnswer): string {
+				$streamChannel = $run->channel;
 
 				$this->assertNotNull($streamChannel);
 				foreach ($chunks as $chunk) {

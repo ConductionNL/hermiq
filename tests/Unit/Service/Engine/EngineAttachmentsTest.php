@@ -35,6 +35,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -143,12 +144,11 @@ class EngineAttachmentsTest extends TestCase {
 
 		$response = $this->createMock(ResponseGenerationHandler::class);
 		$response->method('generateResponse')->willReturnCallback(
-			function (...$args) use ($responseFailure, $notices, &$response): string {
+			function (ResponseTurnRun $run) use ($responseFailure, $notices, &$response): string {
 				$response->attachmentNotices = $notices;
-				// Positional, in the order of generateResponse(): attachments is the 13th.
-				$this->handed = ($args[12] ?? []);
-				// The 14th is the speaker, whose Files the native parts are read from.
-				$this->handedSpeaker = ($args[13] ?? null);
+				$this->handed = $run->attachments;
+				// The speaker is the person whose Files the native parts are read from.
+				$this->handedSpeaker = $run->speaker;
 				if ($responseFailure !== null) {
 					throw $responseFailure;
 				}

@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 
+use OCA\Hermiq\Service\Llm\AgentModelChoice;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
@@ -65,9 +66,7 @@ class ProviderFactoryAnthropicModelTest extends TestCase {
 		$factory = new ProviderFactory($this->createMock(LlmSettingsHandler::class), $this->createMock(IManager::class), $session, $logger);
 
 		return $factory->createChatDriver(
-			llmConfig: ['chatProvider' => 'anthropic', 'anthropicConfig' => (['credentialId' => 'cred-a'] + $anthropicConfig)],
-			agentModel: $agentModel
-		);
+			llmConfig: ['chatProvider' => 'anthropic', 'anthropicConfig' => (['credentialId' => 'cred-a'] + $anthropicConfig)], agent: new AgentModelChoice(model: $agentModel));
 	}//end driver()
 
 	/**
