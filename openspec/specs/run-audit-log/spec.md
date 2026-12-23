@@ -221,8 +221,6 @@ driven passer openproject: `AI::TextTransformRun` with status, input and events,
 
 #### Scenario: A run knows its own expiry
 
-@e2e exclude covered by RunRetentionPolicyTest::testARunKnowsItsOwnExpiry (phpunit)
-
 - **GIVEN** an instance default of ninety days
 - **WHEN** a run is recorded
 - **THEN** its entry MUST carry ninety days as its retention
@@ -260,14 +258,10 @@ enforcement checkable rather than assumed.
 
 #### Scenario: The last cleanup is an answerable question
 
-@e2e exclude covered by RunRetentionPolicyTest::testTheLastCleanupIsAnAnswerableQuestion (phpunit)
-
 - **WHEN** an administrator asks when retention last ran
 - **THEN** the instance MUST answer with a time and a count
 
 #### Scenario: A job that has never run is visible as such
-
-@e2e exclude covered by RunRetentionPolicyTest::testAJobThatHasNeverRunIsVisibleAsSuch (phpunit)
 
 - **GIVEN** an instance where the job has not yet run
 - **WHEN** the report is read

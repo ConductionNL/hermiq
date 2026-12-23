@@ -110,8 +110,6 @@ term, and nobody notices until the term has run.
 
 #### Scenario: The threshold is readable
 
-@e2e exclude covered by IntakeSettingsTest::testTheStoredThresholdIsReadOrDefaulted (phpunit)
-
 - **WHEN** an administrator asks what the abstention threshold is
 - **THEN** the system MUST answer with the value in force
 

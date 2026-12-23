@@ -410,8 +410,6 @@ Rows: `co-disable-dept` (hermiq matrix).
 
 #### Scenario: The organisation kill-switch wins over a department that is on
 
-@e2e exclude covered by ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn (phpunit)
-
 - **GIVEN** a department whose AI switch is on
 - **WHEN** an admin engages the organisation-wide kill-switch
 - **THEN** that department's agents do not run either

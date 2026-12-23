@@ -126,8 +126,6 @@ A `ModelPolicy` MAY carry `fallbackChain`, an ordered list of at most four provi
 
 #### Scenario: A fallback outside the policy is refused
 
-@e2e exclude covered by OrganisationModelPolicyWriteTest::testAFallbackOutsideThePolicyIsRefused (phpunit)
-
 - GIVEN a policy that allows only `ollama`
 - WHEN the organisation admin adds `openai` with `gpt-4o-mini` as a fallback and saves
 - THEN the save is refused with "This fallback is not allowed by the model policy." and the stored policy is unchanged

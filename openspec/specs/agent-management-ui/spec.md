@@ -39,7 +39,6 @@ saving an agent whose provider/model falls outside that effective policy.
 - **GIVEN** the create form
 - **WHEN** the user fills in name, selects a model, writes a prompt, and saves
 - **THEN** the system MUST create the agent as an OpenRegister object owned by the user's organisation
-@e2e exclude pre-existing behaviour (config-only create modal, unchanged by this change); live-verified during this change's verification (created an agent via the form → 201). Playwright coverage owned by the agent-management-ui base change.
 
 #### Scenario: Edit a config field inline from the detail view
 - **GIVEN** an agent detail view rendering the schema-driven config widget

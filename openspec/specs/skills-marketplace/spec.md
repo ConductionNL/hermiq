@@ -338,7 +338,6 @@ Rows: `sk-curator` (hermiq matrix).
 
 #### Scenario: An approved merge archives the duplicate and moves its agents
 
-@e2e exclude covered by SkillMergeServiceTest::testAnApprovedMergeArchivesTheDuplicateAndMovesItsAgents (phpunit)
 - **GIVEN** a merge proposal and an agent that uses the duplicate skill
 - **WHEN** a person approves the merge
 - **THEN** the duplicate is archived, not deleted
@@ -346,7 +345,6 @@ Rows: `sk-curator` (hermiq matrix).
 
 #### Scenario: A rejected merge changes nothing
 
-@e2e exclude covered by SkillMergeServiceTest::testARejectedMergeChangesNothingAndIsNotProposedAgain (phpunit)
 - **WHEN** a person rejects a merge proposal
 - **THEN** both skills stay active and the curator does not propose the same pair again
 
