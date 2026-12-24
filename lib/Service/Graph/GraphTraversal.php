@@ -395,7 +395,23 @@ class GraphTraversal {
 			return null;
 		}
 
-		$this->seen[$uuid] = [
+		$this->seen[$uuid] = $this->nodeView(uuid: $uuid, data: $data, sourceRef: $sourceRef);
+
+		return $this->seen[$uuid];
+
+	}//end node()
+
+	/**
+	 * The node view of an entity record.
+	 *
+	 * @param string               $uuid      The entity uuid.
+	 * @param array<string, mixed> $data      The entity record.
+	 * @param array<mixed>         $sourceRef The record's source reference.
+	 *
+	 * @return array<string, mixed> The node view.
+	 */
+	private function nodeView(string $uuid, array $data, array $sourceRef): array {
+		return [
 			'uuid' => $uuid,
 			'label' => (string)($data['label'] ?? ''),
 			'entityType' => (string)($data['entityType'] ?? ''),
@@ -404,10 +420,7 @@ class GraphTraversal {
 			'aliases' => array_values(array_filter((array)($data['aliases'] ?? []), 'is_string')),
 			'confidence' => (float)($data['confidence'] ?? 1),
 		];
-
-		return $this->seen[$uuid];
-
-	}//end node()
+	}//end nodeView()
 
 	/**
 	 * An app-config integer cap.
