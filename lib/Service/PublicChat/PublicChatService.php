@@ -134,30 +134,56 @@ class PublicChatService {
 		$input = $this->guardrails?->filterInput(policy: $policy, text: $question) ?? ['text' => $question, 'blocked' => false];
 		if (($input['blocked'] ?? false) === true) {
 			// The refused question is not kept.
-			return new PublicAnswer(answer: self::BLOCKED_REPLY, sources: [], conversationToken: $conversation['token'], disclosure: $disclosure);
+			return $this->blockedAnswer(conversation: $conversation, disclosure: $disclosure);
 		}
 
-		$question = (string)$input['text'];
-		$sources  = $this->retrieval->retrieve(
-			scope: $this->retrieval->scopeFor(channel: $channel, requested: $sourceScope),
-			question: $question,
-			organisation: $organisation
-		);
+		$turn = ['question' => (string)$input['text'], 'locale' => $locale, 'agent' => $agent, 'policy' => $policy, 'disclosure' => $disclosure];
 
-		$reply = $this->reply(
-			question: $question,
-			ask: ['sources' => $sources, 'locale' => $locale, 'turns' => $conversation['turns'], 'agent' => $agent, 'policy' => $policy]
+		return $this->completeExchange(channel: $channel, conversation: $conversation, turn: $turn + ['scope' => $sourceScope]);
+	}//end answer()
+
+	/**
+	 * Answer from the retrieved sources, record the exchange and return it.
+	 *
+	 * @param array<string, mixed> $channel      The channel.
+	 * @param array<string, mixed> $conversation The visit's conversation.
+	 * @param array<string, mixed> $turn         The question, requested scope, locale, agent, policy, disclosure.
+	 *
+	 * @return PublicAnswer
+	 */
+	private function completeExchange(array $channel, array $conversation, array $turn): PublicAnswer {
+		$sources = $this->retrieval->retrieve(
+			scope: $this->retrieval->scopeFor(channel: $channel, requested: $turn['scope']),
+			question: $turn['question'],
+			organisation: (string)($channel['tenantId'] ?? '')
 		);
-		$links = self::linksOf(sources: $sources);
+		$reply   = $this->reply(
+			question: $turn['question'],
+			ask: ['sources' => $sources, 'locale' => $turn['locale'], 'turns' => $conversation['turns'], 'agent' => $turn['agent'],
+				'policy' => $turn['policy']]
+		);
+		$links   = self::linksOf(sources: $sources);
 
 		$conversation = $this->withExchange(
 			conversation: $conversation,
-			exchange: ['question' => $question, 'reply' => $reply, 'links' => $links]
+			exchange: ['question' => $turn['question'], 'reply' => $reply, 'links' => $links]
 		);
 		$this->store->saveConversation(channel: $channel, conversation: $conversation);
 
-		return new PublicAnswer(answer: $reply, sources: $links, conversationToken: $conversation['token'], disclosure: $disclosure);
-	}//end answer()
+		return new PublicAnswer(answer: $reply, sources: $links, conversationToken: $conversation['token'], disclosure: $turn['disclosure']);
+	}//end completeExchange()
+
+	/**
+	 * The canned answer for a question the input guardrail refused.
+	 *
+	 * @param array<string, mixed> $conversation The visit's conversation.
+	 * @param string               $disclosure   The channel's disclosure.
+	 *
+	 * @return PublicAnswer
+	 */
+	private function blockedAnswer(array $conversation, string $disclosure): PublicAnswer {
+		return new PublicAnswer(answer: self::BLOCKED_REPLY, sources: [], conversationToken: $conversation['token'], disclosure: $disclosure);
+	}//end blockedAnswer()
 
 	/**
 	 * The agent's reply to the (filtered) question, after the output guardrail.
