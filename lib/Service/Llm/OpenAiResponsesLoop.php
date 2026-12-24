@@ -96,20 +96,7 @@ final class OpenAiResponsesLoop {
 	 * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md#requirement-a-provider-can-run-in-responses-api-mode-with-governed-tools-req-pconn-004
 	 */
 	public function payload(string $model, array $messageHistory, array $functions, ?int $maxTokens): array {
-		$instructions = [];
-		$input = [];
-		foreach ($messageHistory as $message) {
-			if ($message instanceof LLPhantMessage === false) {
-				continue;
-			}
-
-			if ($message->role === ChatRole::System) {
-				$instructions[] = (string)$message->content;
-				continue;
-			}
-
-			$input[] = $this->inputItem(message: $message);
-		}
+		[$instructions, $input] = $this->splitHistory(messageHistory: $messageHistory);
 
 		$payload = [
 			'model' => $model,
@@ -131,6 +118,32 @@ final class OpenAiResponsesLoop {
 
 		return $payload;
 	}//end payload()
+
+	/**
+	 * Split the history into the system instructions and the Responses input items.
+	 *
+	 * @param array<int,LLPhantMessage> $messageHistory The system prompt, the history and the user turn.
+	 *
+	 * @return array{0: array<int,string>, 1: array<int,mixed>} The instructions and the input items.
+	 */
+	private function splitHistory(array $messageHistory): array {
+		$instructions = [];
+		$input        = [];
+		foreach ($messageHistory as $message) {
+			if ($message instanceof LLPhantMessage === false) {
+				continue;
+			}
+
+			if ($message->role === ChatRole::System) {
+				$instructions[] = (string)$message->content;
+				continue;
+			}
+
+			$input[] = $this->inputItem(message: $message);
+		}
+
+		return [$instructions, $input];
+	}//end splitHistory()
 
 	/**
 	 * Run the turn: post, run each function call the model asks for, post the
