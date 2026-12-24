@@ -888,20 +888,39 @@ class ProviderFactory implements ProviderFactoryInterface {
 			request: new Request('POST', $url, ['Content-Type' => 'application/json'], (string)json_encode($payload))
 		);
 
-		$httpCode = $psrResponse->getStatusCode();
 		$response = (string)$psrResponse->getBody();
-		if ($httpCode !== 200) {
-			$error = ($this->fireworksStatusError(httpCode: $httpCode, model: $model)
-				?? new Exception("Fireworks API error (HTTP {$httpCode}): " . $this->fireworksErrorMessage(response: $response)));
-			throw ProviderCallFailedException::fromHttpStatus(
-				status: $httpCode,
-				message: $error->getMessage(),
-				retryAfter: $psrResponse->getHeaderLine('retry-after')
-			);
-		}
+		$this->assertFireworksOk(psrResponse: $psrResponse, response: $response, model: $model);
 
 		return $this->fireworksAnswer(response: $response);
 	}//end callFireworksChat()
+
+	/**
+	 * Refuse a Fireworks answer that is not HTTP 200, naming the status and the endpoint's message.
+	 *
+	 * @param \Psr\Http\Message\ResponseInterface $psrResponse The answer.
+	 * @param string                               $response    The body.
+	 * @param string                               $model       The model asked for.
+	 *
+	 * @return void
+	 *
+	 * @throws ProviderCallFailedException On any status other than 200.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ProviderCallFailedException::fromHttpStatus` is the exception's own status mapping.
+	 */
+	private function assertFireworksOk(\Psr\Http\Message\ResponseInterface $psrResponse, string $response, string $model): void {
+		$httpCode = $psrResponse->getStatusCode();
+		if ($httpCode === 200) {
+			return;
+		}
+
+		$error = ($this->fireworksStatusError(httpCode: $httpCode, model: $model)
+			?? new Exception("Fireworks API error (HTTP {$httpCode}): " . $this->fireworksErrorMessage(response: $response)));
+		throw ProviderCallFailedException::fromHttpStatus(
+			status: $httpCode,
+			message: $error->getMessage(),
+			retryAfter: $psrResponse->getHeaderLine('retry-after')
+		);
+	}//end assertFireworksOk()
 
 	/**
 	 * One turn on the OpenAI Responses API, for an OpenAI or OpenAI-compatible
@@ -965,24 +984,56 @@ class ProviderFactory implements ProviderFactoryInterface {
 	private function postResponses(ChatDriver $driver, string $url, array $payload): array {
 		$body = (string)json_encode($payload);
 		if ((string)$driver->credentialId !== '') {
-			try {
-				$response = (new BrokerHttpClient(
-					credentialId: (string)$driver->credentialId,
-					logger: $this->logger,
-					actingUserId: $this->currentUid(),
-					container: $this->container
-				))->sendRequest(new Request('POST', $url, ['Content-Type' => 'application/json'], $body));
-			} catch (Throwable $e) {
-				throw self::transportFailure(prefix: 'Responses API request failed: ', failure: $e);
-			}
-
-			return $this->responsesBody(
-				status: $response->getStatusCode(),
-				body: (string)$response->getBody(),
-				retryAfter: $response->getHeaderLine('retry-after')
-			);
+			return $this->postResponsesBrokered(credentialId: (string)$driver->credentialId, url: $url, body: $body);
 		}
 
+		return $this->postResponsesKeyless(driver: $driver, url: $url, body: $body);
+	}//end postResponses()
+
+	/**
+	 * POST a Responses API body through the credential broker.
+	 *
+	 * @param string $credentialId The broker credential.
+	 * @param string $url          The endpoint.
+	 * @param string $body         The JSON body.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @throws ProviderCallFailedException When the endpoint answers with an error status.
+	 * @throws ProviderUnavailableException When it cannot be reached or answers with no JSON object.
+	 */
+	private function postResponsesBrokered(string $credentialId, string $url, string $body): array {
+		try {
+			$response = (new BrokerHttpClient(
+				credentialId: $credentialId,
+				logger: $this->logger,
+				actingUserId: $this->currentUid(),
+				container: $this->container
+			))->sendRequest(new Request('POST', $url, ['Content-Type' => 'application/json'], $body));
+		} catch (Throwable $e) {
+			throw self::transportFailure(prefix: 'Responses API request failed: ', failure: $e);
+		}
+
+		return $this->responsesBody(
+			status: $response->getStatusCode(),
+			body: (string)$response->getBody(),
+			retryAfter: $response->getHeaderLine('retry-after')
+		);
+	}//end postResponsesBrokered()
+
+	/**
+	 * POST a Responses API body to a keyless endpoint.
+	 *
+	 * @param ChatDriver $driver The driver (own-network flag).
+	 * @param string     $url    The endpoint.
+	 * @param string     $body   The JSON body.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @throws ProviderCallFailedException When the endpoint answers with an error status.
+	 * @throws ProviderUnavailableException When it cannot be reached or answers with no JSON object.
+	 */
+	private function postResponsesKeyless(ChatDriver $driver, string $url, string $body): array {
 		try {
 			$response = $this->keylessClient()->post(
 				$url,
@@ -1003,7 +1054,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 			body: (string)$response->getBody(),
 			retryAfter: (string)$response->getHeader('retry-after')
 		);
-	}//end postResponses()
+	}//end postResponsesKeyless()
 
 	/**
 	 * A Responses API answer as an array, or the failure its status names.
