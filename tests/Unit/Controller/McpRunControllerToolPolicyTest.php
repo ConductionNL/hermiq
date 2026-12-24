@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\ToolSearchService;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
@@ -208,12 +209,12 @@ final class McpRunControllerToolPolicyTest extends TestCase {
 		$facade->method('listTools')->willReturn([$this->descriptor()]);
 		$organisations = [];
 		$toolLoop = $this->createMock(ToolLoop::class);
-		$toolLoop->method('buildFunctionInfos')->willReturnCallback(
+		$toolLoop->method('buildFunctionInfos')->willReturnCallback(ToolSurfaceArgs::spread(
 			static function (array $functions, mixed $channel, mixed $trace, mixed $agent, ?string $organisation) use (&$organisations): array {
 				$organisations[] = $organisation;
 				return [];
 			}
-		);
+		));
 
 		$this->cliCall(agent: $this->agent(organisation: 'org-1'), toolLoop: $toolLoop, facade: $facade);
 

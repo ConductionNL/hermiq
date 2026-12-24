@@ -33,6 +33,8 @@ use OCA\Hermiq\Service\Llm\AttachmentPartBuilder;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ModelCapabilityRegistry;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\Hermiq\Tests\Unit\Service\Llm\AttachmentPartBuilderTest;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\Files\File;
@@ -79,7 +81,7 @@ class ResponseGenerationNativePartsTest extends TestCase {
 			return 'Ja.';
 		};
 		$factory->method('callFireworksChat')->willReturnCallback($capture);
-		$factory->method('callAnthropicChat')->willReturnCallback($capture);
+		$factory->method('callAnthropicChat')->willReturnCallback(AnthropicChatArgs::spread($capture));
 
 		$loop = $this->createMock(ToolLoop::class);
 		$loop->method('listAgentFunctions')->willReturn([]);
@@ -123,14 +125,14 @@ class ResponseGenerationNativePartsTest extends TestCase {
 		$agent = new ObjectEntity();
 		$agent->setObject(['prompt' => 'Je bent een inspecteur.']);
 
-		$handler->generateResponse(
+		$handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Zie je lekkage?',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: $agent,
 			attachments: [['fileId' => 7, 'name' => 'dakgoot-noordzijde.png', 'mimeType' => 'image/png', 'size' => 70, 'origin' => 'files']],
 			speaker: 'inspecteur'
-		);
+		));
 
 		$this->assertNotNull($this->sent);
 		return $this->sent[count($this->sent) - 1];

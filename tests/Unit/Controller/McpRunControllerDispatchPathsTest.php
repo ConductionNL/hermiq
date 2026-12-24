@@ -39,6 +39,7 @@ use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\RunTokenServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolLoopInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolSearchServiceInterface;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
@@ -372,7 +373,7 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 		$guardrail->method('effectivePolicyFor')->willReturn(['source' => 'default']);
 		$guardrail->method('filterOutputValue')->willReturnArgument(1);
 		$this->toolLoop->expects(self::once())->method('buildFunctionInfos')
-			->with(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), 'conv-1', 'run-1')
+			->with(ToolSurfaceArgs::matches(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), 'conv-1', 'run-1'))
 			->willReturn([$this->functionInfo(self::TOOL, '{"n":1}')]);
 
 		$this->controller(body: $this->callBody(), guardrail: $guardrail)->handle();
@@ -524,7 +525,7 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 	public function testTheTokensProjectKeyReachesTheInvoker(): void {
 		$this->toolLoop->expects(self::once())
 			->method('buildFunctionInfos')
-			->with(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), 'omgevingsvisie-2040')
+			->with(ToolSurfaceArgs::matches(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), 'omgevingsvisie-2040'))
 			->willReturn([$this->functionInfo(self::TOOL, '{}')]);
 
 		$this->controller(body: $this->callBody(), binding: ['projectKey' => 'omgevingsvisie-2040'])->handle();
@@ -540,7 +541,7 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 	public function testATokenWithoutAProjectBuildsNoProjectKey(): void {
 		$this->toolLoop->expects(self::once())
 			->method('buildFunctionInfos')
-			->with(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), '')
+			->with(ToolSurfaceArgs::matches(self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), self::anything(), ''))
 			->willReturn([$this->functionInfo(self::TOOL, '{}')]);
 
 		$this->controller(body: $this->callBody())->handle();

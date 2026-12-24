@@ -57,6 +57,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Hermiq\Kernel\Contracts\WebhookAgentRunServiceInterface;
 use OCA\Hermiq\Service\AgentRun\WebhookRunOutcome;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -347,13 +348,10 @@ class WebhookAgentRunService implements WebhookAgentRunServiceInterface {
 			// dispatches through, including tenant-model-policy enforcement (the
 			// Agent's own `organisation` is resolved INSIDE this call chain — no
 			// separate organisation parameter needs threading through here).
-			$summary = $this->scheduleService->runAgentAsOwner(
-				owner: $owner,
-				agentId: $agentId,
-				prompt: $prompt,
-				organisation: $organisation,
-				anchor: $agentObject
-			);
+			$ownerRun = new OwnerRunRequest(owner: $owner, agentId: $agentId, prompt: $prompt);
+			$ownerRun->organisation = $organisation;
+			$ownerRun->anchor = $agentObject;
+			$summary = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$summary = 'error: ' . $e->getMessage();

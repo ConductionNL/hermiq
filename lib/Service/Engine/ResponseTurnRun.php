@@ -3,8 +3,8 @@
 /**
  * Hermiq: the inputs and progress of one ResponseGenerationHandler turn.
  *
- * `ResponseGenerationHandler::generateResponse()` takes the turn's inputs one by
- * one; they travel together, with what the turn learns on the way (the agent's
+ * `ResponseGenerationHandler::generateResponse()` takes the turn's inputs as one
+ * run; they travel together, with what the turn learns on the way (the agent's
  * functions, the resolved driver, the timings), through the turn's steps.
  *
  * @category Service
@@ -24,10 +24,13 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Engine;
 
+use Closure;
+use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\OpenRegister\Db\ObjectEntity;
 
 /**
- * One response-generation turn. Built and read only inside ResponseGenerationHandler.
+ * One response-generation turn. Callers of ResponseGenerationHandler::generateResponse() build it;
+ * the handler records the turn's progress on it.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
  *
@@ -163,6 +166,38 @@ final class ResponseTurnRun {
 	) {
 		$this->progress = new TurnProgress();
 	}//end __construct()
+
+	/**
+	 * The Anthropic call of this turn, from its resolved driver and progress.
+	 *
+	 * @param Closure|null $toolExecutor  Runs a requested tool, or null for a text-only turn.
+	 * @param int|null     $maxToolCalls  The agent's tool-call cap, or null for the default.
+	 * @param bool         $showReasoning Whether the turn asks for the model's reasoning.
+	 *
+	 * @return AnthropicChatRun
+	 *
+	 * @spec openspec/changes/cli-runner-text-turn-dispatch/specs/cli-execution-mode/spec.md#requirement-execution-mode-selects-the-anthropic-transport-and-defaults-to-http
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) the reasoning request is a turn input, not a mode of this method.
+	 */
+	public function anthropicRun(?Closure $toolExecutor, ?int $maxToolCalls, bool $showReasoning): AnthropicChatRun {
+		$driver = $this->progress->driver;
+		$call = new AnthropicChatRun(credentialId: (string)$driver->credentialId, model: $driver->model);
+		$call->baseUrl = (string)$driver->baseUrl;
+		$call->messageHistory = $this->messageHistory;
+		$call->authMode = (string)$driver->authMode;
+		$call->maxTokens = $driver->maxTokens;
+		$call->functions = $this->progress->functions;
+		$call->toolExecutor = $toolExecutor;
+		$call->executionMode = $driver->executionMode;
+		$call->agentId = $this->progress->cliAgentId;
+		$call->conversationId = $this->conversationId;
+		$call->maxToolCalls = $maxToolCalls;
+		$call->projectKey = $this->projectKey;
+		$call->showReasoning = $showReasoning;
+
+		return $call;
+	}//end anthropicRun()
 
 	/**
 	 * The agent's object data, or [] without an agent.

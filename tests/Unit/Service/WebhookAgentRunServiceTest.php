@@ -42,6 +42,7 @@ use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\Hermiq\Service\WebhookAgentRunService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Mcp\Db\AgentMapper;
@@ -234,7 +235,7 @@ class WebhookAgentRunServiceTest extends TestCase {
 		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
 		$this->scheduleService->expects($this->once())
 			->method('runAgentAsOwner')
-			->with('dave', 'agent-uuid-1', $this->stringContains('"event":"ping"'), '')
+			->with(OwnerRunArgs::matches('dave', 'agent-uuid-1', $this->stringContains('"event":"ping"'), ''))
 			->willReturn('Acknowledged');
 
 		$ran = $this->service->run($this->context());
@@ -426,12 +427,12 @@ class WebhookAgentRunServiceTest extends TestCase {
 		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
 
 		$capturedPrompt = '';
-		$this->scheduleService->method('runAgentAsOwner')->willReturnCallback(
+		$this->scheduleService->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt) use (&$capturedPrompt): string {
 				$capturedPrompt = $prompt;
 				return 'ok';
 			}
-		);
+		));
 
 		$token = 'sk-abcdefghijklmnopqrst';
 		$ran = $this->service->run($this->context(['payload' => ['apiKey' => $token]]));
@@ -589,7 +590,7 @@ class WebhookAgentRunServiceTest extends TestCase {
 		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
 		$this->scheduleService->expects($this->once())
 			->method('runAgentAsOwner')
-			->with('dave', 'agent-uuid-1', "Webhook payload:\n[]", '')
+			->with(OwnerRunArgs::matches('dave', 'agent-uuid-1', "Webhook payload:\n[]", ''))
 			->willReturn('ok');
 
 		$this->assertTrue($this->service->run($this->context(['payload' => 'not an object'])));

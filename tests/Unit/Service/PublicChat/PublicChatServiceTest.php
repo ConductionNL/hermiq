@@ -37,6 +37,7 @@ use OCA\Hermiq\Service\PublicChat\PublicChatRefusedException;
 use OCA\Hermiq\Service\PublicChat\PublicChatService;
 use OCA\Hermiq\Service\PublicChat\PublicRetrievalService;
 use OCA\Hermiq\Service\TenantKillSwitch;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -197,10 +198,10 @@ class PublicChatServiceTest extends TestCase {
 		});
 
 		$responses = $this->createMock(ResponseGenerationHandler::class);
-		$responses->method('generateResponse')->willReturnCallback(function (string $userMessage, array $context, array $messageHistory, ?ObjectEntity $agent, array $selectedTools) use ($options): string {
+		$responses->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(function (string $userMessage, array $context, array $messageHistory, ?ObjectEntity $agent, array $selectedTools) use ($options): string {
 			$this->modelCalls[] = ['message' => $userMessage, 'context' => $context, 'history' => $messageHistory, 'agent' => $agent, 'tools' => $selectedTools];
 			return ($options['reply'] ?? 'On the first Monday [1].');
-		});
+		}));
 
 		$guardrails = $this->createMock(GuardrailPolicyService::class);
 		$guardrails->method('effectivePolicyFor')->with('org-1')->willReturn(['inputFilters' => []]);

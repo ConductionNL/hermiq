@@ -39,6 +39,7 @@ use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\Hermiq\Service\OrganisationModelPolicyService;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -1148,7 +1149,7 @@ class ProviderFactoryTest extends TestCase {
 		[$factory] = $this->factory();
 
 		try {
-			$factory->callAnthropicChat(
+			$factory->callAnthropicChat(run: AnthropicChatArgs::request(
 				credentialId: '00000000-0000-0000-0000-000000000000',
 				model: 'claude-opus-4-8',
 				baseUrl: 'https://api.anthropic.com/v1',
@@ -1156,7 +1157,7 @@ class ProviderFactoryTest extends TestCase {
 				functions: [['name' => 'book_room', 'description' => 'Book a room', 'parameters' => []]],
 				executionMode: 'cli',
 				agentId: 'agent-uuid-1'
-			);
+			));
 			$this->fail('A cli turn without an app manager must fail loud.');
 		} catch (ProviderUnavailableException $e) {
 			$this->assertSame(503, $e->getCode());
@@ -1179,13 +1180,13 @@ class ProviderFactoryTest extends TestCase {
 		[$factory] = $this->factory();
 
 		try {
-			$factory->callAnthropicChat(
+			$factory->callAnthropicChat(run: AnthropicChatArgs::request(
 				credentialId: '00000000-0000-0000-0000-000000000000',
 				model: 'claude-opus-4-8',
 				baseUrl: 'https://api.anthropic.com/v1',
 				messageHistory: [LLPhantMessage::user('Hello.')],
 				executionMode: 'cli'
-			);
+			));
 			$this->fail('A cli turn without an app manager must be refused.');
 		} catch (ProviderUnavailableException $e) {
 			$this->assertSame(503, $e->getCode());
@@ -1322,7 +1323,7 @@ class ProviderFactoryTest extends TestCase {
 		);
 
 		try {
-			$factory->callAnthropicChat(
+			$factory->callAnthropicChat(run: AnthropicChatArgs::request(
 				credentialId: 'cred-uuid-anthropic',
 				model: 'claude-opus-4-8',
 				baseUrl: 'https://api.anthropic.com/v1',
@@ -1333,7 +1334,7 @@ class ProviderFactoryTest extends TestCase {
 				toolExecutor: null,
 				executionMode: 'cli',
 				agentId: null
-			);
+			));
 		} catch (\Throwable $e) {
 			$this->assertStringNotContainsString(
 				'without an agent',
