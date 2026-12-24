@@ -118,6 +118,19 @@ class HostedSandboxDispatch {
 			throw new RuntimeException('The hosted code sandbox could not be reached.');
 		}
 
+		return $this->bodyOf(record: $record);
+	}//end run()
+
+	/**
+	 * The response body of a successful call; a non-2xx status throws.
+	 *
+	 * @param array<string, mixed> $record The call log's record.
+	 *
+	 * @return string
+	 *
+	 * @throws RuntimeException When the status is not 2xx.
+	 */
+	private function bodyOf(array $record): string {
 		$status = (int)($record['response']['statusCode'] ?? 0);
 		if ($status < 200 || $status > 299) {
 			$this->logger->warning('[HostedSandboxDispatch] the hosted sandbox refused the run', ['status' => $status]);
@@ -125,7 +138,7 @@ class HostedSandboxDispatch {
 		}
 
 		return (string)($record['response']['body'] ?? '');
-	}//end run()
+	}//end bodyOf()
 
 	/**
 	 * Integriq's CallService, or null when integriq is not installed.
