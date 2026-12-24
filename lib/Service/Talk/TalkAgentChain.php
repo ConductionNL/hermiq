@@ -170,6 +170,20 @@ class TalkAgentChain {
 		}
 
 		$hop = new TalkChainHop(answer: $answer, messageId: $messageId, next: $next);
+		return $this->handOffAll(turn: $turn, targets: $targets, hop: $hop);
+	}//end followMentions()
+
+	/**
+	 * Hand a turn off to each mentioned agent while the room's rate budget lasts.
+	 *
+	 * @param TalkTurn $turn The turn that produced the answer.
+	 * @param array<int, string> $targets The mentioned agents' uuids.
+	 * @param TalkChainHop $hop The hop the hand-offs share.
+	 *
+	 * @return int The agent-triggered turns handed off.
+	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
+	 */
+	private function handOffAll(TalkTurn $turn, array $targets, TalkChainHop $hop): int {
 		$handedOff = 0;
 		foreach ($targets as $target) {
 			if ($this->budget->takeRateSlot(roomToken: $turn->roomToken) === false) {
@@ -183,7 +197,7 @@ class TalkAgentChain {
 		}
 
 		return $handedOff;
-	}//end followMentions()
+	}//end handOffAll()
 
 	/**
 	 * Hand one agent-triggered turn off, as the chain's rooting human.
