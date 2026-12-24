@@ -108,19 +108,14 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 		$this->assertWholePair(provider: $provider, model: $model);
 		$this->assertDeclarableResidency(residency: $requiredResidency);
 
-		$organisation = (string)($feature->getOrganisation() ?? '');
-
 		if ($provider !== '') {
-			$this->assertWithinPolicy(organisation: $organisation, provider: $provider, model: $model);
+			$this->assertWithinPolicy(organisation: (string)($feature->getOrganisation() ?? ''), provider: $provider, model: $model);
 		}
 
-		$data = $feature->getObject();
-		$data['provider'] = $provider;
-		$data['model'] = $model;
-		$data['requiredResidency'] = $requiredResidency;
+		$binding = ['provider' => $provider, 'model' => $model, 'requiredResidency' => $requiredResidency];
 
 		return $this->objectService->saveObject(
-			object: $data,
+			object: array_merge($feature->getObject(), $binding),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AIFEATURE_SCHEMA),
 				uuid: (string)$feature->getUuid()
