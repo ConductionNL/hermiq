@@ -85,26 +85,12 @@ class RunInstalledToolService {
 
 		try {
 			$workspaceKey = $this->keeper->workspace()['workspaceKey'];
-			$installed = $this->keeper->toolOffering(workspaceKey: $workspaceKey, binary: (string)$arguments['tool']);
+			$installed    = $this->keeper->toolOffering(workspaceKey: $workspaceKey, binary: (string)$arguments['tool']);
 			if ($installed === null) {
-				$message = 'No tool installed in this conversation offers ' . $arguments['tool'] . '. Install it with hermiq.installTool first.';
-				return self::err(code: 'tool_not_installed', message: $message);
+				return self::notInstalled(tool: (string)$arguments['tool']);
 			}
 
-			$files = $this->transfer->pack(workspaceKey: $workspaceKey, paths: (array)($arguments['paths'] ?? []));
-			$result = $this->client->runInstalled(
-				call: [
-					'sha256' => $installed['sha256'],
-					'tool' => $arguments['tool'],
-					'args' => (array)($arguments['args'] ?? []),
-					'stdin' => (string)($arguments['stdin'] ?? ''),
-					'limits' => ['wallSeconds' => ($arguments['timeoutSeconds'] ?? null), 'memoryMb' => ($arguments['memoryMb'] ?? null)],
-				],
-				files: $files,
-				layer: fn (): string => $this->keeper->layer(sha256: (string)$installed['sha256']),
-				uid: $uid
-			);
-			$written = $this->transfer->writeBack(workspaceKey: $workspaceKey, sent: $files, returned: ($result['files'] ?? []));
+			[$result, $written] = $this->runAndWriteBack(uid: $uid, arguments: $arguments, installed: $installed, workspaceKey: $workspaceKey);
 		} catch (WorkspaceException $e) {
 			return self::err(code: $e->getErrorCode(), message: $e->getMessage());
 		} catch (CodeSandboxUnavailableException $e) {
@@ -115,6 +101,60 @@ class RunInstalledToolService {
 
 		return ['files' => [], 'workspace' => $written, 'tool' => $arguments['tool'], 'package' => $installed['package']] + $result;
 	}//end invoke()
+
+	/**
+	 * Pack the workspace paths, run the tool, write its files back.
+	 *
+	 * @param string               $uid          The acting user.
+	 * @param array<string, mixed> $arguments    The call's arguments.
+	 * @param array<string, mixed> $installed    The layer that offers the tool.
+	 * @param string               $workspaceKey The run's workspace.
+	 *
+	 * @return array{0: array<string, mixed>, 1: array<string, mixed>} The run result and what was written back.
+	 */
+	private function runAndWriteBack(string $uid, array $arguments, array $installed, string $workspaceKey): array {
+		$files  = $this->transfer->pack(workspaceKey: $workspaceKey, paths: (array)($arguments['paths'] ?? []));
+		$result = $this->client->runInstalled(
+			call: self::callOf(arguments: $arguments, sha256: (string)$installed['sha256']),
+			files: $files,
+			layer: fn (): string => $this->keeper->layer(sha256: (string)$installed['sha256']),
+			uid: $uid
+		);
+		$written = $this->transfer->writeBack(workspaceKey: $workspaceKey, sent: $files, returned: ($result['files'] ?? []));
+
+		return [$result, $written];
+	}//end runAndWriteBack()
+
+	/**
+	 * The error for a tool no installed layer offers.
+	 *
+	 * @param string $tool The binary's name.
+	 *
+	 * @return array{error: array{code: string, message: string}}
+	 */
+	private static function notInstalled(string $tool): array {
+		$message = 'No tool installed in this conversation offers ' . $tool . '. Install it with hermiq.installTool first.';
+
+		return self::err(code: 'tool_not_installed', message: $message);
+	}//end notInstalled()
+
+	/**
+	 * The sandbox call for one tool run.
+	 *
+	 * @param array<string, mixed> $arguments The call's arguments.
+	 * @param string               $sha256    The installed layer's hash.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function callOf(array $arguments, string $sha256): array {
+		return [
+			'sha256' => $sha256,
+			'tool' => $arguments['tool'],
+			'args' => (array)($arguments['args'] ?? []),
+			'stdin' => (string)($arguments['stdin'] ?? ''),
+			'limits' => ['wallSeconds' => ($arguments['timeoutSeconds'] ?? null), 'memoryMb' => ($arguments['memoryMb'] ?? null)],
+		];
+	}//end callOf()
 
 	/**
 	 * Why the call cannot run: another tool, the AI feature off, or arguments

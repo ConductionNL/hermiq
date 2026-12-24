@@ -272,10 +272,7 @@ class SessionArchive {
 		// Filtering both on one key silently matches nothing for one of them, which here
 		// would mean deleting a session and leaving its turns behind as orphans with no
 		// remaining handle to reach them.
-		$parentKey = 'sessionId';
-		if ($schema === SessionSchemas::FEEDBACK_SCHEMA) {
-			$parentKey = 'conversationId';
-		}
+		$parentKey = self::parentKeyOf(schema: $schema);
 
 		$related = $this->objectService
 			->setRegister(SessionSchemas::REGISTER_SLUG)
@@ -300,6 +297,23 @@ class SessionArchive {
 			);
 		}
 	}//end deleteRelatedObjects()
+
+	/**
+	 * The property a schema's objects name their session by.
+	 *
+	 * @param string $schema The schema slug.
+	 *
+	 * @return string `conversationId` for feedback, `sessionId` for every other schema.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	private static function parentKeyOf(string $schema): string {
+		if ($schema === SessionSchemas::FEEDBACK_SCHEMA) {
+			return 'conversationId';
+		}
+
+		return 'sessionId';
+	}//end parentKeyOf()
 
 	/**
 	 * Count the messages in a conversation via the paginated search total.

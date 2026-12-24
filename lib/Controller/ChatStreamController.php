@@ -49,6 +49,7 @@ use OCA\Hermiq\Service\Chat\ChatRefusalFrame;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Chat\TurnScope;
 use OCA\Hermiq\Service\Chat\TurnScopeException;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
@@ -288,18 +289,15 @@ class ChatStreamController extends Controller {
 		// The trace carries a question the agent asks the person (oversight-ask-and-hold),
 		// and gives a streamed answer the same provenance record as a sent one
 		// (chat-how-an-answer-came-about D1).
-		$result = $this->engine->processMessage(
-			conversationId: $turn['conversationId'],
-			userId: $turn['userId'],
-			userMessage: $turn['message'],
-			ragSettings: $turn['ragSettings'],
-			context: $turn['contextArr'],
-			channel: $channel,
-			trace: $turn['trace'],
-			attachments: $turn['attachments'],
-			turnChannel: 'hermiq',
-			answerCacheBypass: $turn['answerCacheBypass']
-		);
+		$request = new EngineTurnRequest(conversationId: $turn['conversationId'], userId: $turn['userId'], userMessage: $turn['message']);
+		$request->ragSettings = $turn['ragSettings'];
+		$request->context = $turn['contextArr'];
+		$request->channel = $channel;
+		$request->trace = $turn['trace'];
+		$request->attachments = $turn['attachments'];
+		$request->turnChannel = 'hermiq';
+		$request->answerCacheBypass = $turn['answerCacheBypass'];
+		$result = $this->engine->processMessage(request: $request);
 
 		return ['question' => $turn['trace']->question()] + $result;
 	}//end runTurn()

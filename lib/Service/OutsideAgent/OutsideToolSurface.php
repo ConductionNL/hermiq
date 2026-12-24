@@ -96,24 +96,33 @@ class OutsideToolSurface implements OutsideToolSurfaceInterface {
 
 		$offered = [];
 		foreach ($catalog as $descriptor) {
-			if (is_array($descriptor) === false) {
-				continue;
+			if ($this->isOffered(descriptor: $descriptor) === true) {
+				$offered[] = $descriptor;
 			}
-
-			$id = (string)($descriptor['name'] ?? ($descriptor['id'] ?? ''));
-			if ($id === '' || str_starts_with($id, self::OWN_NAMESPACE) === true) {
-				continue;
-			}
-
-			if ($this->declaredReachable(descriptor: $descriptor) === false) {
-				continue;
-			}
-
-			$offered[] = $descriptor;
-		}//end foreach
+		}
 
 		return $offered;
 	}//end declaredTools()
+
+	/**
+	 * Whether a catalogue entry is a tool another app declares and the surface can reach.
+	 *
+	 * @param mixed $descriptor One catalogue entry.
+	 *
+	 * @return bool
+	 */
+	private function isOffered(mixed $descriptor): bool {
+		if (is_array($descriptor) === false) {
+			return false;
+		}
+
+		$id = (string)($descriptor['name'] ?? ($descriptor['id'] ?? ''));
+		if ($id === '' || str_starts_with($id, self::OWN_NAMESPACE) === true) {
+			return false;
+		}
+
+		return $this->declaredReachable(descriptor: $descriptor);
+	}//end isOffered()
 
 	/**
 	 * The descriptor of one offered tool, or null when nothing offers it.

@@ -30,6 +30,7 @@ use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Assistant\AssistantService;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\GuardrailBlockedException;
@@ -351,13 +352,13 @@ class AssistantServiceTest extends TestCase {
 		);
 		$this->historyHandler->expects($this->exactly(2))->method('storeMessage');
 
-		$this->responseHandler->method('generateResponse')->with(
+		$this->responseHandler->method('generateResponse')->with(ResponseTurnArgs::matches(
 			$this->anything(),
 			$this->anything(),
 			$this->anything(),
 			$this->anything(),
 			$this->equalTo([])
-		)->willReturn('The case is currently in review.');
+		))->willReturn('The case is currently in review.');
 		$this->responseHandler->lastUsage = ['promptTokens' => 10, 'completionTokens' => 5];
 
 		$result = $this->service()->converse(
@@ -407,12 +408,12 @@ class AssistantServiceTest extends TestCase {
 		);
 
 		$seen = [];
-		$this->responseHandler->method('generateResponse')->willReturnCallback(
+		$this->responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (string $userMessage, array $context) use (&$seen): string {
 				$seen = ['userMessage' => $userMessage, 'context' => $context['text']];
 				return 'In review, Jan Jansen.';
 			}
-		);
+		));
 
 		$result = $this->service($guardrail)->converse(
 			userId: 'alice',
@@ -582,12 +583,12 @@ class AssistantServiceTest extends TestCase {
 		);
 
 		$capturedMessage = null;
-		$this->responseHandler->method('generateResponse')->willReturnCallback(
+		$this->responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (string $userMessage) use (&$capturedMessage) {
 				$capturedMessage = $userMessage;
 				return '{"spans":[]}';
 			}
-		);
+		));
 		$this->responseHandler->lastUsage = [];
 
 		$this->service($guardrail)->detectPii(

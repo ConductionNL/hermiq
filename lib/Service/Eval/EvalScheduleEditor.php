@@ -143,13 +143,11 @@ class EvalScheduleEditor {
 			return null;
 		}
 
-		$data = array_merge(
-			$this->scheduleFields(input: $input),
-			['datasetId' => $datasetId, 'agentId' => (string)$agent->getUuid()]
+		$data = $this->scheduleData(
+			input: $input,
+			ids: ['datasetId' => $datasetId, 'agentId' => (string)$agent->getUuid()],
+			stored: $stored
 		);
-		if (isset($stored['lastRunId']) === true) {
-			$data['lastRunId'] = $stored['lastRunId'];
-		}
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
@@ -161,6 +159,24 @@ class EvalScheduleEditor {
 
 		return self::view(schedule: $saved);
 	}//end save()
+
+	/**
+	 * The fields to store: the editable input, the owning ids and the last run kept from the stored schedule.
+	 *
+	 * @param array<string,mixed>  $input  The submitted fields.
+	 * @param array<string,string> $ids    The dataset and agent ids.
+	 * @param array<string,mixed>  $stored The stored fields of the schedule being edited.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function scheduleData(array $input, array $ids, array $stored): array {
+		$data = array_merge($this->scheduleFields(input: $input), $ids);
+		if (isset($stored['lastRunId']) === true) {
+			$data['lastRunId'] = $stored['lastRunId'];
+		}
+
+		return $data;
+	}//end scheduleData()
 
 	/**
 	 * The stored fields of the schedule being edited, an empty list for a new one, or null when it is not this user's schedule of the dataset.

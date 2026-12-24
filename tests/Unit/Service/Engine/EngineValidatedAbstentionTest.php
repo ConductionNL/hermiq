@@ -20,6 +20,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -91,7 +92,7 @@ class EngineValidatedAbstentionTest extends TestCase {
 			new NullLogger()
 		);
 
-		return $engine->processMessage(conversationId: 'sess-1', userId: 'anne', userMessage: 'Mag ik vuurwerk afsteken op Koningsdag?');
+		return $engine->processMessage(request: EngineTurnArgs::request(conversationId: 'sess-1', userId: 'anne', userMessage: 'Mag ik vuurwerk afsteken op Koningsdag?'));
 	}//end turn()
 
 	public function testNothingValidatedStoresTheAbstentionAndNeverAsksTheModel(): void {

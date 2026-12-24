@@ -77,35 +77,34 @@ final class SourceLedger {
 			return $known;
 		}
 
-		$number          = (count($this->sources) + 1);
-		$this->sources[] = self::entry(number: $number, source: ['url' => $url, 'title' => $title, 'text' => $text], fetchedAt: $fetchedAt);
+		$number = (count($this->sources) + 1);
+		$this->sources[] = [
+			'number'    => $number,
+			'url'       => $url,
+			'title'     => $this->titleOf(title: $title, url: $url),
+			'fetchedAt' => $fetchedAt->format(DateTimeInterface::ATOM),
+			'text'      => $text,
+		];
 
 		return $number;
 	}//end record()
 
 	/**
-	 * One ledger entry; an unknown title falls back to the URL.
+	 * The source's title, its url when no title was given.
 	 *
-	 * @param int                   $number    The source's number.
-	 * @param array<string, string> $source    The url, title and text.
-	 * @param DateTimeImmutable     $fetchedAt When it was read.
+	 * @param string $title The page title.
+	 * @param string $url   The page url.
 	 *
-	 * @return array{number: int, url: string, title: string, fetchedAt: string, text: string}
+	 * @return string The title.
 	 */
-	private static function entry(int $number, array $source, DateTimeImmutable $fetchedAt): array {
-		$named = trim($source['title']);
+	private function titleOf(string $title, string $url): string {
+		$named = trim($title);
 		if ($named === '') {
-			$named = $source['url'];
+			return $url;
 		}
 
-		return [
-			'number'    => $number,
-			'url'       => $source['url'],
-			'title'     => $named,
-			'fetchedAt' => $fetchedAt->format(DateTimeInterface::ATOM),
-			'text'      => $source['text'],
-		];
-	}//end entry()
+		return $named;
+	}//end titleOf()
 
 	/**
 	 * One source by its number.

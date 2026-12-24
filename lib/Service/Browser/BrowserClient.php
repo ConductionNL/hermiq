@@ -105,6 +105,26 @@ class BrowserClient {
 			throw new CodeSandboxUnavailableException(message: CodeSandboxUnavailableException::NOT_INSTALLED);
 		}
 
+		$result = $this->post(appApi: $appApi, action: $action, uid: $uid, agentId: $agentId, conversationId: $conversationId, arguments: $arguments);
+
+		return self::answerOf(status: (int)$result->getStatusCode(), body: (string)$result->getBody());
+	}//end perform()
+
+	/**
+	 * Mint a run token and POST the action to the browser service.
+	 *
+	 * @param object               $appApi         The AppAPI service.
+	 * @param string               $action         The browser action.
+	 * @param string               $uid            The acting user.
+	 * @param string               $agentId        The acting agent.
+	 * @param string               $conversationId The conversation.
+	 * @param array<string, mixed> $arguments      The action arguments.
+	 *
+	 * @return mixed The AppAPI response object.
+	 *
+	 * @throws CodeSandboxUnavailableException When the sandbox app cannot be reached.
+	 */
+	private function post(object $appApi, string $action, string $uid, string $agentId, string $conversationId, array $arguments): mixed {
 		$token = $this->runTokens->mint(
 			runId: 'browser:' . $conversationId,
 			agentId: $agentId,
@@ -128,8 +148,8 @@ class BrowserClient {
 			throw new CodeSandboxUnavailableException(message: CodeSandboxUnavailableException::NOT_INSTALLED);
 		}
 
-		return self::answerOf(status: (int)$result->getStatusCode(), body: (string)$result->getBody());
-	}//end perform()
+		return $result;
+	}//end post()
 
 	/**
 	 * Map the browser service's answer.

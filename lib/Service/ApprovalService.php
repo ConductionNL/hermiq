@@ -257,38 +257,10 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		[$reviewer, $reviewerType] = $this->resolveReviewer(schedule: $schedule);
 
-		$data = $schedule->getObject();
 		$owner = (string)($schedule->getOwner() ?? '');
-
-		$payload = [
-			'status' => 'pending',
-			'sourceType' => 'schedule',
-			'scheduleId' => $scheduleId,
-			'agentId' => (string)($data['agentId'] ?? ''),
-			'prompt' => (string)($data['prompt'] ?? ''),
-			'requestedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
-			'reviewer' => $reviewer,
-			'reviewerType' => $reviewerType,
-			'decidedAt' => null,
-			'decidedBy' => null,
-			'reason' => null,
-		];
-
+		$payload = $this->scheduleApprovalPayload(schedule: $schedule, reviewer: $reviewer, reviewerType: $reviewerType);
 		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $owner));
-
-		// Notify the resolved reviewer(s). Never fatal to the dispatch tick.
-		try {
-			$this->deliveryService->deliverApprovalRequest(
-				schedule: $schedule,
-				approval: $approval,
-				reviewerUids: $this->reviewerUids(reviewer: $reviewer, reviewerType: $reviewerType)
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Hermiq could not notify reviewer for approval ' . ((string)$approval->getUuid()) . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-		}
+		$this->notifyScheduleReviewers(schedule: $schedule, approval: $approval, reviewer: $reviewer, reviewerType: $reviewerType);
 
 	}//end ensurePendingApproval()
 
@@ -324,34 +296,9 @@ class ApprovalService implements ApprovalServiceInterface {
 		}
 
 		$review = $this->reviewFor(owner: $agentOwner);
-		$payload = [
-			'status' => 'pending',
-			'sourceType' => 'flow',
-			'correlationId' => $correlationId,
-			'flowContext' => $context,
-			'agentId' => (string)($context['agent'] ?? ''),
-			'prompt' => (string)($context['prompt'] ?? ''),
-			...$review,
-			'decidedAt' => null,
-			'decidedBy' => null,
-			'reason' => null,
-		];
-
+		$payload = $this->flowRunApprovalPayload(context: $context, review: $review);
 		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $agentOwner));
-
-		// Notify the resolved reviewer(s). Never fatal to the run.
-		try {
-			$this->deliveryService->deliverApprovalRequestForFlowRun(
-				approval: $approval,
-				reviewerUids: $this->reviewerUids(reviewer: $review['reviewer'], reviewerType: $review['reviewerType'])
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Hermiq could not notify reviewer for flow-run approval '
-				. ((string)$approval->getUuid()) . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-		}
+		$this->notifyFlowRunReviewers(approval: $approval, review: $review);
 
 		return $approval;
 	}//end ensurePendingApprovalForFlowRun()
@@ -556,25 +503,11 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		$owner = $this->resolveAgentOwner(agentId: $agentId);
 
-		$payload = [
-			'status' => 'pending',
-			'sourceType' => 'toolcall',
-			'correlationId' => $correlationId,
-			'agentId' => $agentId,
-			'toolId' => $toolId,
-			'toolArguments' => $this->redactedArguments(arguments: $arguments),
-			'prompt' => $this->summarizeArguments(arguments: $arguments),
-			...$this->reviewFor(owner: $owner),
-			'decidedAt' => null,
-			'decidedBy' => null,
-			'reason' => null,
-			'consumedAt' => null,
-		];
-		// Tools-browser-and-computer-use D5: the run the call belongs to, so a
-		// reviewer can approve the actions on one machine for this run only.
-		if ($runId !== '') {
-			$payload['runId'] = $runId;
-		}
+		$payload = $this->toolCallApprovalPayload(
+			call: ['agentId' => $agentId, 'toolId' => $toolId, 'correlationId' => $correlationId, 'runId' => $runId],
+			arguments: $arguments,
+			owner: $owner
+		);
 
 		return $this->openToolApproval(payload: $payload, label: 'reviewer for toolcall approval');
 	}//end ensurePendingApprovalForToolCall()
@@ -668,11 +601,30 @@ class ApprovalService implements ApprovalServiceInterface {
 		$owner = (string)($skill->getOwner() ?? '');
 		$review = $this->reviewFor(owner: $owner);
 
+		$payload = $this->skillDraftApprovalPayload(draft: $draft, draftPayload: $draftPayload, review: $review);
+		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $owner));
+
+		$this->notifySkillDraftReviewers(approval: $approval, skill: $skill, review: $review);
+
+		return $approval;
+	}//end ensurePendingApprovalForSkillDraft()
+
+	/**
+	 * The pending skill-draft Approval payload.
+	 *
+	 * @param ObjectEntity         $draft        The draft under review.
+	 * @param array<string, mixed> $draftPayload The decision-evidence payload.
+	 * @param array<string, mixed> $review       The resolved reviewer fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function skillDraftApprovalPayload(ObjectEntity $draft, array $draftPayload, array $review): array {
+		$draftId = (string)$draft->getUuid();
 		// NOTE: `agentId` is OMITTED — a skill-draft Approval gates a skill
 		// version, not an agent run, and OR validates `format: uuid` on any
 		// PRESENT value (an empty string fails validation and made every
 		// skill-draft Approval write silently impossible).
-		$payload = [
+		return [
 			'status' => 'pending',
 			'sourceType' => 'skill-draft',
 			'draftId' => $draftId,
@@ -684,9 +636,148 @@ class ApprovalService implements ApprovalServiceInterface {
 			'decidedBy' => null,
 			'reason' => null,
 		];
+	}//end skillDraftApprovalPayload()
 
-		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $owner));
+	/**
+	 * The pending schedule Approval payload.
+	 *
+	 * @param ObjectEntity $schedule     The gated schedule.
+	 * @param string       $reviewer     The resolved reviewer.
+	 * @param string       $reviewerType The resolved reviewer type.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function scheduleApprovalPayload(ObjectEntity $schedule, string $reviewer, string $reviewerType): array {
+		$data = $schedule->getObject();
+		return [
+			'status' => 'pending',
+			'sourceType' => 'schedule',
+			'scheduleId' => (string)$schedule->getUuid(),
+			'agentId' => (string)($data['agentId'] ?? ''),
+			'prompt' => (string)($data['prompt'] ?? ''),
+			'requestedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
+			'reviewer' => $reviewer,
+			'reviewerType' => $reviewerType,
+			'decidedAt' => null,
+			'decidedBy' => null,
+			'reason' => null,
+		];
+	}//end scheduleApprovalPayload()
 
+	/**
+	 * Ping the resolved reviewer(s) of a schedule Approval; never fatal to the dispatch tick.
+	 *
+	 * @param ObjectEntity $schedule     The gated schedule.
+	 * @param ObjectEntity $approval     The pending Approval.
+	 * @param string       $reviewer     The resolved reviewer.
+	 * @param string       $reviewerType The resolved reviewer type.
+	 *
+	 * @return void
+	 */
+	private function notifyScheduleReviewers(ObjectEntity $schedule, ObjectEntity $approval, string $reviewer, string $reviewerType): void {
+		try {
+			$this->deliveryService->deliverApprovalRequest(
+				schedule: $schedule,
+				approval: $approval,
+				reviewerUids: $this->reviewerUids(reviewer: $reviewer, reviewerType: $reviewerType)
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'Hermiq could not notify reviewer for approval ' . ((string)$approval->getUuid()) . ': ' . $e->getMessage(),
+				['exception' => $e]
+			);
+		}
+	}//end notifyScheduleReviewers()
+
+	/**
+	 * The pending flow-run Approval payload.
+	 *
+	 * @param array<string, mixed> $context The flow run context.
+	 * @param array<string, mixed> $review  The resolved reviewer fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function flowRunApprovalPayload(array $context, array $review): array {
+		return [
+			'status' => 'pending',
+			'sourceType' => 'flow',
+			'correlationId' => (string)($context['correlationId'] ?? ''),
+			'flowContext' => $context,
+			'agentId' => (string)($context['agent'] ?? ''),
+			'prompt' => (string)($context['prompt'] ?? ''),
+			...$review,
+			'decidedAt' => null,
+			'decidedBy' => null,
+			'reason' => null,
+		];
+	}//end flowRunApprovalPayload()
+
+	/**
+	 * Ping the resolved reviewer(s) of a flow-run Approval; never fatal to the run.
+	 *
+	 * @param ObjectEntity         $approval The pending Approval.
+	 * @param array<string, mixed> $review   The resolved reviewer and reviewerType.
+	 *
+	 * @return void
+	 */
+	private function notifyFlowRunReviewers(ObjectEntity $approval, array $review): void {
+		try {
+			$this->deliveryService->deliverApprovalRequestForFlowRun(
+				approval: $approval,
+				reviewerUids: $this->reviewerUids(reviewer: $review['reviewer'], reviewerType: $review['reviewerType'])
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'Hermiq could not notify reviewer for flow-run approval '
+				. ((string)$approval->getUuid()) . ': ' . $e->getMessage(),
+				['exception' => $e]
+			);
+		}
+	}//end notifyFlowRunReviewers()
+
+	/**
+	 * The pending tool-call Approval payload.
+	 *
+	 * @param array<string, string> $call      The agentId, toolId, correlationId and runId of the call.
+	 * @param array<string, mixed>  $arguments The tool call arguments.
+	 * @param string                $owner     The agent owner the reviewer is resolved for.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function toolCallApprovalPayload(array $call, array $arguments, string $owner): array {
+		$payload = [
+			'status' => 'pending',
+			'sourceType' => 'toolcall',
+			'correlationId' => $call['correlationId'],
+			'agentId' => $call['agentId'],
+			'toolId' => $call['toolId'],
+			'toolArguments' => $this->redactedArguments(arguments: $arguments),
+			'prompt' => $this->summarizeArguments(arguments: $arguments),
+			...$this->reviewFor(owner: $owner),
+			'decidedAt' => null,
+			'decidedBy' => null,
+			'reason' => null,
+			'consumedAt' => null,
+		];
+		// Tools-browser-and-computer-use D5: the run the call belongs to, so a
+		// reviewer can approve the actions on one machine for this run only.
+		if ($call['runId'] !== '') {
+			$payload['runId'] = $call['runId'];
+		}
+
+		return $payload;
+	}//end toolCallApprovalPayload()
+
+	/**
+	 * Ping the resolved reviewer(s) of a skill-draft Approval; never fatal to the pipeline.
+	 *
+	 * @param ObjectEntity         $approval The pending Approval.
+	 * @param ObjectEntity         $skill    The skill the draft targets.
+	 * @param array<string, mixed> $review   The resolved reviewer and reviewerType.
+	 *
+	 * @return void
+	 */
+	private function notifySkillDraftReviewers(ObjectEntity $approval, ObjectEntity $skill, array $review): void {
 		// Notify the resolved reviewer(s) — the existing pending-approval ping.
 		// Never fatal to the pipeline.
 		try {
@@ -702,9 +793,7 @@ class ApprovalService implements ApprovalServiceInterface {
 				['exception' => $e]
 			);
 		}
-
-		return $approval;
-	}//end ensurePendingApprovalForSkillDraft()
+	}//end notifySkillDraftReviewers()
 
 	/**
 	 * Enforce the skill-draft Approval's decision-evidence contract: a payload

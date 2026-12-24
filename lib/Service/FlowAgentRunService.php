@@ -57,6 +57,7 @@ use OCA\Hermiq\Kernel\Contracts\FlowAgentRunServiceInterface;
 use OCA\Hermiq\Service\AgentRun\AgentRunOutcome;
 use OCA\Hermiq\Service\AgentRun\FlowRunInput;
 use OCA\Hermiq\Service\AgentRun\ResultFieldWrite;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -351,13 +352,10 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 		try {
 			// Reused verbatim — same impersonation + feature-flagged engine branch
 			// (OR ChatService / in-app Engine) a scheduled run dispatches through.
-			$output = $this->scheduleService->runAgentAsOwner(
-				owner: $actingUser,
-				agentId: $agentRef,
-				prompt: $effectivePrompt,
-				organisation: $organisation,
-				anchor: $object
-			);
+			$ownerRun = new OwnerRunRequest(owner: $actingUser, agentId: $agentRef, prompt: $effectivePrompt);
+			$ownerRun->organisation = $organisation;
+			$ownerRun->anchor = $object;
+			$output = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 			$this->writeResultField(
 				write: new ResultFieldWrite(
 					resultField: $resultField,

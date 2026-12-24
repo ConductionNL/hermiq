@@ -39,6 +39,9 @@ use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ToolSearchService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
@@ -203,13 +206,13 @@ final class ToolDetailOutputFilterTest extends TestCase {
 		$model = '';
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->lastUsage = [];
-		$responseHandler->method('generateResponse')->willReturnCallback(
+		$responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (string $text, array $context, array $history, ?ObjectEntity $agent, array $tools, ?StreamYieldChannel $channel) use ($loop, $agentOrg, &$model): string {
-				$infos = $loop->buildFunctionInfos(functions: [$this->descriptor()], channel: $channel, organisation: $agentOrg);
+				$infos = $loop->buildFunctionInfos(run: ToolSurfaceArgs::request(functions: [$this->descriptor()], channel: $channel, organisation: $agentOrg));
 				$model = (string)$infos[0]->callWithArguments(['q' => 'find ' . self::SECRET]);
 				return 'done';
 			}
-		);
+		));
 
 		$conversation = new ObjectEntity();
 		$conversation->setUuid('conv-1');
@@ -254,7 +257,7 @@ final class ToolDetailOutputFilterTest extends TestCase {
 			$frames[] = ['tool_result', $payload];
 		});
 
-		$engine->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'hi', channel: $channel);
+		$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'hi', channel: $channel));
 
 		return ['frames' => $frames, 'model' => $model];
 	}//end streamOneCall()

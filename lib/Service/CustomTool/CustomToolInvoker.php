@@ -181,20 +181,12 @@ class CustomToolInvoker {
 		$slug   = (string)($tool['slug'] ?? '');
 		$toolId = CustomToolDescriptors::idOf(slug: $slug);
 
-		$schema = ($tool['inputSchema'] ?? []);
-		if (is_array($schema) === false) {
-			$schema = [];
-		}
-
-		$invalid = self::invalidArgument(schema: $schema, arguments: $arguments);
+		$invalid = self::invalidArgument(schema: self::arrayOf(value: ($tool['inputSchema'] ?? [])), arguments: $arguments);
 		if ($invalid !== null) {
 			return self::error(code: 'invalid_argument', message: $invalid);
 		}
 
-		$target = ($tool['target'] ?? []);
-		if (is_array($target) === false) {
-			$target = [];
-		}
+		$target = self::arrayOf(value: ($tool['target'] ?? []));
 
 		try {
 			$answer = match ((string)($target['type'] ?? '')) {
@@ -207,15 +199,43 @@ class CustomToolInvoker {
 			$answer = self::error(code: 'tool_failed', message: 'The custom tool call failed.');
 		}
 
-		$answer['customTool'] = [
-			'id' => $toolId,
-			'name' => (string)($tool['name'] ?? $slug),
-			'version' => (string)($tool['version'] ?? ''),
-			'target' => self::targetLabel(target: $target),
-		];
+		$answer['customTool'] = self::identity(tool: $tool, toolId: $toolId, target: $target);
 
 		return $answer;
 	}//end run()
+
+	/**
+	 * The value when it is an array, else an empty array.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function arrayOf(mixed $value): array {
+		if (is_array($value) === true) {
+			return $value;
+		}
+
+		return [];
+	}//end arrayOf()
+
+	/**
+	 * The customTool block that names which tool answered.
+	 *
+	 * @param array<string, mixed> $tool   The custom tool.
+	 * @param string               $toolId The tool's id.
+	 * @param array<string, mixed> $target The tool's target.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function identity(array $tool, string $toolId, array $target): array {
+		return [
+			'id' => $toolId,
+			'name' => (string)($tool['name'] ?? ($tool['slug'] ?? '')),
+			'version' => (string)($tool['version'] ?? ''),
+			'target' => self::targetLabel(target: $target),
+		];
+	}//end identity()
 
 	/**
 	 * Why the arguments do not match the input schema, or null when they do.
@@ -351,10 +371,9 @@ class CustomToolInvoker {
 				continue;
 			}
 
-			if ($char === '{' && preg_match(self::PLACEHOLDER, $template, $match, PREG_OFFSET_CAPTURE, $i) === 1 && $match[0][1] === $i) {
-				$value = ($arguments[$match[1][0]] ?? null);
-				$out  .= self::encodePlaceholder(value: $value, inString: $inString);
-				$i    += (strlen($match[0][0]) - 1);
+			$matched = self::placeholderAt(template: $template, offset: $i, arguments: $arguments, inString: $inString, out: $out);
+			if ($char === '{' && $matched > 0) {
+				$i += ($matched - 1);
 				continue;
 			}
 
@@ -363,6 +382,27 @@ class CustomToolInvoker {
 
 		return json_decode($out, true, 32, JSON_THROW_ON_ERROR);
 	}//end renderBody()
+
+	/**
+	 * Append the placeholder starting at the offset, encoded, to the output.
+	 *
+	 * @param string               $template  The template.
+	 * @param int                  $offset    Where to look.
+	 * @param array<string, mixed> $arguments The arguments.
+	 * @param bool                 $inString  Whether the offset is inside a JSON string.
+	 * @param string               $out       The output so far; appended to.
+	 *
+	 * @return int The placeholder's length, 0 when none starts there.
+	 */
+	private static function placeholderAt(string $template, int $offset, array $arguments, bool $inString, string &$out): int {
+		if (preg_match(self::PLACEHOLDER, $template, $match, PREG_OFFSET_CAPTURE, $offset) !== 1 || $match[0][1] !== $offset) {
+			return 0;
+		}
+
+		$out .= self::encodePlaceholder(value: ($arguments[$match[1][0]] ?? null), inString: $inString);
+
+		return strlen($match[0][0]);
+	}//end placeholderAt()
 
 	/**
 	 * Fill a path template: each placeholder inserts its URL-encoded argument.
