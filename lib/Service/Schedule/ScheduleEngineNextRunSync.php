@@ -101,19 +101,34 @@ class ScheduleEngineNextRunSync {
 				continue;
 			}
 
-			try {
-				$this->scheduleService->markEngineNextRun(schedule: $schedule, nextRun: $next);
+			if ($this->writeNextRun(schedule: $schedule, next: $next) === true) {
 				$moved++;
-			} catch (Throwable $e) {
-				$this->logger->warning(
-					'[hermiq] Could not write the engine next run onto schedule ' . (string)$schedule->getUuid() . ': ' . $e->getMessage(),
-					['exception' => $e]
-				);
 			}
 		}//end foreach
 
 		return $moved;
 	}//end syncSchedules()
+
+	/**
+	 * Write the engine's next run onto one schedule; a failed write is logged, never thrown.
+	 *
+	 * @param ObjectEntity      $schedule The schedule.
+	 * @param DateTimeInterface $next     The engine's next run.
+	 *
+	 * @return bool True when the schedule got the new `nextRun`.
+	 */
+	private function writeNextRun(ObjectEntity $schedule, DateTimeInterface $next): bool {
+		try {
+			$this->scheduleService->markEngineNextRun(schedule: $schedule, nextRun: $next);
+			return true;
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'[hermiq] Could not write the engine next run onto schedule ' . (string)$schedule->getUuid() . ': ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return false;
+		}
+	}//end writeNextRun()
 
 	/**
 	 * The engine's next run for one schedule, when it should replace the stored one.
