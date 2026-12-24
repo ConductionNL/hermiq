@@ -187,7 +187,6 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 		$policies = [];
 		foreach ($this->features->listFeatures() as $feature) {
 			$data = $feature->getObject();
-			$slug = (string)($data['slug'] ?? '');
 			$organisation = (string)($feature->getOrganisation() ?? '');
 
 			// The listed object is the feature: resolving it by slug again read the register once per row,
@@ -202,26 +201,41 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 					return $policies[$organisation];
 				}
 			);
-			$declaration = ['residency' => ProviderResidencyRegistry::RESIDENCY_UNDECLARED, 'location' => ''];
-			if ($binding['provider'] !== null) {
-				$declaration = $this->residency->forProvider(provider: $binding['provider']);
-			}
-
-			$rows[] = [
-				'id' => (string)($feature->getUuid() ?? ''),
-				'slug' => $slug,
-				'name' => (string)($data['name'] ?? ''),
-				'provider' => $binding['provider'],
-				'model' => $binding['model'],
-				'source' => $binding['source'],
-				'requiredResidency' => $binding['requiredResidency'],
-				'residency' => $declaration['residency'],
-				'location' => $declaration['location'],
-			];
+			$rows[] = $this->overviewRow(feature: $feature, data: $data, binding: $binding);
 		}//end foreach
 
 		return $rows;
 	}//end overview()
+
+	/**
+	 * One overview row: the feature, its effective binding and that provider's residency.
+	 *
+	 * @param ObjectEntity $feature The feature object.
+	 * @param array<string, mixed> $data The feature's data.
+	 * @param array<string, mixed> $binding The feature's effective binding.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/ai-feature-governance/spec.md#requirement-a-split-deployment-must-be-expressible-as-configuration
+	 */
+	private function overviewRow(ObjectEntity $feature, array $data, array $binding): array {
+		$declaration = ['residency' => ProviderResidencyRegistry::RESIDENCY_UNDECLARED, 'location' => ''];
+		if ($binding['provider'] !== null) {
+			$declaration = $this->residency->forProvider(provider: $binding['provider']);
+		}
+
+		return [
+			'id' => (string)($feature->getUuid() ?? ''),
+			'slug' => (string)($data['slug'] ?? ''),
+			'name' => (string)($data['name'] ?? ''),
+			'provider' => $binding['provider'],
+			'model' => $binding['model'],
+			'source' => $binding['source'],
+			'requiredResidency' => $binding['requiredResidency'],
+			'residency' => $declaration['residency'],
+			'location' => $declaration['location'],
+		];
+	}//end overviewRow()
 
 	/**
 	 * Refuse a binding the organisation's effective policy does not permit, naming
