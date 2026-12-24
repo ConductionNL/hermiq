@@ -148,8 +148,25 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
 	 */
 	private function engagedOrganisations(): array {
+		$organisations = [];
+		foreach ($this->engagedControls() as $object) {
+			$organisation = $this->engagedOrganisationOf(object: $object);
+			if ($organisation !== '') {
+				$organisations[] = $organisation;
+			}
+		}
+
+		return array_values(array_unique($organisations));
+	}//end engagedOrganisations()
+
+	/**
+	 * The stored tenant controls whose kill switch is engaged, empty when they cannot be read.
+	 *
+	 * @return iterable<mixed> The engaged tenant controls.
+	 */
+	private function engagedControls(): iterable {
 		try {
-			$objects = $this->objectService
+			return $this->objectService
 				->setRegister(self::REGISTER_SLUG)
 				->setSchema(self::TENANT_CONTROL_SCHEMA)
 				->findAll(
@@ -164,17 +181,7 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 			);
 			return [];
 		}
-
-		$organisations = [];
-		foreach ($objects as $object) {
-			$organisation = $this->engagedOrganisationOf(object: $object);
-			if ($organisation !== '') {
-				$organisations[] = $organisation;
-			}
-		}
-
-		return array_values(array_unique($organisations));
-	}//end engagedOrganisations()
+	}//end engagedControls()
 
 	/**
 	 * The organisation of an engaged kill switch, or '' when the object is not one.

@@ -398,6 +398,7 @@ class GraphTraversal {
 		$this->seen[$uuid] = $this->nodeView(uuid: $uuid, data: $data, sourceRef: $sourceRef);
 
 		return $this->seen[$uuid];
+<<<<<<< HEAD
 
 	}//end node()
 
@@ -407,6 +408,16 @@ class GraphTraversal {
 	 * @param string               $uuid      The entity uuid.
 	 * @param array<string, mixed> $data      The entity record.
 	 * @param array<mixed>         $sourceRef The record's source reference.
+=======
+	}//end node()
+
+	/**
+	 * The node view built from a stored entity's data.
+	 *
+	 * @param string               $uuid      The entity uuid.
+	 * @param array<string, mixed> $data      The stored entity data.
+	 * @param array<mixed>         $sourceRef The entity's source reference.
+>>>>>>> origin/feature/refactoring
 	 *
 	 * @return array<string, mixed> The node view.
 	 */

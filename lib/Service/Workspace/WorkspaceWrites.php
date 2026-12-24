@@ -159,7 +159,7 @@ class WorkspaceWrites {
 	}//end dispatch()
 
 	/**
-	 * Push the run's branch.
+	 * Push the branch of the run's workspace.
 	 *
 	 * @param WorkspaceWrite $write The write: tool, verified run, workspace root and arguments.
 	 *

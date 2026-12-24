@@ -280,11 +280,22 @@ class WorkspaceToolset {
 			throw new WorkspaceException(errorCode: WorkspaceException::INVALID_ARGUMENT, message: 'That folder does not exist in the workspace.');
 		}
 
-		$realRoot = (string)realpath($root);
-		$files = [];
-		$truncated = false;
+		return $this->walkFiles(start: $start, realRoot: (string)realpath($root));
+	}//end listFiles()
+
+	/**
+	 * The workspace-relative files under a folder, the `.git` folder left out, capped at MAX_LISTED.
+	 *
+	 * @param string $start    The folder to walk.
+	 * @param string $realRoot The resolved workspace root.
+	 *
+	 * @return array<string, mixed> The sorted `files` and whether the list was `truncated`.
+	 */
+	private function walkFiles(string $start, string $realRoot): array {
+		$files       = [];
+		$truncated   = false;
 		$notMetadata = static fn (\SplFileInfo $file): bool => $file->getPathname() !== $realRoot . '/.git';
-		$iterator = new RecursiveIteratorIterator(
+		$iterator    = new RecursiveIteratorIterator(
 			new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($start, FilesystemIterator::SKIP_DOTS), $notMetadata)
 		);
 		foreach ($iterator as $file) {
@@ -299,7 +310,7 @@ class WorkspaceToolset {
 
 		sort($files);
 		return ['files' => $files, 'truncated' => $truncated];
-	}//end listFiles()
+	}//end walkFiles()
 
 	/**
 	 * `read_file`: a size-capped text read.

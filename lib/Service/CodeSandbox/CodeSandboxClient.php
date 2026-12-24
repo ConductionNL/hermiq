@@ -273,15 +273,32 @@ class CodeSandboxClient {
 			$result = $this->exAppCall(route: self::RUN_ROUTE, uid: $uid, payload: $payload, timeoutSeconds: $timeout);
 		}
 
-		$status = (int)$result->getStatusCode();
-		if ($status < 200 || $status > 299) {
-			$this->logger->warning('[CodeSandboxClient] the sandbox refused the installed tool run', ['status' => $status]);
-			$fallback = 'The code sandbox could not run the tool (HTTP ' . $status . ').';
-			throw new RuntimeException(SandboxAnswers::refusalOf(body: (string)$result->getBody(), fallback: $fallback));
-		}
+		$this->assertInstalledRun(result: $result);
 
 		return self::mapResult(body: (string)$result->getBody()) + ['limits' => $limits];
 	}//end runInstalled()
+
+	/**
+	 * Throw when the sandbox did not answer the installed tool run with a 2xx.
+	 *
+	 * @param object $result The sandbox's answer.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the status is not 2xx.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SandboxAnswers is a stateless reader of the sandbox's answers.
+	 */
+	private function assertInstalledRun(object $result): void {
+		$status = (int)$result->getStatusCode();
+		if ($status >= 200 && $status <= 299) {
+			return;
+		}
+
+		$this->logger->warning('[CodeSandboxClient] the sandbox refused the installed tool run', ['status' => $status]);
+		$fallback = 'The code sandbox could not run the tool (HTTP ' . $status . ').';
+		throw new RuntimeException(SandboxAnswers::refusalOf(body: (string)$result->getBody(), fallback: $fallback));
+	}//end assertInstalledRun()
 
 	/**
 	 * The run contract's request, its limits clamped.

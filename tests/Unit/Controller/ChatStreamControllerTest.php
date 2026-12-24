@@ -38,6 +38,7 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\ToolAccessRequestService;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolutionException;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -469,13 +470,13 @@ class ChatStreamControllerTest extends TestCase {
 			}
 		);
 		$seen = [];
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (...$args) use (&$seen): array {
-				// Positional, in the order of Engine::processMessage(): answerCacheBypass is the 15th.
+				// Positional, in the order of EngineTurnArgs::positional(): answerCacheBypass is the 15th.
 				$seen[] = ($args[15] ?? null);
 				return ['message' => 'Op maandag.', 'messageId' => 'msg-46', 'sources' => []];
 			}
-		);
+		));
 
 		foreach (['{"message":"Wanneer?","conversationUuid":"conv-1","answerCacheBypass":true}', '{"message":"Wanneer?","conversationUuid":"conv-1","answerCacheBypass":"true"}', '{"message":"Wanneer?","conversationUuid":"conv-1"}'] as $body) {
 			$this->runStream($this->makeController($body));
@@ -664,7 +665,7 @@ class ChatStreamControllerTest extends TestCase {
 		);
 
 		// The engine drives the channel mid-turn, then returns the result.
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			function (
 				string $conversationId,
 				string $userId,
@@ -685,7 +686,7 @@ class ChatStreamControllerTest extends TestCase {
 					'usage' => [],
 				];
 			}
-		);
+		));
 
 		$controller = $this->makeController('{"message":"hi","conversationUuid":"conv-1"}');
 		$this->runStream($controller);

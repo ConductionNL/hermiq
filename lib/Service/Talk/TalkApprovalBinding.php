@@ -103,15 +103,9 @@ class TalkApprovalBinding implements TalkApprovalBindingInterface {
 		$approvalUuid = (string)$approval->getUuid();
 
 		if ($approvalUuid === '' || $roomToken === '' || $messageId === '') {
-			$this->logger->warning(
-				message: '[TalkApprovalBinding] Refusing to bind an approval on incomplete inputs; reactions on this message cannot decide it',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'approval' => $approvalUuid,
-					'roomToken' => $roomToken,
-					'messageId' => $messageId,
-				]
+			$this->warn(
+				message: 'Refusing to bind an approval on incomplete inputs; reactions on this message cannot decide it',
+				context: ['approval' => $approvalUuid, 'roomToken' => $roomToken, 'messageId' => $messageId]
 			);
 			return false;
 		}
@@ -124,14 +118,9 @@ class TalkApprovalBinding implements TalkApprovalBindingInterface {
 
 			return true;
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkApprovalBinding] Could not bind the approval to its Talk message (the approval is unaffected)',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'approval' => $approvalUuid,
-					'error' => $e->getMessage(),
-				]
+			$this->warn(
+				message: 'Could not bind the approval to its Talk message (the approval is unaffected)',
+				context: ['approval' => $approvalUuid, 'error' => $e->getMessage()]
 			);
 			return false;
 		}//end try
@@ -143,7 +132,7 @@ class TalkApprovalBinding implements TalkApprovalBindingInterface {
 	 * PUT-semantic, so every other field is carried forward.
 	 *
 	 * @param ObjectEntity          $approval The approval.
-	 * @param array<string, string> $talk     The talkRoomToken and talkMessageId.
+	 * @param array<string, string> $talk     The fields to write (talkRoomToken and talkMessageId, or decidedVia).
 	 *
 	 * @return void
 	 */
@@ -190,14 +179,9 @@ class TalkApprovalBinding implements TalkApprovalBindingInterface {
 
 			return $this->firstEntity(matches: $matches);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkApprovalBinding] Could not resolve the approval for a reacted-to message',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'messageId' => $messageId,
-					'error' => $e->getMessage(),
-				]
+			$this->warn(
+				message: 'Could not resolve the approval for a reacted-to message',
+				context: ['messageId' => $messageId, 'error' => $e->getMessage()]
 			);
 			return null;
 		}//end try
@@ -242,28 +226,29 @@ class TalkApprovalBinding implements TalkApprovalBindingInterface {
 				return;
 			}
 
-			$data = $approval->getObject();
-			$data['decidedVia'] = $via;
-
-			$this->objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
-					uuid: $approvalUuid
-				)
-			);
+			$this->saveTalkFields(approval: $approval, talk: ['decidedVia' => $via]);
 		} catch (Throwable $e) {
 			// Provenance is an audit nicety; never fail a decision over it.
-			$this->logger->warning(
-				message: '[TalkApprovalBinding] Could not record decision provenance',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'approval' => $approvalUuid,
-					'error' => $e->getMessage(),
-				]
+			$this->warn(
+				message: 'Could not record decision provenance',
+				context: ['approval' => $approvalUuid, 'error' => $e->getMessage()]
 			);
 		}//end try
 
 	}//end recordDecidedVia()
+
+	/**
+	 * Log a warning with this class's prefix and location.
+	 *
+	 * @param string               $message The message, without the class prefix.
+	 * @param array<string, mixed> $context What the message is about.
+	 *
+	 * @return void
+	 */
+	private function warn(string $message, array $context): void {
+		$this->logger->warning(
+			message: '[TalkApprovalBinding] ' . $message,
+			context: array_merge(['file' => __FILE__, 'line' => __LINE__], $context)
+		);
+	}//end warn()
 }//end class

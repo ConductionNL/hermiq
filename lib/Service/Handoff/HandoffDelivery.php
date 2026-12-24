@@ -22,6 +22,7 @@ use DateTime;
 use DateTimeImmutable;
 use OCA\Hermiq\Kernel\Contracts\MessageHistoryHandlerInterface;
 use OCA\Hermiq\Service\ScheduleService;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -166,13 +167,14 @@ class HandoffDelivery {
 	 */
 	private function runFollowUp(array $handoff, string $organisation): ?Throwable {
 		try {
-			$this->schedules->runAgentAsOwner(
+			$ownerRun = new OwnerRunRequest(
 				owner: (string) $handoff['requestedBy'],
 				agentId: (string) $handoff['agentId'],
-				prompt: $this->prompt(handoff: $handoff),
-				organisation: $organisation,
-				continueSessionUuid: (string) $handoff['conversationId']
+				prompt: $this->prompt(handoff: $handoff)
 			);
+			$ownerRun->organisation = $organisation;
+			$ownerRun->continueSessionUuid = (string) $handoff['conversationId'];
+			$this->schedules->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			return $e;
 		}

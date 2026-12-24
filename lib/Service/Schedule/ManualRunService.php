@@ -104,12 +104,9 @@ class ManualRunService {
 		}
 
 		try {
-			$output = $this->schedules->runAgentAsOwner(
-				owner: $uid,
-				agentId: $agentId,
-				prompt: $prompt,
-				organisation: $organisation
-			);
+			$ownerRun = new OwnerRunRequest(owner: $uid, agentId: $agentId, prompt: $prompt);
+			$ownerRun->organisation = $organisation;
+			$output = $this->schedules->runAgentAsOwner(request: $ownerRun);
 			$result = ['status' => 'ok', 'trigger' => 'manual', 'output' => $output, 'error' => null];
 		} catch (Throwable $e) {
 			$this->logger->warning(

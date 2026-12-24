@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Schedule;
 use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\Schedule\ManualRunService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -87,7 +88,7 @@ final class ManualRunServiceTest extends TestCase {
 		$service = $this->service();
 		$this->schedules->method('gateFor')->with('org-1', 'agent-1')->willReturn(null);
 		$this->schedules->expects($this->once())->method('runAgentAsOwner')
-			->with('clerk', 'agent-1', 'Summarise the open objections', 'org-1')
+			->with(OwnerRunArgs::matches('clerk', 'agent-1', 'Summarise the open objections', 'org-1'))
 			->willReturn('Three objections are open.');
 		$this->schedules->method('getLastRunUsage')->willReturn(['promptTokens' => 10, 'completionTokens' => 5]);
 

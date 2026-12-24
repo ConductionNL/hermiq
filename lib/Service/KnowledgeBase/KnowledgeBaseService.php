@@ -116,6 +116,24 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 			throw new KnowledgeBaseException('The document could not be saved.', 500);
 		}
 
+		$this->saveSources(id: $id, payload: $payload, sources: $sources, path: $path);
+
+		return $sources;
+	}//end upload()
+
+	/**
+	 * Save the knowledge base with its new sources and folder path.
+	 *
+	 * @param string $id The knowledge base uuid.
+	 * @param array<string, mixed> $payload The knowledge base as read.
+	 * @param array<int, array<string, mixed>> $sources Its sources after the upload.
+	 * @param array<int, string> $path Its folder path.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 */
+	private function saveSources(string $id, array $payload, array $sources, array $path): void {
 		unset($payload['@self'], $payload['id']);
 		$payload['sources']    = $sources;
 		$payload['folderPath'] = implode('/', $path);
@@ -126,9 +144,7 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 				uuid: $id
 			)
 		);
-
-		return $sources;
-	}//end upload()
+	}//end saveSources()
 
 	/**
 	 * The knowledge base when the caller owns it.
