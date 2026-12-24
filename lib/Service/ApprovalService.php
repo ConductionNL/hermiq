@@ -503,25 +503,11 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		$owner = $this->resolveAgentOwner(agentId: $agentId);
 
-		$payload = [
-			'status' => 'pending',
-			'sourceType' => 'toolcall',
-			'correlationId' => $correlationId,
-			'agentId' => $agentId,
-			'toolId' => $toolId,
-			'toolArguments' => $this->redactedArguments(arguments: $arguments),
-			'prompt' => $this->summarizeArguments(arguments: $arguments),
-			...$this->reviewFor(owner: $owner),
-			'decidedAt' => null,
-			'decidedBy' => null,
-			'reason' => null,
-			'consumedAt' => null,
-		];
-		// Tools-browser-and-computer-use D5: the run the call belongs to, so a
-		// reviewer can approve the actions on one machine for this run only.
-		if ($runId !== '') {
-			$payload['runId'] = $runId;
-		}
+		$payload = $this->toolCallApprovalPayload(
+			call: ['agentId' => $agentId, 'toolId' => $toolId, 'correlationId' => $correlationId, 'runId' => $runId],
+			arguments: $arguments,
+			owner: $owner
+		);
 
 		return $this->openToolApproval(payload: $payload, label: 'reviewer for toolcall approval');
 	}//end ensurePendingApprovalForToolCall()
@@ -748,6 +734,39 @@ class ApprovalService implements ApprovalServiceInterface {
 			);
 		}
 	}//end notifyFlowRunReviewers()
+
+	/**
+	 * The pending tool-call Approval payload.
+	 *
+	 * @param array<string, string> $call      The agentId, toolId, correlationId and runId of the call.
+	 * @param array<string, mixed>  $arguments The tool call arguments.
+	 * @param string                $owner     The agent owner the reviewer is resolved for.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function toolCallApprovalPayload(array $call, array $arguments, string $owner): array {
+		$payload = [
+			'status' => 'pending',
+			'sourceType' => 'toolcall',
+			'correlationId' => $call['correlationId'],
+			'agentId' => $call['agentId'],
+			'toolId' => $call['toolId'],
+			'toolArguments' => $this->redactedArguments(arguments: $arguments),
+			'prompt' => $this->summarizeArguments(arguments: $arguments),
+			...$this->reviewFor(owner: $owner),
+			'decidedAt' => null,
+			'decidedBy' => null,
+			'reason' => null,
+			'consumedAt' => null,
+		];
+		// Tools-browser-and-computer-use D5: the run the call belongs to, so a
+		// reviewer can approve the actions on one machine for this run only.
+		if ($call['runId'] !== '') {
+			$payload['runId'] = $call['runId'];
+		}
+
+		return $payload;
+	}//end toolCallApprovalPayload()
 
 	/**
 	 * Ping the resolved reviewer(s) of a skill-draft Approval; never fatal to the pipeline.
