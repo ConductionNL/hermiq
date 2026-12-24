@@ -22,6 +22,7 @@ use OCA\Hermiq\Service\AsyncStageDispatchService;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\StageDispatchService;
 use OCA\Hermiq\Service\StageRequest;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -80,13 +81,13 @@ class HermiqFlowNodeCharacterisationTest extends TestCase {
 	 */
 	private function agentNode(string $answer, string $session): HermiqAgentNode {
 		$schedule = $this->createMock(ScheduleService::class);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (...$arguments) use ($answer): string {
 				$this->turns[] = $arguments;
 
 				return $answer;
 			}
-		);
+		));
 		$schedule->method('lastRunConversationUuid')->willReturn($session);
 
 		return new HermiqAgentNode(scheduleService: $schedule, l10n: $this->l10n(), urls: $this->createMock(IURLGenerator::class));

@@ -66,18 +66,8 @@ class ScheduleMirrorDefinition {
 	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	public function nodes(string $scheduleUuid, string $cron, string $runAs, string $timezone = ''): array {
-		$trigger = ['cron' => $cron, 'runAs' => $runAs];
-		if ($timezone !== '') {
-			$trigger[self::TRIGGER_TIMEZONE] = $timezone;
-		}
-
 		return [
-			[
-				'id' => 'trigger',
-				'position' => ['x' => 0, 'y' => 0],
-				'type' => 'openregister.trigger-schedule',
-				'config' => $trigger,
-			],
+			$this->triggerNode(cron: $cron, runAs: $runAs, timezone: $timezone),
 			[
 				'id' => 'dispatch',
 				'position' => ['x' => 260, 'y' => 0],
@@ -92,6 +82,29 @@ class ScheduleMirrorDefinition {
 			],
 		];
 	}//end nodes()
+
+	/**
+	 * The schedule trigger node.
+	 *
+	 * @param string $cron     The cron expression.
+	 * @param string $runAs    The user the flow runs as.
+	 * @param string $timezone The IANA timezone, '' for the instance default.
+	 *
+	 * @return array<string,mixed> The node.
+	 */
+	private function triggerNode(string $cron, string $runAs, string $timezone): array {
+		$trigger = ['cron' => $cron, 'runAs' => $runAs];
+		if ($timezone !== '') {
+			$trigger[self::TRIGGER_TIMEZONE] = $timezone;
+		}
+
+		return [
+			'id' => 'trigger',
+			'position' => ['x' => 0, 'y' => 0],
+			'type' => 'openregister.trigger-schedule',
+			'config' => $trigger,
+		];
+	}//end triggerNode()
 
 	/**
 	 * The mirror flow's two edges.

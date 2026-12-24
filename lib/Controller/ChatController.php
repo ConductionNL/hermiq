@@ -55,6 +55,7 @@ use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Chat\TurnScope;
 use OCA\Hermiq\Service\Chat\TurnScopeException;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\Hermiq\Service\GuardrailBlockedException;
@@ -344,19 +345,16 @@ class ChatController extends Controller {
 			// shown against this one.
 			$this->runStepBus->clear(conversationId: (string)$conversation->getUuid());
 
-			$result = $this->engine->processMessage(
-				conversationId: (string)$conversation->getUuid(),
-				userId: $userId,
-				userMessage: $params['message'],
-				selectedViews: $params['selectedViews'],
-				selectedTools: $params['selectedTools'],
-				ragSettings: $params['ragSettings'],
-				context: $params['context'],
-				trace: $trace,
-				attachments: $params['attachments'],
-				turnChannel: 'hermiq',
-				answerCacheBypass: $params['answerCacheBypass']
-			);
+			$request = new EngineTurnRequest(conversationId: (string)$conversation->getUuid(), userId: $userId, userMessage: $params['message']);
+			$request->selectedViews = $params['selectedViews'];
+			$request->selectedTools = $params['selectedTools'];
+			$request->ragSettings = $params['ragSettings'];
+			$request->context = $params['context'];
+			$request->trace = $trace;
+			$request->attachments = $params['attachments'];
+			$request->turnChannel = 'hermiq';
+			$request->answerCacheBypass = $params['answerCacheBypass'];
+			$result = $this->engine->processMessage(request: $request);
 
 			// Add conversation UUID to result for frontend.
 			$result['conversation'] = $conversation->getUuid();

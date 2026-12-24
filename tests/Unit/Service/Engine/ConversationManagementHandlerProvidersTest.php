@@ -24,6 +24,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -75,14 +76,14 @@ class ConversationManagementHandlerProvidersTest extends TestCase {
 		);
 		$factory = $this->factory(driver: $driver, organisation: 'org-1');
 		$factory->expects($this->never())->method('callFireworksChat');
-		$factory->expects($this->once())->method('callAnthropicChat')->willReturnCallback(
+		$factory->expects($this->once())->method('callAnthropicChat')->willReturnCallback(AnthropicChatArgs::spread(
 			function (string $credentialId, string $model, string $baseUrl, array $messageHistory, string $authMode = 'api_key', ?int $maxTokens = null, array $functions = [], ?callable $toolExecutor = null, string $executionMode = 'http'): string {
 				$this->assertSame(['cred-a', 'claude-x', 'https://api.anthropic.test', 'oauth', 'cli'], [$credentialId, $model, $baseUrl, $authMode, $executionMode]);
 				$this->assertCount(1, $messageHistory);
 				$this->assertSame('Summarise this', $messageHistory[0]->content);
 				return 'An answer';
 			}
-		);
+		));
 
 		$handler = new ConversationManagementHandler($this->createMock(ObjectService::class), $factory, new NullLogger());
 

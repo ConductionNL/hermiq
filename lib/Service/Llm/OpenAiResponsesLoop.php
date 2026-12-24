@@ -120,15 +120,15 @@ final class OpenAiResponsesLoop {
 	}//end payload()
 
 	/**
-	 * Split a message history into system instructions and input items.
+	 * Split the history into the system instructions and the Responses input items.
 	 *
-	 * @param array<int,mixed> $messageHistory The history.
+	 * @param array<int,LLPhantMessage> $messageHistory The system prompt, the history and the user turn.
 	 *
-	 * @return array{0: array<int,string>, 1: array<int,array<string,mixed>>} Instructions and input.
+	 * @return array{0: array<int,string>, 1: array<int,mixed>} The instructions and the input items.
 	 */
 	private function splitHistory(array $messageHistory): array {
 		$instructions = [];
-		$input = [];
+		$input        = [];
 		foreach ($messageHistory as $message) {
 			if ($message instanceof LLPhantMessage === false) {
 				continue;

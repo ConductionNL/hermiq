@@ -35,6 +35,7 @@ use OCA\Hermiq\Service\Llm\AttachmentPartBuilder;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ModelCapabilityRegistry;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\Hermiq\Tests\Unit\Service\Llm\AttachmentPartBuilderTest;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\Files\File;
@@ -125,14 +126,14 @@ class ResponseGenerationTextFallbackTest extends TestCase {
 		$agent = new ObjectEntity();
 		$agent->setObject(['prompt' => 'Je bent een controller.']);
 
-		$handler->generateResponse(
+		$handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Wat zijn de totale kosten?',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: $agent,
 			attachments: $attachments,
 			speaker: 'controller'
-		);
+		));
 
 		$this->assertNotNull($this->sent);
 		return $this->sent[count($this->sent) - 1];

@@ -40,6 +40,7 @@ use OCA\Hermiq\Service\AiFeatureService;
 use OCA\Hermiq\Service\AppAssistantResolver;
 use OCA\Hermiq\Service\Engine\AppRegisterScope;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Literacy\LiteracyRequirement;
@@ -427,18 +428,11 @@ class RecordSummaryService implements RecordSummaryServiceInterface {
 			$recordText = (string)$input['text'];
 		}
 
-		$reply = $this->responseHandler->generateResponse(
-			userMessage: $prompt,
-			context: ['text' => $recordText, 'sources' => []],
-			messageHistory: [],
-			agent: $agent,
-			selectedTools: [self::NO_TOOLS_SENTINEL],
-			channel: null,
-			cnAiContext: ['objectType' => $schema, 'objectRef' => (string)$record->getUuid()],
-			contextPreamble: '',
-			trace: null,
-			dryRun: false
-		);
+		$responseRun = new ResponseTurnRun(userMessage: $prompt, context: ['text' => $recordText, 'sources' => []]);
+		$responseRun->agent = $agent;
+		$responseRun->selectedTools = [self::NO_TOOLS_SENTINEL];
+		$responseRun->cnAiContext = ['objectType' => $schema, 'objectRef' => (string)$record->getUuid()];
+		$reply = $this->responseHandler->generateResponse(run: $responseRun);
 
 		if ($policy !== null && $this->guardrailPolicyService !== null) {
 			$reply = (string)$this->guardrailPolicyService->filterOutput(policy: $policy, text: $reply)['text'];

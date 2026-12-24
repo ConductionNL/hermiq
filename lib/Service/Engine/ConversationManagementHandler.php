@@ -45,6 +45,7 @@ namespace OCA\Hermiq\Service\Engine;
 use DateTime;
 use Exception;
 use LLPhant\Chat\Message as LLPhantMessage;
+use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -579,14 +580,12 @@ class ConversationManagementHandler {
 		}
 
 		if ($driver->provider === 'anthropic') {
-			return $this->providerFactory->callAnthropicChat(
-				credentialId: (string)$driver->credentialId,
-				model: $driver->model,
-				baseUrl: (string)$driver->baseUrl,
-				messageHistory: [LLPhantMessage::user($prompt)],
-				authMode: (string)$driver->authMode,
-				executionMode: $driver->executionMode
-			);
+			$anthropicRun = new AnthropicChatRun(credentialId: (string)$driver->credentialId, model: $driver->model);
+			$anthropicRun->baseUrl = (string)$driver->baseUrl;
+			$anthropicRun->messageHistory = [LLPhantMessage::user($prompt)];
+			$anthropicRun->authMode = (string)$driver->authMode;
+			$anthropicRun->executionMode = $driver->executionMode;
+			return $this->providerFactory->callAnthropicChat(run: $anthropicRun);
 		}
 
 		if ($driver->provider === 'nextcloud') {

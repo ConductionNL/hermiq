@@ -54,6 +54,7 @@ use OCA\Hermiq\Service\Delegation\ParallelDelegation;
 use OCA\Hermiq\Service\Delegation\PassedDelegation;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\Engine\DelegationFrame;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use SplObjectStorage;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -410,14 +411,11 @@ class DelegationService implements DelegationServiceInterface {
 		$startedAt     = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		$status        = 'ok';
 		try {
-			$result = $this->scheduleService->runAgentAsOwner(
-				owner: (string)($record['owner'] ?? ''),
-				agentId: $targetAgentId,
-				prompt: (string)($record['task'] ?? ''),
-				organisation: (string)($record['organisation'] ?? ''),
-				forceOwner: true,
-				anchor: $anchor
-			);
+			$ownerRun = new OwnerRunRequest(owner: (string)($record['owner'] ?? ''), agentId: $targetAgentId, prompt: (string)($record['task'] ?? ''));
+			$ownerRun->organisation = (string)($record['organisation'] ?? '');
+			$ownerRun->forceOwner = true;
+			$ownerRun->anchor = $anchor;
+			$result = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$result = 'error: ' . $e->getMessage();
@@ -646,14 +644,11 @@ class DelegationService implements DelegationServiceInterface {
 		$status = 'ok';
 		$result = '';
 		try {
-			$result = $this->scheduleService->runAgentAsOwner(
-				owner: $owner,
-				agentId: $targetAgentId,
-				prompt: $task,
-				organisation: $organisation,
-				forceOwner: true,
-				anchor: $anchor
-			);
+			$ownerRun = new OwnerRunRequest(owner: $owner, agentId: $targetAgentId, prompt: $task);
+			$ownerRun->organisation = $organisation;
+			$ownerRun->forceOwner = true;
+			$ownerRun->anchor = $anchor;
+			$result = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$result = 'error: ' . $e->getMessage();

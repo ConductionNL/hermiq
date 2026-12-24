@@ -42,6 +42,8 @@ use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\BackgroundJob\IJobList;
@@ -179,7 +181,7 @@ class EngineTurnGoldenTest extends TestCase {
 
 		$record = ['input' => $input, 'result' => null, 'error' => null];
 		try {
-			$result = $engine->processMessage(
+			$result = $engine->processMessage(request: EngineTurnArgs::request(
 				conversationId: $input['conversationId'],
 				userId: $input['userId'],
 				userMessage: $input['message'],
@@ -194,7 +196,7 @@ class EngineTurnGoldenTest extends TestCase {
 				authorId: $input['authorId'],
 				authorDisplayName: ($input['authorId'] === null) ? null : 'Shown ' . $input['authorId'],
 				attachments: $input['attachments']
-			);
+			));
 			$result['timings'] = array_map(static fn (): string => '<time>', $result['timings']);
 			$record['result'] = $result;
 		} catch (Throwable $e) {
@@ -337,9 +339,9 @@ class EngineTurnGoldenTest extends TestCase {
 		$handler = $this->createMock(ResponseGenerationHandler::class);
 		$handler->lastUsage = ['promptTokens' => 3];
 		$handler->attachmentNotices = ['notice-1'];
-		$handler->method('generateResponse')->willReturnCallback(
+		$handler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (...$args) use ($outcome): string {
-				$this->events[] = ['generateResponse' => $this->named(class: ResponseGenerationHandler::class, method: 'generateResponse', args: $args)];
+				$this->events[] = ['generateResponse' => $this->named(class: ResponseTurnArgs::class, method: 'request', args: $args)];
 				if ($outcome === 'fails') {
 					throw new RuntimeException('provider down');
 				}
@@ -350,7 +352,7 @@ class EngineTurnGoldenTest extends TestCase {
 
 				return 'The model says 1234 to you.';
 			}
-		);
+		));
 
 		return $handler;
 	}//end responseHandler()

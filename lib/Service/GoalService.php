@@ -32,6 +32,7 @@ use DateTime;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Hermiq\Kernel\Contracts\GoalServiceInterface;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -314,13 +315,14 @@ class GoalService implements GoalServiceInterface {
 	private function runTurnAgent(ObjectEntity $goal): string {
 		$data = $goal->getObject();
 		try {
-			return $this->schedules->runAgentAsOwner(
+			$ownerRun = new OwnerRunRequest(
 				owner: (string)($data['setBy'] ?? ''),
 				agentId: (string)($data['agentId'] ?? ''),
-				prompt: $this->turnPrompt(data: $data),
-				organisation: (string)($goal->getOrganisation() ?? ''),
-				continueSessionUuid: (string)($data['sessionId'] ?? '')
+				prompt: $this->turnPrompt(data: $data)
 			);
+			$ownerRun->organisation = (string)($goal->getOrganisation() ?? '');
+			$ownerRun->continueSessionUuid = (string)($data['sessionId'] ?? '');
+			return $this->schedules->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			$this->logger->warning('[hermiq] Goal turn run failed: ' . $e->getMessage());
 			return '';

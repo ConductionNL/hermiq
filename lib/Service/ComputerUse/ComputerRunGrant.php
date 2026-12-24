@@ -107,15 +107,33 @@ final class ComputerRunGrant {
 			return null;
 		}
 
-		$utc = $now->setTimezone(new DateTimeZone('UTC'));
+		return self::grantRecord(
+			data: $data,
+			ids: ['run' => $runId, 'target' => $target, 'agent' => $agent],
+			deciderUid: $deciderUid,
+			utc: $now->setTimezone(new DateTimeZone('UTC'))
+		);
+	}//end recordFor()
+
+	/**
+	 * The approved grant record for a run's computer target.
+	 *
+	 * @param array<string, mixed>   $data       The Approval's data.
+	 * @param array<string, string>  $ids        The run, target and agent ids.
+	 * @param string                 $deciderUid The user who approved.
+	 * @param DateTimeImmutable      $utc        The decision time, in UTC.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function grantRecord(array $data, array $ids, string $deciderUid, DateTimeImmutable $utc): array {
 		return [
 			'status' => 'approved',
 			'sourceType' => self::SOURCE_TYPE,
-			'correlationId' => self::key(agentId: $agent, runId: $runId, target: $target),
-			'agentId' => $agent,
+			'correlationId' => self::key(agentId: $ids['agent'], runId: $ids['run'], target: $ids['target']),
+			'agentId' => $ids['agent'],
 			'toolId' => (string)$data['toolId'],
-			'toolArguments' => ['target' => $target],
-			'runId' => $runId,
+			'toolArguments' => ['target' => $ids['target']],
+			'runId' => $ids['run'],
 			'prompt' => 'Actions on this machine for the rest of this run, for at most ' . self::MINUTES . ' minutes.',
 			'requestedAt' => $utc->format('c'),
 			'reviewer' => (string)($data['reviewer'] ?? ''),
@@ -124,7 +142,7 @@ final class ComputerRunGrant {
 			'decidedBy' => $deciderUid,
 			'expiresAt' => $utc->modify('+' . self::MINUTES . ' minutes')->format('c'),
 		];
-	}//end recordFor()
+	}//end grantRecord()
 
 	/**
 	 * Whether an Approval is an approved `toolcall` approval of a computer action.

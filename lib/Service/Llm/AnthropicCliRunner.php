@@ -345,6 +345,28 @@ final class AnthropicCliRunner {
 	 * @spec openspec/changes/cli-runner-text-turn-dispatch/specs/cli-execution-mode/spec.md#requirement-the-subscription-token-is-resolved-through-the-broker-and-never-persisted-by-hermiq
 	 */
 	private function assertPersonalScopeCredential(string $credentialId): void {
+		$scope = $this->verifiedScope(credentialId: $credentialId);
+		if ($scope !== self::CREDENTIAL_SCOPE_PERSONAL) {
+			throw new ProviderUnavailableException(
+				'Anthropic executionMode "cli" refuses this credential: it is organisation-scope, and a '
+				. 'Claude Max/Pro subscription is PERSONAL-SCOPE ONLY under the Anthropic Terms of Service — '
+				. 'it may serve only its owner. Use a personal credential, or an Anthropic API key over '
+				. 'executionMode "http".',
+				503
+			);
+		}
+	}//end assertPersonalScopeCredential()
+
+	/**
+	 * The scope the credential broker reports for the credential.
+	 *
+	 * @param string $credentialId The credential id.
+	 *
+	 * @return string The scope.
+	 *
+	 * @throws ProviderUnavailableException When the scope cannot be verified (503).
+	 */
+	private function verifiedScope(string $credentialId): string {
 		if ($this->credentialResolver === null) {
 			throw new ProviderUnavailableException(
 				'Anthropic executionMode "cli" is unavailable: the credential scope could not be verified, '
@@ -362,25 +384,8 @@ final class AnthropicCliRunner {
 			);
 		}
 
-		if ($scope !== self::CREDENTIAL_SCOPE_PERSONAL) {
-			throw $this->organisationScopeRefusal();
-		}
-	}//end assertPersonalScopeCredential()
-
-	/**
-	 * The refusal for a credential that is not personal-scope.
-	 *
-	 * @return ProviderUnavailableException The 503 refusal.
-	 */
-	private function organisationScopeRefusal(): ProviderUnavailableException {
-		return new ProviderUnavailableException(
-			'Anthropic executionMode "cli" refuses this credential: it is organisation-scope, and a '
-			. 'Claude Max/Pro subscription is PERSONAL-SCOPE ONLY under the Anthropic Terms of Service — '
-			. 'it may serve only its owner. Use a personal credential, or an Anthropic API key over '
-			. 'executionMode "http".',
-			503
-		);
-	}//end organisationScopeRefusal()
+		return $scope;
+	}//end verifiedScope()
 
 	/**
 	 * Dispatch one turn to the runner ExApp and return its body once the runner answered.

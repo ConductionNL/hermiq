@@ -45,6 +45,8 @@ use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ToolAccessRequestService;
 use OCA\Hermiq\Service\ToolSearchService;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
@@ -341,12 +343,12 @@ final class ToolDetailDriveTest extends TestCase {
 	private function engine(callable $inTurn): Engine {
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->lastUsage = [];
-		$responseHandler->method('generateResponse')->willReturnCallback(
+		$responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			static function (string $text, array $context, array $history, ?ObjectEntity $agent, array $tools, ?StreamYieldChannel $channel) use ($inTurn): string {
 				$inTurn($channel);
 				return 'done';
 			}
-		);
+		));
 		$contextHandler = $this->createMock(ContextRetrievalHandler::class);
 		$contextHandler->method('retrieveContext')->willReturn(['text' => '', 'sources' => []]);
 		$historyHandler = $this->createMock(MessageHistoryHandler::class);
@@ -453,7 +455,7 @@ final class ToolDetailDriveTest extends TestCase {
 				$appConfig = $this->createMock(IAppConfig::class);
 				$appConfig->method('getValueInt')->willReturn(30);
 				$loop = new ToolLoop($facade, new NullLogger(), new ToolGrantResolver(), new ToolSearchService(), $this->createMock(ApprovalService::class), $appConfig, $this->guardrail());
-				$infos = $loop->buildFunctionInfos(functions: [$this->descriptor()], channel: $channel, organisation: 'org-2');
+				$infos = $loop->buildFunctionInfos(run: ToolSurfaceArgs::request(functions: [$this->descriptor()], channel: $channel, organisation: 'org-2'));
 				$modelRead = (string)$infos[0]->callWithArguments(['q' => 'find ' . self::SECRET]);
 				$cli = $this->cliCall(bus: $bus, resultJson: $this->rawResult());
 				$sentCli = $cli['sent'];

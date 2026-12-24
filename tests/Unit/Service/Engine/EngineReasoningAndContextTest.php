@@ -34,6 +34,7 @@ use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Llm\ModelContextWindows;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
@@ -138,7 +139,7 @@ class EngineReasoningAndContextTest extends TestCase {
 			contextWindows: new ModelContextWindows($appConfig)
 		);
 
-		return $engine->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'Q');
+		return $engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'Q'));
 	}//end turn()
 
 	/**
