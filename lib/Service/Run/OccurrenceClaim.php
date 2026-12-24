@@ -26,8 +26,8 @@ namespace OCA\Hermiq\Service\Run;
 
 use DateTimeImmutable;
 use OCA\OpenRegister\Exception\LockedException;
-use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
-use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
+use OCA\OpenRegister\Contract\LockRequest;
+use OCA\OpenRegister\Contract\UnlockRequest;
 use OCA\OpenRegister\Service\ObjectService;
 use Psr\Log\LoggerInterface;
 use ReflectionException;
@@ -117,7 +117,7 @@ class OccurrenceClaim {
 			return false;
 		}
 
-		$this->available = ($names[0] ?? '') === 'request' && in_array('advisory', $names, true) === true;
+		$this->available = ($names[0] ?? '') === 'request' && property_exists(LockRequest::class, 'advisory') === true;
 
 		return $this->available;
 	}//end isAvailable()
@@ -143,9 +143,9 @@ class OccurrenceClaim {
 				request: new LockRequest(
 					identifier: self::LOCK_PREFIX . $scheduleUuid,
 					process: $occurrenceKey,
-					duration: max(1, $ttlSeconds)
-				),
-				advisory: true
+					duration: max(1, $ttlSeconds),
+					advisory: true
+				)
 			);
 		} catch (LockedException $e) {
 			return false;
