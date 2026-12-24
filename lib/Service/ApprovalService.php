@@ -296,34 +296,9 @@ class ApprovalService implements ApprovalServiceInterface {
 		}
 
 		$review = $this->reviewFor(owner: $agentOwner);
-		$payload = [
-			'status' => 'pending',
-			'sourceType' => 'flow',
-			'correlationId' => $correlationId,
-			'flowContext' => $context,
-			'agentId' => (string)($context['agent'] ?? ''),
-			'prompt' => (string)($context['prompt'] ?? ''),
-			...$review,
-			'decidedAt' => null,
-			'decidedBy' => null,
-			'reason' => null,
-		];
-
+		$payload = $this->flowRunApprovalPayload(context: $context, review: $review);
 		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $agentOwner));
-
-		// Notify the resolved reviewer(s). Never fatal to the run.
-		try {
-			$this->deliveryService->deliverApprovalRequestForFlowRun(
-				approval: $approval,
-				reviewerUids: $this->reviewerUids(reviewer: $review['reviewer'], reviewerType: $review['reviewerType'])
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Hermiq could not notify reviewer for flow-run approval '
-				. ((string)$approval->getUuid()) . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-		}
+		$this->notifyFlowRunReviewers(approval: $approval, review: $review);
 
 		return $approval;
 	}//end ensurePendingApprovalForFlowRun()
@@ -727,6 +702,52 @@ class ApprovalService implements ApprovalServiceInterface {
 			);
 		}
 	}//end notifyScheduleReviewers()
+
+	/**
+	 * The pending flow-run Approval payload.
+	 *
+	 * @param array<string, mixed> $context The flow run context.
+	 * @param array<string, mixed> $review  The resolved reviewer fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function flowRunApprovalPayload(array $context, array $review): array {
+		return [
+			'status' => 'pending',
+			'sourceType' => 'flow',
+			'correlationId' => (string)($context['correlationId'] ?? ''),
+			'flowContext' => $context,
+			'agentId' => (string)($context['agent'] ?? ''),
+			'prompt' => (string)($context['prompt'] ?? ''),
+			...$review,
+			'decidedAt' => null,
+			'decidedBy' => null,
+			'reason' => null,
+		];
+	}//end flowRunApprovalPayload()
+
+	/**
+	 * Ping the resolved reviewer(s) of a flow-run Approval; never fatal to the run.
+	 *
+	 * @param ObjectEntity         $approval The pending Approval.
+	 * @param array<string, mixed> $review   The resolved reviewer and reviewerType.
+	 *
+	 * @return void
+	 */
+	private function notifyFlowRunReviewers(ObjectEntity $approval, array $review): void {
+		try {
+			$this->deliveryService->deliverApprovalRequestForFlowRun(
+				approval: $approval,
+				reviewerUids: $this->reviewerUids(reviewer: $review['reviewer'], reviewerType: $review['reviewerType'])
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'Hermiq could not notify reviewer for flow-run approval '
+				. ((string)$approval->getUuid()) . ': ' . $e->getMessage(),
+				['exception' => $e]
+			);
+		}
+	}//end notifyFlowRunReviewers()
 
 	/**
 	 * Ping the resolved reviewer(s) of a skill-draft Approval; never fatal to the pipeline.
