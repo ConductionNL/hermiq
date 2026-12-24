@@ -545,9 +545,39 @@ class ApprovalService implements ApprovalServiceInterface {
 			return $existing;
 		}
 
-		$owner = $this->resolveAgentOwner(agentId: $agentId);
+		$payload = $this->stagedBatchApprovalPayload(
+			correlationId: $correlationId,
+			agentId: $agentId,
+			toolId: $toolId,
+			proposalId: $proposalId,
+			binding: $binding,
+			targetIds: $targetIds,
+		);
 
-		$payload = [
+		return $this->openToolApproval(payload: $payload, label: 'the reviewer of staged batch approval');
+	}//end ensurePendingApprovalForStagedBatch()
+
+	/**
+	 * Build the pending Approval payload for a staged batch.
+	 *
+	 * @param string            $correlationId The batch correlation hash.
+	 * @param string            $agentId       The agent that staged the batch.
+	 * @param string            $toolId        The staging tool id.
+	 * @param string            $proposalId    The staging app's proposal id.
+	 * @param string            $binding       The staging app's sha256 batch binding.
+	 * @param array<int,string> $targetIds     The ids the batch would act on.
+	 *
+	 * @return array<string,mixed> The Approval payload.
+	 */
+	private function stagedBatchApprovalPayload(
+		string $correlationId,
+		string $agentId,
+		string $toolId,
+		string $proposalId,
+		string $binding,
+		array $targetIds,
+	): array {
+		return [
 			'status' => 'pending',
 			'sourceType' => 'toolcall',
 			'correlationId' => $correlationId,
@@ -556,11 +586,9 @@ class ApprovalService implements ApprovalServiceInterface {
 			'binding' => $binding,
 			'toolArguments' => ['proposalId' => $proposalId, 'targetIds' => array_values($targetIds)],
 			'prompt' => 'Run ' . $toolId . ' on ' . count($targetIds) . ' records (proposal ' . $proposalId . ').',
-			...$this->reviewFor(owner: $owner),
+			...$this->reviewFor(owner: $this->resolveAgentOwner(agentId: $agentId)),
 		];
-
-		return $this->openToolApproval(payload: $payload, label: 'the reviewer of staged batch approval');
-	}//end ensurePendingApprovalForStagedBatch()
+	}//end stagedBatchApprovalPayload()
 
 	/**
 	 * Idempotently ensure a single pending Approval exists for a pre-qualified
@@ -1261,22 +1289,31 @@ class ApprovalService implements ApprovalServiceInterface {
 				_multitenancy: false
 			);
 
-		$matches = [];
-		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
+		return array_values(
+			array_filter(
+				$objects,
+				fn ($object): bool => $this->isToolCallApprovalFor(object: $object, correlationId: $correlationId)
+			)
+		);
+	}//end toolCallApprovals()
 
-			$data = $object->getObject();
-			if ((string)($data['correlationId'] ?? '') === $correlationId
-				&& (string)($data['sourceType'] ?? '') === 'toolcall'
-			) {
-				$matches[] = $object;
-			}
+	/**
+	 * Whether an object is a `toolcall` Approval recorded for the correlationId.
+	 *
+	 * @param mixed  $object        The object the register returned.
+	 * @param string $correlationId The agentId+toolId+arguments hash.
+	 *
+	 * @return bool True for a matching toolcall Approval.
+	 */
+	private function isToolCallApprovalFor(mixed $object, string $correlationId): bool {
+		if (($object instanceof ObjectEntity) === false) {
+			return false;
 		}
 
-		return $matches;
-	}//end toolCallApprovals()
+		$data = $object->getObject();
+		return (string)($data['correlationId'] ?? '') === $correlationId
+			&& (string)($data['sourceType'] ?? '') === 'toolcall';
+	}//end isToolCallApprovalFor()
 
 	/**
 	 * Find the open pending Approval for a (agentId, toolId) tool-invocation
@@ -1357,23 +1394,37 @@ class ApprovalService implements ApprovalServiceInterface {
 				_multitenancy: false
 			);
 
-		$matches = [];
-		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
+		return array_values(
+			array_filter(
+				$objects,
+				fn ($object): bool => $this->isToolInvocationApprovalFor(
+					object: $object,
+					agentId: $agentId,
+					toolId: $toolId
+				)
+			)
+		);
+	}//end toolInvocationApprovals()
 
-			$data = $object->getObject();
-			if ((string)($data['agentId'] ?? '') === $agentId
-				&& (string)($data['toolId'] ?? '') === $toolId
-				&& (string)($data['sourceType'] ?? '') === 'tool'
-			) {
-				$matches[] = $object;
-			}
+	/**
+	 * Whether an object is a `tool` Approval recorded for the (agentId, toolId) pair.
+	 *
+	 * @param mixed  $object  The object the register returned.
+	 * @param string $agentId The agent UUID.
+	 * @param string $toolId  The full namespaced tool id.
+	 *
+	 * @return bool True for a matching tool-invocation Approval.
+	 */
+	private function isToolInvocationApprovalFor(mixed $object, string $agentId, string $toolId): bool {
+		if (($object instanceof ObjectEntity) === false) {
+			return false;
 		}
 
-		return $matches;
-	}//end toolInvocationApprovals()
+		$data = $object->getObject();
+		return (string)($data['agentId'] ?? '') === $agentId
+			&& (string)($data['toolId'] ?? '') === $toolId
+			&& (string)($data['sourceType'] ?? '') === 'tool';
+	}//end isToolInvocationApprovalFor()
 
 	/**
 	 * Resolve an agent's owner UID (RBAC-off — this is the reviewer-default
@@ -1855,15 +1906,10 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		$cleanReason = (string)($reason ?? '');
 
-		$reasonValue = null;
-		if ($cleanReason !== '') {
-			$reasonValue = $cleanReason;
-		}
-
 		$data['status'] = 'denied';
 		$data['decidedBy'] = $deciderUid;
 		$data['decidedAt'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c');
-		$data['reason'] = $reasonValue;
+		$data['reason'] = $cleanReason !== '' ? $cleanReason : null;
 
 		$this->persistApproval(
 			data: $data,
@@ -1878,18 +1924,31 @@ class ApprovalService implements ApprovalServiceInterface {
 		// from the task itself (design.md Decision 1).
 		$this->taskBridge->releaseFor(approval: $approval, decision: 'denied', deciderUid: $deciderUid);
 
-		if ((string)($data['sourceType'] ?? '') === 'skill-draft') {
-			// Skill-self-improvement: denial from ANY surface reconciles the draft
-			// to `rejected` (idempotent — a draft already settled stays settled).
-			$consolidation = $this->container->get(SkillConsolidationService::class);
-			$consolidation->rejectDraftByDecision(
-				draftId: (string)($data['draftId'] ?? ''),
-				deciderUid: $deciderUid,
-				note: $cleanReason
-			);
+		$this->rejectSkillDraftOnDenial(data: $data, deciderUid: $deciderUid, note: $cleanReason);
+	}//end applyDenial()
+
+	/**
+	 * Skill-self-improvement: a denial from ANY surface reconciles a skill draft to `rejected`.
+	 *
+	 * Idempotent: a draft already settled stays settled. Other approval kinds are left alone.
+	 *
+	 * @param array<string,mixed> $data       The denied approval payload.
+	 * @param string              $deciderUid The user who denied.
+	 * @param string              $note       The denial reason.
+	 *
+	 * @return void
+	 */
+	private function rejectSkillDraftOnDenial(array $data, string $deciderUid, string $note): void {
+		if ((string)($data['sourceType'] ?? '') !== 'skill-draft') {
+			return;
 		}
 
-	}//end applyDenial()
+		$this->container->get(SkillConsolidationService::class)->rejectDraftByDecision(
+			draftId: (string)($data['draftId'] ?? ''),
+			deciderUid: $deciderUid,
+			note: $note
+		);
+	}//end rejectSkillDraftOnDenial()
 
 	/**
 	 * Complete the approval's mirror task as the decider, when it has one.
@@ -2164,7 +2223,27 @@ class ApprovalService implements ApprovalServiceInterface {
 		array $editable = DraftRelease::DEFAULT_EDITABLE
 	): ObjectEntity {
 		$owner = $this->resolveAgentOwner(agentId: $agentId);
-		$payload = [
+		$payload = $this->toolDraftPayload(agentId: $agentId, toolId: $toolId, arguments: $arguments, editable: $editable);
+		$payload['reviewer'] = $owner;
+
+		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $owner));
+		$this->notifyDraftReviewer(approval: $approval, owner: $owner);
+
+		return $approval;
+	}//end ensurePendingToolDraft()
+
+	/**
+	 * The pending draft Approval payload for a held tool call, reviewer still to set.
+	 *
+	 * @param string               $agentId   The agent UUID.
+	 * @param string               $toolId    The full namespaced tool id.
+	 * @param array<string, mixed> $arguments The tool arguments.
+	 * @param list<string>         $editable  The arguments a reviewer may edit.
+	 *
+	 * @return array<string, mixed> The Approval payload.
+	 */
+	private function toolDraftPayload(string $agentId, string $toolId, array $arguments, array $editable): array {
+		return [
 			'status' => 'pending',
 			'sourceType' => 'draft',
 			'agentId' => $agentId,
@@ -2176,18 +2255,13 @@ class ApprovalService implements ApprovalServiceInterface {
 				'editable' => array_values($editable),
 			],
 			'requestedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
-			'reviewer' => $owner,
+			'reviewer' => '',
 			'reviewerType' => 'user',
 			'decidedAt' => null,
 			'decidedBy' => null,
 			'reason' => null,
 		];
-
-		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $owner));
-		$this->notifyDraftReviewer(approval: $approval, owner: $owner);
-
-		return $approval;
-	}//end ensurePendingToolDraft()
+	}//end toolDraftPayload()
 
 	/**
 	 * Tell the owner a tool draft waits for review; a failed notice is logged, never thrown.
@@ -2741,47 +2815,52 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#1-approvalservice-create-pending-apply-decision
 	 */
 	private function persistApproval(array $data, ApprovalTarget $target): ObjectEntity {
-		$uuid = $target->uuid;
-		$owner = $target->owner;
 		$priorUser = $this->userSession->getUser();
-
-		$user = null;
-		if ($owner !== '') {
-			$user = $this->userManager->get($owner);
-		}
+		$user = $target->owner !== '' ? $this->userManager->get($target->owner) : null;
 
 		if ($user !== null) {
 			$this->userSession->setUser($user);
 		}
 
 		try {
-			$saved = $this->objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
-					uuid: $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			// Approval-task convergence, phase 1 (design.md Decision 2): the
-			// CREATION of a pending Approval is the one choke point every
-			// gated shape flows through, so the OpenRegister mirror task is
-			// ensured here and nowhere else. Decision saves (uuid known)
-			// never mirror. Still inside the owner impersonation on purpose:
-			// the backlink write-back must act as the same identity as the
-			// save it amends.
-			if ($uuid === null && (string)($data['status'] ?? '') === 'pending') {
-				$saved = $this->mirrorPendingApproval(approval: $saved, data: $data);
-			}
-
-			return $saved;
+			return $this->saveApprovalAndMirror(data: $data, uuid: $target->uuid);
 		} finally {
 			$this->userSession->setUser($priorUser);
 		}
-
 	}//end persistApproval()
+
+	/**
+	 * Save an approval and, when it is a new pending one, mirror it as a task.
+	 *
+	 * Approval-task convergence, phase 1 (design.md Decision 2): the CREATION
+	 * of a pending Approval is the one choke point every gated shape flows
+	 * through, so the OpenRegister mirror task is ensured here and nowhere
+	 * else. Decision saves (uuid known) never mirror. Runs inside the owner
+	 * impersonation on purpose: the backlink write-back must act as the same
+	 * identity as the save it amends.
+	 *
+	 * @param array<string,mixed> $data The approval payload.
+	 * @param string|null         $uuid The approval uuid on a decision save, null on creation.
+	 *
+	 * @return ObjectEntity The persisted approval.
+	 */
+	private function saveApprovalAndMirror(array $data, ?string $uuid): ObjectEntity {
+		$saved = $this->objectService->saveObject(
+			object: $data,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
+				uuid: $uuid
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		if ($uuid === null && (string)($data['status'] ?? '') === 'pending') {
+			$saved = $this->mirrorPendingApproval(approval: $saved, data: $data);
+		}
+
+		return $saved;
+	}//end saveApprovalAndMirror()
 
 	/**
 	 * Mirror a just-created pending Approval as an OpenRegister task and
@@ -2845,29 +2924,12 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#1-approvalservice-create-pending-apply-decision
 	 */
 	private function writeDecisionAudit(ObjectEntity $approval, ApprovalDecision $decision): void {
-		$action = $decision->action;
-		$reason = $decision->reason;
 		try {
-			$status = 'denied';
-			if ($action === 'approve') {
-				$status = 'approved';
-			}
-
-			$context = [
-				'status' => $status,
-				'decidedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
-			];
-
-			if ($reason !== '') {
-				// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
-				$context['reason'] = $this->redactionService->redact($reason);
-			}
-
 			$this->auditTrailMapper->recordObjectEvent(
 				event: new ObjectAuditEvent(
 					object: $approval,
-					action: $action,
-					context: $context
+					action: $decision->action,
+					context: $this->decisionAuditContext(decision: $decision)
 				)
 			);
 		} catch (Throwable $e) {
@@ -2879,6 +2941,27 @@ class ApprovalService implements ApprovalServiceInterface {
 		}//end try
 
 	}//end writeDecisionAudit()
+
+	/**
+	 * The audit context of a decision: its status, time and the redacted reason.
+	 *
+	 * @param ApprovalDecision $decision What was decided on an approval, and why.
+	 *
+	 * @return array<string,string> The audit context.
+	 */
+	private function decisionAuditContext(ApprovalDecision $decision): array {
+		$context = [
+			'status' => $decision->action === 'approve' ? 'approved' : 'denied',
+			'decidedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
+		];
+
+		if ($decision->reason !== '') {
+			// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
+			$context['reason'] = $this->redactionService->redact($decision->reason);
+		}
+
+		return $context;
+	}//end decisionAuditContext()
 	/**
 	 * The request time and the reviewer of a new approval: the owner, or the admin group when there is none.
 	 *
