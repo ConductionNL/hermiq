@@ -73,7 +73,6 @@ class DefaultOrganisationLookupTest extends TestCase {
 	 * @return void
 	 */
 	public function testMissingDefaultIsEnsured(): void {
-		// A real entity: OpenRegister's getUuid() is a magic Entity accessor, which a mock cannot configure.
 		$ensured = new Organisation();
 		$ensured->setUuid('org-ensured');
 
