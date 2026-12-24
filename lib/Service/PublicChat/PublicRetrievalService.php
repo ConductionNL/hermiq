@@ -237,16 +237,7 @@ class PublicRetrievalService {
 	 * @return void
 	 */
 	private function collectPair(array $pair, string $question, string $organisation, int $limit, array &$sources, array &$hits): void {
-		$query = ['_limit' => $limit, '_register' => $pair['register'], '_schema' => null];
-		if ($pair['schema'] !== '') {
-			$query['_schema'] = $pair['schema'];
-		}
-
-		$schemas = ($this->scopeSchemas?->schemasOf(pair: $pair) ?? []);
-		if ($schemas !== []) {
-			$query['_schemas'] = $schemas;
-		}
-
+		$query = $this->pairQuery(pair: $pair, limit: $limit);
 		foreach ($this->terms->termsOf(question: $question) as $term) {
 			$rows = $this->anonymously(
 				organisation: $organisation,
@@ -266,6 +257,28 @@ class PublicRetrievalService {
 			}
 		}
 	}//end collectPair()
+
+	/**
+	 * The search query scoped to one register/schema pair.
+	 *
+	 * @param array{register: string, schema: string} $pair  The pair to search.
+	 * @param int                                     $limit The page size.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function pairQuery(array $pair, int $limit): array {
+		$query = ['_limit' => $limit, '_register' => $pair['register'], '_schema' => null];
+		if ($pair['schema'] !== '') {
+			$query['_schema'] = $pair['schema'];
+		}
+
+		$schemas = ($this->scopeSchemas?->schemasOf(pair: $pair) ?? []);
+		if ($schemas !== []) {
+			$query['_schemas'] = $schemas;
+		}
+
+		return $query;
+	}//end pairQuery()
 
 	/**
 	 * The narrower of a requested pair and a declared one, or null when they do not overlap.

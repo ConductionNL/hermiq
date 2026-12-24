@@ -62,6 +62,21 @@ final class CustomToolDefinitionTest extends TestCase {
 	}//end testAValidFlowToolIsNormalised()
 
 	/**
+	 * The name and description are bounded at 80 and 2000 characters, and the order of the stored fields is stable.
+	 *
+	 * @return void
+	 */
+	public function testNameAndDescriptionLimitsAreExact(): void {
+		$edge = CustomToolDefinition::normalise(
+			payload: ['name' => str_repeat('n', 80), 'description' => str_repeat('d', 2000)] + self::vergunningcheck()
+		);
+		$this->assertSame(['slug', 'name', 'description', 'inputSchema', 'changesData', 'target', 'enabled'], array_keys($edge));
+
+		$this->expectException(InvalidArgumentException::class);
+		CustomToolDefinition::normalise(payload: ['name' => str_repeat('n', 81)] + self::vergunningcheck());
+	}//end testNameAndDescriptionLimitsAreExact()
+
+	/**
 	 * A tool sent with enabled false is stored disabled, and only a literal false disables it.
 	 *
 	 * @return void
