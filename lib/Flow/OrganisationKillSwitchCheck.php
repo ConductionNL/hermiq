@@ -165,6 +165,17 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 			return [];
 		}
 
+		return $this->distinctOrganisations(objects: $objects);
+	}//end engagedOrganisations()
+
+	/**
+	 * The distinct, non-empty organisations of a set of stored tenant controls.
+	 *
+	 * @param iterable<mixed> $objects Stored tenant controls.
+	 *
+	 * @return array<int,string> The organisation identifiers.
+	 */
+	private function distinctOrganisations(iterable $objects): array {
 		$organisations = [];
 		foreach ($objects as $object) {
 			$organisation = $this->engagedOrganisationOf(object: $object);
@@ -174,7 +185,7 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 		}
 
 		return array_values(array_unique($organisations));
-	}//end engagedOrganisations()
+	}//end distinctOrganisations()
 
 	/**
 	 * The organisation of an engaged kill switch, or '' when the object is not one.

@@ -363,16 +363,24 @@ final class AnthropicCliRunner {
 		}
 
 		if ($scope !== self::CREDENTIAL_SCOPE_PERSONAL) {
-			throw new ProviderUnavailableException(
-				'Anthropic executionMode "cli" refuses this credential: it is organisation-scope, and a '
-				. 'Claude Max/Pro subscription is PERSONAL-SCOPE ONLY under the Anthropic Terms of Service — '
-				. 'it may serve only its owner. Use a personal credential, or an Anthropic API key over '
-				. 'executionMode "http".',
-				503
-			);
+			throw $this->organisationScopeRefusal();
 		}
-
 	}//end assertPersonalScopeCredential()
+
+	/**
+	 * The refusal for a credential that is not personal-scope.
+	 *
+	 * @return ProviderUnavailableException The 503 refusal.
+	 */
+	private function organisationScopeRefusal(): ProviderUnavailableException {
+		return new ProviderUnavailableException(
+			'Anthropic executionMode "cli" refuses this credential: it is organisation-scope, and a '
+			. 'Claude Max/Pro subscription is PERSONAL-SCOPE ONLY under the Anthropic Terms of Service — '
+			. 'it may serve only its owner. Use a personal credential, or an Anthropic API key over '
+			. 'executionMode "http".',
+			503
+		);
+	}//end organisationScopeRefusal()
 
 	/**
 	 * Dispatch one turn to the runner ExApp and return its body once the runner answered.
