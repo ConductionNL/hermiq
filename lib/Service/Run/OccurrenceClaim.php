@@ -174,14 +174,14 @@ class OccurrenceClaim {
 		}
 
 		// The legacy shape (the flag as lockObject's second argument) is gone from
-		// the OpenRegister the analysers install, so it is called by callable.
-		call_user_func_array(
-			[$this->objectService, 'lockObject'],
-			[
-				'request' => new LockRequest(identifier: $identifier, process: $process, duration: $duration),
-				'advisory' => true,
-			]
-		);
+		// the OpenRegister the analysers install, so it is called by callable, with
+		// the arguments typed loosely so the analysers do not match them by name.
+		/** @var array<string, mixed> $arguments */
+		$arguments = [
+			'request'  => new LockRequest(identifier: $identifier, process: $process, duration: $duration),
+			'advisory' => true,
+		];
+		call_user_func_array([$this->objectService, 'lockObject'], $arguments);
 	}//end takeAdvisoryLock()
 
 	/**
