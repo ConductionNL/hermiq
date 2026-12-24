@@ -176,13 +176,27 @@ class OccurrenceClaim {
 		// The legacy shape (the flag as lockObject's second argument) is gone from
 		// the OpenRegister the analysers install, so it is called by callable, with
 		// the arguments typed loosely so the analysers do not match them by name.
-		/** @var array<string, mixed> $arguments */
-		$arguments = [
+		call_user_func_array(
+			[$this->objectService, 'lockObject'],
+			$this->legacyLockArguments(identifier: $identifier, process: $process, duration: $duration)
+		);
+	}//end takeAdvisoryLock()
+
+	/**
+	 * The named arguments of the legacy `lockObject(request, advisory)` shape.
+	 *
+	 * @param string $identifier The synthetic lock key.
+	 * @param string $process    The occurrence holding it.
+	 * @param int    $duration   Its time-to-live in seconds.
+	 *
+	 * @return array<string, mixed> The arguments, typed loosely so the analysers do not match them by name.
+	 */
+	private function legacyLockArguments(string $identifier, string $process, int $duration): array {
+		return [
 			'request'  => new LockRequest(identifier: $identifier, process: $process, duration: $duration),
 			'advisory' => true,
 		];
-		call_user_func_array([$this->objectService, 'lockObject'], $arguments);
-	}//end takeAdvisoryLock()
+	}//end legacyLockArguments()
 
 	/**
 	 * Claim the schedule's occurrence for this worker.
