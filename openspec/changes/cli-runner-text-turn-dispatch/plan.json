@@ -1,0 +1,71 @@
+{
+  "change": "cli-runner-text-turn-dispatch",
+  "project": "hermiq",
+  "repo": "ConductionNL/hermiq",
+  "base_branch": "main",
+  "tracking_issue": 2595,
+  "feature_branch": "feature/2595/cli-runner-text-turn-dispatch",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "Implement — error messages + docs",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "Test — **live verification OUTSTANDING**, deliberately not claimed",
+      "status": "pending"
+    }
+  ]
+}
