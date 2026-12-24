@@ -272,36 +272,34 @@ class ResearchRunner {
 			return $this->record->end(state: $state, reason: $e->getMessage());
 		}
 
-		$counts = $this->announce(state: $state, report: $report, check: $check, saved: $saved);
+		$counts = ['sources' => $state->ledger->count(), 'checked' => $check->checked, 'unverified' => $check->failed];
+		$this->announce(state: $state, summary: $report->summary(checked: $check->report), counts: $counts, saved: $saved);
 
 		return $this->record->finish(state: $state, result: ['report' => $saved] + $counts);
 	}//end report()
 
 	/**
-	 * Post the report's message in the session and return its counts.
+	 * Post the report's message in the session.
 	 *
 	 * @param ResearchRunState $state The run.
-	 * @param ResearchReport $report The report renderer.
-	 * @param CitationCheck $check The citation check.
+	 * @param list<string> $summary The report's summary lines.
+	 * @param array{sources: int, checked: int, unverified: int} $counts The report's counts.
 	 * @param array{fileId: int, name: string, path: string, url: string} $saved The saved report.
 	 *
-	 * @return array{sources: int, checked: int, unverified: int}
+	 * @return void
 	 *
 	 * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
 	 */
-	private function announce(ResearchRunState $state, ResearchReport $report, CitationCheck $check, array $saved): array {
-		$counts = ['sources' => $state->ledger->count(), 'checked' => $check->checked, 'unverified' => $check->failed];
+	private function announce(ResearchRunState $state, array $summary, array $counts, array $saved): void {
 		$this->record->post(
 			state: $state,
 			content: $this->writer->message(
-				summary: $report->summary(checked: $check->report),
+				summary: $summary,
 				sources: $counts['sources'],
 				checked: $counts['checked'],
 				unverified: $counts['unverified'],
 				report: $saved
 			)
 		);
-
-		return $counts;
 	}//end announce()
 }//end class
