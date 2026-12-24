@@ -23,8 +23,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Run;
 use DateTimeImmutable;
 use OCA\Hermiq\Service\Run\OccurrenceClaim;
 use OCA\OpenRegister\Exception\LockedException;
-use OCA\OpenRegister\Contract\LockRequest;
-use OCA\OpenRegister\Contract\UnlockRequest;
+use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
+use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -58,8 +58,8 @@ final class OccurrenceClaimTest extends TestCase {
 	public function testTheClaimTakesTheAdvisoryLockOnTheSchedule(): void {
 		$seen = [];
 		$this->objectService->expects($this->once())->method('lockObject')->willReturnCallback(
-			static function (LockRequest $request) use (&$seen): array {
-				$seen = [$request->identifier, $request->process, $request->duration, $request->advisory];
+			static function (LockRequest $request, bool $advisory = false) use (&$seen): array {
+				$seen = [$request->identifier, $request->process, $request->duration, $advisory];
 				return ['uuid' => $request->identifier];
 			}
 		);
