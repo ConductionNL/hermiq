@@ -888,20 +888,39 @@ class ProviderFactory implements ProviderFactoryInterface {
 			request: new Request('POST', $url, ['Content-Type' => 'application/json'], (string)json_encode($payload))
 		);
 
-		$httpCode = $psrResponse->getStatusCode();
 		$response = (string)$psrResponse->getBody();
-		if ($httpCode !== 200) {
-			$error = ($this->fireworksStatusError(httpCode: $httpCode, model: $model)
-				?? new Exception("Fireworks API error (HTTP {$httpCode}): " . $this->fireworksErrorMessage(response: $response)));
-			throw ProviderCallFailedException::fromHttpStatus(
-				status: $httpCode,
-				message: $error->getMessage(),
-				retryAfter: $psrResponse->getHeaderLine('retry-after')
-			);
-		}
+		$this->assertFireworksOk(psrResponse: $psrResponse, response: $response, model: $model);
 
 		return $this->fireworksAnswer(response: $response);
 	}//end callFireworksChat()
+
+	/**
+	 * Refuse a Fireworks answer that is not HTTP 200, naming the status and the endpoint's message.
+	 *
+	 * @param \Psr\Http\Message\ResponseInterface $psrResponse The answer.
+	 * @param string                               $response    The body.
+	 * @param string                               $model       The model asked for.
+	 *
+	 * @return void
+	 *
+	 * @throws ProviderCallFailedException On any status other than 200.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ProviderCallFailedException::fromHttpStatus` is the exception's own status mapping.
+	 */
+	private function assertFireworksOk(\Psr\Http\Message\ResponseInterface $psrResponse, string $response, string $model): void {
+		$httpCode = $psrResponse->getStatusCode();
+		if ($httpCode === 200) {
+			return;
+		}
+
+		$error = ($this->fireworksStatusError(httpCode: $httpCode, model: $model)
+			?? new Exception("Fireworks API error (HTTP {$httpCode}): " . $this->fireworksErrorMessage(response: $response)));
+		throw ProviderCallFailedException::fromHttpStatus(
+			status: $httpCode,
+			message: $error->getMessage(),
+			retryAfter: $psrResponse->getHeaderLine('retry-after')
+		);
+	}//end assertFireworksOk()
 
 	/**
 	 * One turn on the OpenAI Responses API, for an OpenAI or OpenAI-compatible
@@ -965,24 +984,56 @@ class ProviderFactory implements ProviderFactoryInterface {
 	private function postResponses(ChatDriver $driver, string $url, array $payload): array {
 		$body = (string)json_encode($payload);
 		if ((string)$driver->credentialId !== '') {
-			try {
-				$response = (new BrokerHttpClient(
-					credentialId: (string)$driver->credentialId,
-					logger: $this->logger,
-					actingUserId: $this->currentUid(),
-					container: $this->container
-				))->sendRequest(new Request('POST', $url, ['Content-Type' => 'application/json'], $body));
-			} catch (Throwable $e) {
-				throw self::transportFailure(prefix: 'Responses API request failed: ', failure: $e);
-			}
-
-			return $this->responsesBody(
-				status: $response->getStatusCode(),
-				body: (string)$response->getBody(),
-				retryAfter: $response->getHeaderLine('retry-after')
-			);
+			return $this->postResponsesBrokered(credentialId: (string)$driver->credentialId, url: $url, body: $body);
 		}
 
+		return $this->postResponsesKeyless(driver: $driver, url: $url, body: $body);
+	}//end postResponses()
+
+	/**
+	 * POST a Responses API body through the credential broker.
+	 *
+	 * @param string $credentialId The broker credential.
+	 * @param string $url          The endpoint.
+	 * @param string $body         The JSON body.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @throws ProviderCallFailedException When the endpoint answers with an error status.
+	 * @throws ProviderUnavailableException When it cannot be reached or answers with no JSON object.
+	 */
+	private function postResponsesBrokered(string $credentialId, string $url, string $body): array {
+		try {
+			$response = (new BrokerHttpClient(
+				credentialId: $credentialId,
+				logger: $this->logger,
+				actingUserId: $this->currentUid(),
+				container: $this->container
+			))->sendRequest(new Request('POST', $url, ['Content-Type' => 'application/json'], $body));
+		} catch (Throwable $e) {
+			throw self::transportFailure(prefix: 'Responses API request failed: ', failure: $e);
+		}
+
+		return $this->responsesBody(
+			status: $response->getStatusCode(),
+			body: (string)$response->getBody(),
+			retryAfter: $response->getHeaderLine('retry-after')
+		);
+	}//end postResponsesBrokered()
+
+	/**
+	 * POST a Responses API body to a keyless endpoint.
+	 *
+	 * @param ChatDriver $driver The driver (own-network flag).
+	 * @param string     $url    The endpoint.
+	 * @param string     $body   The JSON body.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @throws ProviderCallFailedException When the endpoint answers with an error status.
+	 * @throws ProviderUnavailableException When it cannot be reached or answers with no JSON object.
+	 */
+	private function postResponsesKeyless(ChatDriver $driver, string $url, string $body): array {
 		try {
 			$response = $this->keylessClient()->post(
 				$url,
@@ -1003,7 +1054,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 			body: (string)$response->getBody(),
 			retryAfter: (string)$response->getHeader('retry-after')
 		);
-	}//end postResponses()
+	}//end postResponsesKeyless()
 
 	/**
 	 * A Responses API answer as an array, or the failure its status names.
@@ -2426,25 +2477,20 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * return would duplicate what follows.
 	 */
 	private function createOpenAiDriver(array $openaiConfig, ChatDriverRequest $request): ChatDriver {
-		$credentialId = $this->overriddenCredentialId(
-			config: $openaiConfig,
-			override: $this->resolveCredentialOverride(provider: 'openai', organisation: $request->organisation, pinned: $request->agentCredentialIds)
-		);
+		$credentialId = $this->driverCredentialId(config: $openaiConfig, provider: 'openai', request: $request);
 
 		// A base URL with no credential is a keyless server the admin chose, called
 		// directly; everything else keeps the broker path (models-provider-connections D2).
 		$baseUrl = trim((string)($openaiConfig['baseUrl'] ?? ''));
-		if ($baseUrl !== '' && $credentialId === '') {
-			$config = $this->keylessOpenAiConfig(baseUrl: $baseUrl, ownNetwork: (($openaiConfig['ownNetwork'] ?? false) === true), label: 'OpenAI');
-		} else {
-			$this->assertBrokerCredential(credentialId: $credentialId, label: 'OpenAI');
-			$config = $this->brokeredOpenAiConfig(credentialId: $credentialId);
-		}
+		$config = $this->openAiClientConfig(
+			credentialId: $credentialId,
+			baseUrl: $baseUrl,
+			ownNetwork: (($openaiConfig['ownNetwork'] ?? false) === true),
+			label: 'OpenAI'
+		);
 
-		$config->model = $this->agentModelOr(configured: ($openaiConfig['chatModel'] ?? 'gpt-4o-mini'), request: $request);
-
-		// The agent's own ceiling, wired the same way temperature already was.
-		$config->modelOptions = array_merge($config->modelOptions, $this->agentModelOptions(request: $request, ceilingKey: 'max_tokens'));
+		$model = $this->agentModelOr(configured: ($openaiConfig['chatModel'] ?? 'gpt-4o-mini'), request: $request);
+		$this->applyAgentSettings(config: $config, model: $model, request: $request);
 
 		$chat = new OpenAIChat($config);
 
@@ -2455,17 +2501,12 @@ class ProviderFactory implements ProviderFactoryInterface {
 		// credential a personal/organisation override actually resolved to
 		// (agent-credentials). Nothing reads `$driver->credentialId` on the openai path
 		// today; this is metadata only, not a behaviour change.
-		$driverBaseUrl = self::OPENAI_BASE_URL;
-		if ($baseUrl !== '') {
-			$driverBaseUrl = $baseUrl;
-		}
-
 		return new ChatDriver(
 			provider: 'openai',
 			chat: $chat,
 			model: $config->model,
 			credentialId: $credentialId,
-			baseUrl: $driverBaseUrl,
+			baseUrl: $this->openAiEndpoint(baseUrl: $baseUrl),
 			maxTokens: $request->agentMaxTokens,
 			apiMode: $this->apiModeOf(config: $openaiConfig),
 			ownNetwork: (($openaiConfig['ownNetwork'] ?? false) === true)
@@ -2496,47 +2537,112 @@ class ProviderFactory implements ProviderFactoryInterface {
 	private function createOpenAiCompatibleDriver(array $compatibleConfig, ChatDriverRequest $request): ChatDriver {
 		$label = $this->compatibleLabel(compatibleConfig: $compatibleConfig);
 		$baseUrl = trim((string)($compatibleConfig['baseUrl'] ?? ''));
-		if ($baseUrl === '') {
-			throw new ProviderUnavailableException($label . ' has no base URL. Enter it in the Hermiq LLM settings.', 503);
-		}
-
 		$model = $this->agentModelOr(configured: ($compatibleConfig['chatModel'] ?? null), request: $request);
-		if (empty($model) === true) {
-			throw new ProviderUnavailableException($label . ' has no model. Enter the model name the endpoint serves.', 503);
-		}
+		$this->assertCompatibleReady(label: $label, baseUrl: $baseUrl, model: $model);
 
-		$credentialId = $this->overriddenCredentialId(
-			config: $compatibleConfig,
-			override: $this->resolveCredentialOverride(
-				provider: 'openai-compatible',
-				organisation: $request->organisation,
-				pinned: $request->agentCredentialIds
-			)
+		$credentialId = $this->driverCredentialId(config: $compatibleConfig, provider: 'openai-compatible', request: $request);
+
+		$config = $this->openAiClientConfig(
+			credentialId: $credentialId,
+			baseUrl: $baseUrl,
+			ownNetwork: (($compatibleConfig['ownNetwork'] ?? false) === true),
+			label: $label
 		);
 
-		$driverCredential = null;
-		if ($credentialId === '') {
-			$config = $this->keylessOpenAiConfig(baseUrl: $baseUrl, ownNetwork: (($compatibleConfig['ownNetwork'] ?? false) === true), label: $label);
-		} else {
-			$this->assertBrokerCredential(credentialId: $credentialId, label: $label);
-			$config = $this->brokeredOpenAiConfig(credentialId: $credentialId);
-			$driverCredential = $credentialId;
-		}
-
-		$config->model = (string)$model;
-		$config->modelOptions = array_merge($config->modelOptions, $this->agentModelOptions(request: $request, ceilingKey: 'max_tokens'));
+		$this->applyAgentSettings(config: $config, model: (string)$model, request: $request);
 
 		return new ChatDriver(
 			provider: 'openai-compatible',
 			chat: new OpenAIChat($config),
 			model: $config->model,
-			credentialId: $driverCredential,
+			credentialId: $this->nullWhenEmpty(value: $credentialId),
 			maxTokens: $request->agentMaxTokens,
 			baseUrl: $baseUrl,
 			apiMode: $this->apiModeOf(config: $compatibleConfig),
 			ownNetwork: (($compatibleConfig['ownNetwork'] ?? false) === true)
 		);
 	}//end createOpenAiCompatibleDriver()
+
+	/**
+	 * Refuse an OpenAI-compatible endpoint with no base URL or no model.
+	 *
+	 * @param string $label   The provider label.
+	 * @param string $baseUrl The base URL.
+	 * @param mixed  $model   The resolved model.
+	 *
+	 * @return void
+	 *
+	 * @throws ProviderUnavailableException When either is missing.
+	 */
+	private function assertCompatibleReady(string $label, string $baseUrl, mixed $model): void {
+		if ($baseUrl === '') {
+			throw new ProviderUnavailableException($label . ' has no base URL. Enter it in the Hermiq LLM settings.', 503);
+		}
+
+		if (empty($model) === true) {
+			throw new ProviderUnavailableException($label . ' has no model. Enter the model name the endpoint serves.', 503);
+		}
+	}//end assertCompatibleReady()
+
+	/**
+	 * The endpoint a driver reports: the configured base URL, else OpenAI's own.
+	 *
+	 * @param string $baseUrl The configured base URL, or ''.
+	 *
+	 * @return string
+	 */
+	private function openAiEndpoint(string $baseUrl): string {
+		if ($baseUrl === '') {
+			return self::OPENAI_BASE_URL;
+		}
+
+		return $baseUrl;
+	}//end openAiEndpoint()
+
+	/**
+	 * A string, or null when it is empty.
+	 *
+	 * @param string $value The string.
+	 *
+	 * @return string|null
+	 */
+	private function nullWhenEmpty(string $value): ?string {
+		if ($value === '') {
+			return null;
+		}
+
+		return $value;
+	}//end nullWhenEmpty()
+
+	/**
+	 * The broker credential a driver uses: the settings block's own, unless a personal or organisation override applies.
+	 *
+	 * @param array             $config   The provider's settings block.
+	 * @param string            $provider The provider id.
+	 * @param ChatDriverRequest $request  The request.
+	 *
+	 * @return string The credential id, or ''.
+	 */
+	private function driverCredentialId(array $config, string $provider, ChatDriverRequest $request): string {
+		return $this->overriddenCredentialId(
+			config: $config,
+			override: $this->resolveCredentialOverride(provider: $provider, organisation: $request->organisation, pinned: $request->agentCredentialIds)
+		);
+	}//end driverCredentialId()
+
+	/**
+	 * Set the model and the agent's own token ceiling on an OpenAI client config.
+	 *
+	 * @param OpenAIConfig      $config  The config.
+	 * @param string            $model   The model.
+	 * @param ChatDriverRequest $request The request.
+	 *
+	 * @return void
+	 */
+	private function applyAgentSettings(OpenAIConfig $config, string $model, ChatDriverRequest $request): void {
+		$config->model = $model;
+		$config->modelOptions = array_merge($config->modelOptions, $this->agentModelOptions(request: $request, ceilingKey: 'max_tokens'));
+	}//end applyAgentSettings()
 
 	/**
 	 * The OpenAI API a provider block asks for: `responses`, else `chat_completions`.
@@ -2823,20 +2929,6 @@ class ProviderFactory implements ProviderFactoryInterface {
 			agentModel: $request->agentModel
 		);
 
-		$authMode = ($anthropicConfig['authMode'] ?? 'api_key');
-		if ($authMode !== 'oauth') {
-			$authMode = 'api_key';
-		}
-
-		// `executionMode: cli` (llm-cli-runner-exapp) routes the turn through the
-		// hermiq-llm-runner ExApp's `claude` CLI instead of the direct Messages API; `http`
-		// (the default) is unchanged. Anything other than `cli` normalises to `http`, so an
-		// unrecognised value can never select a transport that does not exist.
-		$executionMode = ($anthropicConfig['executionMode'] ?? 'http');
-		if ($executionMode !== 'cli') {
-			$executionMode = 'http';
-		}
-
 		$baseUrl = rtrim($anthropicConfig['baseUrl'] ?? 'https://api.anthropic.com/v1', '/');
 
 		// `credentialId` is a broker reference, not a secret — the key or OAuth token lives
@@ -2849,12 +2941,65 @@ class ProviderFactory implements ProviderFactoryInterface {
 			model: $model,
 			credentialId: $credentialId,
 			baseUrl: $baseUrl,
-			authMode: $authMode,
-			executionMode: $executionMode,
+			authMode: $this->anthropicAuthMode(config: $anthropicConfig),
+			executionMode: $this->anthropicExecutionMode(config: $anthropicConfig),
 			maxTokens: $request->agentMaxTokens
 		);
-
 	}//end createAnthropicDriver()
+
+	/**
+	 * The Anthropic auth mode: `oauth`, else `api_key`.
+	 *
+	 * @param array $config The Anthropic settings block.
+	 *
+	 * @return string
+	 */
+	private function anthropicAuthMode(array $config): string {
+		if (($config['authMode'] ?? 'api_key') === 'oauth') {
+			return 'oauth';
+		}
+
+		return 'api_key';
+	}//end anthropicAuthMode()
+
+	/**
+	 * The Anthropic transport: `cli` (llm-cli-runner-exapp, the hermiq-llm-runner ExApp's `claude` CLI), else `http`.
+	 * Anything other than `cli` normalises to `http`, so an unrecognised value can never select a transport
+	 * that does not exist.
+	 *
+	 * @param array $config The Anthropic settings block.
+	 *
+	 * @return string
+	 */
+	private function anthropicExecutionMode(array $config): string {
+		if (($config['executionMode'] ?? 'http') === 'cli') {
+			return 'cli';
+		}
+
+		return 'http';
+	}//end anthropicExecutionMode()
+
+	/**
+	 * The OpenAI client config for a driver: a keyless server the admin chose (a base URL and no credential)
+	 * is called directly; everything else keeps the broker path (models-provider-connections D2).
+	 *
+	 * @param string $credentialId The broker credential, or ''.
+	 * @param string $baseUrl      The base URL, or ''.
+	 * @param bool   $ownNetwork   Whether the endpoint sits on the instance's own network.
+	 * @param string $label        The provider label for errors.
+	 *
+	 * @return OpenAIConfig
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The own-network flag is the driver's own setting, passed through.
+	 */
+	private function openAiClientConfig(string $credentialId, string $baseUrl, bool $ownNetwork, string $label): OpenAIConfig {
+		if ($baseUrl !== '' && $credentialId === '') {
+			return $this->keylessOpenAiConfig(baseUrl: $baseUrl, ownNetwork: $ownNetwork, label: $label);
+		}
+
+		$this->assertBrokerCredential(credentialId: $credentialId, label: $label);
+		return $this->brokeredOpenAiConfig(credentialId: $credentialId);
+	}//end openAiClientConfig()
 
 	/**
 	 * Resolve the model for an Anthropic turn, ignoring foreign agent overrides.
