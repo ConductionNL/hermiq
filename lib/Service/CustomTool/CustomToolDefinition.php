@@ -85,24 +85,38 @@ final class CustomToolDefinition {
 			throw new InvalidArgumentException('slug: use 3 to 40 lowercase letters, digits or underscores');
 		}
 
-		$name = self::boundedText(payload: $payload, field: 'name', max: 80, message: 'name: give a name of at most 80 characters');
-		$description = self::boundedText(
-			payload: $payload,
-			field: 'description',
-			max: 2000,
-			message: 'description: describe what the tool does, in at most 2000 characters'
+		return array_merge(
+			['slug' => $slug],
+			self::labels(payload: $payload),
+			[
+				'inputSchema' => self::inputSchema(raw: ($payload['inputSchema'] ?? ['type' => 'object', 'properties' => []])),
+				'changesData' => self::changesMode(payload: $payload),
+				'target' => self::target(raw: ($payload['target'] ?? null)),
+				'enabled' => ($payload['enabled'] ?? true) !== false,
+			]
 		);
-
-		return [
-			'slug' => $slug,
-			'name' => $name,
-			'description' => $description,
-			'inputSchema' => self::inputSchema(raw: ($payload['inputSchema'] ?? ['type' => 'object', 'properties' => []])),
-			'changesData' => self::changesMode(payload: $payload),
-			'target' => self::target(raw: ($payload['target'] ?? null)),
-			'enabled' => ($payload['enabled'] ?? true) !== false,
-		];
 	}//end normalise()
+
+	/**
+	 * The name and description of a tool, each bounded.
+	 *
+	 * @param array<string, mixed> $payload The payload as sent.
+	 *
+	 * @return array{name: string, description: string}
+	 *
+	 * @throws InvalidArgumentException When either text is missing or too long.
+	 */
+	private static function labels(array $payload): array {
+		return [
+			'name' => self::boundedText(payload: $payload, field: 'name', max: 80, message: 'name: give a name of at most 80 characters'),
+			'description' => self::boundedText(
+				payload: $payload,
+				field: 'description',
+				max: 2000,
+				message: 'description: describe what the tool does, in at most 2000 characters'
+			),
+		];
+	}//end labels()
 
 	/**
 	 * Whether the tool changes data, one of the known modes.
