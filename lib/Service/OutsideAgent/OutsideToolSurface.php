@@ -94,6 +94,17 @@ class OutsideToolSurface implements OutsideToolSurfaceInterface {
 			return [];
 		}
 
+		return $this->offeredFrom(catalog: $catalog);
+	}//end declaredTools()
+
+	/**
+	 * The catalogue entries the outside surface offers.
+	 *
+	 * @param iterable<mixed> $catalog The tool catalogue.
+	 *
+	 * @return array<int, array<string, mixed>> The offered descriptors.
+	 */
+	private function offeredFrom(iterable $catalog): array {
 		$offered = [];
 		foreach ($catalog as $descriptor) {
 			if ($this->isOffered(descriptor: $descriptor) === true) {
@@ -102,7 +113,7 @@ class OutsideToolSurface implements OutsideToolSurfaceInterface {
 		}
 
 		return $offered;
-	}//end declaredTools()
+	}//end offeredFrom()
 
 	/**
 	 * Whether a catalogue entry is a tool another app declares and the surface can reach.
