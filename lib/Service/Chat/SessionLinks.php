@@ -479,27 +479,33 @@ class SessionLinks {
 			return null;
 		}
 
-		$label = '';
-		$data  = $record->getObject();
-		foreach (self::LABEL_FIELDS as $field) {
-			$label = self::text(value: ($data[$field] ?? null));
-			if ($label !== '') {
-				break;
-			}
-		}
-
-		if ($label === '') {
-			// No name field: say which kind of record it is rather than show an id.
-			$label = self::text(value: $record->getSchema());
-		}
-
 		return [
 			'type' => self::TYPE_OBJECT,
 			'id' => $uuid,
 			'schema' => trim((string)$record->getRegister().'/'.(string)$record->getSchema(), '/'),
-			'label' => $label,
+			'label' => self::recordLabel(record: $record),
 		];
 	}//end objectLink()
+
+	/**
+	 * A record's name, or the kind of record it is when it has no name field.
+	 *
+	 * @param ObjectEntity $record The record.
+	 *
+	 * @return string
+	 */
+	private static function recordLabel(ObjectEntity $record): string {
+		$data = $record->getObject();
+		foreach (self::LABEL_FIELDS as $field) {
+			$label = self::text(value: ($data[$field] ?? null));
+			if ($label !== '') {
+				return $label;
+			}
+		}
+
+		// No name field: say which kind of record it is rather than show an id.
+		return self::text(value: $record->getSchema());
+	}//end recordLabel()
 
 	/**
 	 * The index of the link to (type, id), or null.
