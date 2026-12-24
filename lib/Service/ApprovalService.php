@@ -1909,7 +1909,10 @@ class ApprovalService implements ApprovalServiceInterface {
 		$data['status'] = 'denied';
 		$data['decidedBy'] = $deciderUid;
 		$data['decidedAt'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c');
-		$data['reason'] = $cleanReason !== '' ? $cleanReason : null;
+		$data['reason'] = null;
+		if ($cleanReason !== '') {
+			$data['reason'] = $cleanReason;
+		}
 
 		$this->persistApproval(
 			data: $data,
@@ -2816,7 +2819,10 @@ class ApprovalService implements ApprovalServiceInterface {
 	 */
 	private function persistApproval(array $data, ApprovalTarget $target): ObjectEntity {
 		$priorUser = $this->userSession->getUser();
-		$user = $target->owner !== '' ? $this->userManager->get($target->owner) : null;
+		$user = null;
+		if ($target->owner !== '') {
+			$user = $this->userManager->get($target->owner);
+		}
 
 		if ($user !== null) {
 			$this->userSession->setUser($user);
@@ -2950,8 +2956,13 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @return array<string,string> The audit context.
 	 */
 	private function decisionAuditContext(ApprovalDecision $decision): array {
+		$status = 'denied';
+		if ($decision->action === 'approve') {
+			$status = 'approved';
+		}
+
 		$context = [
-			'status' => $decision->action === 'approve' ? 'approved' : 'denied',
+			'status' => $status,
 			'decidedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
 		];
 
