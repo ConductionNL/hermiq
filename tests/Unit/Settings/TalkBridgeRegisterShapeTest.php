@@ -199,4 +199,51 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 		}
 
 	}//end testEveryAddedPropertyIsTitled()
+
+
+	/**
+	 * The author's display name is stored as plain text captured at send time, so a later rename
+	 * cannot change it: the schema holds a string, not a reference resolved on read.
+	 *
+	 * @return void
+	 */
+	public function testADisplayNameSurvivesARename(): void {
+		$name = $this->properties(schema: 'Message')->authorDisplayName;
+		$this->assertSame('string', $name->type);
+		$this->assertObjectNotHasProperty('$ref', $name);
+		$this->assertObjectNotHasProperty('format', $name);
+		$this->assertStringContainsString('send time', (string)$name->description);
+
+		$stored = ['conversationId' => self::UUID, 'role' => 'user', 'authorId' => 'alice', 'authorDisplayName' => 'Alice Jansen'];
+		$this->assertTrue($this->valid(schema: 'Message', payload: $stored));
+
+	}//end testADisplayNameSurvivesARename()
+
+
+	/**
+	 * Without the code change the shape is inert: no added property is required, bound by a
+	 * conditional, or given a default that would write a value on its own (an unset roster
+	 * stays owner-only, so participants is the one property allowed to carry one).
+	 *
+	 * @return void
+	 */
+	public function testTheShapeIsInertWithoutTheCodeChange(): void {
+		$schemas = $this->register->components->schemas;
+		$added   = [
+			'Conversation' => ['talkRoomToken', 'participants'],
+			'Message'      => ['authorId', 'authorDisplayName'],
+		];
+		foreach ($added as $schema => $names) {
+			foreach ($names as $name) {
+				$this->assertNotContains($name, $schemas->$schema->required, "$schema.$name");
+				if ($name !== 'participants') {
+					$this->assertObjectNotHasProperty('default', $this->properties(schema: $schema)->$name, "$schema.$name");
+				}
+			}
+
+			$this->assertObjectNotHasProperty('allOf', $schemas->$schema, $schema);
+			$this->assertObjectNotHasProperty('if', $schemas->$schema, $schema);
+		}
+
+	}//end testTheShapeIsInertWithoutTheCodeChange()
 }//end class
