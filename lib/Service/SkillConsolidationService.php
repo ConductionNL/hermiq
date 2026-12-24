@@ -1308,33 +1308,13 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 	 */
 	public function watchPostAcceptanceRegression(ObjectEntity $skill): void {
 		$skillId = (string)$skill->getUuid();
-		$accepted = $this->latestAcceptedDraft(skillId: $skillId);
-		if ($accepted === null) {
+		$pair = $this->unnotifiedRegression(skillId: $skillId);
+		if ($pair === null) {
 			return;
 		}
 
+		[$accepted, $failingId] = $pair;
 		$acceptedData = $accepted->getObject();
-		$decidedAt = (string)($acceptedData['decidedAt'] ?? '');
-		if ($decidedAt === '') {
-			return;
-		}
-
-		$dataset = $this->findLinkedDataset(skillId: $skillId);
-		if ($dataset === null) {
-			return;
-		}
-
-		$failing = $this->latestFailedRegressionRun(datasetId: (string)$dataset->getUuid(), after: $decidedAt);
-		if ($failing === null) {
-			return;
-		}
-
-		$failingId = (string)$failing->getUuid();
-		if ((string)($acceptedData['regressionNotifiedRunId'] ?? '') === $failingId) {
-			// Already notified for this regressing run — once per run, never a repeat.
-			return;
-		}
-
 		$acceptedData['regressionNotifiedRunId'] = $failingId;
 		$accepted = $this->persistDraft(
 			data: $acceptedData,
@@ -1342,8 +1322,22 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 			owner: (string)($accepted->getOwner() ?? '')
 		);
 
+		$this->raiseRollbackSuggestion(skill: $skill, accepted: $accepted, failingId: $failingId);
+	}//end watchPostAcceptanceRegression()
+
+	/**
+	 * Notify the accepting reviewer of the regression and audit the advisory.
+	 *
+	 * @param ObjectEntity $skill     The watched skill.
+	 * @param ObjectEntity $accepted  The accepted draft, already stamped with the run id.
+	 * @param string       $failingId The failing eval run id.
+	 *
+	 * @return void
+	 */
+	private function raiseRollbackSuggestion(ObjectEntity $skill, ObjectEntity $accepted, string $failingId): void {
+		$acceptedData = $accepted->getObject();
 		$this->deliveryService->deliverSkillRollbackSuggestion(
-			skillUuid: $skillId,
+			skillUuid: (string)$skill->getUuid(),
 			skillName: (string)($skill->getObject()['name'] ?? ''),
 			recipientUid: (string)($acceptedData['decidedBy'] ?? '')
 		);
@@ -1358,7 +1352,40 @@ class SkillConsolidationService implements SkillConsolidationServiceInterface {
 			]
 		);
 
-	}//end watchPostAcceptanceRegression()
+	}//end raiseRollbackSuggestion()
+
+	/**
+	 * The accepted draft and the failing run id still to notify for a skill, or null when there is nothing to raise.
+	 *
+	 * @param string $skillId The skill UUID.
+	 *
+	 * @return array{0: ObjectEntity, 1: string}|null
+	 */
+	private function unnotifiedRegression(string $skillId): ?array {
+		$accepted = $this->latestAcceptedDraft(skillId: $skillId);
+		$decidedAt = (string)($accepted?->getObject()['decidedAt'] ?? '');
+		$dataset = null;
+		if ($decidedAt !== '') {
+			$dataset = $this->findLinkedDataset(skillId: $skillId);
+		}
+
+		$failing = null;
+		if ($dataset !== null) {
+			$failing = $this->latestFailedRegressionRun(datasetId: (string)$dataset->getUuid(), after: $decidedAt);
+		}
+
+		if ($failing === null) {
+			return null;
+		}
+
+		$failingId = (string)$failing->getUuid();
+		// Once per regressing run, never a repeat.
+		if ((string)($accepted->getObject()['regressionNotifiedRunId'] ?? '') === $failingId) {
+			return null;
+		}
+
+		return [$accepted, $failingId];
+	}//end unnotifiedRegression()
 
 	/**
 	 * The open (`proposed`/`awaiting-approval`) draft for a skill, when one exists —
