@@ -295,9 +295,9 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function logRoomLookupFailure(string $roomToken, Throwable $error): void {
-		$this->logger->warning(
-			message: '[TalkRoomBinding] Could not resolve the conversation bound to the room',
-			context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $roomToken, 'error' => $error->getMessage()]
+		$this->warn(
+			message: 'Could not resolve the conversation bound to the room',
+			context: ['roomToken' => $roomToken, 'error' => $error->getMessage()]
 		);
 
 	}//end logRoomLookupFailure()
@@ -366,15 +366,9 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 
 			return true;
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkRoomBinding] Could not bind the conversation to the room (delivery is unaffected)',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'roomToken' => $roomToken,
-					'conversation' => (string)$conversation->getUuid(),
-					'error' => $e->getMessage(),
-				]
+			$this->warn(
+				message: 'Could not bind the conversation to the room (delivery is unaffected)',
+				context: ['roomToken' => $roomToken, 'conversation' => (string)$conversation->getUuid(), 'error' => $e->getMessage()]
 			);
 			return false;
 		}//end try
@@ -413,9 +407,9 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 
 			return $this->bind(conversation: $conversation, roomToken: $roomToken);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkRoomBinding] Could not load the conversation to bind (delivery is unaffected)',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'conversation' => $conversationUuid, 'error' => $e->getMessage()]
+			$this->warn(
+				message: 'Could not load the conversation to bind (delivery is unaffected)',
+				context: ['conversation' => $conversationUuid, 'error' => $e->getMessage()]
 			);
 			return false;
 		}//end try
@@ -465,14 +459,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 			$payload = $conversation->getObject();
 			$owner = (string)($payload['userId'] ?? '');
 
-			$roster = [];
-			foreach ($participants as $participant) {
-				if (is_string($participant) === true && $participant !== '' && $participant !== $owner) {
-					$roster[] = $participant;
-				}
-			}
-
-			$roster = array_values(array_unique($roster));
+			$roster = array_values(array_unique(self::rosterOf(participants: $participants, ownerUid: $owner)));
 			$current = array_values((array)($payload['participants'] ?? []));
 			sort($roster);
 			sort($current);
@@ -487,9 +474,9 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 
 			return $this->saveSession(conversation: $conversation, data: $payload);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkRoomBinding] Could not sync the session roster (the turn is unaffected)',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'conversation' => (string)$conversation->getUuid(), 'error' => $e->getMessage()]
+			$this->warn(
+				message: 'Could not sync the session roster (the turn is unaffected)',
+				context: ['conversation' => (string)$conversation->getUuid(), 'error' => $e->getMessage()]
 			);
 			return $conversation;
 		}//end try
@@ -665,9 +652,9 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 			$this->saveSession(conversation: $conversation, data: $data);
 			return true;
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkRoomBinding] Could not follow the room rename onto the session title',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $roomToken, 'error' => $e->getMessage()]
+			$this->warn(
+				message: 'Could not follow the room rename onto the session title',
+				context: ['roomToken' => $roomToken, 'error' => $e->getMessage()]
 			);
 			return false;
 		}//end try
@@ -701,23 +688,32 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 		try {
 			// PUT-semantic: carry every existing field forward.
 			$data['talkLinkPosted'] = true;
-			$this->objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-					uuid: (string)$session->getUuid()
-				)
-			);
+			$this->saveSession(conversation: $session, data: $data);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkRoomBinding] Could not mark the first answer in the room',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $roomToken, 'error' => $e->getMessage()]
+			$this->warn(
+				message: 'Could not mark the first answer in the room',
+				context: ['roomToken' => $roomToken, 'error' => $e->getMessage()]
 			);
 			return null;
 		}
 
 		return (string)$session->getUuid();
 	}//end claimFirstAnswerLink()
+
+	/**
+	 * Log a warning with this class's prefix and location.
+	 *
+	 * @param string               $message The message, without the class prefix.
+	 * @param array<string, mixed> $context What the message is about.
+	 *
+	 * @return void
+	 */
+	private function warn(string $message, array $context): void {
+		$this->logger->warning(
+			message: '[TalkRoomBinding] ' . $message,
+			context: array_merge(['file' => __FILE__, 'line' => __LINE__], $context)
+		);
+	}//end warn()
 
 	/**
 	 * The title of a session bound to a room: the room's name, or the default.
