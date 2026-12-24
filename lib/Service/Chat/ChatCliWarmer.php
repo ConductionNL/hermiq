@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Chat;
 
 use OCA\Hermiq\Kernel\Contracts\ProviderFactoryInterface;
+use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 
@@ -70,17 +71,7 @@ class ChatCliWarmer {
 
 		// Only the `cli` transport has a process to warm. Every other
 		// provider is a plain HTTP call with nothing to pre-start.
-		$llmConfig = $this->providerFactory->getLlmConfig();
-		$model = $agentData['model'] ?? null;
-		if (is_string($model) === false) {
-			$model = null;
-		}
-
-		$driver = $this->providerFactory->createChatDriver(
-			llmConfig: $llmConfig,
-			agentModel: $model,
-			organisation: null
-		);
+		$driver = $this->driverFor(agentData: $agentData);
 		if ($driver->provider !== 'anthropic' || $driver->executionMode !== 'cli') {
 			return ['warmed' => false, 'reason' => 'not a cli agent'];
 		}
@@ -100,4 +91,27 @@ class ChatCliWarmer {
 
 		return ['warmed' => $warmed];
 	}//end warm()
+
+	/**
+	 * The chat driver the agent's model resolves to.
+	 *
+	 * @param array<string, mixed> $agentData The agent payload.
+	 *
+	 * @return ChatDriver
+	 *
+	 * @spec openspec/changes/warm-start-and-cli-step-visibility/specs/warm-start-and-cli-step-visibility/spec.md#requirement-a-failed-warm-up-is-invisible-to-the-chat
+	 */
+	private function driverFor(array $agentData): ChatDriver {
+		$llmConfig = $this->providerFactory->getLlmConfig();
+		$model = $agentData['model'] ?? null;
+		if (is_string($model) === false) {
+			$model = null;
+		}
+
+		return $this->providerFactory->createChatDriver(
+			llmConfig: $llmConfig,
+			agentModel: $model,
+			organisation: null
+		);
+	}//end driverFor()
 }//end class

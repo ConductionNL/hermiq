@@ -70,30 +70,9 @@ class SessionSerializer {
 	 */
 	public function serializeConversation(ObjectEntity $conversation, string $userId = ''): array {
 		$data = $conversation->getObject();
-		$shareCount = 0;
-		if ($this->roleOf(data: $data, userId: $userId) === 'owner') {
-			$shareCount = count(SessionShareService::shares(sessionData: $data));
-		}
-
-		$deletedAt = null;
 		$metadata = ($data['metadata'] ?? null);
-		if (is_array($metadata) === true) {
-			$deletedAt = ($metadata['deletedAt'] ?? null);
-		}
 
-		$serialized = [
-			'id' => $conversation->getUuid(),
-			'uuid' => $conversation->getUuid(),
-			'title' => ($data['title'] ?? null),
-			'userId' => ($data['userId'] ?? null),
-			'organisation' => $conversation->getOrganisation(),
-			'agentId' => ($data['agentId'] ?? null),
-			// What started this session: `human`, `cron`, `event` or `flow`. The
-			// session list splits on it, so a session that omits the property must
-			// still land in a group rather than vanishing from both — every session
-			// predating the property was started by a person, which is what the
-			// `human` fallback records.
-			'triggerOrigin' => ($data['triggerOrigin'] ?? 'human'),
+		$serialized = $this->identityFields(conversation: $conversation, data: $data) + [
 			// Chat-work-together-in-one-session: who else is in it, and whether the
 			// caller owns it or was invited, so /chat can group "Shared with me".
 			'participants' => $this->participation->roster(conversationData: $data),
@@ -106,11 +85,11 @@ class SessionSerializer {
 			// Agents-instruction-variables: the answers to the agent's start fields,
 			// shown in the session header.
 			'startValues' => (array)($data['startValues'] ?? []),
-			'deletedAt' => $deletedAt,
+			'deletedAt' => $this->deletedAtOf(metadata: $metadata),
 			// Chat-fork-and-share-link: the session and answer a fork was made from.
 			'forkedFrom' => ($data['forkedFrom'] ?? null),
 			// Chat-fork-and-share-link: how many read-only shares the owner made; others see 0.
-			'shareCount' => $shareCount,
+			'shareCount' => $this->shareCountFor(data: $data, userId: $userId),
 			'created' => $conversation->getCreated()?->format('c'),
 			'updated' => $conversation->getUpdated()?->format('c'),
 		];
@@ -122,6 +101,70 @@ class SessionSerializer {
 
 		return $serialized;
 	}//end serializeConversation()
+
+	/**
+	 * Who a session is, who owns it and what started it.
+	 *
+	 * @param ObjectEntity $conversation The conversation object.
+	 * @param array<string, mixed> $data The session payload.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	private function identityFields(ObjectEntity $conversation, array $data): array {
+		return [
+		'id' => $conversation->getUuid(),
+		'uuid' => $conversation->getUuid(),
+		'title' => ($data['title'] ?? null),
+		'userId' => ($data['userId'] ?? null),
+		'organisation' => $conversation->getOrganisation(),
+		'agentId' => ($data['agentId'] ?? null),
+		// What started this session: `human`, `cron`, `event` or `flow`. The
+		// session list splits on it, so a session that omits the property must
+		// still land in a group rather than vanishing from both — every session
+		// predating the property was started by a person, which is what the
+		// `human` fallback records.
+		'triggerOrigin' => ($data['triggerOrigin'] ?? 'human'),
+		];
+	}//end identityFields()
+
+	/**
+	 * How many read-only shares the owner made; anyone else sees 0.
+	 *
+	 * @param array<string, mixed> $data The session payload.
+	 * @param string $userId The caller ('' when unknown).
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SessionShareService::shares is a pure read of session data.
+	 */
+	private function shareCountFor(array $data, string $userId): int {
+		if ($this->roleOf(data: $data, userId: $userId) !== 'owner') {
+			return 0;
+		}
+
+		return count(SessionShareService::shares(sessionData: $data));
+	}//end shareCountFor()
+
+	/**
+	 * When a session was moved to the bin, or null.
+	 *
+	 * @param mixed $metadata The session's metadata.
+	 *
+	 * @return mixed
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	private function deletedAtOf(mixed $metadata): mixed {
+		if (is_array($metadata) === false) {
+			return null;
+		}
+
+		return ($metadata['deletedAt'] ?? null);
+	}//end deletedAtOf()
 
 	/**
 	 * Whether the caller owns a session or was invited into it.

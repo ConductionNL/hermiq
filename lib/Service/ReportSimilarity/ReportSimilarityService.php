@@ -422,31 +422,12 @@ class ReportSimilarityService implements ReportSimilarityServiceInterface {
 	 * @spec openspec/specs/report-similarity/spec.md#scenario-a-clearly-separate-report-stands-alone
 	 */
 	private function startGroup(string $reportId, NewSimilarityGroup $start): array {
-		$reportType = $start->reportType;
-		$text = $start->text;
-		$deterministicKey = $start->deterministicKey;
-		$windowMinutes = $start->windowMinutes;
-		$at = $start->at;
-		$decidedBy = self::DECIDED_BY_KEY;
-		if ($deterministicKey === '') {
-			$decidedBy = self::DECIDED_BY_MODEL;
-		}
-
 		$data = [
-			'reportType' => $reportType,
-			'deterministicKey' => $deterministicKey,
-			'windowMinutes' => $windowMinutes,
-			'terms' => $this->scorer->terms(text: $text),
-			'members' => [
-				[
-					'reportId' => $reportId,
-					'score' => 1.0,
-					'decidedBy' => $decidedBy,
-					'scorer' => TermOverlapScorer::NAME,
-					'uncertain' => false,
-					'joinedAt' => $at->format('c'),
-				],
-			],
+			'reportType' => $start->reportType,
+			'deterministicKey' => $start->deterministicKey,
+			'windowMinutes' => $start->windowMinutes,
+			'terms' => $this->scorer->terms(text: $start->text),
+			'members' => [self::firstMember(reportId: $reportId, start: $start)],
 		];
 
 		$stored = $this->objectService->saveObject(
@@ -460,6 +441,32 @@ class ReportSimilarityService implements ReportSimilarityServiceInterface {
 		);
 
 	}//end startGroup()
+
+	/**
+	 * The member that opens a new group: the report itself, scored 1.
+	 *
+	 * @param string $reportId The report.
+	 * @param NewSimilarityGroup $start The report that opens the group.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/report-similarity/spec.md#scenario-a-clearly-separate-report-stands-alone
+	 */
+	private static function firstMember(string $reportId, NewSimilarityGroup $start): array {
+		$decidedBy = self::DECIDED_BY_KEY;
+		if ($start->deterministicKey === '') {
+			$decidedBy = self::DECIDED_BY_MODEL;
+		}
+
+		return [
+			'reportId' => $reportId,
+			'score' => 1.0,
+			'decidedBy' => $decidedBy,
+			'scorer' => TermOverlapScorer::NAME,
+			'uncertain' => false,
+			'joinedAt' => $start->at->format('c'),
+		];
+	}//end firstMember()
 
 	/**
 	 * Attach a report to a group, flagging it as a near-duplicate when its score

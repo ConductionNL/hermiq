@@ -260,40 +260,68 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 				return $conversation;
 			}
 
-			$payload = $conversation->getObject();
-			$payload['talkRoomToken'] = $token;
-			$payload['talkRoomOrigin'] = TalkRoomBinding::ORIGIN_CREATED;
-
-			return (new ObjectSaver())->save(
-				objectService: $this->objectService,
-				object: $payload,
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-				options: ['uuid' => (string)$conversation->getUuid()]
-			);
+			return $this->recordRoom(conversation: $conversation, token: $token);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkSessionRoom] Could not record the room on the session',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => (string)$conversation->getUuid(),
-					'error' => $e->getMessage(),
-				]
-			);
-
-			// 🔴 Re-read rather than returning the copy we came in with.
-			//
-			// The write and the OBJECT-EVENT DISPATCH that follows it share this
-			// try block, and the dispatch runs other apps' listeners. One of
-			// those throwing means the row was already written — observed live,
-			// where an unrelated app's listener raised on its own field and
-			// this method reported failure for a save that had succeeded. The
-			// caller would then hand the client a session with no room while
-			// the stored session had one, and nothing would ever reconcile them.
-			return $this->reread(conversation: $conversation);
+			return $this->afterFailedRecord(conversation: $conversation, error: $e);
 		}//end try
 
 	}//end attachToSession()
+
+	/**
+	 * Record a created room on the session.
+	 *
+	 * @param ObjectEntity $conversation The session.
+	 * @param string $token The room token.
+	 *
+	 * @return ObjectEntity The saved session.
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
+	 */
+	private function recordRoom(ObjectEntity $conversation, string $token): ObjectEntity {
+		$payload = $conversation->getObject();
+		$payload['talkRoomToken'] = $token;
+		$payload['talkRoomOrigin'] = TalkRoomBinding::ORIGIN_CREATED;
+
+		return (new ObjectSaver())->save(
+			objectService: $this->objectService,
+			object: $payload,
+			target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
+			options: ['uuid' => (string)$conversation->getUuid()]
+		);
+	}//end recordRoom()
+
+	/**
+	 * Log a failed room record and answer the session as stored.
+	 *
+	 * @param ObjectEntity $conversation The session.
+	 * @param Throwable $error What failed.
+	 *
+	 * @return ObjectEntity The session as stored, or the copy in hand.
+	 *
+	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
+	 */
+	private function afterFailedRecord(ObjectEntity $conversation, Throwable $error): ObjectEntity {
+		$this->logger->warning(
+			message: '[TalkSessionRoom] Could not record the room on the session',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'uuid' => (string)$conversation->getUuid(),
+				'error' => $error->getMessage(),
+			]
+		);
+
+		// 🔴 Re-read rather than returning the copy we came in with.
+		//
+		// The write and the OBJECT-EVENT DISPATCH that follows it share this
+		// try block, and the dispatch runs other apps' listeners. One of
+		// those throwing means the row was already written — observed live,
+		// where an unrelated app's listener raised on its own field and
+		// this method reported failure for a save that had succeeded. The
+		// caller would then hand the client a session with no room while
+		// the stored session had one, and nothing would ever reconcile them.
+		return $this->reread(conversation: $conversation);
+	}//end afterFailedRecord()
 
 	/**
 	 * Re-read a session, falling back to the copy in hand.
