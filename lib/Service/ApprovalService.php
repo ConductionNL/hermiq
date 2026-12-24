@@ -257,38 +257,10 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		[$reviewer, $reviewerType] = $this->resolveReviewer(schedule: $schedule);
 
-		$data = $schedule->getObject();
 		$owner = (string)($schedule->getOwner() ?? '');
-
-		$payload = [
-			'status' => 'pending',
-			'sourceType' => 'schedule',
-			'scheduleId' => $scheduleId,
-			'agentId' => (string)($data['agentId'] ?? ''),
-			'prompt' => (string)($data['prompt'] ?? ''),
-			'requestedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
-			'reviewer' => $reviewer,
-			'reviewerType' => $reviewerType,
-			'decidedAt' => null,
-			'decidedBy' => null,
-			'reason' => null,
-		];
-
+		$payload = $this->scheduleApprovalPayload(schedule: $schedule, reviewer: $reviewer, reviewerType: $reviewerType);
 		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $owner));
-
-		// Notify the resolved reviewer(s). Never fatal to the dispatch tick.
-		try {
-			$this->deliveryService->deliverApprovalRequest(
-				schedule: $schedule,
-				approval: $approval,
-				reviewerUids: $this->reviewerUids(reviewer: $reviewer, reviewerType: $reviewerType)
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Hermiq could not notify reviewer for approval ' . ((string)$approval->getUuid()) . ': ' . $e->getMessage(),
-				['exception' => $e]
-			);
-		}
+		$this->notifyScheduleReviewers(schedule: $schedule, approval: $approval, reviewer: $reviewer, reviewerType: $reviewerType);
 
 	}//end ensurePendingApproval()
 
@@ -704,6 +676,57 @@ class ApprovalService implements ApprovalServiceInterface {
 			'reason' => null,
 		];
 	}//end skillDraftApprovalPayload()
+
+	/**
+	 * The pending schedule Approval payload.
+	 *
+	 * @param ObjectEntity $schedule     The gated schedule.
+	 * @param string       $reviewer     The resolved reviewer.
+	 * @param string       $reviewerType The resolved reviewer type.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function scheduleApprovalPayload(ObjectEntity $schedule, string $reviewer, string $reviewerType): array {
+		$data = $schedule->getObject();
+		return [
+			'status' => 'pending',
+			'sourceType' => 'schedule',
+			'scheduleId' => (string)$schedule->getUuid(),
+			'agentId' => (string)($data['agentId'] ?? ''),
+			'prompt' => (string)($data['prompt'] ?? ''),
+			'requestedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
+			'reviewer' => $reviewer,
+			'reviewerType' => $reviewerType,
+			'decidedAt' => null,
+			'decidedBy' => null,
+			'reason' => null,
+		];
+	}//end scheduleApprovalPayload()
+
+	/**
+	 * Ping the resolved reviewer(s) of a schedule Approval; never fatal to the dispatch tick.
+	 *
+	 * @param ObjectEntity $schedule     The gated schedule.
+	 * @param ObjectEntity $approval     The pending Approval.
+	 * @param string       $reviewer     The resolved reviewer.
+	 * @param string       $reviewerType The resolved reviewer type.
+	 *
+	 * @return void
+	 */
+	private function notifyScheduleReviewers(ObjectEntity $schedule, ObjectEntity $approval, string $reviewer, string $reviewerType): void {
+		try {
+			$this->deliveryService->deliverApprovalRequest(
+				schedule: $schedule,
+				approval: $approval,
+				reviewerUids: $this->reviewerUids(reviewer: $reviewer, reviewerType: $reviewerType)
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'Hermiq could not notify reviewer for approval ' . ((string)$approval->getUuid()) . ': ' . $e->getMessage(),
+				['exception' => $e]
+			);
+		}
+	}//end notifyScheduleReviewers()
 
 	/**
 	 * Ping the resolved reviewer(s) of a skill-draft Approval; never fatal to the pipeline.
