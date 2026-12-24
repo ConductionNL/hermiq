@@ -203,8 +203,6 @@ class ResponseGenerationHandler {
 	 *
 	 * @throws \Exception If the LLM provider is not configured or the API call fails.
 	 *
-	 * @psalm-param array{text: string, sources: list<array>} $context
-	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-2-1
 	 * @spec openspec/changes/archive/2026-09-06-agent-context-system/tasks.md#task-3-2
