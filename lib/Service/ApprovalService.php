@@ -668,11 +668,30 @@ class ApprovalService implements ApprovalServiceInterface {
 		$owner = (string)($skill->getOwner() ?? '');
 		$review = $this->reviewFor(owner: $owner);
 
+		$payload = $this->skillDraftApprovalPayload(draft: $draft, draftPayload: $draftPayload, review: $review);
+		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $owner));
+
+		$this->notifySkillDraftReviewers(approval: $approval, skill: $skill, review: $review);
+
+		return $approval;
+	}//end ensurePendingApprovalForSkillDraft()
+
+	/**
+	 * The pending skill-draft Approval payload.
+	 *
+	 * @param ObjectEntity         $draft        The draft under review.
+	 * @param array<string, mixed> $draftPayload The decision-evidence payload.
+	 * @param array<string, mixed> $review       The resolved reviewer fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function skillDraftApprovalPayload(ObjectEntity $draft, array $draftPayload, array $review): array {
+		$draftId = (string)$draft->getUuid();
 		// NOTE: `agentId` is OMITTED — a skill-draft Approval gates a skill
 		// version, not an agent run, and OR validates `format: uuid` on any
 		// PRESENT value (an empty string fails validation and made every
 		// skill-draft Approval write silently impossible).
-		$payload = [
+		return [
 			'status' => 'pending',
 			'sourceType' => 'skill-draft',
 			'draftId' => $draftId,
@@ -684,9 +703,18 @@ class ApprovalService implements ApprovalServiceInterface {
 			'decidedBy' => null,
 			'reason' => null,
 		];
+	}//end skillDraftApprovalPayload()
 
-		$approval = $this->persistApproval(data: $payload, target: new ApprovalTarget(uuid: null, owner: $owner));
-
+	/**
+	 * Ping the resolved reviewer(s) of a skill-draft Approval; never fatal to the pipeline.
+	 *
+	 * @param ObjectEntity         $approval The pending Approval.
+	 * @param ObjectEntity         $skill    The skill the draft targets.
+	 * @param array<string, mixed> $review   The resolved reviewer and reviewerType.
+	 *
+	 * @return void
+	 */
+	private function notifySkillDraftReviewers(ObjectEntity $approval, ObjectEntity $skill, array $review): void {
 		// Notify the resolved reviewer(s) — the existing pending-approval ping.
 		// Never fatal to the pipeline.
 		try {
@@ -702,9 +730,7 @@ class ApprovalService implements ApprovalServiceInterface {
 				['exception' => $e]
 			);
 		}
-
-		return $approval;
-	}//end ensurePendingApprovalForSkillDraft()
+	}//end notifySkillDraftReviewers()
 
 	/**
 	 * Enforce the skill-draft Approval's decision-evidence contract: a payload
