@@ -39,7 +39,6 @@ use OCA\Hermiq\Service\EvalScheduleClock;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 
@@ -144,47 +143,12 @@ class EvalScheduleEditor {
 			return null;
 		}
 
-<<<<<<< HEAD
-		return $this->persist(
-			data: $this->scheduleData(input: $input, datasetId: $datasetId, agent: $agent, stored: $stored),
-			scheduleId: $scheduleId
-		);
-	}//end save()
-
-	/**
-	 * The record fields of a schedule being saved.
-	 *
-	 * @param array<string, mixed> $input     The caller's input.
-	 * @param string               $datasetId The dataset uuid.
-	 * @param Agent                $agent     The owned agent.
-	 * @param array<string, mixed> $stored    The stored fields of the schedule being edited.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function scheduleData(array $input, string $datasetId, Agent $agent, array $stored): array {
-		$data = array_merge(
-			$this->scheduleFields(input: $input),
-			['datasetId' => $datasetId, 'agentId' => (string)$agent->getUuid()]
-=======
 		$data = $this->scheduleData(
 			input: $input,
 			ids: ['datasetId' => $datasetId, 'agentId' => (string)$agent->getUuid()],
 			stored: $stored
->>>>>>> origin/feature/refactoring
 		);
 
-		return $data;
-	}//end scheduleData()
-
-	/**
-	 * Store a schedule record and return its view.
-	 *
-	 * @param array<string, mixed> $data       The record fields.
-	 * @param string|null          $scheduleId The schedule to change; null adds one.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function persist(array $data, ?string $scheduleId): ?array {
 		$saved = $this->objectService->saveObject(
 			object: $data,
 			options: new ObjectSaveOptions(
@@ -194,7 +158,7 @@ class EvalScheduleEditor {
 		);
 
 		return self::view(schedule: $saved);
-	}//end persist()
+	}//end save()
 
 	/**
 	 * The fields to store: the editable input, the owning ids and the last run kept from the stored schedule.
