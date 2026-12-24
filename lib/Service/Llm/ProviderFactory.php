@@ -1979,17 +1979,29 @@ class ProviderFactory implements ProviderFactoryInterface {
 			);
 		}
 
-		$usage = ($decoded['usage'] ?? []);
-		if (is_array($usage) === true) {
-			$this->lastCallUsage = $this->addUsage(
-				total: [],
-				promptTokens: ($usage['input_tokens'] ?? 0),
-				completionTokens: ($usage['output_tokens'] ?? 0)
-			);
-		}
+		$this->recordCliUsage(usage: ($decoded['usage'] ?? []));
 
 		return $text;
 	}//end mapCliCompletion()
+
+	/**
+	 * Keep a CLI completion's token usage as the last call's usage.
+	 *
+	 * @param mixed $usage The runner's `usage` value; anything but an array is ignored.
+	 *
+	 * @return void
+	 */
+	private function recordCliUsage(mixed $usage): void {
+		if (is_array($usage) === false) {
+			return;
+		}
+
+		$this->lastCallUsage = $this->addUsage(
+			total: [],
+			promptTokens: ($usage['input_tokens'] ?? 0),
+			completionTokens: ($usage['output_tokens'] ?? 0)
+		);
+	}//end recordCliUsage()
 
 	/**
 	 * Map LLPhant history onto Fireworks' OpenAI-compatible `messages`.

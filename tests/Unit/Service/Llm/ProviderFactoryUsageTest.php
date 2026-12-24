@@ -234,4 +234,25 @@ class ProviderFactoryUsageTest extends TestCase {
 		);
 		$this->assertSame([], $factory->lastCallUsage());
 	}//end testAnAnswerWithoutUsageReportsNone()
+
+	/**
+	 * A CLI completion keeps the runner's token usage, like the http branch does.
+	 *
+	 * @return void
+	 */
+	public function testACliCompletionReportsTheTokensOfItsAnswer(): void {
+		$factory = $this->factory([]);
+		$map     = new \ReflectionMethod(ProviderFactory::class, 'mapCliCompletion');
+
+		$text = $map->invoke(
+			$factory,
+			(string)json_encode(['text' => 'Done.', 'usage' => ['input_tokens' => 40, 'output_tokens' => 7]])
+		);
+
+		$this->assertSame('Done.', $text);
+		$this->assertSame(['promptTokens' => 40, 'completionTokens' => 7], $factory->lastCallUsage());
+
+		$map->invoke($factory, (string)json_encode(['text' => 'No usage.', 'usage' => 'none']));
+		$this->assertSame(['promptTokens' => 40, 'completionTokens' => 7], $factory->lastCallUsage());
+	}//end testACliCompletionReportsTheTokensOfItsAnswer()
 }//end class
