@@ -40,10 +40,10 @@ use OCA\Hermiq\Service\SkillVersionService;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
+use OCA\OpenRegister\Contract\LockRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
+use OCA\OpenRegister\Contract\UnlockRequest;
 use OCA\OpenRegister\Mcp\Db\AgentMapper;
 use OCA\OpenRegister\Mcp\Db\ConversationMapper;
 use OCA\OpenRegister\Mcp\Service\ChatService;
@@ -278,7 +278,7 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 			$this->deletes[] = (string)$deletion->uuid;
 			return true;
 		});
-		$this->objectService->method('lockObject')->willReturnCallback(function (LockRequest $request, bool $advisory = false): array {
+		$this->objectService->method('lockObject')->willReturnCallback(function (LockRequest $request): array {
 			$this->locks[] = 'lock:' . $request->identifier;
 			return ['uuid' => $request->identifier];
 		});

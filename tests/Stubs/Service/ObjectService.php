@@ -30,8 +30,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
-use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
-use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
+use OCA\OpenRegister\Contract\LockRequest;
+use OCA\OpenRegister\Contract\UnlockRequest;
 
 /**
  * Minimal ObjectService stub for standalone unit runs.
@@ -287,15 +287,14 @@ class ObjectService {
 	 * Lock an object, or with `$advisory` take the advisory lock on a key
 	 * (mirrors openregister main's ObjectService::lockObject()).
 	 *
-	 * @param LockRequest $request  The identifier, process and duration.
-	 * @param bool        $advisory Take the advisory lock on the identifier.
+	 * @param LockRequest $request  The identifier, process, duration and advisory flag.
 	 *
 	 * @return array Lock information.
 	 *
 	 * @throws \OCA\OpenRegister\Exception\LockedException When the lock is held.
 	 */
-	public function lockObject(LockRequest $request, bool $advisory = false): array {
-		return ['uuid' => $request->identifier, 'locked' => ['process' => $request->process, 'duration' => $request->duration, 'advisory' => $advisory]];
+	public function lockObject(LockRequest $request): array {
+		return ['uuid' => $request->identifier, 'locked' => ['process' => $request->process, 'duration' => $request->duration, 'advisory' => $request->advisory]];
 	}//end lockObject()
 
 	/**
