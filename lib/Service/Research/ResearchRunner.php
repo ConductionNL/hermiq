@@ -272,6 +272,24 @@ class ResearchRunner {
 			return $this->record->end(state: $state, reason: $e->getMessage());
 		}
 
+		$counts = $this->announce(state: $state, report: $report, check: $check, saved: $saved);
+
+		return $this->record->finish(state: $state, result: ['report' => $saved] + $counts);
+	}//end report()
+
+	/**
+	 * Post the report's message in the session and return its counts.
+	 *
+	 * @param ResearchRunState $state The run.
+	 * @param ResearchReport $report The report renderer.
+	 * @param CitationCheck $check The citation check.
+	 * @param array{fileId: int, name: string, path: string, url: string} $saved The saved report.
+	 *
+	 * @return array{sources: int, checked: int, unverified: int}
+	 *
+	 * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
+	 */
+	private function announce(ResearchRunState $state, ResearchReport $report, CitationCheck $check, array $saved): array {
 		$counts = ['sources' => $state->ledger->count(), 'checked' => $check->checked, 'unverified' => $check->failed];
 		$this->record->post(
 			state: $state,
@@ -284,6 +302,6 @@ class ResearchRunner {
 			)
 		);
 
-		return $this->record->finish(state: $state, result: ['report' => $saved] + $counts);
-	}//end report()
+		return $counts;
+	}//end announce()
 }//end class
