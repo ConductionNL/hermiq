@@ -51,6 +51,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
+use DateTimeInterface;
 use RuntimeException;
 use Throwable;
 
@@ -270,6 +271,53 @@ class AgentVersionService implements AgentVersionServiceInterface {
 		}
 
 	}//end currentVersionId()
+
+	/**
+	 * The version identifier that was current for an Agent at a given moment:
+	 * the newest version entry created at or before $at. A run pins this with
+	 * its start time, so a version accepted while the run was in flight is not
+	 * recorded as the one that ran. Never fatal, like currentVersionId().
+	 *
+	 * @param string            $agentUuid The Agent object UUID.
+	 * @param DateTimeInterface $at        The moment to resolve (a run's start).
+	 *
+	 * @return string|null The AuditTrail entry UUID current at $at, or null.
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-a-runs-audit-entry-pins-the-exact-agent-version-that-executed-it
+	 */
+	public function versionIdAt(string $agentUuid, DateTimeInterface $at): ?string {
+		try {
+			$entries = $this->fetchVersionEntries(agentUuid: $agentUuid);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		foreach ($entries as $entry) {
+			if ($this->existedAt(entry: $entry, at: $at) === true) {
+				return $entry->getUuid();
+			}
+		}
+
+		return null;
+
+	}//end versionIdAt()
+
+	/**
+	 * Whether a version entry had been created at (or before) a moment.
+	 *
+	 * @param AuditTrail        $entry The version entry.
+	 * @param DateTimeInterface $at    The moment.
+	 *
+	 * @return bool True when the entry carries a creation time no later than $at.
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-a-runs-audit-entry-pins-the-exact-agent-version-that-executed-it
+	 */
+	private function existedAt(AuditTrail $entry, DateTimeInterface $at): bool {
+		$created = $entry->getCreated();
+
+		return $created !== null && $created->getTimestamp() <= $at->getTimestamp();
+
+	}//end existedAt()
 
 	/**
 	 * Fetch an Agent's `create`/`update` AuditTrail entries, newest-first.

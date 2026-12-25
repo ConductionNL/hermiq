@@ -86,12 +86,12 @@ final class CustomToolDefinition {
 		}
 
 		$name = self::text(payload: $payload, field: 'name');
-		if ($name === '' || mb_strlen($name) > 80) {
+		if (preg_match('/^.{1,80}$/su', $name) !== 1) {
 			throw new InvalidArgumentException('name: give a name of at most 80 characters');
 		}
 
 		$description = self::text(payload: $payload, field: 'description');
-		if ($description === '' || mb_strlen($description) > 2000) {
+		if (preg_match('/^.{1,2000}$/su', $description) !== 1) {
 			throw new InvalidArgumentException('description: describe what the tool does, in at most 2000 characters');
 		}
 

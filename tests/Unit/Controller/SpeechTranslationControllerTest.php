@@ -138,7 +138,9 @@ final class SpeechTranslationControllerTest extends TestCase {
 
 		$history = $this->createMock(MessageHistoryHandlerInterface::class);
 		$history->method('storeMessage')->willReturnCallback(
-			function (string $conversationId, string $role, string $content, ?array $sources = null, ?array $context = null, ?string $authorId = null, ?string $authorDisplayName = null, array $attachments = [], ?array $provenance = null, ?array $retrievalScope = null, ?array $translation = null): ObjectEntity {
+			function (string $conversationId, string $role, string $content, ?string $authorId = null, ?string $authorDisplayName = null, ?string $channel = null, ?string $reasoning = null, bool $reasoningWithheld = false, array $extras = []): ObjectEntity {
+				$attachments = ($extras['attachments'] ?? []);
+				$translation = ($extras['translation'] ?? null);
 				$this->stored[] = compact('conversationId', 'role', 'content', 'authorId', 'attachments', 'translation');
 				$turn = new ObjectEntity();
 				$turn->setUuid('turn-' . count($this->stored));

@@ -75,12 +75,7 @@ final class SandboxAnswers {
 			throw new RuntimeException('The installer answered without a tool layer.');
 		}
 
-		$versions = [];
-		foreach ((array)($decoded['versions'] ?? []) as $entry) {
-			if (is_array($entry) === true && is_string($entry['name'] ?? null) === true && is_string($entry['version'] ?? null) === true) {
-				$versions[] = ['name' => $entry['name'], 'version' => $entry['version']];
-			}
-		}
+		$versions = self::versions(entries: (array)($decoded['versions'] ?? []));
 
 		return [
 			'manager' => (string)($decoded['manager'] ?? ''),
@@ -91,4 +86,22 @@ final class SandboxAnswers {
 			'layer' => ['sha256' => $sha256, 'archive' => $archive],
 		];
 	}//end install()
+
+	/**
+	 * The name and version pairs of an installer answer, dropping malformed entries.
+	 *
+	 * @param array<int|string, mixed> $entries The answer's `versions` list.
+	 *
+	 * @return array<int, array{name: string, version: string}>
+	 */
+	private static function versions(array $entries): array {
+		$versions = [];
+		foreach ($entries as $entry) {
+			if (is_array($entry) === true && is_string($entry['name'] ?? null) === true && is_string($entry['version'] ?? null) === true) {
+				$versions[] = ['name' => $entry['name'], 'version' => $entry['version']];
+			}
+		}
+
+		return $versions;
+	}//end versions()
 }//end class

@@ -36,81 +36,205 @@
 //      and a _note explaining why a standard page type was not feasible.
 //
 // See: https://github.com/ConductionNL/hydra → openspec/architecture/adr-036-universal-widget-manifest.md
-import { CnFlowSidebar } from '@conduction/nextcloud-vue'
-import AgentBuildsPanel from './components/AgentBuildsPanel.vue'
-import AgentAnswerCacheClearDialog from './dialogs/AgentAnswerCacheClearDialog.vue'
-import AgentAvailabilityDialog from './dialogs/AgentAvailabilityDialog.vue'
-import AgentFactsheetDialog from './dialogs/AgentFactsheetDialog.vue'
-import AgentVersionHistoryDialog from './dialogs/agents/AgentVersionHistoryDialog.vue'
-import EmailField from './formFields/EmailField.vue'
-import AgentExportModal from './modals/AgentExportModal.vue'
+import { CnFlowSidebar, lazyComponent } from '@conduction/nextcloud-vue'
+
+// Every registry component loads when it is first shown, not with the entry
+// bundle (the pipelinq#4543 lever): the landing page is the built-in Dashboard,
+// and each custom page, modal and widget below is used on one page only.
+const AgentBuildsPanel = lazyComponent(
+	() => import('./components/AgentBuildsPanel.vue'),
+	'AgentBuildsPanel',
+)
+const AgentAnswerCacheClearDialog = lazyComponent(
+	() => import('./dialogs/AgentAnswerCacheClearDialog.vue'),
+	'AgentAnswerCacheClearDialog',
+)
+const AgentAvailabilityDialog = lazyComponent(
+	() => import('./dialogs/AgentAvailabilityDialog.vue'),
+	'AgentAvailabilityDialog',
+)
+const AgentFactsheetDialog = lazyComponent(
+	() => import('./dialogs/AgentFactsheetDialog.vue'),
+	'AgentFactsheetDialog',
+)
+const AgentVersionHistoryDialog = lazyComponent(
+	() => import('./dialogs/agents/AgentVersionHistoryDialog.vue'),
+	'AgentVersionHistoryDialog',
+)
+const EmailField = lazyComponent(
+	() => import('./formFields/EmailField.vue'),
+	'EmailField',
+)
+const AgentExportModal = lazyComponent(
+	() => import('./modals/AgentExportModal.vue'),
+	'AgentExportModal',
+)
 // manifest-driven-pages: header-action modals, now resolved via the
 // registry's open-modal path instead of being embedded page components.
-import AgentFormModal from './modals/AgentFormModal.vue'
-import AgentGitModal from './modals/AgentGitModal.vue'
-import AppTemplateCollectModal from './modals/AppTemplateCollectModal.vue'
-import EvalDatasetFormModal from './modals/EvalDatasetFormModal.vue'
-import TemplateImportModal from './modals/TemplateImportModal.vue'
-import AgentMemory from './views/AgentMemory.vue'
-import ApprovalInbox from './views/ApprovalInbox.vue'
-import Chat from './views/Chat.vue'
-import SharedSession from './views/SharedSession.vue'
-import TenantOps from './views/TenantOps.vue'
-import AgentEvalBaselineWidget from './widgets/AgentEvalBaselineWidget.vue'
-import AgentMemoryWidget from './widgets/AgentMemoryWidget.vue'
-import AgentRatingsWidget from './widgets/AgentRatingsWidget.vue'
-import AgentRunHistoryWidget from './widgets/AgentRunHistoryWidget.vue'
-import AgentRunOperationsWidget from './widgets/AgentRunOperationsWidget.vue'
+const AgentFormModal = lazyComponent(
+	() => import('./modals/AgentFormModal.vue'),
+	'AgentFormModal',
+)
+const AgentGitModal = lazyComponent(
+	() => import('./modals/AgentGitModal.vue'),
+	'AgentGitModal',
+)
+const AppTemplateCollectModal = lazyComponent(
+	() => import('./modals/AppTemplateCollectModal.vue'),
+	'AppTemplateCollectModal',
+)
+const EvalDatasetFormModal = lazyComponent(
+	() => import('./modals/EvalDatasetFormModal.vue'),
+	'EvalDatasetFormModal',
+)
+const TemplateImportModal = lazyComponent(
+	() => import('./modals/TemplateImportModal.vue'),
+	'TemplateImportModal',
+)
+const AgentMemory = lazyComponent(
+	() => import('./views/AgentMemory.vue'),
+	'AgentMemory',
+)
+const ApprovalInbox = lazyComponent(
+	() => import('./views/ApprovalInbox.vue'),
+	'ApprovalInbox',
+)
+const Chat = lazyComponent(() => import('./views/Chat.vue'), 'Chat')
+const SharedSession = lazyComponent(
+	() => import('./views/SharedSession.vue'),
+	'SharedSession',
+)
+const TenantOps = lazyComponent(() => import('./views/TenantOps.vue'), 'TenantOps')
+const AgentEvalBaselineWidget = lazyComponent(
+	() => import('./widgets/AgentEvalBaselineWidget.vue'),
+	'AgentEvalBaselineWidget',
+)
+const AgentMemoryWidget = lazyComponent(
+	() => import('./widgets/AgentMemoryWidget.vue'),
+	'AgentMemoryWidget',
+)
+const AgentRatingsWidget = lazyComponent(
+	() => import('./widgets/AgentRatingsWidget.vue'),
+	'AgentRatingsWidget',
+)
+const AgentRunHistoryWidget = lazyComponent(
+	() => import('./widgets/AgentRunHistoryWidget.vue'),
+	'AgentRunHistoryWidget',
+)
+const AgentRunOperationsWidget = lazyComponent(
+	() => import('./widgets/AgentRunOperationsWidget.vue'),
+	'AgentRunOperationsWidget',
+)
 // manifest-driven-pages: AgentDetail's six extracted content widgets +
 // the agent-memory wrapper (AgentMemoryPanel.vue itself stays unchanged).
-import AgentSkillsWidget from './widgets/AgentSkillsWidget.vue'
+const AgentSkillsWidget = lazyComponent(
+	() => import('./widgets/AgentSkillsWidget.vue'),
+	'AgentSkillsWidget',
+)
 // agent-template-github-store: the GitHub-backed store section on the unified
 // Store page (formerly AgentTemplateGallery), resolved via
 // page.slots.below-header. Generalised by hermiq-github-store to discover
 // BOTH agent templates and skills behind a per-kind filter.
-import AgentTemplateGithubStore from './widgets/AgentTemplateGithubStore.vue'
+const AgentTemplateGithubStore = lazyComponent(
+	() => import('./widgets/AgentTemplateGithubStore.vue'),
+	'AgentTemplateGithubStore',
+)
 // manifest-driven-pages: the Store page's (formerly AgentTemplateGallery,
 // hermiq-github-store) row-actions widget + the EvalDatasetDetail page's sole
 // content widget.
-import AgentTemplateRowActions from './widgets/AgentTemplateRowActions.vue'
-import AgentToolActivityWidget from './widgets/AgentToolActivityWidget.vue'
-import AgentToolGovernanceWidget from './widgets/AgentToolGovernanceWidget.vue'
-import AiLabelSection from './widgets/AiLabelSection.vue'
-import AnalyticsBreakdownWidget from './widgets/AnalyticsBreakdownWidget.vue'
+const AgentTemplateRowActions = lazyComponent(
+	() => import('./widgets/AgentTemplateRowActions.vue'),
+	'AgentTemplateRowActions',
+)
+const AgentToolActivityWidget = lazyComponent(
+	() => import('./widgets/AgentToolActivityWidget.vue'),
+	'AgentToolActivityWidget',
+)
+const AgentToolGovernanceWidget = lazyComponent(
+	() => import('./widgets/AgentToolGovernanceWidget.vue'),
+	'AgentToolGovernanceWidget',
+)
+const AiLabelSection = lazyComponent(
+	() => import('./widgets/AiLabelSection.vue'),
+	'AiLabelSection',
+)
+const AnalyticsBreakdownWidget = lazyComponent(
+	() => import('./widgets/AnalyticsBreakdownWidget.vue'),
+	'AnalyticsBreakdownWidget',
+)
 // inapp-settings-section: Incidents / EU AI Act audit export / Retention,
 // moved off TenantOps.vue onto the Compliance index page's below-header slot.
-import ChatHealthBlock from './widgets/ChatHealthBlock.vue'
-import ComplianceOperations from './widgets/ComplianceOperations.vue'
-import EvalRunPanelWidget from './widgets/EvalRunPanelWidget.vue'
+const ChatHealthBlock = lazyComponent(
+	() => import('./widgets/ChatHealthBlock.vue'),
+	'ChatHealthBlock',
+)
+const ComplianceOperations = lazyComponent(
+	() => import('./widgets/ComplianceOperations.vue'),
+	'ComplianceOperations',
+)
+const EvalRunPanelWidget = lazyComponent(
+	() => import('./widgets/EvalRunPanelWidget.vue'),
+	'EvalRunPanelWidget',
+)
 // memory-knowledge-bases: the KnowledgeBaseDetail page's sources section.
-import KnowledgeBaseSources from './widgets/KnowledgeBaseSources.vue'
+const KnowledgeBaseSources = lazyComponent(
+	() => import('./widgets/KnowledgeBaseSources.vue'),
+	'KnowledgeBaseSources',
+)
 // skill-self-improvement: the SkillDetail draft review surface (side-by-side
 // diff, provenance, verdicts, Accept/Edit/Reject) and the version history +
 // rollback + republish widget.
-import SkillDraftReview from './widgets/SkillDraftReview.vue'
-import SkillEvalEvidence from './widgets/SkillEvalEvidence.vue'
+const SkillDraftReview = lazyComponent(
+	() => import('./widgets/SkillDraftReview.vue'),
+	'SkillDraftReview',
+)
+const SkillEvalEvidence = lazyComponent(
+	() => import('./widgets/SkillEvalEvidence.vue'),
+	'SkillEvalEvidence',
+)
 // skill-learnings: the SkillDetail page's read-only Learnings card (rendered
 // learnings.md + l6 activity strip; honest empty state; no edit affordance).
-import SkillLearnings from './widgets/SkillLearnings.vue'
+const SkillLearnings = lazyComponent(
+	() => import('./widgets/SkillLearnings.vue'),
+	'SkillLearnings',
+)
 // skill-evals: the EvalDatasetDetail page's skill link/unlink panel, the
 // SkillDetail page's L5 eval-evidence card (+ Run paired eval action), and the
 // AgentDetail widget holding evalBaselineMode with its info affordance.
-import SkillLinkPanel from './widgets/SkillLinkPanel.vue'
+const SkillLinkPanel = lazyComponent(
+	() => import('./widgets/SkillLinkPanel.vue'),
+	'SkillLinkPanel',
+)
 // skill-maturity: the SkillDetail page's durable maturity scorecard widget
 // (per-level pass/fail + reasons + Qualify + action-gated Attest-L4).
-import SkillMaturityScorecard from './widgets/SkillMaturityScorecard.vue'
+const SkillMaturityScorecard = lazyComponent(
+	() => import('./widgets/SkillMaturityScorecard.vue'),
+	'SkillMaturityScorecard',
+)
 // skills-curator-merges-duplicates: the curator's merge proposals on the Skills
 // index page's below-header slot.
-import SkillMergeProposals from './widgets/SkillMergeProposals.vue'
+const SkillMergeProposals = lazyComponent(
+	() => import('./widgets/SkillMergeProposals.vue'),
+	'SkillMergeProposals',
+)
 // skill-install-idempotency: the SkillDetail page's origin + review-status card
 // (where the skill came from, when it was last refreshed, why it is quarantined,
 // and whether local learnings are ahead of the source).
-import SkillProvenance from './widgets/SkillProvenance.vue'
+const SkillProvenance = lazyComponent(
+	() => import('./widgets/SkillProvenance.vue'),
+	'SkillProvenance',
+)
 // skills-catalog: SkillsCatalog's row-actions widget (Approve/Export/Publish/
 // Publish-to-GitHub/Install), the same pattern as agent-template-row-actions
 // above.
-import SkillRowActions from './widgets/SkillRowActions.vue'
-import SkillVersionHistory from './widgets/SkillVersionHistory.vue'
+const SkillRowActions = lazyComponent(
+	() => import('./widgets/SkillRowActions.vue'),
+	'SkillRowActions',
+)
+const SkillVersionHistory = lazyComponent(
+	() => import('./widgets/SkillVersionHistory.vue'),
+	'SkillVersionHistory',
+)
 
 /**
  * The props schema of a modal opened with nothing but its `show` flag.

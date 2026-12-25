@@ -47,6 +47,7 @@ The kill switch for an organisation's agents SHALL be available to a Nextcloud a
 - **GIVEN** a person who is a member, not the owner, of organisation A
 - **WHEN** they try to switch off organisation A's agents
 - **THEN** the request is refused and the agents keep running
+- @e2e exclude covered by OrganisationControlControllerTest::testNonOwnerCannotToggle (phpunit)
 
 ### Requirement: The builder of an agent changes it, the people it is shared with use it
 
@@ -58,6 +59,7 @@ Every signed-in person SHALL be able to build agents of their own. Only an agent
 - **WHEN** Bas opens the agent
 - **THEN** he can read and run it
 - **AND** saving a change to it is refused
+- @e2e exclude covered by AgentAccessServiceTest::testGroupMemberMayReadButNotModify (phpunit)
 
 ### Requirement: An administrator edits the action matrix on the tenant management page (REQ-ACTMX-001)
 
@@ -113,3 +115,4 @@ Rows: `op-rbac`. Board: `hermiq/HmTenantOps`.
 #### Scenario: Removing admin keeps admin
 - **WHEN** an administrator saves `tenantops.update-retention` with only the group `beheer`
 - **THEN** the stored entry is `["admin", "beheer"]`
+- @e2e exclude covered by ActionMatrixControllerTest::testRemovingAdminKeepsAdmin (phpunit)

@@ -109,6 +109,7 @@ MUST be refused (403 `OCSForbiddenException`); an unauthenticated caller MUST ge
 - **GIVEN** an authenticated user who is neither an instance admin nor a member of any group mapped to the `aifeature.*` actions
 - **WHEN** they call the acknowledge, enable, or disable endpoint
 - **THEN** the system MUST refuse with 403 and MUST NOT record the acknowledgement or perform the transition
+- @e2e exclude covered by AiFeatureControllerTest::testEnableForbiddenForNonAdmin (phpunit)
 
 #### Scenario: An admin (or a broadened DPO group member) can acknowledge and enable
 
@@ -155,17 +156,26 @@ and `AI::Assistance`, permissions `admin.ai_provider` and
 
 #### Scenario: Two features, two providers
 
+@e2e exclude covered by FeatureProviderResolverTest::testTwoFeaturesResolveToTheirOwnProviders (phpunit)
+
+
 - **GIVEN** an organisation whose `ModelPolicy` permits both `ollama` and `openai`
 - **WHEN** one feature is bound to `ollama` and another to `openai`
 - **THEN** each feature's runs MUST use its own provider
 
 #### Scenario: A binding outside the policy is refused at write time
 
+@e2e exclude covered by AiFeatureBindingServiceTest::testABindingOutsideThePolicyIsRefusedAtWriteTime (phpunit)
+
+
 - **GIVEN** an organisation whose `ModelPolicy` permits only `ollama`
 - **WHEN** a feature is bound to `openai`
 - **THEN** the write MUST be refused, naming the policy
 
 #### Scenario: An unbound feature keeps today's behaviour
+
+@e2e exclude covered by FeatureProviderResolverTest::testAnUnboundFeatureFallsBackToThePolicyDefault (phpunit)
+
 
 - **GIVEN** a feature with no provider or model set
 - **WHEN** it runs
@@ -187,6 +197,7 @@ being revisited. A feature binding MUST NOT be able to widen what a policy permi
 - **WHEN** the organisation's policy is narrowed to `ollama` only
 - **THEN** the next run of that feature MUST be refused, naming the policy, with no
   edit to the feature
+- @e2e exclude covered by FeatureProviderResolverTest::testNarrowingThePolicyRefusesAStaleBinding (phpunit)
 
 #### Scenario: One enforcement point, whatever the trigger
 
@@ -207,12 +218,18 @@ can rely on, and reliance is the whole purpose of the field.
 
 #### Scenario: Residency is a statement, not a guess
 
+@e2e exclude covered by ProviderResidencyRegistryTest::testAnUndeclaredProviderIsUndeclaredNotGuessed (phpunit)
+
+
 - **WHEN** a provider is configured with an endpoint whose hostname suggests one
   region
 - **THEN** the system MUST NOT set a residency from that hostname, and MUST require
   the administrator to state it
 
 #### Scenario: The detail an enum cannot carry is kept
+
+@e2e exclude covered by ProviderResidencyRegistryTest::testTheLocationAnEnumCannotCarryIsKept (phpunit)
+
 
 - **GIVEN** a provider declared `eu`
 - **WHEN** its location is read
@@ -238,18 +255,21 @@ one, which is why the ordering is specified rather than left to the implementati
 - **WHEN** the feature runs
 - **THEN** no request MUST reach the provider, and the refusal MUST name both
   residencies
+- @e2e exclude covered by FeatureProviderResolverTest::testCaseTextNeverLeavesForAForbiddenRegion (phpunit)
 
 #### Scenario: The refusing step names itself
 
 - **GIVEN** a run refused on residency and another refused on model policy
 - **WHEN** each refusal is read
 - **THEN** each MUST say which check refused it
+- @e2e exclude covered by FeatureProviderResolverTest::testEachRefusalNamesTheCheckThatRefused (phpunit)
 
 #### Scenario: No required residency refuses nothing
 
 - **GIVEN** a feature with no `requiredResidency`
 - **WHEN** it runs against any permitted provider
 - **THEN** no residency refusal MUST occur
+- @e2e exclude covered by FeatureProviderResolverTest::testNoRequiredResidencyRefusesNothing (phpunit)
 
 ### Requirement: Every run MUST record the feature, the provider and the residency in force
 
@@ -266,6 +286,7 @@ provider later MUST NOT change what earlier runs say.
 - **WHEN** its audit entry is read
 - **THEN** it MUST carry the feature, the provider, the model, the residency and the
   location
+@e2e exclude needs a completed run against a real provider; covered by ScheduleServiceTest::testTheRunRecordKeepsTheProviderDisclosure (the run audit entry carries feature, provider, model, residency and location) (phpunit)
 
 #### Scenario: Relabelling a provider does not rewrite history
 
@@ -305,6 +326,7 @@ The `AiFeature` schema SHALL carry `outputsLabelled` (boolean, default `false`) 
 - WHEN the `SeedMessageTranslationFeature` repair step runs
 - THEN the created row MUST contain `outputsLabelled: true`
 - AND a non-empty `outputLabelling` text
+- @e2e exclude covered by SeedMessageTranslationFeatureTest::testFreshInstallSeedsTheFeatureDisabled (phpunit)
 
 #### Scenario: A row seeded before this change is back-filled once
 
@@ -312,8 +334,12 @@ The `AiFeature` schema SHALL carry `outputsLabelled` (boolean, default `false`) 
 - WHEN the repair step runs
 - THEN the row MUST be saved with `outputsLabelled: true` and the `outputLabelling` text
 - AND every other field of the row MUST keep its value, including `lifecycle`
+- @e2e exclude covered by SeedMessageTranslationFeatureTest::testAnOlderRowIsBackfilledOnce (phpunit)
 
 #### Scenario: A row that already records labelling is left alone
+
+@e2e exclude covered by SeedMessageTranslationFeatureTest::testReRunIsIdempotent (phpunit)
+
 
 - GIVEN a `message-translation` row with `outputsLabelled: true`
 - WHEN the repair step runs
@@ -324,6 +350,7 @@ The `AiFeature` schema SHALL carry `outputsLabelled` (boolean, default `false`) 
 - GIVEN an `AiFeature` row created without `outputsLabelled`
 - WHEN the register is read
 - THEN `outputsLabelled` MUST default to `false`
+- @e2e exclude covered by AgentEngineSchemasShapeTest::testAnAiFeatureDefaultsToNotLabelled (phpunit)
 
 ### Requirement: An app can run an AI feature on a document it names, and the gates apply to that document
 

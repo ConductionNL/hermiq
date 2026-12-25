@@ -17,6 +17,9 @@ At most one `ModelPolicy` MUST exist per organisation.
 - **AND** the policy MUST allow any Ollama model and no other provider
 
 #### Scenario: An org-subadmin sets a default model
+
+@e2e exclude covered by EffectiveModelPolicyTest::testAWriteReturnsTheStoredShape and EffectiveModelPolicyTest::testAWriteOutsideTheRulesIsRefused (phpunit)
+
 - **GIVEN** an organisation's `ModelPolicy` allowing `ollama`
 - **WHEN** the org-subadmin sets `defaultModel` to `{provider: "ollama", model: "qwen2.5"}`
 - **THEN** the system MUST persist the default alongside the allowlist
@@ -35,6 +38,7 @@ than leaving every driver unconstrained.
 - **WHEN** the system resolves the effective policy for that organisation
 - **THEN** the instance-wide default MUST be used
 - **AND** an agent in that organisation selecting `fireworks` MUST be rejected
+- @e2e exclude covered by EffectiveModelPolicyTest::testTheInstanceDefaultGovernsTheRest (phpunit)
 
 #### Scenario: No policy exists anywhere on a fresh install
 - **GIVEN** an instance where no `ModelPolicy` object (organisation-specific or instance-wide)
@@ -43,6 +47,7 @@ than leaving every driver unconstrained.
 - **THEN** the system MUST constrain agents to the single provider currently configured in
   `hermiq.llm.chatProvider`
 - **AND** MUST NOT treat the absence of a policy as "every provider is allowed"
+- @e2e exclude covered by EffectiveModelPolicyTest::testTheFallbackIsFailClosed (phpunit)
 
 ### Requirement: Run-time enforcement of the effective model policy
 The system MUST check the resolved `(provider, model)` pair for every agent turn — regardless
@@ -61,6 +66,7 @@ turn.
 - **AND** the schedule's run MUST be recorded with an error status and a message naming the
   rejected provider
 - **AND** the refusal MUST appear in the run's audit trail entry
+- @e2e exclude covered by ScheduleServiceTest::testAScheduledRunWithAnOutOfPolicyProviderIsRefusedAndAudited (phpunit)
 
 #### Scenario: An interactive chat turn resolves to an out-of-policy model
 - **GIVEN** an organisation whose `ModelPolicy` allows `openai` only for model `gpt-4o-mini`
@@ -69,6 +75,7 @@ turn.
 - **THEN** the system MUST refuse to generate a response via the disallowed model
 - **AND** the user MUST see a clear, generic-safe error explaining the run was blocked by
   organisation policy, without leaking provider credentials or internal configuration
+- @e2e exclude covered by ProviderFactoryTest::testOutOfPolicyPairIsRefusedAtTheChokepoint (phpunit)
 
 #### Scenario: A flow-triggered run respects the same policy as a schedule
 - **GIVEN** an organisation whose `ModelPolicy` allows only `ollama`
@@ -77,6 +84,7 @@ turn.
 - **THEN** the system MUST refuse the run using the same policy check a scheduled run would
   apply
 - **AND** the refusal MUST be recorded on the run's audit entry
+- @e2e exclude covered by FlowAgentRunServiceTest::testAnOutOfPolicyProviderRefusesTheFlowRunAndIsAudited (phpunit)
 
 #### Scenario: An in-policy run proceeds unaffected
 - **GIVEN** an organisation whose `ModelPolicy` allows `ollama` with model `qwen2.5`
@@ -84,6 +92,7 @@ turn.
 - **WHEN** the agent runs, by any trigger
 - **THEN** the system MUST proceed exactly as it does today, with no additional latency-
   visible behavior beyond the one allowlist check
+- @e2e exclude covered by ProviderFactoryTest::testInPolicyPairResolvesTheDriver (phpunit)
 
 ### Requirement: Model policy authorization
 The system MUST restrict who may write a `ModelPolicy`: an org-subadmin MAY write only their
@@ -96,6 +105,7 @@ their organisation's effective policy (to populate the agent form).
 - **WHEN** they attempt to update organisation B's `ModelPolicy`
 - **THEN** the system MUST reject the write
 - **AND** organisation B's policy MUST remain unchanged
+- @e2e exclude covered by OrganisationPolicyControllersGoldenTest::testUpdateAccess (phpunit)
 
 #### Scenario: A non-admin user can read their organisation's effective policy
 - **GIVEN** a regular (non-subadmin) member of organisation A with an existing `ModelPolicy`
@@ -103,6 +113,7 @@ their organisation's effective policy (to populate the agent form).
 - **THEN** the system MUST return organisation A's policy (or the instance default if A has
   none)
 - **AND** MUST NOT require organisation-admin privileges for this read
+- @e2e exclude covered by OrganisationPolicyControllersGoldenTest::testModelEffective (phpunit)
 
 ### Requirement: A model policy may name a fallback chain (REQ-MFAIL-001)
 
@@ -114,6 +125,9 @@ A `ModelPolicy` MAY carry `fallbackChain`, an ordered list of at most four provi
 - THEN the policy shows the fallback, and `GET /api/model-policy/effective` returns it in `fallbackChain`
 
 #### Scenario: A fallback outside the policy is refused
+
+@e2e exclude covered by OrganisationModelPolicyWriteTest::testAFallbackOutsideThePolicyIsRefused (phpunit)
+
 - GIVEN a policy that allows only `ollama`
 - WHEN the organisation admin adds `openai` with `gpt-4o-mini` as a fallback and saves
 - THEN the save is refused with "This fallback is not allowed by the model policy." and the stored policy is unchanged
@@ -188,8 +202,11 @@ organisation's policy does not allow is skipped and recorded, never called.
 - AND an organisation whose model policy names `openai` `gpt-4o-mini` as its fallback
 - WHEN the organisation's first provider fails with a server error
 - THEN the turn moves to `openai` `gpt-4o-mini` and the instance chain is not used
+- @e2e exclude needs a hosted provider that fails on demand; covered by EffectiveModelPolicyTest::testAnOrganisationWithoutAChainUsesTheInstanceChain (the organisation's openai gpt-4o-mini chain is handed to the turn, not the instance's) and ProviderFallbackLoopTest::testARateLimitMovesTheTurnToTheNextHop (phpunit)
 
 #### Scenario: A hop for a provider that is not connected is refused on save
+
+@e2e exclude covered by InstanceModelDefaultsTest::testRefusals (phpunit)
 - GIVEN an instance with no Fireworks connection
 - WHEN the instance admin adds `fireworks` with a model to the fallback chain and saves
 - THEN the save is refused with "A fallback names a provider that is not connected." and the stored settings are unchanged
@@ -208,6 +225,8 @@ next hop. A rate limit MUST move the turn at once. Every attempt MUST be on the 
 - @e2e exclude needs a provider that times out on demand; covered by ProviderFallbackLoopTest
 
 #### Scenario: A rate limit is not retried
+
+@e2e exclude covered by ProviderFallbackLoopTest::testARateLimitIsNotRetried (phpunit)
 - GIVEN the same instance
 - WHEN the first provider answers HTTP 429
 - THEN the turn moves to the fallback at once and the first provider is called only once

@@ -11,12 +11,16 @@ explicitly name the requested target agent, and an agent's `delegationAllowlist`
 empty (may delegate to no one) on every newly created agent.
 
 #### Scenario: An agent with no configured allowlist attempts to delegate
+
+@e2e exclude covered by DelegationServiceTest::testDefaultDenyWhenTargetNotOnAllowlist (phpunit)
 - **GIVEN** an agent whose `delegationAllowlist` is empty (the default)
 - **WHEN** that agent's turn calls the `hermiq.delegateAgent` tool with any `targetAgentId`
 - **THEN** the system MUST refuse the delegation with a `delegation_not_allowed` error
 - **AND** the system MUST NOT invoke the target agent
 
 #### Scenario: An agent delegates to a target explicitly named in its allowlist
+
+@e2e exclude covered by DelegationServiceTest::testAllowlistedTargetProceedsPastAllowlistGate (phpunit)
 - **GIVEN** an agent whose `delegationAllowlist` contains target agent B's UUID
 - **WHEN** that agent's turn calls `hermiq.delegateAgent` with `targetAgentId` = B
 - **THEN** the system MUST proceed to the remaining delegation gates (depth, fan-out, organisation,
@@ -28,12 +32,16 @@ delegation whose target agent already appears in the current call's ancestor cha
 agents that led to this delegation call), regardless of what any agent's `delegationAllowlist` permits.
 
 #### Scenario: An agent attempts to delegate to itself
+
+@e2e exclude covered by DelegationServiceTest::testSelfDelegationRefusedEvenWhenSelfListedOnOwnAllowlist (phpunit)
 - **GIVEN** an agent A running a turn
 - **WHEN** agent A's turn calls `hermiq.delegateAgent` with `targetAgentId` = A's own id
 - **THEN** the system MUST refuse with a `delegation_self` error, even if A's own id somehow appears
   in its own `delegationAllowlist`
 
 #### Scenario: A delegation chain would form a cycle
+
+@e2e exclude covered by DelegationServiceTest::testCyclicDelegationRefused (phpunit)
 - **GIVEN** agent A has delegated to agent B (B is now running, with A in its ancestor chain), and B's
   `delegationAllowlist` names agent A
 - **WHEN** agent B's turn calls `hermiq.delegateAgent` with `targetAgentId` = A
@@ -47,6 +55,8 @@ state — never from the delegating agent's tool-call arguments — and MUST ref
 audited error, any delegation that would exceed either limit.
 
 #### Scenario: A delegation would exceed the configured maximum depth
+
+@e2e exclude covered by DelegationServiceTest::testDepthLimitEnforcedFromServerSideStateNotToolArguments (phpunit)
 - **GIVEN** the instance-wide maximum delegation depth is configured to 2, and agent A (a top-level,
   depth-1 run) has already delegated to agent B (now running at depth 2)
 - **WHEN** agent B's turn calls `hermiq.delegateAgent` targeting an allowed agent C
@@ -54,6 +64,8 @@ audited error, any delegation that would exceed either limit.
 - **AND** the system MUST NOT invoke agent C
 
 #### Scenario: A single turn exceeds the configured maximum fan-out
+
+@e2e exclude covered by DelegationServiceTest::testFanOutLimitEnforcedFromServerSideState (phpunit)
 - **GIVEN** the instance-wide maximum fan-out is configured to 3, and agent A's current turn has
   already made 3 successful delegate calls
 - **WHEN** agent A's turn calls `hermiq.delegateAgent` a fourth time, targeting any allowed agent
@@ -66,6 +78,8 @@ calling agent, unconditionally — no `delegationAllowlist` entry or configurati
 cross-organisation delegation.
 
 #### Scenario: An allowlisted target belongs to a different organisation
+
+@e2e exclude covered by DelegationServiceTest::testCrossOrganisationDelegationRefusedUnconditionally (phpunit)
 - **GIVEN** agent A (organisation X) has target agent B (organisation Y) in its `delegationAllowlist`
 - **WHEN** agent A's turn calls `hermiq.delegateAgent` with `targetAgentId` = B
 - **THEN** the system MUST refuse with a `delegation_cross_organisation` error
@@ -78,6 +92,8 @@ attribution cannot be laundered from the acting human/service identity to a diff
 delegation.
 
 #### Scenario: The target agent has its own actingUser configured
+
+@e2e exclude covered by DelegationServiceTest::testNoAttributionLaunderingForceOwnerAndCallerIdentityUsed (phpunit)
 - **GIVEN** agent A is running as impersonated user U (its own resolved acting user), and target agent
   B has `actingUser` set to a different user, V
 - **WHEN** agent A delegates to agent B via `hermiq.delegateAgent`
@@ -106,12 +122,16 @@ and budget checks a scheduled or flow-triggered run already applies, before ever
 agent.
 
 #### Scenario: The organisation's kill-switch is engaged
+
+@e2e exclude covered by DelegationServiceTest::testKillSwitchRefusesDelegation (phpunit)
 - **GIVEN** organisation X's kill-switch is engaged
 - **WHEN** an agent in organisation X calls `hermiq.delegateAgent`
 - **THEN** the system MUST refuse with a `delegation_killswitch` error
 - **AND** the system MUST NOT invoke the target agent
 
 #### Scenario: The organisation's or target agent's budget is at its hard cap
+
+@e2e exclude covered by DelegationServiceTest::testBudgetHardCapRefusesDelegation (phpunit)
 - **GIVEN** organisation X's budget (or the target agent's own budget) has reached its hard cap for the
   current period
 - **WHEN** an agent in organisation X calls `hermiq.delegateAgent` targeting an allowed agent
@@ -119,6 +139,8 @@ agent.
 - **AND** the system MUST NOT invoke the target agent
 
 #### Scenario: The target agent requires human approval
+
+@e2e exclude covered by DelegationServiceTest::testRequiresApprovalTargetRefusesDelegation (phpunit)
 - **GIVEN** target agent B has `requiresApproval` set to true
 - **WHEN** any allowed agent calls `hermiq.delegateAgent` targeting B
 - **THEN** the system MUST refuse with a `delegation_requires_approval` error
@@ -141,6 +163,8 @@ delegation tree can be reconstructed from the audit trail.
   outcome (`ok`/`error`)
 
 #### Scenario: A refused delegation
+
+@e2e exclude covered by DelegationServiceTest::testRefusedDelegationWritesNoSubRunAuditEntry (phpunit)
 - **GIVEN** any delegation gate refuses a delegation attempt
 - **WHEN** the refusal occurs
 - **THEN** the system MUST still record the attempt as a step on the parent run's trace timeline with
@@ -171,20 +195,20 @@ Rows: `fl-parallel`. Board: `hermiq/HmChat`.
 @e2e exclude needs several background workers and slow sub-agents; covered by a DelegationService unit test with a fake job list and run clock.
 
 #### Scenario: One refused part does not stop the others
+
+@e2e exclude covered by DelegationServiceTest::testDelegateManyKeepsGoingPastARefusedPart (phpunit)
 - **GIVEN** an agent whose allowlist names B and C but not D
 - **WHEN** its turn calls `hermiq.delegateAgents` with parts for B, D and C
 - **THEN** B and C run
 - **AND** the second result is a refusal naming the allowlist
 - **AND** the refused part does not count toward the fan-out limit
 
-@e2e exclude a tool call from inside an agent turn has no page; covered by a DelegationService unit test.
-
 #### Scenario: The fan-out limit applies to the whole list
+
+@e2e exclude covered by DelegationServiceTest::testDelegateManyAppliesTheFanOutLimitToTheWholeList (phpunit)
 - **GIVEN** `delegation.maxFanOut` is 3 and the turn has already delegated once
 - **WHEN** it calls `hermiq.delegateAgents` with three allowed parts
 - **THEN** the first two parts run and the third returns `delegation_fanout_exceeded`
-
-@e2e exclude a tool call from inside an agent turn has no page; covered by a DelegationService unit test.
 
 ### Requirement: A part no worker picks up runs inline (REQ-DLGPAR-002)
 
@@ -197,12 +221,12 @@ as timed out in the audit tree.
 Rows: `fl-parallel`. Board: `hermiq/HmChat`.
 
 #### Scenario: An instance with no free worker runs the parts one after another
+
+@e2e exclude covered by DelegationServiceTest::testDelegateManyRunsThePartsInlineWhenNoWorkerClaimsThem (phpunit)
 - **GIVEN** no background worker is free
 - **WHEN** a turn calls `hermiq.delegateAgents` with two allowed parts
 - **THEN** after the grace period the parent runs both parts itself, one after the other
 - **AND** the tool returns both results
-
-@e2e exclude depends on background worker timing; covered by a DelegationService unit test with a fake clock.
 
 #### Scenario: A worker and the parent race for a part
 - **GIVEN** a worker claims a part at the same moment the grace period ends

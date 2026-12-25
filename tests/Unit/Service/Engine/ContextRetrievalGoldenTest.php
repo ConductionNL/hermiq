@@ -27,6 +27,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 use Exception;
 use OCA\Hermiq\Service\Engine\AppRegisterScope;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\Graph\GraphContextRetriever;
 use OCA\OpenRegister\Contract\SearchOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -46,6 +47,7 @@ use Stringable;
  * @covers \OCA\Hermiq\Service\Engine\RetrievalSourceCollector
  * @uses \OCA\Hermiq\Service\Chat\TurnScope
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses   \OCA\Hermiq\Service\Engine\RetrievalSources
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-1-3
  */
@@ -114,12 +116,7 @@ class ContextRetrievalGoldenTest extends TestCase {
 	private function runCase(): array {
 		$calls = [];
 		$logger = $this->logger();
-		$handler = new ContextRetrievalHandler(
-			$this->objectService(calls: $calls),
-			$logger,
-			$this->pick([null, $this->graphRetriever(), $this->graphRetriever()]),
-			$this->pick([null, $this->appScope(), $this->appScope()])
-		);
+		$handler = new ContextRetrievalHandler(objectService: $this->objectService(calls: $calls), logger: $logger, sources: new RetrievalSources(graphRetriever: $this->pick([null, $this->graphRetriever(), $this->graphRetriever()]), appScope: $this->pick([null, $this->appScope(), $this->appScope()])));
 
 		$agent = $this->pick([null, $this->agent(), $this->agent(), $this->agent()]);
 		$record = ['result' => null, 'error' => null];

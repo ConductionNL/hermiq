@@ -46,12 +46,14 @@ the sequencer being the hydra pipeline's heartbeat.)
 - **GIVEN** an enabled agentflow with trigger `schedule` and a cron
 - **WHEN** OpenRegister's scheduler enumerates its sources
 - **THEN** hermiq reports it, with its cron and owner
+- @e2e exclude retired with the agentflow store and its resolver (8408a75a): hermiq no longer offers agentflows to the scheduler; AgentFlowRetirementTest and PruneRetiredAgentFlowSchemasTest pin the retirement (phpunit)
 
 #### Scenario: Only schedules are offered
 
 - **GIVEN** agentflows with triggers `schedule`, `object.created` and `manual`
 - **WHEN** the scheduler enumerates
 - **THEN** only the `schedule` one is reported
+- @e2e exclude retired with the agentflow store and its resolver (8408a75a): hermiq no longer offers agentflows to the scheduler; AgentFlowRetirementTest and PruneRetiredAgentFlowSchemasTest pin the retirement (phpunit)
 
 #### Scenario: A disabled agentflow is reported as disabled, not hidden
 
@@ -59,6 +61,7 @@ the sequencer being the hydra pipeline's heartbeat.)
 - **WHEN** the scheduler enumerates
 - **THEN** it is reported with `enabled` false, and OpenRegister declines to run
   it
+- @e2e exclude retired with the agentflow store and its resolver (8408a75a): hermiq no longer offers agentflows to the scheduler; AgentFlowRetirementTest and PruneRetiredAgentFlowSchemasTest pin the retirement (phpunit)
 
 #### Scenario: A cron expression survives a save
 

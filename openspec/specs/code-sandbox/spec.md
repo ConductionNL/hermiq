@@ -42,6 +42,7 @@ Hermiq MUST contribute a `hermiq.code-step` flow node that sends each item's JSO
 - GIVEN a flow author on the flow canvas with the sandbox installed and the AI feature enabled
 - WHEN they add a "Code step" with Python that upper-cases `postcode` and removes its space, and run the flow on an item with `postcode: "1234 ab"`
 - THEN the item continues with `postcode: "1234AB"`
+- @e2e exclude needs the code sandbox ExApp, which the e2e stack does not run; covered by HermiqCodeStepNodeTest::testAFlowAuthorNormalisesPostcodes (1234 ab becomes 1234AB) (phpunit)
 
 ### Requirement: The admin chooses where code runs (REQ-SANDBOX-004)
 

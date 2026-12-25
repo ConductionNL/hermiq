@@ -35,6 +35,7 @@ publish.
   `engineFlowId`
 - **AND** the local dispatcher no longer selects the schedule as due by
   `nextRun`
+- @e2e exclude covered by ScheduleFlowBridgeTest::testSyncMirrorsAnEligibleSchedule (phpunit)
 
 #### Scenario: A pending retry still fires locally
 
@@ -43,6 +44,7 @@ publish.
 - **WHEN** the local tick selects due schedules
 - **THEN** the schedule is selected, so an open retry sequence is never
   dropped by delegation
+- @e2e exclude covered by ScheduleServiceTest::testDelegatedScheduleWithDueRetryStillFires (phpunit)
 
 #### Scenario: An inexpressible shape stays local
 
@@ -51,6 +53,7 @@ publish.
 - **WHEN** the bridge syncs
 - **THEN** no flow is created; the schedule waits on a one-shot timer where
   the timer surface exists, and otherwise stays on the local dispatcher
+@e2e exclude covered by ScheduleCadenceMapperTest::testTheGapReasonNamesTheTimerForAnInexpressibleInterval and ScheduleFlowBridgeTest::testTimezoneSensitiveCronStaysLocal (phpunit)
 
 #### Scenario: A mirrored flow is published so the engine will run it
 
@@ -61,6 +64,7 @@ publish.
   written, so the version pin accepts the first trigger tick
 - **AND** if publishing fails, the flow is removed, no marker is written, and
   the schedule stays on the local dispatcher
+- @e2e exclude covered by ScheduleFlowBridgeTest::testMirrorPublishesBeforeTheMarkerIsWritten (phpunit)
 
 #### Scenario: A changed cadence lands as a new published version
 
@@ -89,8 +93,11 @@ retry bookkeeping, delivery and run audit apply unchanged.
   is the live user `svc-runner`
 - **WHEN** the bridge mirrors it
 - **THEN** the trigger node's `runAs` is `svc-runner`
+- @e2e exclude covered by ScheduleFlowBridgeTest::testResolveRunAsPrefersLiveActingUser (phpunit)
 
 #### Scenario: A gated occurrence still gates
+
+@e2e exclude covered by HermiqScheduleDispatchNodeTest::testGateSkipIsAStepSuccessWithTheGateStatus (phpunit)
 
 - **GIVEN** a mirrored schedule with `requiresApproval=true`
 - **WHEN** the engine fires the dispatch node
@@ -98,6 +105,8 @@ retry bookkeeping, delivery and run audit apply unchanged.
   exactly as on a tick
 
 #### Scenario: A stale mirror refuses to fire
+
+@e2e exclude covered by HermiqScheduleDispatchNodeTest::testStaleDelegationRefusesAndDisablesTheFlow (phpunit)
 
 - **GIVEN** a flow whose schedule no longer carries that flow's uuid in
   `engineFlowId`
@@ -118,12 +127,16 @@ switch is engaged, and SHALL consent to all other hops.
 
 #### Scenario: An engaged organisation's hop is vetoed
 
+@e2e exclude covered by OrganisationKillSwitchCheckTest::testVetoesAnEngagedOrganisationsHop (phpunit)
+
 - **GIVEN** an organisation whose TenantControl kill switch is engaged
 - **WHEN** the engine asks the check before a `hermiq.agent-step` hop of that
   organisation's run
 - **THEN** the check vetoes with a reason naming the kill switch
 
 #### Scenario: Other apps' hops are not hermiq's to veto
+
+@e2e exclude covered by OrganisationKillSwitchCheckTest::testConsentsToNonHermiqHops (phpunit)
 
 - **GIVEN** any engaged kill switch
 - **WHEN** the engine asks the check before a non-hermiq node hop
@@ -146,6 +159,7 @@ dispatcher.
 - **GIVEN** schedules already mirrored by a previous run
 - **WHEN** the repair step runs again
 - **THEN** no second flow is created for any of them
+- @e2e exclude covered by ScheduleFlowBridgeTest::testSyncSkipsAnUndriftedMirror (phpunit)
 
 #### Scenario: Rollback restores the local clock
 
@@ -179,6 +193,7 @@ the fallback dispatch.
   because its organisation is missing)
 - **WHEN** the local tick selects due schedules
 - **THEN** the schedule is selected and dispatched
+- @e2e exclude covered by ScheduleServiceTest::testAnUndelegatedScheduleKeepsTheLocalClock (phpunit)
 
 #### Scenario: An engine-owned clock is never selected locally
 
@@ -189,6 +204,7 @@ the fallback dispatch.
 
 @e2e exclude {backend due-selection inside the background tick; no browser
 surface. Verified by unit tests.}
+- @e2e exclude covered by ScheduleServiceTest::testDelegatedScheduleIsNotDueByNextRun (phpunit)
 
 ### Requirement: A once schedule waits on the engine's one-shot timer
 
@@ -210,8 +226,11 @@ would not fire at `runAt` SHALL be cancelled and the schedule left local.
 - **WHEN** the dispatch tick syncs
 - **THEN** one timer is armed for it, firing at 09:00 UTC, its uuid is stored
   as `engineTimerId`, and the local dispatcher no longer selects it by `nextRun`
+- @e2e exclude covered by ScheduleOnceTimerSyncTest::testAFutureOnceScheduleIsArmedAtItsRunAt (phpunit)
 
 #### Scenario: The firing runs the schedule once, through every gate
+
+@e2e exclude covered by HermiqScheduleDispatchNodeTest::testDispatchRunsOnceAndAnnotatesItems (phpunit)
 
 - **GIVEN** an armed once schedule
 - **WHEN** its timer fires
@@ -223,6 +242,7 @@ would not fire at `runAt` SHALL be cancelled and the schedule left local.
 - **GIVEN** a timer whose schedule now names another timer, or none
 - **WHEN** it fires
 - **THEN** nothing runs
+- @e2e exclude covered by ScheduleTimerFiredListenerTest::testALeftoverTimerOrDisabledScheduleRunsNothing (phpunit)
 
 #### Scenario: A disabled or moved schedule is taken back or re-armed
 
@@ -255,6 +275,7 @@ SHALL be taken back.
 - **WHEN** the dispatch tick syncs
 - **THEN** one timer is armed for it, firing at 09:00 UTC, and its uuid is
   stored as `engineTimerId`
+- @e2e exclude covered by ScheduleOnceTimerSyncTest::testAnInexpressibleIntervalIsArmedAtItsNextRun (phpunit)
 
 #### Scenario: A fired link is followed by the next one
 
@@ -263,6 +284,7 @@ SHALL be taken back.
 - **WHEN** the dispatch tick syncs
 - **THEN** the marker is cleared, the fired timer released, and a new timer is
   armed at 10:30 UTC
+- @e2e exclude covered by ScheduleOnceTimerSyncTest::testAFiredLinkIsFollowedByTheNextOne (phpunit)
 
 #### Scenario: A link that did not move hands the clock back
 
@@ -271,6 +293,7 @@ SHALL be taken back.
 - **WHEN** the dispatch tick syncs
 - **THEN** the marker is cleared, no timer is armed, and the local dispatcher
   fires the occurrence by `nextRun`
+- @e2e exclude covered by ScheduleOnceTimerSyncTest::testAFiredLinkThatDidNotMoveHandsTheClockBack (phpunit)
 
 #### Scenario: An expressible interval is the mirror flow's
 
@@ -308,6 +331,7 @@ is cancelled, and the local dispatcher SHALL own the retry again.
 - **THEN** one retry timer is armed for it at that moment, its uuid is stored
   as `engineRetryTimerId`, and the local dispatcher no longer selects it by
   `nextAttemptAt`
+- @e2e exclude covered by ScheduleRetryTimerSyncTest::testAFutureRetryAttemptIsArmed (phpunit)
 
 #### Scenario: A failed attempt is followed by the next timer
 
@@ -316,6 +340,7 @@ is cancelled, and the local dispatcher SHALL own the retry again.
 - **WHEN** the dispatch tick syncs
 - **THEN** the marker is cleared, the fired timer released, and a new retry
   timer is armed at the new `nextAttemptAt`
+- @e2e exclude covered by ScheduleRetryTimerSyncTest::testAFiredRetryTimerIsFollowedByTheNextAttempt (phpunit)
 
 #### Scenario: A closed or undelegated retry returns to the local tick
 
@@ -324,6 +349,7 @@ is cancelled, and the local dispatcher SHALL own the retry again.
   engine has not fired the timer within an hour of the attempt
 - **THEN** the marker is cleared before the timer is cancelled, and an open
   sequence is due locally by `nextAttemptAt` again
+- @e2e exclude covered by ScheduleRetryTimerSyncTest::testAMovedAttemptReArmsAndAClosedOrUndelegatedOneRetires (phpunit)
 
 #### Scenario: A retry timer only answers to its own marker
 
@@ -353,6 +379,7 @@ is, and a failure writing one schedule SHALL NOT stop the rest.
   reports as 07:00 UTC, while the schedule stores 06:00 UTC
 - **WHEN** the bridge syncs
 - **THEN** the schedule's `nextRun` is 07:00 UTC and its other fields are unchanged
+- @e2e exclude covered by ScheduleEngineNextRunSyncTest::testOnlyADriftedDelegatedScheduleTakesTheEnginesNextRun (phpunit)
 
 #### Scenario: Schedules the engine does not time keep their own next run
 
@@ -360,6 +387,7 @@ is, and a failure writing one schedule SHALL NOT stop the rest.
   schedule whose flow the scheduler does not report
 - **WHEN** the bridge syncs
 - **THEN** none of their `nextRun` values changes
+- @e2e exclude covered by ScheduleEngineNextRunSyncTest::testOnlyADriftedDelegatedScheduleTakesTheEnginesNextRun (phpunit)
 
 #### Scenario: An OpenRegister without the read changes nothing
 

@@ -36,6 +36,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\BudgetService
  * @uses   \OCA\Hermiq\Service\BudgetLimits
  * @uses   \OCA\Hermiq\Service\BudgetScopes
+ * @uses   \OCA\Hermiq\Service\BudgetPayloadRules
  */
 final class BudgetServiceCoverageTest extends TestCase {
 
@@ -284,6 +285,24 @@ final class BudgetServiceCoverageTest extends TestCase {
 		$this->assertTrue($status['configured']);
 		$this->assertFalse($status['hardCapReached']);
 	}//end testStatusForScope()
+
+	/**
+	 * A dry-run still made a real LLM call: its tokens count toward the organisation's budget spend.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-dry-run-neutralises-side-effecting-tool-calls
+	 */
+	public function testADryRunsTokensStillCountTowardTheBudget(): void {
+		$budget = self::budget(organisation: 'org-a', payload: ['tokenLimit' => 100]);
+		$bySchema = self::usage(budget: $budget, tokens: 60);
+		$bySchema['__runs__'][0]->setChanged(['dryRun' => true, 'usage' => ['promptTokens' => 40, 'completionTokens' => 20]]);
+
+		$status = $this->service(bySchema: $bySchema)->status(budget: $budget);
+
+		$this->assertSame(60, $status['tokens']['used']);
+		$this->assertSame(60.0, $status['tokens']['percent']);
+	}//end testADryRunsTokensStillCountTowardTheBudget()
 
 	/**
 	 * An empty budget id is never looked up.

@@ -48,6 +48,9 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Llm\ProviderCallFailedException
  * @uses   \OCA\Hermiq\Service\Llm\ReasoningOllamaChat
  * @uses   \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
+ * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
+ * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
+ * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
  */
 final class ResponseGenerationHandlerCoverageTest extends TestCase {
 
@@ -160,14 +163,11 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 		$factory->method('getLlmConfig')->willReturn(['chatProvider' => 'fireworks']);
 		$factory->method('instanceModelDefaults')->willReturn([]);
 		$factory->method('fallbackChainFor')->willReturn([['provider' => 'anthropic', 'model' => 'claude-small']]);
-		$factory->method('createChatDriver')->willReturnCallback(
-			static function (...$arguments): ChatDriver {
-				if (($arguments[9] ?? null) === 'anthropic') {
-					return new ChatDriver(provider: 'anthropic', chat: null, model: 'claude-small', credentialId: 'c', baseUrl: 'https://a');
-				}
-
-				return new ChatDriver(provider: 'fireworks', chat: null, model: 'llama', credentialId: 'c', baseUrl: 'https://f');
-			}
+		$factory->method('createChatDriver')->willReturn(
+			new ChatDriver(provider: 'fireworks', chat: null, model: 'llama', credentialId: 'c', baseUrl: 'https://f')
+		);
+		$factory->method('createChatDriverForRequest')->willReturn(
+			new ChatDriver(provider: 'anthropic', chat: null, model: 'claude-small', credentialId: 'c', baseUrl: 'https://a')
 		);
 		$factory->expects($this->never())->method('callFireworksChat');
 		$factory->method('callAnthropicChat')->willReturn('From the hop.');

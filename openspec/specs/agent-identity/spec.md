@@ -32,6 +32,7 @@ naming an identity is an authoring-time privilege escalation regardless of inten
 - **THEN** the step runs as the context's identity
 - **AND** the config-supplied value has no effect on what the step may do or on
   what the result is attributed to
+- @e2e exclude covered by HermiqWorkloadNodeTest::testAConfigSuppliedOwnerCannotOverrideTheCallersIdentity (phpunit)
 
 ### Requirement: A declared acting identity MUST NOT be replaced by another
 
@@ -54,6 +55,7 @@ acceptable.
 - **THEN** the run is refused, naming the agent and the unresolvable identity
 - **AND** no agent turn is started
 - **AND** the schedule owner is not substituted
+- @e2e exclude covered by ScheduleServiceTest::testADeclaredButUnresolvableActingUserRefusesTheRun (phpunit)
 
 #### Scenario: An UNDECLARED acting identity still falls back
 - **GIVEN** an agent that declares no `actingUser` at all
@@ -61,6 +63,7 @@ acceptable.
 - **THEN** the run proceeds as the schedule's own identity
 - **AND** this is not treated as a refusal — expressing no preference is not the
   same as naming an identity that has gone
+- @e2e exclude covered by ScheduleFlowBridgeTest::testAnUnreadableOrIdentitylessAgentRunsAsTheOwner (phpunit)
 
 ### Requirement: The agent edit page sets whose rights the agent works with (REQ-AGID-001)
 
