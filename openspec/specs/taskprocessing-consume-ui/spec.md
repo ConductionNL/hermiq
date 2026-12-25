@@ -25,6 +25,9 @@ for the Hermiq admin settings panel.
 
 #### Scenario: Reading the config reports which provider is selected
 
+@e2e exclude covered by LlmSettingsControllerTest::testGetReportsTheSelectedChatProvider (phpunit)
+
+
 - **GIVEN** `hermiq.llm.chatProvider` is `nextcloud`
 - **WHEN** an authorized admin calls `GET /api/settings/llm`
 - **THEN** the response MUST report `chatProvider` as `nextcloud`

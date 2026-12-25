@@ -283,7 +283,7 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 			$this->deletes[] = (string)$deletion->uuid;
 			return true;
 		});
-		$this->objectService->method('lockObject')->willReturnCallback(function (LockRequest $request, bool $advisory = false): array {
+		$this->objectService->method('lockObject')->willReturnCallback(function (LockRequest $request): array {
 			$this->locks[] = 'lock:' . $request->identifier;
 			return ['uuid' => $request->identifier];
 		});

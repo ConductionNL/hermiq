@@ -679,6 +679,50 @@ class SkillConsolidationServiceTest extends TestCase {
 	}//end testStrictlyWorseEvalAutoDiscardsRetainingLearnings()
 
 	/**
+	 * An auto-discard is reconstructable from the audit trail: the transition to
+	 * `discarded`, the acting principal, both pass rates and the timestamp.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-a-discard-is-reconstructable-from-the-audit-trail
+	 */
+	public function testAnAutoDiscardIsReconstructableFromTheAuditTrail(): void {
+		$service = $this->service();
+		$this->skill(overrides: ['installedOn' => ['agent-1']]);
+		$draft = $this->draft();
+		$this->linkDataset();
+		$this->resolveAgent();
+
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$this->evalRunService->method('runDraftComparison')->willReturn(
+			[
+				'evalRunId' => 'run-1',
+				'draftEvalRunId' => 'run-1',
+				'status' => 'draft-comparison',
+				'draftPassRate' => 0.6,
+				'activePassRate' => 0.8,
+			]
+		);
+
+		$service->prequalifyDraft(draft: $draft);
+
+		$discards = array_values(
+			array_filter(
+				$this->auditEntries,
+				static fn (array $entry): bool => ($entry[1]['transition'] ?? '') === SkillConsolidationService::STATUS_DISCARDED
+			)
+		);
+		$this->assertCount(1, $discards);
+		$context = $discards[0][1];
+		$this->assertSame('paired-eval', $context['gate']);
+		$this->assertSame(0.6, $context['draftPassRate']);
+		$this->assertSame(0.8, $context['activePassRate']);
+		$this->assertNotSame('', (string)$context['actor']);
+		$this->assertNotSame('', (string)$context['at']);
+
+	}//end testAnAutoDiscardIsReconstructableFromTheAuditTrail()
+
+	/**
 	 * A TIE survives to human review (equal pass rates advance to
 	 * awaiting-approval with an Approval created).
 	 *

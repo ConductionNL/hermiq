@@ -190,4 +190,36 @@ class AgentEngineSchemasShapeTest extends TestCase {
 		$this->assertNotContains('outputsLabelled', ($feature->required ?? []));
 
 	}//end testAnAiFeatureDefaultsToNotLabelled()
+
+	/**
+	 * The Agent schema declares an empty tool list as its default, and that list grants nothing.
+	 *
+	 * @spec openspec/specs/agent-engine-schemas/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAnAgentToolListDefaultsToEmptyAndGrantsNothing(): void {
+		$tools = $this->register->components->schemas->Agent->properties->tools;
+
+		$this->assertSame('array', $tools->type);
+		$this->assertSame([], $tools->default);
+		$this->assertStringContainsString('An EMPTY array grants NOTHING', $tools->description);
+
+	}//end testAnAgentToolListDefaultsToEmptyAndGrantsNothing()
+
+
+	/**
+	 * The Agent schema's applicationSlug is an optional string and never required.
+	 *
+	 * @spec openspec/specs/hermiq-agent-application-slug/spec.md
+	 *
+	 * @return void
+	 */
+	public function testApplicationSlugIsOptionalOnTheAgentSchema(): void {
+		$agent = $this->register->components->schemas->Agent;
+
+		$this->assertSame('string', $agent->properties->applicationSlug->type);
+		$this->assertNotContains('applicationSlug', ($agent->required ?? []));
+
+	}//end testApplicationSlugIsOptionalOnTheAgentSchema()
 }//end class

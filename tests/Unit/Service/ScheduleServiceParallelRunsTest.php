@@ -213,7 +213,7 @@ final class ScheduleServiceParallelRunsTest extends TestCase {
 				return new ObjectEntity();
 			}
 		);
-		$this->objectService->method('lockObject')->willReturnCallback(function (LockRequest $request, bool $advisory = false): array {
+		$this->objectService->method('lockObject')->willReturnCallback(function (LockRequest $request): array {
 			if ($this->lockHeld === true) {
 				throw new LockedException('held');
 			}

@@ -16,7 +16,7 @@ surface.
 - **GIVEN** a pending approval whose reviewer receives requests in a Talk room
 - **WHEN** the request is posted into that room
 - **THEN** the approval MUST record that room's token and the posted message's id
-@e2e Live: raise a gated run, then assert the approval carries the room token and message id of the posted request.
+@e2e exclude covered by TalkApprovalNotifierTest::testTheRequestIsPostedUnderTheAgentsBotAndBound (phpunit)
 
 #### Scenario: A recording failure still raises the approval
 
@@ -39,14 +39,14 @@ that it arrived by reaction.
 - **WHEN** its reviewer reacts 👍 to that message
 - **THEN** the approval MUST become approved
 - **AND** it MUST record the reviewer as the deciding user and `reaction` as the surface
-@e2e Live: react 👍 as the reviewer and assert the approval flips to approved with reaction provenance.
+@e2e exclude covered by TalkApprovalReactionListenerTest::testReviewerThumbsUpApproves and TalkApprovalReactionListenerTest::testEveryReactionOutcomeMakesTheExactCalls (phpunit)
 
 #### Scenario: A thumbs-down denies
 
 - **GIVEN** a pending approval bound to a Talk message
 - **WHEN** its reviewer reacts 👎 to that message
 - **THEN** the approval MUST become denied
-@e2e Live: react 👎 as the reviewer and assert the approval flips to denied.
+@e2e exclude covered by TalkApprovalReactionListenerTest::testReviewerThumbsDownDenies (phpunit)
 
 #### Scenario: Any other emoji is ignored
 
@@ -67,7 +67,7 @@ without this check the approval gate would be bypassable by any bystander.
 - **WHEN** a different room participant reacts 👍
 - **THEN** the approval MUST remain pending
 - **AND** no decision MUST be recorded
-@e2e Live: react as a non-reviewer and assert the approval is untouched.
+@e2e exclude covered by TalkApprovalReactionListenerTest::testNonReviewerReactionIsIgnored (phpunit)
 
 #### Scenario: A reviewer-group member may decide
 
@@ -87,7 +87,7 @@ silence reads as success.
 
 - **WHEN** a reaction decides an approval
 - **THEN** the system MUST post the outcome into the originating room
-@e2e Live: react as the reviewer and assert a confirmation message appears in the room.
+@e2e exclude covered by TalkApprovalReactionListenerTest::testEveryReactionOutcomeMakesTheExactCalls (phpunit)
 
 #### Scenario: Removing a reaction does not undo
 
