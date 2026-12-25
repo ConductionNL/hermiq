@@ -59,7 +59,8 @@ final class OccurrenceClaimTest extends TestCase {
 		$seen = [];
 		$this->objectService->expects($this->once())->method('lockObject')->willReturnCallback(
 			static function (LockRequest $request, bool $advisory = false) use (&$seen): array {
-				$seen = [$request->identifier, $request->process, $request->duration, $advisory];
+				$onRequest = property_exists($request, 'advisory') === true && $request->advisory === true;
+				$seen      = [$request->identifier, $request->process, $request->duration, $advisory || $onRequest];
 				return ['uuid' => $request->identifier];
 			}
 		);
@@ -132,7 +133,7 @@ final class OccurrenceClaimTest extends TestCase {
 	}//end testTheReleaseDropsTheAdvisoryLock()
 
 	/**
-	 * The claim is available on an OpenRegister whose lockObject takes a LockRequest and the advisory flag.
+	 * The claim is available on an OpenRegister whose lockObject takes an advisory LockRequest.
 	 *
 	 * @return void
 	 */
