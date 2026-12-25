@@ -125,6 +125,7 @@ through the UI.
 - **WHEN** the grant matrix is opened and saved without any change
 - **THEN** the stored grants are unchanged in meaning
 - **AND** the constrained grant still carries its constraint
+@e2e exclude covered by tests/vitest/agent-form-grants.spec.js 'keeps structured grants when only the name changes' (vitest)
 
 ### Requirement: The legacy grant grammar lives in exactly one place
 

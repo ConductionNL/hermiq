@@ -26,6 +26,8 @@ frontmatter fields, the skill body, and any auxiliary files as OR-managed files,
 - THEN the frontmatter fields, body, and auxiliary file MUST all be persisted on the `Skill` object
 - AND the skill's `state` MUST default to `active` with `createdBy` set to the importing user
 
+@e2e exclude covered by SkillServicePackagesTest::testAnImportedPackageIsStoredAsAnActiveSkill (phpunit)
+
 ### Requirement: Bidirectional SkillSerializer round-trip fidelity
 The system MUST provide a `SkillSerializer` that converts a `Skill` object to an agentskills.io file
 package and back, and a round trip (serialize then deserialize) MUST reproduce the original
@@ -48,6 +50,8 @@ chosen skill onto a specific agent, making it available to that agent's next run
 - WHEN the user installs that skill onto agent X
 - THEN the system MUST associate the skill with agent X
 - AND agent X's next run MUST have that skill available for use
+
+@e2e exclude covered by SkillServiceTest::testInstallOnAgentSyncsBothDirections (phpunit)
 
 ### Requirement: Detach an installed skill from an agent
 The system MUST let a user remove a previously-installed skill's association with a specific

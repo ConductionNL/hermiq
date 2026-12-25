@@ -75,7 +75,7 @@
 			<div
 				v-if="!creatingPolicy && organisationOptions.length > 0"
 				class="guardrail-policy-settings__actions">
-				<NcButton type="primary" @click="startCreateGuardrailPolicy">
+				<NcButton variant="primary" @click="startCreateGuardrailPolicy">
 					<template #icon>
 						<PlusIcon :size="20" />
 					</template>
@@ -86,7 +86,7 @@
 			<div v-if="creatingPolicy" class="guardrail-policy-settings__policy">
 				<div class="guardrail-policy-settings__policy-head">
 					<strong>{{ t('hermiq', 'New guardrail policy') }}</strong>
-					<NcButton type="tertiary" @click="creatingPolicy = false">
+					<NcButton variant="tertiary" @click="creatingPolicy = false">
 						{{ t('hermiq', 'Cancel') }}
 					</NcButton>
 				</div>
@@ -108,7 +108,7 @@
 						@change="setDraftField" />
 					<div class="guardrail-policy-settings__actions">
 						<NcButton
-							type="primary"
+							variant="primary"
 							:disabled="guardrailPolicySaving"
 							@click="saveNewGuardrailPolicy">
 							{{ t('hermiq', 'Create policy') }}
@@ -128,7 +128,7 @@
 							: t('hermiq', 'Instance default')
 					}}</strong>
 					<NcButton
-						type="tertiary"
+						variant="tertiary"
 						@click="toggleGuardrailPolicyEdit(policy)">
 						{{
 							editingGuardrailPolicyId === policy.id
@@ -150,7 +150,7 @@
 						@change="setDraftField" />
 					<div class="guardrail-policy-settings__actions">
 						<NcButton
-							type="primary"
+							variant="primary"
 							:disabled="guardrailPolicySaving"
 							@click="saveGuardrailPolicy(policy)">
 							{{ t('hermiq', 'Save policy') }}

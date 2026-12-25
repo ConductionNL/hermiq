@@ -243,7 +243,10 @@
 			<NcButton :disabled="saving" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
-			<NcButton type="primary" :disabled="saving || !form.name" @click="save">
+			<NcButton
+				variant="primary"
+				:disabled="saving || !form.name"
+				@click="save">
 				<template v-if="saving" #icon>
 					<NcLoadingIcon :size="20" />
 				</template>
@@ -383,6 +386,7 @@ export default {
 			},
 
 			/**
+			 * @param {object|null} option
 			 * @spec openspec/changes/archive/2026-09-06-agent-management-ui/tasks.md#task-5-2
 			 */
 			set(option) {
@@ -427,6 +431,7 @@ export default {
 
 	watch: {
 		/**
+		 * @param {boolean} open
 		 * @spec openspec/changes/archive/2026-09-06-agent-management-ui/tasks.md#task-5-2
 		 */
 		show(open) {

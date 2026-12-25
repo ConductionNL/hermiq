@@ -56,7 +56,7 @@
 				}}
 			</p>
 			<NcButton
-				type="primary"
+				variant="primary"
 				:disabled="publishing || !canPublish"
 				@click="doPublish">
 				{{

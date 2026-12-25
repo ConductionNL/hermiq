@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/**
+/*!
  * The component-test packages are pinned to exact versions, and the lockfile
  * holds exactly those versions.
  *
