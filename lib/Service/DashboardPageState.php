@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\AnswerCache\SimilarQuestionSearch;
 use OCA\Hermiq\Tenant\ManageableOrganisations;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCP\IConfig;
@@ -135,11 +136,22 @@ class DashboardPageState {
 				return null;
 			}
 
-			$response = $this->container?->get(SetupController::class)->status();
+			return $this->okDocument(response: $this->container?->get(SetupController::class)->status());
 		} catch (Throwable) {
 			return null;
 		}
+	}//end setupStatusPayload()
 
+	/**
+	 * The body of a 200 response that carries a document, or null for anything else.
+	 *
+	 * @param JSONResponse|null $response The response, or null when there was none.
+	 *
+	 * @return array<string, mixed>|null The document, or null.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function okDocument(?JSONResponse $response): ?array {
 		if ($response === null || $response->getStatus() !== Http::STATUS_OK) {
 			return null;
 		}
@@ -150,7 +162,7 @@ class DashboardPageState {
 		}
 
 		return $data;
-	}//end setupStatusPayload()
+	}//end okDocument()
 
 	/**
 	 * Whether the signed-in user is a full administrator.
