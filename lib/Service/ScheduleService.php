@@ -1512,28 +1512,33 @@ class ScheduleService implements ScheduleServiceInterface {
 			return ['status' => 'blocked', 'gate' => $gate];
 		}
 
-		$data = $schedule->getObject();
-		$startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+		[$status, $summary] = $this->runAndAuditReplay(schedule: $schedule, runId: $runId, prompt: $originalPrompt);
 
+		return (new ReplayPayload())->build(
+			scheduleId: (string)$schedule->getUuid(),
+			runId: $runId,
+			originalTrace: $originalTrace,
+			replay: $this->replayOutcome(status: $status, summary: $summary, originalTrace: $originalTrace)
+		);
+
+	}//end replayRun()
+
+	/**
+	 * Run a replay as a dry-run and write its audit record, marked as a replay of the original run.
+	 *
+	 * @param ObjectEntity $schedule The schedule owning the run to replay.
+	 * @param string       $runId    The original run's AuditTrail UUID.
+	 * @param string       $prompt   The original run's recorded prompt.
+	 *
+	 * @return array{0: string, 1: string} The status (`ok` or `error`) and the raw summary.
+	 */
+	private function runAndAuditReplay(ObjectEntity $schedule, string $runId, string $prompt): array {
+		$auditData = $schedule->getObject();
+		$startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		$this->resetRunState(owner: (string)($schedule->getOwner() ?? ''));
 
-		$status = 'ok';
-		$summary = '';
-		try {
-			$ownerRun = new OwnerRunRequest(
-				owner: (string)($schedule->getOwner() ?? ''),
-				agentId: (string)($data['agentId'] ?? ''),
-				prompt: $originalPrompt
-			);
-			$ownerRun->organisation = (string)($schedule->getOrganisation() ?? '');
-			$ownerRun->dryRun = true;
-			$summary = $this->runAgentAsOwner(request: $ownerRun);
-		} catch (Throwable $e) {
-			$status = 'error';
-			$summary = 'error: ' . $e->getMessage();
-		}
+		[$status, $summary] = $this->runReplayDryRun(schedule: $schedule, prompt: $prompt);
 
-		$auditData = $data;
 		$auditData['lastStatus'] = $status;
 
 		$this->writeRunAudit(
@@ -1545,31 +1550,66 @@ class ScheduleService implements ScheduleServiceInterface {
 				attempt: 1,
 				dryRun: true,
 				replayOf: $runId,
-				promptOverride: $originalPrompt
+				promptOverride: $prompt
 			)
 		);
 
+		return [$status, $summary];
+
+	}//end runAndAuditReplay()
+
+	/**
+	 * Run a schedule's agent once as its owner, as a dry-run, on the given prompt.
+	 * Never throws: a failure becomes status `error` with the message as summary.
+	 *
+	 * @param ObjectEntity $schedule The schedule whose owner, agent and organisation run.
+	 * @param string       $prompt   The prompt to run.
+	 *
+	 * @return array{0: string, 1: string} The status (`ok` or `error`) and the summary.
+	 */
+	private function runReplayDryRun(ObjectEntity $schedule, string $prompt): array {
+		$data = $schedule->getObject();
+		try {
+			$ownerRun = new OwnerRunRequest(
+				owner: (string)($schedule->getOwner() ?? ''),
+				agentId: (string)($data['agentId'] ?? ''),
+				prompt: $prompt
+			);
+			$ownerRun->organisation = (string)($schedule->getOrganisation() ?? '');
+			$ownerRun->dryRun = true;
+			return ['ok', $this->runAgentAsOwner(request: $ownerRun)];
+		} catch (Throwable $e) {
+			return ['error', 'error: ' . $e->getMessage()];
+		}
+
+	}//end runReplayDryRun()
+
+	/**
+	 * The replay half of a replay payload: status, the run's steps, the redacted
+	 * summary and its diff against the original run.
+	 *
+	 * @param string              $status        The replay's status.
+	 * @param string              $summary       The replay's raw summary.
+	 * @param array<string,mixed> $originalTrace The original run's trace.
+	 *
+	 * @return array<string,mixed> The replay block.
+	 */
+	private function replayOutcome(string $status, string $summary, array $originalTrace): array {
 		$replaySummary = $this->redactionService->redact($summary);
-		$originalSummary = (string)($originalTrace['summary'] ?? '');
 
-		return (new ReplayPayload())->build(
-			scheduleId: (string)$schedule->getUuid(),
-			runId: $runId,
-			originalTrace: $originalTrace,
-			replay: [
-				'status' => $status,
-				'steps' => $this->lastRunSteps,
-				'summary' => $replaySummary,
-				'diff' => $this->diffTrace(
-					originalSteps: ($originalTrace['steps'] ?? []),
-					replaySteps: $this->lastRunSteps,
-					originalSummary: $originalSummary,
-					replaySummary: $replaySummary
-				),
-			]
-		);
+		return [
+			'status' => $status,
+			'steps' => $this->lastRunSteps,
+			'summary' => $replaySummary,
+			'diff' => $this->diffTrace(
+				originalSteps: ($originalTrace['steps'] ?? []),
+				replaySteps: $this->lastRunSteps,
+				originalSummary: (string)($originalTrace['summary'] ?? ''),
+				replaySummary: $replaySummary
+			),
+		];
 
-	}//end replayRun()
+	}//end replayOutcome()
 
 	/**
 	 * Diff a replay's step timeline against the original run's (run-replay-and-dry-run).
