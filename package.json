@@ -60,7 +60,7 @@
     "extends @nextcloud/browserslist-config"
   ],
   "dependencies": {
-    "@babel/core": "^7.29.19",
+    "@babel/core": "^7.29.21",
     "@babel/preset-env": "^7.29.20",
     "@conduction/nextcloud-vue": "2.313.0-dev.18",
     "@nextcloud/auth": "^2.5.0",
@@ -106,7 +106,7 @@
     "@nextcloud/prettier-config": "^1.2.0",
     "@nextcloud/stylelint-config": "^3.2.2",
     "@nextcloud/webpack-vue-config": "^7.1.0",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.1",
     "@typescript-eslint/parser": "^8.77.0",
     "@vitejs/plugin-vue": "6.1.1",
     "@vitest/coverage-v8": "^5.1.2",
