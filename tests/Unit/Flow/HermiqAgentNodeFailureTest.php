@@ -32,6 +32,7 @@ use UnexpectedValueException;
  * @uses \OCA\Hermiq\Flow\AgentStepRun
  * @uses \OCA\Hermiq\Flow\FlowItemSlot
  * @uses \OCA\Hermiq\Flow\ItemPlaceholders
+ * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
  */
 class HermiqAgentNodeFailureTest extends TestCase {
 

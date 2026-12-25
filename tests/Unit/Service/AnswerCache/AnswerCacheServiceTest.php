@@ -47,6 +47,7 @@ use RuntimeException;
  * @uses \OCA\Hermiq\Service\AnswerCache\AnswerCacheSetting
  * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
  * @uses \OCA\Hermiq\Service\Llm\ChatDriver
+ * @uses   \OCA\Hermiq\Service\AnswerCache\AgentEntryIds
  */
 class AnswerCacheServiceTest extends TestCase {
 

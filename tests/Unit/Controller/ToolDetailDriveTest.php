@@ -25,8 +25,8 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 require_once __DIR__ . '/ChatStreamControllerTest.php';
 
 use OCA\Hermiq\Controller\ChatController;
-use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\Hermiq\Service\ApprovalService;
@@ -48,8 +48,9 @@ use OCA\Hermiq\Service\ToolSearchService;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -66,7 +67,6 @@ use OCP\Security\Bruteforce\IThrottler;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * The blocking send, the SSE stream and the cli replay under a conversation's
@@ -123,6 +123,14 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
  * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
  * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
+ * @uses   \OCA\Hermiq\Controller\ChatErrorResponses
+ * @uses   \OCA\Hermiq\Controller\ChatTurnFollowUp
+ * @uses   \OCA\Hermiq\Controller\McpRunImpersonation
+ * @uses   \OCA\Hermiq\Controller\McpRunToolCatalogue
+ * @uses   \OCA\Hermiq\Service\Chat\ChatCliWarmer
+ * @uses   \OCA\Hermiq\Service\Chat\ChatFeedbackStore
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
+ * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
  */
 final class ToolDetailDriveTest extends TestCase {
 

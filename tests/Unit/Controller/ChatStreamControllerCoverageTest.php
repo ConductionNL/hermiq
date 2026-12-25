@@ -140,6 +140,7 @@ class ChatStreamCoverageController extends ChatStreamController {
  * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
  * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
  * @uses   \OCA\Hermiq\Service\Engine\SanitizesForSaveTrait
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 class ChatStreamControllerCoverageTest extends TestCase {
 

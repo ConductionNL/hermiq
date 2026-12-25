@@ -38,6 +38,7 @@ use UnexpectedValueException;
  * @uses \OCA\Hermiq\Flow\WorkloadStageRun
  * @uses \OCA\Hermiq\Service\StageOptions
  * @uses \OCA\Hermiq\Service\StageRequest
+ * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
  */
 class HermiqFlowNodeCharacterisationTest extends TestCase {
 
