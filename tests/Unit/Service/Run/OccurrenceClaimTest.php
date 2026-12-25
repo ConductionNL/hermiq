@@ -132,7 +132,7 @@ final class OccurrenceClaimTest extends TestCase {
 	}//end testTheReleaseDropsTheAdvisoryLock()
 
 	/**
-	 * The claim is available on an OpenRegister whose lockObject takes a LockRequest and the advisory flag.
+	 * The claim is available on an OpenRegister whose lockObject takes a LockRequest carrying the advisory flag.
 	 *
 	 * @return void
 	 */

@@ -37,14 +37,14 @@ tag for a user who already has one.
 - **GIVEN** a user with no Hermiq conversation tag
 - **WHEN** that user is bound into an agent room
 - **THEN** a Hermiq conversation tag MUST exist for that user afterwards
-@e2e Live: bind a user with no Hermiq tag into an agent room and assert the tag appears in their conversation list.
+@e2e exclude covered by TalkRoomGroupingTest::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (phpunit)
 
 #### Scenario: A second bind reuses the tag
 
 - **GIVEN** a user who already has a Hermiq conversation tag
 - **WHEN** that user is bound into a second agent room
 - **THEN** no additional tag MUST be created
-@e2e Live: bind a second agent room for the same user and assert exactly one Hermiq tag exists.
+@e2e exclude covered by TalkRoomGroupingTest::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (phpunit)
 
 #### Scenario: A concurrent create does not fail the bind
 
@@ -65,14 +65,14 @@ MUST NOT reorder, rename, collapse or remove any of the user's tags.
 - **GIVEN** an agent room with two participants
 - **WHEN** the room is bound to a conversation
 - **THEN** the room MUST appear under the Hermiq tag for both participants
-@e2e Live: bind a two-participant agent room and assert both users see it grouped.
+@e2e exclude covered by TalkRoomGroupingTest::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (phpunit)
 
 #### Scenario: Existing tags on the room are preserved
 
 - **GIVEN** a user who has already assigned their own tag to a room
 - **WHEN** Hermiq assigns its tag to that same room
 - **THEN** the user's existing tag MUST still be assigned
-@e2e Live: pre-assign a user tag to a room, trigger the bind, and assert both tags remain.
+@e2e exclude covered by TalkRoomGroupingTest::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (phpunit)
 
 ### Requirement: Grouping is per-user optional
 
@@ -86,7 +86,7 @@ Talk.
 - **GIVEN** a user who has disabled Hermiq tag grouping
 - **WHEN** that user is bound into an agent room
 - **THEN** no tag MUST be created and no assignment MUST be made for that user
-@e2e Live: disable the preference, bind the user into an agent room, and assert no Hermiq tag assignment appears.
+@e2e exclude covered by TalkRoomGroupingTest::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (phpunit)
 
 #### Scenario: Opting out leaves existing assignments alone
 

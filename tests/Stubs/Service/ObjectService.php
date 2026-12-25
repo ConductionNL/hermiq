@@ -30,8 +30,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
-use OCA\OpenRegister\Contract\LockRequest;
-use OCA\OpenRegister\Contract\UnlockRequest;
+use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
+use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
 
 /**
  * Minimal ObjectService stub for standalone unit runs.
@@ -284,10 +284,10 @@ class ObjectService {
 	}//end deleteObject()
 
 	/**
-	 * Lock an object, or with `$advisory` take the advisory lock on a key
-	 * (mirrors openregister main's ObjectService::lockObject()).
+	 * Lock an object, or with the request's `advisory` flag take the advisory
+	 * lock on a key (mirrors openregister main's ObjectService::lockObject()).
 	 *
-	 * @param LockRequest $request  The identifier, process, duration and advisory flag.
+	 * @param LockRequest $request The identifier, process, duration and advisory flag.
 	 *
 	 * @return array Lock information.
 	 *
