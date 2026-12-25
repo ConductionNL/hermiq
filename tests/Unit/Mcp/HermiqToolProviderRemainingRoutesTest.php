@@ -55,6 +55,7 @@ use stdClass;
  * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
  * @uses   \OCA\Hermiq\Mcp\AgentMemoryTools
  * @uses   \OCA\Hermiq\Service\Research\ResearchTool
+ * @uses   \OCA\Hermiq\Mcp\PimToolRouter
  */
 final class HermiqToolProviderRemainingRoutesTest extends TestCase {
 

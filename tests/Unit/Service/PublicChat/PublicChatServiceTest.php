@@ -54,6 +54,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Hermiq\Service\PublicChat\PublicRetrievalService
  * @uses   \OCA\Hermiq\Service\TenantKillSwitch
  * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
+ * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
  */
 class PublicChatServiceTest extends TestCase {
 

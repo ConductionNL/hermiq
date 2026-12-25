@@ -38,6 +38,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Service\Engine\ConversationManagementHandler
  * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
+ * @uses   \OCA\Hermiq\Service\Llm\AnthropicChatRun
  */
 class ConversationManagementHandlerProvidersTest extends TestCase {
 

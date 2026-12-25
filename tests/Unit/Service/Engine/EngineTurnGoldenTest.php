@@ -43,6 +43,7 @@ use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -57,7 +58,6 @@ use ReflectionMethod;
 use RuntimeException;
 use Stringable;
 use Throwable;
-use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Golden comparison of one engine turn.
@@ -77,6 +77,8 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#1-port-the-chat-engine
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
+ * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
  */
 class EngineTurnGoldenTest extends TestCase {
 

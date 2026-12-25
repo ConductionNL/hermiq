@@ -58,6 +58,7 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
  * @uses   \OCA\Hermiq\Service\Delegation\DelegationChainGuard
  * @uses   \OCA\Hermiq\Service\Delegation\DelegationPolicyGuard
+ * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
  */
 final class DelegationServiceCoverageTest extends TestCase {
 

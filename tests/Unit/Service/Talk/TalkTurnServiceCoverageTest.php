@@ -47,6 +47,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Hermiq\Service\Talk\TalkTurnOptions
  * @uses   \OCA\Hermiq\Service\Talk\TalkReplyTarget
  * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 final class TalkTurnServiceCoverageTest extends TestCase {
 

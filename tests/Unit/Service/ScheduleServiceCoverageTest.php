@@ -71,6 +71,8 @@ use RuntimeException;
  * @uses \OCA\Hermiq\Service\Schedule\EngineRunRequest
  * @uses \OCA\Hermiq\Service\Engine\DelegationContext
  * @uses \OCA\Hermiq\Service\EngineRequiredException
+ * @uses   \OCA\Hermiq\Service\Schedule\ReplayPayload
+ * @uses   \OCA\Hermiq\Service\Schedule\RunAuditWriter
  */
 class ScheduleServiceCoverageTest extends TestCase {
 

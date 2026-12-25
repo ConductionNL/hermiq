@@ -41,6 +41,7 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
  * @uses   \OCA\Hermiq\Service\Assistant\SummaryWrite
  * @uses   \OCA\Hermiq\Service\GuardrailBlockedException
+ * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
  */
 final class RecordSummaryServiceCoverageTest extends TestCase {
 

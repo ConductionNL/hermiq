@@ -22,8 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
-use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
@@ -43,8 +43,9 @@ use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IAppConfig;
@@ -58,7 +59,6 @@ use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * The stream frames, the recorded cli steps and their replay under an output policy.
@@ -105,6 +105,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
  * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
  * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
+ * @uses   \OCA\Hermiq\Controller\McpRunImpersonation
+ * @uses   \OCA\Hermiq\Controller\McpRunToolCatalogue
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
+ * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
  */
 final class ToolDetailOutputFilterTest extends TestCase {
 

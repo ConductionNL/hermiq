@@ -87,6 +87,9 @@ use Throwable;
  * @uses \OCA\Hermiq\Service\EngineRequiredException
  * @uses \OCA\Hermiq\Service\ComparedRun
  * @uses \OCA\Hermiq\Service\RunComparator
+ * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
+ * @uses   \OCA\Hermiq\Service\Schedule\ReplayPayload
+ * @uses   \OCA\Hermiq\Service\Schedule\RunAuditWriter
  */
 class ScheduleServiceTailCoverageTest extends TestCase {
 
