@@ -13,6 +13,8 @@
  *
  * @param {Promise|null|undefined} ready What registerTranslations() returned.
  * @param {() => void} mount Mounts the app.
+ *
+ * @spec exclude Bootstrap mount ordering for the library's translations; no behavioural spec.
  */
 export function whenLibraryTranslated(ready, mount) {
 	if (ready && typeof ready.then === 'function') {

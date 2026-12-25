@@ -355,6 +355,7 @@
   </file>
   <file src="lib/Service/DashboardPageState.php">
     <UnusedMethod>
+      <code><![CDATA[isFullAdministrator]]></code>
       <code><![CDATA[provideActingUserCapability]]></code>
       <code><![CDATA[provideKillSwitchCapability]]></code>
       <code><![CDATA[provideVectorSearchCapability]]></code>

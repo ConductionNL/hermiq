@@ -131,8 +131,7 @@ class DashboardPageState {
 	 */
 	private function setupStatusPayload(): ?array {
 		try {
-			$user = $this->userSession->getUser();
-			if ($user === null || $this->groupManager->isAdmin($user->getUID()) !== true) {
+			if ($this->isFullAdministrator() === false) {
 				return null;
 			}
 
@@ -141,13 +140,29 @@ class DashboardPageState {
 			return null;
 		}
 
-		$data = $response?->getData();
-		if ($response === null || $response->getStatus() !== Http::STATUS_OK || is_array($data) === false) {
+		if ($response === null || $response->getStatus() !== Http::STATUS_OK) {
+			return null;
+		}
+
+		$data = $response->getData();
+		if (is_array($data) === false) {
 			return null;
 		}
 
 		return $data;
 	}//end setupStatusPayload()
+
+	/**
+	 * Whether the signed-in user is a full administrator.
+	 *
+	 * @return bool True for a full administrator, false for anyone else or no user.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function isFullAdministrator(): bool {
+		$user = $this->userSession->getUser();
+		return $user !== null && $this->groupManager->isAdmin($user->getUID()) === true;
+	}//end isFullAdministrator()
 
 	/**
 	 * Tell the agent form whether similar questions can be matched
