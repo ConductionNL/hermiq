@@ -112,10 +112,6 @@ class OccurrenceClaim {
 		}
 
 		$this->available = false;
-		if (class_exists(LockRequest::class) === false || class_exists(UnlockRequest::class) === false) {
-			return false;
-		}
-
 		$names = $this->lockParameterNames();
 		if ($names === null) {
 			return false;
@@ -124,18 +120,21 @@ class OccurrenceClaim {
 		// OpenRegister moved the advisory flag from lockObject's second argument
 		// onto the LockRequest itself; either shape takes the same advisory lock.
 		$this->flagOnRequest = (in_array('advisory', $names, true) === false);
-		$this->available = ($names[0] ?? '') === 'request'
-			&& ($this->flagOnRequest === false || self::requestCarriesTheFlag() === true);
+		$this->available = ($names[0] ?? '') === 'request' && $this->flagIsAccepted();
 
 		return $this->available;
 	}//end isAvailable()
 
 	/**
-	 * The parameter names of OpenRegister's lockObject, or null when lockObject or unlockObject is missing.
+	 * The parameter names of OpenRegister's lockObject, or null when the lock classes, lockObject or unlockObject are missing.
 	 *
 	 * @return string[]|null The names in order, or null.
 	 */
 	private function lockParameterNames(): ?array {
+		if (class_exists(LockRequest::class) === false || class_exists(UnlockRequest::class) === false) {
+			return null;
+		}
+
 		try {
 			$names = array_map(
 				static fn ($parameter): string => $parameter->getName(),
@@ -148,6 +147,15 @@ class OccurrenceClaim {
 
 		return $names;
 	}//end lockParameterNames()
+
+	/**
+	 * Whether this OpenRegister takes the advisory flag where lockObject expects it.
+	 *
+	 * @return bool True for the legacy lockObject argument, or when the LockRequest carries the flag.
+	 */
+	private function flagIsAccepted(): bool {
+		return $this->flagOnRequest === false || self::requestCarriesTheFlag() === true;
+	}//end flagIsAccepted()
 
 	/**
 	 * Whether OpenRegister's LockRequest takes the advisory flag itself.
