@@ -75,6 +75,8 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @covers \OCA\Hermiq\Controller\SkillDraftController
  * @covers \OCA\Hermiq\Service\SkillConsolidationService
  * @uses   \OCA\Hermiq\Service\SkillMaturityService
+ * @uses   \OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner
+ * @uses   \OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit
  * @uses \OCA\Hermiq\Controller\SkillOwnership
  * @uses   \OCA\Hermiq\Service\TenantKillSwitch
  *
