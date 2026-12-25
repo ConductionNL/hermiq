@@ -123,6 +123,18 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 
 		$organisation = $this->runOrganisation(runUuid: (string)($context['runUuid'] ?? ''));
 
+		return $this->refusalFor(organisation: $organisation, engaged: $engaged);
+	}//end veto()
+
+	/**
+	 * The refusal reason for a run's organisation against the engaged set, or null to consent.
+	 *
+	 * @param string|null        $organisation The run's organisation, null when unknown.
+	 * @param array<int,string>  $engaged      The engaged organisation identifiers.
+	 *
+	 * @return string|null The refusal reason, or null to consent.
+	 */
+	private function refusalFor(?string $organisation, array $engaged): string|null {
 		if ($organisation === null) {
 			return 'A hermiq kill switch is engaged and this run\'s organisation could not be established. '
 				. 'The hop is refused rather than run unattributed.';
@@ -134,7 +146,7 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 		}
 
 		return null;
-	}//end veto()
+	}//end refusalFor()
 
 	/**
 	 * The organisations whose kill switch is currently engaged.
@@ -175,13 +187,24 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 					_multitenancy: false
 				);
 		} catch (Throwable $e) {
-			$this->logger->error(
-				'[hermiq] Oversight check could not load engaged kill switches: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			return [];
+			return $this->controlsUnreadable(error: $e);
 		}
 	}//end engagedControls()
+
+	/**
+	 * Log a failed read of the engaged tenant controls and answer the empty set.
+	 *
+	 * @param Throwable $error The read failure.
+	 *
+	 * @return array<int,mixed> Always empty.
+	 */
+	private function controlsUnreadable(Throwable $error): array {
+		$this->logger->error(
+			'[hermiq] Oversight check could not load engaged kill switches: ' . $error->getMessage(),
+			['exception' => $error]
+		);
+		return [];
+	}//end controlsUnreadable()
 
 	/**
 	 * The organisation of an engaged kill switch, or '' when the object is not one.
@@ -220,10 +243,8 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 			return null;
 		}
 
-		try {
-			$mapper = $this->container->get(FlowRunMapper::class);
-			$run = $mapper->findByUuid($runUuid);
-		} catch (Throwable $e) {
+		$run = $this->findRun(runUuid: $runUuid);
+		if ($run === null) {
 			return null;
 		}
 
@@ -234,4 +255,19 @@ class OrganisationKillSwitchCheck implements IFlowOversightCheck {
 
 		return $organisation;
 	}//end runOrganisation()
+
+	/**
+	 * The stored run row for a uuid, or null when it cannot be read.
+	 *
+	 * @param string $runUuid The run uuid from the hop context.
+	 *
+	 * @return mixed The FlowRun, or null.
+	 */
+	private function findRun(string $runUuid): mixed {
+		try {
+			return $this->container->get(FlowRunMapper::class)->findByUuid($runUuid);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end findRun()
 }//end class
