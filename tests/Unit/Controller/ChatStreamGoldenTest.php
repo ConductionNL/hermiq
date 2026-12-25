@@ -36,6 +36,7 @@ use OCA\Hermiq\Service\AppAssistantResolver;
 use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
 use OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\GuardrailBlockedException;
@@ -43,6 +44,7 @@ use OCA\Hermiq\Service\Literacy\LiteracyRequiredException;
 use OCA\Hermiq\Service\Literacy\LiteracyRequirement;
 use OCA\Hermiq\Service\ToolAccessRequestService;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolutionException;
 use OCA\OpenRegister\Service\ObjectService;
@@ -51,6 +53,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -59,11 +62,11 @@ use ReflectionMethod;
 use RuntimeException;
 use Stringable;
 use Throwable;
-use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Raised instead of exit; so the golden can read what the stream wrote.
  */
+#[UsesClass(EngineTurnRequest::class)]
 class ChatStreamGoldenStop extends Exception {
 }//end class
 

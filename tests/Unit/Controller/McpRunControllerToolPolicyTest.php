@@ -22,8 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
-use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Engine\RunStepBus;
@@ -33,8 +33,8 @@ use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\ToolSearchService;
 use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
@@ -43,6 +43,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -77,6 +78,8 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
  * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
  */
+#[UsesClass(McpRunImpersonation::class)]
+#[UsesClass(McpRunToolCatalogue::class)]
 final class McpRunControllerToolPolicyTest extends TestCase {
 
 	private const TOOL = 'openregister_contact_search';

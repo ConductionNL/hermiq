@@ -21,6 +21,7 @@ use OCA\Hermiq\Service\DelegationService;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Tests\Unit\Service\Delegation\DelegatedRunsDouble;
 use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
@@ -36,6 +37,7 @@ use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Lock\ILockingProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -59,6 +61,7 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Delegation\DelegationChainGuard
  * @uses   \OCA\Hermiq\Service\Delegation\DelegationPolicyGuard
  */
+#[UsesClass(OwnerRunRequest::class)]
 final class DelegationServiceCoverageTest extends TestCase {
 
 	/**

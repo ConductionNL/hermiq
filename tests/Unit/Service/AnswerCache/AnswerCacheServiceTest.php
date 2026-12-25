@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\AnswerCache;
 
 use LLPhant\Chat\Message;
 use OCA\Hermiq\Service\AgentVersionService;
+use OCA\Hermiq\Service\AnswerCache\AgentEntryIds;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
 use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Llm\ChatDriver;
@@ -37,6 +38,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -48,6 +50,7 @@ use RuntimeException;
  * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
  * @uses \OCA\Hermiq\Service\Llm\ChatDriver
  */
+#[UsesClass(AgentEntryIds::class)]
 class AnswerCacheServiceTest extends TestCase {
 
 	/** 2026-11-14T12:00:00Z */

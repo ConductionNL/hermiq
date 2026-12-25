@@ -35,20 +35,24 @@ use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
 use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\PromptVariableResolver;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\BackgroundJob\IJobList;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -57,7 +61,6 @@ use ReflectionMethod;
 use RuntimeException;
 use Stringable;
 use Throwable;
-use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Golden comparison of one engine turn.
@@ -78,6 +81,8 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#1-port-the-chat-engine
  */
+#[UsesClass(EngineTurnRequest::class)]
+#[UsesClass(ResponseTurnRun::class)]
 class EngineTurnGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../../Fixtures/Golden/engine-turn.json';

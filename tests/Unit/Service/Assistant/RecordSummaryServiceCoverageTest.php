@@ -26,11 +26,13 @@ use OCA\Hermiq\Service\Assistant\AssistantPromptLibrary;
 use OCA\Hermiq\Service\Assistant\RecordSummaryService;
 use OCA\Hermiq\Service\Engine\AppRegisterScope;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -42,6 +44,7 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Service\Assistant\SummaryWrite
  * @uses   \OCA\Hermiq\Service\GuardrailBlockedException
  */
+#[UsesClass(ResponseTurnRun::class)]
 final class RecordSummaryServiceCoverageTest extends TestCase {
 
 	private const AGENT = 'agent-1';

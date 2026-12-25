@@ -20,6 +20,7 @@ use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\TurnPerformanceLog;
 use OCA\Hermiq\Service\Engine\TurnProgress;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -28,6 +29,8 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Hermiq\Service\Engine\TurnPerformanceLog
  */
+#[UsesClass(ResponseTurnRun::class)]
+#[UsesClass(ChatDriver::class)]
 class TurnPerformanceLogTest extends TestCase {
 
 	/**

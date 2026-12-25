@@ -41,9 +41,10 @@ use OCA\Hermiq\Service\Run\RunConcurrencySettings;
 use OCA\Hermiq\Service\Schedule\DispatchOptions;
 use OCA\Hermiq\Service\Schedule\FailedAttempt;
 use OCA\Hermiq\Service\Schedule\GateSkip;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\Schedule\RunAuditRecord;
-use OCA\Hermiq\Service\Schedule\ScheduleRecordNormaliser;
 use OCA\Hermiq\Service\Schedule\RunAuditWriter;
+use OCA\Hermiq\Service\Schedule\ScheduleRecordNormaliser;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
 use OCA\Hermiq\Service\TenantKillSwitch;
@@ -91,6 +92,8 @@ use Psr\Log\LoggerInterface;
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Schedule\CoarseStepTimeline::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[UsesClass(OwnerRunRequest::class)]
+#[UsesClass(RunAuditWriter::class)]
 final class ScheduleServiceParallelRunsTest extends TestCase {
 
 	private ObjectService&MockObject $objectService;

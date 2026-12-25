@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Mcp;
 
+use OCA\Hermiq\Mcp\CalendarTools;
 use OCA\Hermiq\Mcp\NativeToolCall;
 use OCA\Hermiq\Mcp\PimToolRouter;
 use OCP\Calendar\IManager as ICalendarManager;
@@ -30,9 +31,12 @@ use OCP\Files\IRootFolder;
 use OCP\IUser;
 use OCP\Mail\IMailer;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PimToolRouter::class)]
+#[UsesClass(CalendarTools::class)]
+#[UsesClass(NativeToolCall::class)]
 final class PimToolRouterTest extends TestCase {
 
 	/**

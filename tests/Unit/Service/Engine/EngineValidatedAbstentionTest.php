@@ -18,11 +18,13 @@ use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
 use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -37,6 +39,7 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
  */
+#[UsesClass(EngineTurnRequest::class)]
 class EngineValidatedAbstentionTest extends TestCase {
 
 	private const ABSTENTION = 'Dit kan ik niet beantwoorden op basis van de gevalideerde documenten. Neem contact op met het Klantcontactcentrum.';

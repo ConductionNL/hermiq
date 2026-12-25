@@ -31,14 +31,15 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use LLPhant\Chat\FunctionInfo\FunctionInfo;
-use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Kernel\Contracts\GuardrailPolicyServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\RunTokenServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolLoopInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolSearchServiceInterface;
+use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
@@ -50,11 +51,11 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * The governed tools/call dispatch of McpRunController.
@@ -68,6 +69,8 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  *
  * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-tool-call-is-governed-not-passed-through
  */
+#[UsesClass(McpRunImpersonation::class)]
+#[UsesClass(McpRunToolCatalogue::class)]
 final class McpRunControllerDispatchPathsTest extends TestCase {
 
 	private const TOOL = 'openregister_contact_search';

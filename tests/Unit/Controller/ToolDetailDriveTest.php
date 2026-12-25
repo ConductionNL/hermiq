@@ -25,17 +25,23 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 require_once __DIR__ . '/ChatStreamControllerTest.php';
 
 use OCA\Hermiq\Controller\ChatController;
-use OCA\Hermiq\Controller\McpRunImpersonation;
+use OCA\Hermiq\Controller\ChatErrorResponses;
+use OCA\Hermiq\Controller\ChatTurnFollowUp;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\Hermiq\Service\ApprovalService;
+use OCA\Hermiq\Service\Chat\ChatCliWarmer;
+use OCA\Hermiq\Service\Chat\ChatFeedbackStore;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
 use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\Engine\ToolLoop;
@@ -48,8 +54,9 @@ use OCA\Hermiq\Service\ToolSearchService;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -63,10 +70,10 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * The blocking send, the SSE stream and the cli replay under a conversation's
@@ -124,6 +131,14 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
  * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
  */
+#[UsesClass(ChatErrorResponses::class)]
+#[UsesClass(ChatTurnFollowUp::class)]
+#[UsesClass(McpRunImpersonation::class)]
+#[UsesClass(McpRunToolCatalogue::class)]
+#[UsesClass(ChatCliWarmer::class)]
+#[UsesClass(ChatFeedbackStore::class)]
+#[UsesClass(EngineTurnRequest::class)]
+#[UsesClass(ResponseTurnRun::class)]
 final class ToolDetailDriveTest extends TestCase {
 
 	private const SECRET = 'sk-probeAAAABBBBCCCCDDDD';

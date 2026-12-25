@@ -35,6 +35,8 @@ use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\Run\OccurrenceClaim;
 use OCA\Hermiq\Service\Run\RunConcurrencySettings;
 use OCA\Hermiq\Service\RunDoneNotifier;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
+use OCA\Hermiq\Service\Schedule\ReplayPayload;
 use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
@@ -55,6 +57,7 @@ use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -88,6 +91,9 @@ use Throwable;
  * @uses \OCA\Hermiq\Service\ComparedRun
  * @uses \OCA\Hermiq\Service\RunComparator
  */
+#[UsesClass(OwnerRunRequest::class)]
+#[UsesClass(ReplayPayload::class)]
+#[UsesClass(RunAuditWriter::class)]
 class ScheduleServiceTailCoverageTest extends TestCase {
 
 	/**

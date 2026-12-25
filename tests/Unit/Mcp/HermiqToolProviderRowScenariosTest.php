@@ -41,6 +41,7 @@ use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Mail\IMailer;
 use OCP\Mail\IMessage;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -53,6 +54,7 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\Hermiq\Mcp\NativeToolCall
  * @uses   \OCA\Hermiq\Mcp\MailTools
  */
+#[UsesClass(PimToolRouter::class)]
 class HermiqToolProviderRowScenariosTest extends TestCase {
 
 	/**

@@ -18,11 +18,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Flow;
 
 use OCA\Hermiq\Flow\HermiqAgentNode;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use UnexpectedValueException;
@@ -33,6 +35,7 @@ use UnexpectedValueException;
  * @uses \OCA\Hermiq\Flow\FlowItemSlot
  * @uses \OCA\Hermiq\Flow\ItemPlaceholders
  */
+#[UsesClass(OwnerRunRequest::class)]
 class HermiqAgentNodeFailureTest extends TestCase {
 
 	private const AGENT_ID = '352f552f-0000-0000-0000-000000000001';

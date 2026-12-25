@@ -23,7 +23,11 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\ChatController;
+use OCA\Hermiq\Controller\ChatErrorResponses;
+use OCA\Hermiq\Controller\ChatTurnFollowUp;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
+use OCA\Hermiq\Service\Chat\ChatCliWarmer;
+use OCA\Hermiq\Service\Chat\ChatFeedbackStore;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
@@ -35,6 +39,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -49,6 +54,10 @@ use Psr\Log\NullLogger;
  *
  * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
  */
+#[UsesClass(ChatErrorResponses::class)]
+#[UsesClass(ChatTurnFollowUp::class)]
+#[UsesClass(ChatCliWarmer::class)]
+#[UsesClass(ChatFeedbackStore::class)]
 final class ChatFeedbackAnswerCacheTest extends TestCase {
 
 	/**
