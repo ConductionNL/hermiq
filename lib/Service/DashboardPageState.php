@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\AnswerCache\SimilarQuestionSearch;
 use OCA\Hermiq\Tenant\ManageableOrganisations;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCP\IConfig;
@@ -131,23 +132,49 @@ class DashboardPageState {
 	 */
 	private function setupStatusPayload(): ?array {
 		try {
-			$user = $this->userSession->getUser();
-			if ($user === null || $this->groupManager->isAdmin($user->getUID()) !== true) {
+			if ($this->isFullAdministrator() === false) {
 				return null;
 			}
 
-			$response = $this->container?->get(SetupController::class)->status();
+			return $this->okDocument(response: $this->container?->get(SetupController::class)->status());
 		} catch (Throwable) {
 			return null;
 		}
+	}//end setupStatusPayload()
 
-		$data = $response?->getData();
-		if ($response === null || $response->getStatus() !== Http::STATUS_OK || is_array($data) === false) {
+	/**
+	 * The body of a 200 response that carries a document, or null for anything else.
+	 *
+	 * @param JSONResponse|null $response The response, or null when there was none.
+	 *
+	 * @return array<string, mixed>|null The document, or null.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function okDocument(?JSONResponse $response): ?array {
+		if ($response === null || $response->getStatus() !== Http::STATUS_OK) {
+			return null;
+		}
+
+		$data = $response->getData();
+		if (is_array($data) === false) {
 			return null;
 		}
 
 		return $data;
-	}//end setupStatusPayload()
+	}//end okDocument()
+
+	/**
+	 * Whether the signed-in user is a full administrator.
+	 *
+	 * @return bool True for a full administrator, false for anyone else or no user.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function isFullAdministrator(): bool {
+		$user = $this->userSession->getUser();
+		return $user !== null && $this->groupManager->isAdmin($user->getUID()) === true;
+	}//end isFullAdministrator()
 
 	/**
 	 * Tell the agent form whether similar questions can be matched
