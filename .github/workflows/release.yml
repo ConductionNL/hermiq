@@ -30,7 +30,6 @@ jobs:
       release-type: unstable
       branch-model: main
       app-name: hermiq
-      extra-rsync-includes: --include='/data/' --include='/data/demo-seed/***' --include='/data/demo-showcases/***' --include='/data/templates/***'
     secrets: inherit
 
   release:
@@ -46,5 +45,4 @@ jobs:
         || 'stable' }}
       branch-model: main
       app-name: hermiq
-      extra-rsync-includes: --include='/data/' --include='/data/demo-seed/***' --include='/data/demo-showcases/***' --include='/data/templates/***'
     secrets: inherit
