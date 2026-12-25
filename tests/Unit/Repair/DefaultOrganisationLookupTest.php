@@ -73,8 +73,8 @@ class DefaultOrganisationLookupTest extends TestCase {
 	 * @return void
 	 */
 	public function testMissingDefaultIsEnsured(): void {
-		$ensured = $this->createMock(Organisation::class);
-		$ensured->method('getUuid')->willReturn('org-ensured');
+		$ensured = new Organisation();
+		$ensured->setUuid('org-ensured');
 
 		$answers = [
 			static fn (): string => '',
