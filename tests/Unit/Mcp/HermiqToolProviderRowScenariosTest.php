@@ -52,6 +52,7 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
  * @uses \OCA\Hermiq\Mcp\NativeToolCall
  * @uses   \OCA\Hermiq\Mcp\MailTools
+ * @uses   \OCA\Hermiq\Mcp\PimToolRouter
  */
 class HermiqToolProviderRowScenariosTest extends TestCase {
 

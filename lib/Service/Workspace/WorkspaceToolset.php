@@ -271,24 +271,7 @@ class WorkspaceToolset {
 	 */
 	private function listFiles(string $root, array $arguments): array {
 		$start = $this->listingStart(root: $root, path: (string)($arguments['path'] ?? ''));
-		$realRoot = (string)realpath($root);
-		$files = [];
-		$truncated = false;
-		$notMetadata = static fn (\SplFileInfo $file): bool => $file->getPathname() !== $realRoot . '/.git';
-		$iterator = new RecursiveIteratorIterator(
-			new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($start, FilesystemIterator::SKIP_DOTS), $notMetadata)
-		);
-		foreach ($iterator as $file) {
-			if (count($files) >= self::MAX_LISTED) {
-				$truncated = true;
-				break;
-			}
-
-			$files[] = substr((string)$file->getPathname(), strlen($realRoot) + 1);
-		}
-
-		sort($files);
-		return ['files' => $files, 'truncated' => $truncated];
+		return $this->walkFiles(start: $start, realRoot: (string)realpath($root));
 	}//end listFiles()
 
 	/**
@@ -313,6 +296,35 @@ class WorkspaceToolset {
 
 		return $start;
 	}//end listingStart()
+
+	/**
+	 * The workspace-relative files under a folder, the `.git` folder left out, capped at MAX_LISTED.
+	 *
+	 * @param string $start    The folder to walk.
+	 * @param string $realRoot The resolved workspace root.
+	 *
+	 * @return array<string, mixed> The sorted `files` and whether the list was `truncated`.
+	 */
+	private function walkFiles(string $start, string $realRoot): array {
+		$files       = [];
+		$truncated   = false;
+		$notMetadata = static fn (\SplFileInfo $file): bool => $file->getPathname() !== $realRoot . '/.git';
+		$iterator    = new RecursiveIteratorIterator(
+			new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($start, FilesystemIterator::SKIP_DOTS), $notMetadata)
+		);
+		foreach ($iterator as $file) {
+			$relative = substr((string)$file->getPathname(), strlen($realRoot) + 1);
+			if (count($files) >= self::MAX_LISTED) {
+				$truncated = true;
+				break;
+			}
+
+			$files[] = $relative;
+		}
+
+		sort($files);
+		return ['files' => $files, 'truncated' => $truncated];
+	}//end walkFiles()
 
 	/**
 	 * `read_file`: a size-capped text read.

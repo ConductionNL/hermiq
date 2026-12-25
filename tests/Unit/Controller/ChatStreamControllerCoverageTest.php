@@ -28,6 +28,7 @@ use OCA\Hermiq\Kernel\Contracts\EngineInterface;
 use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IDBConnection;
@@ -139,6 +140,7 @@ class ChatStreamCoverageController extends ChatStreamController {
  * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
  * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
  * @uses   \OCA\Hermiq\Service\Engine\SanitizesForSaveTrait
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 class ChatStreamControllerCoverageTest extends TestCase {
 
@@ -244,14 +246,14 @@ class ChatStreamControllerCoverageTest extends TestCase {
 			}
 		);
 		$this->engine->expects($this->once())->method('processMessage')
-			->with(
+			->with(EngineTurnArgs::matches(
 				$this->anything(),
 				$this->anything(),
 				$this->anything(),
 				$this->anything(),
 				$this->anything(),
 				['scope' => ['type' => 'file', 'fileId' => 7]]
-			)
+			))
 			->willReturn(['message' => 'ok', 'messageId' => 'm-1', 'sources' => []]);
 
 		$controller = $this->runTurn('{"message":"hi","conversationUuid":"conv-1","scope":{"type":"file","fileId":"7"}}');
@@ -277,7 +279,7 @@ class ChatStreamControllerCoverageTest extends TestCase {
 			}
 		);
 		$asked = ['text' => 'Which year?', 'options' => ['2025', '2026'], 'allowOther' => false];
-		$this->engine->expects($this->once())->method('processMessage')->willReturnCallback(
+		$this->engine->expects($this->once())->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (...$args) use ($asked): array {
 				foreach ($args as $arg) {
 					if ($arg instanceof RunTraceCollector) {
@@ -287,7 +289,7 @@ class ChatStreamControllerCoverageTest extends TestCase {
 
 				return ['message' => 'ok', 'messageId' => 'm-1', 'sources' => [], 'question' => null];
 			}
-		);
+		));
 
 		$controller = $this->runTurn('{"message":"hi","conversationUuid":"conv-1"}');
 

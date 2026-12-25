@@ -44,12 +44,14 @@ use OCA\Hermiq\Service\Agent\AgentSwitchedOffException;
 use OCA\Hermiq\Service\Agent\StartFields;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Run\OccurrenceClaim;
 use OCA\Hermiq\Service\Run\RunConcurrencySettings;
 use OCA\Hermiq\Service\Schedule\CoarseStepTimeline;
 use OCA\Hermiq\Service\Schedule\DispatchOptions;
 use OCA\Hermiq\Service\Schedule\EngineRunRequest;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\Schedule\FailedAttempt;
 use OCA\Hermiq\Service\Schedule\GateSkip;
 use OCA\Hermiq\Service\Schedule\OutputHold;
@@ -1434,13 +1436,10 @@ class ScheduleService implements ScheduleServiceInterface {
 		$status = 'ok';
 		$summary = '';
 		try {
-			$summary = $this->runAgentAsOwner(
-				owner: (string)($schedule->getOwner() ?? ''),
-				agentId: (string)($data['agentId'] ?? ''),
-				prompt: $prompt,
-				organisation: (string)($schedule->getOrganisation() ?? ''),
-				dryRun: true
-			);
+			$ownerRun = new OwnerRunRequest(owner: (string)($schedule->getOwner() ?? ''), agentId: (string)($data['agentId'] ?? ''), prompt: $prompt);
+			$ownerRun->organisation = (string)($schedule->getOrganisation() ?? '');
+			$ownerRun->dryRun = true;
+			$summary = $this->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$summary = 'error: ' . $e->getMessage();
@@ -1513,27 +1512,33 @@ class ScheduleService implements ScheduleServiceInterface {
 			return ['status' => 'blocked', 'gate' => $gate];
 		}
 
-		$data = $schedule->getObject();
-		$startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+		[$status, $summary] = $this->runAndAuditReplay(schedule: $schedule, runId: $runId, prompt: $originalPrompt);
 
+		return (new ReplayPayload())->build(
+			scheduleId: (string)$schedule->getUuid(),
+			runId: $runId,
+			originalTrace: $originalTrace,
+			replay: $this->replayOutcome(status: $status, summary: $summary, originalTrace: $originalTrace)
+		);
+
+	}//end replayRun()
+
+	/**
+	 * Run a replay as a dry-run and write its audit record, marked as a replay of the original run.
+	 *
+	 * @param ObjectEntity $schedule The schedule owning the run to replay.
+	 * @param string       $runId    The original run's AuditTrail UUID.
+	 * @param string       $prompt   The original run's recorded prompt.
+	 *
+	 * @return array{0: string, 1: string} The status (`ok` or `error`) and the raw summary.
+	 */
+	private function runAndAuditReplay(ObjectEntity $schedule, string $runId, string $prompt): array {
+		$auditData = $schedule->getObject();
+		$startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		$this->resetRunState(owner: (string)($schedule->getOwner() ?? ''));
 
-		$status = 'ok';
-		$summary = '';
-		try {
-			$summary = $this->runAgentAsOwner(
-				owner: (string)($schedule->getOwner() ?? ''),
-				agentId: (string)($data['agentId'] ?? ''),
-				prompt: $originalPrompt,
-				organisation: (string)($schedule->getOrganisation() ?? ''),
-				dryRun: true
-			);
-		} catch (Throwable $e) {
-			$status = 'error';
-			$summary = 'error: ' . $e->getMessage();
-		}
+		[$status, $summary] = $this->runReplayDryRun(schedule: $schedule, prompt: $prompt);
 
-		$auditData = $data;
 		$auditData['lastStatus'] = $status;
 
 		$this->writeRunAudit(
@@ -1545,31 +1550,66 @@ class ScheduleService implements ScheduleServiceInterface {
 				attempt: 1,
 				dryRun: true,
 				replayOf: $runId,
-				promptOverride: $originalPrompt
+				promptOverride: $prompt
 			)
 		);
 
+		return [$status, $summary];
+
+	}//end runAndAuditReplay()
+
+	/**
+	 * Run a schedule's agent once as its owner, as a dry-run, on the given prompt.
+	 * Never throws: a failure becomes status `error` with the message as summary.
+	 *
+	 * @param ObjectEntity $schedule The schedule whose owner, agent and organisation run.
+	 * @param string       $prompt   The prompt to run.
+	 *
+	 * @return array{0: string, 1: string} The status (`ok` or `error`) and the summary.
+	 */
+	private function runReplayDryRun(ObjectEntity $schedule, string $prompt): array {
+		$data = $schedule->getObject();
+		try {
+			$ownerRun = new OwnerRunRequest(
+				owner: (string)($schedule->getOwner() ?? ''),
+				agentId: (string)($data['agentId'] ?? ''),
+				prompt: $prompt
+			);
+			$ownerRun->organisation = (string)($schedule->getOrganisation() ?? '');
+			$ownerRun->dryRun = true;
+			return ['ok', $this->runAgentAsOwner(request: $ownerRun)];
+		} catch (Throwable $e) {
+			return ['error', 'error: ' . $e->getMessage()];
+		}
+
+	}//end runReplayDryRun()
+
+	/**
+	 * The replay half of a replay payload: status, the run's steps, the redacted
+	 * summary and its diff against the original run.
+	 *
+	 * @param string              $status        The replay's status.
+	 * @param string              $summary       The replay's raw summary.
+	 * @param array<string,mixed> $originalTrace The original run's trace.
+	 *
+	 * @return array<string,mixed> The replay block.
+	 */
+	private function replayOutcome(string $status, string $summary, array $originalTrace): array {
 		$replaySummary = $this->redactionService->redact($summary);
-		$originalSummary = (string)($originalTrace['summary'] ?? '');
 
-		return (new ReplayPayload())->build(
-			scheduleId: (string)$schedule->getUuid(),
-			runId: $runId,
-			originalTrace: $originalTrace,
-			replay: [
-				'status' => $status,
-				'steps' => $this->lastRunSteps,
-				'summary' => $replaySummary,
-				'diff' => $this->diffTrace(
-					originalSteps: ($originalTrace['steps'] ?? []),
-					replaySteps: $this->lastRunSteps,
-					originalSummary: $originalSummary,
-					replaySummary: $replaySummary
-				),
-			]
-		);
+		return [
+			'status' => $status,
+			'steps' => $this->lastRunSteps,
+			'summary' => $replaySummary,
+			'diff' => $this->diffTrace(
+				originalSteps: ($originalTrace['steps'] ?? []),
+				replaySteps: $this->lastRunSteps,
+				originalSummary: (string)($originalTrace['summary'] ?? ''),
+				replaySummary: $replaySummary
+			),
+		];
 
-	}//end replayRun()
+	}//end replayOutcome()
 
 	/**
 	 * Diff a replay's step timeline against the original run's (run-replay-and-dry-run).
@@ -1796,14 +1836,15 @@ class ScheduleService implements ScheduleServiceInterface {
 		// commit-before-run. On failure the advance stays; only lastStatus/lastError
 		// (and the run-reliability retry/dead-letter/circuit-breaker fields) change.
 		try {
-			$output = $this->runAgentAsOwner(
+			$ownerRun = new OwnerRunRequest(
 				owner: (string)($schedule->getOwner() ?? ''),
 				agentId: (string)($data['agentId'] ?? ''),
-				prompt: (($occurrence['prompt'] ?? null) ?? (string)($data['prompt'] ?? '')),
-				organisation: (string)($schedule->getOrganisation() ?? ''),
-				anchor: $schedule,
-				startValues: (array)($data['startValues'] ?? [])
+				prompt: (($occurrence['prompt'] ?? null) ?? (string)($data['prompt'] ?? ''))
 			);
+			$ownerRun->organisation = (string)($schedule->getOrganisation() ?? '');
+			$ownerRun->anchor = $schedule;
+			$ownerRun->startValues = (array)($data['startValues'] ?? []);
+			$output = $this->runAgentAsOwner(request: $ownerRun);
 
 			// Run-trace-observability: a `delivery` step timed around the existing
 			// DeliveryService call — appended AFTER any context/history/tool/llm
@@ -2936,75 +2977,11 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * scheduled runs use"). `$owner` is the schedule owner for a scheduled run, or
 	 * the agent's own `owner` (acting user) for a flow-triggered run.
 	 *
-	 * @param string $owner The uid to impersonate for this run.
-	 * @param string $agentId The bound agent UUID.
-	 * @param string $prompt The prompt to run.
-	 * @param string $organisation The run's organisation (schedule/agent/flow-subject
-	 *                             organisation — '' resolves the org-less instance
-	 *                             default), used ONLY to resolve the effective
-	 *                             GuardrailPolicy (agent-guardrails): the input
-	 *                             filter on the legacy ChatService branch (the one
-	 *                             path Engine::processMessage() never sees), and the
-	 *                             defense-in-depth output filter applied to BOTH
-	 *                             branches' result before it reaches this method's
-	 *                             single return point.
-	 * @param bool $dryRun Whether this run is a dry-run preview
-	 *                     (run-replay-and-dry-run):
-	 *                     side-effecting tool calls are
-	 *                     neutralised instead of actually
-	 *                     invoked. Requires the in-app Engine
-	 *                     path (`hermiq.engine.enabled=true`)
-	 *                     — throws `EngineRequiredException`
-	 *                     otherwise, since dry-run's entire
-	 *                     mechanism depends on
-	 *                     `FacadeToolInvoker`, which only
-	 *                     exists on that path. False (every
-	 *                     pre-existing caller) is byte-for-byte
-	 *                     unchanged behavior.
-	 * @param bool $forceOwner Sub-agent-delegation: when true, skip
-	 *                         `resolveActingUser()` entirely and
-	 *                         impersonate `$owner` verbatim, even
-	 *                         when the target Agent has its own
-	 *                         `actingUser` set — the ONLY way a
-	 *                         delegated sub-run's attribution
-	 *                         cannot be laundered from the parent's
-	 *                         already-resolved identity to a
-	 *                         different one. `DelegationService` is
-	 *                         the ONLY caller that ever passes
-	 *                         `true`; every pre-existing caller
-	 *                         (scheduled tick, Run-now,
-	 *                         `FlowAgentRunService`,
-	 *                         `WebhookAgentRunService`) omits it
-	 *                         and is byte-for-byte unaffected.
-	 * @param ObjectEntity|null $anchor Sub-agent-delegation: the object this run's
-	 *                                  (and any of ITS OWN delegated sub-runs')
-	 *                                  `AuditTrail` entry rolls up to for
-	 *                                  `BudgetService`'s existing usage
-	 *                                  aggregation — the schedule for a
-	 *                                  scheduled run, the triggering object for a
-	 *                                  flow-triggered run, the Agent object for a
-	 *                                  webhook-triggered run, or null (every
-	 *                                  pre-existing caller before this change)
-	 *                                  when delegation is not in play. Threaded
-	 *                                  onto the `DelegationContext` frame
-	 *                                  `runAgentViaEngine()` pushes, so a NESTED
-	 *                                  delegate call inherits the SAME anchor
-	 *                                  however deep the tree goes.
-	 * @param array|null $skillSetOverride Per-run effective-skill-set override
-	 *                                     (skill uuids) for the run-loop
-	 *                                     skill-exposure seam (skill-evals): a
-	 *                                     paired eval half varies exactly this
-	 *                                     set, IN MEMORY ONLY — the agent's
-	 *                                     stored `skillInstalls` and the skills'
-	 *                                     `installedOn` are never written. Null
-	 *                                     (every non-eval caller) exposes the
-	 *                                     agent's stored installs.
-	 * @param array<string, mixed> $startValues The schedule's start field values
-	 *                                          (agents-instruction-variables), filtered
-	 *                                          like the prompt and stored on the run's
-	 *                                          session; a field without one uses its default.
-	 * @param string|null $continueSessionUuid A standing goal's session: the run continues
-	 *                                         it instead of opening a new one (agents-standing-goal).
+	 * @param OwnerRunRequest $request The run: the uid to impersonate, the bound agent and the prompt,
+	 *                                 plus the optional modes (organisation for the GuardrailPolicy,
+	 *                                 dry run, forced owner, delegation anchor, skill-set override,
+	 *                                 start values, a standing goal's session), each documented on
+	 *                                 the request.
 	 *
 	 * @return string The agent's response text (already output-filtered).
 	 *
@@ -3023,38 +3000,19 @@ class ScheduleService implements ScheduleServiceInterface {
 	 * @spec openspec/changes/archive/2026-07-13-agent-guardrails/tasks.md#task-4-wire-input-output-filters-into-scheduleservice-runagentasowner
 	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-dry-run-and-replay-require-the-in-app-agent-engine
 	 * @spec openspec/specs/sub-agent-delegation/spec.md#requirement-delegated-runs-inherit-the-parent-s-acting-user-attribution
-	 *
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)   `$dryRun`/`$forceOwner` are
-	 *   genuine two-mode authorisation inputs (preview vs. real; parent-forced vs.
-	 *   self-resolved identity), not a responsibility split — mirrors this class's
-	 *   existing `$bypassApprovalGate`/`$dryRun` precedent elsewhere.
-	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Every parameter after $prompt is an
-	 *   optional named mode with a default; agents-standing-goal's $continueSessionUuid
-	 *   made it ten. Callers name only what they use.
 	 */
-	public function runAgentAsOwner(
-		string $owner,
-		string $agentId,
-		string $prompt,
-		string $organisation = '',
-		bool $dryRun = false,
-		bool $forceOwner = false,
-		?ObjectEntity $anchor = null,
-		?array $skillSetOverride = null,
-		array $startValues = [],
-		?string $continueSessionUuid = null,
-	): string {
-		$this->refuseADryRunWithoutTheEngine(dryRun: $dryRun);
+	public function runAgentAsOwner(OwnerRunRequest $request): string {
+		$this->refuseADryRunWithoutTheEngine(dryRun: $request->dryRun);
 
-		$this->resetRunState(owner: $owner);
+		$this->resetRunState(owner: $request->owner);
 
-		$this->refuseASwitchedOffAgent(agentId: $agentId);
+		$this->refuseASwitchedOffAgent(agentId: $request->agentId);
 
 		// Agent-guardrails: resolve the effective GuardrailPolicy ONCE for this run.
-		$guardrailPolicy = $this->guardrailPolicyService->effectivePolicyFor(organisation: $organisation);
+		$guardrailPolicy = $this->guardrailPolicyService->effectivePolicyFor(organisation: $request->organisation);
 
 		// Agent-capability-profile / sub-agent-delegation: who the turn runs as.
-		$impersonateAs = $this->impersonationTarget(owner: $owner, agentId: $agentId, forceOwner: $forceOwner);
+		$impersonateAs = $this->impersonationTarget(owner: $request->owner, agentId: $request->agentId, forceOwner: $request->forceOwner);
 
 		$this->lastRunAsUser = $impersonateAs;
 
@@ -3071,22 +3029,17 @@ class ScheduleService implements ScheduleServiceInterface {
 			// the legacy ChatService path; both inside this impersonation. The output
 			// filter is re-applied here too (design.md Decision 7) — idempotent.
 			if ($this->isEngineEnabled() === true) {
-				$output = $this->runAgentViaEngine(
-					request: new EngineRunRequest(
-						owner: $impersonateAs,
-						agentId: $agentId,
-						prompt: $prompt,
-						dryRun: $dryRun,
-						anchor: $anchor,
-						skillSetOverride: $skillSetOverride,
-						startValues: $this->filterStartValues(policy: $guardrailPolicy, values: $startValues),
-						continueSessionUuid: $continueSessionUuid
-					)
-				);
+				$engineRun = new EngineRunRequest(owner: $impersonateAs, agentId: $request->agentId, prompt: $request->prompt);
+				$engineRun->dryRun = $request->dryRun;
+				$engineRun->anchor = $request->anchor;
+				$engineRun->skillSetOverride = $request->skillSetOverride;
+				$engineRun->startValues = $this->filterStartValues(policy: $guardrailPolicy, values: $request->startValues);
+				$engineRun->continueSessionUuid = $request->continueSessionUuid;
+				$output = $this->runAgentViaEngine(request: $engineRun);
 				return $this->applyOutputGuardrail(policy: $guardrailPolicy, output: $output);
 			}
 
-			return $this->runViaLegacyChat(owner: $owner, agentId: $agentId, prompt: $prompt, guardrailPolicy: $guardrailPolicy);
+			return $this->runViaLegacyChat(owner: $request->owner, agentId: $request->agentId, prompt: $request->prompt, guardrailPolicy: $guardrailPolicy);
 		} finally {
 			// Restore the pre-impersonation identity (OpenConnector #1006 pattern).
 			$this->userSession->setUser($priorUser);
@@ -3611,14 +3564,11 @@ class ScheduleService implements ScheduleServiceInterface {
 		$this->lastRunId = $runId;
 
 		try {
-			$result = $this->engine->processMessage(
-				conversationId: (string)$conversation->getUuid(),
-				userId: $owner,
-				userMessage: $prompt,
-				trace: $trace,
-				dryRun: $dryRun,
-				skillSetOverride: $skillSetOverride
-			);
+			$request = new EngineTurnRequest(conversationId: (string)$conversation->getUuid(), userId: $owner, userMessage: $prompt);
+			$request->trace = $trace;
+			$request->dryRun = $dryRun;
+			$request->skillSetOverride = $skillSetOverride;
+			$result = $this->engine->processMessage(request: $request);
 
 			return $this->captureRunResult(result: $result, trace: $trace);
 		} finally {

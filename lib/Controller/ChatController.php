@@ -55,6 +55,7 @@ use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Chat\TurnScope;
 use OCA\Hermiq\Service\Chat\TurnScopeException;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\Hermiq\Service\GuardrailBlockedException;
@@ -344,19 +345,16 @@ class ChatController extends Controller {
 			// shown against this one.
 			$this->runStepBus->clear(conversationId: (string)$conversation->getUuid());
 
-			$result = $this->engine->processMessage(
-				conversationId: (string)$conversation->getUuid(),
-				userId: $userId,
-				userMessage: $params['message'],
-				selectedViews: $params['selectedViews'],
-				selectedTools: $params['selectedTools'],
-				ragSettings: $params['ragSettings'],
-				context: $params['context'],
-				trace: $trace,
-				attachments: $params['attachments'],
-				turnChannel: 'hermiq',
-				answerCacheBypass: $params['answerCacheBypass']
-			);
+			$request = new EngineTurnRequest(conversationId: (string)$conversation->getUuid(), userId: $userId, userMessage: $params['message']);
+			$request->selectedViews = $params['selectedViews'];
+			$request->selectedTools = $params['selectedTools'];
+			$request->ragSettings = $params['ragSettings'];
+			$request->context = $params['context'];
+			$request->trace = $trace;
+			$request->attachments = $params['attachments'];
+			$request->turnChannel = 'hermiq';
+			$request->answerCacheBypass = $params['answerCacheBypass'];
+			$result = $this->engine->processMessage(request: $request);
 
 			// Add conversation UUID to result for frontend.
 			$result['conversation'] = $conversation->getUuid();
@@ -683,43 +681,89 @@ class ChatController extends Controller {
 				existing: $existingFeedback
 			);
 
-			// `_rbac: false`: Feedback grants `read` only, so the default save refuses
-			// every non-admin (hermiq#1086). The participation check and the
-			// sessionId check above are the guard, and `userId` is the caller.
-			$feedback = $this->feedback->save(payload: $payload, uuid: $existingFeedback?->getUuid());
-
-			$this->feedback->forgetCachedAnswer(type: $type, message: $message);
-
-			$this->logger->info(
-				message: '[ChatController] Message feedback saved',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'feedbackId' => $feedback->getUuid(),
-					'messageId' => $messageId,
-					'type' => $type,
-					'updated' => $existingFeedback !== null,
-					'hasComment' => empty($comment) === false,
-				]
+			// The participation check and the sessionId check above are the guard
+			// for the system-context save (see recordFeedback()).
+			return $this->recordFeedback(
+				payload: $payload,
+				existing: $existingFeedback,
+				message: $message,
+				messageId: $messageId,
+				type: $type,
+				hasComment: empty($comment) === false
 			);
-
-			return new JSONResponse(data: $this->responses->serializeFeedback(feedback: $feedback), statusCode: 200);
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[ChatController] Failed to save feedback',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'conversationUuid' => $conversationUuid,
-					'messageId' => $messageId,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return $this->errors->feedbackError(statusCode: 500, detail: $e->getMessage());
+			return $this->feedbackFailure(exception: $e, conversationUuid: $conversationUuid, messageId: $messageId);
 		}//end try
 	}//end sendFeedback()
+
+	/**
+	 * Save the feedback, drop the cached answer it rates, and answer with the saved feedback.
+	 *
+	 * `_rbac: false` inside the store: Feedback grants `read` only, so the default save
+	 * refuses every non-admin (hermiq#1086). The caller has already checked participation
+	 * and that the message belongs to the conversation, and `userId` is the caller.
+	 *
+	 * @param array<string, mixed> $payload The feedback payload.
+	 * @param ObjectEntity|null $existing The caller's earlier feedback on this message, if any.
+	 * @param ObjectEntity $message The rated message.
+	 * @param string $messageId The rated message's UUID, for the log line.
+	 * @param string $type `positive` or `negative`.
+	 * @param bool $hasComment Whether the feedback carries a comment, for the log line.
+	 *
+	 * @return JSONResponse The serialized feedback.
+	 */
+	private function recordFeedback(
+		array $payload,
+		?ObjectEntity $existing,
+		ObjectEntity $message,
+		string $messageId,
+		string $type,
+		bool $hasComment
+	): JSONResponse {
+		$feedback = $this->feedback->save(payload: $payload, uuid: $existing?->getUuid());
+
+		$this->feedback->forgetCachedAnswer(type: $type, message: $message);
+
+		$this->logger->info(
+			message: '[ChatController] Message feedback saved',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'feedbackId' => $feedback->getUuid(),
+				'messageId' => $messageId,
+				'type' => $type,
+				'updated' => $existing !== null,
+				'hasComment' => $hasComment,
+			]
+		);
+
+		return new JSONResponse(data: $this->responses->serializeFeedback(feedback: $feedback), statusCode: 200);
+	}//end recordFeedback()
+
+	/**
+	 * Log a failed feedback save and answer it with a 500.
+	 *
+	 * @param Exception $exception The failure.
+	 * @param string $conversationUuid Conversation UUID.
+	 * @param string $messageId Message UUID.
+	 *
+	 * @return JSONResponse The error response.
+	 */
+	private function feedbackFailure(Exception $exception, string $conversationUuid, string $messageId): JSONResponse {
+		$this->logger->error(
+			message: '[ChatController] Failed to save feedback',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'conversationUuid' => $conversationUuid,
+				'messageId' => $messageId,
+				'error' => $exception->getMessage(),
+				'trace' => $exception->getTraceAsString(),
+			]
+		);
+
+		return $this->errors->feedbackError(statusCode: 500, detail: $exception->getMessage());
+	}//end feedbackFailure()
 
 	/**
 	 * Get chat statistics.

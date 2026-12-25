@@ -57,6 +57,7 @@ use RuntimeException;
  * and dry-run / replay refusals and failures.
  *
  * @covers \OCA\Hermiq\Service\ScheduleService
+ * @uses \OCA\Hermiq\Service\Schedule\OwnerRunRequest
  * @uses \OCA\Hermiq\Service\TenantKillSwitch
  * @uses \OCA\Hermiq\Service\DepartmentSwitch
  * @uses \OCA\Hermiq\Service\Agent\AgentAvailability
@@ -71,6 +72,8 @@ use RuntimeException;
  * @uses \OCA\Hermiq\Service\Schedule\EngineRunRequest
  * @uses \OCA\Hermiq\Service\Engine\DelegationContext
  * @uses \OCA\Hermiq\Service\EngineRequiredException
+ * @uses   \OCA\Hermiq\Service\Schedule\ReplayPayload
+ * @uses   \OCA\Hermiq\Service\Schedule\RunAuditWriter
  */
 class ScheduleServiceCoverageTest extends TestCase {
 

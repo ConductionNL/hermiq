@@ -158,72 +158,106 @@ class ContextRetrievalHandler {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-3
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
-	 *   validated-mode constants (pure functions, no collaborators).
 	 */
 	private function searchContext(array $turn, bool $validated): array {
-		$query         = (string)$turn['query'];
-		$agent         = $turn['agent'];
-		$selectedViews = $turn['selectedViews'];
-		$ragSettings   = $turn['ragSettings'];
-		$speaker       = (string)$turn['speaker'];
-
 		$agentData = [];
-		if ($agent !== null) {
-			$agentData = $agent->getObject();
+		if ($turn['agent'] !== null) {
+			$agentData = $turn['agent']->getObject();
 		}
 
+		$this->logRetrievalStart(turn: $turn);
+
+		$run = $this->withFileScope(
+			run: $this->buildRun(turn: $turn, agentData: $agentData),
+			validated: $validated
+		);
+
+		try {
+			return $this->scopedRetrieval(run: $run, validated: $validated);
+		} catch (Exception $e) {
+			return $this->failedRetrieval(
+				error: $e,
+				fileFilters: ($agentData['ragFileFilters'] ?? null),
+				validated: $validated
+			);
+		}
+	}//end searchContext()
+
+	/**
+	 * Log the start of an unscoped retrieval.
+	 *
+	 * @param array $turn The turn: `query`, `agent` and `ragSettings`.
+	 *
+	 * @return void
+	 */
+	private function logRetrievalStart(array $turn): void {
 		$this->logger->info(
 			message: '[ContextRetrievalHandler] Retrieving context',
 			context: [
 				'file' => __FILE__,
 				'line' => __LINE__,
-				'query' => substr($query, 0, 100),
-				'hasAgent' => $agent !== null,
-				'ragSettings' => $ragSettings,
+				'query' => substr((string)$turn['query'], 0, 100),
+				'hasAgent' => $turn['agent'] !== null,
+				'ragSettings' => $turn['ragSettings'],
+			]
+		);
+	}//end logRetrievalStart()
+
+	/**
+	 * Build the run of a turn: query, speaker, agent data, settings and view filters.
+	 *
+	 * @param array                $turn      The turn: `query`, `speaker`, `selectedViews` and `ragSettings`.
+	 * @param array<string, mixed> $agentData The agent's object data (empty without an agent).
+	 *
+	 * @return array<string, mixed> The run.
+	 */
+	private function buildRun(array $turn, array $agentData): array {
+		return [
+			'query' => (string)$turn['query'],
+			'speaker' => (string)$turn['speaker'],
+			'agentData' => $agentData,
+			'settings' => $this->retrievalSettings(agentData: $agentData, ragSettings: $turn['ragSettings']),
+			'viewFilters' => $this->resolveViewFilters(
+				agentViews: ($agentData['views'] ?? []),
+				selectedViews: $turn['selectedViews']
+			),
+		];
+	}//end buildRun()
+
+	/**
+	 * Log a failed retrieval and return the empty context with its retrieval-scope record.
+	 *
+	 * @param Exception $error       The failure.
+	 * @param mixed     $fileFilters The agent's file filters, or null.
+	 * @param bool      $validated   Whether validated mode is on.
+	 *
+	 * @return array{text: string, sources: array<int, mixed>, retrievalScope: mixed} The empty context.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
+	 */
+	private function failedRetrieval(Exception $error, mixed $fileFilters, bool $validated): array {
+		$this->logger->error(
+			message: '[ContextRetrievalHandler] Failed to retrieve context',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'error' => $error->getMessage(),
 			]
 		);
 
-		$run = [
-			'query' => $query,
-			'speaker' => $speaker,
-			'agentData' => $agentData,
-			'settings' => $this->retrievalSettings(agentData: $agentData, ragSettings: $ragSettings),
-			'viewFilters' => $this->resolveViewFilters(
-				agentViews: ($agentData['views'] ?? []),
-				selectedViews: $selectedViews
+		return [
+			'text' => '',
+			'sources' => [],
+			'retrievalScope' => ValidatedMode::record(
+				fileFilters: $fileFilters,
+				validated: $validated,
+				floor: null,
+				passed: 0,
+				best: null
 			),
 		];
-
-		$run         = $this->withFileScope(run: $run, validated: $validated);
-		$fileFilters = ($agentData['ragFileFilters'] ?? null);
-
-		try {
-			return $this->scopedRetrieval(run: $run, validated: $validated);
-		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[ContextRetrievalHandler] Failed to retrieve context',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-				]
-			);
-
-			return [
-				'text' => '',
-				'sources' => [],
-				'retrievalScope' => ValidatedMode::record(
-					fileFilters: $fileFilters,
-					validated: $validated,
-					floor: null,
-					passed: 0,
-					best: null
-				),
-			];
-		}//end try
-	}//end searchContext()
+	}//end failedRetrieval()
 
 	/**
 	 * Retrieve the in-scope candidates of a run, drop those under the validated-mode floor and collect the sources.

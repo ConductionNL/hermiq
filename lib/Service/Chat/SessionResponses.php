@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Service\Chat;
 
 use Exception;
 use OCP\AppFramework\Http\JSONResponse;
+use Psr\Log\LoggerInterface;
 
 /**
  * The standard error responses of the session endpoints.
@@ -33,6 +34,16 @@ use OCP\AppFramework\Http\JSONResponse;
  * @spec openspec/specs/agent-engine-port/spec.md
  */
 class SessionResponses {
+	/**
+	 * Constructor.
+	 *
+	 * @param LoggerInterface|null $logger Logs the failures failure() answers; null logs nothing.
+	 */
+	public function __construct(
+		private readonly ?LoggerInterface $logger=null,
+	) {
+	}//end __construct()
+
 	/**
 	 * The 404 "conversation not found" response.
 	 *
@@ -88,6 +99,32 @@ class SessionResponses {
 	public function error(string $error, string $message, int $statusCode): JSONResponse {
 		return new JSONResponse(data: ['error' => $error, 'message' => $message], statusCode: $statusCode);
 	}//end error()
+
+	/**
+	 * Log a failed session action and answer it with a 500 `{error, message}`.
+	 *
+	 * @param string    $action What failed, for example "update conversation".
+	 * @param string    $uuid   The conversation UUID.
+	 * @param Exception $error  The failure.
+	 *
+	 * @return JSONResponse The 500 response.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function failure(string $action, string $uuid, Exception $error): JSONResponse {
+		$this->logger?->error(
+			message: '[SessionController] Failed to ' . $action,
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'uuid' => $uuid,
+				'error' => $error->getMessage(),
+				'trace' => $error->getTraceAsString(),
+			]
+		);
+
+		return $this->error(error: 'Failed to ' . $action, message: $error->getMessage(), statusCode: 500);
+	}//end failure()
 
 	/**
 	 * The HTTP status a failed write answers with.

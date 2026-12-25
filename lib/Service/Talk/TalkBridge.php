@@ -473,11 +473,7 @@ class TalkBridge {
 	 * @spec openspec/specs/instant-talk/spec.md#requirement-acknowledgement-is-immediate-and-resolves-with-the-answer
 	 */
 	public function removeReaction(string $roomToken, string $messageId, string $reaction, ?string $agentId = null): bool {
-		if ($this->isAvailable() === false || class_exists(self::TALK_REACTION_MANAGER) === false) {
-			return false;
-		}
-
-		if ($roomToken === '' || ctype_digit($messageId) === false) {
+		if ($this->reactionReachable(roomToken: $roomToken, messageId: $messageId) === false) {
 			return false;
 		}
 
@@ -500,6 +496,24 @@ class TalkBridge {
 			return false;
 		}
 	}//end removeReaction()
+
+	/**
+	 * Whether Talk's reactions can be reached for this room and message.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 * @param string $messageId The message the reaction is on.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-acknowledgement-is-immediate-and-resolves-with-the-answer
+	 */
+	private function reactionReachable(string $roomToken, string $messageId): bool {
+		if ($this->isAvailable() === false || class_exists(self::TALK_REACTION_MANAGER) === false) {
+			return false;
+		}
+
+		return $roomToken !== '' && ctype_digit($messageId) === true;
+	}//end reactionReachable()
 
 	/**
 	 * Whether the given room is a one-to-one conversation.

@@ -123,14 +123,7 @@ class SkillConsolidationAudit {
 	 */
 	public function consolidationUsage(ObjectEntity $draft, string $prompt, string $response): void {
 		try {
-			$runContext = [
-				'status' => 'consolidation',
-				'usage' => [
-					'promptTokens' => (int)ceil(strlen($prompt) / self::CHARS_PER_TOKEN),
-					'completionTokens' => (int)ceil(strlen($response) / self::CHARS_PER_TOKEN),
-				],
-				'summary' => 'Skill consolidation LLM pass (skill-self-improvement).',
-			];
+			$runContext = $this->consolidationRunContext(prompt: $prompt, response: $response);
 			$this->auditTrailMapper->recordObjectEvent(
 				event: new ObjectAuditEvent(
 					object: $draft,
@@ -148,6 +141,25 @@ class SkillConsolidationAudit {
 		}
 
 	}//end consolidationUsage()
+
+	/**
+	 * The `run` audit context of a consolidation pass: its estimated token usage.
+	 *
+	 * @param string $prompt   The consolidation prompt.
+	 * @param string $response The LLM response.
+	 *
+	 * @return array<string, mixed> The run context.
+	 */
+	private function consolidationRunContext(string $prompt, string $response): array {
+		return [
+			'status' => 'consolidation',
+			'usage' => [
+				'promptTokens' => (int)ceil(strlen($prompt) / self::CHARS_PER_TOKEN),
+				'completionTokens' => (int)ceil(strlen($response) / self::CHARS_PER_TOKEN),
+			],
+			'summary' => 'Skill consolidation LLM pass (skill-self-improvement).',
+		];
+	}//end consolidationRunContext()
 
 	/**
 	 * Write one `skill-draft` entry stamped with the current UTC time — never fatal.

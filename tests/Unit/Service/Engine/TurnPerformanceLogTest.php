@@ -27,6 +27,8 @@ use Psr\Log\LoggerInterface;
  * The line joins the turn to the runner's log by a hashed key and carries the answer length.
  *
  * @covers \OCA\Hermiq\Service\Engine\TurnPerformanceLog
+ * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
+ * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
  */
 class TurnPerformanceLogTest extends TestCase {
 

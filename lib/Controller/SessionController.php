@@ -271,7 +271,7 @@ class SessionController extends Controller {
 			provenanceWriter: $this->provenanceWriter,
 			shares: $this->shares
 		);
-		$responses = new SessionResponses();
+		$responses = new SessionResponses(logger: $this->logger);
 		$bulk = new SessionBulk(archive: $archive, logger: $this->logger);
 		$linkScope = new SessionLinkScope();
 		$projects = new SessionProjects(memoryService: $this->memoryService);
@@ -891,50 +891,17 @@ class SessionController extends Controller {
 				return $this->responses->accessDeniedResponse(action: 'modify');
 			}
 
-			// Get request data.
-			$data = $this->request->getParams();
-
+			$data    = $this->request->getParams();
 			$payload = $this->subject->writablePayload(stored: $conversation->getObject(), data: $data);
 
-			$updated = $this->objectService->saveObject(
-				object: $this->sanitizeForSave(data: $payload),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-					uuid: $uuid
-				)
-			);
-
+			$updated = $this->archive->saveUpdate(uuid: $uuid, payload: $payload);
 			if (($data['title'] ?? null) !== null) {
 				$this->sessionRoom->renameIfOwned(session: $payload);
 			}
 
-			$this->logger->info(
-				message: '[SessionController] Conversation updated',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => $uuid,
-				]
-			);
-
 			return new JSONResponse(data: $this->serializer->serializeConversation(conversation: $updated), statusCode: 200);
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Failed to update conversation',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => $uuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return $this->responses->error(
-				error: 'Failed to update conversation',
-				message: $e->getMessage(),
-				statusCode: 500
-			);
+			return $this->responses->failure(action: 'update conversation', uuid: $uuid, error: $e);
 		}//end try
 	}//end update()
 
@@ -983,22 +950,7 @@ class SessionController extends Controller {
 			$this->archive->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
 			return $this->archive->archivedResponse(uuid: $uuid);
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Failed to delete conversation',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => $uuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return $this->responses->error(
-				error: 'Failed to delete conversation',
-				message: $e->getMessage(),
-				statusCode: 500
-			);
+			return $this->responses->failure(action: 'delete conversation', uuid: $uuid, error: $e);
 		}//end try
 	}//end destroy()
 
@@ -1039,22 +991,7 @@ class SessionController extends Controller {
 
 			return new JSONResponse(data: $this->serializer->serializeConversation(conversation: $restored), statusCode: 200);
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Failed to restore conversation',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => $uuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return $this->responses->error(
-				error: 'Failed to restore conversation',
-				message: $e->getMessage(),
-				statusCode: 500
-			);
+			return $this->responses->failure(action: 'restore conversation', uuid: $uuid, error: $e);
 		}//end try
 	}//end restore()
 
@@ -1124,22 +1061,7 @@ class SessionController extends Controller {
 
 			return $this->archive->purgeConversation(uuid: $uuid);
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Failed to permanently delete conversation',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => $uuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return $this->responses->error(
-				error: 'Failed to permanently delete conversation',
-				message: $e->getMessage(),
-				statusCode: 500
-			);
+			return $this->responses->failure(action: 'permanently delete conversation', uuid: $uuid, error: $e);
 		}//end try
 	}//end destroyPermanent()
 

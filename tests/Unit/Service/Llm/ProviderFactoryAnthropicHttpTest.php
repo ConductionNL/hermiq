@@ -32,6 +32,7 @@ use LLPhant\Chat\Message as LLPhantMessage;
 use OCA\Hermiq\Service\Llm\BrokerHttpClient;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -138,13 +139,13 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 	public function testATextTurnSendsOneRequestWithTheHoistedSystemPrompt(): void {
 		$factory = $this->factory([$this->ok(['content' => [['type' => 'text', 'text' => 'Hi.'], ['type' => 'text', 'text' => ' There.']], 'stop_reason' => 'end_turn'])]);
 
-		$text = $factory->callAnthropicChat(
+		$text = $factory->callAnthropicChat(run: AnthropicChatArgs::request(
 			credentialId: 'cred',
 			model: 'claude-x',
 			baseUrl: 'https://api.anthropic.com/v1/',
 			messageHistory: [LLPhantMessage::system('Be brief.'), LLPhantMessage::user('Hello')],
 			functions: $this->functions()
-		);
+		));
 
 		$this->assertSame('Hi. There.', $text);
 		$this->assertCount(1, $this->requests);
@@ -176,7 +177,7 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 		);
 
 		$seen = [];
-		$text = $factory->callAnthropicChat(
+		$text = $factory->callAnthropicChat(run: AnthropicChatArgs::request(
 			credentialId: 'cred',
 			model: 'claude-x',
 			baseUrl: 'https://api.anthropic.com/v1',
@@ -188,7 +189,7 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 				$seen[] = [$name, $input];
 				return '["case-1"]';
 			}
-		);
+		));
 
 		$this->assertSame('Done.', $text);
 		$this->assertSame([['list_cases', ['q' => 'x']]], $seen);
@@ -224,7 +225,7 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 		$factory = $this->factory([$this->ok($twoCalls), $this->ok($twoCalls)]);
 
 		$executed = 0;
-		$text = $factory->callAnthropicChat(
+		$text = $factory->callAnthropicChat(run: AnthropicChatArgs::request(
 			credentialId: 'cred',
 			model: 'claude-x',
 			baseUrl: 'https://api.anthropic.com/v1',
@@ -235,7 +236,7 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 				return '[]';
 			},
 			maxToolCalls: 1
-		);
+		));
 
 		$this->assertSame('Tool call limit reached for this turn.', $text);
 		$this->assertSame(1, $executed);
@@ -282,12 +283,12 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 		$factory = $this->factory([$response]);
 
 		try {
-			$factory->callAnthropicChat(
+			$factory->callAnthropicChat(run: AnthropicChatArgs::request(
 				credentialId: 'cred',
 				model: 'claude-x',
 				baseUrl: 'https://api.anthropic.com/v1',
 				messageHistory: [LLPhantMessage::user('Hello')]
-			);
+			));
 			$this->fail('The failure did not surface.');
 		} catch (Exception $e) {
 			$this->assertStringStartsWith($message, $e->getMessage());
@@ -304,12 +305,12 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 	public function testNoThinkingIsAskedForWhenReasoningIsOff(): void {
 		$factory = $this->factory([$this->ok(['content' => [['type' => 'thinking', 'thinking' => 'unasked'], ['type' => 'text', 'text' => 'Hi.']], 'stop_reason' => 'end_turn'])]);
 
-		$text = $factory->callAnthropicChat(
+		$text = $factory->callAnthropicChat(run: AnthropicChatArgs::request(
 			credentialId: 'cred',
 			model: 'claude-x',
 			baseUrl: 'https://api.anthropic.com/v1/',
 			messageHistory: [LLPhantMessage::user('Hello')]
-		);
+		));
 
 		$this->assertSame('Hi.', $text);
 		$this->assertArrayNotHasKey('thinking', $this->requests[0]['body']);
@@ -329,14 +330,14 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 		foreach ($budgets as $maxTokens => $budget) {
 			$this->requests = [];
 			$factory = $this->factory([$this->ok(['content' => [['type' => 'text', 'text' => 'Hi.']], 'stop_reason' => 'end_turn'])]);
-			$factory->callAnthropicChat(
+			$factory->callAnthropicChat(run: AnthropicChatArgs::request(
 				credentialId: 'cred',
 				model: 'claude-x',
 				baseUrl: 'https://api.anthropic.com/v1/',
 				messageHistory: [LLPhantMessage::user('Hello')],
 				maxTokens: ($maxTokens === '' ? null : $maxTokens),
 				showReasoning: true
-			);
+			));
 
 			$body = $this->requests[0]['body'];
 			if ($budget === null) {
@@ -367,7 +368,7 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 			]
 		);
 
-		$text = $factory->callAnthropicChat(
+		$text = $factory->callAnthropicChat(run: AnthropicChatArgs::request(
 			credentialId: 'cred',
 			model: 'claude-x',
 			baseUrl: 'https://api.anthropic.com/v1',
@@ -376,7 +377,7 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 			functions: $this->functions(),
 			toolExecutor: static fn (string $name, array $input): string => '["case-1"]',
 			showReasoning: true
-		);
+		));
 
 		$this->assertSame('One case.', $text);
 		$this->assertSame("I need the cases.\n\nOne case is open.", $factory->lastCallReasoning());
@@ -386,7 +387,7 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 		// The next call starts clean.
 		$this->requests = [];
 		$next = $this->factory([$this->ok(['content' => [['type' => 'text', 'text' => 'Hi.']], 'stop_reason' => 'end_turn'])]);
-		$next->callAnthropicChat(credentialId: 'cred', model: 'claude-x', baseUrl: 'https://api.anthropic.com/v1', messageHistory: [LLPhantMessage::user('Hi')]);
+		$next->callAnthropicChat(run: AnthropicChatArgs::request(credentialId: 'cred', model: 'claude-x', baseUrl: 'https://api.anthropic.com/v1', messageHistory: [LLPhantMessage::user('Hi')]));
 		$this->assertSame('', $next->lastCallReasoning());
 	}//end testTheReasoningOfEveryToolRoundIsKept()
 }//end class

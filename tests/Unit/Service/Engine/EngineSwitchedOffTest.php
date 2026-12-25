@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -82,7 +83,7 @@ class EngineSwitchedOffTest extends TestCase {
 		$this->expectException(AgentSwitchedOffException::class);
 		$this->expectExceptionCode(409);
 
-		$engine->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'remind them');
+		$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'remind them'));
 
 	}//end testSwitchedOffAgentIsRefusedBeforeAnythingHappens()
 

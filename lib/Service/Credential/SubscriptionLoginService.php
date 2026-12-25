@@ -198,29 +198,11 @@ class SubscriptionLoginService {
 	 * @spec openspec/changes/models-provider-connections
 	 */
 	public function start(string $uid, string $provider): array {
-		if (isset(self::PROVIDERS[$provider]) === false) {
-			throw new SubscriptionLoginException('This subscription cannot be signed in to.', 400);
-		}
+		$this->assertStartable(provider: $provider);
+		$runToken = $this->mintLoginToken(uid: $uid, provider: $provider);
 
-		if ($this->runnerAvailable() === false) {
-			throw new SubscriptionLoginException('Subscription sign-in needs the Hermiq LLM runner app.', 503);
-		}
-
-		$request = new RunTokenRequest(
-			runId: 'sign-in:' . $this->secureRandom->generate(16, ISecureRandom::CHAR_ALPHANUMERIC),
-			agentId: ''
-		);
-		$request->userId = $uid;
-		$request->ttlSeconds = self::LOGIN_TTL_SECONDS;
-		$request->egressHosts = self::PROVIDERS[$provider]['hosts'];
-		$runToken = $this->runTokenService->mintFor(request: $request);
-
-		$answer = $this->runnerJson(
-			uid: $uid,
-			route: '/login',
-			method: 'POST',
-			params: ['provider' => $provider, 'runToken' => $runToken]
-		);
+		$params = ['provider' => $provider, 'runToken' => $runToken];
+		$answer = $this->runnerJson(uid: $uid, route: '/login', method: 'POST', params: $params);
 		$loginId = (string)($answer['loginId'] ?? '');
 		$url = (string)($answer['url'] ?? '');
 		if (preg_match('/^[0-9a-f-]{36}$/', $loginId) !== 1 || str_starts_with($url, 'https://') === false) {
@@ -228,11 +210,7 @@ class SubscriptionLoginService {
 			throw new SubscriptionLoginException('The sign-in could not be started. Try again.', 502);
 		}
 
-		$this->cache()->set(
-			$this->cacheKey(uid: $uid, loginId: $loginId),
-			['provider' => $provider, 'runToken' => $runToken],
-			self::LOGIN_TTL_SECONDS
-		);
+		$this->cache()->set($this->cacheKey(uid: $uid, loginId: $loginId), ['provider' => $provider, 'runToken' => $runToken], self::LOGIN_TTL_SECONDS);
 
 		return [
 			'loginId' => $loginId,
@@ -241,6 +219,45 @@ class SubscriptionLoginService {
 			'userCode' => (string)($answer['userCode'] ?? ''),
 		];
 	}//end start()
+
+	/**
+	 * Refuse a provider that cannot be signed in to, and a missing runner.
+	 *
+	 * @param string $provider The provider id.
+	 *
+	 * @return void
+	 *
+	 * @throws SubscriptionLoginException Unknown provider (400) or no runner (503).
+	 */
+	private function assertStartable(string $provider): void {
+		if (isset(self::PROVIDERS[$provider]) === false) {
+			throw new SubscriptionLoginException('This subscription cannot be signed in to.', 400);
+		}
+
+		if ($this->runnerAvailable() === false) {
+			throw new SubscriptionLoginException('Subscription sign-in needs the Hermiq LLM runner app.', 503);
+		}
+	}//end assertStartable()
+
+	/**
+	 * Mint the short-lived run token the sign-in runs under, limited to the provider's hosts.
+	 *
+	 * @param string $uid      The session user.
+	 * @param string $provider The provider id.
+	 *
+	 * @return string The run token.
+	 */
+	private function mintLoginToken(string $uid, string $provider): string {
+		$request = new RunTokenRequest(
+			runId: 'sign-in:' . $this->secureRandom->generate(16, ISecureRandom::CHAR_ALPHANUMERIC),
+			agentId: ''
+		);
+		$request->userId = $uid;
+		$request->ttlSeconds = self::LOGIN_TTL_SECONDS;
+		$request->egressHosts = self::PROVIDERS[$provider]['hosts'];
+
+		return $this->runTokenService->mintFor(request: $request);
+	}//end mintLoginToken()
 
 	/**
 	 * Finish a sign-in: the token goes to the broker as the user's personal credential.
@@ -300,15 +317,7 @@ class SubscriptionLoginService {
 	 * @throws SubscriptionLoginException When the broker is not there or refused (503).
 	 */
 	private function storeInBroker(string $uid, array $provider, #[SensitiveParameter] string $token): string {
-		if (class_exists(BrokerHttpClient::BROKER_CLASS) === false
-			|| class_exists(self::MINT_CLASS) === false
-			|| class_exists(self::MINT_OPTIONS_CLASS) === false
-		) {
-			throw new SubscriptionLoginException(
-				'The sign-in worked, but OpenRegister\'s credential broker is not available to store it.',
-				503
-			);
-		}
+		$this->assertBrokerPresent();
 
 		$mintClass = self::MINT_CLASS;
 		$optionsClass = self::MINT_OPTIONS_CLASS;
@@ -331,6 +340,25 @@ class SubscriptionLoginService {
 			);
 		}
 	}//end storeInBroker()
+
+	/**
+	 * Refuse to store a token when OpenRegister's credential broker classes are absent.
+	 *
+	 * @return void
+	 *
+	 * @throws SubscriptionLoginException When the broker is not there (503).
+	 */
+	private function assertBrokerPresent(): void {
+		if (class_exists(BrokerHttpClient::BROKER_CLASS) === false
+			|| class_exists(self::MINT_CLASS) === false
+			|| class_exists(self::MINT_OPTIONS_CLASS) === false
+		) {
+			throw new SubscriptionLoginException(
+				'The sign-in worked, but OpenRegister\'s credential broker is not available to store it.',
+				503
+			);
+		}
+	}//end assertBrokerPresent()
 
 	/**
 	 * Whether AppAPI and an enabled runner ExApp are there.
@@ -395,6 +423,23 @@ class SubscriptionLoginService {
 			$answer = [];
 		}
 
+		$this->assertStepAccepted(status: $status, route: $route, answer: $answer);
+
+		return $answer;
+	}//end runnerJson()
+
+	/**
+	 * Map a runner status to the sign-in error it means; a 2xx passes.
+	 *
+	 * @param integer              $status The HTTP status.
+	 * @param string               $route  The runner route.
+	 * @param array<string, mixed> $answer The decoded body.
+	 *
+	 * @return void
+	 *
+	 * @throws SubscriptionLoginException 404 expired, 400 code required, 502 any other refusal.
+	 */
+	private function assertStepAccepted(int $status, string $route, array $answer): void {
 		if ($status === 404 && str_contains($route, '/code') === true) {
 			throw new SubscriptionLoginException('This sign-in has expired. Start it again.', 404);
 		}
@@ -410,9 +455,7 @@ class SubscriptionLoginService {
 			);
 			throw new SubscriptionLoginException('The sign-in did not complete. Start it again.', 502);
 		}
-
-		return $answer;
-	}//end runnerJson()
+	}//end assertStepAccepted()
 
 	/**
 	 * The cache key of one user's open sign-in.

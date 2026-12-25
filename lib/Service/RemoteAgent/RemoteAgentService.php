@@ -83,17 +83,7 @@ class RemoteAgentService {
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
 	 */
 	public function register(array $input): array {
-		$name   = trim((string) ($input['name'] ?? ''));
-		$source = trim((string) ($input['source'] ?? ''));
-		if ($name === '' || $source === '') {
-			throw new InvalidArgumentException('A remote agent needs a name and an integriq source.');
-		}
-
-		$slug = self::slugOf(value: (string) ($input['slug'] ?? $name));
-		if ($slug === '' || $this->findBySlug(slug: $slug) !== null) {
-			throw new InvalidArgumentException(sprintf('The handle "%s" is taken or empty.', $slug));
-		}
-
+		['name' => $name, 'source' => $source, 'slug' => $slug] = $this->registrable(input: $input);
 		$card = $this->a2a->fetchCard(sourceId: $source);
 
 		$saved = $this->objectService->saveObject(
@@ -114,6 +104,30 @@ class RemoteAgentService {
 
 		return self::toArray(object: $saved);
 	}//end register()
+
+	/**
+	 * The name, source and free handle of a registration, or a refusal.
+	 *
+	 * @param array<string, mixed> $input The registration fields.
+	 *
+	 * @return array{name: string, source: string, slug: string}
+	 *
+	 * @throws InvalidArgumentException When the name or source is missing, or the slug is taken.
+	 */
+	private function registrable(array $input): array {
+		$name   = trim((string) ($input['name'] ?? ''));
+		$source = trim((string) ($input['source'] ?? ''));
+		if ($name === '' || $source === '') {
+			throw new InvalidArgumentException('A remote agent needs a name and an integriq source.');
+		}
+
+		$slug = self::slugOf(value: (string) ($input['slug'] ?? $name));
+		if ($slug === '' || $this->findBySlug(slug: $slug) !== null) {
+			throw new InvalidArgumentException(sprintf('The handle "%s" is taken or empty.', $slug));
+		}
+
+		return ['name' => $name, 'source' => $source, 'slug' => $slug];
+	}//end registrable()
 
 	/**
 	 * Every registered remote agent.
