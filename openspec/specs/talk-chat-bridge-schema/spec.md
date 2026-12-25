@@ -118,6 +118,9 @@ conditional block.
 
 #### Scenario: Display name survives a rename
 
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testADisplayNameSurvivesARename (phpunit)
+
+
 - **WHEN** a `Message` was stored with `authorDisplayName` and the user later changes their
   display name
 - **THEN** the stored `authorDisplayName` MUST remain as captured at send time
@@ -164,6 +167,9 @@ no migration of object payloads. A conversation with neither `talkRoomToken` nor
 - **THEN** it MUST validate against the updated schema with all four new fields unset
 
 #### Scenario: The shape is inert without the code change
+
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testTheShapeIsInertWithoutTheCodeChange (phpunit)
+
 
 - **WHEN** the register is imported with these properties but the `talk-chat-bridge` code
   change has not shipped

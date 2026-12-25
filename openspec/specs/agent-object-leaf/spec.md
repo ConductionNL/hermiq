@@ -56,6 +56,9 @@ carry the object identity so follow-up turns stay grounded on the same object.
 - **THEN** the leaf MUST call `converse` with the bounded object context and render the reply, invoking no tool and writing no object field
 
 #### Scenario: Chat forwards no unlisted field
+
+@e2e exclude covered by tests/agent-context.spec.js: omits an unlisted confidential field (node), and tests/Unit/Controller/AgentRunControllerTest.php::testHappyPathDispatchesGovernedEvent (phpunit)
+
 - **GIVEN** a schema whose context allowlist names a subset of its properties
 - **WHEN** the leaf builds the chat context for an object of that schema
 - **THEN** only the allowlisted properties MUST be forwarded, and unlisted properties MUST NOT be sent
@@ -68,11 +71,17 @@ be render-only for this data: it MUST read the audit trail and MUST NOT write
 run records itself.
 
 #### Scenario: A completed run appears in history
+
+@e2e exclude covered by tests/vitest/agent-runs-widget.spec.js: keeps the agent-run entries of this object (vitest)
+
 - **GIVEN** a governed agent run has executed against an object and written its per-run audit entry
 - **WHEN** the user opens the Agent tab on that object
 - **THEN** the leaf MUST list that run with its recorded status and summary
 
 #### Scenario: A gated run shows its gate outcome
+
+@e2e exclude covered by tests/vitest/agent-runs-widget.spec.js: shows the gate outcome of a run the kill-switch, the budget or the approval gate blocked (vitest)
+
 - **GIVEN** a run was blocked by the kill-switch, the budget hard cap, or the approval gate
 - **WHEN** the user views run history
 - **THEN** the corresponding skipped_killswitch, skipped_budget, or awaiting_approval status MUST be shown
@@ -105,6 +114,9 @@ fail-closed and indistinguishable from a nonexistent object, so the endpoint
 cannot be used to probe for objects the caller may not see.
 
 #### Scenario: Non-admin with object access succeeds
+
+@e2e exclude covered by tests/Unit/Controller/AgentRunControllerTest.php::testANonAdminWithObjectAccessProceedsToDispatch (phpunit)
+
 - **GIVEN** a non-admin user who is permitted to read object O
 - **WHEN** the user calls run-on-object for O
 - **THEN** the endpoint MUST NOT reject the request for lack of admin rights and MUST proceed to dispatch
