@@ -38,7 +38,7 @@
 				}}
 			</p>
 			<NcButton
-				type="primary"
+				variant="primary"
 				:disabled="installing || !canInstall"
 				@click="doInstall">
 				{{

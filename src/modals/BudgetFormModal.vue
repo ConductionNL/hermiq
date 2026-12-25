@@ -95,7 +95,7 @@
 			<NcButton :disabled="saving" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
-			<NcButton type="primary" :disabled="saving || !canSave" @click="save">
+			<NcButton variant="primary" :disabled="saving || !canSave" @click="save">
 				<template v-if="saving" #icon>
 					<NcLoadingIcon :size="20" />
 				</template>
@@ -222,6 +222,7 @@ export default {
 			},
 
 			/**
+			 * @param {object|null} option
 			 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
 			 */
 			set(option) {

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * Copyright (C) 2026 Conduction B.V.
  *
@@ -7,6 +7,7 @@
  * OpenRegister with where Hermiq uses it, Rotate sending the new secret to
  * OpenRegister's vault, and Add key opening the library's credential manager.
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'

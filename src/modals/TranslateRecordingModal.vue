@@ -53,7 +53,7 @@
 					:aria-pressed="recording ? 'true' : 'false'"
 					@click="toggleRecording">
 					<template #icon>
-						<Microphone v-if="recording" :size="20" />
+						<MicrophoneIcon v-if="recording" :size="20" />
 						<MicrophoneOutline v-else :size="20" />
 					</template>
 					{{
@@ -113,7 +113,7 @@ import { getFilePickerBuilder } from '@nextcloud/dialogs'
 import { getLanguage } from '@nextcloud/l10n'
 import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
-import Microphone from 'vue-material-design-icons/Microphone.vue'
+import MicrophoneIcon from 'vue-material-design-icons/Microphone.vue'
 import MicrophoneOutline from 'vue-material-design-icons/MicrophoneOutline.vue'
 import { translateRecording, translationWhere } from '../api/speech.js'
 import {
@@ -128,7 +128,7 @@ export default {
 
 	components: {
 		FolderOutline,
-		Microphone,
+		MicrophoneIcon,
 		MicrophoneOutline,
 		NcButton,
 		NcLoadingIcon,
