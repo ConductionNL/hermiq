@@ -329,11 +329,10 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 		$payload = $input->payload;
 		$organisation = $input->organisation;
 		$agentRef = (string)($payload['agent'] ?? '');
-		$resultField = (string)($payload['resultField'] ?? '');
 		$prompt = (string)($payload['prompt'] ?? '');
 		$skill = $payload['skill'] ?? null;
 
-		if ($agentRef === '' || $resultField === '') {
+		if ($agentRef === '' || (string)($payload['resultField'] ?? '') === '') {
 			$this->logger->warning('Hermiq flow-agent run missing agent reference or resultField; skipping.');
 			return false;
 		}
@@ -355,17 +354,7 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 			$ownerRun = new OwnerRunRequest(owner: $actingUser, agentId: $agentRef, prompt: $effectivePrompt);
 			$ownerRun->organisation = $organisation;
 			$ownerRun->anchor = $object;
-			$output = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
-			$this->writeResultField(
-				write: new ResultFieldWrite(
-					resultField: $resultField,
-					value: $output,
-					subjectUuid: (string)$object->getUuid(),
-					subjectRegister: (string)($payload['subjectRegister'] ?? ''),
-					subjectSchema: (string)($payload['subjectSchema'] ?? '')
-				)
-			);
-			$summary = $output;
+			$summary = $this->dispatchAndWrite(ownerRun: $ownerRun, payload: $payload);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$summary = 'error: ' . $e->getMessage();
@@ -387,6 +376,33 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 
 		return $status === 'ok';
 	}//end runAgentAndWriteBack()
+
+	/**
+	 * Run the agent as its owner and write the output to the payload's `resultField`.
+	 *
+	 * @param OwnerRunRequest      $ownerRun The run, anchored on the triggering object.
+	 * @param array<string, mixed> $payload  The flow payload (resultField, subjectRegister, subjectSchema).
+	 *
+	 * @return string The agent's output.
+	 *
+	 * @throws Throwable When the run or the write fails.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
+	 */
+	private function dispatchAndWrite(OwnerRunRequest $ownerRun, array $payload): string {
+		$output = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
+		$this->writeResultField(
+			write: new ResultFieldWrite(
+				resultField: (string)($payload['resultField'] ?? ''),
+				value: $output,
+				subjectUuid: (string)$ownerRun->anchor?->getUuid(),
+				subjectRegister: (string)($payload['subjectRegister'] ?? ''),
+				subjectSchema: (string)($payload['subjectSchema'] ?? '')
+			)
+		);
+
+		return $output;
+	}//end dispatchAndWrite()
 
 	/**
 	 * The uid the run acts as: the owner of the resolved agent, or null (logged) when the agent
