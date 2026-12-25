@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\Redaction\VendorKeyRedactor;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\SkillLearnings\CaptureSource;
 use OCA\Hermiq\Service\SkillLearnings\CaptureUsage;
+use OCA\Hermiq\Service\SkillLearnings\CaptureUsageRecorder;
 use OCA\Hermiq\Service\SkillLearnings\ExtractionInput;
 use OCA\Hermiq\Service\SkillLearningsCaptureService;
 use OCA\OpenRegister\Db\AuditTrail;
@@ -54,6 +55,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 #[CoversClass(SkillLearningsCaptureService::class)]
 #[UsesClass(CaptureSource::class)]
 #[UsesClass(CaptureUsage::class)]
+#[UsesClass(CaptureUsageRecorder::class)]
 #[UsesClass(ExtractionInput::class)]
 #[UsesClass(RedactionService::class)]
 #[UsesClass(AssignmentRedactor::class)]

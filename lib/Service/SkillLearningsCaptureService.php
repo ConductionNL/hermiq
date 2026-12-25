@@ -50,9 +50,9 @@ use OCA\Hermiq\Kernel\Contracts\SkillLearningsCaptureServiceInterface;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\SkillLearnings\CaptureSource;
 use OCA\Hermiq\Service\SkillLearnings\CaptureUsage;
+use OCA\Hermiq\Service\SkillLearnings\CaptureUsageRecorder;
 use OCA\Hermiq\Service\SkillLearnings\ExtractionInput;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
-use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -91,14 +91,6 @@ class SkillLearningsCaptureService implements SkillLearningsCaptureServiceInterf
 	 * @var string
 	 */
 	private const SKILL_SCHEMA = 'agentskill';
-
-	/**
-	 * Schema slug for Schedule objects (the capture-usage audit entry anchors on the
-	 * originating run's schedule so `BudgetService::currentUsageTokens()` picks it up).
-	 *
-	 * @var string
-	 */
-	private const SCHEDULE_SCHEMA = 'schedule';
 
 	/**
 	 * The candidates file name inside the skill's agentskills.io `files` map.
@@ -958,55 +950,13 @@ class SkillLearningsCaptureService implements SkillLearningsCaptureServiceInterf
 	 * @spec openspec/specs/skill-learnings/spec.md#requirement-capture-is-budget-gated-and-budget-counted
 	 */
 	private function recordCaptureUsage(CaptureUsage $usage): void {
-		$scheduleUuid = $usage->scheduleUuid;
-		$agentId = $usage->agentId;
-		$runId = $usage->runId;
-		$promptTokens = $usage->promptTokens;
-		$completionTokens = $usage->completionTokens;
-		try {
-			if ($scheduleUuid === '' || ($promptTokens + $completionTokens) <= 0) {
-				return;
-			}
-
-			$schedule = $this->objectService->find(
-				id: $scheduleUuid,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SCHEDULE_SCHEMA),
-				_rbac: false,
-				_multitenancy: false
-			);
-			if ($schedule === null) {
-				$this->logger->info(
-					sprintf('Hermiq learnings capture: schedule %s gone — capture usage for run %s not recorded.', $scheduleUuid, $runId)
-				);
-				return;
-			}
-
-			$runContext = [
-				'status' => 'skill_capture',
-				'runType' => 'skill-capture',
-				'runId' => $runId,
-				'agentId' => $agentId,
-				'dryRun' => false,
-				'usage' => [
-					'promptTokens' => $promptTokens,
-					'completionTokens' => $completionTokens,
-				],
-			];
-			$this->auditTrailMapper->recordObjectEvent(
-				event: new ObjectAuditEvent(
-					object: $schedule,
-					action: 'run',
-					context: $runContext
-				)
-			);
-			$this->traceExportQueue?->enqueueRun(context: $runContext, trigger: 'skill');
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				sprintf('Hermiq learnings capture could not record usage for run %s: %s', $runId, $e->getMessage()),
-				['exception' => $e]
-			);
-		}//end try
-
+		$recorder = new CaptureUsageRecorder(
+			objectService: $this->objectService,
+			auditTrailMapper: $this->auditTrailMapper,
+			logger: $this->logger,
+			traceExportQueue: $this->traceExportQueue
+		);
+		$recorder->record(usage: $usage);
 	}//end recordCaptureUsage()
 
 	/**
