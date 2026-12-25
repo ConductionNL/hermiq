@@ -29,7 +29,6 @@ use LLPhant\Chat\Enums\ChatRole;
 use OCA\Hermiq\Service\Agent\AgentAvailability;
 use OCA\Hermiq\Service\AiFeatureService;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\PublicChat\PublicAnswer;
 use OCA\Hermiq\Service\PublicChat\PublicChannelStore;
@@ -44,7 +43,6 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\ICache;
 use OCP\ICacheFactory;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -56,8 +54,8 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Hermiq\Service\PublicChat\PublicRetrievalService
  * @uses   \OCA\Hermiq\Service\TenantKillSwitch
  * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
+ * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
  */
-#[UsesClass(ResponseTurnRun::class)]
 class PublicChatServiceTest extends TestCase {
 
 	/**

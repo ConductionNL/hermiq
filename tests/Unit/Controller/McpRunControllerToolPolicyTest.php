@@ -43,7 +43,6 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -77,9 +76,9 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
  * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
  * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
+ * @uses   \OCA\Hermiq\Controller\McpRunImpersonation
+ * @uses   \OCA\Hermiq\Controller\McpRunToolCatalogue
  */
-#[UsesClass(McpRunImpersonation::class)]
-#[UsesClass(McpRunToolCatalogue::class)]
 final class McpRunControllerToolPolicyTest extends TestCase {
 
 	private const TOOL = 'openregister_contact_search';

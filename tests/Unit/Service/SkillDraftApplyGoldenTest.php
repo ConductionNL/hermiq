@@ -54,7 +54,6 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
@@ -73,9 +72,9 @@ use Stringable;
  * @uses   \OCA\Hermiq\Service\TenantKillSwitch
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
+ * @uses   \OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner
+ * @uses   \OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit
  */
-#[UsesClass(DraftEvalRunner::class)]
-#[UsesClass(SkillConsolidationAudit::class)]
 class SkillDraftApplyGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/skill-draft-apply.json';

@@ -22,7 +22,6 @@ use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\RunProviderRecord;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\ToolLoop;
-use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderCooldown;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
@@ -31,7 +30,6 @@ use OCA\Hermiq\Service\Llm\ReasoningOllamaChat;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -55,8 +53,8 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
  * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
  * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
+ * @uses   \OCA\Hermiq\Service\Llm\AnthropicChatRun
  */
-#[UsesClass(AnthropicChatRun::class)]
 final class ResponseGenerationHandlerCoverageTest extends TestCase {
 
 	/**

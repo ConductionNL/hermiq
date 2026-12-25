@@ -22,13 +22,11 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
-use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -40,8 +38,8 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Service\Engine\ConversationManagementHandler
  * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
+ * @uses   \OCA\Hermiq\Service\Llm\AnthropicChatRun
  */
-#[UsesClass(AnthropicChatRun::class)]
 class ConversationManagementHandlerProvidersTest extends TestCase {
 
 	/**

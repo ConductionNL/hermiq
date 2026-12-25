@@ -21,7 +21,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
-use OCA\Hermiq\Service\QuarantinedSkillRecord;
 use OCA\Hermiq\Service\SkillIdentityResolver;
 use OCA\Hermiq\Service\SkillMarketplaceService;
 use OCA\Hermiq\Service\SkillSerializer;
@@ -31,7 +30,6 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ContentScanService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -41,8 +39,8 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Hermiq\Service\SkillMarketplaceService
  * @uses   \OCA\Hermiq\Support\FleetAppId
+ * @uses   \OCA\Hermiq\Service\QuarantinedSkillRecord
  */
-#[UsesClass(QuarantinedSkillRecord::class)]
 final class SkillMarketplaceServiceCoverageTest extends TestCase {
 
 	/**

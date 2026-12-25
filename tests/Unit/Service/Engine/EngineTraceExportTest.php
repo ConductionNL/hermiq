@@ -17,16 +17,13 @@ use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
 use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
-use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\BackgroundJob\IJobList;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -39,9 +36,9 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Engine\TurnGuardrail
  * @uses   \OCA\Hermiq\Service\Engine\TurnReasoning
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
+ * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
  */
-#[UsesClass(EngineTurnRequest::class)]
-#[UsesClass(ResponseTurnRun::class)]
 final class EngineTraceExportTest extends TestCase {
 
 	/**

@@ -22,7 +22,6 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 
 use OCA\Hermiq\Service\Engine\Engine;
-use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\Talk\TalkBridge;
 use OCA\Hermiq\Service\Talk\TalkRoomBinding;
@@ -35,7 +34,6 @@ use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -49,8 +47,8 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Hermiq\Service\Talk\TalkTurnOptions
  * @uses   \OCA\Hermiq\Service\Talk\TalkReplyTarget
  * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
-#[UsesClass(EngineTurnRequest::class)]
 final class TalkTurnServiceCoverageTest extends TestCase {
 
 	/**

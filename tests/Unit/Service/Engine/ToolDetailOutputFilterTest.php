@@ -30,10 +30,8 @@ use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
 use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
-use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
-use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\Engine\ToolLoop;
@@ -59,7 +57,6 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -108,11 +105,11 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
  * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
  * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
+ * @uses   \OCA\Hermiq\Controller\McpRunImpersonation
+ * @uses   \OCA\Hermiq\Controller\McpRunToolCatalogue
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
+ * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
  */
-#[UsesClass(McpRunImpersonation::class)]
-#[UsesClass(McpRunToolCatalogue::class)]
-#[UsesClass(EngineTurnRequest::class)]
-#[UsesClass(ResponseTurnRun::class)]
 final class ToolDetailOutputFilterTest extends TestCase {
 
 	private const SECRET = 'sk-probeAAAABBBBCCCCDDDD';

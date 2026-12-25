@@ -20,7 +20,6 @@ use OCA\Hermiq\Service\Approval\ApprovalInbox;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\ContextAgentInteractionService;
 use OCA\Hermiq\Service\Engine\Engine;
-use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\TenantKillSwitch;
 use OCA\OpenRegister\Db\AuditTrail;
@@ -29,7 +28,6 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\TaskProcessing\Exception\ProcessingException;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -40,8 +38,8 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\ContextAgentInteractionService
  * @uses   \OCA\Hermiq\Service\ContextAgent\ConfirmationActor
  * @uses   \OCA\Hermiq\Service\TenantKillSwitch
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
-#[UsesClass(EngineTurnRequest::class)]
 final class ContextAgentInteractionServiceCoverageTest extends TestCase {
 
 	private Engine&MockObject $engine;

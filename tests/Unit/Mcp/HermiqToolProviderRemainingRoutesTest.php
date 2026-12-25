@@ -40,7 +40,6 @@ use OCP\Files\IRootFolder;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Mail\IMailer;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -56,8 +55,8 @@ use stdClass;
  * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
  * @uses   \OCA\Hermiq\Mcp\AgentMemoryTools
  * @uses   \OCA\Hermiq\Service\Research\ResearchTool
+ * @uses   \OCA\Hermiq\Mcp\PimToolRouter
  */
-#[UsesClass(PimToolRouter::class)]
 final class HermiqToolProviderRemainingRoutesTest extends TestCase {
 
 	/**

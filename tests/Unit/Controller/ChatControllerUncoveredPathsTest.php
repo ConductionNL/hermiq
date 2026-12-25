@@ -30,16 +30,11 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\ChatController;
-use OCA\Hermiq\Controller\ChatErrorResponses;
-use OCA\Hermiq\Controller\ChatTurnFollowUp;
 use OCA\Hermiq\Kernel\Contracts\EngineInterface;
 use OCA\Hermiq\Kernel\Contracts\ProviderFactoryInterface;
 use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
 use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
-use OCA\Hermiq\Service\Chat\ChatCliWarmer;
-use OCA\Hermiq\Service\Chat\ChatFeedbackStore;
-use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -48,7 +43,6 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -66,12 +60,12 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+ * @uses   \OCA\Hermiq\Controller\ChatErrorResponses
+ * @uses   \OCA\Hermiq\Controller\ChatTurnFollowUp
+ * @uses   \OCA\Hermiq\Service\Chat\ChatCliWarmer
+ * @uses   \OCA\Hermiq\Service\Chat\ChatFeedbackStore
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
-#[UsesClass(ChatErrorResponses::class)]
-#[UsesClass(ChatTurnFollowUp::class)]
-#[UsesClass(ChatCliWarmer::class)]
-#[UsesClass(ChatFeedbackStore::class)]
-#[UsesClass(EngineTurnRequest::class)]
 final class ChatControllerUncoveredPathsTest extends TestCase {
 
 	/**

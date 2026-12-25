@@ -36,7 +36,6 @@ use OCA\Hermiq\Service\AppAssistantResolver;
 use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
 use OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException;
 use OCA\Hermiq\Service\Engine\Engine;
-use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\GuardrailBlockedException;
@@ -53,7 +52,6 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -66,7 +64,6 @@ use Throwable;
 /**
  * Raised instead of exit; so the golden can read what the stream wrote.
  */
-#[UsesClass(EngineTurnRequest::class)]
 class ChatStreamGoldenStop extends Exception {
 }//end class
 
@@ -201,6 +198,7 @@ class GoldenChatStreamController extends ChatStreamController {
  * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-2
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 class ChatStreamGoldenTest extends TestCase {
 

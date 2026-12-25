@@ -51,7 +51,6 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -68,9 +67,9 @@ use RuntimeException;
  * @uses   \OCA\Hermiq\Controller\McpRunShapes
  *
  * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-tool-call-is-governed-not-passed-through
+ * @uses   \OCA\Hermiq\Controller\McpRunImpersonation
+ * @uses   \OCA\Hermiq\Controller\McpRunToolCatalogue
  */
-#[UsesClass(McpRunImpersonation::class)]
-#[UsesClass(McpRunToolCatalogue::class)]
 final class McpRunControllerDispatchPathsTest extends TestCase {
 
 	private const TOOL = 'openregister_contact_search';

@@ -43,7 +43,6 @@ use OCP\Files\IRootFolder;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Mail\IMailer;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -55,8 +54,8 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
  * @uses \OCA\Hermiq\Mcp\CodeSandboxToolDescriptors
+ * @uses   \OCA\Hermiq\Mcp\PimToolRouter
  */
-#[UsesClass(PimToolRouter::class)]
 class HermiqToolProviderOptionalServicesTest extends TestCase {
 
 	/**

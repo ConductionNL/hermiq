@@ -23,13 +23,8 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\ChatController;
-use OCA\Hermiq\Controller\ChatErrorResponses;
-use OCA\Hermiq\Controller\ChatTurnFollowUp;
-use OCA\Hermiq\Service\Chat\ChatCliWarmer;
-use OCA\Hermiq\Service\Chat\ChatFeedbackStore;
 use OCA\Hermiq\Service\Chat\SessionLinks;
 use OCA\Hermiq\Service\Engine\Engine;
-use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\ToolAccessRequestService;
@@ -39,7 +34,6 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -54,12 +48,12 @@ use RuntimeException;
  * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
  * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
+ * @uses   \OCA\Hermiq\Controller\ChatErrorResponses
+ * @uses   \OCA\Hermiq\Controller\ChatTurnFollowUp
+ * @uses   \OCA\Hermiq\Service\Chat\ChatCliWarmer
+ * @uses   \OCA\Hermiq\Service\Chat\ChatFeedbackStore
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
-#[UsesClass(ChatErrorResponses::class)]
-#[UsesClass(ChatTurnFollowUp::class)]
-#[UsesClass(ChatCliWarmer::class)]
-#[UsesClass(ChatFeedbackStore::class)]
-#[UsesClass(EngineTurnRequest::class)]
 final class ChatControllerSessionLinksTest extends TestCase {
 
 	/**

@@ -29,7 +29,6 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\EngineRequiredException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\RedactionService;
-use OCA\Hermiq\Service\Schedule\ReplayPayload;
 use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
@@ -48,7 +47,6 @@ use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -73,9 +71,9 @@ use RuntimeException;
  * @uses \OCA\Hermiq\Service\Schedule\EngineRunRequest
  * @uses \OCA\Hermiq\Service\Engine\DelegationContext
  * @uses \OCA\Hermiq\Service\EngineRequiredException
+ * @uses   \OCA\Hermiq\Service\Schedule\ReplayPayload
+ * @uses   \OCA\Hermiq\Service\Schedule\RunAuditWriter
  */
-#[UsesClass(ReplayPayload::class)]
-#[UsesClass(RunAuditWriter::class)]
 class ScheduleServiceCoverageTest extends TestCase {
 
 	/**

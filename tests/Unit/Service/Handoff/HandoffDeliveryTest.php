@@ -21,7 +21,6 @@ namespace OCA\Hermiq\Tests\Unit\Service\Handoff;
 use OCA\Hermiq\BackgroundJob\HandoffResultJob;
 use OCA\Hermiq\Kernel\Contracts\MessageHistoryHandlerInterface;
 use OCA\Hermiq\Service\Handoff\HandoffDelivery;
-use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -30,7 +29,6 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Notification\IManager as INotificationManager;
 use OCP\Notification\INotification;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,8 +39,8 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Service\Handoff\HandoffDelivery
  * @covers \OCA\Hermiq\BackgroundJob\HandoffResultJob
+ * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
  */
-#[UsesClass(OwnerRunRequest::class)]
 class HandoffDeliveryTest extends TestCase {
 
 	/**
