@@ -242,7 +242,27 @@ class Engine implements EngineInterface {
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
 	 */
 	public function processMessage(EngineTurnRequest $request): array {
-		$trace = $request->trace;
+		$this->logStart(request: $request);
+
+		try {
+			[$turn, $guardrail] = $this->screenedTurn(request: $request, turn: $this->admittedTurn(request: $request));
+			$turn['userTurn'] = $this->storeUserTurn(turn: $turn);
+
+			return $this->answerTurn(turn: $turn, guardrail: $guardrail, trace: $request->trace);
+		} catch (Exception $e) {
+			$this->logFailure(error: $e);
+			throw $e;
+		}
+	}//end processMessage()
+
+	/**
+	 * Log that a message is being processed.
+	 *
+	 * @param EngineTurnRequest $request The turn request.
+	 *
+	 * @return void
+	 */
+	private function logStart(EngineTurnRequest $request): void {
 		$this->logger->info(
 			message: '[Engine] Processing message',
 			context: [
@@ -254,55 +274,103 @@ class Engine implements EngineInterface {
 			]
 		);
 
-		try {
-			$turn = $this->admitTurn(
-				request: [
-					'conversationId' => $request->conversationId,
-					'userId' => $request->userId,
-					'authorId' => $request->authorId,
-					'authorDisplayName' => $request->authorDisplayName,
-					'attachments' => $request->attachments,
-					'ragSettings' => $request->ragSettings,
-				]
-			);
-			$turn += [
-				'selectedViews' => $request->selectedViews,
-				'selectedTools' => $request->selectedTools,
-				'ragSettings' => $request->ragSettings,
-				// The CnAiContext snapshot, kept apart from the RAG context of the turn.
-				'cnAiContext' => $request->context,
-				'channel' => $request->channel,
-				'turnChannel' => $request->turnChannel,
-				'trace' => $trace,
-				'dryRun' => $request->dryRun,
-				'answerCacheBypass' => $request->answerCacheBypass,
-			];
+	}//end logStart()
 
-			// The agent's Context objects and the effective skill set, ahead of the RAG block.
-			$turn += $this->turnPreamble(turn: $turn, skillSetOverride: $request->skillSetOverride);
+	/**
+	 * Log that processing a message failed.
+	 *
+	 * @param Exception $error The failure.
+	 *
+	 * @return void
+	 */
+	private function logFailure(Exception $error): void {
+		$this->logger->error(
+			message: '[Engine] Message processing failed',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'error' => $error->getMessage(),
+			]
+		);
 
-			// Guardrails: the input filter runs before the user message is stored and before any model call.
-			$turn['organisation'] = (string)($turn['conversation']->getOrganisation() ?? '');
-			$guardrail = new TurnGuardrail(policies: $this->guardrailPolicyService, trace: $trace);
-			$guardrail->resolve(organisation: $turn['organisation']);
-			$guardrail->screenToolDetails(channel: $request->channel);
-			$turn['userMessage'] = $guardrail->screenInput(text: $request->userMessage);
+	}//end logFailure()
 
-			$turn['userTurn'] = $this->storeUserTurn(turn: $turn);
+	/**
+	 * Admit the turn and add the request's selections, channel and the agent's context to it.
+	 *
+	 * @param EngineTurnRequest $request The turn request.
+	 *
+	 * @return array<string, mixed> The admitted turn.
+	 */
+	private function admittedTurn(EngineTurnRequest $request): array {
+		$turn = $this->admitTurn(request: self::admissionRequest(request: $request));
+		$turn += self::requestFields(request: $request);
 
-			return $this->answerTurn(turn: $turn, guardrail: $guardrail, trace: $trace);
-		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[Engine] Message processing failed',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-				]
-			);
-			throw $e;
-		}//end try
-	}//end processMessage()
+		// The agent's Context objects and the effective skill set, ahead of the RAG block.
+		return ($turn + $this->turnPreamble(turn: $turn, skillSetOverride: $request->skillSetOverride));
+
+	}//end admittedTurn()
+
+	/**
+	 * What admitting a turn needs from the request.
+	 *
+	 * @param EngineTurnRequest $request The turn request.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function admissionRequest(EngineTurnRequest $request): array {
+		return [
+			'conversationId' => $request->conversationId,
+			'userId' => $request->userId,
+			'authorId' => $request->authorId,
+			'authorDisplayName' => $request->authorDisplayName,
+			'attachments' => $request->attachments,
+			'ragSettings' => $request->ragSettings,
+		];
+
+	}//end admissionRequest()
+
+	/**
+	 * What the rest of the turn takes from the request: selections, channel, trace and flags.
+	 *
+	 * @param EngineTurnRequest $request The turn request.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function requestFields(EngineTurnRequest $request): array {
+		return [
+			'selectedViews' => $request->selectedViews,
+			'selectedTools' => $request->selectedTools,
+			'ragSettings' => $request->ragSettings,
+			// The CnAiContext snapshot, kept apart from the RAG context of the turn.
+			'cnAiContext' => $request->context,
+			'channel' => $request->channel,
+			'turnChannel' => $request->turnChannel,
+			'trace' => $request->trace,
+			'dryRun' => $request->dryRun,
+			'answerCacheBypass' => $request->answerCacheBypass,
+		];
+
+	}//end requestFields()
+
+	/**
+	 * Run the input guardrail on the user message, before it is stored and before any model call.
+	 *
+	 * @param EngineTurnRequest   $request The turn request.
+	 * @param array<string,mixed> $turn    The admitted turn.
+	 *
+	 * @return array{0: array<string, mixed>, 1: TurnGuardrail} The turn with its organisation and screened message, and the guardrail.
+	 */
+	private function screenedTurn(EngineTurnRequest $request, array $turn): array {
+		$turn['organisation'] = (string)($turn['conversation']->getOrganisation() ?? '');
+		$guardrail = new TurnGuardrail(policies: $this->guardrailPolicyService, trace: $request->trace);
+		$guardrail->resolve(organisation: $turn['organisation']);
+		$guardrail->screenToolDetails(channel: $request->channel);
+		$turn['userMessage'] = $guardrail->screenInput(text: $request->userMessage);
+
+		return [$turn, $guardrail];
+
+	}//end screenedTurn()
 
 	/**
 	 * Answer an admitted turn and store the answer, its provenance, reasoning and context usage.
