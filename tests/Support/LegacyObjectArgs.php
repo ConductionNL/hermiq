@@ -23,12 +23,12 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Support;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
-use OCA\OpenRegister\Contract\LockRequest;
+use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Contract\UnlockRequest;
+use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
 use PHPUnit\Framework\Constraint\Callback;
 use PHPUnit\Framework\Constraint\Constraint;
 use PHPUnit\Framework\Constraint\IsAnything;
@@ -301,7 +301,6 @@ final class LegacyObjectArgs {
 			return ['identifier' => $value->identifier] + self::set(values: [
 				'process' => [$value->process, null],
 				'duration' => [$value->duration, null],
-				'advisory' => [$value->advisory, false],
 				'runUuid' => [$value->runUuid, null],
 				'nodeId' => [$value->nodeId, null],
 			]);
