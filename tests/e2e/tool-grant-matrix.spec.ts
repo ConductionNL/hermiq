@@ -1,4 +1,4 @@
-/**
+/*!
  * The tool-grant matrix on an agent's detail page.
  *
  * 🔴 This suite exists because the matrix's id parser was wrong about 35 of the

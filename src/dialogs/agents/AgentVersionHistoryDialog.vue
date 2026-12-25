@@ -95,13 +95,13 @@
 								}}
 							</span>
 							<NcButton
-								type="tertiary"
+								variant="tertiary"
 								:disabled="rollingBackId !== null"
 								@click="confirmingId = null">
 								{{ t('hermiq', 'Cancel') }}
 							</NcButton>
 							<NcButton
-								type="error"
+								variant="error"
 								:disabled="rollingBackId !== null"
 								@click="performRollback(version)">
 								<template v-if="rollingBackId === version.id" #icon>
@@ -112,7 +112,7 @@
 						</span>
 						<NcButton
 							v-else
-							type="tertiary"
+							variant="tertiary"
 							:disabled="rollingBackId !== null"
 							:aria-label="t('hermiq', 'Roll back to this version')"
 							@click="confirmingId = version.id">
@@ -135,7 +135,7 @@
 				{{ t('hermiq', 'Close') }}
 			</NcButton>
 			<NcButton
-				type="primary"
+				variant="primary"
 				:disabled="selected.length !== 2"
 				@click="compare">
 				{{ t('hermiq', 'Compare selected') }}
@@ -231,6 +231,7 @@ export default {
 		show: {
 			immediate: true,
 			/**
+			 * @param {boolean} open
 			 * @spec openspec/changes/archive/2026-07-13-agent-versioning/tasks.md#task-4-frontend-version-history-diff-and-one-click-rollback-on-agentdetail
 			 */
 			handler(open) {

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -267,6 +267,9 @@ function purge(css, used) {
 	return kept.join('\n')
 }
 
+/**
+ *
+ */
 function build() {
 	if (fs.existsSync(SOURCE) === false) {
 		console.error(`Source stylesheet not found: ${SOURCE}`)
