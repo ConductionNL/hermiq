@@ -1,0 +1,81 @@
+{
+  "change": "persistent-llm-process",
+  "project": "hermiq",
+  "repo": "ConductionNL/hermiq",
+  "base_branch": "main",
+  "tracking_issue": 2601,
+  "feature_branch": "feature/2601/persistent-llm-process",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Land `tool-scope-security-default` first",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Decide the token strategy (design D0.1) before writing any pool code",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Switch the anthropic provider from `-p` one-shot to `--input-format stream-json` + `--output-format stream-json`",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Add a process pool in `exapp/llm-runner` keyed by (agent, user)",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Dispatch a turn as a newline-delimited `{\"type\":\"user\",\"message\":{…}}` frame to a live process",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Bound the pool and reap idle processes",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Prove no conversation state crosses turns, using a distinctive token",
+      "status": "pending"
+    },
+    {
+      "id": 8,
+      "title": "Invalidate an agent's pooled processes when its grants change, immediately — not at idle reap",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "Reap a process on repeated `api_retry` with `error_status: 401`",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "Fall back to spawning on any pool miss, unhealthy process, or dispatch failure",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "Measure request-start → first MCP packet, before and after, same instance, same prompt",
+      "status": "pending"
+    },
+    {
+      "id": 12,
+      "title": "Expose the pool hit rate",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "Report the result even if it disappoints",
+      "status": "pending"
+    },
+    {
+      "id": 14,
+      "title": "Stop the CLI's `GET /apps/hermiq/api/mcp/run` → 401 round trip (a GET route answers 405 `Allow: POST`, the MCP transport's \"no stream here\", instead of the SPA catch-all's login 401: `McpRunStreamController`)",
+      "status": "done"
+    }
+  ]
+}
