@@ -1,4 +1,4 @@
-/**
+/*!
  * The tool taxonomy: which cluster and verb each tool belongs to.
  *
  * Separate from `toolOversight.js` deliberately. That module answers what one

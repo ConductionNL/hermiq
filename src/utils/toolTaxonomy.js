@@ -1,4 +1,4 @@
-/**
+/*!
  * Reading a tool id as a verb and a subject.
  *
  * Lifted out of ToolGrantMatrix.vue so it can be tested. It was the one piece

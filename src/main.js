@@ -29,6 +29,7 @@ import pinia from './pinia.js'
 // Once fully migrated to v2, remove the customComponents import and prop.
 import registry from './registry.js'
 import { registerEnglishFallback } from './utils/englishFallback.js'
+import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 // Must stay first: sets __webpack_public_path__ before any dynamic import()
 // (the CnIconPicker MDI catalogue, the toast-ui markdown editor) triggers
@@ -62,8 +63,12 @@ registerIcons(appIcons)
 // available". Silent: no console error, and a custom widget in the same grid
 // still renders, so the dashboard looks half-built rather than mis-wired.
 registerBuiltinDashboardWidgets()
+// With the app id, a library that reads its strings from hermiq's own
+// l10n/<lang>.js (or fetches only the reader's catalogue) can do so; the
+// mount waits for a returned promise, because t() is not reactive.
+let libraryTranslationsReady = null
 try {
-	registerTranslations()
+	libraryTranslationsReady = registerTranslations({ appId: 'hermiq' })
 } catch (e) {
 	// Non-fatal — lib translations fall back to English source.
 	// eslint-disable-next-line no-console
@@ -192,4 +197,4 @@ app.config.globalProperties.t = t
 app.config.globalProperties.n = n
 app.use(pinia)
 app.use(router)
-app.mount('#content')
+whenLibraryTranslated(libraryTranslationsReady, () => app.mount('#content'))

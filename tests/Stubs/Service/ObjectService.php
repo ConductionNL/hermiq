@@ -284,10 +284,10 @@ class ObjectService {
 	}//end deleteObject()
 
 	/**
-	 * Lock an object, or with `$advisory` take the advisory lock on a key
-	 * (mirrors openregister main's ObjectService::lockObject()).
+	 * Lock an object, or with the request's `advisory` flag take the advisory
+	 * lock on a key (mirrors openregister main's ObjectService::lockObject()).
 	 *
-	 * @param LockRequest $request  The identifier, process, duration and advisory flag.
+	 * @param LockRequest $request The identifier, process, duration and advisory flag.
 	 *
 	 * @return array Lock information.
 	 *
