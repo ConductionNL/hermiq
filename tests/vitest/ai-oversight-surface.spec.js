@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * Copyright (C) 2026 Conduction B.V.
  *
@@ -6,6 +6,7 @@
  * count and the log itself filter on sourceType advisory, and the detail page
  * of one decision offers no edit, delete or lifecycle action.
  */
+
 import { describe, expect, it } from 'vitest'
 import manifest from '../../src/manifest.json'
 

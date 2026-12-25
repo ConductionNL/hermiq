@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * Copyright (C) 2026 Conduction B.V.
  *
  * The Agent templates gallery was folded into the Store: no menu item and no
  * route carries the old name, and the Store page is reachable from the menu.
  */
+
 import { describe, expect, it } from 'vitest'
 import manifest from '../../src/manifest.json'
 
