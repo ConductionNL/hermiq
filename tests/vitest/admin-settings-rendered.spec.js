@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -570,9 +570,9 @@ describe('TalkBridgeSettings rendered', () => {
 		const [tokenField, agentField] = w.findAllComponents({ name: 'NcTextField' })
 
 		expect(bindButton().attributes('data-disabled')).toBe('true')
-		await tokenField.vm.$emit('update:value', ' tok ')
+		await tokenField.vm.$emit('update:modelValue', ' tok ')
 		expect(bindButton().attributes('data-disabled')).toBe('true')
-		await agentField.vm.$emit('update:value', 'a9')
+		await agentField.vm.$emit('update:modelValue', 'a9')
 		expect(bindButton().attributes('data-disabled')).toBe('false')
 
 		await bindButton().vm.$emit('click')
@@ -587,8 +587,8 @@ describe('TalkBridgeSettings rendered', () => {
 		bridge.bindTalkRoom.mockRejectedValue(new Error('x'))
 		const w = await mounted(TalkBridgeSettings)
 		const [tokenField, agentField] = w.findAllComponents({ name: 'NcTextField' })
-		await tokenField.vm.$emit('update:value', 'tok')
-		await agentField.vm.$emit('update:value', 'a9')
+		await tokenField.vm.$emit('update:modelValue', 'tok')
+		await agentField.vm.$emit('update:modelValue', 'a9')
 
 		await w.findAllComponents({ name: 'NcButton' }).at(-1).vm.$emit('click')
 		await flushPromises()

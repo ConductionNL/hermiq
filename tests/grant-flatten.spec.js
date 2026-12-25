@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/**
+/*!
  * Reading an agent's grants out of either stored shape.
  *
  * 🔴 This test exists because the function it covers is the one place where a
