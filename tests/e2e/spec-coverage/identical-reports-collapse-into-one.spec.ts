@@ -1,4 +1,4 @@
-/**
+/*!
  * Identical reports collapse into one.
  *
  * Two hundred meldingen about one street-wide power cut become one item with a

@@ -1,4 +1,4 @@
-/**
+/*!
  * The app an agent serves, on the agent form (agents-bound-to-their-app).
  *
  * SPDX-License-Identifier: EUPL-1.2

@@ -476,6 +476,7 @@ run's completion, and the displayed delta MUST NOT be conveyed by color alone.
   own, and confirms past the cost note
 - THEN the paired run endpoint MUST be called with `baseline: true`
 - AND on completion the card MUST reflect the refreshed l5 evidence
+- @e2e exclude covered by eval-and-maturity-mounted.spec.js::runs a paired eval only with a dataset and an agent, and reports the outcome (vitest)
 
 ## Notes
 

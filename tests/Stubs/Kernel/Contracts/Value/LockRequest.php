@@ -49,9 +49,7 @@ final class LockRequest {
 	 * @param string|null $process    What the lock is taken for.
 	 * @param int|null    $duration   Lock duration in seconds.
 	 * @param LockRunStep $runStep    The flow run and node taking it, both null outside a run.
-	 * @param bool        $advisory   Take the advisory (pre-creation) lock without an object lookup.
-	 *
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Parameter object: each flag is a named readonly field.
+	 * @param bool        $advisory   Take the advisory lock on a synthetic key.
 	 */
 	public function __construct(
 		public readonly string $identifier,
