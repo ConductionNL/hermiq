@@ -28,6 +28,7 @@ use Psr\Log\NullLogger;
 
 /**
  * @covers \OCA\Hermiq\Service\Engine\Engine
+ * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
  * @uses \OCA\Hermiq\Service\Agent\AgentAvailability
  * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
