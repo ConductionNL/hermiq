@@ -1,0 +1,101 @@
+{
+  "change": "tools-browser-and-computer-use",
+  "project": "hermiq",
+  "repo": "ConductionNL/hermiq",
+  "base_branch": "main",
+  "tracking_issue": 2602,
+  "feature_branch": "feature/2602/tools-browser-and-computer-use",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (the ExApp tests against a proxy stub; PHPUnit on the decision point)",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test (PHPUnit with the browser stubbed)",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (PHPUnit on classification; the ExApp tests on the field refusal)",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Implement (backend: the `ComputerTarget` schema, `ComputerTargetService`, the admin-only `ComputerTargetController` and its routes; the admin settings section `src/components/settings/ComputerTargets.vue` with `src/modal",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test (PHPUnit with CallService stubbed; Newman on the admin routes; Playwright under tests/e2e/spec-coverage/)",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "Test (PHPUnit on the gate, the catalogue filter and the Anthropic image tool result)",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "Test (PHPUnit with a fake clock; Playwright under tests/e2e/spec-coverage/ on the approval card)",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 14,
+      "title": "Test (PHPUnit on the trace extra)",
+      "status": "done"
+    },
+    {
+      "id": 15,
+      "title": "`openspec validate tools-browser-and-computer-use --type change --strict` passes",
+      "status": "done"
+    },
+    {
+      "id": 16,
+      "title": "PHPUnit, the ExApp tests, Newman and Playwright run once before push, exit codes read",
+      "status": "done"
+    },
+    {
+      "id": 17,
+      "title": "One live browser session against a public test form",
+      "status": "done"
+    },
+    {
+      "id": 18,
+      "title": "One approved click on a test Windows machine through an integriq source",
+      "status": "pending"
+    }
+  ]
+}
