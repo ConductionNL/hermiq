@@ -52,6 +52,7 @@ use RuntimeException;
  * Guard and failure answers of AgentTemplateController.
  *
  * @covers \OCA\Hermiq\Controller\AgentTemplateController
+ * @uses   \OCA\Hermiq\Service\AgentTemplateOwnership
  *
  * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agenttemplate-carries-no-secrets-and-no-tenant-data
  */

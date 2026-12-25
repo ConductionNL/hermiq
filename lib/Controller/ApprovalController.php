@@ -35,13 +35,11 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Controller;
 
-use DateTimeImmutable;
 use InvalidArgumentException;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\ApprovalServiceInterface;
-use OCA\Hermiq\Kernel\Contracts\ComputerUseServiceInterface;
-use OCA\Hermiq\Mcp\ComputerToolDescriptors;
 use OCA\Hermiq\Service\Approval\ApprovalInbox;
+use OCA\Hermiq\Service\Approval\ApprovalScreen;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -73,7 +71,7 @@ class ApprovalController extends Controller {
 	 * @param IUserSession $userSession Resolves the requesting user.
 	 * @param LoggerInterface $logger PSR-3 logger.
 	 * @param ApprovalInbox $approvalInbox The reviewer inbox + reviewer guard.
-	 * @param ComputerUseServiceInterface|null $computerUse Takes the live screenshot a reviewer sees on a computer action.
+	 * @param ApprovalScreen|null $screen The live screen a reviewer sees on a computer action.
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#task-4-1
 	 */
@@ -83,7 +81,7 @@ class ApprovalController extends Controller {
 		private readonly IUserSession $userSession,
 		private readonly LoggerInterface $logger,
 		private readonly ApprovalInbox $approvalInbox,
-		private readonly ?ComputerUseServiceInterface $computerUse = null,
+		private readonly ?ApprovalScreen $screen = null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -168,47 +166,20 @@ class ApprovalController extends Controller {
 			return $guard;
 		}
 
-		$data = $guard->getObject();
-		$args = (array)($data['toolArguments'] ?? []);
-		if ($this->computerUse === null || in_array((string)($data['toolId'] ?? ''), ComputerToolDescriptors::ACTION_IDS, true) === false) {
+		$screen = $this->screen?->read(
+			approval: $guard->getObject(),
+			uid: (string)$this->userSession->getUser()?->getUID()
+		);
+		if ($screen === null) {
 			return new JSONResponse(['error' => 'No screen for this approval'], Http::STATUS_NOT_FOUND);
 		}
 
-		$shot = $this->computerUse->invoke(
-			uid: (string)$this->userSession->getUser()?->getUID(),
-			toolId: ComputerToolDescriptors::SCREENSHOT,
-			arguments: ['target' => (string)($args['target'] ?? '')]
-		);
-		if (isset($shot['error']) === true) {
-			return new JSONResponse(['error' => (string)($shot['error']['message'] ?? 'The machine could not be read')], Http::STATUS_CONFLICT);
+		if (isset($screen['error']) === true) {
+			return new JSONResponse($screen, Http::STATUS_CONFLICT);
 		}
 
-		return new JSONResponse(
-			[
-				'image' => (string)($shot['image'] ?? ''),
-				'mimeType' => (string)($shot['mimeType'] ?? 'image/png'),
-				'width' => (int)($shot['width'] ?? 0),
-				'height' => (int)($shot['height'] ?? 0),
-				'x' => self::coordinate(value: ($args['x'] ?? null)),
-				'y' => self::coordinate(value: ($args['y'] ?? null)),
-			]
-		);
+		return new JSONResponse($screen);
 	}//end screenshot()
-
-	/**
-	 * A stored coordinate as a number, or null when the action has none.
-	 *
-	 * @param mixed $value The stored value.
-	 *
-	 * @return int|null
-	 */
-	private static function coordinate(mixed $value): ?int {
-		if (is_int($value) === true || (is_string($value) === true && ctype_digit($value) === true)) {
-			return (int)$value;
-		}
-
-		return null;
-	}//end coordinate()
 
 	/**
 	 * Add the machine-and-run pre-authorisation to an approved computer action.
@@ -231,8 +202,7 @@ class ApprovalController extends Controller {
 		try {
 			$widened = $this->approvalService->preauthoriseComputerRun(
 				approval: $decided,
-				deciderUid: (string)$this->userSession->getUser()?->getUID(),
-				now: new DateTimeImmutable()
+				deciderUid: (string)$this->userSession->getUser()?->getUID()
 			);
 			$data['preauthorisedUntil'] = (string)($widened['expiresAt'] ?? '');
 		} catch (Throwable $e) {

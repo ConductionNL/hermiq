@@ -47,6 +47,7 @@ use RuntimeException;
  * @uses \OCA\Hermiq\Service\Chat\TurnScope
  * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
  */
 final class ChatControllerSessionLinksTest extends TestCase {
 
@@ -120,4 +121,29 @@ final class ChatControllerSessionLinksTest extends TestCase {
 
 		$this->assertSame(500, $controller->sendMessage()->getStatus());
 	}//end testAFailedTurnRecordsNothing()
+
+	/**
+	 * Opening the companion records no link: of the controller's whole surface, only the send path can reach the recorder.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/session-entity-links/spec.md#requirement-a-link-must-be-recorded-on-use-not-on-view
+	 */
+	public function testOnlySendingATurnCanRecordALink(): void {
+		$reaching = [];
+		$class = new \ReflectionClass(ChatController::class);
+		$file = (array)file($class->getFileName());
+		foreach ($class->getMethods() as $method) {
+			if ($method->getDeclaringClass()->getName() !== ChatController::class || $method->isConstructor() === true) {
+				continue;
+			}
+
+			$body = implode('', array_slice($file, ($method->getStartLine() - 1), ($method->getEndLine() - $method->getStartLine() + 1)));
+			if (str_contains($body, 'recordTurn') === true) {
+				$reaching[] = $method->getName();
+			}
+		}
+
+		$this->assertSame(['sendMessage'], $reaching);
+	}//end testOnlySendingATurnCanRecordALink()
 }//end class

@@ -314,6 +314,8 @@ class OrganisationModelPolicyWriteTest extends TestCase {
 	 */
 	public function testAFallbackOutsideThePolicyIsRefused(): void {
 		$ollamaOnly = [['provider' => 'ollama', 'models' => []]];
+		// The sentence the administrator reads, pinned verbatim (the cases below compare against the constant).
+		$this->assertSame('This fallback is not allowed by the model policy.', OrganisationModelPolicyService::FALLBACK_NOT_ALLOWED);
 		$cases = [
 			[[['provider' => 'openai', 'model' => 'gpt-4o-mini']], OrganisationModelPolicyService::FALLBACK_NOT_ALLOWED],
 			[[['provider' => 'ollama', 'model' => '']], OrganisationModelPolicyService::FALLBACK_NOT_ALLOWED],

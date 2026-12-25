@@ -202,12 +202,18 @@ the response handler SHALL hold the turns before the current one only; the
 response handler SHALL be the single place that appends the current turn.
 
 #### Scenario: The latest question is sent once
+
+@e2e exclude covered by UserTurnSentOnceTest::testOpenAiReceivesTheLatestQuestionOnce and UserTurnSentOnceTest::testOllamaReceivesTheLatestQuestionOnce and UserTurnSentOnceTest::testFireworksReceivesTheLatestQuestionOnce and UserTurnSentOnceTest::testAnthropicReceivesTheLatestQuestionOnce (phpunit)
+
 - **GIVEN** a conversation on the openai, ollama, fireworks or anthropic provider
 - **WHEN** a person asks a question
 - **THEN** the provider request carries that question once
 - **AND** it is the last message of the request
 
 #### Scenario: A multi-turn conversation keeps its earlier turns
+
+@e2e exclude covered by UserTurnSentOnceTest::testOpenAiReceivesTheLatestQuestionOnce (phpunit)
+
 - **GIVEN** a conversation where the person asked a question and the agent answered
 - **WHEN** the person asks a second question
 - **THEN** the provider request carries the first question, then the answer, then the second question
@@ -218,12 +224,14 @@ response handler SHALL be the single place that appends the current turn.
 - **WHEN** the history is built for the model
 - **THEN** the stored copy of the current turn is left out of the history
 - **AND** the stored turn itself is unchanged
+- @e2e exclude covered by MessageHistoryHandlerTest::testTurnHistoryLeavesTheCurrentTurnOutAndKeepsItsSpeaker (phpunit)
 
 #### Scenario: A shared session still names who is asking
 - **GIVEN** a session where two people have taken turns
 - **WHEN** one of them asks a question
 - **THEN** the provider request carries that question once, prefixed with the asker's name
 - **AND** the earlier turns keep their speakers' names as before
+- @e2e exclude covered by MessageHistoryHandlerTest::testTurnHistoryLeavesTheCurrentTurnOutAndKeepsItsSpeaker (phpunit)
 
 ### Requirement: The chat page streams the answer as the agent writes it (REQ-CHSTRM-001)
 
@@ -272,11 +280,13 @@ Rows: `ch-feedback`. Board: `hermiq/HmChat`.
 - **GIVEN** a person rated an answer thumbs down
 - **WHEN** they choose thumbs up on the same answer
 - **THEN** the same `Feedback` object now holds type `positive` and no second object exists
+- @e2e exclude covered by ChatControllerTest::testSendFeedbackUpdatesExistingFeedback (phpunit)
 
 #### Scenario: Someone outside the conversation cannot rate
 - **GIVEN** a conversation a user does not take part in
 - **WHEN** that user posts feedback for one of its answers
 - **THEN** the request is refused with 403 and no `Feedback` object is stored
+- @e2e exclude covered by ChatControllerUncoveredPathsTest::testSendFeedbackOnAForeignConversationIsForbidden (phpunit)
 
 ### Requirement: A long conversation is summarised so it can continue (REQ-SPCOV-009)
 
@@ -336,6 +346,7 @@ carrying the full text.
 - **WHEN** a chat turn streams successfully
 - **THEN** the response contains exactly one `final` event and no `error` event
 - **AND** every `tool_call` is followed by its `tool_result` before `final`
+- @e2e exclude covered by ChatStreamControllerTest::testSuccessfulTurnEmitsExactlyOneFinal and ChatStreamControllerTest::testToolCallThenToolResultPrecedeFinal (phpunit)
 
 #### Scenario: A failed turn ends once
 - **WHEN** a chat turn fails
@@ -379,6 +390,7 @@ in `ScheduleService` SHALL run, with the same decision, before either engine pat
 - **GIVEN** an organisation's kill-switch is engaged and `engine.enabled` is `true`
 - **WHEN** its schedules are due
 - **THEN** neither engine is called for them
+- @e2e exclude covered by ScheduleServiceTest::testKillSwitchHaltsRunWithTheEngineOn (phpunit)
 
 #### Scenario: The approval gate holds a run with the engine on
 - **GIVEN** a schedule with `requiresApproval` `true` and `engine.enabled` `true`

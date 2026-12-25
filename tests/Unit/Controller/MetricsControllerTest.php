@@ -84,4 +84,22 @@ class MetricsControllerTest extends TestCase {
 		self::assertSame(500, $response->getStatus());
 		self::assertSame('', $response->getData());
 	}
+
+	/**
+	 * The scrape endpoint keeps the framework's default admin gate: it opts into neither a non-admin nor a public page.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/observability/spec.md#REQ-OBS-001
+	 */
+	public function testTheScrapeKeepsTheDefaultAdminGate(): void {
+		$attributes = array_map(
+			static fn (\ReflectionAttribute $attribute): string => $attribute->getName(),
+			(new \ReflectionMethod(MetricsController::class, 'index'))->getAttributes()
+		);
+
+		self::assertNotContains(\OCP\AppFramework\Http\Attribute\NoAdminRequired::class, $attributes);
+		self::assertNotContains(\OCP\AppFramework\Http\Attribute\PublicPage::class, $attributes);
+		self::assertSame([], (new \ReflectionClass(MetricsController::class))->getAttributes(\OCP\AppFramework\Http\Attribute\PublicPage::class));
+	}
 }

@@ -78,16 +78,27 @@ final class CredentialShareMatch {
 		}
 
 		foreach ($sharedWith as $entry) {
-			if (is_array($entry) === true
-				&& in_array(($entry['permission'] ?? null), self::SHARE_USE, true) === true
-				&& $this->namesUser(entry: $entry, userId: (string)$actor->userId) === true
-			) {
+			if ($this->grantsUseTo(entry: $entry, userId: (string)$actor->userId) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end grantsUse()
+
+	/**
+	 * Whether one share entry carries a use permission and names the user.
+	 *
+	 * @param mixed  $entry  The share entry, as stored.
+	 * @param string $userId The acting user.
+	 *
+	 * @return bool True when the entry grants the user use.
+	 */
+	private function grantsUseTo(mixed $entry, string $userId): bool {
+		return is_array($entry) === true
+			&& in_array(($entry['permission'] ?? null), self::SHARE_USE, true) === true
+			&& $this->namesUser(entry: $entry, userId: $userId) === true;
+	}//end grantsUseTo()
 
 	/**
 	 * Whether a share entry names the user, or a group the user is in.

@@ -164,21 +164,33 @@ class HostedSandboxDispatch {
 		}
 
 		foreach ($objects as $object) {
-			if (is_object($object) === false || method_exists($object, 'getObject') === false) {
-				continue;
-			}
-
-			$data = (array)$object->getObject();
-			$uuid = '';
-			if (method_exists($object, 'getUuid') === true) {
-				$uuid = (string)$object->getUuid();
-			}
-
-			if ($uuid === $sourceId || (string)($data['slug'] ?? '') === $sourceId || (string)($data['id'] ?? '') === $sourceId) {
+			if ($this->isSource(object: $object, sourceId: $sourceId) === true) {
 				return $object;
 			}
 		}
 
 		return null;
 	}//end source()
+
+	/**
+	 * Whether an object is the integriq source with this uuid, slug or id.
+	 *
+	 * @param mixed  $object   A candidate object.
+	 * @param string $sourceId The uuid, slug or id.
+	 *
+	 * @return bool True when it is that source.
+	 */
+	private function isSource(mixed $object, string $sourceId): bool {
+		if (is_object($object) === false || method_exists($object, 'getObject') === false) {
+			return false;
+		}
+
+		$data = (array)$object->getObject();
+		$uuid = '';
+		if (method_exists($object, 'getUuid') === true) {
+			$uuid = (string)$object->getUuid();
+		}
+
+		return $uuid === $sourceId || (string)($data['slug'] ?? '') === $sourceId || (string)($data['id'] ?? '') === $sourceId;
+	}//end isSource()
 }//end class

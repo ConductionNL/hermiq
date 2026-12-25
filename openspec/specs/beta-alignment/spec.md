@@ -14,6 +14,7 @@ identical to their `lang="en"` counterpart.
 - **WHEN** `<summary lang="nl">` is compared against `<summary lang="en">`, and
   `<description lang="nl">` against `<description lang="en">`
 - **THEN** neither Dutch field MUST be an exact copy of its English counterpart
+- @e2e exclude covered by InfoXmlDutchCopyTest::testTheDutchStoreTextsAreNotCopiesOfTheEnglish (phpunit)
 
 ### Requirement: A public product page MUST exist at conduction.nl/apps/hermiq in both locales
 Both locale pages MUST exist and describe the same canonical feature list:
@@ -51,3 +52,4 @@ corresponding implementation exists in `lib/`.
 - **THEN** it MUST NOT describe generic app-template scaffold components
   (`ExampleWidget`, `ExampleToolProvider`) that are not part of Hermiq's real,
   shipped feature set
+- @e2e exclude covered by DocsIntroNoScaffoldLeftoverTest::testTheIntroDescribesNoScaffoldComponent (phpunit)

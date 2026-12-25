@@ -67,6 +67,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use PHPUnit\Framework\MockObject\MockObject;
+use DateTimeInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
@@ -210,6 +211,13 @@ class ScheduleServiceTest extends TestCase {
 	private AgentVersionService $agentVersionService;
 
 	/**
+	 * The skill version pin service (a plain mock unless a test replaces it).
+	 *
+	 * @var SkillVersionService|null
+	 */
+	private ?SkillVersionService $skillVersionService = null;
+
+	/**
 	 * Real DelegationContext (sub-agent-delegation) — a plain, stateful value
 	 * object, not a mock, so tests can inspect the pushed/popped frame after a
 	 * run (depth/anchor/ancestry/fan-out).
@@ -331,7 +339,7 @@ class ScheduleServiceTest extends TestCase {
 
 		// agent-versioning: a stable, non-null pin by default (never fatal to a run).
 		$this->agentVersionService = $this->createMock(AgentVersionService::class);
-		$this->agentVersionService->method('currentVersionId')->willReturn('version-1');
+		$this->agentVersionService->method('versionIdAt')->willReturn('version-1');
 
 		// Sub-agent-delegation: a real, fresh call-stack per test (no frame pushed
 		// until an Engine-path run actually starts).
@@ -369,7 +377,7 @@ class ScheduleServiceTest extends TestCase {
 			budgetService: $this->budgetService,
 			guardrailPolicyService: $this->guardrailPolicyService,
 			agentVersionService: $this->agentVersionService,
-			skillVersionService: $this->createMock(SkillVersionService::class),
+			skillVersionService: ($this->skillVersionService ?? $this->createMock(SkillVersionService::class)),
 			delegationContext: $this->delegationContext,
 			jobList: ($jobList ?? $this->createMock(IJobList::class)),
 			retentionPolicy: $retentionPolicy,
@@ -1095,6 +1103,122 @@ class ScheduleServiceTest extends TestCase {
 	}//end testSuccessfulRunWritesRunAuditEntry()
 
 	/**
+	 * The audit entry pins the version that was current when the run started: a
+	 * version created while the run is in flight is not what the entry records.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#a-scheduled-runs-audit-entry-records-the-agent-version-that-ran
+	 */
+	public function testTheRunEntryPinsTheVersionCurrentAtRunStart(): void {
+		$this->agentVersionService = $this->createMock(AgentVersionService::class);
+		// A new version is accepted while the turn runs: the lookup answers by
+		// the moment it is asked about, so only the run's start pins the old one.
+		$midRun = null;
+		$this->agentVersionService = $this->createMock(AgentVersionService::class);
+		$this->agentVersionService->method('versionIdAt')->willReturnCallback(
+			function (string $agentUuid, DateTimeInterface $at) use (&$midRun): ?string {
+				if ($agentUuid !== 'agent-uuid' || $midRun === null) {
+					return null;
+				}
+
+				return ($at < $midRun) ? 'version-at-start' : 'version-made-during-the-run';
+			}
+		);
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->method('processMessage')->willReturnCallback(
+			function () use (&$midRun) {
+				usleep(2000);
+				$midRun = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+				usleep(2000);
+				return ['message' => 'done', 'usage' => []];
+			}
+		);
+		$this->service = $this->makeService();
+
+		$this->objectService->method('findAll')->willReturn(
+			[
+				$this->schedule(
+					[
+						'kind' => 'interval',
+						'intervalMinutes' => 60,
+						'agentId' => 'agent-uuid',
+						'prompt' => 'go',
+						'deliver' => 'none',
+						'enabled' => true,
+						'nextRun' => '2020-01-01T00:00:00+00:00',
+						'repeat' => ['times' => 0, 'completed' => 0],
+					]
+				),
+			]
+		);
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+
+		$this->service->run();
+
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertSame('version-at-start', $this->auditCalls[0]['context']['agentVersion']);
+
+	}//end testTheRunEntryPinsTheVersionCurrentAtRunStart()
+
+	/**
+	 * The skill version pins are taken as of the run's start as well: a skill
+	 * version accepted while the run is in flight is not recorded as the one
+	 * that ran.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-runs-pin-the-exact-skill-versions-that-executed
+	 */
+	public function testTheRunEntryPinsSkillVersionsAsOfRunStart(): void {
+		$midRun = null;
+		$this->skillVersionService = $this->createMock(SkillVersionService::class);
+		$this->skillVersionService->method('pinsFor')->willReturnCallback(
+			function (array $skillUuids, ?DateTimeInterface $at = null) use (&$midRun): array {
+				if ($at === null || $midRun === null) {
+					return ['skill-1' => 'newest-version'];
+				}
+
+				return ($at < $midRun) ? ['skill-1' => 'version-at-start'] : ['skill-1' => 'version-made-during-the-run'];
+			}
+		);
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->method('processMessage')->willReturnCallback(
+			function () use (&$midRun) {
+				usleep(2000);
+				$midRun = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+				usleep(2000);
+				return ['message' => 'done', 'usage' => []];
+			}
+		);
+		$this->service = $this->makeService();
+
+		$this->objectService->method('findAll')->willReturn(
+			[
+				$this->schedule(
+					[
+						'kind' => 'interval',
+						'intervalMinutes' => 60,
+						'agentId' => 'agent-uuid',
+						'prompt' => 'go',
+						'deliver' => 'none',
+						'enabled' => true,
+						'nextRun' => '2020-01-01T00:00:00+00:00',
+						'repeat' => ['times' => 0, 'completed' => 0],
+					]
+				),
+			]
+		);
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+
+		$this->service->run();
+
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertSame(['skill-1' => 'version-at-start'], $this->auditCalls[0]['context']['skillVersions']);
+
+	}//end testTheRunEntryPinsSkillVersionsAsOfRunStart()
+
+	/**
 	 * The run entry names the build the agent pinned, next to the version, and
 	 * null when the agent pins none.
 	 *
@@ -1159,7 +1283,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
 
 		$this->agentVersionService = $this->createMock(AgentVersionService::class);
-		$this->agentVersionService->method('currentVersionId')->with('agent-uuid')->willReturn(null);
+		$this->agentVersionService->method('versionIdAt')->with('agent-uuid', $this->isInstanceOf(DateTimeInterface::class))->willReturn(null);
 		$this->service = $this->makeService();
 
 		$this->service->run();
@@ -1261,6 +1385,7 @@ class ScheduleServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/run-audit-log/tasks.md#task-2-4
+	 * @spec openspec/specs/run-audit-log/spec.md#scenario-an-api-key-in-tool-output-is-masked
 	 */
 	public function testRunAuditSummaryIsRedactedBeforeWrite(): void {
 		// The agent output leaks an API-key-shaped token.
@@ -1297,6 +1422,8 @@ class ScheduleServiceTest extends TestCase {
 			$summary,
 			'The raw API key must never reach the immutable audit context.'
 		);
+		$this->assertStringStartsWith('done, key=', $summary, 'The token is masked in place, not the whole output dropped.');
+		$this->assertStringEndsWith(' used', $summary, 'The text after the token survives the mask.');
 
 	}//end testRunAuditSummaryIsRedactedBeforeWrite()
 
@@ -1394,6 +1521,102 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertSame('skipped_killswitch', $this->auditCalls[0]['context']['status']);
 
 	}//end testKillSwitchSkipsRun()
+
+	/**
+	 * One tick with a due schedule in each of two organisations, the kill-switch
+	 * engaged for one: that organisation's run is skipped and never reaches the
+	 * agent, the other organisation's run goes ahead in the same tick.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-an-org-admin-activates-the-kill-switch
+	 */
+	public function testKillSwitchHaltsOneOrganisationAndLetsTheOtherRun(): void {
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->expects($this->once())->method('processMessage')->willReturn(['message' => 'done', 'usage' => []]);
+		$this->service = $this->makeService();
+
+		$due = static fn (string $agentId): array => [
+			'kind' => 'interval',
+			'intervalMinutes' => 60,
+			'agentId' => $agentId,
+			'prompt' => 'go',
+			'deliver' => 'none',
+			'enabled' => true,
+			'nextRun' => '2000-01-01T00:00:00+00:00',
+			'repeat' => ['times' => 0, 'completed' => 0],
+		];
+		$halted = $this->schedule($due('agent-of-a'), 'sched-a');
+		$halted->setOrganisation('org-a');
+		$running = $this->schedule($due('agent-of-b'), 'sched-b');
+		$running->setOrganisation('org-b');
+
+		$control = new ObjectEntity();
+		$control->setUuid('ctrl-a');
+		$control->setOrganisation('org-a');
+		$control->setObject(['engaged' => true]);
+
+		// findAll: call 1 = due schedules; call 2 = engaged kill-switches.
+		$this->objectService->method('findAll')->willReturnOnConsecutiveCalls([$halted, $running], [$control], [], [], []);
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+
+		$this->service->run();
+
+		$statusByAgent = [];
+		foreach ($this->auditCalls as $call) {
+			$statusByAgent[$call['context']['agentId']] = $call['context']['status'];
+		}
+
+		$this->assertSame(['agent-of-a' => 'skipped_killswitch', 'agent-of-b' => 'ok'], $statusByAgent);
+
+	}//end testKillSwitchHaltsOneOrganisationAndLetsTheOtherRun()
+
+	/**
+	 * With the in-app engine switched on, an engaged kill-switch still halts a
+	 * due schedule: neither the engine nor ChatService is called.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#the-kill-switch-halts-runs-with-the-engine-on
+	 */
+	public function testKillSwitchHaltsRunWithTheEngineOn(): void {
+		$this->appConfig = $this->createMock(IAppConfig::class);
+		$this->appConfig->method('getValueString')->willReturn('true');
+		$this->engine = $this->createMock(Engine::class);
+		$this->engine->expects($this->never())->method('processMessage');
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->expects($this->never())->method('processMessage');
+		$this->service = $this->makeService();
+
+		$killed = $this->schedule(
+			[
+				'kind' => 'interval',
+				'intervalMinutes' => 60,
+				'agentId' => 'agent-uuid',
+				'prompt' => 'go',
+				'deliver' => 'none',
+				'enabled' => true,
+				'nextRun' => '2000-01-01T00:00:00+00:00',
+				'repeat' => ['times' => 0, 'completed' => 0],
+			],
+			'killed-sched'
+		);
+		$killed->setOrganisation('org-x');
+
+		$control = new ObjectEntity();
+		$control->setUuid('ctrl-1');
+		$control->setOrganisation('org-x');
+		$control->setObject(['engaged' => true]);
+
+		$this->objectService->method('findAll')->willReturnOnConsecutiveCalls([$killed], [$control]);
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+
+		$this->service->run();
+
+		$this->assertCount(1, $this->auditCalls, 'A halted run must still be audited.');
+		$this->assertSame('skipped_killswitch', $this->auditCalls[0]['context']['status']);
+
+	}//end testKillSwitchHaltsRunWithTheEngineOn()
 
 	/**
 	 * isOrganisationEngaged() — the reusable public kill-switch check
@@ -2249,6 +2472,10 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertCount(1, $this->auditCalls);
 		$disclosure = $this->auditCalls[0]['context']['providerDisclosure'];
 		$this->assertSame('anthropic', $disclosure['provider']);
+		$this->assertSame('claude-sonnet-5', $disclosure['model']);
+		$this->assertSame('eu', $disclosure['residency']);
+		$this->assertSame('Frankfurt', $disclosure['location']);
+		$this->assertArrayHasKey('feature', $disclosure);
 		$this->assertSame('no-training', $disclosure['dataUse']);
 		$this->assertSame('Anthropic commercial terms, checked 2026-09-01', $disclosure['termsReference']);
 
@@ -2732,6 +2959,99 @@ class ScheduleServiceTest extends TestCase {
 	}//end testFindDueSchedulesSkipsFutureNextRunWithoutRetryState()
 
 	/**
+	 * A paused (disabled) schedule is skipped on every tick even when it is due,
+	 * also when the store hands it back despite the enabled filter.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#pause-a-schedule
+	 */
+	public function testADisabledScheduleIsSkippedEvenWhenDue(): void {
+		$paused = $this->schedule(
+			[
+				'kind' => 'interval',
+				'intervalMinutes' => 60,
+				'agentId' => 'agent-uuid',
+				'prompt' => 'go',
+				'deliver' => 'none',
+				'enabled' => false,
+				'nextRun' => '2020-01-01T00:00:00+00:00',
+				'repeat' => ['times' => 0, 'completed' => 0],
+			],
+			'paused-sched'
+		);
+
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->expects($this->never())->method('processMessage');
+		$this->service = $this->makeService();
+
+		$this->objectService->method('findAll')->willReturnCallback(
+			static function (...$args) use ($paused): array {
+				$config = ($args['config'] ?? ($args[0] ?? []));
+				TestCase::assertSame(true, ($config['filters']['enabled'] ?? null), 'The store is asked for enabled schedules only.');
+				return [$paused];
+			}
+		);
+
+		$this->service->run();
+		$this->service->run();
+
+		$this->assertEmpty($this->auditCalls, 'A disabled schedule must not be dispatched, however overdue.');
+
+	}//end testADisabledScheduleIsSkippedEvenWhenDue()
+
+	/**
+	 * A scheduled run whose agent resolves to an out-of-policy provider fails: the schedule records an
+	 * error naming the rejected provider and the run's audit entry carries the refusal.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-run-time-enforcement-of-the-effective-model-policy
+	 */
+	public function testAScheduledRunWithAnOutOfPolicyProviderIsRefusedAndAudited(): void {
+		$refusal = "Refused by the model-policy check: organisation 'org-a' does not permit provider 'openai' model 'gpt-4o'.";
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->method('processMessage')->willThrowException(new \OCA\Hermiq\Service\Llm\ModelPolicyViolationException($refusal, 422));
+		$this->service = $this->makeService();
+
+		$this->objectService->method('findAll')->willReturn(
+			[
+				$this->schedule(
+					[
+						'kind' => 'interval',
+						'intervalMinutes' => 60,
+						'agentId' => 'agent-uuid',
+						'prompt' => 'go',
+						'deliver' => 'none',
+						'enabled' => true,
+						'nextRun' => '2000-01-01T00:00:00+00:00',
+						'repeat' => ['times' => 0, 'completed' => 0],
+					],
+					'policy-sched'
+				),
+			]
+		);
+		$this->objectService->method('find')->willReturn(null);
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return new ObjectEntity();
+			}
+		);
+
+		$this->service->run();
+
+		$final = end($saved);
+		$this->assertSame('error', $final['lastStatus']);
+		$this->assertStringContainsString("provider 'openai'", $final['lastError']);
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertSame('error', $this->auditCalls[0]['context']['status']);
+		$this->assertStringContainsString("provider 'openai'", (string)json_encode($this->auditCalls[0]['context']));
+
+	}//end testAScheduledRunWithAnOutOfPolicyProviderIsRefusedAndAudited()
+
+	/**
 	 * run-reliability: retryEnabled=false behaves exactly as before this change —
 	 * no retryState is ever set on a failure.
 	 *
@@ -2963,6 +3283,75 @@ class ScheduleServiceTest extends TestCase {
 	}//end testRetryBudgetExhaustedMarksDeadLetterAndAlertsOwner()
 
 	/**
+	 * A scheduled run whose prompt the input guardrail blocks fails exactly like
+	 * any other agent-turn failure: on its last attempt it is dead-lettered, the
+	 * retry state is cleared, the dead-letter count rises and the owner gets one
+	 * failure alert, which names the cause. Both causes run through the same
+	 * assertions, so a separate failure path for a block would fail one of them.
+	 *
+	 * @param bool   $blockInput True to fail on the input guardrail, false to fail in the chat call.
+	 * @param string $cause      What the alert must name.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-guardrails/spec.md#scenario-a-blocked-scheduled-run-is-recorded-and-alerted-like-any-other-run-failure
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('lastAttemptFailures')]
+	public function testABlockedScheduledRunFailsLikeAnyOtherRunFailure(bool $blockInput, string $cause): void {
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->method('processMessage')->willThrowException(new \RuntimeException('chat failure'));
+		$this->guardrailPolicyService = $this->createMock(GuardrailPolicyService::class);
+		$this->guardrailPolicyService->method('effectivePolicyFor')->willReturn(['inputFilters' => [], 'outputFilters' => [], 'toolPolicy' => []]);
+		$this->guardrailPolicyService->method('filterInput')->willReturn(['text' => '', 'blocked' => $blockInput, 'reason' => 'prompt injection']);
+		$this->guardrailPolicyService->method('filterOutput')->willReturnCallback(
+			static fn (array $policy, string $text): array => ['text' => $text, 'blocked' => false, 'reason' => null]
+		);
+		$alerts = [];
+		$this->deliveryService = $this->createMock(DeliveryService::class);
+		$this->deliveryService->method('deliverFailureAlert')->willReturnCallback(
+			function (ObjectEntity $schedule, string $message) use (&$alerts): DeliveryResult {
+				$alerts[] = $message;
+				return new DeliveryResult(delivered: true, channel: 'notification', fellBack: false, warning: null);
+			}
+		);
+
+		$saved = $this->runOneDue(
+			[
+				'retryEnabled' => true,
+				'retryMaxAttempts' => 2,
+				'retryBackoffBaseSeconds' => 60,
+				'circuitBreakerThreshold' => 3,
+				'consecutiveDeadLetters' => 0,
+				'nextRun' => '2030-01-01T00:00:00+00:00',
+				'repeat' => ['times' => 0, 'completed' => 0],
+				'retryState' => ['attempt' => 1, 'nextAttemptAt' => '2000-01-01T00:00:00+00:00'],
+			]
+		);
+
+		$final = end($saved);
+		$this->assertSame('dead_letter', $final['lastStatus']);
+		$this->assertNull($final['retryState']);
+		$this->assertSame(1, $final['consecutiveDeadLetters']);
+		$this->assertSame('dead_letter', $this->auditCalls[0]['context']['status']);
+		$this->assertCount(1, $alerts);
+		$this->assertStringContainsString($cause, $alerts[0]);
+
+	}//end testABlockedScheduledRunFailsLikeAnyOtherRunFailure()
+
+	/**
+	 * The two ways a last attempt fails: in the chat call, and on the input guardrail.
+	 *
+	 * @return array<string, array{0: bool, 1: string}>
+	 */
+	public static function lastAttemptFailures(): array {
+		return [
+			'chat call fails' => [false, 'chat failure'],
+			'input guardrail blocks' => [true, 'prompt injection'],
+		];
+
+	}//end lastAttemptFailures()
+
+	/**
 	 * run-reliability: a kind='once' schedule stays enabled=true while its retry
 	 * sequence is still open — the finite-repeat/one-shot auto-disable is deferred.
 	 *
@@ -3123,6 +3512,8 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertSame('paused_circuit_breaker', $final['lastStatus']);
 		$this->assertFalse($final['enabled'], 'The circuit breaker must auto-pause the schedule.');
 		$this->assertSame(3, $final['consecutiveDeadLetters']);
+		$this->assertNotSame([], $this->auditCalls, 'the tripping occurrence is written to run history');
+		$this->assertSame('paused_circuit_breaker', end($this->auditCalls)['context']['status'], 'run history says why the schedule stopped');
 
 	}//end testCircuitBreakerTripsAndAlertsOwnerDistinctly()
 
@@ -3766,6 +4157,40 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertSame('ORIGINAL prompt text', $this->auditCalls[0]['context']['prompt']);
 
 	}//end testReplayRunUsesOriginalPromptNotCurrentScheduleField()
+
+	/**
+	 * A replay runs under the dry-run rules: the engine call is flagged as a
+	 * dry run and the audit entry is marked dryRun, so it never counts as a
+	 * real run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#scenario-replay-is-always-a-dry-run
+	 */
+	public function testReplayRunIsAlwaysARecordedDryRun(): void {
+		$this->wireEngineEnabled(['message' => 'replay output']);
+
+		$engineDryRun = null;
+		$this->engine = $this->createMock(Engine::class);
+		$this->engine->method('processMessage')->willReturnCallback(
+			function (string $conversationId, string $userId, string $userMessage, array $selectedViews = [], array $selectedTools = [], array $ragSettings = [], array $context = [], $channel = null, $trace = null, bool $dryRun = false) use (&$engineDryRun): array {
+				$engineDryRun = $dryRun;
+				return ['message' => 'replay output'];
+			}
+		);
+		$this->service = $this->makeService();
+
+		$this->service->replayRun(
+			schedule: $this->engineEnabledSchedule(),
+			runId: 'run-9',
+			originalTrace: ['status' => 'ok', 'steps' => [], 'summary' => 'x', 'prompt' => 'P']
+		);
+
+		$this->assertTrue($engineDryRun);
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertTrue($this->auditCalls[0]['context']['dryRun']);
+
+	}//end testReplayRunIsAlwaysARecordedDryRun()
 
 	/**
 	 * The replay diff reports a changed tool sequence position-by-position
@@ -5172,6 +5597,48 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertSame('Output filter', $guardrails[0]['name']);
 		$this->assertSame('redacted', $guardrails[0]['outcome']);
 	}//end testAnActingOutputFilterIsRecordedAsAStep()
+
+	/**
+	 * With an output policy of `block`, an answer carrying a secret reaches the
+	 * delivery channel only as the withheld-response placeholder, never raw. The
+	 * policy service is the real one (only the policy lookup is stubbed), so the
+	 * detection and the placeholder are the production ones. The engine flag is
+	 * off, so this is the legacy (non-in-app-engine) path.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-guardrails/spec.md#scenario-a-blocked-output-is-never-delivered-to-talk-or-a-notification
+	 * @spec openspec/specs/agent-guardrails/spec.md#scenario-the-output-filter-still-applies-on-the-legacy-non-in-app-engine-execution-path
+	 */
+	public function testABlockedOutputReachesDeliveryOnlyAsThePlaceholder(): void {
+		$guardrails = $this->getMockBuilder(GuardrailPolicyService::class)
+			->setConstructorArgs([$this->createMock(ObjectService::class), $this->redactionService])
+			->onlyMethods(['effectivePolicyFor'])
+			->getMock();
+		$guardrails->method('effectivePolicyFor')->willReturn(
+			[
+				'inputFilters' => ['piiAction' => 'off', 'promptInjectionAction' => 'off'],
+				'outputFilters' => ['piiAction' => 'block'],
+				'toolPolicy' => [],
+			]
+		);
+		$this->guardrailPolicyService = $guardrails;
+		$this->chatService = $this->createMock(ChatService::class);
+		$this->chatService->method('processMessage')->willReturn(['message' => 'done, key=sk-ABCDEF1234567890XYZ used']);
+		$delivered = [];
+		$this->deliveryService = $this->createMock(DeliveryService::class);
+		$this->deliveryService->method('deliver')->willReturnCallback(
+			function (string $channel, string $output) use (&$delivered): DeliveryResult {
+				$delivered[] = [$channel, $output];
+				return new DeliveryResult(delivered: true, channel: $channel, fellBack: false, warning: null);
+			}
+		);
+
+		$this->runOneDue(['deliver' => 'talk']);
+
+		$this->assertSame([['talk', $guardrails->withheldPlaceholder()]], $delivered);
+
+	}//end testABlockedOutputReachesDeliveryOnlyAsThePlaceholder()
 
 	/**
 	 * A cron schedule without an expression, or an interval of no minutes, has no next run.

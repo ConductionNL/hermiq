@@ -26,10 +26,9 @@ namespace OCA\Hermiq\BackgroundJob;
 
 use DateTime;
 use DateTimeImmutable;
+use OCA\Hermiq\Service\ObjectSaver;
 use OCA\Hermiq\Service\ReportSubscriptionSchedule;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
@@ -145,14 +144,14 @@ class ReportSubscriptionJob extends TimedJob {
 
 		$data['lastSent'] = $this->schedule->stamp(moment: $now);
 		unset($data['@self'], $data['id']);
-		$this->objectService->saveObject(
+		(new ObjectSaver())->save(
+			objectService: $this->objectService,
 			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-				uuid: (string)$subscription->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
+			register: self::REGISTER,
+			schema: self::SCHEMA,
+			uuid: (string)$subscription->getUuid(),
+			rbac: false,
+			multitenancy: false
 		);
 
 		return true;

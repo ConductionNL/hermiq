@@ -40,6 +40,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\BackgroundJob\ReportSubscriptionJob
  * @uses   \OCA\Hermiq\Service\ReportSubscriptionSchedule
+ * @uses   \OCA\Hermiq\Service\ObjectSaver
  */
 class ReportSubscriptionJobCoverageTest extends TestCase {
 

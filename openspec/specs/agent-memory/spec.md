@@ -24,6 +24,7 @@ when the budget is exceeded rather than silently truncating history.
 - WHEN a new memory entry is appended during a run
 - THEN the system MUST persist the new entry
 - AND the system MUST flag the object for a consolidation nudge instead of silently dropping older entries
+- @e2e exclude covered by MemoryServiceTest::testAppendOverBudgetFlagsAndKeepsEntries (phpunit)
 
 ### Requirement: Cross-session recall via OR search
 The system MUST make prior `Session`/`SessionTurn` objects recallable by an agent through OpenRegister's
@@ -45,6 +46,7 @@ another tenant's agent memory.
 - WHEN a user belonging only to organisation B requests M via the API
 - THEN the system MUST deny access
 - AND the system MUST NOT leak M's contents in the response
+- @e2e exclude covered by MemoryControllerTest::testMemoryIsRefusedForAForeignPrivateAgent (phpunit)
 
 ### Requirement: Agent self-service memory write tool
 The system MUST expose an MCP tool (`hermiq.rememberMemory`) that lets an agent append a
@@ -55,6 +57,9 @@ acting user's `UserProfile` object), reusing `MemoryService::appendMemoryEntry()
 requirement below).
 
 #### Scenario: An agent remembers a fact about itself
+
+@e2e exclude covered by HermiqToolProviderTest::testRememberMemoryAgentScopeDelegatesToAppendMemoryEntry and MemoryServiceTest::testAppendOverBudgetFlagsAndKeepsEntries (phpunit)
+
 - GIVEN an agent is running inside `ToolLoop` and its `Agent.tools` allowlist includes
   `hermiq.rememberMemory` (or is empty)
 - WHEN the agent calls `hermiq.rememberMemory` with `content` and `scope: agent`
@@ -64,6 +69,9 @@ requirement below).
   object's `charBudget`, without dropping any existing entry
 
 #### Scenario: An agent remembers a fact about the person it serves
+
+@e2e exclude covered by HermiqToolProviderTest::testRememberMemoryUserScopeUsesActingUidNeverCallerSupplied (phpunit)
+
 - GIVEN an agent is running inside `ToolLoop` on behalf of acting user U
 - WHEN the agent calls `hermiq.rememberMemory` with `content` and `scope: user`
 - THEN the system MUST append the entry to U's `UserProfile` object for that agent via
@@ -102,12 +110,14 @@ throw.
 - THEN the system MUST set that entry's `deletedAt` to the current time
 - AND the entry MUST NOT be removed from the object's stored `entries` array
 - AND subsequent `hermiq.recallMemory` calls MUST NOT return that entry
+- @e2e exclude covered by MemoryServiceTest::testForgetEntrySoftDeletesButKeepsEntryInArray (phpunit)
 
 #### Scenario: An agent tries to forget an id that does not exist
 - GIVEN an agent's `Memory` and `UserProfile` objects contain no entry with id `E`
 - WHEN the agent calls `hermiq.forgetMemory` with `id: E`
 - THEN the system MUST return a structured "not found" result
 - AND the system MUST NOT throw or fail the agent's turn
+- @e2e exclude covered by MemoryServiceTest::testForgetEntryUnknownIdReturnsNotFound (phpunit)
 
 ### Requirement: Memory writes are redacted before persist
 The system MUST apply `RedactionService`'s secret/PII redaction to memory entry text
@@ -123,6 +133,7 @@ memory (and therefore can never enter OpenRegister's append-only AuditTrail) unr
 - THEN the system MUST mask the recognised credential substring before the entry is
   stored
 - AND the surrounding fact text MUST be preserved unmasked
+- @e2e exclude covered by MemoryServiceTest::testAppendRedactsSecretBeforePersist (phpunit)
 
 ### Requirement: Memory tool governance is fully inherited, not reimplemented
 The system MUST NOT introduce a new audit-write mechanism, a new tracing mechanism, or a
@@ -142,6 +153,7 @@ sufficient to deny an agent any of the three memory tools with zero additional c
   for that agent
 - AND `hermiq.recallMemory` MUST remain available if listed (or if the allowlist is
   empty)
+@e2e exclude the offered function list is not visible in a page; covered by ToolLoopTest::testAnAllowlistWithoutTheMemoryWritesOffersOnlyTheRecall (phpunit)
 
 #### Scenario: A memory tool call is captured in the run trace
 - GIVEN a run has a `RunTraceCollector` attached
@@ -149,6 +161,7 @@ sufficient to deny an agent any of the three memory tools with zero additional c
   `hermiq.forgetMemory`
 - THEN the call MUST appear as one `tool`-type step in the run's trace timeline, exactly
   as any other tool call does
+- @e2e exclude covered by FacadeToolInvokerMemoryTraceTest::testAMemoryToolCallIsOneToolStepInTheTrace (phpunit)
 
 ### Requirement: An owner can correct a remembered fact (REQ-MEMEDIT-001)
 
@@ -189,6 +202,9 @@ Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 - **THEN** the memory holds fewer facts, is within its budget, and the nudge is gone
 
 #### Scenario: Someone else cannot consolidate
+
+@e2e exclude covered by MemoryControllerTest::testConsolidateIsRefusedForANonOwner (phpunit)
+
 - **WHEN** a user who does not own the agent calls the consolidate endpoint
 - **THEN** the call is refused and the memory is unchanged
 

@@ -264,10 +264,10 @@ class EngineAttachmentsTest extends TestCase {
 
 		$expected = [['fileId' => 48213, 'name' => 'offerte-dakrenovatie-2026.pdf', 'mimeType' => 'application/pdf', 'size' => 184233, 'origin' => 'files']];
 		// PHPUnit hands the callback positional arguments in the order of
-		// MessageHistoryHandler::storeMessage(): attachments is the 8th.
-		$this->assertSame($expected, ($this->stored[0][7] ?? null), 'The user turn carries the reference.');
+		// MessageHistoryHandler::storeMessage(): the optional parts are the 9th, keyed.
+		$this->assertSame($expected, ($this->stored[0][8]['attachments'] ?? null), 'The user turn carries the reference.');
 		$this->assertSame('user', $this->stored[0][1]);
-		$this->assertSame([], ($this->stored[1][7] ?? []), 'The assistant turn carries none.');
+		$this->assertSame([], ($this->stored[1][8]['attachments'] ?? []), 'The assistant turn carries none.');
 		$this->assertSame($expected, $this->handed);
 		$this->assertSame('anne', $this->handedSpeaker, 'The speaker is handed on, so native parts are read as her.');
 
@@ -339,7 +339,7 @@ class EngineAttachmentsTest extends TestCase {
 		$engine = $this->engine();
 		$engine->processMessage(conversationId: 'sess-1', userId: 'bram', userMessage: 'Hallo');
 
-		$this->assertSame([], ($this->stored[0][7] ?? []));
+		$this->assertSame([], ($this->stored[0][8]['attachments'] ?? []));
 		$this->assertSame([], $this->handed);
 
 	}//end testATurnWithoutAttachmentsIsUnchanged()
@@ -362,7 +362,7 @@ class EngineAttachmentsTest extends TestCase {
 
 		$assistant = array_values(array_filter($this->stored, static fn (array $args): bool => ($args[1] ?? null) === 'assistant'));
 		$this->assertCount(1, $assistant);
-		$this->assertSame([$image], ($assistant[0][7] ?? null));
+		$this->assertSame([$image], ($assistant[0][8]['attachments'] ?? null));
 		$this->assertSame([$image], ($result['attachments'] ?? null));
 	}//end testAnImageTheAgentCreatedIsStoredOnTheAnswer()
 

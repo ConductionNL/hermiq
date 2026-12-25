@@ -158,7 +158,7 @@
   },
   "error": {
    "name": "Error",
-   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server"
+   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect via proxy 127.0.0.1: connection refused"
   }
  },
  {
@@ -344,7 +344,7 @@
   "ambient": {},
   "error": {
    "name": "Error",
-   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server"
+   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect via proxy 127.0.0.1: connection refused"
   }
  },
  {
@@ -698,7 +698,7 @@
   },
   "error": {
    "name": "Error",
-   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server"
+   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect via proxy 127.0.0.1: connection refused"
   }
  },
  {
@@ -1473,7 +1473,7 @@
   },
   "error": {
    "name": "Error",
-   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server"
+   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect via proxy 127.0.0.1: connection refused"
   }
  },
  {
@@ -1535,7 +1535,7 @@
   "ambient": {},
   "error": {
    "name": "Error",
-   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server"
+   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect via proxy 127.0.0.1: connection refused"
   }
  },
  {
@@ -1584,7 +1584,7 @@
   },
   "error": {
    "name": "Error",
-   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect to 127.0.0.1 port 9 after 0 ms: Couldn't connect to server"
+   "message": "repo clone failed (exit 128): Cloning into '<SCRATCH>/repo'... | fatal: unable to access 'http://<SERVER>/target.git/': Failed to connect via proxy 127.0.0.1: connection refused"
   }
  },
  {

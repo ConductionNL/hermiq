@@ -36,11 +36,17 @@ user, and MUST NOT infer permission from live Talk room membership.
 
 #### Scenario: A colleague works in a shared session
 
+@e2e exclude covered by ConversationParticipationTest::testListedParticipantMayTakeTurn (phpunit)
+
+
 - GIVEN a conversation whose owner has named a colleague as a participant
 - WHEN that colleague takes a turn
 - THEN the system MUST accept it
 
 #### Scenario: An outsider is refused
+
+@e2e exclude covered by ConversationParticipationTest::testNonParticipantIsRefused (phpunit)
+
 
 - GIVEN a conversation naming neither a user as owner nor as participant
 - WHEN that user attempts a turn by any route
@@ -52,6 +58,9 @@ The system MUST record the author of every human turn, capturing their display n
 the time, and MUST make that authorship available to the agent so it can distinguish speakers.
 
 #### Scenario: Two people in one session
+
+@e2e exclude covered by EngineSharedSessionAuthorTest::testASharedSessionRecordsWhoAsked (phpunit)
+
 
 - GIVEN a conversation with turns from two different participants
 - WHEN the agent responds
@@ -98,6 +107,7 @@ MUST NOT derive permission implicitly from live Talk room membership at read tim
 - **THEN** the request MUST be refused
 - **AND** no message MUST be persisted to the conversation
 @e2e Live: authenticate as an unrelated user and assert the chat endpoint refuses the conversation.
+@e2e exclude a live second login is not in the e2e stack; covered by ChatControllerTest::testSendMessageForeignConversationIsForbidden (403, the engine that persists the turn is never invoked) (phpunit)
 
 #### Scenario: A non-participant is refused at the engine
 

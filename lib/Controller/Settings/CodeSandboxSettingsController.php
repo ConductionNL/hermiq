@@ -104,9 +104,7 @@ class CodeSandboxSettingsController extends Controller {
 			return new JSONResponse(['error' => 'Choose where code runs: exapp or hosted.'], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
 
-		$knownManagers = ($managers === null || (is_array($managers) === true && array_is_list($managers) === true
-			&& array_diff($managers, CodeSandboxSettings::INSTALL_MANAGERS) === []));
-		if ($knownManagers === false) {
+		if ($this->knownManagers(managers: $managers) === false) {
 			return new JSONResponse(['error' => 'Tools are installed from pip or npm.'], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
 
@@ -121,6 +119,18 @@ class CodeSandboxSettingsController extends Controller {
 
 		return $this->get();
 	}//end update()
+
+	/**
+	 * Whether the requested install managers are absent or all known ones.
+	 *
+	 * @param mixed $managers The `installManagers` request parameter.
+	 *
+	 * @return bool True when it is null or a list of known managers.
+	 */
+	private function knownManagers(mixed $managers): bool {
+		return $managers === null || (is_array($managers) === true && array_is_list($managers) === true
+			&& array_diff($managers, CodeSandboxSettings::INSTALL_MANAGERS) === []);
+	}//end knownManagers()
 
 	/**
 	 * Run `print(1 + 1)` in the chosen sandbox, for the admin's "Run a test".

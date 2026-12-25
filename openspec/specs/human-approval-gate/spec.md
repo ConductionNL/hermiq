@@ -36,8 +36,12 @@ pending/approved/denied gate.
 - WHEN the dispatch loop creates an `Approval` object in `pending` state
 - THEN the system MUST NOT execute the gated action
 - AND execution MUST remain blocked until the `Approval` object's state changes to `approved`
+- @e2e exclude needs a model that calls a gated tool on demand; covered by FacadeToolInvokerTest::testUngrantedDestructiveToolRoutesThroughApprovalGate (the tool is never invoked, the call answers pending with its approval id) and ScheduleServiceTest::testApprovalGateCreatesPendingAndSkipsRun (phpunit)
 
 #### Scenario: A delegation targets an approval-gated agent
+
+@e2e exclude covered by DelegationServiceTest::testRequiresApprovalTargetRefusesDelegation (phpunit)
+
 - **GIVEN** target agent B has `requiresApproval` set to true
 - **WHEN** any allowed agent calls `hermiq.delegateAgent` targeting agent B
 - **THEN** the system MUST refuse the delegation with a `delegation_requires_approval` error
@@ -54,6 +58,7 @@ Notifications whenever a new `Approval` object enters `pending` state.
 - WHEN the object is persisted
 - THEN the system MUST send R a notification via Nextcloud Talk or Notifications
 - AND the notification MUST link to the pending approval for review
+- @e2e exclude a notification to another person; covered by ApprovalServiceTest::testEnsurePendingApprovalCreatesAndNotifies and DeliveryServiceTest::testApprovalRequestNotifiesEachReviewer (phpunit)
 
 ### Requirement: Org-level kill-switch halts all runs
 The system MUST provide a per-organisation kill-switch that, when activated, immediately halts
@@ -66,6 +71,7 @@ organisation.
 - WHEN an org admin activates the kill-switch for organisation A
 - THEN the system MUST halt dispatch of all in-progress and newly scheduled runs for organisation A
 - AND runs for other organisations MUST continue unaffected
+- @e2e exclude covered by ScheduleServiceTest::testKillSwitchHaltsOneOrganisationAndLetsTheOtherRun (phpunit)
 
 #### Scenario: An already-running agent attempts to delegate while the kill-switch is engaged
 - **GIVEN** organisation A's kill-switch is engaged while agent A (organisation A) is already
@@ -74,11 +80,13 @@ organisation.
 - **THEN** the system MUST refuse the delegation with a `delegation_killswitch` error before
   invoking the target agent
 - **AND** agent A's already-in-progress turn MUST be allowed to finish uninterrupted
+- @e2e exclude covered by DelegationServiceTest::testKillSwitchRefusesDelegation (phpunit)
 
 #### Scenario: An org admin checks that AI is off
 - **GIVEN** the org admin of organisation A engaged its kill-switch on 1 October at 09:00
 - **WHEN** an instance admin or the organisation's owner reads the switch of organisation A
 - **THEN** the answer says the switch is engaged, with who engaged it and when
+- @e2e exclude covered by OrganisationControlControllerTest::testShowSaysWhoEngagedTheSwitchAndWhen (phpunit)
 
 ### Requirement: Un-granted destructive tool invocation routes through the approval gate
 
@@ -219,17 +227,26 @@ When a held tool call is posted to Nextcloud Talk for approval, the message MUST
 The system MUST answer `POST /api/approvals/verify` with `{approvalId, toolId, binding, actingAgent, nonce}` by HTTP 200 and `{verdict, signature}`, where the verdict echoes the five fields, carries `approved`, `reason`, `decidedBy`, `decidedAt`, `expiresAt` and `issuedAt`, and the signature is a base64 Ed25519 detached signature over the verdict's canonical JSON with the key published as the app value `approval_verdict_public_key`. `approved` MUST be true only when the approval is an approved, unexpired `toolcall` approval for that tool, binding and agent, decided by a person who is neither the acting agent nor its principal. When the reason is `unknown` or `binding-mismatch`, `decidedBy`, `decidedAt` and `expiresAt` MUST be null, because the route is public and an approval id alone must not reveal who decided it, or when.
 
 #### Scenario: An approved batch is confirmed
+
+@e2e exclude covered by ApprovalVerdictServiceTest::testAnApprovedBatchIsConfirmedAndSigned (phpunit)
+
 - GIVEN the approval "a1" for `integriq.replayDeadLetters`, binding "b1" and agent "g1", approved by "anna" five minutes ago
 - WHEN integriq posts approvalId "a1", toolId `integriq.replayDeadLetters`, binding "b1", actingAgent "g1" and a nonce
 - THEN the verdict says `approved: true`, reason `approved`, decidedBy "anna", echoes the nonce
 - AND the signature verifies against the published public key
 
 #### Scenario: A verdict for another batch is refused
+
+@e2e exclude covered by ApprovalVerdictServiceTest::testARefusalNamesItsReason (phpunit)
+
 - GIVEN the same approval
 - WHEN integriq posts binding "b2"
 - THEN the verdict says `approved: false` with reason `binding-mismatch`
 
 #### Scenario: The agent approved its own batch
+
+@e2e exclude covered by ApprovalVerdictServiceTest::testARefusalNamesItsReason (phpunit)
+
 - GIVEN the approval was decided by the agent's acting user
 - WHEN integriq asks
 - THEN the verdict says `approved: false` with reason `approver-is-agent`
@@ -250,6 +267,7 @@ When an `integriq.*` tool answers `status: staged` with a `proposal` and a `bind
 - WHEN integriq answers `status: staged` with binding "b1"
 - THEN a pending approval with binding "b1" waits for the reviewer
 - AND the agent's tool result carries its `approvalId`
+- @e2e exclude covered by FacadeToolInvokerIntegriqTest::testAStagedBatchRaisesAnApprovalAndReturnsItsId (phpunit)
 
 ### Requirement: Hermiq passes the acting agent to integriq's agent tools (REQ-APVER-003)
 
@@ -259,6 +277,7 @@ The system MUST set `agentId` to the running agent's id in the arguments of the 
 - GIVEN agent "g1" calls `integriq.runSynchronization` with `agentId: "g2"`
 - WHEN Hermiq dispatches the call
 - THEN integriq receives `agentId: "g1"`
+- @e2e exclude covered by FacadeToolInvokerIntegriqTest::testTheActingAgentIsInjected (phpunit)
 
 ### Requirement: Reviewer approval inbox lists pending approvals routed to the user
 
@@ -295,6 +314,8 @@ a duplicate pending `Approval` on every subsequent tick.
 
 #### Scenario: A due gated schedule creates a pending approval instead of running
 
+@e2e exclude covered by ScheduleServiceTest::testApprovalGateCreatesPendingAndSkipsRun (phpunit)
+
 - **GIVEN** an enabled `Schedule` with `requiresApproval=true` whose `nextRun` is due
 - **WHEN** the dispatcher processes it during a tick
 - **THEN** the dispatcher MUST NOT call the OpenRegister agent runtime
@@ -311,8 +332,11 @@ a duplicate pending `Approval` on every subsequent tick.
   routed to the group (not the owner)
 - **AND** when the schedule's `reviewer` is empty, the `Approval` MUST default
   `reviewer` to the schedule owner with `reviewerType=user`
+- @e2e exclude covered by ApprovalServiceTest::testAGroupReviewerIsCopiedOntoThePendingApproval and ::testEmptyReviewerDefaultsToOwner (phpunit)
 
 #### Scenario: Run-now on a gated schedule also gates
+
+@e2e exclude covered by ScheduleServiceTest::testRunNowGatesApprovalWhenNotBypassed (phpunit)
 
 - **GIVEN** a `Schedule` with `requiresApproval=true`
 - **WHEN** the owner presses "Run now"
@@ -341,6 +365,8 @@ member) or an instance admin.
 - **AND** schedule S's bound agent MUST then run via the shared `runNow` path
 
 #### Scenario: A non-reviewer cannot approve
+
+@e2e exclude covered by ApprovalControllerTest::testNonReviewerRefused (phpunit)
 
 - **GIVEN** a pending `Approval` whose reviewer is user R
 - **WHEN** a different user who is neither R, a member of the reviewer group, nor an
@@ -383,6 +409,9 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **AND** the Burgerzaken agent's run goes ahead
 
 #### Scenario: The organisation kill-switch wins over a department that is on
+
+@e2e exclude covered by ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn (phpunit)
+
 - **GIVEN** a department whose AI switch is on
 - **WHEN** an admin engages the organisation-wide kill-switch
 - **THEN** that department's agents do not run either

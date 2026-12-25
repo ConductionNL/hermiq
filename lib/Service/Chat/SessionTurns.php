@@ -109,8 +109,10 @@ class SessionTurns {
 			conversationId: $sessionId,
 			role: 'assistant',
 			content: $assistant['content'],
-			attachments: $assistant['attachments'],
-			translation: ($assistant['translation'] ?? null)
+			extras: [
+				'attachments' => $assistant['attachments'],
+				'translation' => ($assistant['translation'] ?? null),
+			]
 		);
 
 		return [

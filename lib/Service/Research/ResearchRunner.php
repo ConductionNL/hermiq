@@ -34,7 +34,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Research;
 
-use OCA\Hermiq\Service\Engine\TurnGuard;
 use OCA\Hermiq\Service\Engine\TurnStoppedException;
 use RuntimeException;
 use Throwable;
@@ -203,7 +202,7 @@ class ResearchRunner {
 		} catch (TurnStoppedException $e) {
 			// The agent's own tool call limit is a cap like the run's: write the
 			// report from what was read. Any other stop (switched off) ends the run.
-			if ($e->getMessage() !== TurnGuard::LIMIT_REACHED) {
+			if ($e->isToolCallLimit() === false) {
 				throw $e;
 			}
 

@@ -33,6 +33,7 @@ use OCP\AppFramework\Services\IInitialState;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCP\IConfig;
 use OCP\IGroupManager;
+use OCP\IUser;
 use OCP\IUserSession;
 
 /**
@@ -104,6 +105,7 @@ class DashboardPageState {
 		$this->provideActingUserCapability();
 		$this->provideVectorSearchCapability();
 		$this->initialState->provideLazyInitialState('walkthrough_preferences', fn (): array => $this->walkthroughPreferences());
+		$this->initialState->provideLazyInitialState('user_preferences', fn (): ?array => $this->userPreferences());
 	}//end provide()
 
 	/**
@@ -227,4 +229,51 @@ class DashboardPageState {
 			'progress' => $read(self::WALKTHROUGH_KEY.'-progress'),
 		];
 	}//end walkthroughPreferences()
+
+	/**
+	 * Every preference the signed-in user stored, in the shape nextcloud-vue reads from the page, or null.
+	 *
+	 * `{values: {<stored key>: <value>}}`, each key as `GET /api/preferences/{key}`
+	 * stores it (`pref_` stripped); a key never set is absent, and `values` is
+	 * always a JSON object, an empty one too. nextcloud-vue then answers the
+	 * saved-view menu and list-column reads without the endpoint. Null (signed
+	 * out, no config) carries nothing, so the shell asks as before.
+	 *
+	 * @return array{values: object}|null The carried preferences, or null.
+	 *
+	 * @spec openspec/specs/personal-preferences/spec.md#REQ-PREF-003
+	 */
+	private function userPreferences(): ?array {
+		$user = $this->userSession->getUser();
+		if ($this->config === null || $user === null) {
+			return null;
+		}
+
+		return ['values' => (object)$this->storedPreferences(user: $user, config: $this->config)];
+	}//end userPreferences()
+
+	/**
+	 * The user's non-empty `pref_` values, keyed without `pref_` (the key the preferences endpoint stores).
+	 *
+	 * The preferences endpoint refuses a key that sanitises to nothing, so a
+	 * stored key always has something after `pref_`.
+	 *
+	 * @param IUser   $user   The signed-in user.
+	 * @param IConfig $config The user values.
+	 *
+	 * @return array<string, string> Stored key to stored value.
+	 *
+	 * @spec openspec/specs/personal-preferences/spec.md#REQ-PREF-003
+	 */
+	private function storedPreferences(IUser $user, IConfig $config): array {
+		$values = [];
+		foreach ($config->getUserKeys(userId: $user->getUID(), appName: AppIdentity::APP_ID) as $stored) {
+			$value = $config->getUserValue(userId: $user->getUID(), appName: AppIdentity::APP_ID, key: $stored, default: '');
+			if (str_starts_with($stored, 'pref_') === true && $value !== '') {
+				$values[substr($stored, 5)] = $value;
+			}
+		}
+
+		return $values;
+	}//end storedPreferences()
 }//end class

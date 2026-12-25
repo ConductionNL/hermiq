@@ -38,6 +38,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * seeded with its read grants otherwise, and a failed save reported.
  *
  * @covers \OCA\Hermiq\Repair\SeedHydraTriageAgent
+ * @uses   \OCA\Hermiq\Service\ObjectSaver
  */
 class SeedHydraTriageAgentRunTest extends TestCase {
 

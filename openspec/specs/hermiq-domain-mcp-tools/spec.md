@@ -24,6 +24,7 @@ approvals for which the caller is a reviewer, using the identical scoping
 - **WHEN** the AI companion invokes `hermiq.listPendingApprovals`
 - **THEN** the system MUST return that approval
 - **AND** MUST NOT return approvals for which the caller is not the assigned reviewer
+- @e2e exclude covered by DomainToolsTest::testPendingApprovalsAreTheCallersAsReviewer (phpunit)
 
 ### Requirement: The AI companion can search the tenant's skill catalog
 The system MUST expose an MCP tool (`hermiq.searchSkills`) that searches the caller's
@@ -43,9 +44,11 @@ The system MUST NOT expose an MCP tool that starts an agent run. The domain tool
 - **WHEN** an agent or the AI companion invokes `hermiq.runAgentNow` for that schedule's id
 - **THEN** the system MUST answer the `unknown_tool` error envelope
 - **AND** MUST NOT load or run the schedule
+- @e2e exclude covered by DomainToolsTest::testRunAgentNowIsAnUnknownToolAndRunsNothing (phpunit)
 
 #### Scenario: The domain tools only read
 - **GIVEN** the domain tool descriptors
 - **WHEN** the catalogue is built
 - **THEN** every domain tool MUST declare `readOnlyHint: true` and `scope: 'read'`
+- @e2e exclude covered by DomainToolsTest::testEveryDomainToolIsReadOnly (phpunit)
 

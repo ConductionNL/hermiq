@@ -27,6 +27,7 @@ use OCA\Hermiq\Service\Llm\InstanceModelDefaults;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\NextcloudTaskClient;
 use OCA\Hermiq\Service\Llm\ProviderCallFailedException;
+use OCA\Hermiq\Service\Llm\ChatDriverRequest;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCA\Hermiq\Service\OrganisationModelPolicyService;
@@ -136,7 +137,10 @@ class ProviderFactoryCoverageTest extends TestCase {
 		$manager = $this->createMock(IManager::class);
 		$manager->method('hasProviders')->willReturn(true);
 
-		$driver = $this->factory(manager: $manager)->createChatDriver(llmConfig: ['chatProvider' => 'openai'], providerOverride: 'nextcloud', modelOverride: 'x');
+		$request = new ChatDriverRequest(llmConfig: ['chatProvider' => 'openai'], organisation: null);
+		$request->providerOverride = 'nextcloud';
+		$request->modelOverride = 'x';
+		$driver = $this->factory(manager: $manager)->createChatDriverForRequest(request: $request);
 
 		$this->assertSame('nextcloud', $driver->provider);
 	}//end testHopOverrideReplacesTheProvider()

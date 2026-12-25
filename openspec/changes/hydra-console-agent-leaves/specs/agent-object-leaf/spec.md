@@ -50,6 +50,8 @@ place it. Correcting a wrong declaration; no new mechanism. -->
 - **THEN** the Agent tab MUST NOT appear, and no error MUST be shown for its absence
 
 #### Scenario: Both registration halves declare the same explicit surface set
+
+@e2e exclude covered by LeafSurfaceParityTest::testBothHalvesDeclareTheSameSurfaceSet (phpunit)
 - **GIVEN** the PHP `LeafDescriptor` and the JS `registerIntegration()` call
 - **WHEN** their declared `surfaces` are compared
 - **THEN** both MUST name the same set explicitly
@@ -83,11 +85,17 @@ from an agent answering about an object it had read. Adding the disclosure oblig
 the resolution rule itself is unchanged. -->
 
 #### Scenario: Only allowlisted fields reach the agent
+
+@e2e exclude covered by AgentContextBuilderTest::testOnlyAllowlistedFieldsReturned (phpunit)
+
 - **GIVEN** a schema allowlist naming title, status, and description
 - **WHEN** a context is built for an object that also holds an unlisted confidential field
 - **THEN** the context MUST contain only title, status, and description and MUST NOT contain the confidential field
 
 #### Scenario: No allowlist yields an empty context
+
+@e2e exclude covered by AgentContextBuilderTest::testNoAllowlistYieldsEmptyContext (phpunit)
+
 - **GIVEN** a schema with no `x-openregister-agent-context` declaration
 - **WHEN** a context is built for an object of that schema
 - **THEN** the context MUST be empty and no object property MUST be forwarded
@@ -96,6 +104,7 @@ the resolution rule itself is unchanged. -->
 - **GIVEN** a schema allowlisting a property that a particular instance does not carry
 - **WHEN** context is built for that instance
 - **THEN** the property MUST be omitted and context building MUST succeed
+- @e2e exclude covered by AgentContextBuilderTest::testMissingListedFieldIsOmitted (phpunit)
 
 #### Scenario: The user is told the object contributed no context
 - **GIVEN** an object whose schema allowlist resolves to zero properties
@@ -150,14 +159,19 @@ through the label channel.
 - **WHEN** the repair step runs again on upgrade
 - **THEN** exactly one agent named "Hydra Triage" MUST exist
 - **AND** its stored configuration MUST NOT be overwritten
+- @e2e exclude covered by SeedHydraTriageAgentRunTest::testAnExistingAgentIsNotSeededAgain (phpunit)
 
 #### Scenario: Read grants resolve to read tools only
+
+@e2e exclude covered by SeedHydraTriageAgentTest::testReadGrantsAreWildcardsOverHydraSchemasOnly (phpunit)
 - **GIVEN** the seeded agent's read grants and a catalog containing every verb for the named schemas
 - **WHEN** its grants are resolved against the live catalog
 - **THEN** only read tools MUST be present in the resolved whitelist
 - **AND** no create, update or delete tool for any hydra schema MUST be present
 
 #### Scenario: The agent cannot write hydra objects
+
+@e2e exclude covered by SeedHydraTriageAgentTest::testSeededGrantsResolveToReadToolsOnly (phpunit)
 - **GIVEN** the seeded agent's full resolved tool list
 - **WHEN** it is inspected for hydra-schema write capability
 - **THEN** no tool that mutates a hydra object MUST be present
@@ -193,24 +207,32 @@ The interactive leaf surface remains available for the same work; the flow is th
 unattended path, not a replacement for the operator one.
 
 #### Scenario: A new finding triggers the seeded triage flow
+
+@e2e exclude covered by SeedHydraTriageFlowTest::testTheFlowDeclaresItsTrigger (phpunit)
 - **GIVEN** the seeded, enabled triage `agentflow` declaring its trigger on the pipeline finding schema
 - **WHEN** a finding object is created
 - **THEN** the resolver MUST list that flow for the fired trigger
 - **AND** the engine MUST queue a run that walks the agent step
 
 #### Scenario: An empty agent-step result never reaches the command step
+
+@e2e exclude covered by SeedHydraTriageFlowTest::testAnEmptyTriageResultCannotReachTheCommandStep (phpunit)
 - **GIVEN** a triage run whose underlying turn fails and whose agent step therefore yields an empty string
 - **WHEN** the flow evaluates its next edge
 - **THEN** the flow MUST treat the empty result as "no result"
 - **AND** the flow MUST NOT proceed to the command step
 
 #### Scenario: The flow contains no Hermiq-authored HTTP step
+
+@e2e exclude covered by SeedHydraTriageFlowTest::testEveryStepIsBuiltInOrTheAgentStep (phpunit)
 - **GIVEN** the seeded flow definition
 - **WHEN** its node types are enumerated
 - **THEN** every node MUST be a built-in engine node, the `hermiq.agent-step` node, or the OpenConnector-backed command node
 - **AND** no node MUST open an HTTP client from Hermiq code
 
 #### Scenario: The command node being unavailable does not fail open
+
+@e2e exclude covered by SeedHydraTriageFlowTest::testTheCommandBranchStopsWhileNoCommandStepIsWiredUp (phpunit)
 - **GIVEN** an instance where the OpenConnector-backed command node is not installed
 - **WHEN** the triage flow runs
 - **THEN** the run MUST terminate with the proposed label recorded and no forge write attempted

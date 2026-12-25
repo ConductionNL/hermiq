@@ -18,12 +18,18 @@ has disappeared from the list.
 
 #### Scenario: A conversation is copied with its uuid preserved
 
+@e2e exclude covered by MigrateConversationsToSessionsRunTest::testRunCountsEachFamilyAndRecordsAPartialOutcome (phpunit)
+
+
 - **WHEN** the step runs against a `conversation` object with uuid `U` and no `agentsession`
   object with uuid `U` exists
 - **THEN** an `agentsession` object with uuid `U` MUST be created, and the source `conversation`
   object MUST still exist unchanged
 
 #### Scenario: Messages stay attached to their session
+
+@e2e exclude covered by MigrateConversationsToSessionsRunTest::testRunCountsEachFamilyAndRecordsAPartialOutcome (phpunit)
+
 
 - **WHEN** a `message` object references its conversation by uuid `U`
 - **THEN** the copied turn MUST reference the same uuid `U`, so the count of turns per session
@@ -38,6 +44,9 @@ ran, which silently re-tenants every object it touches.
 
 #### Scenario: A copied session belongs to the same user and organisation
 
+@e2e exclude covered by MigrateConversationsToSessionsRunTest::testRunCountsEachFamilyAndRecordsAPartialOutcome (phpunit)
+
+
 - **WHEN** a conversation owned by user `alice` in organisation `O` is copied
 - **THEN** the resulting session MUST report `_owner` `alice` and `_organisation` `O`, and its
   `_created` MUST equal the source's
@@ -50,6 +59,9 @@ the default read copies only the live objects and empties the Archive tab withou
 
 #### Scenario: An archived conversation produces an archived session
 
+@e2e exclude covered by MigrateConversationsToSessionsRunTest::testRunCountsEachFamilyAndRecordsAPartialOutcome (phpunit)
+
+
 - **WHEN** the step runs against a conversation whose archive marker is set
 - **THEN** the copied session MUST carry the same marker, and MUST NOT appear in the active list
 
@@ -61,11 +73,17 @@ through the interface after the first run.
 
 #### Scenario: A second run copies nothing
 
+@e2e exclude covered by MigrateConversationsToSessionsRunTest::testRunCountsEachFamilyAndRecordsAPartialOutcome (phpunit)
+
+
 - **WHEN** the step runs a second time against the same data
 - **THEN** no target object MUST be created or modified, and the step MUST report how many it
   found already present
 
 #### Scenario: An archived target is recognised as present
+
+@e2e exclude covered by MigrateConversationsToSessionsReadTest::testLiveAndArchivedObjectsAreMergedByUuid (phpunit)
+
 
 - **WHEN** the step re-runs and the target session exists but is archived
 - **THEN** it MUST be counted as already present rather than copied again, because a read that
@@ -79,6 +97,9 @@ container at the point of use, so without the check the optionality of the whole
 only by the shape of each individual catch.
 
 #### Scenario: OpenRegister is not installed
+
+@e2e exclude covered by MigrateConversationsToSessionsRunTest::testMissingOpenRegisterRecordsUnavailable (phpunit)
+
 
 - **WHEN** the step runs on an instance without `openregister`
 - **THEN** it MUST report that it skipped, record the outcome, and MUST NOT fail the upgrade

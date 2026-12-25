@@ -30,12 +30,14 @@ returning `{sessionId, reply, usage}` within a single HTTP request/response
 - **THEN** the system MUST create a new `Conversation`, run one LLM turn
   grounded in `context.contextData`, and return `{sessionId, reply, usage}`
   where `sessionId` is the new conversation's UUID
+@e2e exclude a REST surface for leaf apps with no page of its own; covered by AssistantServiceTest::testANonAdminsNewSessionIsSavedForThemPastTheObjectApiCreateCheck (a new session for the caller, its uuid returned as sessionId) and AssistantControllerTest::testSuccessReturnsEnvelope (phpunit)
 
 #### Scenario: Caller continues an existing session
 - **GIVEN** an authenticated user and a `sessionId` from a prior response
 - **WHEN** they POST a follow-up `message`
 - **THEN** the system MUST load the existing `Conversation`'s message
   history and include it in the LLM call
+@e2e exclude covered by AssistantServiceTest::testHappyPathReturnsEnvelope (the turn history of the given session is built into the call) (phpunit)
 
 ### Requirement: No tool execution capability on this surface
 The system MUST NOT allow this endpoint's LLM turn to invoke any registered
@@ -50,6 +52,7 @@ resolves to "every tool allowed" elsewhere in Hermiq.
   something
 - **THEN** the system MUST respond conversationally only — no tool is
   invoked, no side effect occurs
+- @e2e exclude covered by AssistantServiceTest::testNoneSentinelAgentResolvesZeroToolsRegardlessOfSelection (phpunit)
 
 ### Requirement: Ownership-scoped session reuse
 The system MUST verify that a supplied `sessionId` belongs to the requesting
@@ -62,6 +65,7 @@ applies identically to `chat#sendMessage`.
 - **WHEN** user B posts to `/api/assistant/converse` with `sessionId: C`
 - **THEN** the system MUST return 403 and MUST NOT process the message
   against C
+- @e2e exclude covered by AssistantServiceTest::testForeignSessionReturns403 (service) and AssistantControllerTest::testForeignSessionMapsTo403 (HTTP) (phpunit)
 
 ### Requirement: Input length caps
 The system MUST reject (400) a `message` longer than 8000 characters or a
@@ -72,6 +76,7 @@ silently truncating either.
 - **GIVEN** an authenticated user
 - **WHEN** they POST a `message` longer than 8000 characters
 - **THEN** the system MUST return 400 and MUST NOT call the LLM provider
+- @e2e exclude covered by AssistantServiceTest::testOversizedMessageIsRejected (phpunit)
 
 ### Requirement: Guardrail and audit parity with chat#sendMessage
 The system MUST apply the same effective `GuardrailPolicy` input/output
@@ -85,3 +90,4 @@ existing automatic audit trail and by the existing `chat#getHistory`/
 - **WHEN** a user's message matches that pattern
 - **THEN** the system MUST return 422 with `errorCode: guardrail_blocked`
 - **AND** the system MUST NOT persist an assistant message or call the LLM
+- @e2e exclude covered by AssistantServiceTest::testGuardrailBlockedInputNeverCallsLlm (phpunit)
