@@ -181,7 +181,7 @@ class OccurrenceClaim {
 	/**
 	 * Take the advisory lock in the shape this OpenRegister accepts.
 	 *
-	 * @param array{identifier: string, process: string, duration: int} $lock The synthetic lock key, the occurrence holding it and its time-to-live in seconds.
+	 * @param array{identifier: string, process: string, duration: int} $lock The synthetic lock key, its holder and its lifetime in seconds.
 	 *
 	 * @return void
 	 */
@@ -205,7 +205,7 @@ class OccurrenceClaim {
 	/**
 	 * The named arguments of the legacy `lockObject(request, advisory)` shape.
 	 *
-	 * @param array{identifier: string, process: string, duration: int} $lock The synthetic lock key, the occurrence holding it and its time-to-live in seconds.
+	 * @param array{identifier: string, process: string, duration: int} $lock The synthetic lock key, its holder and its lifetime in seconds.
 	 *
 	 * @return array<string, mixed> The arguments, typed loosely so the analysers do not match them by name.
 	 */
