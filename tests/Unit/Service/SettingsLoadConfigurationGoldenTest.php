@@ -39,6 +39,7 @@ use Stringable;
  * Golden comparison of the register configuration import.
  *
  * @covers \OCA\Hermiq\Service\SettingsService
+ * @uses \OCA\Hermiq\Service\OpenRegisterAppImport
  *
  * @spec openspec/specs/settings-management/spec.md#req-cfg-003-reload-configuration-from-json-file-admin-only
  */
