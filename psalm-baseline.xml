@@ -1120,6 +1120,9 @@
     <UnusedMethod>
       <code><![CDATA[diffTrace]]></code>
       <code><![CDATA[evaluateGates]]></code>
+      <code><![CDATA[replayOutcome]]></code>
+      <code><![CDATA[runAndAuditReplay]]></code>
+      <code><![CDATA[runReplayDryRun]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/ScheduleWebhookSecretService.php">
