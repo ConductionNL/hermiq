@@ -86,6 +86,7 @@ testJsonPathEqualsMalformedOutputFailsNotThrows and siblings); no distinct brows
 behaviour.
 
 #### Scenario: contains case passes
+@e2e exclude covered by EvalScoringServiceTest::testContainsSubstring (phpunit; a contains case passes when the output holds the substring anywhere and fails when it does not)
 - GIVEN a case with `expectationType=contains` and `expectedSubstring="approved"`
 - WHEN the actual output contains `"approved"` anywhere
 - THEN the case's `passed` is `true`
@@ -133,6 +134,7 @@ covered by EvalRunServiceTest::testKillSwitchBlocksTheRun and
 testBudgetHardCapBlocksTheRun; no committed Playwright fixture can force these states.
 
 #### Scenario: Engaged kill-switch blocks the whole eval run
+@e2e exclude covered by EvalGateTest::testEngagedKillSwitchBlocksFirst (phpunit; the gate answers blocked_killswitch before the budget is consulted)
 - GIVEN the target agent's organisation has an engaged TenantControl kill-switch
 - WHEN an EvalRun is triggered for that agent
 - THEN no case executes and the EvalRun is recorded with `status=blocked_killswitch`
@@ -169,6 +171,7 @@ EvalRunServicePairedTest::testRegressionGateComparesWithHalfAgainstPreviousPlain
 and EvalRunServiceTest; no committed Playwright fixture stages consecutive runs.
 
 #### Scenario: Pass-rate drop beyond threshold fails the gate
+@e2e exclude covered by EvalRegressionTest::testDropAboveThresholdFails (phpunit; previous 0.90, new 0.75, regressionGateResult is failed and previousPassRate 0.9)
 - GIVEN the previous completed EvalRun for this dataset+agent had `passRate=0.90`
 - AND the effective regression threshold is `10` (percentage points)
 - WHEN the new EvalRun completes with `passRate=0.75`
