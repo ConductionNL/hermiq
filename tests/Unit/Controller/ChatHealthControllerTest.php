@@ -121,6 +121,41 @@ class ChatHealthControllerTest extends TestCase {
 	}//end testHealthOkOnNextcloudAiWhenAProviderServesChat()
 
 	/**
+	 * The answer holds no credential or endpoint of the provider, whichever way the probe ends.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/observability/spec.md#requirement-chat-reports-whether-its-model-provider-is-ready-req-spcov-012
+	 */
+	public function testNoAnswerHoldsAnyCredentialOrEndpoint(): void {
+		$secrets = ['sk-secret-key-123', 'https://llm.internal.example/v1'];
+		$settings = ['chatProvider' => 'openai', 'apiKey' => $secrets[0], 'endpoint' => $secrets[1]];
+
+		$configured = $this->createMock(LlmSettingsHandler::class);
+		$configured->method('getLLMSettingsOnly')->willReturn($settings);
+		$unconfigured = $this->createMock(LlmSettingsHandler::class);
+		$unconfigured->method('getLLMSettingsOnly')->willReturn(['chatProvider' => null] + $settings);
+		$failing = $this->createMock(LlmSettingsHandler::class);
+		$failing->method('getLLMSettingsOnly')->willThrowException(new RuntimeException('cannot reach '.$secrets[1].' with '.$secrets[0]));
+
+		$answers = [
+			$this->controller(llmSettings: $configured)->health(),
+			$this->controller(llmSettings: $unconfigured)->health(),
+			$this->controller(llmSettings: $failing)->health(),
+		];
+
+		$statuses = array_map(callback: static fn ($r) => $r->getData()['status'], array: $answers);
+		$this->assertSame(expected: ['ok', 'unconfigured', 'config_error'], actual: $statuses);
+		foreach ($answers as $answer) {
+			$body = json_encode(value: $answer->getData(), flags: JSON_THROW_ON_ERROR);
+			foreach ($secrets as $secret) {
+				$this->assertStringNotContainsString(needle: $secret, haystack: $body);
+			}
+		}
+
+	}//end testNoAnswerHoldsAnyCredentialOrEndpoint()
+
+	/**
 	 * A failing config read yields 503 {status:config_error}, not no_provider.
 	 *
 	 * @return void
