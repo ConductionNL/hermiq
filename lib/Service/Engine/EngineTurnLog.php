@@ -50,6 +50,8 @@ final class EngineTurnLog {
 	 * @param EngineTurnRequest $request The turn request.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
 	 */
 	public function start(EngineTurnRequest $request): void {
 		$this->logger->info(
@@ -71,6 +73,8 @@ final class EngineTurnLog {
 	 * @param Exception $error The failure.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
 	 */
 	public function failure(Exception $error): void {
 		$this->logger->error(

@@ -155,6 +155,8 @@ final class EngineTurnRequest {
 	 * What admitting a turn needs from the request.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-model-receives-the-users-turn-once
 	 */
 	public function admissionFields(): array {
 		return [
@@ -172,6 +174,8 @@ final class EngineTurnRequest {
 	 * What the rest of the turn takes from the request: selections, channel, trace and flags.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-model-receives-the-users-turn-once
 	 */
 	public function turnFields(): array {
 		return [

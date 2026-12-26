@@ -41,6 +41,8 @@ final class CustomToolTarget {
 	 * @return array<string, string>
 	 *
 	 * @throws InvalidArgumentException When it is incomplete.
+	 *
+	 * @spec openspec/specs/custom-tools/spec.md#requirement-an-organisation-admin-can-define-a-custom-tool-without-code-req-custool-001
 	 */
 	public function normalise(mixed $raw): array {
 		if (is_array($raw) === false) {

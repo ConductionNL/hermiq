@@ -38,6 +38,8 @@ class EdgeEnds {
 	 * @param string $uuid The near node.
 	 *
 	 * @return string The far node.
+	 *
+	 * @spec openspec/specs/knowledge-graph/spec.md#requirement-graph-traversal-is-available-to-context-assembly
 	 */
 	public function far(array $edge, string $uuid): string {
 		if ($edge['from'] === $uuid) {
