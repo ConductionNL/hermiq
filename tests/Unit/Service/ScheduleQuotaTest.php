@@ -27,6 +27,7 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
@@ -119,7 +120,8 @@ class ScheduleQuotaTest extends TestCase {
 			),
 			$this->schemas(),
 			$this->session(),
-			$this->createMock(LoggerInterface::class)
+			$this->createMock(LoggerInterface::class),
+			$this->apps(true)
 		);
 
 		$this->assertSame(['count' => 12, 'limit' => 100], $service->status());
@@ -138,7 +140,8 @@ class ScheduleQuotaTest extends TestCase {
 			$this->container([]),
 			$this->schemas(),
 			$this->session(),
-			$this->createMock(LoggerInterface::class)
+			$this->createMock(LoggerInterface::class),
+			$this->apps(true)
 		);
 
 		$this->assertNull($service->status());
@@ -151,7 +154,7 @@ class ScheduleQuotaTest extends TestCase {
 	public function testNoUserNoOrganisationOrNoCapAnswersNull(): void {
 		$noUser = $this->createMock(IUserSession::class);
 		$noUser->method('getUser')->willReturn(null);
-		$this->assertNull((new ScheduleQuota($this->container([]), $this->schemas(), $noUser, $this->createMock(LoggerInterface::class)))->status());
+		$this->assertNull((new ScheduleQuota($this->container([]), $this->schemas(), $noUser, $this->createMock(LoggerInterface::class), $this->apps(true)))->status());
 
 		$noOrganisation = $this->createMock(OrganisationMapper::class);
 		$noOrganisation->method('getActiveOrganisationWithFallback')->willReturn(null);
@@ -159,7 +162,8 @@ class ScheduleQuotaTest extends TestCase {
 			$this->container(['OCA\OpenRegister\Db\OrganisationMapper' => $noOrganisation]),
 			$this->schemas(),
 			$this->session(),
-			$this->createMock(LoggerInterface::class)
+			$this->createMock(LoggerInterface::class),
+			$this->apps(true)
 		);
 		$this->assertNull($service->status());
 
@@ -185,8 +189,42 @@ class ScheduleQuotaTest extends TestCase {
 			),
 			$this->schemas(),
 			$this->session(),
-			$this->createMock(LoggerInterface::class)
+			$this->createMock(LoggerInterface::class),
+			$this->apps(true)
 		);
 		$this->assertNull($service->status());
 	}//end testNoUserNoOrganisationOrNoCapAnswersNull()
+	/**
+	 * An app manager that answers whether OpenRegister is installed.
+	 *
+	 * @param bool $installed Whether OpenRegister is installed.
+	 *
+	 * @return IAppManager The app manager.
+	 */
+	private function apps(bool $installed): IAppManager {
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isInstalled')->with('openregister')->willReturn($installed);
+		return $apps;
+	}//end apps()
+
+	/**
+	 * Without OpenRegister installed the quota is null and OpenRegister is never reached.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-organisation-agent-and-schedule-quotas
+	 */
+	public function testWithoutOpenRegisterInstalledAnswersNull(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$service = new ScheduleQuota(
+			$container,
+			$this->schemas(),
+			$this->session(),
+			$this->createMock(LoggerInterface::class),
+			$this->apps(false)
+		);
+
+		$this->assertNull($service->status());
+	}//end testWithoutOpenRegisterInstalledAnswersNull()
 }//end class
