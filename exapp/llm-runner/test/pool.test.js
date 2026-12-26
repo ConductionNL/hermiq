@@ -243,6 +243,37 @@ test("another conversation never reaches the first conversation's process", asyn
 	)
 })
 
+test("a distinctive token of one conversation never reaches another conversation's process or answer", async () => {
+	const TOKEN = 'zq7-umbrella-4f19c2e8-marmot'
+	const { pool, spawned } = harness({
+		answer: (frame, child) => {
+			const text = JSON.stringify(frame)
+			emit(child, {
+				type: 'result',
+				result: text.includes(TOKEN) ? `echo ${TOKEN}` : 'no secret here',
+				usage: { output_tokens: 1 },
+			})
+		},
+	})
+	const first = await pool.dispatch(
+		turn([{ role: 'user', content: `remember ${TOKEN}` }]),
+	)
+	assert.match(first.text, new RegExp(TOKEN))
+	const second = await pool.dispatch(
+		turn([U1, A1, U2], { poolKey: KEY_B, runToken: 'T2' }),
+	)
+	assert.strictEqual(second.pool, 'spawn', 'The second conversation gets its own process.')
+	assert.strictEqual(spawned.length, 2)
+	assert.ok(
+		!JSON.stringify(spawned[1].child.frames).includes(TOKEN),
+		'No frame written to the second process carries the first conversation token.',
+	)
+	assert.ok(
+		!second.text.includes(TOKEN),
+		'The second answer does not contain the first conversation token.',
+	)
+})
+
 test('a changed posture or credential is a different process', async () => {
 	const { pool, spawned } = harness()
 	await pool.dispatch(turn([U1]))
