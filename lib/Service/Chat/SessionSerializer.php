@@ -95,6 +95,8 @@ class SessionSerializer {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SessionLinks is a set of pure functions over session data; it
 	 * holds no state to inject.
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
 	 */
 	private function sessionContextFields(array $data, string $userId): array {
 		return [
@@ -118,6 +120,8 @@ class SessionSerializer {
 	 * @param string               $userId       The caller, to count the shares only for the owner.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
 	 */
 	private function sessionStateFields(ObjectEntity $conversation, array $data, string $userId): array {
 		return [
@@ -143,6 +147,9 @@ class SessionSerializer {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 *
+	 * @psalm-suppress UnusedMethod Psalm skips the bodies of this class's public serializers, whose
+	 * parameters are OpenRegister's ObjectEntity (absent from analysis), so it sees no call here.
 	 */
 	private function identityFields(ObjectEntity $conversation, array $data): array {
 		return [
@@ -172,6 +179,8 @@ class SessionSerializer {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SessionShareService::shares is a pure read of session data.
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
 	 */
 	private function shareCountFor(array $data, string $userId): int {
 		if ($this->roleOf(data: $data, userId: $userId) !== 'owner') {
@@ -189,6 +198,8 @@ class SessionSerializer {
 	 * @return mixed
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
 	 */
 	private function deletedAtOf(mixed $metadata): mixed {
 		if (is_array($metadata) === false) {
@@ -248,6 +259,8 @@ class SessionSerializer {
 	 * @param array<string, mixed> $data    The message's stored fields.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
 	 */
 	private function messageIdentity(ObjectEntity $message, array $data): array {
 		return [
@@ -275,6 +288,8 @@ class SessionSerializer {
 	 * @param array<string, mixed> $data The message's stored fields.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
 	 */
 	private function messageAuthorship(array $data): array {
 		return [
@@ -295,6 +310,8 @@ class SessionSerializer {
 	 * @param array<string, mixed> $data The message's stored fields.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
 	 */
 	private function messageAnswerRecord(array $data): array {
 		return [
