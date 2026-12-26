@@ -5,6 +5,8 @@
  * The skill form (create, edit, paste a package, extra files) and the GitHub
  * store of agent templates and skills (search, kind filter, install), mounted
  * with axios and the API doubled.
+ *
+ * @spec openspec/specs/skills-catalog/spec.md#requirement-authored-skills-persist-through-the-existing-catalog-write-path-without-a-new-backend
  */
 
 import axios from '@nextcloud/axios'
@@ -229,6 +231,40 @@ describe('SkillFormModal', () => {
 		await w.vm.save()
 		expect(skills.updateSkill.mock.calls[0][0]).toBe('k3')
 		expect(w.emitted('saved')).toEqual([[{ id: 'k3' }]])
+	})
+
+	it('keeps the fields the form does not show when only the body is edited', async () => {
+		skills.updateSkill.mockResolvedValueOnce({ id: 'k1' })
+		const w = await openForm({
+			item: {
+				id: 'k1',
+				name: 'N',
+				description: 'D',
+				frontmatter: '---\nname: N\n---',
+				body: 'old',
+				state: 'active',
+				source: 'github',
+				installedOn: ['agent-1'],
+				githubOwner: 'conduction',
+				githubRepo: 'skills',
+				publishedAt: '2026-12-01T10:00:00Z',
+			},
+		})
+		w.vm.form.body = 'new'
+		await w.vm.save()
+
+		const sent = skills.updateSkill.mock.calls[0][1]
+		expect(sent).toMatchObject({
+			state: 'active',
+			source: 'github',
+			installedOn: ['agent-1'],
+			githubOwner: 'conduction',
+			githubRepo: 'skills',
+			publishedAt: '2026-12-01T10:00:00Z',
+			name: 'N',
+			description: 'D',
+			body: 'new',
+		})
 	})
 
 	it('updates an existing skill without its envelope, and reports a refusal', async () => {
