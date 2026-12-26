@@ -1467,6 +1467,52 @@ class ScheduleServiceTest extends TestCase {
 	}//end testRunNowDrivesDispatchPath()
 
 	/**
+	 * agent-schedule: the owner's run-now on a dead-lettered schedule runs the agent again
+	 * and, on success, clears the dead-letter state and the consecutive-dead-letter counter.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#scenario-owner-re-runs-a-dead-lettered-schedule
+	 */
+	public function testRunNowOnADeadLetteredScheduleClearsTheDeadLetterState(): void {
+		$schedule = $this->schedule(
+			[
+				'kind' => 'interval',
+				'intervalMinutes' => 60,
+				'agentId' => 'agent-uuid',
+				'prompt' => 'try again',
+				'deliver' => 'none',
+				'enabled' => true,
+				'lastStatus' => 'dead_letter',
+				'consecutiveDeadLetters' => 2,
+				'retryState' => null,
+				'nextRun' => '2030-01-01T00:00:00+00:00',
+				'repeat' => ['times' => 0, 'completed' => 0],
+			],
+			'dead-sched'
+		);
+
+		$this->objectService->method('findAll')->willReturn([]);
+
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return new ObjectEntity();
+			}
+		);
+
+		$this->service->runNow($schedule);
+
+		$this->assertNotEmpty($saved, 'The run must persist the schedule state.');
+		$final = end($saved);
+		$this->assertSame('ok', $final['lastStatus'], 'A successful re-run replaces the dead_letter status.');
+		$this->assertSame(0, $final['consecutiveDeadLetters'], 'A success resets the dead-letter streak to zero.');
+		$this->assertSame('ok', $this->auditCalls[0]['context']['status'], 'The agent ran again as a normal dispatch.');
+
+	}//end testRunNowOnADeadLetteredScheduleClearsTheDeadLetterState()
+
+	/**
 	 * An engaged kill-switch halts a due schedule for that organisation: the agent
 	 * NEVER runs, the schedule records lastStatus='skipped_killswitch', and one audit
 	 * entry captures the skip. Runs for other organisations are unaffected.
