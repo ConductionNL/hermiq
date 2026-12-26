@@ -201,6 +201,23 @@ class SessionSerializer {
 	public function serializeMessage(ObjectEntity $message): array {
 		$data = $message->getObject();
 
+		return array_merge(
+			$this->messageIdentity(message: $message, data: $data),
+			$this->messageAuthorship(data: $data),
+			$this->messageAnswerRecord(data: $data),
+			['created' => $message->getCreated()?->format('c')]
+		);
+	}//end serializeMessage()
+
+	/**
+	 * The id, session, role and content of a message.
+	 *
+	 * @param ObjectEntity         $message The message object.
+	 * @param array<string, mixed> $data    The message's stored fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function messageIdentity(ObjectEntity $message, array $data): array {
 		return [
 			'id' => $message->getUuid(),
 			'uuid' => $message->getUuid(),
@@ -217,6 +234,18 @@ class SessionSerializer {
 			'role' => ($data['role'] ?? null),
 			'content' => ($data['content'] ?? null),
 			'sources' => ($data['sources'] ?? []),
+		];
+	}//end messageIdentity()
+
+	/**
+	 * Who asked a message, where it was typed and what was attached.
+	 *
+	 * @param array<string, mixed> $data The message's stored fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function messageAuthorship(array $data): array {
+		return [
 			// Who asked this turn (null on the agent's own turns), so a shared session shows it.
 			'authorId' => ($data['authorId'] ?? null),
 			'authorDisplayName' => ($data['authorDisplayName'] ?? null),
@@ -225,6 +254,18 @@ class SessionSerializer {
 			'channel' => ($data['channel'] ?? null),
 			// The files attached to this turn, as references (chat-attachments-and-images).
 			'attachments' => ($data['attachments'] ?? []),
+		];
+	}//end messageAuthorship()
+
+	/**
+	 * How an answer came about: provenance, reasoning, translation, cache and scope.
+	 *
+	 * @param array<string, mixed> $data The message's stored fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function messageAnswerRecord(array $data): array {
+		return [
 			// How the answer came about (chat-how-an-answer-came-about): the stored record
 			// and its sentences in the reader's language; null on a turn without one.
 			'provenance' => ($data['provenance'] ?? null),
@@ -240,9 +281,8 @@ class SessionSerializer {
 			'fromCache' => ((string)(((array)($data['answerCache'] ?? []))['entryId'] ?? '') !== ''),
 			// The scope the answer was given (memory-retrieval-scope D5); null on a turn without one.
 			'retrievalScope' => ($data['retrievalScope'] ?? null),
-			'created' => $message->getCreated()?->format('c'),
 		];
-	}//end serializeMessage()
+	}//end messageAnswerRecord()
 
 	/**
 	 * The sentences saying how an answer came about, or none without a record.
