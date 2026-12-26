@@ -323,7 +323,6 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 
 #### Scenario: Rolling back restores content as a new version
 
-@e2e exclude covered by SkillVersionServiceTest::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit)
 
 - GIVEN a skill whose current body differs from version V's body
 - WHEN the owner posts `/api/skills/{id}/rollback` with version V
@@ -332,7 +331,6 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 
 #### Scenario: Rollback leaves non-versioned fields alone
 
-@e2e exclude covered by SkillVersionServiceTest::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit)
 
 - GIVEN the skill's `state`, `maturityLevel`, and `publishedAt` changed since version V
 - WHEN the owner rolls back to version V
@@ -388,6 +386,7 @@ explicit human action.
 - THEN SkillDetail MUST show a rollback suggestion targeting version V
 - AND the accepting reviewer MUST receive a notification
 - AND no rollback MUST occur without an explicit rollback request
+@e2e exclude covered by tests/vitest/skill-memory-schedule.spec.js 'suggests a rollback only after a failed regression gate on a linked dataset since the last accept' (vitest)
 
 ### Requirement: An accepted version behind the published copy raises an explicit republish signal
 
@@ -430,6 +429,7 @@ draft lineage is reconstructable.
 - WHEN an auditor reads the skill's audit entries
 - THEN an entry MUST show the transition to `discarded`, the acting principal (the
   consolidation job), both pass rates, and the timestamp
+- @e2e exclude covered by SkillConsolidationServiceTest::testAnAutoDiscardIsReconstructableFromTheAuditTrail (phpunit)
 
 ### Requirement: The SkillDetail review surface presents diff, provenance, and verdicts with three actions
 

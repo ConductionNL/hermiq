@@ -35,8 +35,10 @@ use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\Run\OccurrenceClaim;
 use OCA\Hermiq\Service\Run\RunConcurrencySettings;
 use OCA\Hermiq\Service\RunDoneNotifier;
+use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -85,6 +87,9 @@ use Throwable;
  * @uses \OCA\Hermiq\Service\EngineRequiredException
  * @uses \OCA\Hermiq\Service\ComparedRun
  * @uses \OCA\Hermiq\Service\RunComparator
+ * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
+ * @uses   \OCA\Hermiq\Service\Schedule\ReplayPayload
+ * @uses   \OCA\Hermiq\Service\Schedule\RunAuditWriter
  */
 class ScheduleServiceTailCoverageTest extends TestCase {
 
@@ -278,7 +283,7 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 			$this->deletes[] = (string)$deletion->uuid;
 			return true;
 		});
-		$this->objectService->method('lockObject')->willReturnCallback(function (LockRequest $request, bool $advisory = false): array {
+		$this->objectService->method('lockObject')->willReturnCallback(function (LockRequest $request): array {
 			$this->locks[] = 'lock:' . $request->identifier;
 			return ['uuid' => $request->identifier];
 		});
@@ -352,19 +357,21 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 			config: $config,
 			logger: $logger,
 			deliveryService: $this->createMock(DeliveryService::class),
-			auditTrailMapper: $audit,
+			runAuditWriter: new RunAuditWriter(
+				auditTrailMapper: $audit,
+				agentVersionService: $this->createMock(AgentVersionService::class),
+				skillVersionService: $this->createMock(SkillVersionService::class),
+				retentionPolicy: $retention,
+			),
 			redactionService: new RedactionService($config),
 			approvalService: $this->approvalService,
 			appConfig: $appConfig,
 			engine: $this->createMock(Engine::class),
 			budgetService: $budget,
 			guardrailPolicyService: $this->createMock(GuardrailPolicyService::class),
-			agentVersionService: $this->createMock(AgentVersionService::class),
-			skillVersionService: $this->createMock(SkillVersionService::class),
 			delegationContext: new DelegationContext(),
 			jobList: $this->createMock(IJobList::class),
 			runDoneNotifier: $notifier,
-			retentionPolicy: $retention,
 			occurrenceClaim: ($withClaim === true) ? new OccurrenceClaim(objectService: $this->objectService, logger: $logger) : null,
 			runConcurrency: ($withClaim === true) ? new RunConcurrencySettings(appConfig: $appConfig) : null,
 		);
@@ -566,7 +573,7 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 	 */
 	public function testADryRunWithoutTheEngineIsRefused(): void {
 		$this->expectException(EngineRequiredException::class);
-		$this->service()->runAgentAsOwner(owner: 'alice', agentId: 'agent-1', prompt: 'p', dryRun: true);
+		$this->service()->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-1', prompt: 'p', dryRun: true));
 	}//end testADryRunWithoutTheEngineIsRefused()
 
 	/**
@@ -613,7 +620,7 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 
 		$thrown = null;
 		try {
-			$this->service()->runAgentAsOwner(owner: 'alice', agentId: 'agent-1', prompt: 'p');
+			$this->service()->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-1', prompt: 'p'));
 		} catch (Throwable $e) {
 			// The run itself cannot go on without the agent; only the fallback is under test.
 			$thrown = $e;

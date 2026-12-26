@@ -70,6 +70,14 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 	private const APPROVAL_SCHEMA = 'approval';
 
 	/**
+	 * Outcomes of mirroring one approval, and the keys of the run's tally.
+	 */
+	private const MIRRORED = 'mirrored';
+	private const ALREADY = 'already';
+	private const FAILED = 'failed';
+	private const SKIPPED = 'skipped';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService Reads pending Approvals and writes the backlink.
@@ -104,91 +112,117 @@ class MirrorPendingApprovalsToTasks implements IRepairStep {
 	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
 	 */
 	public function run(IOutput $output): void {
-		try {
-			$objects = $this->objectService
-				->setRegister(self::REGISTER_SLUG)
-				->setSchema(self::APPROVAL_SCHEMA)
-				->findAll(
-					config: ['filters' => ['status' => 'pending']],
-					_rbac: false,
-					_multitenancy: false
-				);
-		} catch (Throwable $e) {
-			// A fresh install has no register yet; an upgrade whose descriptor
-			// import has not run this boot is in the same position. The seam
-			// mirrors every approval created from here on, so nothing is lost.
-			$output->info('Hermiq approval mirroring skipped: ' . $e->getMessage());
-			$this->logger->info(
-				'MirrorPendingApprovalsToTasks skipped: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-
+		$objects = $this->pendingApprovals(output: $output);
+		if ($objects === null) {
 			return;
-		}//end try
+		}
 
-		$mirrored = 0;
-		$already = 0;
-		$failed = [];
+		$tally = [self::MIRRORED => [], self::ALREADY => [], self::FAILED => [], self::SKIPPED => []];
 		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
+			$tally[$this->mirrorOne(object: $object)][] = $object;
+		}
 
-			$data = $object->getObject();
-			if ((string)($data['status'] ?? '') !== 'pending') {
-				continue;
-			}
+		$this->report(output: $output, tally: $tally);
+	}//end run()
 
-			if (trim((string)($data['taskUuid'] ?? '')) !== '') {
-				$already++;
-				continue;
-			}
+	/**
+	 * The approval schema, unscoped by the running user.
+	 *
+	 * @return ObjectService The object service pointed at hermiq's approvals.
+	 */
+	private function approvals(): ObjectService {
+		return $this->objectService->setRegister(self::REGISTER_SLUG)->setSchema(self::APPROVAL_SCHEMA);
+	}//end approvals()
 
-			$taskUuid = $this->taskBridge->ensureTaskFor(approval: $object);
-			if ($taskUuid === null) {
-				$failed[] = (string)$object->getUuid();
-				continue;
-			}
+	/**
+	 * Every pending approval, or null when the register is not there yet. A fresh
+	 * install has no register yet; an upgrade whose descriptor import has not run
+	 * this boot is in the same position. The seam mirrors every approval created
+	 * from here on, so nothing is lost.
+	 *
+	 * @param IOutput $output The repair output.
+	 *
+	 * @return array<int, mixed>|null The pending approvals, or null to skip the step.
+	 */
+	private function pendingApprovals(IOutput $output): ?array {
+		try {
+			return $this->approvals()->findAll(config: ['filters' => ['status' => 'pending']], _rbac: false, _multitenancy: false);
+		} catch (Throwable $e) {
+			$output->info('Hermiq approval mirroring skipped: ' . $e->getMessage());
+			$this->logger->info('MirrorPendingApprovalsToTasks skipped: ' . $e->getMessage(), ['exception' => $e]);
+			return null;
+		}
+	}//end pendingApprovals()
 
-			try {
-				$data['taskUuid'] = $taskUuid;
-				$this->objectService
-					->setRegister(self::REGISTER_SLUG)
-					->setSchema(self::APPROVAL_SCHEMA)
-					->saveObject(
-						object: $data,
-						options: new ObjectSaveOptions(
-							target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
-							uuid: (string)$object->getUuid()
-						),
-						_rbac: false,
-						_multitenancy: false
-					);
-				$mirrored++;
-			} catch (Throwable $e) {
-				$failed[] = (string)$object->getUuid();
-				$this->logger->warning(
-					'MirrorPendingApprovalsToTasks could not write taskUuid onto approval '
-					. ((string)$object->getUuid()) . ': ' . $e->getMessage(),
-					['exception' => $e]
-				);
-			}
-		}//end foreach
+	/**
+	 * Mirror one approval onto a task, unless it is not a pending approval or
+	 * already carries its task.
+	 *
+	 * @param mixed $object One result of the pending-approval search.
+	 *
+	 * @return string One of the MIRRORED, ALREADY, FAILED or SKIPPED outcomes.
+	 */
+	private function mirrorOne(mixed $object): string {
+		if (($object instanceof ObjectEntity) === false || (string)($object->getObject()['status'] ?? '') !== 'pending') {
+			return self::SKIPPED;
+		}
 
+		if (trim((string)($object->getObject()['taskUuid'] ?? '')) !== '') {
+			return self::ALREADY;
+		}
+
+		$taskUuid = $this->taskBridge->ensureTaskFor(approval: $object);
+		if ($taskUuid === null) {
+			return self::FAILED;
+		}
+
+		return $this->writeTaskUuid(object: $object, taskUuid: $taskUuid);
+	}//end mirrorOne()
+
+	/**
+	 * Write the task's UUID onto the approval.
+	 *
+	 * @param ObjectEntity $object   The approval.
+	 * @param string       $taskUuid The mirrored task.
+	 *
+	 * @return string MIRRORED, or FAILED when the write threw.
+	 */
+	private function writeTaskUuid(ObjectEntity $object, string $taskUuid): string {
+		$uuid = (string)$object->getUuid();
+		$data = $object->getObject();
+		$data['taskUuid'] = $taskUuid;
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA);
+		try {
+			$this->approvals()->saveObject(object: $data, options: new ObjectSaveOptions(target: $target, uuid: $uuid), _rbac: false, _multitenancy: false);
+			return self::MIRRORED;
+		} catch (Throwable $e) {
+			$message = 'MirrorPendingApprovalsToTasks could not write taskUuid onto approval ' . $uuid . ': ' . $e->getMessage();
+			$this->logger->warning($message, ['exception' => $e]);
+			return self::FAILED;
+		}
+	}//end writeTaskUuid()
+
+	/**
+	 * Report the pass. Unmirrored approvals are named, loudly, but never fatal:
+	 * they stay decidable on hermiq's own surface, and a re-run picks them up.
+	 *
+	 * @param IOutput                    $output The repair output.
+	 * @param array<string, list<mixed>> $tally  The approvals per outcome.
+	 *
+	 * @return void
+	 */
+	private function report(IOutput $output, array $tally): void {
 		$output->info(
 			sprintf(
 				'Hermiq approval mirroring: %d mirrored, %d already mirrored, %d failed.',
-				$mirrored,
-				$already,
-				count($failed)
+				count($tally[self::MIRRORED]),
+				count($tally[self::ALREADY]),
+				count($tally[self::FAILED])
 			)
 		);
-
-		if ($failed !== []) {
-			// Named, loudly, but never fatal: the unmirrored approvals stay
-			// decidable on hermiq's own surface, and a re-run picks them up.
+		if ($tally[self::FAILED] !== []) {
+			$failed = array_map(static fn (ObjectEntity $approval): string => (string)$approval->getUuid(), $tally[self::FAILED]);
 			$output->warning('Unmirrored approvals: ' . implode(', ', $failed));
 		}
-
-	}//end run()
+	}//end report()
 }//end class

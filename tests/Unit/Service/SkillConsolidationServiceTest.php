@@ -44,6 +44,8 @@ use OCA\Hermiq\Service\DeliveryService;
 use OCA\Hermiq\Service\EvalRunService;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner;
+use OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit;
 use OCA\Hermiq\Service\SkillConsolidationService;
 use OCA\Hermiq\Service\SkillLearningsCaptureService;
 use OCA\Hermiq\Service\SkillLearningsPromotionService;
@@ -327,10 +329,13 @@ class SkillConsolidationServiceTest extends TestCase {
 			tenantKillSwitch: new TenantKillSwitch($this->killSwitchControls, new NullLogger()),
 			budgetService: $this->budgetService,
 			contentScanService: $this->contentScanService,
-			evalRunService: $this->evalRunService,
+			draftEval: new DraftEvalRunner(
+				evalRunService: $this->evalRunService,
+				agentMapper: $this->agentMapper,
+				logger: new NullLogger()
+			),
 			approvalService: $this->approvalService,
-			agentMapper: $this->agentMapper,
-			auditTrailMapper: $this->auditTrailMapper,
+			audit: new SkillConsolidationAudit(auditTrailMapper: $this->auditTrailMapper, logger: new NullLogger()),
 			deliveryService: $this->deliveryService,
 			appConfig: $appConfig,
 			userSession: $this->createMock(IUserSession::class),
@@ -672,6 +677,50 @@ class SkillConsolidationServiceTest extends TestCase {
 		$this->assertSame([], $skillSaves, 'learnings.md (skill files) untouched — entries retained.');
 
 	}//end testStrictlyWorseEvalAutoDiscardsRetainingLearnings()
+
+	/**
+	 * An auto-discard is reconstructable from the audit trail: the transition to
+	 * `discarded`, the acting principal, both pass rates and the timestamp.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-a-discard-is-reconstructable-from-the-audit-trail
+	 */
+	public function testAnAutoDiscardIsReconstructableFromTheAuditTrail(): void {
+		$service = $this->service();
+		$this->skill(overrides: ['installedOn' => ['agent-1']]);
+		$draft = $this->draft();
+		$this->linkDataset();
+		$this->resolveAgent();
+
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$this->evalRunService->method('runDraftComparison')->willReturn(
+			[
+				'evalRunId' => 'run-1',
+				'draftEvalRunId' => 'run-1',
+				'status' => 'draft-comparison',
+				'draftPassRate' => 0.6,
+				'activePassRate' => 0.8,
+			]
+		);
+
+		$service->prequalifyDraft(draft: $draft);
+
+		$discards = array_values(
+			array_filter(
+				$this->auditEntries,
+				static fn (array $entry): bool => ($entry[1]['transition'] ?? '') === SkillConsolidationService::STATUS_DISCARDED
+			)
+		);
+		$this->assertCount(1, $discards);
+		$context = $discards[0][1];
+		$this->assertSame('paired-eval', $context['gate']);
+		$this->assertSame(0.6, $context['draftPassRate']);
+		$this->assertSame(0.8, $context['activePassRate']);
+		$this->assertNotSame('', (string)$context['actor']);
+		$this->assertNotSame('', (string)$context['at']);
+
+	}//end testAnAutoDiscardIsReconstructableFromTheAuditTrail()
 
 	/**
 	 * A TIE survives to human review (equal pass rates advance to
@@ -1159,6 +1208,28 @@ class SkillConsolidationServiceTest extends TestCase {
 		$this->assertSame('threshold', $draft['trigger']);
 
 	}//end testRunPassProposesASkillOverTheThreshold()
+
+	/**
+	 * A skill with exactly the threshold's number of learnings is proposed: the threshold itself counts.
+	 *
+	 * @return void
+	 */
+	public function testRunPassProposesASkillAtExactlyTheThreshold(): void {
+		$service = $this->service();
+		$this->skill(entryCount: 20);
+
+		$this->providerFactory->expects($this->once())->method('generateText')->willReturn('IMPROVED BODY');
+		$this->versionService->method('currentVersionId')->willReturn('base-v1');
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$approval = new ObjectEntity();
+		$approval->setUuid('approval-1');
+		$this->approvalService->method('ensurePendingApprovalForSkillDraft')->willReturn($approval);
+
+		$summary = $service->runPass();
+
+		$this->assertSame(1, $summary['proposed']);
+
+	}//end testRunPassProposesASkillAtExactlyTheThreshold()
 
 	/**
 	 * A skill under the threshold with no open draft and no regression is left alone.

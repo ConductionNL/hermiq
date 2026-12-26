@@ -132,17 +132,33 @@ final class ComputerActionRecord {
 	 * @return array{sha256: string, bytes: int}|null
 	 */
 	private static function screenshot(mixed $result): ?array {
-		if (is_array($result) === false || is_string($result['image'] ?? null) === false || $result['image'] === '') {
+		$image = self::imageOf(result: $result);
+		if ($image === '') {
 			return null;
 		}
 
-		$bytes = base64_decode($result['image'], true);
+		$bytes = base64_decode($image, true);
 		if ($bytes === false) {
 			return null;
 		}
 
 		return ['sha256' => hash('sha256', $bytes), 'bytes' => strlen($bytes)];
 	}//end screenshot()
+
+	/**
+	 * The base64 image a result carries, or an empty string.
+	 *
+	 * @param mixed $result The action's result.
+	 *
+	 * @return string
+	 */
+	private static function imageOf(mixed $result): string {
+		if (is_array($result) === false || is_string($result['image'] ?? null) === false) {
+			return '';
+		}
+
+		return $result['image'];
+	}//end imageOf()
 
 	/**
 	 * The recorded action name.

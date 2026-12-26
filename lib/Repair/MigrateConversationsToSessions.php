@@ -271,61 +271,50 @@ class MigrateConversationsToSessions implements IRepairStep {
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
 	private function migrateFamily(ObjectService $objectService, FamilyMigration $family): array {
-		$output = $family->output;
-		$sourceSchema = $family->sourceSchema;
-		$targetSchema = $family->targetSchema;
-		$counts = [
-			'copied' => 0,
-			'present' => 0,
-			'failed' => 0,
-		];
-
-		foreach ($this->readSource(objectService: $objectService, schema: $sourceSchema) as $source) {
-			$uuid = trim((string) $source->getUuid());
-			if ($uuid === '') {
-				$counts['failed']++;
-				$this->logger->error(
-					'[hermiq] session-data-migration: a ' . $sourceSchema . ' row carries no uuid and was skipped.'
-				);
-				continue;
-			}
-
-			if ($this->objectExists(schema: $targetSchema, uuid: $uuid) === true) {
-				$counts['present']++;
-				continue;
-			}
-
-			$written = $this->persist(
-				objectService: $objectService,
-				migrated: new MigratedConversation(
-					sourceSchema: $sourceSchema,
-					targetSchema: $targetSchema,
-					uuid: $uuid,
-					source: $source
-				)
+		$counts = ['copied' => 0, 'present' => 0, 'failed' => 0];
+		foreach ($this->readSource(objectService: $objectService, schema: $family->sourceSchema) as $source) {
+			$migrated = new MigratedConversation(
+				sourceSchema: $family->sourceSchema,
+				targetSchema: $family->targetSchema,
+				uuid: trim((string) $source->getUuid()),
+				source: $source
 			);
+			$counts[$this->migrateRow(objectService: $objectService, migrated: $migrated)]++;
+		}
 
-			$bucket = 'failed';
-			if ($written === true) {
-				$bucket = 'copied';
-			}
-
-			$counts[$bucket]++;
-		}//end foreach
-
-		$output->info(
-			sprintf(
-				'  %s → %s: %d copied, %d already present, %d failed',
-				$sourceSchema,
-				$targetSchema,
-				$counts['copied'],
-				$counts['present'],
-				$counts['failed']
-			)
+		$family->output->info(
+			sprintf('  %s → %s: %d copied, %d already present, %d failed', $family->sourceSchema, $family->targetSchema, ...array_values($counts))
 		);
 
 		return $counts;
 	}//end migrateFamily()
+
+	/**
+	 * Copy one row unless the target already has it.
+	 *
+	 * @param ObjectService        $objectService The object service.
+	 * @param MigratedConversation $migrated      The row, its uuid and both schemas.
+	 *
+	 * @return string The count it lands in: copied, present or failed (also for a row without a uuid).
+	 */
+	private function migrateRow(ObjectService $objectService, MigratedConversation $migrated): string {
+		if ($migrated->uuid === '') {
+			$this->logger->error(
+				'[hermiq] session-data-migration: a ' . $migrated->sourceSchema . ' row carries no uuid and was skipped.'
+			);
+			return 'failed';
+		}
+
+		if ($this->objectExists(schema: $migrated->targetSchema, uuid: $migrated->uuid) === true) {
+			return 'present';
+		}
+
+		if ($this->persist(objectService: $objectService, migrated: $migrated) === true) {
+			return 'copied';
+		}
+
+		return 'failed';
+	}//end migrateRow()
 
 	/**
 	 * Every source object of one schema, INCLUDING the soft-deleted ones.

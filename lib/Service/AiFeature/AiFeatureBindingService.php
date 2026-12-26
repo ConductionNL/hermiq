@@ -105,35 +105,17 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 		$model = trim((string)$model);
 		$requiredResidency = trim((string)$requiredResidency);
 
-		if (($provider === '') !== ($model === '')) {
-			throw new InvalidArgumentException(
-				'A binding needs both a provider and a model, or neither: a provider without a model '
-				. 'would leave the model to the instance configuration and the binding would not mean what it says.'
-			);
-		}
-
-		if ($requiredResidency !== ''
-			&& in_array($requiredResidency, ProviderResidencyRegistry::DECLARABLE_RESIDENCIES, true) === false
-		) {
-			throw new InvalidArgumentException(
-				"Unsupported residency '{$requiredResidency}' — must be one of: "
-				. implode(', ', ProviderResidencyRegistry::DECLARABLE_RESIDENCIES)
-			);
-		}
-
-		$organisation = (string)($feature->getOrganisation() ?? '');
+		$this->assertWholePair(provider: $provider, model: $model);
+		$this->assertDeclarableResidency(residency: $requiredResidency);
 
 		if ($provider !== '') {
-			$this->assertWithinPolicy(organisation: $organisation, provider: $provider, model: $model);
+			$this->assertWithinPolicy(organisation: (string)($feature->getOrganisation() ?? ''), provider: $provider, model: $model);
 		}
 
-		$data = $feature->getObject();
-		$data['provider'] = $provider;
-		$data['model'] = $model;
-		$data['requiredResidency'] = $requiredResidency;
+		$binding = ['provider' => $provider, 'model' => $model, 'requiredResidency' => $requiredResidency];
 
 		return $this->objectService->saveObject(
-			object: $data,
+			object: array_merge($feature->getObject(), $binding),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AIFEATURE_SCHEMA),
 				uuid: (string)$feature->getUuid()
@@ -141,6 +123,47 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 		);
 
 	}//end bind()
+
+	/**
+	 * A binding names both a provider and a model, or neither.
+	 *
+	 * @param string $provider The provider, trimmed.
+	 * @param string $model    The model, trimmed.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When only one half is given.
+	 */
+	private function assertWholePair(string $provider, string $model): void {
+		if (($provider === '') !== ($model === '')) {
+			throw new InvalidArgumentException(
+				'A binding needs both a provider and a model, or neither: a provider without a model '
+				. 'would leave the model to the instance configuration and the binding would not mean what it says.'
+			);
+		}
+
+	}//end assertWholePair()
+
+	/**
+	 * A required residency is empty or one an administrator may state.
+	 *
+	 * @param string $residency The residency, trimmed.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the residency is not declarable.
+	 */
+	private function assertDeclarableResidency(string $residency): void {
+		if ($residency !== ''
+			&& in_array($residency, ProviderResidencyRegistry::DECLARABLE_RESIDENCIES, true) === false
+		) {
+			throw new InvalidArgumentException(
+				"Unsupported residency '{$residency}' — must be one of: "
+				. implode(', ', ProviderResidencyRegistry::DECLARABLE_RESIDENCIES)
+			);
+		}
+
+	}//end assertDeclarableResidency()
 
 	/**
 	 * What the feature register shows about where each feature's runs will go: the
@@ -159,7 +182,6 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 		$policies = [];
 		foreach ($this->features->listFeatures() as $feature) {
 			$data = $feature->getObject();
-			$slug = (string)($data['slug'] ?? '');
 			$organisation = (string)($feature->getOrganisation() ?? '');
 
 			// The listed object is the feature: resolving it by slug again read the register once per row,
@@ -174,26 +196,41 @@ class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 					return $policies[$organisation];
 				}
 			);
-			$declaration = ['residency' => ProviderResidencyRegistry::RESIDENCY_UNDECLARED, 'location' => ''];
-			if ($binding['provider'] !== null) {
-				$declaration = $this->residency->forProvider(provider: $binding['provider']);
-			}
-
-			$rows[] = [
-				'id' => (string)($feature->getUuid() ?? ''),
-				'slug' => $slug,
-				'name' => (string)($data['name'] ?? ''),
-				'provider' => $binding['provider'],
-				'model' => $binding['model'],
-				'source' => $binding['source'],
-				'requiredResidency' => $binding['requiredResidency'],
-				'residency' => $declaration['residency'],
-				'location' => $declaration['location'],
-			];
+			$rows[] = $this->overviewRow(feature: $feature, data: $data, binding: $binding);
 		}//end foreach
 
 		return $rows;
 	}//end overview()
+
+	/**
+	 * One overview row: the feature, its effective binding and that provider's residency.
+	 *
+	 * @param ObjectEntity $feature The feature object.
+	 * @param array<string, mixed> $data The feature's data.
+	 * @param array<string, mixed> $binding The feature's effective binding.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/ai-feature-governance/spec.md#requirement-a-split-deployment-must-be-expressible-as-configuration
+	 */
+	private function overviewRow(ObjectEntity $feature, array $data, array $binding): array {
+		$declaration = ['residency' => ProviderResidencyRegistry::RESIDENCY_UNDECLARED, 'location' => ''];
+		if ($binding['provider'] !== null) {
+			$declaration = $this->residency->forProvider(provider: $binding['provider']);
+		}
+
+		return [
+			'id' => (string)($feature->getUuid() ?? ''),
+			'slug' => (string)($data['slug'] ?? ''),
+			'name' => (string)($data['name'] ?? ''),
+			'provider' => $binding['provider'],
+			'model' => $binding['model'],
+			'source' => $binding['source'],
+			'requiredResidency' => $binding['requiredResidency'],
+			'residency' => $declaration['residency'],
+			'location' => $declaration['location'],
+		];
+	}//end overviewRow()
 
 	/**
 	 * Refuse a binding the organisation's effective policy does not permit, naming

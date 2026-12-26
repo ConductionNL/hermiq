@@ -33,9 +33,9 @@ introduced by this schema declaration.
 #### Scenario: Agent tool whitelist defaults to allow-all
 
 - **WHEN** an `Agent` object is created without an explicit `tools` value
-- **THEN** the persisted agent MUST have `tools` as an empty array
-- **AND** the downstream tool loop (`agent-engine-port`) MUST treat an empty `tools` array as "every
-  discovered tool is allowed" (no regression from OpenRegister's current all-tools-allowed default)
+- **THEN** the `Agent` schema declares `tools` as an array whose default is an empty array
+- **AND** an empty `tools` array grants NO tools (default-deny, `ToolGrantResolver`); a new agent gets its starting meta-tools from `AgentsController::create()`
+- @e2e exclude covered by AgentEngineSchemasShapeTest::testAnAgentToolListDefaultsToEmptyAndGrantsNothing (phpunit)
 
 ### Requirement: Declare the Conversation OpenRegister schema
 

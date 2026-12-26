@@ -204,18 +204,37 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function execute(FlowNodeCall $call): array {
-		$items = $call->items;
-		$config = $call->config;
-		$context = $call->context;
-		$scheduleId = trim((string)($config['scheduleId'] ?? ''));
+		$scheduleId = trim((string)($call->config['scheduleId'] ?? ''));
 		if ($scheduleId === '') {
 			// Same defect class as the agent step: a flow seeded or imported
 			// past validateConfig() must not turn this into a silent pass.
 			throw new UnexpectedValueException($this->l10n->t('A schedule dispatch step needs a schedule.'));
 		}
 
-		$firingFlowId = trim((string)($context['payload']['flowId'] ?? ''));
+		$firingFlowId = trim((string)($call->context['payload']['flowId'] ?? ''));
+		$schedule     = $this->governedSchedule(scheduleId: $scheduleId, firingFlowId: $firingFlowId);
 
+		$this->scheduleService->runNow(schedule: $schedule);
+
+		return $this->stampItems(
+			items: $call->items,
+			stamp: ['scheduleId' => $scheduleId, 'scheduleStatus' => $this->refreshedStatus(scheduleId: $scheduleId)]
+		);
+	}//end execute()
+
+	/**
+	 * The schedule this firing may run: it exists, names the firing flow as its clock, and is enabled.
+	 *
+	 * @param string $scheduleId   The schedule uuid from the step config.
+	 * @param string $firingFlowId The flow that fired, '' when unknown.
+	 *
+	 * @return ObjectEntity The schedule to run.
+	 *
+	 * @throws UnexpectedValueException When the schedule is gone, not delegated to this flow, or disabled.
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 */
+	private function governedSchedule(string $scheduleId, string $firingFlowId): ObjectEntity {
 		$schedule = $this->loadSchedule(scheduleId: $scheduleId);
 		if ($schedule === null) {
 			$this->disableStaleFlow(flowId: $firingFlowId, reason: 'its schedule no longer exists');
@@ -224,46 +243,63 @@ class HermiqScheduleDispatchNode implements ICallFlowNode {
 			);
 		}
 
-		$data = $schedule->getObject();
-		$delegatedTo = trim((string)($data['engineFlowId'] ?? ''));
+		$this->assertRunnableBy(data: $schedule->getObject(), ids: ['schedule' => $scheduleId, 'flow' => $firingFlowId]);
+		return $schedule;
+	}//end governedSchedule()
 
-		// The schedule names the ONE flow that owns its clock. A firing flow it
-		// does not name is stale (crashed rollback, re-mirror): running it
-		// would be a second clock. Refuse, and switch the leftover off.
-		if ($delegatedTo === '' || ($firingFlowId !== '' && $firingFlowId !== $delegatedTo)) {
-			$this->disableStaleFlow(flowId: $firingFlowId, reason: 'the schedule is no longer delegated to it');
+	/**
+	 * Refuse a firing flow the schedule does not name, and a disabled schedule.
+	 *
+	 * The schedule names the ONE flow that owns its clock. A firing flow it does
+	 * not name is stale (crashed rollback, re-mirror): running it would be a
+	 * second clock, so it is refused and switched off. A paused schedule must
+	 * simply not run; the bridge's next sync pass disables the mirror flow.
+	 *
+	 * @param array<string, mixed>                 $data The schedule object data.
+	 * @param array{schedule: string, flow: string} $ids  The schedule uuid and the firing flow id.
+	 *
+	 * @return void
+	 *
+	 * @throws UnexpectedValueException When the flow is stale or the schedule is disabled.
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 */
+	private function assertRunnableBy(array $data, array $ids): void {
+		$delegatedTo = trim((string)($data['engineFlowId'] ?? ''));
+		if ($delegatedTo === '' || ($ids['flow'] !== '' && $ids['flow'] !== $delegatedTo)) {
+			$this->disableStaleFlow(flowId: $ids['flow'], reason: 'the schedule is no longer delegated to it');
 			throw new UnexpectedValueException(
-				$this->l10n->t('Schedule %s is not delegated to this flow any more.', [$scheduleId])
+				$this->l10n->t('Schedule %s is not delegated to this flow any more.', [$ids['schedule']])
 			);
 		}
 
 		if (($data['enabled'] ?? false) !== true) {
-			// The bridge's next sync pass disables the mirror flow; until then
-			// a paused schedule must simply not run.
-			throw new UnexpectedValueException(
-				$this->l10n->t('Schedule %s is disabled.', [$scheduleId])
-			);
+			throw new UnexpectedValueException($this->l10n->t('Schedule %s is disabled.', [$ids['schedule']]));
 		}
+	}//end assertRunnableBy()
 
-		$this->scheduleService->runNow(schedule: $schedule);
-
-		$status = $this->refreshedStatus(scheduleId: $scheduleId);
-
+	/**
+	 * Pass every item through with the schedule id and its refreshed status added.
+	 *
+	 * @param array<int, array<string, mixed>> $items The incoming flow items.
+	 * @param array<string, string>            $stamp scheduleId and scheduleStatus.
+	 *
+	 * @return array<int, array<string, mixed>> The outgoing items.
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
+	 */
+	private function stampItems(array $items, array $stamp): array {
 		$out = [];
 		foreach ($items as $index => $item) {
-			$json = (array)($item['json'] ?? []);
-			$json['scheduleId'] = $scheduleId;
-			$json['scheduleStatus'] = $status;
-
 			$out[] = [
-				'json' => $json,
+				'json' => array_replace((array)($item['json'] ?? []), $stamp),
 				'binary' => (array)($item['binary'] ?? []),
 				'pairedItem' => ['item' => $index],
 			];
 		}
 
 		return $out;
-	}//end execute()
+	}//end stampItems()
 
 	/**
 	 * Load the schedule object, or null when it cannot be found.

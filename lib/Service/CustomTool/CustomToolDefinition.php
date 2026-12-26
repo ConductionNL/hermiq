@@ -85,31 +85,77 @@ final class CustomToolDefinition {
 			throw new InvalidArgumentException('slug: use 3 to 40 lowercase letters, digits or underscores');
 		}
 
-		$name = self::text(payload: $payload, field: 'name');
-		if (preg_match('/^.{1,80}$/su', $name) !== 1) {
-			throw new InvalidArgumentException('name: give a name of at most 80 characters');
-		}
+		return array_merge(
+			['slug' => $slug],
+			self::labels(payload: $payload),
+			[
+				'inputSchema' => self::inputSchema(raw: ($payload['inputSchema'] ?? ['type' => 'object', 'properties' => []])),
+				'changesData' => self::changesMode(payload: $payload),
+				'target' => self::target(raw: ($payload['target'] ?? null)),
+				'enabled' => ($payload['enabled'] ?? true) !== false,
+			]
+		);
+	}//end normalise()
 
-		$description = self::text(payload: $payload, field: 'description');
-		if (preg_match('/^.{1,2000}$/su', $description) !== 1) {
-			throw new InvalidArgumentException('description: describe what the tool does, in at most 2000 characters');
-		}
+	/**
+	 * The name and description of a tool, each bounded.
+	 *
+	 * @param array<string, mixed> $payload The payload as sent.
+	 *
+	 * @return array{name: string, description: string}
+	 *
+	 * @throws InvalidArgumentException When either text is missing or too long.
+	 */
+	private static function labels(array $payload): array {
+		return [
+			'name' => self::boundedText(payload: $payload, field: 'name', max: 80, message: 'name: give a name of at most 80 characters'),
+			'description' => self::boundedText(
+				payload: $payload,
+				field: 'description',
+				max: 2000,
+				message: 'description: describe what the tool does, in at most 2000 characters'
+			),
+		];
+	}//end labels()
 
+	/**
+	 * Whether the tool changes data, one of the known modes.
+	 *
+	 * @param array<string, mixed> $payload The payload as sent.
+	 *
+	 * @return string The mode.
+	 *
+	 * @throws InvalidArgumentException When the mode is not a known one.
+	 */
+	private static function changesMode(array $payload): string {
 		$changes = (string)($payload['changesData'] ?? 'no');
 		if (in_array($changes, self::CHANGES, true) === false) {
 			throw new InvalidArgumentException('changesData: must be one of ' . implode(', ', self::CHANGES));
 		}
 
-		return [
-			'slug' => $slug,
-			'name' => $name,
-			'description' => $description,
-			'inputSchema' => self::inputSchema(raw: ($payload['inputSchema'] ?? ['type' => 'object', 'properties' => []])),
-			'changesData' => $changes,
-			'target' => self::target(raw: ($payload['target'] ?? null)),
-			'enabled' => ($payload['enabled'] ?? true) !== false,
-		];
-	}//end normalise()
+		return $changes;
+	}//end changesMode()
+
+	/**
+	 * A required text field of 1 to $max characters.
+	 *
+	 * @param array<string, mixed> $payload The payload as sent.
+	 * @param string               $field   The field name.
+	 * @param int                  $max     The longest accepted length.
+	 * @param string               $message The refusal message.
+	 *
+	 * @return string The text.
+	 *
+	 * @throws InvalidArgumentException When the text is empty or too long.
+	 */
+	private static function boundedText(array $payload, string $field, int $max, string $message): string {
+		$text = self::text(payload: $payload, field: $field);
+		if (preg_match('/^.{1,' . $max . '}$/su', $text) !== 1) {
+			throw new InvalidArgumentException($message);
+		}
+
+		return $text;
+	}//end boundedText()
 
 	/**
 	 * The input schema: an object of simple, named properties.
@@ -154,13 +200,25 @@ final class CustomToolDefinition {
 		}
 
 		foreach ($raw as $name) {
-			if (is_string($name) === false || isset($inputs[$name]) === false) {
+			if (self::isInputName(name: $name, inputs: $inputs) === false) {
 				throw new InvalidArgumentException('inputSchema.required: ' . (string)json_encode($name) . ' is not one of the inputs');
 			}
 		}
 
 		return array_values(array_unique($raw));
 	}//end required()
+
+	/**
+	 * Whether a required entry names one of the declared inputs.
+	 *
+	 * @param mixed                $name   The required entry.
+	 * @param array<string, mixed> $inputs The declared inputs, by name.
+	 *
+	 * @return bool
+	 */
+	private static function isInputName(mixed $name, array $inputs): bool {
+		return is_string($name) === true && isset($inputs[$name]) === true;
+	}//end isInputName()
 
 	/**
 	 * One input: a simple type, a string enum, and an optional description.
@@ -177,11 +235,7 @@ final class CustomToolDefinition {
 			throw new InvalidArgumentException('inputSchema.properties: ' . $name . ' is not a valid input name');
 		}
 
-		$type = '';
-		if (is_array($property) === true) {
-			$type = (string)($property['type'] ?? '');
-		}
-
+		$type = self::propertyType(property: $property);
 		if (in_array($type, self::INPUT_TYPES, true) === false) {
 			throw new InvalidArgumentException('inputSchema.properties.' . $name . ': the type must be one of ' . implode(', ', self::INPUT_TYPES));
 		}
@@ -197,6 +251,21 @@ final class CustomToolDefinition {
 
 		return $clean;
 	}//end input()
+
+	/**
+	 * A property's declared type, '' for a property that is not an array.
+	 *
+	 * @param mixed $property The property as sent.
+	 *
+	 * @return string The type.
+	 */
+	private static function propertyType(mixed $property): string {
+		if (is_array($property) === false) {
+			return '';
+		}
+
+		return (string)($property['type'] ?? '');
+	}//end propertyType()
 
 	/**
 	 * An input's enum: a non-empty list of strings, allowed on a string input only.

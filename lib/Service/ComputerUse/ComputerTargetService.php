@@ -137,17 +137,7 @@ class ComputerTargetService {
 			$target = array_replace(array_intersect_key($this->get(id: $id), array_flip(self::FIELDS)), $target);
 		}
 
-		$target['name'] = trim((string)($target['name'] ?? ''));
-		if ($target['name'] === '') {
-			throw new ComputerTargetRefusal(message: 'A computer target needs a name.', status: 400);
-		}
-
-		$target['os']      = 'windows';
-		$target['enabled'] = (($target['enabled'] ?? false) === true);
-		$target['source']  = trim((string)($target['source'] ?? ''));
-		if ($this->source(id: $target['source']) === null) {
-			throw new ComputerTargetRefusal(message: 'Choose an integriq source that reaches the machine.', status: 400);
-		}
+		$target = $this->normalised(target: $target);
 
 		$saved = $this->objectService->saveObject(
 			object: $target,
@@ -161,6 +151,31 @@ class ComputerTargetService {
 
 		return $this->asArray(row: $saved);
 	}//end save()
+
+	/**
+	 * A target with its name and source trimmed, its OS and enabled flag fixed, and refused when it has no name or no source.
+	 *
+	 * @param array<string, mixed> $target The target fields.
+	 *
+	 * @return array<string, mixed> The normalised target.
+	 *
+	 * @throws ComputerTargetRefusal 400 for a missing name or a source integriq does not hold.
+	 */
+	private function normalised(array $target): array {
+		$target['name'] = trim((string)($target['name'] ?? ''));
+		if ($target['name'] === '') {
+			throw new ComputerTargetRefusal(message: 'A computer target needs a name.', status: 400);
+		}
+
+		$target['os']      = 'windows';
+		$target['enabled'] = (($target['enabled'] ?? false) === true);
+		$target['source']  = trim((string)($target['source'] ?? ''));
+		if ($this->source(id: $target['source']) === null) {
+			throw new ComputerTargetRefusal(message: 'Choose an integriq source that reaches the machine.', status: 400);
+		}
+
+		return $target;
+	}//end normalised()
 
 	/**
 	 * Remove a computer target.

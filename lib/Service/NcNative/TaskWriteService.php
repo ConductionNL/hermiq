@@ -434,18 +434,28 @@ class TaskWriteService implements TaskWriteServiceInterface {
 			return $this->err(code: 'invalid_argument', message: 'due must be an ISO-8601 date or date-time.');
 		}
 
-		$priority = ($arguments['priority'] ?? null);
-		if ($priority === null || $priority === '') {
-			return null;
-		}
-
-		if (is_numeric($priority) === false || (int)$priority < 1 || (int)$priority > 9) {
+		if ($this->isPriorityOrEmpty(priority: ($arguments['priority'] ?? null)) === false) {
 			return $this->err(code: 'invalid_argument', message: 'priority is a number from 1 (high) to 9 (low).');
 		}
 
 		return null;
 
 	}//end validate()
+
+	/**
+	 * Whether a priority is absent or a number from 1 (high) to 9 (low).
+	 *
+	 * @param mixed $priority The supplied priority.
+	 *
+	 * @return bool
+	 */
+	private function isPriorityOrEmpty(mixed $priority): bool {
+		if ($priority === null || $priority === '') {
+			return true;
+		}
+
+		return is_numeric($priority) === true && (int)$priority >= 1 && (int)$priority <= 9;
+	}//end isPriorityOrEmpty()
 
 	/**
 	 * Whether a value is empty or an ISO-8601 date or date-time.

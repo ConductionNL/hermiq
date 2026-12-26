@@ -158,17 +158,16 @@ class PublicRetrievalService {
 			return $declared;
 		}
 
-		$kept = [];
-		foreach (self::normaliseScope(scope: $requested) as $asked) {
-			foreach ($declared as $allowed) {
-				$pair = self::narrower(asked: $asked, allowed: $allowed);
-				if ($pair !== null) {
-					$kept[$pair['register'] . '/' . $pair['schema']] = $pair;
-				}
-			}
-		}
+		$pairs = array_merge(
+			...array_map(
+				static fn (array $asked): array => array_filter(
+					array_map(static fn (array $allowed): ?array => self::narrower(asked: $asked, allowed: $allowed), $declared)
+				),
+				self::normaliseScope(scope: $requested)
+			)
+		);
 
-		return array_values($kept);
+		return array_values(array_unique($pairs, SORT_REGULAR));
 	}//end intersectScope()
 
 	/**
@@ -212,38 +211,74 @@ class PublicRetrievalService {
 		$sources = [];
 		$hits    = [];
 		foreach ($scope as $pair) {
-			$query = ['_limit' => $limit, '_register' => $pair['register'], '_schema' => null];
-			if ($pair['schema'] !== '') {
-				$query['_schema'] = $pair['schema'];
-			}
-
-			$schemas = ($this->scopeSchemas?->schemasOf(pair: $pair) ?? []);
-			if ($schemas !== []) {
-				$query['_schemas'] = $schemas;
-			}
-
-			foreach ($this->terms->termsOf(question: $question) as $term) {
-				$rows = $this->anonymously(
-					organisation: $organisation,
-					operation: fn (): mixed => $this->objectService->searchObjectsPaginated(
-						query: array_merge(['_search' => $term], $query),
-						_rbac: true,
-						_multitenancy: true
-					)
-				);
-
-				foreach ($this->rowsOf(result: $rows) as $row) {
-					$source = $this->sourceOf(row: $row, pair: $pair);
-					if ($source !== null) {
-						$sources[$source['id']] ??= $source;
-						$hits[$source['id']] = (($hits[$source['id']] ?? 0) + 1);
-					}
-				}
-			}
-		}//end foreach
+			$this->collectPair(
+				pair: $pair,
+				question: $question,
+				organisation: $organisation,
+				limit: $limit,
+				sources: $sources,
+				hits: $hits
+			);
+		}
 
 		return array_slice($this->terms->rankByHits(items: $sources, hits: $hits), 0, $limit);
 	}//end retrieve()
+
+	/**
+	 * Search one scope pair per question term and add the rows found to the sources and hit counts.
+	 *
+	 * @param array{register: string, schema: string}                     $pair         The scope pair.
+	 * @param string                                                      $question     The visitor's question.
+	 * @param string                                                      $organisation The channel's organisation.
+	 * @param int                                                         $limit        The most rows per search.
+	 * @param array<string, array<string, string>>                        $sources      The sources so far, by id.
+	 * @param array<string, int>                                          $hits         The hit counts so far, by id.
+	 *
+	 * @return void
+	 */
+	private function collectPair(array $pair, string $question, string $organisation, int $limit, array &$sources, array &$hits): void {
+		$query = $this->pairQuery(pair: $pair, limit: $limit);
+		foreach ($this->terms->termsOf(question: $question) as $term) {
+			$rows = $this->anonymously(
+				organisation: $organisation,
+				operation: fn (): mixed => $this->objectService->searchObjectsPaginated(
+					query: array_merge(['_search' => $term], $query),
+					_rbac: true,
+					_multitenancy: true
+				)
+			);
+
+			foreach ($this->rowsOf(result: $rows) as $row) {
+				$source = $this->sourceOf(row: $row, pair: $pair);
+				if ($source !== null) {
+					$sources[$source['id']] ??= $source;
+					$hits[$source['id']] = (($hits[$source['id']] ?? 0) + 1);
+				}
+			}
+		}
+	}//end collectPair()
+
+	/**
+	 * The search query scoped to one register/schema pair.
+	 *
+	 * @param array{register: string, schema: string} $pair  The pair to search.
+	 * @param int                                     $limit The page size.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function pairQuery(array $pair, int $limit): array {
+		$query = ['_limit' => $limit, '_register' => $pair['register'], '_schema' => null];
+		if ($pair['schema'] !== '') {
+			$query['_schema'] = $pair['schema'];
+		}
+
+		$schemas = ($this->scopeSchemas?->schemasOf(pair: $pair) ?? []);
+		if ($schemas !== []) {
+			$query['_schemas'] = $schemas;
+		}
+
+		return $query;
+	}//end pairQuery()
 
 	/**
 	 * The narrower of a requested pair and a declared one, or null when they do not overlap.
@@ -258,6 +293,20 @@ class PublicRetrievalService {
 			return null;
 		}
 
+		return self::narrowerSchema(asked: $asked, allowed: $allowed);
+	}//end narrower()
+
+	/**
+	 * Of two scopes in one register, the one whose schema lies within the
+	 * other: the asked scope when the allowed one names no schema or the
+	 * same one, the allowed scope when the asked one names none.
+	 *
+	 * @param array{register: string, schema: string} $asked   The scope asked for.
+	 * @param array{register: string, schema: string} $allowed The scope allowed.
+	 *
+	 * @return array{register: string, schema: string}|null The narrower scope, or null when the schemas differ.
+	 */
+	private static function narrowerSchema(array $asked, array $allowed): ?array {
 		if ($allowed['schema'] === '' || $asked['schema'] === $allowed['schema']) {
 			return $asked;
 		}
@@ -267,7 +316,7 @@ class PublicRetrievalService {
 		}
 
 		return null;
-	}//end narrower()
+	}//end narrowerSchema()
 
 	/**
 	 * Run a read inside OpenRegister's anonymous scope, for the organisation when one is named.

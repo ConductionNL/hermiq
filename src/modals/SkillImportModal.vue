@@ -46,17 +46,17 @@
 			</p>
 		</div>
 		<template #actions>
-			<NcButton type="tertiary" :disabled="busy" @click="$emit('close')">
+			<NcButton variant="tertiary" :disabled="busy" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
 			<NcButton
-				type="secondary"
+				variant="secondary"
 				:disabled="busy || importText.trim() === ''"
 				@click="run('hub')">
 				{{ t('hermiq', 'Install from hub (quarantine)') }}
 			</NcButton>
 			<NcButton
-				type="primary"
+				variant="primary"
 				:disabled="busy || importText.trim() === ''"
 				@click="run('direct')">
 				<template v-if="busy" #icon>

@@ -58,42 +58,42 @@
 		<div class="skill-row-actions__buttons">
 			<NcButton
 				v-if="row.state === 'quarantined'"
-				type="secondary"
+				variant="secondary"
 				:disabled="busy"
 				:aria-label="t('hermiq', 'Approve quarantined skill')"
 				@click="doApprove">
 				{{ t('hermiq', 'Approve') }}
 			</NcButton>
 			<NcButton
-				type="tertiary"
+				variant="tertiary"
 				:disabled="busy"
 				:aria-label="t('hermiq', 'Qualify skill maturity')"
 				@click="doQualify">
 				{{ t('hermiq', 'Qualify') }}
 			</NcButton>
 			<NcButton
-				type="tertiary"
+				variant="tertiary"
 				:disabled="busy"
 				:aria-label="t('hermiq', 'Export skill')"
 				@click="doExport">
 				{{ t('hermiq', 'Export') }}
 			</NcButton>
 			<NcButton
-				type="tertiary"
+				variant="tertiary"
 				:disabled="busy"
 				:aria-label="t('hermiq', 'Publish skill to a hub')"
 				@click="doPublish">
 				{{ t('hermiq', 'Publish') }}
 			</NcButton>
 			<NcButton
-				type="tertiary"
+				variant="tertiary"
 				:disabled="busy"
 				:aria-label="t('hermiq', 'Publish skill to GitHub')"
 				@click="openGithubPublishModal">
 				{{ t('hermiq', 'Publish to GitHub') }}
 			</NcButton>
 			<NcButton
-				type="tertiary"
+				variant="tertiary"
 				:disabled="busy"
 				:aria-label="t('hermiq', 'Install on agent')"
 				@click="openInstallModal">
@@ -144,6 +144,7 @@ import {
 } from '../api/skills.js'
 import { BUSY_FIELDS, busyAction } from '../utils/busyAction.js'
 import { errorMessage } from '../utils/errorMessage.js'
+import { publishedCopyBehind } from '../utils/skillRefs.js'
 
 export default {
 	name: 'SkillRowActions',
@@ -192,18 +193,7 @@ export default {
 		 * @return {boolean}
 		 */
 		publishedCopyBehind() {
-			const publishedAt = this.row?.publishedAt
-			const acceptedAt = this.row?.lastAcceptedVersionAt
-			if (!this.row?.githubRepo || !publishedAt || !acceptedAt) {
-				return false
-			}
-			const published = new Date(publishedAt).getTime()
-			const accepted = new Date(acceptedAt).getTime()
-			return (
-				Number.isFinite(published)
-				&& Number.isFinite(accepted)
-				&& accepted > published
-			)
+			return publishedCopyBehind(this.row)
 		},
 	},
 

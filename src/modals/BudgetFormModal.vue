@@ -95,7 +95,7 @@
 			<NcButton :disabled="saving" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
-			<NcButton type="primary" :disabled="saving || !canSave" @click="save">
+			<NcButton variant="primary" :disabled="saving || !canSave" @click="save">
 				<template v-if="saving" #icon>
 					<NcLoadingIcon :size="20" />
 				</template>
@@ -116,8 +116,8 @@ import {
 	NcTextField,
 } from '@nextcloud/vue'
 import { createBudget, updateBudget } from '../api/budgets.js'
-import { errorMessage } from '../utils/errorMessage.js'
 import { resetOnOpen } from './resetOnOpen.js'
+import { saveAndClose } from './saveAndClose.js'
 
 export default {
 	name: 'BudgetFormModal',
@@ -132,7 +132,7 @@ export default {
 		NcTextField,
 	},
 
-	mixins: [resetOnOpen],
+	mixins: [resetOnOpen, saveAndClose],
 
 	props: {
 		/** The organisation this budget belongs to (required to create). */
@@ -222,6 +222,7 @@ export default {
 			},
 
 			/**
+			 * @param {object|null} option
 			 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
 			 */
 			set(option) {
@@ -322,23 +323,12 @@ export default {
 		 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
 		 */
 		async save() {
-			this.saving = true
-			this.error = ''
-			try {
+			await this.saveAndClose(() => {
 				const payload = this.buildPayload()
-				const saved = this.isEdit
-					? await updateBudget(this.budget.id, payload)
-					: await createBudget({
-							...payload,
-							organisation: this.organisation,
-						})
-				this.$emit('saved', saved)
-				this.$emit('close')
-			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'Unknown error'))
-			} finally {
-				this.saving = false
-			}
+				return this.isEdit
+					? updateBudget(this.budget.id, payload)
+					: createBudget({ ...payload, organisation: this.organisation })
+			})
 		},
 	},
 }

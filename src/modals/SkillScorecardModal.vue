@@ -83,7 +83,7 @@
 			</table>
 		</div>
 		<template #actions>
-			<NcButton type="primary" @click="$emit('close')">
+			<NcButton variant="primary" @click="$emit('close')">
 				{{ t('hermiq', 'Close') }}
 			</NcButton>
 		</template>
@@ -96,6 +96,7 @@ import { NcButton } from '@nextcloud/vue'
 import CheckBold from 'vue-material-design-icons/CheckBold.vue'
 import CloseThick from 'vue-material-design-icons/CloseThick.vue'
 import SkillMaturityDots from '../widgets/SkillMaturityDots.vue'
+import { maturityLevelNames } from '../utils/skillRefs.js'
 
 export default {
 	name: 'SkillScorecardModal',
@@ -132,15 +133,7 @@ export default {
 		 * @return {Array<object>} The display entries.
 		 */
 		entries() {
-			const names = [
-				this.t('hermiq', 'Anatomy'),
-				this.t('hermiq', 'Triggering'),
-				this.t('hermiq', 'Patterns'),
-				this.t('hermiq', 'Personalization'),
-				this.t('hermiq', 'Measurement'),
-				this.t('hermiq', 'Self-Improvement'),
-				this.t('hermiq', 'AI Workforce'),
-			]
+			const names = maturityLevelNames(this.t)
 			return (this.result.scorecard || []).map((entry) => ({
 				level: entry.level,
 				name: names[entry.level - 1] || '',

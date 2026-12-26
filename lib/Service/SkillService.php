@@ -165,30 +165,32 @@ class SkillService implements SkillServiceInterface {
 		}
 
 		$selected = $this->applyPublishFileSelection(data: $skill->getObject());
-		$files = ($selected['files'] ?? []);
+
+		return self::namedFiles(files: ($selected['files'] ?? []));
+	}//end publishFileSelection()
+
+	/**
+	 * The files that have a name, as name and content; entries that are not files are left out.
+	 *
+	 * @param mixed $files The skill's files.
+	 *
+	 * @return array<int, array{name: string, content: string}> The files.
+	 */
+	private static function namedFiles(mixed $files): array {
 		if (is_array($files) === false) {
 			return [];
 		}
 
 		$out = [];
 		foreach ($files as $file) {
-			if (is_array($file) === false) {
-				continue;
+			$name = (string)(((array)$file)['name'] ?? '');
+			if (is_array($file) === true && $name !== '') {
+				$out[] = ['name' => $name, 'content' => (string)($file['content'] ?? '')];
 			}
-
-			$name = (string)($file['name'] ?? '');
-			if ($name === '') {
-				continue;
-			}
-
-			$out[] = [
-				'name' => $name,
-				'content' => (string)($file['content'] ?? ''),
-			];
 		}
 
 		return $out;
-	}//end publishFileSelection()
+	}//end namedFiles()
 
 	/**
 	 * Apply the export file selection to a skill payload: drop
@@ -404,35 +406,14 @@ class SkillService implements SkillServiceInterface {
 	 */
 	private function syncAgentSkillInstalls(string $agentId, string $skillId): void {
 		try {
-			$agent = $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)
-			);
-			if ($agent === null) {
+			$found = $this->agentWithInstalls(agentId: $agentId);
+			if ($found === null || in_array($skillId, $found['installed'], true) === true) {
+				// No such agent, or already in sync — no write needed.
 				return;
 			}
 
-			$data = $agent->getObject();
-			$installed = ($data['skillInstalls'] ?? []);
-			if (is_array($installed) === false) {
-				$installed = [];
-			}
-
-			if (in_array($skillId, $installed, true) === true) {
-				// Already in sync — no write needed.
-				return;
-			}
-
-			$installed[] = $skillId;
-			$data['skillInstalls'] = array_values($installed);
-
-			$this->objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-					uuid: (string)$agent->getUuid()
-				)
-			);
+			$found['installed'][] = $skillId;
+			$this->saveAgentInstalls(agent: $found['agent'], installed: $found['installed']);
 		} catch (Throwable $e) {
 			// Best-effort: Skill.installedOn (already saved above) remains the
 			// authoritative "installed somewhere" record regardless of this outcome.
@@ -506,35 +487,15 @@ class SkillService implements SkillServiceInterface {
 	 */
 	private function desyncAgentSkillInstalls(string $agentId, string $skillId): void {
 		try {
-			$agent = $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)
-			);
-			if ($agent === null) {
+			$found = $this->agentWithInstalls(agentId: $agentId);
+			if ($found === null || in_array($skillId, $found['installed'], true) === false) {
+				// No such agent, or already in sync — no write needed.
 				return;
 			}
 
-			$data = $agent->getObject();
-			$installed = ($data['skillInstalls'] ?? []);
-			if (is_array($installed) === false) {
-				$installed = [];
-			}
-
-			if (in_array($skillId, $installed, true) === false) {
-				// Already in sync — no write needed.
-				return;
-			}
-
-			$data['skillInstalls'] = array_values(
-				array_filter($installed, static fn ($id): bool => $id !== $skillId)
-			);
-
-			$this->objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-					uuid: (string)$agent->getUuid()
-				)
+			$this->saveAgentInstalls(
+				agent: $found['agent'],
+				installed: array_filter($found['installed'], static fn ($id): bool => $id !== $skillId)
 			);
 		} catch (Throwable $e) {
 			// Best-effort: Skill.installedOn (already saved above) remains the
@@ -551,4 +512,51 @@ class SkillService implements SkillServiceInterface {
 		}//end try
 
 	}//end desyncAgentSkillInstalls()
+
+	/**
+	 * Read an agent and its `skillInstalls` allowlist.
+	 *
+	 * @param string $agentId The agent uuid.
+	 *
+	 * @return array{agent: ObjectEntity, installed: array<int|string, mixed>}|null Null when there is no such agent.
+	 */
+	private function agentWithInstalls(string $agentId): ?array {
+		$agent = $this->objectService->find(
+			id: $agentId,
+			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)
+		);
+		if ($agent === null) {
+			return null;
+		}
+
+		$installed = ($agent->getObject()['skillInstalls'] ?? []);
+		if (is_array($installed) === false) {
+			$installed = [];
+		}
+
+		return ['agent' => $agent, 'installed' => $installed];
+
+	}//end agentWithInstalls()
+
+	/**
+	 * Save an agent with a new `skillInstalls` allowlist, every other field carried forward.
+	 *
+	 * @param ObjectEntity             $agent     The agent as read.
+	 * @param array<int|string, mixed> $installed The new allowlist.
+	 *
+	 * @return void
+	 */
+	private function saveAgentInstalls(ObjectEntity $agent, array $installed): void {
+		$data = $agent->getObject();
+		$data['skillInstalls'] = array_values($installed);
+
+		$this->objectService->saveObject(
+			object: $data,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
+				uuid: (string)$agent->getUuid()
+			)
+		);
+
+	}//end saveAgentInstalls()
 }//end class

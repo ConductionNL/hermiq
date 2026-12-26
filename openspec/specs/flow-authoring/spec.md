@@ -23,12 +23,14 @@ name.
 
 - **WHEN** a user opens `/apps/hermiq/flows`
 - **THEN** the list of hermiq's flows is shown, titled "Flows"
+@e2e exclude covered by tests/vitest/flowPages.spec.js 'keeps the flow addresses on the flow pages' (vitest)
 
 #### Scenario: An old graph URL still resolves
 
 - **WHEN** a previously shared URL `/apps/hermiq/graphs/<uuid>` is opened
 - **THEN** the browser is redirected to `/apps/hermiq/flows/<uuid>`
 - **AND** the flow opens
+@e2e exclude covered by tests/vitest/flowPages.spec.js 'keeps the flow addresses on the flow pages' (vitest)
 
 #### Scenario: No surface still says graph
 

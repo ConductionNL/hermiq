@@ -116,13 +116,7 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 			return [];
 		}
 
-		$agentIds = [];
-		foreach (($this->installer?->enabledAgentIds(roomToken: $roomToken) ?? []) as $agentId) {
-			if ($this->isAgentTalkEnabled(agentId: $agentId) === true) {
-				$agentIds[] = $agentId;
-			}
-		}
-
+		$agentIds = $this->optedInAgents(roomToken: $roomToken);
 		if ($agentIds !== []) {
 			return $agentIds;
 		}
@@ -134,6 +128,24 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 
 		return [$bound];
 	}//end agentsForRoom()
+
+	/**
+	 * The room's installed agents that are opted in to Talk.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 *
+	 * @return array<int, string> The agent uuids.
+	 */
+	private function optedInAgents(string $roomToken): array {
+		$agentIds = [];
+		foreach (($this->installer?->enabledAgentIds(roomToken: $roomToken) ?? []) as $agentId) {
+			if ($this->isAgentTalkEnabled(agentId: $agentId) === true) {
+				$agentIds[] = $agentId;
+			}
+		}
+
+		return $agentIds;
+	}//end optedInAgents()
 
 	/**
 	 * The uuid of the opted-in agent bound to a room, or null.
@@ -189,9 +201,8 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 			return null;
 		}
 
-		$map = $this->roomAgentMap();
-		$bound = ($map[$roomToken] ?? null);
-		if (is_string($bound) === true && $bound !== '') {
+		$bound = $this->roomBinding(roomToken: $roomToken);
+		if ($bound !== null) {
 			return $bound;
 		}
 
@@ -202,6 +213,22 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 
 		return $default;
 	}//end boundAgentId()
+
+	/**
+	 * The agent uuid bound to one room in the map, if any.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 *
+	 * @return string|null The bound agent uuid, or null.
+	 */
+	private function roomBinding(string $roomToken): ?string {
+		$bound = ($this->roomAgentMap()[$roomToken] ?? null);
+		if (is_string($bound) === true && $bound !== '') {
+			return $bound;
+		}
+
+		return null;
+	}//end roomBinding()
 
 	/**
 	 * The full room-token → agent-uuid map.
@@ -234,15 +261,39 @@ class TalkAgentBinding implements TalkAgentBindingInterface {
 			return [];
 		}
 
+		return self::nonEmptyStringPairs(decoded: $decoded);
+	}//end roomAgentMap()
+
+	/**
+	 * The entries of a decoded map whose key and value are both non-empty strings.
+	 *
+	 * @param array<mixed, mixed> $decoded The decoded JSON object.
+	 *
+	 * @return array<string, string> The usable token → agent pairs.
+	 */
+	private static function nonEmptyStringPairs(array $decoded): array {
 		$map = [];
 		foreach ($decoded as $token => $agentId) {
-			if (is_string($token) === true && is_string($agentId) === true && $token !== '' && $agentId !== '') {
+			if (self::isFilledString(value: $token) === true && self::isFilledString(value: $agentId) === true) {
 				$map[$token] = $agentId;
 			}
 		}
 
 		return $map;
-	}//end roomAgentMap()
+	}//end nonEmptyStringPairs()
+
+	/**
+	 * Whether a value is a non-empty string.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true non-empty-string $value
+	 */
+	private static function isFilledString(mixed $value): bool {
+		return is_string($value) === true && $value !== '';
+	}//end isFilledString()
 
 	/**
 	 * The room bound to a given agent, if any.

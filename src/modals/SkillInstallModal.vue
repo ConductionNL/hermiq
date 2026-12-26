@@ -6,8 +6,8 @@
   catalog row actions. Own file per the modal-isolation rule; imported by
   SkillRowActions.vue.
 
-  Agents are loaded lazily on mount via `useAgentStore()` +
-  `registerObjectType('agent', 'agent', 'hermiq')` + `fetchCollection('agent')`
+  Agents are loaded lazily on mount via fetchAgentList() (useAgentStore() +
+  `registerObjectType('agent', 'agent', 'hermiq')` + `fetchCollection('agent')`)
   — the same store the retired SkillsCatalog.vue used. The install itself
   calls the existing tenant-scoped SkillController endpoint unchanged
   (src/api/skills.js) and emits `installed` so the parent can refresh the list.
@@ -38,7 +38,7 @@
 				}}
 			</p>
 			<NcButton
-				type="primary"
+				variant="primary"
 				:disabled="installing || !canInstall"
 				@click="doInstall">
 				{{
@@ -53,7 +53,7 @@
 import { CnDialog } from '@conduction/nextcloud-vue'
 import { NcButton, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import { installSkill } from '../api/skills.js'
-import { useAgentStore } from '../store/store.js'
+import { fetchAgentList } from '../utils/agentList.js'
 import { errorMessage } from '../utils/errorMessage.js'
 import { agentPickerOptions } from '../widgets/evalRunLabels.js'
 
@@ -123,16 +123,8 @@ export default {
 		 */
 		async fetchAgents() {
 			this.loadingAgents = true
-			try {
-				const agentStore = useAgentStore()
-				agentStore.registerObjectType('agent', 'agent', 'hermiq')
-				const agents = await agentStore.fetchCollection('agent')
-				this.agents = Array.isArray(agents) ? agents : []
-			} catch (e) {
-				this.agents = []
-			} finally {
-				this.loadingAgents = false
-			}
+			this.agents = await fetchAgentList()
+			this.loadingAgents = false
 		},
 
 		/**

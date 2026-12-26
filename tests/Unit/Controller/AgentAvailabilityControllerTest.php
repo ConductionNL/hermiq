@@ -143,6 +143,31 @@ class AgentAvailabilityControllerTest extends TestCase {
 	}//end testStringFalseMeansOff()
 
 	/**
+	 * Every truthy spelling of `active` (true, "true", "1", 1) switches on; anything else is off.
+	 *
+	 * @return void
+	 */
+	public function testEveryTruthySpellingMeansOn(): void {
+		$agent = new ObjectEntity();
+		$agent->setObject(['active' => true]);
+		$seen = [];
+		$this->service->method('switchAgent')->willReturnCallback(
+			function (string $id, bool $on) use (&$seen, $agent) {
+				$seen[] = $on;
+				return $agent;
+			}
+		);
+
+		foreach ([true, 'true', '1', 1, 'yes', 0, null] as $value) {
+			$this->params = ['active' => $value];
+			$this->controller()->update(id: 'agent-1');
+		}
+
+		$this->assertSame([true, true, true, true, false, false, false], $seen);
+
+	}//end testEveryTruthySpellingMeansOn()
+
+	/**
 	 * The read answers the state and the schedule count the delete dialog names.
 	 *
 	 * @return void

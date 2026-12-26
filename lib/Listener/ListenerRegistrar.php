@@ -173,33 +173,7 @@ final class ListenerRegistrar {
 	 * @spec openspec/changes/archive/2026-09-06-agent-schedule-dispatcher/tasks.md#task-1-2
 	 */
 	private function registerOpenRegisterContributions(IRegistrationContext $context, Closure $addInitScript): void {
-		// Consume OpenRegister's flow engine (ADR-022/ADR-065, hermiq#35): hermiq
-		// contributes the agent step as a flow NODE, and nothing else. Flows now
-		// live in OpenRegister's one native store, so there is no hermiq flow
-		// resolver, no hermiq flow store and no hermiq executor — node
-		// contribution is the whole of the integration surface. Guarded on the
-		// class existing so an instance whose OpenRegister predates the flow
-		// engine still boots.
-		if (class_exists(\OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent::class) === true) {
-			$context->registerEventListener(
-				\OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent::class,
-				\OCA\Hermiq\Flow\HermiqFlowNodeListener::class
-			);
-		}
-
-		// Oversight (schedules-onto-engine-triggers, EU AI Act Art. 14): contribute
-		// hermiq's per-organisation kill switch to the engine's oversight registry,
-		// so a `hermiq.*` hop of an engaged organisation's run is vetoed BEFORE it
-		// executes — the operator's stop control reaches engine-timed and
-		// canvas-authored runs, not only the app-local tick. Guarded on the event
-		// class existing so an instance whose OpenRegister predates the oversight
-		// registry still boots.
-		if (class_exists(\OCA\OpenRegister\Service\Flow\RegisterFlowOversightEvent::class) === true) {
-			$context->registerEventListener(
-				\OCA\OpenRegister\Service\Flow\RegisterFlowOversightEvent::class,
-				\OCA\Hermiq\Listener\FlowOversightRegistrationListener::class
-			);
-		}
+		$this->registerFlowEngineContributions(context: $context);
 
 		// Agent render leaf (agent-object-leaf, ADR-019 + ADR-066): contribute the
 		// `hermiq-agent` leaf to OpenRegister's cross-app leaf catalogue via the
@@ -259,20 +233,7 @@ final class ListenerRegistrar {
 	 * @spec openspec/changes/archive/2026-09-06-agent-schedule-dispatcher/tasks.md#task-1-2
 	 */
 	private function registerUserAndTalkListeners(IRegistrationContext $context): void {
-		// Offboarding (agent-lifecycle-governance): a Nextcloud user being deleted
-		// or disabled auto-pauses their schedules (ScheduleService::pauseForUser())
-		// and flags the owning Agent(s) for reassignment. This NC version has no
-		// dedicated `DisableUserEvent` — disabling a user fires `UserChangedEvent`
-		// with feature='enabled'/value=false (see UserLifecycleListener docblock),
-		// so both events are registered against the SAME listener.
-		$context->registerEventListener(
-			event: UserDeletedEvent::class,
-			listener: UserLifecycleListener::class
-		);
-		$context->registerEventListener(
-			event: UserChangedEvent::class,
-			listener: UserLifecycleListener::class
-		);
+		$this->registerUserLifecycleListeners(context: $context);
 
 		// Inbound Talk chat bridge (talk-chat-bridge): spreed dispatches
 		// BotInvokeEvent IN-PROCESS for bots registered with the
@@ -292,6 +253,102 @@ final class ListenerRegistrar {
 			listener: TalkBotInvokeListener::class
 		);
 
+		$this->registerEngineEventListeners(context: $context);
+
+		// Approvals decided by reaction (talk-approval-reactions): spreed
+		// invokes bots on reactions with the SAME BotInvokeEvent, so this is a
+		// second listener on the same event — each ignores the invocation types
+		// that are not its own. Registered unconditionally and by event name for
+		// the same reason as the message listener above.
+		$context->registerEventListener(
+			event: 'OCA\\Talk\\Events\\BotInvokeEvent',
+			listener: TalkApprovalReactionListener::class
+		);
+
+		// A renamed room renames the session bound to it, unless its owner
+		// named the session (chat-carry-a-conversation-across-channels). By
+		// event name, for the same reason as the bot listeners above.
+		$context->registerEventListener(
+			event: TalkRoomRenameListener::EVENT_ROOM_MODIFIED,
+			listener: TalkRoomRenameListener::class
+		);
+	}//end registerUserAndTalkListeners()
+
+	/**
+	 * The agent step node and the kill switch Hermiq contributes to OpenRegister's flow engine.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-schedule-dispatcher/tasks.md#task-1-2
+	 */
+	private function registerFlowEngineContributions(IRegistrationContext $context): void {
+		// Consume OpenRegister's flow engine (ADR-022/ADR-065, hermiq#35): hermiq
+		// contributes the agent step as a flow NODE, and nothing else. Flows now
+		// live in OpenRegister's one native store, so there is no hermiq flow
+		// resolver, no hermiq flow store and no hermiq executor — node
+		// contribution is the whole of the integration surface. Guarded on the
+		// class existing so an instance whose OpenRegister predates the flow
+		// engine still boots.
+		if (class_exists(\OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent::class) === true) {
+			$context->registerEventListener(
+				\OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent::class,
+				\OCA\Hermiq\Flow\HermiqFlowNodeListener::class
+			);
+		}
+
+		// Oversight (schedules-onto-engine-triggers, EU AI Act Art. 14): contribute
+		// hermiq's per-organisation kill switch to the engine's oversight registry,
+		// so a `hermiq.*` hop of an engaged organisation's run is vetoed BEFORE it
+		// executes — the operator's stop control reaches engine-timed and
+		// canvas-authored runs, not only the app-local tick. Guarded on the event
+		// class existing so an instance whose OpenRegister predates the oversight
+		// registry still boots.
+		if (class_exists(\OCA\OpenRegister\Service\Flow\RegisterFlowOversightEvent::class) === true) {
+			$context->registerEventListener(
+				\OCA\OpenRegister\Service\Flow\RegisterFlowOversightEvent::class,
+				\OCA\Hermiq\Listener\FlowOversightRegistrationListener::class
+			);
+		}
+	}//end registerFlowEngineContributions()
+
+	/**
+	 * The listeners that pause a deleted or disabled user's schedules.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-schedule-dispatcher/tasks.md#task-1-2
+	 */
+	private function registerUserLifecycleListeners(IRegistrationContext $context): void {
+		// Offboarding (agent-lifecycle-governance): a Nextcloud user being deleted
+		// or disabled auto-pauses their schedules (ScheduleService::pauseForUser())
+		// and flags the owning Agent(s) for reassignment. This NC version has no
+		// dedicated `DisableUserEvent` — disabling a user fires `UserChangedEvent`
+		// with feature='enabled'/value=false (see UserLifecycleListener docblock),
+		// so both events are registered against the SAME listener.
+		$context->registerEventListener(
+			event: UserDeletedEvent::class,
+			listener: UserLifecycleListener::class
+		);
+		$context->registerEventListener(
+			event: UserChangedEvent::class,
+			listener: UserLifecycleListener::class
+		);
+	}//end registerUserLifecycleListeners()
+
+	/**
+	 * The listeners on OpenRegister's task, timer and flow run events, registered by event name.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-schedule-dispatcher/tasks.md#task-1-2
+	 */
+	private function registerEngineEventListeners(IRegistrationContext $context): void {
 		// Approval-task convergence (phase 1): every pending Approval is
 		// mirrored as an OpenRegister task, and a task completed in
 		// OpenRegister's shared inbox decides the Approval here. Registered by
@@ -319,23 +376,5 @@ final class ListenerRegistrar {
 			event: \OCA\Hermiq\Service\Handoff\FlowHandoffs::EVENT_CLASS,
 			listener: \OCA\Hermiq\Listener\FlowRunTerminalListener::class
 		);
-
-		// Approvals decided by reaction (talk-approval-reactions): spreed
-		// invokes bots on reactions with the SAME BotInvokeEvent, so this is a
-		// second listener on the same event — each ignores the invocation types
-		// that are not its own. Registered unconditionally and by event name for
-		// the same reason as the message listener above.
-		$context->registerEventListener(
-			event: 'OCA\\Talk\\Events\\BotInvokeEvent',
-			listener: TalkApprovalReactionListener::class
-		);
-
-		// A renamed room renames the session bound to it, unless its owner
-		// named the session (chat-carry-a-conversation-across-channels). By
-		// event name, for the same reason as the bot listeners above.
-		$context->registerEventListener(
-			event: TalkRoomRenameListener::EVENT_ROOM_MODIFIED,
-			listener: TalkRoomRenameListener::class
-		);
-	}//end registerUserAndTalkListeners()
+	}//end registerEngineEventListeners()
 }//end class

@@ -62,3 +62,5 @@ Hermiq MUST send every custom tool call through the same grant constraints, guar
 - WHEN an agent calls it
 - THEN an approval is created, and the call runs only after a reviewer approves it
 
+@e2e exclude covered by FacadeToolInvokerCustomToolTest::testAConfirmClassifiedCustomToolIsHeld and FacadeToolInvokerRefusalTest::testAConfirmCallAwaitsThenRunsOnceApproved (phpunit)
+

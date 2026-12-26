@@ -104,10 +104,7 @@ class AppAssistantResolver
     {
         $offset = 0;
         do {
-            $page    = $this->objectService
-                ->setRegister('hermiq')
-                ->setSchema('agent')
-                ->findAll(config: ['limit' => $this->pageSize, 'offset' => $offset]);
+            $page    = $this->agentPage(offset: $offset);
             $fetched = count($page);
             foreach ($page as $agent) {
                 if ($this->usable(agent: $agent, userId: $userId) === true) {
@@ -119,6 +116,22 @@ class AppAssistantResolver
         } while ($fetched === $this->pageSize);
 
     }//end usableAgents()
+
+    /**
+     * One page of the agent register.
+     *
+     * @param int $offset The page's offset.
+     *
+     * @return array<mixed>
+     */
+    private function agentPage(int $offset): array
+    {
+        return $this->objectService
+            ->setRegister('hermiq')
+            ->setSchema('agent')
+            ->findAll(config: ['limit' => $this->pageSize, 'offset' => $offset]);
+
+    }//end agentPage()
 
     /**
      * Whether the user may chat with this agent now: it is an agent, the user may

@@ -66,13 +66,11 @@ use OCA\Hermiq\Kernel\Contracts\ToolSearchServiceInterface;
 use OCA\Hermiq\Service\Agent\AgentAvailability;
 use OCA\Hermiq\Service\AgentBuildService;
 use OCA\Hermiq\Service\Engine\RunToolCallCounter;
+use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
 use OCA\Hermiq\Service\Engine\TurnGuard;
-use OCA\Hermiq\Service\Workspace\RepoEffectingGrants;
 use OCA\Hermiq\Service\Workspace\WorkspaceRunScope;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
-use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -83,8 +81,6 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
-use OCP\IUserManager;
-use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -174,13 +170,12 @@ class McpRunController extends Controller {
 	 * @param IRequest $request The request object.
 	 * @param RunTokenServiceInterface $runTokenService Verifies the per-run bearer token.
 	 * @param ObjectService $objectService Loads the run's agent (under the impersonated user).
-	 * @param ToolRegistryFacade $toolRegistryFacade OR's public tool read/invoke surface.
-	 * @param ToolGrantResolver $grantResolver Expands `Agent.tools` against the catalog.
+	 * @param McpRunToolCatalogue $toolCatalogue The grant-filtered tool catalogue (OR's tool
+	 *                           surface, `Agent.tools` expanded against it).
 	 * @param ToolLoopInterface $toolLoop Builds the governed `FacadeToolInvoker` (reused,
 	 *                           not reimplemented).
 	 * @param ToolSearchServiceInterface $toolSearchService Holds the run's resolved set for the approval gate.
-	 * @param IUserManager $userManager Resolves the token's user to an `IUser`.
-	 * @param IUserSession $userSession Impersonates that user for RBAC on dispatch.
+	 * @param McpRunImpersonation $impersonation Runs the dispatch as the token's user, for RBAC.
 	 * @param IThrottler $throttler Brute-force protection for run-token authentication.
 	 * @param RunStepBusInterface $runStepBus Publishes run steps to whichever surface is watching.
 	 * @param LoggerInterface $logger PSR-3 logger (never receives a token value).
@@ -200,12 +195,10 @@ class McpRunController extends Controller {
 		IRequest $request,
 		private readonly RunTokenServiceInterface $runTokenService,
 		private readonly ObjectService $objectService,
-		private readonly ToolRegistryFacade $toolRegistryFacade,
-		private readonly ToolGrantResolver $grantResolver,
+		private readonly McpRunToolCatalogue $toolCatalogue,
 		private readonly ToolLoopInterface $toolLoop,
 		private readonly ToolSearchServiceInterface $toolSearchService,
-		private readonly IUserManager $userManager,
-		private readonly IUserSession $userSession,
+		private readonly McpRunImpersonation $impersonation,
 		private readonly IThrottler $throttler,
 		private readonly RunStepBusInterface $runStepBus,
 		private readonly LoggerInterface $logger,
@@ -343,7 +336,7 @@ class McpRunController extends Controller {
 	 * @return Response The answer.
 	 */
 	private function dispatchAsTokenUser(array $body, array $binding): Response {
-		return $this->withImpersonatedUser(
+		return $this->impersonation->run(
 			userId: $binding['userId'],
 			work: fn (): Response => $this->dispatchInRunWorkspace(body: $body, binding: $binding)
 		);
@@ -620,7 +613,7 @@ class McpRunController extends Controller {
 			);
 		}
 
-		$descriptors = $this->resolvedDescriptorsFor(agent: $agent);
+		$descriptors = $this->toolCatalogue->descriptorsFor(agent: $agent);
 
 		// An ungranted tool is a TOOL-level error (isError: true), never executed —
 		// the model must see it and adapt. `$descriptors` is the resolved
@@ -637,64 +630,80 @@ class McpRunController extends Controller {
 
 		// The project key comes from the verified token, never from the model:
 		// the invoker sets it on the memory tool calls (memory-project-scopes).
-		$functionInfos = $this->toolLoop->buildFunctionInfos(
-			functions: $descriptors,
-			agent: $agent,
-			organisation: $this->shapes->organisationOf(agent: $agent),
-			conversationId: $conversationId,
-			runId: $this->runId,
-			projectKey: $call->projectKey
-		);
+		$surface                 = new ToolSurfaceRun();
+		$surface->functions      = $descriptors;
+		$surface->agent          = $agent;
+		$surface->organisation   = $this->shapes->organisationOf(agent: $agent);
+		$surface->conversationId = $conversationId;
+		$surface->runId          = $this->runId;
+		$surface->projectKey     = $call->projectKey;
+		$functionInfos = $this->toolLoop->buildFunctionInfos(run: $surface);
 
 		foreach ($functionInfos as $functionInfo) {
 			if ($functionInfo->name !== $name) {
 				continue;
 			}
 
-			// Record the step so the CHAT can show it. This request is the only
-			// place that knows the tool ran: on this transport the model calls
-			// Hermiq's MCP endpoint, so the turn's own StreamYieldChannel — which
-			// the UI is listening to — is never touched. The run token binds this
-			// request to its conversation, which is what lets the two be joined.
-			$startedAt = microtime(true);
-			$policy = $this->chatPolicy(conversationId: $conversationId);
-			$shownArguments = $this->shownInChat(policy: $policy, value: $arguments);
-
-			try {
-				$resultJson = (string)$functionInfo->callWithArguments($arguments);
-			} catch (Throwable $e) {
-				$this->logger->error(
-					message: '[McpRunController] Governed tool dispatch failed',
-					context: ['tool' => $name, 'error' => $e->getMessage()]
-				);
-
-				$this->runStepBus->record(
-					conversationId: $conversationId,
-					toolName: $name,
-					arguments: $shownArguments,
-					result: 'The tool call could not be completed.',
-					durationMs: (int)round((microtime(true) - $startedAt) * 1000),
-					outcome: RunStepBusInterface::OUTCOME_ERROR
-				);
-
-				return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolError(text: 'The tool call could not be completed.'));
-			}
-
-			$this->runStepBus->record(
-				conversationId: $conversationId,
-				toolName: $name,
-				arguments: $shownArguments,
-				result: $this->shownResult(policy: $policy, resultJson: $resultJson),
-				durationMs: (int)round((microtime(true) - $startedAt) * 1000)
-			);
-
-			return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolResultFromInvoker(resultJson: $resultJson));
+			return $this->callRecordingStep(id: $id, functionInfo: $functionInfo, arguments: $arguments, conversationId: $conversationId);
 		}
 
 		// Granted but no FunctionInfo built (e.g. a descriptor the loop skipped) —
 		// treat as ungranted rather than executing an unbuilt path.
 		return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolError(text: "Tool '{$name}' is not available to this agent."));
 	}//end handleToolCall()
+
+	/**
+	 * Call one governed tool and record the step on the run step bus.
+	 *
+	 * @param mixed                $id             The JSON-RPC request id.
+	 * @param object               $functionInfo   The built tool function (an LLPhant FunctionInfo: name and callWithArguments).
+	 * @param array<string, mixed> $arguments      The call arguments.
+	 * @param string               $conversationId The conversation the run belongs to.
+	 *
+	 * @return Response The JSON-RPC response (the tool result, or a tool-level error).
+	 *
+	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-governed-refusal-is-visible-to-the-model-not-a-transport-failure
+	 */
+	private function callRecordingStep(mixed $id, object $functionInfo, array $arguments, string $conversationId): Response {
+		// Record the step so the CHAT can show it. This request is the only
+		// place that knows the tool ran: on this transport the model calls
+		// Hermiq's MCP endpoint, so the turn's own StreamYieldChannel — which
+		// the UI is listening to — is never touched. The run token binds this
+		// request to its conversation, which is what lets the two be joined.
+		$startedAt = microtime(true);
+		$policy = $this->chatPolicy(conversationId: $conversationId);
+		$shownArguments = $this->shownInChat(policy: $policy, value: $arguments);
+
+		try {
+			$resultJson = (string)$functionInfo->callWithArguments($arguments);
+		} catch (Throwable $e) {
+			$this->logger->error(
+				message: '[McpRunController] Governed tool dispatch failed',
+				context: ['tool' => $functionInfo->name, 'error' => $e->getMessage()]
+			);
+
+			$this->runStepBus->record(
+				conversationId: $conversationId,
+				toolName: $functionInfo->name,
+				arguments: $shownArguments,
+				result: 'The tool call could not be completed.',
+				durationMs: (int)round((microtime(true) - $startedAt) * 1000),
+				outcome: RunStepBusInterface::OUTCOME_ERROR
+			);
+
+			return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolError(text: 'The tool call could not be completed.'));
+		}
+
+		$this->runStepBus->record(
+			conversationId: $conversationId,
+			toolName: $functionInfo->name,
+			arguments: $shownArguments,
+			result: $this->shownResult(policy: $policy, resultJson: $resultJson),
+			durationMs: (int)round((microtime(true) - $startedAt) * 1000)
+		);
+
+		return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolResultFromInvoker(resultJson: $resultJson));
+	}//end callRecordingStep()
 
 	/**
 	 * The resolved (grant-filtered) descriptor set for the agent id.
@@ -704,70 +713,10 @@ class McpRunController extends Controller {
 	 * @return array<int, array<string, mixed>> The resolved descriptors.
 	 */
 	private function resolvedDescriptors(string $agentId): array {
-		return $this->resolvedDescriptorsFor(agent: $this->loadAgent(agentId: $agentId));
+		return $this->toolCatalogue->descriptorsFor(agent: $this->loadAgent(agentId: $agentId));
 	}//end resolvedDescriptors()
 
-	/**
-	 * The resolved (grant-filtered, default-denied) descriptor set for an agent
-	 * object: `ToolGrantResolver::resolve($agent->tools, $catalog)` filtered back
-	 * onto the catalog descriptors, preserving order.
-	 *
-	 * @param ObjectEntity|null $agent The agent object, or null when unresolved.
-	 *
-	 * @return array<int, array<string, mixed>> The resolved descriptors.
-	 */
-	private function resolvedDescriptorsFor(?ObjectEntity $agent): array {
-		if ($agent === null) {
-			return [];
-		}
 
-		$grants = $this->shapes->grantsOf(agent: $agent);
-		$catalog = $this->toolRegistryFacade->listTools(toolWhitelist: []);
-		$allowed = array_flip($this->resolvedToolIds(grants: $grants, catalog: $catalog));
-
-		return array_values(
-			array_filter(
-				$catalog,
-				static fn (mixed $descriptor): bool => self::isAllowedDescriptor(descriptor: $descriptor, allowed: $allowed)
-			)
-		);
-	}//end resolvedDescriptorsFor()
-
-
-	/**
-	 * The catalogue tool ids the grants resolve to. Hermiq-runner-git-capability: a
-	 * repo-effecting tool resolves only from a grant that pins the repository and
-	 * constrains the branch.
-	 *
-	 * @param array<mixed> $grants The agent's grants.
-	 * @param array<int, array<string, mixed>> $catalog The tool catalogue.
-	 *
-	 * @return array<int, string> The resolved tool ids.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) RepoEffectingGrants is a pure rule over the grant grammar, like ToolGrantResolver's static classifiers.
-	 */
-	private function resolvedToolIds(array $grants, array $catalog): array {
-		return RepoEffectingGrants::filterIds(
-			resolvedIds: $this->grantResolver->resolve(grants: $grants, catalog: $catalog),
-			constraints: $this->grantResolver->argumentConstraints(grants: $grants)
-		);
-
-	}//end resolvedToolIds()
-
-	/**
-	 * Whether a catalogue descriptor, by its mcpId or else its name, is among the
-	 * allowed tool ids.
-	 *
-	 * @param mixed $descriptor One catalogue descriptor.
-	 * @param array<string, int> $allowed The allowed tool ids as keys.
-	 *
-	 * @return bool True when the descriptor is allowed.
-	 */
-	private static function isAllowedDescriptor(mixed $descriptor, array $allowed): bool {
-		$descriptorId = ($descriptor['mcpId'] ?? ($descriptor['name'] ?? null));
-		return is_string($descriptorId) === true && isset($allowed[$descriptorId]) === true;
-
-	}//end isAllowedDescriptor()
 
 
 	/**
@@ -921,36 +870,6 @@ class McpRunController extends Controller {
 
 
 
-	/**
-	 * Run `$work` with the token's user set on the session, restoring the prior
-	 * user in a `finally`. This is the only place the run's user is impersonated,
-	 * so OR RBAC on the tool dispatch applies to that user.
-	 *
-	 * @param string $userId The token's user UID.
-	 * @param callable $work The dispatch to run as that user.
-	 *
-	 * @return Response The dispatch response.
-	 */
-	private function withImpersonatedUser(string $userId, callable $work): Response {
-		$user = null;
-		if ($userId !== '') {
-			$user = $this->userManager->get($userId);
-		}
-
-		if ($user === null) {
-			// The token's user no longer exists — the run cannot be served.
-			return new JSONResponse(['error' => 'run_not_active'], Http::STATUS_FORBIDDEN);
-		}
-
-		$prior = $this->userSession->getUser();
-		$this->userSession->setUser($user);
-		try {
-			return $work();
-		} finally {
-			$this->userSession->setUser($prior);
-		}
-
-	}//end withImpersonatedUser()
 
 	/**
 	 * Extract the bearer token from the `Authorization` header. Never logged.

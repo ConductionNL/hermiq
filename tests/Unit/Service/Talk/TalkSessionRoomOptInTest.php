@@ -133,4 +133,31 @@ class TalkSessionRoomOptInTest extends TestCase {
 		$this->addToAssertionCount(1);
 
 	}//end testAnOptedInAgentReachesSpreed()
+
+	/**
+	 * A Talk-disabled agent stops the creation before the owner is even looked
+	 * up: the opt-in is the guard, not a later failure.
+	 */
+	public function testATalkDisabledAgentNeverLooksUpTheOwner(): void {
+		$bridge = $this->createMock(TalkBridge::class);
+		$bridge->method('isAvailable')->willReturn(true);
+		$binding = $this->createMock(TalkAgentBinding::class);
+		$binding->method('isAgentTalkEnabled')->willReturn(false);
+		$users = $this->createMock(IUserManager::class);
+		$users->expects($this->never())->method('get');
+
+		$service = new TalkSessionRoom(
+			$this->createMock(ContainerInterface::class),
+			$users,
+			$this->createMock(ObjectService::class),
+			$bridge,
+			$this->createMock(TalkBotInstaller::class),
+			$binding,
+			$this->createMock(TalkRoomGrouping::class),
+			$this->createMock(LoggerInterface::class)
+		);
+
+		$this->assertNull($service->createForSession('A session', 'alice', 'agent-1'));
+
+	}//end testATalkDisabledAgentNeverLooksUpTheOwner()
 }//end class

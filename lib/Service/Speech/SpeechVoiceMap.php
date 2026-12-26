@@ -147,14 +147,7 @@ class SpeechVoiceMap {
 
 		$stored = [];
 		foreach ($map as $language => $voice) {
-			if ($this->isLanguage(value: $language) === false) {
-				throw new InvalidArgumentException('"' . (string)$language . '" is not a language code.');
-			}
-
-			if ($this->isVoice(value: $voice) === false) {
-				throw new InvalidArgumentException('The voice for "' . (string)$language . '" is not a voice id.');
-			}
-
+			$this->assertEntry(language: $language, voice: $voice);
 			$stored[$this->normalise(language: (string)$language)] = (string)$voice;
 		}
 
@@ -162,6 +155,26 @@ class SpeechVoiceMap {
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::CONFIG_KEY, (string)json_encode($stored));
 		return $stored;
 	}//end save()
+
+	/**
+	 * Refuse a map entry whose key is not a language code or whose value is not a voice id.
+	 *
+	 * @param mixed $language The entry key.
+	 * @param mixed $voice    The entry value.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the entry is not valid.
+	 */
+	private function assertEntry(mixed $language, mixed $voice): void {
+		if ($this->isLanguage(value: $language) === false) {
+			throw new InvalidArgumentException('"' . (string)$language . '" is not a language code.');
+		}
+
+		if ($this->isVoice(value: $voice) === false) {
+			throw new InvalidArgumentException('The voice for "' . (string)$language . '" is not a voice id.');
+		}
+	}//end assertEntry()
 
 	/**
 	 * Whether a value is a language code.

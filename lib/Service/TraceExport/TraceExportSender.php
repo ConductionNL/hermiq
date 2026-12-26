@@ -199,22 +199,11 @@ class TraceExportSender {
 	 * @return string|null The secret, or null when it cannot be resolved.
 	 */
 	private function secret(string $credentialId, string $organisation): ?string {
-		if ($credentialId === '' || $this->container === null || class_exists(self::BROKER_CLASS) === false) {
+		if ($this->canResolve(credentialId: $credentialId) === false) {
 			return null;
 		}
 
-		$actingOrganisation = null;
-		if ($organisation !== '') {
-			$actingOrganisation = $organisation;
-		}
-
-		try {
-			$broker = $this->container->get(self::BROKER_CLASS);
-			$secret = $broker->resolveInjectable($credentialId, AppIdentity::APP_ID, null, $actingOrganisation);
-		} catch (Throwable) {
-			return null;
-		}
-
+		$secret = $this->brokerSecret(credentialId: $credentialId, organisation: $organisation);
 		if (is_string($secret) === false) {
 			return null;
 		}
@@ -222,6 +211,51 @@ class TraceExportSender {
 		return $secret;
 
 	}//end secret()
+
+	/**
+	 * Whether a credential id can be resolved here: it is set and the broker is installed.
+	 *
+	 * @param string $credentialId The broker credential uuid.
+	 *
+	 * @return bool True when the broker can be asked.
+	 */
+	private function canResolve(string $credentialId): bool {
+		return ($credentialId !== '' && $this->container !== null && class_exists(self::BROKER_CLASS) === true);
+
+	}//end canResolve()
+
+	/**
+	 * What the broker resolves the credential to, or null when it refuses.
+	 *
+	 * @param string $credentialId The broker credential uuid.
+	 * @param string $organisation The organisation the credential belongs to.
+	 *
+	 * @return mixed The resolved value.
+	 */
+	private function brokerSecret(string $credentialId, string $organisation): mixed {
+		try {
+			$broker = $this->container->get(self::BROKER_CLASS);
+			return $broker->resolveInjectable($credentialId, AppIdentity::APP_ID, null, self::actingOrganisation(organisation: $organisation));
+		} catch (Throwable) {
+			return null;
+		}
+
+	}//end brokerSecret()
+
+	/**
+	 * The organisation to resolve a credential as: the given one, or null to use the session's.
+	 *
+	 * @param string $organisation The organisation the credential belongs to, '' when unknown.
+	 *
+	 * @return string|null
+	 */
+	private static function actingOrganisation(string $organisation): ?string {
+		if ($organisation === '') {
+			return null;
+		}
+
+		return $organisation;
+	}//end actingOrganisation()
 
 	/**
 	 * A batch that was not delivered and got no HTTP status.

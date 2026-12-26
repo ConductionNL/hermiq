@@ -20,7 +20,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\AgentBuildService;
 use OCA\Hermiq\Service\Engine\ToolLoop;
@@ -160,7 +162,7 @@ final class McpRunControllerWorkspaceScopeTest extends TestCase {
 		return new class($request, $tokens, $objects, $this->createMock(ToolRegistryFacade::class), new ToolGrantResolver(), $this->createMock(ToolLoop::class), $this->createMock(ToolSearchService::class), $userManager, $this->createMock(IUserSession::class), $this->createMock(IThrottler::class), $this->createMock(RunStepBus::class), new NullLogger(), $scope, $body, $builds) extends McpRunController {
 			// phpcs:ignore
 			public function __construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $runStepBus, $logger, $scope, private string $rawBody, $builds) {
-				parent::__construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $runStepBus, $logger, $scope, null, null, $builds);
+				parent::__construct($request, $tokens, $objects, new McpRunToolCatalogue(toolRegistryFacade: $facade, grantResolver: $grant), $toolLoop, $search, new McpRunImpersonation(userManager: $userManager, userSession: $userSession), $throttler, $runStepBus, $logger, $scope, null, null, $builds);
 			}
 
 			protected function readRawBody(): string {

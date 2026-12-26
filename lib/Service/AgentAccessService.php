@@ -115,26 +115,43 @@ class AgentAccessService implements AgentAccessServiceInterface {
 		}
 
 		$data = $agent->getObject();
-		$isPrivate = ($data['isPrivate'] ?? null);
 
-		// Non-private agents are accessible to all users in the organisation.
-		if ($isPrivate === false || $isPrivate === null) {
+		// Non-private agents are accessible to all users in the organisation; the owner always has access.
+		if (self::isPrivate(data: $data) === false || $agent->getOwner() === $userId) {
 			return true;
 		}
 
-		// Owner always has access.
-		if ($agent->getOwner() === $userId) {
-			return true;
-		}
-
-		// Check if user is invited.
-		$invitedUsers = ($data['invitedUsers'] ?? []);
-		if (is_array($invitedUsers) === true && in_array($userId, $invitedUsers, true) === true) {
+		if (self::isInvited(data: $data, userId: $userId) === true) {
 			return true;
 		}
 
 		return $this->isInAnyGroup(userId: $userId, groups: ($data['groups'] ?? []));
 	}//end canUserAccessAgent()
+
+	/**
+	 * Whether an agent is private: only an explicit, non-false isPrivate makes it so.
+	 *
+	 * @param array<string, mixed> $data The agent object.
+	 *
+	 * @return bool True for a private agent.
+	 */
+	private static function isPrivate(array $data): bool {
+		$isPrivate = ($data['isPrivate'] ?? null);
+		return ($isPrivate !== false && $isPrivate !== null);
+	}//end isPrivate()
+
+	/**
+	 * Whether the user is on the agent's invited list.
+	 *
+	 * @param array<string, mixed> $data   The agent object.
+	 * @param string               $userId The user.
+	 *
+	 * @return bool True when invited.
+	 */
+	private static function isInvited(array $data, string $userId): bool {
+		$invitedUsers = ($data['invitedUsers'] ?? []);
+		return (is_array($invitedUsers) === true && in_array($userId, $invitedUsers, true) === true);
+	}//end isInvited()
 
 	/**
 	 * Whether the user is a member of any group the agent is shared with.
@@ -152,17 +169,25 @@ class AgentAccessService implements AgentAccessServiceInterface {
 		}
 
 		foreach ($groups as $groupId) {
-			if (is_string($groupId) === false || $groupId === '') {
-				continue;
-			}
-
-			if ($this->groupManager->isInGroup($userId, $groupId) === true) {
+			if ($this->isMember(userId: $userId, groupId: $groupId) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end isInAnyGroup()
+
+	/**
+	 * Whether the user is in one usable (non-empty string) group id.
+	 *
+	 * @param string $userId  The user id.
+	 * @param mixed  $groupId A stored group id.
+	 *
+	 * @return bool
+	 */
+	private function isMember(string $userId, mixed $groupId): bool {
+		return is_string($groupId) === true && $groupId !== '' && $this->groupManager->isInGroup($userId, $groupId) === true;
+	}//end isMember()
 
 	/**
 	 * Whether the user may MODIFY an agent or the per-agent state hanging off it

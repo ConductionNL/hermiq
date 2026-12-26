@@ -67,6 +67,45 @@ final class TaskTerminalListenerFailureTest extends TestCase {
 	}//end testOtherEventsAreIgnored()
 
 	/**
+	 * Another event class that looks like a committed terminal-task event is ignored too.
+	 *
+	 * @return void
+	 */
+	public function testALookAlikeEventIsIgnored(): void {
+		$approvals = $this->createMock(originalClassName: ApprovalService::class);
+		$approvals->expects($this->never())->method(constraint: 'loadApproval');
+		$lookAlike = new class(task: self::completedTask()) extends Event {
+			/**
+			 * @param Task $task The task it carries.
+			 */
+			public function __construct(private readonly Task $task) {
+				parent::__construct();
+			}
+
+			/**
+			 * Committed, like the real after-commit dispatch.
+			 *
+			 * @return bool
+			 */
+			public function isCommitted(): bool {
+				return true;
+			}
+
+			/**
+			 * The completed task.
+			 *
+			 * @return Task
+			 */
+			public function getTask(): Task {
+				return $this->task;
+			}
+		};
+
+		$listener = new TaskTerminalListener(approvalService: $approvals, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$listener->handle(event: $lookAlike);
+	}//end testALookAlikeEventIsIgnored()
+
+	/**
 	 * A task without metadata, with non-array hermiq metadata, or whose
 	 * metadata cannot be read, is treated as foreign.
 	 *

@@ -688,6 +688,7 @@ class SkillLearningsCaptureServiceTest extends TestCase {
 		$this->assertSame('skill-capture', $recorded['context']['runType']);
 		$this->assertSame(self::RUN_ID, $recorded['context']['runId']);
 		$this->assertGreaterThan(0, $recorded['context']['usage']['promptTokens']);
+		$this->assertGreaterThan(0, $recorded['context']['usage']['completionTokens'], 'The response tokens are counted too.');
 
 	}//end testCaptureUsageIsRecordedOnTheRunAuditChannel()
 

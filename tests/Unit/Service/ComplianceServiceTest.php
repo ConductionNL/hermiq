@@ -582,6 +582,11 @@ class ComplianceServiceTest extends TestCase {
 		$this->assertSame('approved', $factsheet['approvals'][0]['status']);
 		$this->assertCount(1, $factsheet['incidents']);
 		$this->assertSame('Oops', $factsheet['incidents'][0]['description']);
+		// The row carries exactly the factsheet fields, nothing else from the incident.
+		$this->assertSame(
+			expected: ['description' => 'Oops', 'impact' => 'Minor', 'createdAt' => '2026-01-02T00:00:00+00:00'],
+			actual: $factsheet['incidents'][0]
+		);
 		$this->assertSame('2026-01-01T00:00:00+00:00', $factsheet['lastReviewedAt']);
 
 		$this->assertNull($service->factsheet(agentId: 'does-not-exist'));

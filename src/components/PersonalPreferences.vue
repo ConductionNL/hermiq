@@ -71,7 +71,7 @@
 <script>
 import { NcCheckboxRadioSwitch, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import { getPreference, PREFERENCE_KEYS, setPreference } from '../api/preferences.js'
-import { useAgentStore } from '../store/store.js'
+import { fetchAgentList } from '../utils/agentList.js'
 import {
 	agentIdOf,
 	ANSWER_LANGUAGES,
@@ -189,14 +189,7 @@ export default {
 					'Your preferences could not be loaded.',
 				)
 			}
-			try {
-				const store = useAgentStore()
-				store.registerObjectType('agent', 'agent', 'hermiq')
-				const agents = await store.fetchCollection('agent')
-				this.agents = Array.isArray(agents) ? agents : []
-			} catch {
-				this.agents = []
-			}
+			this.agents = await fetchAgentList()
 			this.loading = false
 		},
 

@@ -501,7 +501,7 @@ class ApprovalServiceTest extends TestCase {
 			}
 		);
 
-		$this->service()->ensurePendingApprovalForWebhookRun(['correlationId' => 'corr-webhook-2', 'reviewer' => ''], 'dave');
+		$this->service()->ensurePendingApprovalForWebhookRun(['correlationId' => 'corr-webhook-2', 'reviewer' => '', 'reviewerType' => 'group'], 'dave');
 
 		$this->assertSame('dave', $saved[0]['reviewer']);
 		$this->assertSame('user', $saved[0]['reviewerType']);
@@ -1081,6 +1081,44 @@ class ApprovalServiceTest extends TestCase {
 		$this->assertSame('approved', $saved[0]['status']);
 
 	}//end testApproveSkillDraftSourceTypeAppliesTheDraft()
+
+	/**
+	 * When the consolidation service writes no new version (the draft was already
+	 * applied or is gone) the approval still goes through, but it reports that no
+	 * run happened.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
+	 */
+	public function testApproveSkillDraftReportsNoRunWhenNoVersionWasWritten(): void {
+		$approval = $this->approval(
+			[
+				'status' => 'pending',
+				'sourceType' => 'skill-draft',
+				'draftId' => 'draft-1',
+				'skillId' => 'skill-1',
+				'reviewer' => 'bob',
+				'reviewerType' => 'user',
+			]
+		);
+
+		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
+
+		$consolidation = $this->createMock(\OCA\Hermiq\Service\SkillConsolidationService::class);
+		$consolidation->method('isDraftApprovable')->with('draft-1')->willReturn(true);
+		$consolidation->expects($this->once())
+			->method('applyDraft')
+			->with('draft-1', 'bob')
+			->willReturn(null);
+		$this->container->method('get')->willReturn($consolidation);
+
+		$result = $this->service()->approve($approval, 'bob');
+
+		$this->assertSame('approved', $result['status']);
+		$this->assertFalse($result['ran'], 'No new version means nothing ran.');
+
+	}//end testApproveSkillDraftReportsNoRunWhenNoVersionWasWritten()
 
 	/**
 	 * An edited-but-not-requalified draft REFUSES the approve transition from every

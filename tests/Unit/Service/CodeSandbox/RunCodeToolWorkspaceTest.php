@@ -235,6 +235,10 @@ final class RunCodeToolWorkspaceTest extends TestCase {
 			['error' => ['code' => 'invalid_argument', 'message' => 'Every path is a workspace path.']],
 			$this->tool()->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: ['language' => 'python', 'code' => 'pass', 'paths' => ['leesmij.md', '/']])
 		);
+		self::assertSame(
+			['error' => ['code' => 'invalid_argument', 'message' => 'Every path is a workspace path.']],
+			$this->tool()->invoke(uid: 'alice', toolId: 'hermiq.runCode', arguments: ['language' => 'python', 'code' => 'pass', 'paths' => [42]])
+		);
 	}//end testNamedFilesWithTheWorkspaceAndAnEmptyPathAreRefused()
 
 	/**
