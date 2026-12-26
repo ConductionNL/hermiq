@@ -134,6 +134,8 @@ re-run it through the existing owner-guarded run-now action.
 
 #### Scenario: Owner re-runs a dead-lettered schedule
 
+@e2e exclude covered by tests/Unit/Service/ScheduleServiceTest.php::testRunNowOnADeadLetteredScheduleClearsTheDeadLetterState (phpunit)
+
 - GIVEN a schedule in `lastStatus='dead_letter'`
 - WHEN the owner invokes the existing run-now action on it
 - THEN the system MUST run the bound agent again as a fresh, fully governed
