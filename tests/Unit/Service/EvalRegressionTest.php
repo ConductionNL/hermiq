@@ -120,6 +120,7 @@ class EvalRegressionTest extends TestCase {
 	 * Without a previous completed run the gate is not applicable.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-first-run-for-a-datasetagent-has-no-comparison
 	 */
 	public function testFirstRunIsNotApplicable(): void {
 		$this->previous(null);
@@ -136,6 +137,7 @@ class EvalRegressionTest extends TestCase {
 	 * A drop above the threshold fails the gate.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-pass-rate-drop-beyond-threshold-fails-the-gate
 	 */
 	public function testDropAboveThresholdFails(): void {
 		$this->previous(0.9);

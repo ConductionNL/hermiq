@@ -198,6 +198,7 @@ class EvalRunServiceTest extends TestCase {
 	 * The kill-switch blocks the run before any agent turn; status is blocked_killswitch.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-engaged-kill-switch-blocks-the-whole-eval-run
 	 */
 	public function testKillSwitchBlocksTheRun(): void {
 		$schedule = $this->createMock(ScheduleService::class);
@@ -219,6 +220,7 @@ class EvalRunServiceTest extends TestCase {
 	 * A budget hard cap blocks the run before any agent turn; status is blocked_budget.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-budget-hard-cap-blocks-the-whole-eval-run
 	 */
 	public function testBudgetHardCapBlocksTheRun(): void {
 		$schedule = $this->createMock(ScheduleService::class);

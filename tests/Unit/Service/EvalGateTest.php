@@ -97,6 +97,7 @@ class EvalGateTest extends TestCase {
 	 * An engaged kill switch blocks the run before the budget is asked.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-engaged-kill-switch-blocks-the-whole-eval-run
 	 */
 	public function testEngagedKillSwitchBlocksFirst(): void {
 		$this->schedules->method('isOrganisationEngaged')->with('org-a')->willReturn(true);
