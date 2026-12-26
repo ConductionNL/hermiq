@@ -171,6 +171,8 @@ class LlmSettingsControllerTest extends TestCase {
 	 * is the one place that could hand them straight back out.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-hermiq-holds-no-llm-api-key
 	 */
 	public function testGetStripsALegacyCleartextApiKey(): void {
 		$legacy = [

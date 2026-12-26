@@ -406,6 +406,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 		 * A provider without a credential is refused and told where to select one.
 		 *
 		 * @return void
+		 *
+		 * @spec openspec/specs/agent-engine-port/spec.md#requirement-hermiq-holds-no-llm-api-key
 		 */
 		public function testAProviderWithoutACredentialIsRefused(): void {
 			try {
