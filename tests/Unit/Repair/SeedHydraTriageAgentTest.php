@@ -245,6 +245,23 @@ class SeedHydraTriageAgentTest extends TestCase {
 	}//end testTheVocabularyFollowsHydrasOwnStateMachine()
 
 	/**
+	 * Only non-empty string members count, trimmed and each once, in schema order.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#requirement-the-pipeline-command-capability-is-one-approval-gated-argument-scoped-grant
+	 */
+	public function testTheVocabularyKeepsEachTrimmedStringOnce(): void {
+		$step = $this->step(
+			flowId: self::FLOW_ID,
+			stageProperties: ['state' => ['enum' => [' review ', 7, '', '  ', 'review', 'done', null]]]
+		);
+
+		$this->assertSame(['review', 'done'], $step->resolveLabelVocabulary());
+
+	}//end testTheVocabularyKeepsEachTrimmedStringOnce()
+
+	/**
 	 * The seeded agent's policy: approval required, delegates to no one, and no
 	 * bespoke forge tool anywhere in its grants.
 	 *

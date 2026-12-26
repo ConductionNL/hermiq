@@ -165,19 +165,31 @@ class ContactWriteService {
 	 */
 	private function resolveOwnAddressBook(string $requestedKey): ?IAddressBook {
 		foreach ($this->contactsManager->getUserAddressBooks() as $book) {
-			if ($book->isSystemAddressBook() === true || $book->isShared() === true) {
-				continue;
+			if ($this->isOwnBookFor(book: $book, requestedKey: $requestedKey) === true) {
+				return $book;
 			}
-
-			if ($requestedKey !== '' && (string)$book->getKey() !== $requestedKey) {
-				continue;
-			}
-
-			return $book;
 		}
 
 		return null;
 
 	}//end resolveOwnAddressBook()
+
+	/**
+	 * Whether a book is the user's own (not the system book, not shared with
+	 * them) and, when a key was asked for, the one with that key.
+	 *
+	 * @param IAddressBook $book         The address book.
+	 * @param string       $requestedKey The key asked for, or '' for any own book.
+	 *
+	 * @return bool True when the book may take the write.
+	 */
+	private function isOwnBookFor(IAddressBook $book, string $requestedKey): bool {
+		if ($book->isSystemAddressBook() === true || $book->isShared() === true) {
+			return false;
+		}
+
+		return $requestedKey === '' || (string)$book->getKey() === $requestedKey;
+
+	}//end isOwnBookFor()
 
 }//end class

@@ -94,6 +94,7 @@ import Close from 'vue-material-design-icons/Close.vue'
 import { listSkills } from '../api/skills.js'
 import { useEvalDatasetStore } from '../store/store.js'
 import { errorMessage } from '../utils/errorMessage.js'
+import { skillOptions } from '../utils/skillRefs.js'
 
 export default {
 	name: 'SkillLinkPanel',
@@ -149,12 +150,7 @@ export default {
 		 * @return {Array<object>} The linked-skill rows.
 		 */
 		linkedSkills() {
-			return this.linkedSkillIds.map((uuid) => {
-				const match = this.skills.find(
-					(skill) => (skill.uuid || skill.id) === uuid,
-				)
-				return { label: (match && match.name) || uuid, value: uuid }
-			})
+			return skillOptions(this.linkedSkillIds, this.skills)
 		},
 
 		/**

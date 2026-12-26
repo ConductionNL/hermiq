@@ -72,6 +72,19 @@ class GraphServiceTest extends TestCase {
 	}//end testANodeIsAReferenceNeverACopy()
 
 	/**
+	 * An empty pointer key is left out, and a key typed int is stored as a number.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/knowledge-graph/spec.md#requirement-graph-nodes-reference-records-and-never-copy-them
+	 */
+	public function testAnEmptyPointerKeyIsLeftOutAndAnIntKeyIsANumber(): void {
+		$this->graph()->upsertEntity(['label' => 'Q3 report', 'entityType' => 'document', 'sourceType' => 'file', 'sourceRef' => ['fileId' => '7', 'path' => '']]);
+
+		$this->assertSame(['fileId' => 7], $this->writes[0]['object']['sourceRef']);
+	}//end testAnEmptyPointerKeyIsLeftOutAndAnIntKeyIsANumber()
+
+	/**
 	 * Upserting the same label (other case and spacing) and type resolves to the same
 	 * node and only merges the proposed aliases; a relation upsert is idempotent and
 	 * flags a predicate outside the seed vocabulary as custom.

@@ -135,58 +135,107 @@ class SeedComplianceControls implements IRepairStep {
 	 * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-the-latest-bias-check-is-visible-as-evidence-req-biaseval-004
 	 */
 	private function seedPacks(object $objectService, IOutput $output): void {
-		$frameworksSeeded = 0;
-		foreach ($this->seedFrameworks() as $framework) {
-			try {
-				if ($this->frameworkSlugExists(objectService: $objectService, slug: $framework['slug']) === true) {
-					continue;
-				}
-
-				$objectService->saveObject(
-					object: $framework,
-					options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::FRAMEWORK_SCHEMA)),
-					_rbac: false,
-					_multitenancy: false
-				);
-				$frameworksSeeded++;
-			} catch (Throwable $e) {
-				$output->warning('Could not seed control framework "' . $framework['slug'] . '": ' . $e->getMessage());
-				$this->logger->error('[hermiq] ControlFramework seed failed for ' . $framework['slug'] . ': ' . $e->getMessage());
-			}//end try
-		}//end foreach
-
-		$controlsSeeded = 0;
-		foreach ([...$this->seedControls(), ...$this->biasTestingControls()] as $control) {
-			try {
-				$exists = $this->controlExists(
-					objectService: $objectService,
-					frameworkSlug: $control['frameworkSlug'],
-					controlId: $control['controlId']
-				);
-				if ($exists === true) {
-					continue;
-				}
-
-				$objectService->saveObject(
-					object: $control,
-					options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONTROL_SCHEMA)),
-					_rbac: false,
-					_multitenancy: false
-				);
-				$controlsSeeded++;
-			} catch (Throwable $e) {
-				$output->warning('Could not seed control "' . $control['frameworkSlug'] . '/' . $control['controlId'] . '": ' . $e->getMessage());
-				$this->logger->error(
-					'[hermiq] Control seed failed for ' . $control['frameworkSlug'] . '/' . $control['controlId'] . ': ' . $e->getMessage()
-				);
-			}//end try
-		}//end foreach
+		$frameworksSeeded = $this->seedFrameworkRows(objectService: $objectService, output: $output);
+		$controlsSeeded   = $this->seedControlRows(objectService: $objectService, output: $output);
 
 		$output->info(
 			'Compliance-control-packs seed complete (' . $frameworksSeeded . ' framework(s), ' . $controlsSeeded . ' control(s) new).'
 		);
-
 	}//end seedPacks()
+
+	/**
+	 * Seed every missing control framework; one failure is reported and the others continue.
+	 *
+	 * @param object  $objectService OpenRegister's ObjectService.
+	 * @param IOutput $output        Progress reporting.
+	 *
+	 * @return int How many frameworks were new.
+	 */
+	private function seedFrameworkRows(object $objectService, IOutput $output): int {
+		$seeded = 0;
+		foreach ($this->seedFrameworks() as $framework) {
+			try {
+				if ($this->seedFramework(objectService: $objectService, framework: $framework) === true) {
+					$seeded++;
+				}
+			} catch (Throwable $e) {
+				$output->warning('Could not seed control framework "' . $framework['slug'] . '": ' . $e->getMessage());
+				$this->logger->error('[hermiq] ControlFramework seed failed for ' . $framework['slug'] . ': ' . $e->getMessage());
+			}
+		}
+
+		return $seeded;
+	}//end seedFrameworkRows()
+
+	/**
+	 * Save one control framework unless its slug exists.
+	 *
+	 * @param object               $objectService OpenRegister's ObjectService.
+	 * @param array<string, mixed> $framework     The framework row.
+	 *
+	 * @return bool Whether it was new.
+	 */
+	private function seedFramework(object $objectService, array $framework): bool {
+		if ($this->frameworkSlugExists(objectService: $objectService, slug: $framework['slug']) === true) {
+			return false;
+		}
+
+		$objectService->saveObject(
+			object: $framework,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::FRAMEWORK_SCHEMA)),
+			_rbac: false,
+			_multitenancy: false
+		);
+		return true;
+	}//end seedFramework()
+
+	/**
+	 * Seed every missing control, the bias-testing ones included; one failure is reported and the others continue.
+	 *
+	 * @param object  $objectService OpenRegister's ObjectService.
+	 * @param IOutput $output        Progress reporting.
+	 *
+	 * @return int How many controls were new.
+	 */
+	private function seedControlRows(object $objectService, IOutput $output): int {
+		$seeded = 0;
+		foreach ([...$this->seedControls(), ...$this->biasTestingControls()] as $control) {
+			try {
+				if ($this->seedControl(objectService: $objectService, control: $control) === true) {
+					$seeded++;
+				}
+			} catch (Throwable $e) {
+				$name = $control['frameworkSlug'] . '/' . $control['controlId'];
+				$output->warning('Could not seed control "' . $name . '": ' . $e->getMessage());
+				$this->logger->error('[hermiq] Control seed failed for ' . $name . ': ' . $e->getMessage());
+			}
+		}
+
+		return $seeded;
+	}//end seedControlRows()
+
+	/**
+	 * Save one control unless its framework already holds its control id.
+	 *
+	 * @param object               $objectService OpenRegister's ObjectService.
+	 * @param array<string, mixed> $control       The control row.
+	 *
+	 * @return bool Whether it was new.
+	 */
+	private function seedControl(object $objectService, array $control): bool {
+		$slug = $control['frameworkSlug'];
+		if ($this->controlExists(objectService: $objectService, frameworkSlug: $slug, controlId: $control['controlId']) === true) {
+			return false;
+		}
+
+		$objectService->saveObject(
+			object: $control,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONTROL_SCHEMA)),
+			_rbac: false,
+			_multitenancy: false
+		);
+		return true;
+	}//end seedControl()
 
 	/**
 	 * The seed ControlFramework rows (design.md Seed Data).

@@ -100,25 +100,14 @@ final class InstanceModelDefaults {
 
 		$stored = $this->fromConfig(config: $config);
 
-		$block = $stored;
-		if (array_key_exists('fallbackChain', $raw) === true) {
-			$block['fallbackChain'] = $this->pairs(raw: $raw['fallbackChain'], max: self::MAX_FALLBACKS, config: $config, label: 'fallbackChain');
-		}
-
-		if (array_key_exists('referenceModels', $raw) === true) {
-			$block['referenceModels'] = $this->pairs(raw: $raw['referenceModels'], max: self::MAX_REFERENCES, config: $config, label: 'referenceModels');
-		}
+		$block = $this->withPairs(block: $stored, raw: $raw, config: $config);
 
 		if (array_key_exists('attemptsBeforeSwitch', $raw) === true) {
 			$block['attemptsBeforeSwitch'] = $this->attempts(raw: $raw['attemptsBeforeSwitch']);
 		}
 
 		if (array_key_exists('ensembleAllowed', $raw) === true) {
-			if (is_bool($raw['ensembleAllowed']) === false) {
-				throw new InvalidArgumentException('ensembleAllowed must be true or false');
-			}
-
-			$block['ensembleAllowed'] = $raw['ensembleAllowed'];
+			$block['ensembleAllowed'] = $this->flagOf(raw: $raw['ensembleAllowed']);
 		}
 
 		if (array_key_exists('mergeModel', $raw) === true) {
@@ -127,6 +116,46 @@ final class InstanceModelDefaults {
 
 		return $block;
 	}//end normalise()
+
+	/**
+	 * The stored block with the fallback chain and reference models the request names.
+	 *
+	 * @param array $block  The block so far.
+	 * @param array $raw    The request's `modelDefaults` object.
+	 * @param array $config The instance's connection configuration.
+	 *
+	 * @return array The block with the named lists replaced.
+	 *
+	 * @throws InvalidArgumentException When a named list is malformed.
+	 */
+	private function withPairs(array $block, array $raw, array $config): array {
+		if (array_key_exists('fallbackChain', $raw) === true) {
+			$block['fallbackChain'] = $this->pairs(raw: $raw['fallbackChain'], max: self::MAX_FALLBACKS, config: $config, label: 'fallbackChain');
+		}
+
+		if (array_key_exists('referenceModels', $raw) === true) {
+			$block['referenceModels'] = $this->pairs(raw: $raw['referenceModels'], max: self::MAX_REFERENCES, config: $config, label: 'referenceModels');
+		}
+
+		return $block;
+	}//end withPairs()
+
+	/**
+	 * A true-or-false setting.
+	 *
+	 * @param mixed $raw The raw value.
+	 *
+	 * @return bool The value.
+	 *
+	 * @throws InvalidArgumentException When it is not a boolean.
+	 */
+	private function flagOf(mixed $raw): bool {
+		if (is_bool($raw) === false) {
+			throw new InvalidArgumentException('ensembleAllowed must be true or false');
+		}
+
+		return $raw;
+	}//end flagOf()
 
 	/**
 	 * The stored block, tolerant of anything malformed: a bad field reads as its default.
@@ -176,6 +205,28 @@ final class InstanceModelDefaults {
 			return [];
 		}
 
+		$list = $this->listOf(raw: $raw, max: $max, label: $label);
+
+		$pairs = [];
+		foreach ($list as $entry) {
+			$pairs[] = $this->pairOf(entry: $entry, config: $config, label: $label);
+		}
+
+		return $pairs;
+	}//end pairs()
+
+	/**
+	 * A submitted list, checked for shape and length.
+	 *
+	 * @param mixed  $raw   The submitted value.
+	 * @param int    $max   The most entries.
+	 * @param string $label The field name, for the messages.
+	 *
+	 * @return list<mixed> The entries.
+	 *
+	 * @throws InvalidArgumentException When it is not a list or is too long.
+	 */
+	private function listOf(mixed $raw, int $max, string $label): array {
 		if (is_array($raw) === false || array_is_list($raw) === false) {
 			throw new InvalidArgumentException($label . ' must be a list of {provider, model} entries');
 		}
@@ -184,13 +235,8 @@ final class InstanceModelDefaults {
 			throw new InvalidArgumentException($label . ' names at most ' . $max . ' entries.');
 		}
 
-		$pairs = [];
-		foreach ($raw as $entry) {
-			$pairs[] = $this->pairOf(entry: $entry, config: $config, label: $label);
-		}
-
-		return $pairs;
-	}//end pairs()
+		return $raw;
+	}//end listOf()
 
 	/**
 	 * One submitted pair. The model is required except for Nextcloud AI, which
@@ -211,21 +257,43 @@ final class InstanceModelDefaults {
 
 		$provider = $this->text(value: ($entry['provider'] ?? ''));
 		$model = $this->text(value: ($entry['model'] ?? ''));
-		if ($provider === '' || ($model === '' && $provider !== LlmSettingsHandler::DEFAULT_CHAT_PROVIDER)) {
+		if ($this->isIncomplete(provider: $provider, model: $model) === true) {
 			throw new InvalidArgumentException('Each entry of ' . $label . ' names a provider and a model');
 		}
 
 		if ((new ProviderConnections())->isConnected(config: $config, provider: $provider) === false) {
-			$refusal = self::MODEL_NOT_CONNECTED;
-			if ($label === 'fallbackChain') {
-				$refusal = self::FALLBACK_NOT_CONNECTED;
-			}
-
-			throw new InvalidArgumentException($refusal);
+			throw new InvalidArgumentException($this->notConnectedRefusal(label: $label));
 		}
 
 		return ['provider' => $provider, 'model' => $model];
 	}//end pairOf()
+
+	/**
+	 * Whether an entry lacks a provider, or a model where the provider needs one.
+	 *
+	 * @param string $provider The provider key.
+	 * @param string $model    The model id.
+	 *
+	 * @return bool
+	 */
+	private function isIncomplete(string $provider, string $model): bool {
+		return $provider === '' || ($model === '' && $provider !== LlmSettingsHandler::DEFAULT_CHAT_PROVIDER);
+	}//end isIncomplete()
+
+	/**
+	 * The refusal for a provider that is not connected, by the list it was named in.
+	 *
+	 * @param string $label The list label.
+	 *
+	 * @return string
+	 */
+	private function notConnectedRefusal(string $label): string {
+		if ($label === 'fallbackChain') {
+			return self::FALLBACK_NOT_CONNECTED;
+		}
+
+		return self::MODEL_NOT_CONNECTED;
+	}//end notConnectedRefusal()
 
 	/**
 	 * The submitted merging model; an empty provider clears it.

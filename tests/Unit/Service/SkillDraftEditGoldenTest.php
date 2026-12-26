@@ -36,6 +36,8 @@ use OCA\Hermiq\Service\DeliveryService;
 use OCA\Hermiq\Service\EvalRunService;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\SeedCustodyService;
+use OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner;
+use OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit;
 use OCA\Hermiq\Service\SkillConsolidationService;
 use OCA\Hermiq\Service\SkillLearningsCaptureService;
 use OCA\Hermiq\Service\SkillLearningsPromotionService;
@@ -73,6 +75,8 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @covers \OCA\Hermiq\Controller\SkillDraftController
  * @covers \OCA\Hermiq\Service\SkillConsolidationService
  * @uses   \OCA\Hermiq\Service\SkillMaturityService
+ * @uses   \OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner
+ * @uses   \OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit
  * @uses \OCA\Hermiq\Controller\SkillOwnership
  * @uses   \OCA\Hermiq\Service\TenantKillSwitch
  *
@@ -339,10 +343,13 @@ class SkillDraftEditGoldenTest extends TestCase {
 			),
 			budgetService: $this->createMock(originalClassName: BudgetService::class),
 			contentScanService: $scanner,
-			evalRunService: $this->createMock(originalClassName: EvalRunService::class),
+			draftEval: new DraftEvalRunner(
+				evalRunService: $this->createMock(originalClassName: EvalRunService::class),
+				agentMapper: $this->createMock(originalClassName: AgentMapper::class),
+				logger: $logger
+			),
 			approvalService: $approvals,
-			agentMapper: $this->createMock(originalClassName: AgentMapper::class),
-			auditTrailMapper: $audit,
+			audit: new SkillConsolidationAudit(auditTrailMapper: $audit, logger: $logger),
 			deliveryService: $this->createMock(originalClassName: DeliveryService::class),
 			appConfig: $this->createMock(originalClassName: IAppConfig::class),
 			userSession: $session,

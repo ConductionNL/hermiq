@@ -117,7 +117,7 @@ class SourceSharingInspector implements SourceSharingInspectorInterface {
 	 */
 	private function onlyOwnerReads(Node $node, string $ownerUid): bool {
 		try {
-			if ($node->getOwner()?->getUID() !== $ownerUid || $node->getMountPoint()->getMountType() !== '') {
+			if ($this->isForeign(node: $node, ownerUid: $ownerUid) === true) {
 				// Someone else's share, a team folder or external storage: others read it by design.
 				return false;
 			}
@@ -135,6 +135,18 @@ class SourceSharingInspector implements SourceSharingInspectorInterface {
 
 		return true;
 	}//end onlyOwnerReads()
+
+	/**
+	 * Whether the node is someone else's, or on a share, team folder or external storage mount.
+	 *
+	 * @param Node   $node     The node.
+	 * @param string $ownerUid The expected owner.
+	 *
+	 * @return bool
+	 */
+	private function isForeign(Node $node, string $ownerUid): bool {
+		return $node->getOwner()?->getUID() !== $ownerUid || $node->getMountPoint()->getMountType() !== '';
+	}//end isForeign()
 
 	/**
 	 * The parent of a node while it is still inside the owner's Files, or null at the top.

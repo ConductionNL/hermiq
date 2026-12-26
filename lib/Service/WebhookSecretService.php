@@ -132,12 +132,41 @@ class WebhookSecretService implements WebhookSecretServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-07-12-agent-webhook-trigger/tasks.md#task-1-agentwebhook-schema-secret-lifecycle-service
 	 */
-	public function findForAgent(string $agentId): ?ObjectEntity {
+	public function findForAgent(string $agentId): ObjectEntity|null {
 		if ($agentId === '') {
 			return null;
 		}
 
-		$objects = $this->objectService
+		foreach ($this->webhooksOf(agentId: $agentId) as $object) {
+			if (($object instanceof ObjectEntity) === true && $this->ownedBy(object: $object, agentId: $agentId) === true) {
+				return $object;
+			}
+		}
+
+		return null;
+	}//end findForAgent()
+
+	/**
+	 * Whether a stored webhook object belongs to the agent.
+	 *
+	 * @param ObjectEntity $object  The stored webhook object.
+	 * @param string       $agentId The agent UUID.
+	 *
+	 * @return bool
+	 */
+	private function ownedBy(ObjectEntity $object, string $agentId): bool {
+		return (string)($object->getObject()['agentId'] ?? '') === $agentId;
+	}//end ownedBy()
+
+	/**
+	 * The stored webhook candidates for an agent, as the register query returns them.
+	 *
+	 * @param string $agentId The agent id.
+	 *
+	 * @return iterable<mixed> The candidate objects.
+	 */
+	private function webhooksOf(string $agentId): iterable {
+		return $this->objectService
 			->setRegister(self::REGISTER_SLUG)
 			->setSchema(self::SCHEMA_SLUG)
 			->findAll(
@@ -145,19 +174,7 @@ class WebhookSecretService implements WebhookSecretServiceInterface {
 				_rbac: false,
 				_multitenancy: false
 			);
-
-		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			if ((string)($object->getObject()['agentId'] ?? '') === $agentId) {
-				return $object;
-			}
-		}
-
-		return null;
-	}//end findForAgent()
+	}//end webhooksOf()
 
 	/**
 	 * Create a new webhook secret for an agent that has none.
@@ -323,7 +340,7 @@ class WebhookSecretService implements WebhookSecretServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-07-12-agent-webhook-trigger/tasks.md#task-3-webhooktriggercontroller-public-secret-authenticated-enumeration-safe
 	 */
-	public function verifyAndLoad(string $agentId, string $providedSecret): ?ObjectEntity {
+	public function verifyAndLoad(string $agentId, string $providedSecret): ObjectEntity|null {
 		$webhook = $this->findForAgent(agentId: $agentId);
 
 		$storedHash = $this->dummyHash();

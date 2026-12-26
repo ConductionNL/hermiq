@@ -422,31 +422,12 @@ class ReportSimilarityService implements ReportSimilarityServiceInterface {
 	 * @spec openspec/specs/report-similarity/spec.md#scenario-a-clearly-separate-report-stands-alone
 	 */
 	private function startGroup(string $reportId, NewSimilarityGroup $start): array {
-		$reportType = $start->reportType;
-		$text = $start->text;
-		$deterministicKey = $start->deterministicKey;
-		$windowMinutes = $start->windowMinutes;
-		$at = $start->at;
-		$decidedBy = self::DECIDED_BY_KEY;
-		if ($deterministicKey === '') {
-			$decidedBy = self::DECIDED_BY_MODEL;
-		}
-
 		$data = [
-			'reportType' => $reportType,
-			'deterministicKey' => $deterministicKey,
-			'windowMinutes' => $windowMinutes,
-			'terms' => $this->scorer->terms(text: $text),
-			'members' => [
-				[
-					'reportId' => $reportId,
-					'score' => 1.0,
-					'decidedBy' => $decidedBy,
-					'scorer' => TermOverlapScorer::NAME,
-					'uncertain' => false,
-					'joinedAt' => $at->format('c'),
-				],
-			],
+			'reportType' => $start->reportType,
+			'deterministicKey' => $start->deterministicKey,
+			'windowMinutes' => $start->windowMinutes,
+			'terms' => $this->scorer->terms(text: $start->text),
+			'members' => [self::firstMember(reportId: $reportId, start: $start)],
 		];
 
 		$stored = $this->objectService->saveObject(
@@ -462,6 +443,32 @@ class ReportSimilarityService implements ReportSimilarityServiceInterface {
 	}//end startGroup()
 
 	/**
+	 * The member that opens a new group: the report itself, scored 1.
+	 *
+	 * @param string $reportId The report.
+	 * @param NewSimilarityGroup $start The report that opens the group.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/report-similarity/spec.md#scenario-a-clearly-separate-report-stands-alone
+	 */
+	private static function firstMember(string $reportId, NewSimilarityGroup $start): array {
+		$decidedBy = self::DECIDED_BY_KEY;
+		if ($start->deterministicKey === '') {
+			$decidedBy = self::DECIDED_BY_MODEL;
+		}
+
+		return [
+			'reportId' => $reportId,
+			'score' => 1.0,
+			'decidedBy' => $decidedBy,
+			'scorer' => TermOverlapScorer::NAME,
+			'uncertain' => false,
+			'joinedAt' => $start->at->format('c'),
+		];
+	}//end firstMember()
+
+	/**
 	 * Attach a report to a group, flagging it as a near-duplicate when its score
 	 * fell between the two thresholds.
 	 *
@@ -473,38 +480,8 @@ class ReportSimilarityService implements ReportSimilarityServiceInterface {
 	 * @spec openspec/specs/report-similarity/spec.md#scenario-a-near-duplicate-is-visible-not-buried
 	 */
 	private function joinGroup(ObjectEntity $group, GroupMembership $membership): array {
-		$reportId = $membership->reportId;
-		$score = $membership->score;
-		$terms = $membership->terms;
-		$scorer = $membership->scorer;
-		$decidedBy = $membership->decidedBy;
-		$at = $membership->at;
-		$uncertain = ($decidedBy === self::DECIDED_BY_MODEL && $score < $this->settings->upper());
-
-		$data = $group->getObject();
-		$members = ($data['members'] ?? []);
-		if (is_array($members) === false) {
-			$members = [];
-		}
-
-		$members[] = [
-			'reportId' => $reportId,
-			'score' => $score,
-			'decidedBy' => $decidedBy,
-			'scorer' => $scorer,
-			'uncertain' => $uncertain,
-			'joinedAt' => $at->format('c'),
-		];
-
-		$data['members'] = $members;
-
-		if ($terms !== []) {
-			// The group's terms narrow to what its members actually share, rather
-			// than accumulating every word any member happened to use. That is both
-			// the honest answer to "why are these one thing" and the reason a group
-			// does not slowly fill up with one reporter's incidental wording.
-			$data['terms'] = array_values(array_intersect(array_map('strval', (array)($data['terms'] ?? [])), $terms));
-		}
+		$uncertain = ($membership->decidedBy === self::DECIDED_BY_MODEL && $membership->score < $this->settings->upper());
+		$data = $this->withMember(data: $group->getObject(), membership: $membership, uncertain: $uncertain);
 
 		$stored = $this->objectService->saveObject(
 			object: $data,
@@ -516,10 +493,41 @@ class ReportSimilarityService implements ReportSimilarityServiceInterface {
 
 		return array_merge(
 			$this->shape(group: $stored),
-			['newGroup' => false, 'score' => $score, 'uncertain' => $uncertain]
+			['newGroup' => false, 'score' => $membership->score, 'uncertain' => $uncertain]
 		);
 
 	}//end joinGroup()
+
+	/**
+	 * The group's data with one more member, and its terms narrowed to what the members share.
+	 *
+	 * @param array<string, mixed> $data       The group's stored data.
+	 * @param GroupMembership      $membership The member joining.
+	 * @param boolean              $uncertain  Whether the model's decision was below the upper bound.
+	 *
+	 * @return array<string, mixed> The data with the member added.
+	 *
+	 * @spec openspec/specs/report-similarity/spec.md#scenario-a-near-duplicate-is-visible-not-buried
+	 */
+	private function withMember(array $data, GroupMembership $membership, bool $uncertain): array {
+		$members = array_values(array_filter([$data['members'] ?? []], 'is_array'))[0] ?? [];
+		$members[] = [
+			'reportId' => $membership->reportId, 'score' => $membership->score,
+			'decidedBy' => $membership->decidedBy, 'scorer' => $membership->scorer,
+			'uncertain' => $uncertain, 'joinedAt' => $membership->at->format('c'),
+		];
+		$data['members'] = $members;
+
+		if ($membership->terms !== []) {
+			// The group's terms narrow to what its members actually share, rather
+			// than accumulating every word any member happened to use. That is both
+			// the honest answer to "why are these one thing" and the reason a group
+			// does not slowly fill up with one reporter's incidental wording.
+			$data['terms'] = array_values(array_intersect(array_map('strval', (array)($data['terms'] ?? [])), $membership->terms));
+		}
+
+		return $data;
+	}//end withMember()
 
 	/**
 	 * Shape one group for a reader: the count, the near-duplicates beside it, and

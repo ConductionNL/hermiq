@@ -22,6 +22,7 @@ use DateTime;
 use DateTimeImmutable;
 use OCA\Hermiq\Kernel\Contracts\MessageHistoryHandlerInterface;
 use OCA\Hermiq\Service\ScheduleService;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -114,9 +115,7 @@ class HandoffDelivery {
 
 		// A research run posted its own plan and report (tools-deep-research-report):
 		// a follow-up turn would answer it a second time.
-		if (in_array($status, HandoffService::CLOSE_STATUSES, true) === false
-			|| ($handoff['kind'] ?? '') === HandoffService::RESEARCH
-		) {
+		if ($this->wantsFollowUp(handoff: $handoff, status: $status) === false) {
 			return 'skipped';
 		}
 
@@ -130,18 +129,11 @@ class HandoffDelivery {
 			return $gate;
 		}
 
-		try {
-			$this->schedules->runAgentAsOwner(
-				owner: (string) $handoff['requestedBy'],
-				agentId: (string) $handoff['agentId'],
-				prompt: $this->prompt(handoff: $handoff),
-				organisation: $organisation,
-				continueSessionUuid: (string) $handoff['conversationId']
-			);
-		} catch (Throwable $e) {
+		$failure = $this->runFollowUp(handoff: $handoff, organisation: $organisation);
+		if ($failure !== null) {
 			$this->logger->warning(
-				'[HandoffDelivery] The follow-up turn failed: ' . $e->getMessage(),
-				['handoffId' => $handoffId, 'exception' => $e]
+				'[HandoffDelivery] The follow-up turn failed: ' . $failure->getMessage(),
+				['handoffId' => $handoffId, 'exception' => $failure]
 			);
 			return 'failed';
 		}
@@ -150,6 +142,45 @@ class HandoffDelivery {
 
 		return 'delivered';
 	}//end deliver()
+
+	/**
+	 * Whether a handoff in this status gets a follow-up turn: it must be closed,
+	 * and not a research run (that one posted its own plan and report).
+	 *
+	 * @param array<string, mixed> $handoff The handoff.
+	 * @param string               $status  Its status.
+	 *
+	 * @return bool
+	 */
+	private function wantsFollowUp(array $handoff, string $status): bool {
+		return in_array($status, HandoffService::CLOSE_STATUSES, true) === true
+			&& ($handoff['kind'] ?? '') !== HandoffService::RESEARCH;
+	}//end wantsFollowUp()
+
+	/**
+	 * Run the follow-up turn in the handoff's conversation as its requester.
+	 *
+	 * @param array<string, mixed> $handoff      The closed handoff.
+	 * @param string               $organisation The conversation's organisation.
+	 *
+	 * @return Throwable|null Why the turn failed, or null when it ran.
+	 */
+	private function runFollowUp(array $handoff, string $organisation): ?Throwable {
+		try {
+			$ownerRun = new OwnerRunRequest(
+				owner: (string) $handoff['requestedBy'],
+				agentId: (string) $handoff['agentId'],
+				prompt: $this->prompt(handoff: $handoff)
+			);
+			$ownerRun->organisation = $organisation;
+			$ownerRun->continueSessionUuid = (string) $handoff['conversationId'];
+			$this->schedules->runAgentAsOwner(request: $ownerRun);
+		} catch (Throwable $e) {
+			return $e;
+		}
+
+		return null;
+	}//end runFollowUp()
 
 	/**
 	 * The follow-up turn's input: a note naming the work, then its result as untrusted content.

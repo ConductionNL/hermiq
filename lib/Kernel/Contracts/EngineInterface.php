@@ -24,8 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Kernel\Contracts;
 
-use OCA\Hermiq\Service\Engine\RunTraceCollector;
-use OCA\Hermiq\Service\Engine\StreamYieldChannel;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 
 /**
  * Contract of Engine.
@@ -61,64 +60,12 @@ interface EngineInterface {
 	 * Main orchestration method that coordinates all handlers. See the class
 	 * docblock for the binding signature/return-shape contract.
 	 *
-	 * @param string $conversationId Conversation object UUID.
-	 * @param string $userId User id (must own the conversation).
-	 * @param string $userMessage User message text.
-	 * @param array $selectedViews View filters for multitenancy (optional).
-	 * @param array $selectedTools Tool registry ids to use (optional).
-	 * @param array $ragSettings RAG configuration overrides (optional).
-	 * @param array $context AI Chat Companion context snapshot the
-	 *                       frontend sent. Persisted on the
-	 *                       user-authored Message when non-empty.
-	 * @param StreamYieldChannel|null $channel Streaming channel forwarded to the response
-	 *                                         handler so SSE consumers can interleave
-	 *                                         `token`/`tool_call`/`tool_result` frames as
-	 *                                         the LLM yields. Null for blocking callers.
-	 * @param RunTraceCollector|null $trace Optional run-trace collector
-	 *                                      (run-trace-observability);
-	 *                                      when supplied,
-	 *                                      context/history/llm/tool
-	 *                                      steps are timed into it and
-	 *                                      returned as the envelope's
-	 *                                      `steps` key. Null for
-	 *                                      callers that do not need a
-	 *                                      step timeline (zero behavior
-	 *                                      change).
-	 * @param bool $dryRun Whether this turn is a dry-run preview
-	 *                     (run-replay-and-dry-run); threaded
-	 *                     onto
-	 *                     `ResponseGenerationHandler::generateResponse()`
-	 *                     so a side-effecting tool call is
-	 *                     neutralised instead of actually
-	 *                     invoked. False (every pre-existing
-	 *                     caller) is byte-for-byte unchanged
-	 *                     behavior.
-	 * @param array|null $skillSetOverride Per-run effective-skill-set override
-	 *                                     (skill uuids) for the run-loop
-	 *                                     skill-exposure seam (skill-evals): a
-	 *                                     paired eval half varies exactly this
-	 *                                     set. Null (every non-eval caller)
-	 *                                     exposes the agent's stored
-	 *                                     `skillInstalls`.
-	 * @param string|null $authorId Uid of the human who produced this turn,
-	 *                              persisted on the user-authored Message
-	 *                              so a shared session records who spoke
-	 *                              (talk-shared-sessions). Null for
-	 *                              single-speaker callers — byte-for-byte
-	 *                              unchanged behavior.
-	 * @param string|null $authorDisplayName That human's display name AT SEND TIME,
-	 *                                       captured deliberately and never re-resolved
-	 *                                       so a transcript stays legible after a
-	 *                                       rename or a deleted account (ADR-004).
-	 * @param array $attachments The files the turn names, as the request sent them
-	 *                           ({fileId} or {path}). Resolved in the speaker's Files
-	 *                           before the turn is stored or any model is called, and
-	 *                           kept on the user turn as references only.
-	 * @param string|null $turnChannel Where the human turn was typed, `talk` or `hermiq`, stored
-	 *                                 on the user turn (chat-carry-a-conversation-across-channels).
-	 *                                 Null leaves it unset, which reads as `hermiq`.
-	 * @param bool $answerCacheBypass True when the person asked the model again: the answer
-	 *                                cache is neither read nor written for this turn.
+	 * @param EngineTurnRequest $request The turn: conversation UUID, the user it runs as (must
+	 *                                   own the conversation), the message, and the optional
+	 *                                   inputs (views, tools, RAG settings, the CnAiContext
+	 *                                   snapshot, stream channel, run trace, dry run, skill-set
+	 *                                   override, author, attachments, turn channel and
+	 *                                   answer-cache bypass), each documented on the request.
 	 *
 	 * @return array The result envelope.
 	 *
@@ -130,12 +77,6 @@ interface EngineInterface {
 	 *     usage: array<string, int|float>, steps: array<int, array<string, mixed>>,
 	 *     skillsUsed: array<int, string>}
 	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Each parameter is a distinct, independently
-	 *   optional input (run-trace-observability adds one more to an already-wide, long-established
-	 *   list) — grouping them would obscure, not simplify, the call site.
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)    Dry-run preview (run-replay-and-dry-run)
-	 *   is a cross-cutting mode threaded through the engine as a flag by design.
-	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
 	 * @spec openspec/changes/archive/2026-07-12-run-trace-observability/tasks.md#task-2-thread-the-collector-through-engine-toolloop-facadetoolinvoker
@@ -145,22 +86,5 @@ interface EngineInterface {
 	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-model-receives-the-users-turn-once
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
 	 */
-	public function processMessage(
-		string $conversationId,
-		string $userId,
-		string $userMessage,
-		array $selectedViews = [],
-		array $selectedTools = [],
-		array $ragSettings = [],
-		array $context = [],
-		?StreamYieldChannel $channel = null,
-		?RunTraceCollector $trace = null,
-		bool $dryRun = false,
-		?array $skillSetOverride = null,
-		?string $authorId = null,
-		?string $authorDisplayName = null,
-		array $attachments = [],
-		?string $turnChannel = null,
-		bool $answerCacheBypass = false,
-	): array;
+	public function processMessage(EngineTurnRequest $request): array;
 }//end interface

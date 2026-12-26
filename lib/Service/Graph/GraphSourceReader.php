@@ -95,7 +95,7 @@ class GraphSourceReader {
 	 *
 	 * @spec openspec/specs/knowledge-graph/spec.md#scenario-extraction-cannot-read-beyond-its-user
 	 */
-	public function read(string $sourceType, array $ref, string $uid): ?array {
+	public function read(string $sourceType, array $ref, string $uid): array|null {
 		try {
 			$read = match ($sourceType) {
 				'object' => $this->object(ref: $ref),
@@ -192,7 +192,7 @@ class GraphSourceReader {
 	 *
 	 * @return array{text: string, organisation: string|null}|null
 	 */
-	private function conversation(array $ref, string $uid): ?array {
+	private function conversation(array $ref, string $uid): array|null {
 		$uuid = (string)($ref['conversationUuid'] ?? '');
 		foreach (self::TRANSCRIPTS as [$sessionSchema, $turnSchema, $link]) {
 			$session = null;

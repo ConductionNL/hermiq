@@ -97,6 +97,38 @@ final class CodeSandboxToolDescriptors {
 	public const MAX_FILES = 10;
 
 	/**
+	 * The runCode description the model reads.
+	 *
+	 * @var string
+	 */
+	private const RUN_CODE_DESCRIPTION = 'Run a short Python or JavaScript program in an isolated sandbox without network '
+		. 'access and with limits on time and memory, and get its exit code and output. Use it to '
+		. 'calculate, to parse a file you were given, or to check your own reasoning. `files` copies '
+		. 'text files from the acting user\'s Files into the run. When the agent keeps a workspace, the '
+		. 'run works on a copy of it (or of `paths`) and the files it creates or changes are written back; '
+		. '`useWorkspace` false runs without it. Requires the agent code execution AI feature.';
+
+	/**
+	 * The runInstalledTool description the model reads.
+	 *
+	 * @var string
+	 */
+	private const RUN_INSTALLED_DESCRIPTION = 'Run a command line tool installed with hermiq.installTool in this conversation, on the '
+		. 'agent\'s workspace, in the isolated sandbox without network access. `args` is a list: each entry '
+		. 'reaches the tool as one argument and no shell reads it. The files the tool creates or changes in '
+		. 'the workspace are written back. Requires the agent code execution AI feature.';
+
+	/**
+	 * The installTool description the model reads.
+	 *
+	 * @var string
+	 */
+	private const INSTALL_DESCRIPTION = 'Install a command line tool from PyPI (pip) or npm into the agent\'s workspace for this '
+		. 'conversation, without running any install script, and get its binaries and the resolved versions. '
+		. 'Only the registries the admin allows and, when the organisation keeps one, the packages on its '
+		. 'allowlist can be installed. Requires the agent code execution AI feature and a workspace.';
+
+	/**
 	 * The descriptors for a reach.
 	 *
 	 * `reach` is where the code and its input go: `self` in the own sandbox,
@@ -115,52 +147,82 @@ final class CodeSandboxToolDescriptors {
 		}
 
 		return [
-			[
-				'id' => self::RUN_CODE,
-				'subject' => 'codeRun',
-				'action' => 'create',
-				'reach' => $reach,
-				'reachWithArguments' => ['files' => self::atLeastUser(reach: $reach)],
-				'name' => 'Run code',
-				'description' => 'Run a short Python or JavaScript program in an isolated sandbox without network '
-					. 'access and with limits on time and memory, and get its exit code and output. Use it to '
-					. 'calculate, to parse a file you were given, or to check your own reasoning. `files` copies '
-					. 'text files from the acting user\'s Files into the run. When the agent keeps a workspace, the '
-					. 'run works on a copy of it (or of `paths`) and the files it creates or changes are written back; '
-					. '`useWorkspace` false runs without it. Requires the agent code execution AI feature.',
-				'inputSchema' => [
-					'type' => 'object',
-					'properties' => [
-						'language' => ['type' => 'string', 'enum' => ['python', 'node'], 'description' => 'The language.'],
-						'code' => ['type' => 'string', 'description' => 'The program.'],
-						'stdin' => ['type' => 'string', 'description' => 'What the program reads on standard input.'],
-						'files' => [
-							'type' => 'array',
-							'maxItems' => self::MAX_FILES,
-							'items' => [
-								'type' => 'object',
-								'properties' => ['path' => ['type' => 'string', 'description' => 'A path in the acting user\'s Files.']],
-								'required' => ['path'],
-							],
-							'description' => 'Files of the acting user to place in the run\'s work directory.',
-						],
-						'useWorkspace' => [
-							'type' => 'boolean',
-							'description' => 'Run on the agent\'s workspace and write back what the run changes. Default true when '
-								. 'the agent has a workspace and no `files` are named.',
-						],
-					] + self::workspaceRunProperties(),
-					'required' => ['language', 'code'],
-				],
-				'readOnlyHint' => false,
-				'destructiveHint' => false,
-				'idempotentHint' => false,
-				'scope' => 'create',
-			],
+			self::runCode(reach: $reach),
 			self::installTool(),
 			self::runInstalledTool(reach: $reach),
 		];
 	}//end forReach()
+
+	/**
+	 * The runCode descriptor.
+	 *
+	 * @param string $reach The setting's reach: `self` or `external`.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-3-the-runcode-tool-and-its-ai-feature-gate
+	 */
+	private static function runCode(string $reach): array {
+		return [
+			'id' => self::RUN_CODE,
+			'subject' => 'codeRun',
+			'action' => 'create',
+			'reach' => $reach,
+			'reachWithArguments' => ['files' => self::atLeastUser(reach: $reach)],
+			'name' => 'Run code',
+			'description' => self::RUN_CODE_DESCRIPTION,
+			'inputSchema' => self::runCodeSchema(),
+			'readOnlyHint' => false,
+			'destructiveHint' => false,
+			'idempotentHint' => false,
+			'scope' => 'create',
+		];
+	}//end runCode()
+
+	/**
+	 * The input schema of runCode.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-3-the-runcode-tool-and-its-ai-feature-gate
+	 */
+	private static function runCodeSchema(): array {
+		return [
+			'type' => 'object',
+			'properties' => [
+				'language' => ['type' => 'string', 'enum' => ['python', 'node'], 'description' => 'The language.'],
+				'code' => ['type' => 'string', 'description' => 'The program.'],
+				'stdin' => ['type' => 'string', 'description' => 'What the program reads on standard input.'],
+				'files' => self::filesProperty(),
+				'useWorkspace' => [
+					'type' => 'boolean',
+					'description' => 'Run on the agent\'s workspace and write back what the run changes. Default true when '
+						. 'the agent has a workspace and no `files` are named.',
+				],
+			] + self::workspaceRunProperties(),
+			'required' => ['language', 'code'],
+		];
+	}//end runCodeSchema()
+
+	/**
+	 * The `files` input property of runCode.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-tools-code-sandbox/tasks.md#task-3-the-runcode-tool-and-its-ai-feature-gate
+	 */
+	private static function filesProperty(): array {
+		return [
+			'type' => 'array',
+			'maxItems' => self::MAX_FILES,
+			'items' => [
+				'type' => 'object',
+				'properties' => ['path' => ['type' => 'string', 'description' => 'A path in the acting user\'s Files.']],
+				'required' => ['path'],
+			],
+			'description' => 'Files of the acting user to place in the run\'s work directory.',
+		];
+	}//end filesProperty()
 
 	/**
 	 * The runInstalledTool descriptor: it matches runCode, because an installed
@@ -180,30 +242,38 @@ final class CodeSandboxToolDescriptors {
 			'action' => 'create',
 			'reach' => self::atLeastUser(reach: $reach),
 			'name' => 'Run an installed tool',
-			'description' => 'Run a command line tool installed with hermiq.installTool in this conversation, on the '
-				. 'agent\'s workspace, in the isolated sandbox without network access. `args` is a list: each entry '
-				. 'reaches the tool as one argument and no shell reads it. The files the tool creates or changes in '
-				. 'the workspace are written back. Requires the agent code execution AI feature.',
-			'inputSchema' => [
-				'type' => 'object',
-				'properties' => [
-					'tool' => ['type' => 'string', 'description' => 'The installed binary, such as csvstat.'],
-					'args' => [
-						'type' => 'array',
-						'maxItems' => self::MAX_ARGS,
-						'items' => ['type' => 'string'],
-						'description' => 'The arguments, each passed as one argument.',
-					],
-					'stdin' => ['type' => 'string', 'description' => 'What the tool reads on standard input.'],
-				] + self::workspaceRunProperties(),
-				'required' => ['tool'],
-			],
+			'description' => self::RUN_INSTALLED_DESCRIPTION,
+			'inputSchema' => self::runInstalledSchema(),
 			'readOnlyHint' => false,
 			'destructiveHint' => false,
 			'idempotentHint' => false,
 			'scope' => 'create',
 		];
 	}//end runInstalledTool()
+
+	/**
+	 * The input schema of runInstalledTool.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-an-installed-tool-runs-with-an-argument-list-and-no-shell-req-wksp-005
+	 */
+	private static function runInstalledSchema(): array {
+		return [
+			'type' => 'object',
+			'properties' => [
+				'tool' => ['type' => 'string', 'description' => 'The installed binary, such as csvstat.'],
+				'args' => [
+					'type' => 'array',
+					'maxItems' => self::MAX_ARGS,
+					'items' => ['type' => 'string'],
+					'description' => 'The arguments, each passed as one argument.',
+				],
+				'stdin' => ['type' => 'string', 'description' => 'What the tool reads on standard input.'],
+			] + self::workspaceRunProperties(),
+			'required' => ['tool'],
+		];
+	}//end runInstalledSchema()
 
 	/**
 	 * The installTool descriptor. Its reach is `external` whatever the sandbox
@@ -222,10 +292,7 @@ final class CodeSandboxToolDescriptors {
 			'action' => 'create',
 			'reach' => ToolReachResolver::REACH_EXTERNAL,
 			'name' => 'Install a command line tool',
-			'description' => 'Install a command line tool from PyPI (pip) or npm into the agent\'s workspace for this '
-				. 'conversation, without running any install script, and get its binaries and the resolved versions. '
-				. 'Only the registries the admin allows and, when the organisation keeps one, the packages on its '
-				. 'allowlist can be installed. Requires the agent code execution AI feature and a workspace.',
+			'description' => self::INSTALL_DESCRIPTION,
 			'inputSchema' => [
 				'type' => 'object',
 				'properties' => [

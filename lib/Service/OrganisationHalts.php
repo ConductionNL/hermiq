@@ -106,30 +106,52 @@ class OrganisationHalts {
 	 *
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-the-tenant-kill-switch-reaches-every-hermiq-flow-hop
 	 */
-	public function engage(string $organisation, ?string $reason): bool {
+	public function engage(string $organisation, string|null $reason): bool {
 		$service = $this->service();
 		if ($service === null || $organisation === '' || class_exists(self::REQUEST) === false) {
 			return false;
 		}
 
-		if ($this->hermiqHalts(organisation: $organisation) !== []) {
-			return true;
-		}
+		return $this->hermiqHalts(organisation: $organisation) !== [] || $this->engageWith(
+			service: $service,
+			halt: ['organisation' => $organisation, 'reason' => self::reasonText(reason: $reason)]
+		);
+	}//end engage()
 
-		$text = trim((string)$reason);
-		if ($text === '') {
-			$text = self::DEFAULT_REASON;
-		}
-
+	/**
+	 * Ask OpenRegister's halt service to engage a halt; a failure is logged, never thrown.
+	 *
+	 * @param object                                     $service The OpenRegister halt service.
+	 * @param array{organisation: string, reason: string} $halt    The organisation and the reason.
+	 *
+	 * @return bool True when the halt was engaged.
+	 */
+	private function engageWith(object $service, array $halt): bool {
 		try {
 			$request = self::REQUEST;
-			$service->engage(new $request(organisation: $organisation, app: self::APP, reason: $text));
+			$service->engage(new $request(organisation: $halt['organisation'], app: self::APP, reason: $halt['reason']));
 			return true;
 		} catch (Throwable $e) {
-			$this->logger->warning('[hermiq] could not engage the OpenRegister halt for ' . $organisation . ': ' . $e->getMessage());
+			$this->logger->warning('[hermiq] could not engage the OpenRegister halt for ' . $halt['organisation'] . ': ' . $e->getMessage());
 			return false;
 		}
-	}//end engage()
+	}//end engageWith()
+
+	/**
+	 * The halt reason as given, or the default reason when none was given.
+	 *
+	 * @param string|null $reason The reason.
+	 *
+	 * @return string The reason text.
+	 */
+	private static function reasonText(?string $reason): string {
+		$text = trim((string)$reason);
+		if ($text === '') {
+			return self::DEFAULT_REASON;
+		}
+
+		return $text;
+	}//end reasonText()
 
 	/**
 	 * Release every hermiq halt of the organisation.
@@ -148,17 +170,30 @@ class OrganisationHalts {
 
 		$released = 0;
 		foreach ($this->hermiqHalts(organisation: $organisation) as $halt) {
-			try {
-				if ($service->release((string)($halt['id'] ?? '')) === true) {
-					$released++;
-				}
-			} catch (Throwable $e) {
-				$this->logger->warning('[hermiq] could not release OpenRegister halt ' . ($halt['id'] ?? '') . ': ' . $e->getMessage());
+			if ($this->releaseOne(service: $service, haltId: (string)($halt['id'] ?? '')) === true) {
+				$released++;
 			}
 		}
 
 		return $released;
 	}//end release()
+
+	/**
+	 * Ask OpenRegister's halt service to release one halt; a failure is logged, never thrown.
+	 *
+	 * @param object $service The OpenRegister halt service.
+	 * @param string $haltId  The halt id.
+	 *
+	 * @return bool True when the halt was released.
+	 */
+	private function releaseOne(object $service, string $haltId): bool {
+		try {
+			return ($service->release($haltId) === true);
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] could not release OpenRegister halt ' . $haltId . ': ' . $e->getMessage());
+			return false;
+		}
+	}//end releaseOne()
 
 	/**
 	 * The hermiq halts, of one organisation or of all.

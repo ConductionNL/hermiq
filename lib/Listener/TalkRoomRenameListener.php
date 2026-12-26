@@ -111,10 +111,21 @@ class TalkRoomRenameListener implements IEventListener {
 		}
 
 		$value = $subject->$getter();
-		if (is_scalar($value) === true || is_object($value) === true || $value === null) {
+		if (self::isPlainValue(value: $value) === true) {
 			return $value;
 		}
 
 		return null;
 	}//end read()
+
+	/**
+	 * Whether a getter's value is a scalar, an object or null (not an array or resource).
+	 *
+	 * @param mixed $value The value read.
+	 *
+	 * @return bool
+	 */
+	private static function isPlainValue(mixed $value): bool {
+		return is_scalar($value) === true || is_object($value) === true || $value === null;
+	}//end isPlainValue()
 }//end class

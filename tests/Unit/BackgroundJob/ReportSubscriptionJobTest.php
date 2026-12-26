@@ -155,6 +155,23 @@ class ReportSubscriptionJobTest extends TestCase {
 	}//end testAWeeklySubscriptionSendsTheReportForThatWeek()
 
 	/**
+	 * The save carries the subscription's fields, not the read-only @self block or the id.
+	 *
+	 * @return void
+	 */
+	public function testTheSaveLeavesOutTheMetadataAndTheId(): void {
+		$now = new DateTimeImmutable('2026-11-13T09:00:00+00:00');
+		$subscription = self::subscription(['lastSent' => '2026-11-06T09:00:00+00:00', '@self' => ['id' => 'sub-1'], 'id' => 'sub-1']);
+
+		$this->assertTrue($this->job()->sendIfDue($subscription, $now));
+
+		$this->assertCount(1, $this->saved);
+		$this->assertArrayNotHasKey('@self', $this->saved[0][0]);
+		$this->assertArrayNotHasKey('id', $this->saved[0][0]);
+		$this->assertSame('fenna', $this->saved[0][0]['person']);
+	}//end testTheSaveLeavesOutTheMetadataAndTheId()
+
+	/**
 	 * A cancelled subscription sends nothing and records nothing.
 	 *
 	 * @return void

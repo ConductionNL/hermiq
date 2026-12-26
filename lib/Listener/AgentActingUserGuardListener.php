@@ -142,11 +142,7 @@ class AgentActingUserGuardListener implements IEventListener {
 	 * @return string|null The newly named acting user, or null when there is nothing to judge.
 	 */
 	private function newActingUser(Event $event): ?string {
-		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
-			return null;
-		}
-
-		if ($event->isPropagationStopped() === true) {
+		if (self::isLiveObjectWrite(event: $event) === false) {
 			return null;
 		}
 
@@ -156,12 +152,41 @@ class AgentActingUserGuardListener implements IEventListener {
 		}
 
 		$named = self::actingUserOf(data: array_merge($agent->getObject(), $event->getModifiedData()));
+		return $this->changedActingUser(event: $event, named: $named);
+	}//end newActingUser()
+
+	/**
+	 * The named acting user when it is set and differs from the stored one, else null.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The write.
+	 * @param string                                  $named The acting user the write names.
+	 *
+	 * @return string|null The new acting user, or null when nothing changes.
+	 */
+	private function changedActingUser(ObjectCreatingEvent|ObjectUpdatingEvent $event, string $named): ?string {
 		if ($named === '' || $named === $this->storedActingUser(event: $event)) {
 			return null;
 		}
 
 		return $named;
-	}//end newActingUser()
+	}//end changedActingUser()
+
+	/**
+	 * Whether the event is an object being created or updated that no listener has stopped.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return bool True for a write still under way.
+	 *
+	 * @psalm-assert-if-true ObjectCreatingEvent|ObjectUpdatingEvent $event
+	 */
+	private static function isLiveObjectWrite(Event $event): bool {
+		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
+			return false;
+		}
+
+		return ($event->isPropagationStopped() === false);
+	}//end isLiveObjectWrite()
 
 	/**
 	 * The object being written.

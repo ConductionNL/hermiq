@@ -45,6 +45,7 @@ use OCA\Hermiq\Service\BudgetService;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\Hermiq\Service\Delegation\DelegatedRunStore;
 use OCA\Hermiq\Service\Delegation\ParallelDelegation;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\Hermiq\Tests\Unit\Service\Delegation\DelegatedRunsDouble;
 use OCP\BackgroundJob\IJobList;
 use OCP\Lock\ILockingProvider;
@@ -526,7 +527,7 @@ class DelegationServiceTest extends TestCase {
 		$scheduleService = $this->createMock(ScheduleService::class);
 		$scheduleService->expects($this->once())
 			->method('runAgentAsOwner')
-			->with(
+			->with(OwnerRunArgs::matches(
 				$this->equalTo('alice'),
 				$this->equalTo('agent-b'),
 				$this->equalTo('do the thing'),
@@ -534,7 +535,7 @@ class DelegationServiceTest extends TestCase {
 				$this->equalTo(false),
 				$this->equalTo(true),
 				$this->anything()
-			)
+			))
 			->willReturn('sub-agent result');
 		$scheduleService->method('getLastRunId')->willReturn('run-sub-1');
 
@@ -1028,12 +1029,12 @@ class DelegationServiceTest extends TestCase {
 				return false;
 			}
 		);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			static function (string $owner, string $agentId, string $prompt) use (&$log): string {
 				$log[] = 'run '.$agentId;
 				return $agentId.' did '.$prompt;
 			}
-		);
+		));
 		$schedule->method('getLastRunId')->willReturn('run-sub');
 		return $schedule;
 	}//end loggingSchedule()
@@ -1361,13 +1362,13 @@ class DelegationServiceTest extends TestCase {
 		$parallel = $this->parallelOver(runs: $runs);
 		$seen     = [];
 		$schedule = $this->createMock(ScheduleService::class);
-		$schedule->expects($this->once())->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->expects($this->once())->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			static function (string $owner, string $agentId, string $prompt, string $organisation, bool $dryRun, bool $forceOwner) use ($context, &$seen): string {
 				$frame = $context->current();
 				$seen  = [$owner, $agentId, $prompt, $organisation, $forceOwner, $frame?->runId, $frame?->depth, $frame?->ancestorAgentIds];
 				return 'done it';
 			}
-		);
+		));
 		$schedule->method('getLastRunId')->willReturn('run-sub');
 		$service = $this->service(
 			objectService: $this->objectService(['agent-b' => $this->agent('agent-b', 'org-x')]),

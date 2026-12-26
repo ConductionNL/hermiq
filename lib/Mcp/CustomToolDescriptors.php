@@ -97,10 +97,6 @@ final class CustomToolDescriptors {
 		}
 
 		$changes = (string)($tool['changesData'] ?? 'yes');
-		$schema  = ($tool['inputSchema'] ?? []);
-		if (is_array($schema) === false) {
-			$schema = [];
-		}
 
 		return [
 			'id' => self::idOf(slug: $slug),
@@ -109,17 +105,35 @@ final class CustomToolDescriptors {
 			'reach' => ToolReachResolver::REACH_EXTERNAL,
 			'name' => (string)($tool['name'] ?? $slug),
 			'description' => (string)($tool['description'] ?? ''),
-			'inputSchema' => [
-				'type' => 'object',
-				'properties' => ($schema['properties'] ?? []),
-				'required' => ($schema['required'] ?? []),
-			],
+			'inputSchema' => self::inputSchemaOf(tool: $tool),
 			'readOnlyHint' => $changes === 'no',
 			'destructiveHint' => $changes === 'irreversible',
 			'idempotentHint' => $changes === 'no',
 			'scope' => self::scopeOf(changes: $changes),
 		];
 	}//end describe()
+
+	/**
+	 * The object input schema of a stored tool: its declared properties and required list.
+	 *
+	 * @param array<string, mixed> $tool The stored custom tool.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/custom-tools/spec.md#requirement-a-custom-tool-is-offered-under-a-two-segment-id-and-only-by-exact-grant-req-custool-002
+	 */
+	private static function inputSchemaOf(array $tool): array {
+		$schema = ($tool['inputSchema'] ?? []);
+		if (is_array($schema) === false) {
+			$schema = [];
+		}
+
+		return [
+			'type' => 'object',
+			'properties' => ($schema['properties'] ?? []),
+			'required' => ($schema['required'] ?? []),
+		];
+	}//end inputSchemaOf()
 
 	/**
 	 * The scope of what a tool changes; anything unknown is treated as a change.

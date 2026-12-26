@@ -33,6 +33,7 @@ use OCA\Hermiq\Service\EvalScoringService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -584,12 +585,12 @@ class EvalRunServiceTest extends TestCase {
 		$schedule->method('getLastRunUsage')->willReturn([]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn([]);
 		$prompts = [];
-		$schedule->expects($this->exactly(2))->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->expects($this->exactly(2))->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt) use (&$prompts): string {
 				$prompts[] = $prompt;
 				return 'answer to ' . $prompt;
 			}
-		);
+		));
 
 		$scoring = $this->createMock(EvalScoringService::class);
 		$scoring->expects($this->never())->method('score');

@@ -116,13 +116,27 @@ class AgentDepartmentGuardListener implements IEventListener {
 			return;
 		}
 
+		$this->refuse(event: $event, writer: $writer->getUID());
+	}//end handle()
+
+	/**
+	 * Refuse the write: put the error on the event and stop it.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event  The event.
+	 * @param string                                  $writer The writing user's id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-an-admin-shall-be-able-to-switch-ai-off-for-one-department
+	 */
+	private function refuse(ObjectCreatingEvent|ObjectUpdatingEvent $event, string $writer): void {
 		$event->setErrors([self::FIELD => self::REFUSED]);
 		$event->stopPropagation();
 		$this->logger->info(
 			'[AgentDepartmentGuardListener] Refused changing an agent\'s department',
-			['writer' => $writer->getUID()]
+			['writer' => $writer]
 		);
-	}//end handle()
+	}//end refuse()
 
 	/**
 	 * The object being written.

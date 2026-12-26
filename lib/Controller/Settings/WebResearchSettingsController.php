@@ -198,15 +198,25 @@ class WebResearchSettingsController extends Controller {
 
 		$provider = (string)($config['searchProvider'] ?? '');
 		$endpoint = trim((string)($config['searchEndpoint'] ?? ''));
-		if ($provider === '' || $endpoint === '') {
-			$this->connectionReporter->report(
-				key: 'web-search',
-				status: 'unconfigured',
-				message: 'No search provider or endpoint is set, so web search answers search_unavailable.'
-			);
-			return;
+		$status   = 'unconfigured';
+		$message  = 'No search provider or endpoint is set, so web search answers search_unavailable.';
+		if ($provider !== '' && $endpoint !== '') {
+			$status  = 'configured';
+			$message = 'Searches go to ' . self::backendLabel(provider: $provider, endpoint: $endpoint) . '. Saved, not tested.';
 		}
 
+		$this->connectionReporter->report(key: 'web-search', status: $status, message: $message);
+	}//end reportSearchBackend()
+
+	/**
+	 * The search backend as people read it, naming the endpoint's host only.
+	 *
+	 * @param string $provider The search provider.
+	 * @param string $endpoint The endpoint, which may carry a key in its query string.
+	 *
+	 * @return string For example "SearXNG at search.example.org".
+	 */
+	private static function backendLabel(string $provider, string $endpoint): string {
 		$backend = 'a JSON search API';
 		if ($provider === 'searxng') {
 			$backend = 'SearXNG';
@@ -217,12 +227,8 @@ class WebResearchSettingsController extends Controller {
 			$backend .= ' at ' . $host;
 		}
 
-		$this->connectionReporter->report(
-			key: 'web-search',
-			status: 'configured',
-			message: 'Searches go to ' . $backend . '. Saved, not tested.'
-		);
-	}//end reportSearchBackend()
+		return $backend;
+	}//end backendLabel()
 
 	/**
 	 * Replace the raw credential reference with a derived boolean before the config

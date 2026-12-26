@@ -77,7 +77,7 @@ class GoalCheckService {
 			return $this->judgeCheck(question: (string)($check['question'] ?? ''), lastAnswer: $lastAnswer, organisation: $organisation);
 		}
 
-		return ['reached' => false, 'value' => null, 'summary' => 'Unknown check kind.'];
+		return $this->notReached(summary: 'Unknown check kind.');
 	}//end check()
 
 	/**
@@ -88,24 +88,33 @@ class GoalCheckService {
 	 * @return array{reached: bool, value: int|null, summary: string}
 	 */
 	private function countCheck(array $check): array {
-		$register = (string)($check['register'] ?? '');
-		$schema   = (string)($check['schema'] ?? '');
-		$target   = (int)($check['target'] ?? 0);
-		if ($register === '' || $schema === '') {
-			return ['reached' => false, 'value' => null, 'summary' => 'The check names no register or schema.'];
+		if ((string)($check['register'] ?? '') === '' || (string)($check['schema'] ?? '') === '') {
+			return $this->notReached(summary: 'The check names no register or schema.');
 		}
 
 		$count = $this->objectCount(check: $check);
 		if (is_string($count) === true) {
-			return ['reached' => false, 'value' => null, 'summary' => $count];
+			return $this->notReached(summary: $count);
 		}
 
+		$target = (int)($check['target'] ?? 0);
 		return [
 			'reached' => $count === $target,
 			'value' => $count,
 			'summary' => sprintf('%d left, target %d', $count, $target),
 		];
 	}//end countCheck()
+
+	/**
+	 * A check result that could not be read: not reached, no value, and why.
+	 *
+	 * @param string $summary Why the check could not be read.
+	 *
+	 * @return array{reached: bool, value: null, summary: string}
+	 */
+	private function notReached(string $summary): array {
+		return ['reached' => false, 'value' => null, 'summary' => $summary];
+	}//end notReached()
 
 	/**
 	 * How many objects the check counts (up to the cap, read as the current user), or why it could not be read.
@@ -141,7 +150,7 @@ class GoalCheckService {
 	 */
 	private function judgeCheck(string $question, string $lastAnswer, string $organisation): array {
 		if (trim($question) === '') {
-			return ['reached' => false, 'value' => null, 'summary' => 'The check asks no question.'];
+			return $this->notReached(summary: 'The check asks no question.');
 		}
 
 		$orgOrNull = null;

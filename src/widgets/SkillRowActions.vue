@@ -144,6 +144,7 @@ import {
 } from '../api/skills.js'
 import { BUSY_FIELDS, busyAction } from '../utils/busyAction.js'
 import { errorMessage } from '../utils/errorMessage.js'
+import { publishedCopyBehind } from '../utils/skillRefs.js'
 
 export default {
 	name: 'SkillRowActions',
@@ -192,18 +193,7 @@ export default {
 		 * @return {boolean}
 		 */
 		publishedCopyBehind() {
-			const publishedAt = this.row?.publishedAt
-			const acceptedAt = this.row?.lastAcceptedVersionAt
-			if (!this.row?.githubRepo || !publishedAt || !acceptedAt) {
-				return false
-			}
-			const published = new Date(publishedAt).getTime()
-			const accepted = new Date(acceptedAt).getTime()
-			return (
-				Number.isFinite(published)
-				&& Number.isFinite(accepted)
-				&& accepted > published
-			)
+			return publishedCopyBehind(this.row)
 		},
 	},
 

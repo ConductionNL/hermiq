@@ -111,10 +111,12 @@ class ContextAgentInteractionServiceTest extends TestCase {
 	/**
 	 * Build the service under test.
 	 *
+	 * @param AuditTrailMapper|null $audit The audit mapper, or a silent mock.
+	 *
 	 * @return ContextAgentInteractionService
 	 */
-	private function service(): ContextAgentInteractionService {
-		$audit = $this->createMock(AuditTrailMapper::class);
+	private function service(?AuditTrailMapper $audit = null): ContextAgentInteractionService {
+		$audit ??= $this->createMock(AuditTrailMapper::class);
 
 		$redaction = $this->createMock(RedactionService::class);
 		$redaction->method('redact')->willReturnArgument(0);
@@ -218,6 +220,39 @@ class ContextAgentInteractionServiceTest extends TestCase {
 		$this->expectException(ProcessingException::class);
 		$this->service()->interact('alice', 'hi', null, '');
 	}//end testKillSwitchHaltsBeforeEngine()
+
+	/**
+	 * A run the kill-switch halts is still audited, as skipped, against the agent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-contextagent-provider/tasks.md#task-2-2
+	 */
+	public function testAKillSwitchHaltIsAuditedAsSkipped(): void {
+		$this->withConfiguredAgent($this->agent('agent-1', 'org-engaged'));
+		$control = new ObjectEntity();
+		$control->setOrganisation('org-engaged');
+		$control->setObject(['engaged' => true]);
+		$this->killSwitchControls->method('findAll')->willReturn([$control]);
+
+		$audited = [];
+		$audit = $this->createMock(AuditTrailMapper::class);
+		$audit->method('recordObjectEvent')->willReturnCallback(
+			function (ObjectAuditEvent $event) use (&$audited): AuditTrail {
+				$audited[] = $event->context;
+				return new AuditTrail();
+			}
+		);
+
+		try {
+			$this->service($audit)->interact('alice', 'hi', null, '');
+			$this->fail('An engaged kill-switch must halt the interaction.');
+		} catch (ProcessingException $e) {
+			$this->assertCount(1, $audited);
+			$this->assertSame('skipped_killswitch', $audited[0]['status']);
+			$this->assertSame('agent-1', $audited[0]['agentId']);
+		}
+	}//end testAKillSwitchHaltIsAuditedAsSkipped()
 
 	/**
 	 * A first turn (empty token) creates a conversation and returns its uuid + the
@@ -373,8 +408,9 @@ class ContextAgentInteractionServiceTest extends TestCase {
 
 		$approval = new ObjectEntity();
 		$approval->setUuid('appr-1');
+		// Another agent's pending approval comes first and must not be decided.
 		$this->approvalInbox->method('listPendingForReviewer')->with('alice')->willReturn(
-			[['id' => 'appr-1', 'agentId' => 'agent-1']]
+			[['id' => 'appr-0', 'agentId' => 'agent-other'], ['id' => 'appr-1', 'agentId' => 'agent-1']]
 		);
 		$this->approvalService->method('loadApproval')->with('appr-1')->willReturn($approval);
 		$this->approvalService->expects($this->once())->method('approve')->with($approval, 'alice');
@@ -514,6 +550,8 @@ class ContextAgentInteractionServiceTest extends TestCase {
 	 */
 	public function testTheFallbackTakesTheFirstAgentTheUserMayUse(): void {
 		$this->appConfig->method('getValueString')->willReturn('');
+		// Without a configured agent there is no read that skips the read rule.
+		$this->objectService->expects($this->never())->method('find');
 		$this->objectService->method('findAll')->willReturn([$this->agent('private-of-carol'), $this->agent('shared-1')]);
 		$this->agentAccess->method('canUserAccessAgent')->willReturnCallback(
 			static fn (ObjectEntity $agent, string $userId): bool => $agent->getUuid() === 'shared-1' && $userId === 'bob'
