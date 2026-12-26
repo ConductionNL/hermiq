@@ -2271,15 +2271,15 @@
 						"id": "go-mcp",
 						"sinceVersion": "0.1.38",
 						"placement": "right",
-						"body": "MCP tools, Compliance, Guardrail policy, and the Algorithm register all live in Settings now. Open Settings to explore them.",
-						"task": "Click Settings in the menu",
+						"body": "Agents reach other apps through MCP tools. Open MCP tools to see what they can use.",
+						"task": "Click MCP tools in the menu",
 						"target": {
 							"kind": "nav-item",
-							"ref": "Settings"
+							"ref": "McpTools"
 						},
 						"advanceOn": {
 							"type": "route-match",
-							"route": "Settings"
+							"route": "McpTools"
 						}
 					},
 					{
