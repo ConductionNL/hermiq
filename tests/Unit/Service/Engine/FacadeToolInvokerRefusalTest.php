@@ -135,7 +135,7 @@ final class FacadeToolInvokerRefusalTest extends TestCase {
 	public function testAToolWithNoPolicyEntryIsInvokedWithoutAGate(): void {
 		$this->facade->expects($this->once())
 			->method('invokeTool')
-			->with('x.list', ['limit' => 3])
+			->with('x_list', ['limit' => 3])
 			->willReturn(['result' => ['items' => [1]], 'isError' => false]);
 		$invoker = new FacadeToolInvoker(
 			facade: $this->facade,
