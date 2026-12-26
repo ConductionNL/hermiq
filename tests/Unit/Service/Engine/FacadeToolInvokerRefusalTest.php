@@ -128,6 +128,30 @@ final class FacadeToolInvokerRefusalTest extends TestCase {
 	}//end testAPolicyDenialIsRefusedTracedAndShown()
 
 	/**
+	 * A tool with no entry in the policy is invoked as if no guardrail were configured.
+	 *
+	 * @return void
+	 */
+	public function testAToolWithNoPolicyEntryIsInvokedWithoutAGate(): void {
+		$this->facade->expects($this->once())
+			->method('invokeTool')
+			->with('x.list', ['limit' => 3])
+			->willReturn(['result' => ['items' => [1]], 'isError' => false]);
+		$invoker = new FacadeToolInvoker(
+			facade: $this->facade,
+			channel: $this->channel(),
+			trace: $this->trace,
+			mcpIdByName: ['x_list' => 'x.list', 'x_delete' => 'x.delete'],
+			toolPolicy: ['x.delete' => 'deny']
+		);
+
+		$out = $invoker->x_list(limit: 3);
+
+		self::assertSame('{"items":[1]}', $out);
+		self::assertSame([['type' => 'tool', 'name' => 'x_list', 'outcome' => 'ok']], $this->steps());
+	}//end testAToolWithNoPolicyEntryIsInvokedWithoutAGate()
+
+	/**
 	 * Without an agent context a confirm-classified call is refused as unavailable.
 	 *
 	 * @return void
