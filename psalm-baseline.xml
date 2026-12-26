@@ -1108,12 +1108,6 @@
       <code><![CDATA[((float)$matches[1]) * 1000]]></code>
     </InvalidOperand>
   </file>
-  <file src="lib/Service/ScheduleQuota.php">
-    <UnusedMethod>
-      <code><![CDATA[countAndLimit]]></code>
-      <code><![CDATA[organisationStatus]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ScheduleService.php">
     <UnusedMethod>
       <code><![CDATA[diffTrace]]></code>

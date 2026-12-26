@@ -116,6 +116,8 @@ class ScheduleQuota {
 	 * @return array{count: int, limit: int}|null The status.
 	 *
 	 * @throws Throwable When OpenRegister cannot be read.
+	 *
+	 * @psalm-suppress UnusedMethod Psalm cannot see the call: it treats the interface_exists() guard in status() as always false.
 	 */
 	private function organisationStatus(string $uid): ?array {
 		$organisation = (string)($this->container->get('OCA\OpenRegister\Db\OrganisationMapper')
@@ -135,6 +137,8 @@ class ScheduleQuota {
 	 * @param string $schemaId     The schedule schema's id.
 	 *
 	 * @return array{count: int, limit: int}|null Null when the schema declares no cap.
+	 *
+	 * @psalm-suppress UnusedMethod Psalm cannot see the call: it treats the interface_exists() guard in status() as always false.
 	 */
 	private function countAndLimit(string $organisation, string $schemaId): ?array {
 		$schema = $this->container->get('OCA\OpenRegister\Db\SchemaMapper')
