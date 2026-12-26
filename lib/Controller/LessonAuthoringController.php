@@ -126,11 +126,7 @@ class LessonAuthoringController extends Controller {
 	public function outline(): JSONResponse {
 		return $this->handle(
 			action: LessonAuthoringEngineInterface::ACTION_OUTLINE,
-			read: fn (): array => [
-				'goalTitles' => $this->required(value: $this->goalTitles(), field: 'goalTitles'),
-				'lessonText' => $this->lessonText(),
-				'language' => $this->language(),
-			],
+			read: fn (): array => $this->outlineInput(),
 			call: fn (array $input, string $userId): array => $this->engine->draftOutline(
 				goalTitles: $input['goalTitles'],
 				lessonText: $input['lessonText'],
@@ -139,6 +135,20 @@ class LessonAuthoringController extends Controller {
 			)
 		);
 	}//end outline()
+
+	/**
+	 * The request's outline input.
+	 *
+	 * @return array<string, mixed> The goal titles, the lesson text and the language.
+	 */
+	private function outlineInput(): array {
+		return [
+			'goalTitles' => $this->required(value: $this->goalTitles(), field: 'goalTitles'),
+			'lessonText' => $this->lessonText(),
+			'language' => $this->language(),
+		];
+
+	}//end outlineInput()
 
 	/**
 	 * Suggest `questionCount` questions about `lessonText`, optionally focused on `goalTitles`.

@@ -270,7 +270,21 @@ class WorkspaceToolset {
 	 * @throws WorkspaceException
 	 */
 	private function listFiles(string $root, array $arguments): array {
-		$path = (string)($arguments['path'] ?? '');
+		$start = $this->listingStart(root: $root, path: (string)($arguments['path'] ?? ''));
+		return $this->walkFiles(start: $start, realRoot: (string)realpath($root));
+	}//end listFiles()
+
+	/**
+	 * The folder a `list_files` call starts in: the workspace root, or the guarded relative path.
+	 *
+	 * @param string $root The workspace root.
+	 * @param string $path The relative folder, empty or `.` for the root.
+	 *
+	 * @return string
+	 *
+	 * @throws WorkspaceException When the folder does not exist in the workspace.
+	 */
+	private function listingStart(string $root, string $path): string {
 		$start = (string)realpath($root);
 		if ($path !== '' && $path !== '.') {
 			$start = $this->guard->forRead(root: $root, relativePath: $path);
@@ -280,11 +294,22 @@ class WorkspaceToolset {
 			throw new WorkspaceException(errorCode: WorkspaceException::INVALID_ARGUMENT, message: 'That folder does not exist in the workspace.');
 		}
 
-		$realRoot = (string)realpath($root);
-		$files = [];
-		$truncated = false;
+		return $start;
+	}//end listingStart()
+
+	/**
+	 * The workspace-relative files under a folder, the `.git` folder left out, capped at MAX_LISTED.
+	 *
+	 * @param string $start    The folder to walk.
+	 * @param string $realRoot The resolved workspace root.
+	 *
+	 * @return array<string, mixed> The sorted `files` and whether the list was `truncated`.
+	 */
+	private function walkFiles(string $start, string $realRoot): array {
+		$files       = [];
+		$truncated   = false;
 		$notMetadata = static fn (\SplFileInfo $file): bool => $file->getPathname() !== $realRoot . '/.git';
-		$iterator = new RecursiveIteratorIterator(
+		$iterator    = new RecursiveIteratorIterator(
 			new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($start, FilesystemIterator::SKIP_DOTS), $notMetadata)
 		);
 		foreach ($iterator as $file) {
@@ -299,7 +324,7 @@ class WorkspaceToolset {
 
 		sort($files);
 		return ['files' => $files, 'truncated' => $truncated];
-	}//end listFiles()
+	}//end walkFiles()
 
 	/**
 	 * `read_file`: a size-capped text read.

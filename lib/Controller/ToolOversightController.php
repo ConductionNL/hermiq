@@ -161,7 +161,7 @@ class ToolOversightController extends Controller {
 		// An EMPTY uid never owns anything, even an agent whose stored owner is
 		// also empty: otherwise the two compare equal and an unowned agent
 		// becomes everyone's.
-		if ($agent === null || $user->getUID() === '' || $agent->getOwner() !== $user->getUID()) {
+		if (self::ownsAgent(agent: $agent, uid: $user->getUID()) === false) {
 			return $this->requestNotFound();
 		}
 
@@ -241,6 +241,18 @@ class ToolOversightController extends Controller {
 
 		return new JSONResponse(['status' => $resolution->decision, 'toolId' => $toolId, 'agentId' => $resolution->agentId]);
 	}//end writeDecision()
+
+	/**
+	 * Whether the caller owns the agent; an empty uid owns nothing, even an unowned agent.
+	 *
+	 * @param ObjectEntity|null $agent The agent, or null when none exists.
+	 * @param string            $uid   The caller's uid.
+	 *
+	 * @return bool
+	 */
+	private static function ownsAgent(ObjectEntity|null $agent, string $uid): bool {
+		return $agent !== null && $uid !== '' && $agent->getOwner() === $uid;
+	}//end ownsAgent()
 
 	/**
 	 * The one refusal for "no such agent", "not yours" and "no such request".
@@ -426,15 +438,30 @@ class ToolOversightController extends Controller {
 				operator: (string)$this->userSession->getUser()?->getUID()
 			);
 			return new JSONResponse($mark, Http::STATUS_CREATED);
-		} catch (InvalidArgumentException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
-		} catch (DoesNotExistException $e) {
-			return new JSONResponse(['error' => 'Agent not found'], Http::STATUS_NOT_FOUND);
 		} catch (Throwable $e) {
-			$this->logger->error('Hermiq tool-call mark failed: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(['error' => 'Could not mark the tool call'], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}//end try
+			return $this->markFailure(failure: $e);
+		}
 	}//end markToolInvocation()
+
+	/**
+	 * The response for a failed tool-call mark: 400 for a bad request, 404 for a missing agent, 500 otherwise.
+	 *
+	 * @param Throwable $failure What went wrong.
+	 *
+	 * @return JSONResponse The error response.
+	 */
+	private function markFailure(Throwable $failure): JSONResponse {
+		if ($failure instanceof InvalidArgumentException) {
+			return new JSONResponse(['error' => $failure->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
+
+		if ($failure instanceof DoesNotExistException) {
+			return new JSONResponse(['error' => 'Agent not found'], Http::STATUS_NOT_FOUND);
+		}
+
+		$this->logger->error('Hermiq tool-call mark failed: ' . $failure->getMessage(), ['exception' => $failure]);
+		return new JSONResponse(['error' => 'Could not mark the tool call'], Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end markFailure()
 
 	/**
 	 * The oversight payload: the rich MCP-invocation audit when this OpenRegister

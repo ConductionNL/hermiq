@@ -48,11 +48,14 @@ use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\TalkTurnMirrorInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
+use OCA\Hermiq\Service\Chat\ChatCliWarmer;
+use OCA\Hermiq\Service\Chat\ChatFeedbackStore;
 use OCA\Hermiq\Service\AppAssistantResolver;
 use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Chat\TurnScope;
 use OCA\Hermiq\Service\Chat\TurnScopeException;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\Hermiq\Service\GuardrailBlockedException;
@@ -129,18 +132,39 @@ class ChatController extends Controller {
 	private const MESSAGE_SCHEMA = 'agentsessionturn';
 
 	/**
-	 * Schema slug for feedback objects.
-	 *
-	 * @var string
-	 */
-	private const FEEDBACK_SCHEMA = 'feedback';
-
-	/**
 	 * The failure sentences and message shapes of a chat turn.
 	 *
 	 * @var ChatFailureResponses
 	 */
 	private ChatFailureResponses $responses;
+
+	/**
+	 * The work that follows an answered turn.
+	 *
+	 * @var ChatTurnFollowUp
+	 */
+	private ChatTurnFollowUp $followUp;
+
+	/**
+	 * The JSON error answers.
+	 *
+	 * @var ChatErrorResponses
+	 */
+	private ChatErrorResponses $errors;
+
+	/**
+	 * The stored feedback of answers.
+	 *
+	 * @var ChatFeedbackStore
+	 */
+	private ChatFeedbackStore $feedback;
+
+	/**
+	 * Pre-warms an agent's CLI process.
+	 *
+	 * @var ChatCliWarmer
+	 */
+	private ChatCliWarmer $warmer;
 
 	/**
 	 * Constructor.
@@ -184,6 +208,15 @@ class ChatController extends Controller {
 		private readonly ?AnswerCacheService $answerCache = null,
 	) {
 		$this->responses = new ChatFailureResponses(l10n: $this->l10n);
+		$this->errors    = new ChatErrorResponses(l10n: $this->l10n);
+		$this->warmer    = new ChatCliWarmer(objectService: $this->objectService, providerFactory: $this->providerFactory);
+		$this->feedback  = new ChatFeedbackStore(objectService: $this->objectService, answerCache: $this->answerCache);
+		$this->followUp  = new ChatTurnFollowUp(
+			runStepBus: $this->runStepBus,
+			accessRequests: $this->accessRequests,
+			mirror: $this->mirror,
+			sessionLinks: $this->sessionLinks
+		);
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
 
@@ -226,47 +259,10 @@ class ChatController extends Controller {
 
 			$this->verifyConversationAccess(conversation: $conversation, userId: $userId);
 
-			$agent = $this->objectService->find(
-				id: $agentUuid,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: 'agent')
+			return new JSONResponse(
+				data: $this->warmer->warm(agentUuid: $agentUuid, conversationUuid: $conversationUuid),
+				statusCode: 200
 			);
-			if ($agent === null) {
-				return new JSONResponse(data: ['warmed' => false], statusCode: 200);
-			}
-
-			$agentData = $agent->getObject();
-
-			// Only the `cli` transport has a process to warm. Every other
-			// provider is a plain HTTP call with nothing to pre-start.
-			$llmConfig = $this->providerFactory->getLlmConfig();
-			$model = $agentData['model'] ?? null;
-			if (is_string($model) === false) {
-				$model = null;
-			}
-
-			$driver = $this->providerFactory->createChatDriver(
-				llmConfig: $llmConfig,
-				agentModel: $model,
-				organisation: null
-			);
-			if ($driver->provider !== 'anthropic' || $driver->executionMode !== 'cli') {
-				return new JSONResponse(data: ['warmed' => false, 'reason' => 'not a cli agent'], statusCode: 200);
-			}
-
-			// Governed matches whether the agent actually holds tools, so the
-			// warmed process carries the same argv the first turn will need.
-			$tools = ($agentData['tools'] ?? []);
-			$governed = (is_array($tools) === true && $tools !== []);
-
-			$warmed = $this->providerFactory->warmAnthropicCli(
-				credentialId: (string)$driver->credentialId,
-				model: (string)$driver->model,
-				agentId: $agentUuid,
-				conversationId: $conversationUuid,
-				governed: $governed
-			);
-
-			return new JSONResponse(data: ['warmed' => $warmed], statusCode: 200);
 		} catch (Exception $e) {
 			$this->logger->debug(
 				message: '[ChatController] Warm-up skipped',
@@ -303,11 +299,9 @@ class ChatController extends Controller {
 
 			// Validate message is not empty.
 			if (empty($params['message']) === true) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Missing message'),
-						'message' => $this->l10n->t('message content is required'),
-					],
+				return $this->errors->error(
+					error: $this->l10n->t('Missing message'),
+					message: $this->l10n->t('message content is required'),
 					statusCode: 400
 				);
 			}
@@ -351,19 +345,16 @@ class ChatController extends Controller {
 			// shown against this one.
 			$this->runStepBus->clear(conversationId: (string)$conversation->getUuid());
 
-			$result = $this->engine->processMessage(
-				conversationId: (string)$conversation->getUuid(),
-				userId: $userId,
-				userMessage: $params['message'],
-				selectedViews: $params['selectedViews'],
-				selectedTools: $params['selectedTools'],
-				ragSettings: $params['ragSettings'],
-				context: $params['context'],
-				trace: $trace,
-				attachments: $params['attachments'],
-				turnChannel: 'hermiq',
-				answerCacheBypass: $params['answerCacheBypass']
-			);
+			$request = new EngineTurnRequest(conversationId: (string)$conversation->getUuid(), userId: $userId, userMessage: $params['message']);
+			$request->selectedViews = $params['selectedViews'];
+			$request->selectedTools = $params['selectedTools'];
+			$request->ragSettings = $params['ragSettings'];
+			$request->context = $params['context'];
+			$request->trace = $trace;
+			$request->attachments = $params['attachments'];
+			$request->turnChannel = 'hermiq';
+			$request->answerCacheBypass = $params['answerCacheBypass'];
+			$result = $this->engine->processMessage(request: $request);
 
 			// Add conversation UUID to result for frontend.
 			$result['conversation'] = $conversation->getUuid();
@@ -371,39 +362,7 @@ class ChatController extends Controller {
 			// Oversight-ask-and-hold: the question the agent asked the person, or null.
 			$result['question'] = $trace->question();
 
-			// A session with a Talk room gets this turn in the room too, queued so
-			// the answer here never waits on Talk (chat-carry-a-conversation-across-channels D2).
-			$this->mirror?->enqueue(
-				session: (array)$conversation->getObject(),
-				sessionId: (string)$conversation->getUuid(),
-				userId: $userId,
-				question: (string)$params['message'],
-				answer: (string)($result['message'] ?? '')
-			);
-
-			// Session-entity-links D2: a SENT turn records what the page it came
-			// from shows; opening the panel records nothing.
-			$this->sessionLinks?->recordTurn(
-				sessionUuid: (string)$conversation->getUuid(),
-				context: (array)$params['context'],
-				userId: $userId
-			);
-
-			// The tool calls this turn made over the governed MCP transport.
-			// `CnAiMessageList` already renders `message.toolCalls` with
-			// expand/collapse — it was simply never given any, because those
-			// calls happen in a different request than this one.
-			$result['toolCalls'] = $this->runStepBus->drain(
-				conversationId: (string)$conversation->getUuid()
-			);
-
-			// Anything the agent is now waiting on the owner to decide. Sent on
-			// every turn so an approval raised mid-conversation is actionable
-			// where the user already is, instead of on an oversight screen they
-			// would have to know about and go and find.
-			$result['pendingApprovals'] = $this->accessRequests->pendingApprovals(
-				agentId: $params['agentUuid']
-			);
+			$result = $this->followUp->complete(result: $result, conversation: $conversation, params: $params, userId: $userId);
 
 			return new JSONResponse(data: $result, statusCode: 200);
 		} catch (Exception $e) {
@@ -444,12 +403,6 @@ class ChatController extends Controller {
 
 		return new JSONResponse(data: $this->responses->withRefusalSentence(data: $data, exception: $exception), statusCode: $statusCode);
 	}//end sendMessageFailureResponse()
-
-
-
-
-
-
 
 	/**
 	 * The answer for a failure caused by a refused attachment: its status (400, or
@@ -542,11 +495,9 @@ class ChatController extends Controller {
 			$conversationId = (string)$this->request->getParam('conversationId');
 
 			if (empty($conversationId) === true) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Missing conversationId'),
-						'message' => $this->l10n->t('conversationId is required'),
-					],
+				return $this->errors->error(
+					error: $this->l10n->t('Missing conversationId'),
+					message: $this->l10n->t('conversationId is required'),
 					statusCode: 400
 				);
 			}
@@ -554,13 +505,7 @@ class ChatController extends Controller {
 			// Get conversation and verify ownership (gate-7 ownership guard).
 			$conversation = $this->findConversation(uuid: $conversationId);
 			if ($this->participation->mayTakeTurn(conversationData: $conversation->getObject(), userId: $userId) === false) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Access denied'),
-						'message' => $this->l10n->t('You do not have access to this conversation'),
-					],
-					statusCode: 403
-				);
+				return $this->errors->accessDenied();
 			}
 
 			// Get messages.
@@ -593,11 +538,9 @@ class ChatController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => $this->l10n->t('Failed to fetch conversation history'),
-					'message' => $e->getMessage(),
-				],
+			return $this->errors->error(
+				error: $this->l10n->t('Failed to fetch conversation history'),
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -624,25 +567,13 @@ class ChatController extends Controller {
 			$conversationId = (string)$this->request->getParam('conversationId');
 
 			if (empty($conversationId) === true) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Missing conversationId'),
-						'message' => $this->l10n->t('conversationId is required'),
-					],
-					statusCode: 400
-				);
+				return $this->errors->missingConversation();
 			}
 
 			// Get conversation and verify ownership (gate-7 ownership guard).
 			$conversation = $this->findConversation(uuid: $conversationId);
 			if ($this->participation->mayTakeTurn(conversationData: $conversation->getObject(), userId: $userId) === false) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Access denied'),
-						'message' => $this->l10n->t('You do not have access to this conversation'),
-					],
-					statusCode: 403
-				);
+				return $this->errors->accessDenied();
 			}
 
 			// Soft delete conversation (payload-level archive marker).
@@ -676,11 +607,9 @@ class ChatController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => $this->l10n->t('Failed to clear conversation'),
-					'message' => $e->getMessage(),
-				],
+			return $this->errors->error(
+				error: $this->l10n->t('Failed to clear conversation'),
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -703,8 +632,6 @@ class ChatController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
-	 *
 	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-a-person-rates-an-answer-up-or-down-with-an-optional-comment-req-chfb-001
 	 */
 	public function sendFeedback(string $conversationUuid, string $messageId): JSONResponse {
@@ -717,23 +644,15 @@ class ChatController extends Controller {
 
 			// Validate feedback type.
 			if (in_array($type, ['positive', 'negative'], true) === false) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Invalid feedback type'),
-						'message' => $this->l10n->t('type must be "positive" or "negative"'),
-					],
-					statusCode: 400
-				);
+				return $this->errors->feedbackError(statusCode: 400);
 			}
 
 			// Get conversation by UUID and verify ownership (gate-7 ownership guard).
 			$conversation = $this->findConversation(uuid: $conversationUuid);
 			if ($this->participation->mayTakeTurn(conversationData: $conversation->getObject(), userId: $userId) === false) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Access denied'),
-						'message' => $this->l10n->t('You do not have access to this conversation'),
-					],
+				return $this->errors->error(
+					error: $this->l10n->t('Access denied'),
+					message: $this->l10n->t('You do not have access to this conversation'),
 					statusCode: 403
 				);
 			}
@@ -742,92 +661,109 @@ class ChatController extends Controller {
 			// turn is readable by its owner only (hermiq#976), and a participant may
 			// rate a turn somebody else's request produced. The participation check
 			// above and the sessionId check below scope it to this conversation.
-			$message = $this->objectService->find(
-				id: $messageId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::MESSAGE_SCHEMA),
-				_rbac: false
-			);
-			if ($message === null
-				|| ($message->getObject()['sessionId'] ?? null) !== $conversationUuid
-			) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l10n->t('Message not found'),
-						'message' => $this->l10n->t('Message does not belong to this conversation'),
-					],
-					statusCode: 404
-				);
+			$message = $this->feedback->messageOf(messageId: $messageId, conversationUuid: $conversationUuid);
+			if ($message === null) {
+				return $this->errors->feedbackError(statusCode: 404);
 			}
 
 			// Check if feedback already exists for this message by this user.
-			$existingFeedback = $this->findExistingFeedback(messageId: $messageId, userId: $userId);
+			$existingFeedback = $this->feedback->existing(messageId: $messageId, userId: $userId);
 
-			$payload = [
-				'messageId' => $messageId,
-				'conversationId' => $conversationUuid,
-				'agentId' => (string)($conversation->getObject()['agentId'] ?? ''),
-				'userId' => $userId,
-				'type' => $type,
-				'comment' => $comment,
-			];
-
-			$feedbackUuid = null;
-			if ($existingFeedback !== null) {
-				// Update existing feedback in place (keep its identity).
-				$payload = array_merge($existingFeedback->getObject(), ['type' => $type, 'comment' => $comment]);
-				$feedbackUuid = $existingFeedback->getUuid();
-			}
-
-			// `_rbac: false`: Feedback grants `read` only, so the default save refuses
-			// every non-admin (hermiq#1086). The participation check and the
-			// sessionId check above are the guard, and `userId` is the caller.
-			$feedback = $this->objectService->saveObject(
-				object: $this->sanitizeForSave(data: $payload),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::FEEDBACK_SCHEMA),
-					uuid: $feedbackUuid
-				),
-				_rbac: false
-			);
-
-			$this->forgetCachedAnswer(type: $type, message: $message);
-
-			$this->logger->info(
-				message: '[ChatController] Message feedback saved',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'feedbackId' => $feedback->getUuid(),
+			$payload = $this->responses->feedbackPayload(
+				fresh: [
 					'messageId' => $messageId,
+					'conversationId' => $conversationUuid,
+					'agentId' => (string)($conversation->getObject()['agentId'] ?? ''),
+					'userId' => $userId,
 					'type' => $type,
-					'updated' => $existingFeedback !== null,
-					'hasComment' => empty($comment) === false,
-				]
-			);
-
-			return new JSONResponse(data: $this->responses->serializeFeedback(feedback: $feedback), statusCode: 200);
-		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[ChatController] Failed to save feedback',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'conversationUuid' => $conversationUuid,
-					'messageId' => $messageId,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return new JSONResponse(
-				data: [
-					'error' => $this->l10n->t('Failed to save feedback'),
-					'message' => $e->getMessage(),
+					'comment' => $comment,
 				],
-				statusCode: 500
+				existing: $existingFeedback
 			);
+
+			// The participation check and the sessionId check above are the guard
+			// for the system-context save (see recordFeedback()).
+			return $this->recordFeedback(
+				payload: $payload,
+				existing: $existingFeedback,
+				message: $message,
+				messageId: $messageId,
+				type: $type,
+				hasComment: empty($comment) === false
+			);
+		} catch (Exception $e) {
+			return $this->feedbackFailure(exception: $e, conversationUuid: $conversationUuid, messageId: $messageId);
 		}//end try
 	}//end sendFeedback()
+
+	/**
+	 * Save the feedback, drop the cached answer it rates, and answer with the saved feedback.
+	 *
+	 * `_rbac: false` inside the store: Feedback grants `read` only, so the default save
+	 * refuses every non-admin (hermiq#1086). The caller has already checked participation
+	 * and that the message belongs to the conversation, and `userId` is the caller.
+	 *
+	 * @param array<string, mixed> $payload The feedback payload.
+	 * @param ObjectEntity|null $existing The caller's earlier feedback on this message, if any.
+	 * @param ObjectEntity $message The rated message.
+	 * @param string $messageId The rated message's UUID, for the log line.
+	 * @param string $type `positive` or `negative`.
+	 * @param bool $hasComment Whether the feedback carries a comment, for the log line.
+	 *
+	 * @return JSONResponse The serialized feedback.
+	 */
+	private function recordFeedback(
+		array $payload,
+		?ObjectEntity $existing,
+		ObjectEntity $message,
+		string $messageId,
+		string $type,
+		bool $hasComment
+	): JSONResponse {
+		$feedback = $this->feedback->save(payload: $payload, uuid: $existing?->getUuid());
+
+		$this->feedback->forgetCachedAnswer(type: $type, message: $message);
+
+		$this->logger->info(
+			message: '[ChatController] Message feedback saved',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'feedbackId' => $feedback->getUuid(),
+				'messageId' => $messageId,
+				'type' => $type,
+				'updated' => $existing !== null,
+				'hasComment' => $hasComment,
+			]
+		);
+
+		return new JSONResponse(data: $this->responses->serializeFeedback(feedback: $feedback), statusCode: 200);
+	}//end recordFeedback()
+
+	/**
+	 * Log a failed feedback save and answer it with a 500.
+	 *
+	 * @param Exception $exception The failure.
+	 * @param string $conversationUuid Conversation UUID.
+	 * @param string $messageId Message UUID.
+	 *
+	 * @return JSONResponse The error response.
+	 */
+	private function feedbackFailure(Exception $exception, string $conversationUuid, string $messageId): JSONResponse {
+		$this->logger->error(
+			message: '[ChatController] Failed to save feedback',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'conversationUuid' => $conversationUuid,
+				'messageId' => $messageId,
+				'error' => $exception->getMessage(),
+				'trace' => $exception->getTraceAsString(),
+			]
+		);
+
+		return $this->errors->feedbackError(statusCode: 500, detail: $exception->getMessage());
+	}//end feedbackFailure()
 
 	/**
 	 * Get chat statistics.
@@ -874,11 +810,9 @@ class ChatController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => $this->l10n->t('Failed to get chat statistics'),
-					'message' => $e->getMessage(),
-				],
+			return $this->errors->error(
+				error: $this->l10n->t('Failed to get chat statistics'),
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -1276,70 +1210,6 @@ class ChatController extends Controller {
 
 		return (int)($paginated['total'] ?? 0);
 	}//end countObjects()
-
-	/**
-	 * Delete the answer-cache entry that served a message given a thumbs down.
-	 *
-	 * Anyone who may rate the turn may remove the entry, so a wrong cached
-	 * answer is not served again. A message the model answered carries no entry.
-	 *
-	 * @param string       $type    The feedback type, `positive` or `negative`.
-	 * @param ObjectEntity $message The rated message.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
-	 */
-	private function forgetCachedAnswer(string $type, ObjectEntity $message): void {
-		if ($type !== 'negative' || $this->answerCache === null) {
-			return;
-		}
-
-		$served = ($message->getObject()['answerCache'] ?? null);
-		if (is_array($served) === false) {
-			return;
-		}
-
-		$entryId = (string)($served['entryId'] ?? '');
-		if ($entryId !== '') {
-			$this->answerCache->remove(entryId: $entryId);
-		}
-	}//end forgetCachedAnswer()
-
-	/**
-	 * Find the caller's existing feedback object for a message, if any.
-	 *
-	 * @param string $messageId Message UUID.
-	 * @param string $userId Current user id.
-	 *
-	 * @return ObjectEntity|null The existing feedback object, or null.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
-	 */
-	private function findExistingFeedback(string $messageId, string $userId): ?ObjectEntity {
-		$existing = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema(self::FEEDBACK_SCHEMA)
-			->findAll(
-				config: [
-					'filters' => [
-						'messageId' => $messageId,
-						'userId' => $userId,
-					],
-					'limit' => 1,
-				]
-			);
-
-		foreach ($existing as $candidate) {
-			if ($candidate instanceof ObjectEntity) {
-				return $candidate;
-			}
-		}
-
-		return null;
-	}//end findExistingFeedback()
-
-
 
 	/**
 	 * Resolve the current user id or throw a 401-coded exception.

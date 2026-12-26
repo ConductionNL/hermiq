@@ -102,7 +102,7 @@ class ApprovalTaskInbox {
 	 *
 	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
 	 */
-	public function routedApprovals(string $uid): ?array {
+	public function routedApprovals(string $uid): array|null {
 		if ($uid === '') {
 			return [];
 		}
@@ -116,11 +116,8 @@ class ApprovalTaskInbox {
 			$groupIds = $this->groupIdsOf(uid: $uid);
 			$routed = [];
 			foreach ([TaskInboxCriteria::SCOPE_ASSIGNED, TaskInboxCriteria::SCOPE_POOLED] as $scope) {
-				$criteria = new TaskInboxCriteria(
-					audience: new TaskInboxAudience(uid: $uid, groupIds: $groupIds, isAdmin: false, scope: $scope),
-					selection: new TaskInboxSelection(filter: new TaskInboxFilter(isTerminal: false))
-				);
-				$routed = $this->collect(service: $service, criteria: $criteria, routed: $routed);
+				$criteria = self::openTasksIn(uid: $uid, groupIds: $groupIds, scope: $scope);
+				$routed   = $this->collect(service: $service, criteria: $criteria, routed: $routed);
 			}
 		} catch (Throwable $e) {
 			$this->logger->warning(
@@ -133,6 +130,24 @@ class ApprovalTaskInbox {
 
 		return array_values($routed);
 	}//end routedApprovals()
+
+	/**
+	 * The criteria for a reviewer's open tasks in one scope.
+	 *
+	 * @param string $uid The reviewer's uid.
+	 * @param array<int, string> $groupIds The reviewer's groups.
+	 * @param string $scope Assigned or pooled.
+	 *
+	 * @return TaskInboxCriteria
+	 *
+	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
+	 */
+	private static function openTasksIn(string $uid, array $groupIds, string $scope): TaskInboxCriteria {
+		return new TaskInboxCriteria(
+			audience: new TaskInboxAudience(uid: $uid, groupIds: $groupIds, isAdmin: false, scope: $scope),
+			selection: new TaskInboxSelection(filter: new TaskInboxFilter(isTerminal: false))
+		);
+	}//end openTasksIn()
 
 	/**
 	 * Read every page of one scope and add its approval rows.

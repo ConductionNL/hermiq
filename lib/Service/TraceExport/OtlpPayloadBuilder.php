@@ -160,7 +160,7 @@ class OtlpPayloadBuilder {
 	 *
 	 * @return array<string, mixed>|null The typed value, or null for a non-scalar.
 	 */
-	private function value(mixed $value): ?array {
+	private function value(mixed $value): array|null {
 		if (is_bool($value) === true) {
 			return ['boolValue' => $value];
 		}

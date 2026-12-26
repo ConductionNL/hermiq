@@ -181,20 +181,12 @@ class CustomToolInvoker {
 		$slug   = (string)($tool['slug'] ?? '');
 		$toolId = CustomToolDescriptors::idOf(slug: $slug);
 
-		$schema = ($tool['inputSchema'] ?? []);
-		if (is_array($schema) === false) {
-			$schema = [];
-		}
-
-		$invalid = self::invalidArgument(schema: $schema, arguments: $arguments);
+		$invalid = self::invalidArgument(schema: self::arrayOf(value: ($tool['inputSchema'] ?? [])), arguments: $arguments);
 		if ($invalid !== null) {
 			return self::error(code: 'invalid_argument', message: $invalid);
 		}
 
-		$target = ($tool['target'] ?? []);
-		if (is_array($target) === false) {
-			$target = [];
-		}
+		$target = self::arrayOf(value: ($tool['target'] ?? []));
 
 		try {
 			$answer = match ((string)($target['type'] ?? '')) {
@@ -207,15 +199,43 @@ class CustomToolInvoker {
 			$answer = self::error(code: 'tool_failed', message: 'The custom tool call failed.');
 		}
 
-		$answer['customTool'] = [
-			'id' => $toolId,
-			'name' => (string)($tool['name'] ?? $slug),
-			'version' => (string)($tool['version'] ?? ''),
-			'target' => self::targetLabel(target: $target),
-		];
+		$answer['customTool'] = self::identity(tool: $tool, toolId: $toolId, target: $target);
 
 		return $answer;
 	}//end run()
+
+	/**
+	 * The value when it is an array, else an empty array.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function arrayOf(mixed $value): array {
+		if (is_array($value) === true) {
+			return $value;
+		}
+
+		return [];
+	}//end arrayOf()
+
+	/**
+	 * The customTool block that names which tool answered.
+	 *
+	 * @param array<string, mixed> $tool   The custom tool.
+	 * @param string               $toolId The tool's id.
+	 * @param array<string, mixed> $target The tool's target.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function identity(array $tool, string $toolId, array $target): array {
+		return [
+			'id' => $toolId,
+			'name' => (string)($tool['name'] ?? ($tool['slug'] ?? '')),
+			'version' => (string)($tool['version'] ?? ''),
+			'target' => self::targetLabel(target: $target),
+		];
+	}//end identity()
 
 	/**
 	 * Why the arguments do not match the input schema, or null when they do.
@@ -233,12 +253,23 @@ class CustomToolInvoker {
 			$properties = [];
 		}
 
-		foreach ((array)($schema['required'] ?? []) as $name) {
-			if (array_key_exists((string)$name, $arguments) === false || $arguments[$name] === null) {
-				return $name . ': this input is required';
-			}
+		$missing = self::missingRequired(required: (array)($schema['required'] ?? []), arguments: $arguments);
+		if ($missing !== null) {
+			return $missing;
 		}
 
+		return self::firstInvalidValue(properties: $properties, arguments: $arguments);
+	}//end invalidArgument()
+
+	/**
+	 * The refusal for the first argument whose value its property does not accept, or null.
+	 *
+	 * @param array<mixed, mixed>  $properties The schema's properties.
+	 * @param array<string, mixed> $arguments  The arguments.
+	 *
+	 * @return string|null The refusal naming the field, or null.
+	 */
+	private static function firstInvalidValue(array $properties, array $arguments): ?string {
 		foreach ($arguments as $name => $value) {
 			$refusal = self::invalidValue(name: (string)$name, property: ($properties[$name] ?? null), value: $value);
 			if ($refusal !== null) {
@@ -247,7 +278,25 @@ class CustomToolInvoker {
 		}
 
 		return null;
-	}//end invalidArgument()
+	}//end firstInvalidValue()
+
+	/**
+	 * The refusal for the first required input that is absent or null.
+	 *
+	 * @param array<int|string, mixed> $required  The required input names.
+	 * @param array<string, mixed>     $arguments The call's arguments.
+	 *
+	 * @return string|null The refusal naming the input, or null when every required input is given.
+	 */
+	private static function missingRequired(array $required, array $arguments): ?string {
+		foreach ($required as $name) {
+			if (array_key_exists((string)$name, $arguments) === false || $arguments[$name] === null) {
+				return $name . ': this input is required';
+			}
+		}
+
+		return null;
+	}//end missingRequired()
 
 	/**
 	 * Why one argument does not match its property, or null when it does.
@@ -272,13 +321,26 @@ class CustomToolInvoker {
 			return $name . ': must be a ' . $type;
 		}
 
+		return self::enumRefusal(name: $name, property: $property, value: $value);
+	}//end invalidValue()
+
+	/**
+	 * Why a value is outside the property's enum, or null when it is inside or there is none.
+	 *
+	 * @param string $name     The argument name.
+	 * @param array  $property The property in the input schema.
+	 * @param mixed  $value    The argument value.
+	 *
+	 * @return string|null The refusal naming the field, or null.
+	 */
+	private static function enumRefusal(string $name, array $property, mixed $value): ?string {
 		$enum = ($property['enum'] ?? null);
 		if (is_array($enum) === true && in_array($value, $enum, true) === false) {
 			return $name . ': must be one of ' . implode(', ', $enum);
 		}
 
 		return null;
-	}//end invalidValue()
+	}//end enumRefusal()
 
 	/**
 	 * Fill a JSON body template: a placeholder inside a string inserts the text,
@@ -309,10 +371,9 @@ class CustomToolInvoker {
 				continue;
 			}
 
-			if ($char === '{' && preg_match(self::PLACEHOLDER, $template, $match, PREG_OFFSET_CAPTURE, $i) === 1 && $match[0][1] === $i) {
-				$value = ($arguments[$match[1][0]] ?? null);
-				$out  .= self::encodePlaceholder(value: $value, inString: $inString);
-				$i    += (strlen($match[0][0]) - 1);
+			$matched = self::placeholderAt(template: $template, offset: $i, arguments: $arguments, inString: $inString, out: $out);
+			if ($char === '{' && $matched > 0) {
+				$i += ($matched - 1);
 				continue;
 			}
 
@@ -321,6 +382,27 @@ class CustomToolInvoker {
 
 		return json_decode($out, true, 32, JSON_THROW_ON_ERROR);
 	}//end renderBody()
+
+	/**
+	 * Append the placeholder starting at the offset, encoded, to the output.
+	 *
+	 * @param string               $template  The template.
+	 * @param int                  $offset    Where to look.
+	 * @param array<string, mixed> $arguments The arguments.
+	 * @param bool                 $inString  Whether the offset is inside a JSON string.
+	 * @param string               $out       The output so far; appended to.
+	 *
+	 * @return int The placeholder's length, 0 when none starts there.
+	 */
+	private static function placeholderAt(string $template, int $offset, array $arguments, bool $inString, string &$out): int {
+		if (preg_match(self::PLACEHOLDER, $template, $match, PREG_OFFSET_CAPTURE, $offset) !== 1 || $match[0][1] !== $offset) {
+			return 0;
+		}
+
+		$out .= self::encodePlaceholder(value: ($arguments[$match[1][0]] ?? null), inString: $inString);
+
+		return strlen($match[0][0]);
+	}//end placeholderAt()
 
 	/**
 	 * Fill a path template: each placeholder inserts its URL-encoded argument.
@@ -540,7 +622,7 @@ class CustomToolInvoker {
 		$template = (string)($target['bodyTemplate'] ?? '');
 		if ($template !== '') {
 			$config['json'] = self::renderBody(template: $template, arguments: $arguments);
-		} elseif ($method !== 'GET' && $method !== 'DELETE') {
+		} elseif (in_array($method, ['GET', 'DELETE'], true) === false) {
 			$config['json'] = $arguments;
 		}
 
@@ -548,6 +630,19 @@ class CustomToolInvoker {
 			return $config;
 		}
 
+		return self::withCallback(config: $config, callback: $callback);
+	}//end requestConfig()
+
+	/**
+	 * Add the callback fields over the request body; a body that is not a JSON object is kept
+	 * under `payload`.
+	 *
+	 * @param array<string, mixed> $config   The request config.
+	 * @param array<string, mixed> $callback Fields added to the body.
+	 *
+	 * @return array<string, mixed> The config with the merged body.
+	 */
+	private static function withCallback(array $config, array $callback): array {
 		$body = ($config['json'] ?? []);
 		if (is_array($body) === false || ($body !== [] && array_is_list($body) === true)) {
 			$body = ['payload' => $body];
@@ -556,7 +651,7 @@ class CustomToolInvoker {
 		$config['json'] = array_merge($body, $callback);
 
 		return $config;
-	}//end requestConfig()
+	}//end withCallback()
 
 	/**
 	 * The tool's answer from integriq's call log: the status and the delimited body,

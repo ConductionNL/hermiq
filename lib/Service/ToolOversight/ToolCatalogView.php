@@ -236,13 +236,14 @@ class ToolCatalogView {
 
 		$prefix = $parts[0] . '.' . $parts[1];
 		foreach ($grants as $grant) {
-			if ($grant === ($prefix . '.*') || $grant === ($prefix . '.*:write')) {
+			if (in_array($grant, [$prefix . '.*', $prefix . '.*:write'], true) === true) {
 				return $grant;
 			}
 		}
 
 		return null;
 	}//end wildcardGrant()
+
 
 	/**
 	 * The label of an empty grant list, which grants every discovered tool.

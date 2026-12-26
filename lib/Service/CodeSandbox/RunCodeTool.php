@@ -160,7 +160,7 @@ class RunCodeTool {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) the flag picks the sandbox endpoint; splitting dispatch
 	 * would duplicate its request building.
 	 */
-	private function refusal(string $toolId, mixed $code): ?array {
+	private function refusal(string $toolId, mixed $code): array|null {
 		if ($toolId !== CodeSandboxToolDescriptors::RUN_CODE) {
 			return self::err(code: 'unknown_tool', message: "Unknown tool id '" . $toolId . "'.");
 		}
@@ -232,7 +232,7 @@ class RunCodeTool {
 	 */
 	private function workspaceInput(array $arguments, array $namedFiles): array {
 		$explicit = self::askedForWorkspace(asked: ($arguments['useWorkspace'] ?? null));
-		if ($explicit === false || ($explicit === null && $namedFiles !== [])) {
+		if (self::declinesWorkspace(explicit: $explicit, namedFiles: $namedFiles) === true) {
 			return [];
 		}
 
@@ -240,6 +240,30 @@ class RunCodeTool {
 			return self::err(code: 'invalid_argument', message: 'Name files or run on the workspace, not both. Write the file into the workspace first.');
 		}
 
+		return $this->workspaceFromPaths(arguments: $arguments, explicit: $explicit);
+	}//end workspaceInput()
+
+	/**
+	 * Whether the call declines the workspace: said no, or said nothing and names files.
+	 *
+	 * @param bool|null                $explicit   What `useWorkspace` says.
+	 * @param array<int|string, mixed> $namedFiles The acting user's files the call named.
+	 *
+	 * @return bool
+	 */
+	private static function declinesWorkspace(bool|null $explicit, array $namedFiles): bool {
+		return $explicit === false || ($explicit === null && $namedFiles !== []);
+	}//end declinesWorkspace()
+
+	/**
+	 * Pack the workspace for the call's `paths`, or refuse them when invalid.
+	 *
+	 * @param array<string, mixed> $arguments The call's arguments.
+	 * @param bool|null            $explicit  What `useWorkspace` says.
+	 *
+	 * @return array<string, mixed> `{key, files}`, `[]`, or `['error' => ...]`.
+	 */
+	private function workspaceFromPaths(array $arguments, bool|null $explicit): array {
 		$paths = ($arguments['paths'] ?? []);
 		$invalid = self::invalidPaths(paths: $paths);
 		if ($invalid !== null) {
@@ -247,7 +271,7 @@ class RunCodeTool {
 		}
 
 		return $this->packWorkspace(paths: $paths, asksForIt: ($explicit === true || $paths !== []));
-	}//end workspaceInput()
+	}//end workspaceFromPaths()
 
 	/**
 	 * What the call's `useWorkspace` says: true asked for, false declined, null not said.
@@ -280,14 +304,29 @@ class RunCodeTool {
 			return 'paths is a list of workspace paths.';
 		}
 
-		foreach ($paths as $path) {
-			if (is_string($path) === false || trim($path, '/') === '') {
-				return 'Every path is a workspace path.';
-			}
+		if (self::allWorkspacePaths(paths: $paths) === false) {
+			return 'Every path is a workspace path.';
 		}
 
 		return null;
 	}//end invalidPaths()
+
+	/**
+	 * Whether every entry is a non-empty workspace path (not only slashes).
+	 *
+	 * @param array<int, mixed> $paths The entries.
+	 *
+	 * @return bool True when all are workspace paths.
+	 */
+	private static function allWorkspacePaths(array $paths): bool {
+		foreach ($paths as $path) {
+			if (is_string($path) === false || trim($path, '/') === '') {
+				return false;
+			}
+		}
+
+		return true;
+	}//end allWorkspacePaths()
 
 	/**
 	 * The open workspace's key and packed files, `[]` without one, or an error envelope.
@@ -374,7 +413,7 @@ class RunCodeTool {
 			return [];
 		}
 
-		if (is_array($requested) === false || array_is_list($requested) === false || count($requested) > CodeSandboxToolDescriptors::MAX_FILES) {
+		if (self::isFileList(requested: $requested) === false) {
 			return self::err(code: 'invalid_argument', message: 'files is a list of at most ' . CodeSandboxToolDescriptors::MAX_FILES . ' paths.');
 		}
 
@@ -385,6 +424,34 @@ class RunCodeTool {
 			return self::err(code: 'not_found', message: 'Your files could not be opened.');
 		}
 
+		return self::readEach(userFolder: $userFolder, requested: $requested);
+	}//end files()
+
+	/**
+	 * Whether the requested files are a list of at most MAX_FILES entries.
+	 *
+	 * @param mixed $requested The `files` argument.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true list<mixed> $requested
+	 * @phpstan-assert-if-true list<mixed> $requested
+	 */
+	private static function isFileList(mixed $requested): bool {
+		return is_array($requested) === true
+			&& array_is_list($requested) === true
+			&& count($requested) <= CodeSandboxToolDescriptors::MAX_FILES;
+	}//end isFileList()
+
+	/**
+	 * Every requested file as run input, or the first entry's error envelope.
+	 *
+	 * @param Folder      $userFolder The acting user's folder.
+	 * @param list<mixed> $requested  The requested paths.
+	 *
+	 * @return array<int|string, mixed> A list of {name, content}, or `['error' => ...]`.
+	 */
+	private static function readEach(Folder $userFolder, array $requested): array {
 		$files = [];
 		foreach ($requested as $entry) {
 			$file = self::fileEntry(userFolder: $userFolder, entry: $entry);
@@ -396,7 +463,7 @@ class RunCodeTool {
 		}
 
 		return $files;
-	}//end files()
+	}//end readEach()
 
 	/**
 	 * One requested file as run input, read from the acting user's own folder, or an error envelope.
@@ -407,11 +474,7 @@ class RunCodeTool {
 	 * @return array<string, mixed> The entry's name and content, or an `error` envelope.
 	 */
 	private static function fileEntry(Folder $userFolder, mixed $entry): array {
-		$path = '';
-		if (is_array($entry) === true) {
-			$path = trim((string)($entry['path'] ?? ''));
-		}
-
+		$path = self::entryPath(entry: $entry);
 		if (trim($path, '/') === '') {
 			return self::err(code: 'invalid_argument', message: 'Every file needs a path.');
 		}
@@ -432,6 +495,21 @@ class RunCodeTool {
 
 		return ['name' => basename($path), 'content' => (string)$node->getContent()];
 	}//end fileEntry()
+
+	/**
+	 * The trimmed path of a listing entry, '' for an entry that is not an array.
+	 *
+	 * @param mixed $entry One listing entry.
+	 *
+	 * @return string The path.
+	 */
+	private static function entryPath(mixed $entry): string {
+		if (is_array($entry) === false) {
+			return '';
+		}
+
+		return trim((string)($entry['path'] ?? ''));
+	}//end entryPath()
 
 	/**
 	 * Whether the AI feature is explicitly enabled; any failure reads as not.

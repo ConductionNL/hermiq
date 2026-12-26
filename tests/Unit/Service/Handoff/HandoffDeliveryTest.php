@@ -22,12 +22,13 @@ use OCA\Hermiq\BackgroundJob\HandoffResultJob;
 use OCA\Hermiq\Kernel\Contracts\MessageHistoryHandlerInterface;
 use OCA\Hermiq\Service\Handoff\HandoffDelivery;
 use OCA\Hermiq\Service\ScheduleService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Notification\IManager as INotificationManager;
 use OCP\Notification\INotification;
-use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,6 +39,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Service\Handoff\HandoffDelivery
  * @covers \OCA\Hermiq\BackgroundJob\HandoffResultJob
+ * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
  */
 class HandoffDeliveryTest extends TestCase {
 
@@ -181,7 +183,7 @@ class HandoffDeliveryTest extends TestCase {
 		$this->store['h-1'] = $this->handoff(status: 'done');
 		$this->schedules->expects($this->once())->method('gateFor')->with('org-1', 'agent-1')->willReturn(null);
 		$this->schedules->expects($this->once())->method('runAgentAsOwner')
-			->with(
+			->with(OwnerRunArgs::matches(
 				'anne',
 				'agent-1',
 				"Result of 'Vergunningcheck', started 14:02:\n" . HandoffDelivery::UNTRUSTED_BEGIN . "\n{\n    \"vergunningVereist\": true\n}\n" . HandoffDelivery::UNTRUSTED_END,
@@ -192,7 +194,7 @@ class HandoffDeliveryTest extends TestCase {
 				null,
 				[],
 				'conv-1'
-			)
+			))
 			->willReturn('Er is een vergunning nodig.');
 		$this->messages->expects($this->never())->method('storeMessage');
 

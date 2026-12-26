@@ -20,6 +20,7 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\BackgroundJob\IJobList;
@@ -35,6 +36,8 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Engine\TurnGuardrail
  * @uses   \OCA\Hermiq\Service\Engine\TurnReasoning
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
+ * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
  */
 final class EngineTraceExportTest extends TestCase {
 
@@ -125,7 +128,7 @@ final class EngineTraceExportTest extends TestCase {
 			}
 		);
 
-		$result = $this->engine(queue: $queue)->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'Hoi?');
+		$result = $this->engine(queue: $queue)->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'Hoi?'));
 
 		$this->assertSame('Hallo.', $result['message']);
 	}//end testAFinishedTurnIsExported()
@@ -139,6 +142,6 @@ final class EngineTraceExportTest extends TestCase {
 		$queue = $this->createMock(TraceExportQueue::class);
 		$queue->expects($this->never())->method('enqueueChatTurn');
 
-		$this->engine(queue: $queue)->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'Hoi?', dryRun: true);
+		$this->engine(queue: $queue)->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'Hoi?', dryRun: true));
 	}//end testADryRunIsNotExported()
 }//end class

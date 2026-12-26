@@ -168,6 +168,18 @@ class AnswerProvenanceWriter implements AnswerProvenanceWriterInterface {
 			return [$this->l10n->t('No tools were called.')];
 		}
 
+		[$called, $refused] = $this->describeCalls(tools: $tools);
+		return $this->callSentences(called: $called, refused: $refused);
+	}//end toolSentences()
+
+	/**
+	 * Each tool call in words, split into the calls that ran and the calls that were refused.
+	 *
+	 * @param list<array> $tools The tool steps.
+	 *
+	 * @return array{0: list<string>, 1: list<string>} The called and the refused descriptions.
+	 */
+	private function describeCalls(array $tools): array {
 		$called = [];
 		$refused = [];
 		foreach ($tools as $tool) {
@@ -181,6 +193,18 @@ class AnswerProvenanceWriter implements AnswerProvenanceWriterInterface {
 			$called[] = $name . ' (' . $this->outcomeWord(outcome: $outcome) . ')';
 		}
 
+		return [$called, $refused];
+	}//end describeCalls()
+
+	/**
+	 * The sentences for the calls that ran and the calls that were refused.
+	 *
+	 * @param list<string> $called  The calls that ran, described.
+	 * @param list<string> $refused The refused calls, described.
+	 *
+	 * @return list<string> The sentences.
+	 */
+	private function callSentences(array $called, array $refused): array {
 		$sentences = [];
 		if ($called !== []) {
 			$sentences[] = $this->l10n->n('Called %n tool: %s.', 'Called %n tools: %s.', count($called), [implode(', ', $called)]);
@@ -191,7 +215,7 @@ class AnswerProvenanceWriter implements AnswerProvenanceWriterInterface {
 		}
 
 		return $sentences;
-	}//end toolSentences()
+	}//end callSentences()
 
 	/**
 	 * A tool outcome in words.

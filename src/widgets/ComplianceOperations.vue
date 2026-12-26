@@ -43,7 +43,7 @@
 					<h3 class="compliance-operations__subhead">
 						{{ t('hermiq', 'Incidents') }}
 					</h3>
-					<NcButton type="secondary" @click="showIncidentDialog = true">
+					<NcButton variant="secondary" @click="showIncidentDialog = true">
 						{{ t('hermiq', 'Open incident') }}
 					</NcButton>
 				</div>
@@ -110,7 +110,7 @@
 					{{ auditError }}
 				</NcNoteCard>
 				<NcButton
-					type="primary"
+					variant="primary"
 					:disabled="exporting"
 					:aria-label="t('hermiq', 'Export AI Act audit trail')"
 					@click="exportAudit">
@@ -162,7 +162,7 @@
 						type="number"
 						:label="t('hermiq', 'Retention period (months)')" />
 					<NcButton
-						type="primary"
+						variant="primary"
 						:disabled="retentionSaving"
 						@click="saveRetention">
 						{{ t('hermiq', 'Save') }}

@@ -21,17 +21,20 @@ content MUST use the package filename for that card's kind (the agent-template p
 - THEN the system queries GitHub for both `topic:hermiq-agent-template` and `topic:hermiq-skill` and
   renders one card per result, each carrying its `kind`, owner, repo, name, description, version, and
   stars
+@e2e exclude covered by tests/vitest/template-store-search.spec.js 'searches both kinds and merges their cards' (vitest)
 
 #### Scenario: The kind filter restricts results to one kind
 - GIVEN the Marketplace page is open with results of both kinds
 - WHEN the user selects the "Skills" kind filter
 - THEN only `kind: "skill"` cards are shown, and template cards are hidden
+@e2e exclude covered by tests/vitest/template-store-search.spec.js 'searches one kind under a kind filter, and a failed search answers unreachable' (vitest)
 
 #### Scenario: Free-text term narrows the search
 - GIVEN the Marketplace page is open
 - WHEN the user types a search term into the search box
 - THEN the term is appended to the topic query and the result cards update to the narrowed set across
   the active kind(s)
+@e2e exclude covered by tests/vitest/template-store-search.spec.js 'searches both kinds and merges their cards' (vitest)
 
 ### Requirement: The system MUST degrade gracefully when GitHub is rate-limited or unreachable
 The search endpoint MUST return a 200 response with an empty card list and a clear outcome/
@@ -174,6 +177,7 @@ new action surface.
 - WHEN the user inspects the navigation menu and the router
 - THEN there is no "Agent templates" menu item and no `/agent-templates` route
 - AND the unified "Store" page is reachable and shows both agent-template and skill discovery
+- @e2e exclude covered by tests/vitest/store-replaces-agent-templates.spec.js (vitest; menu, route and Store page are manifest-declared)
 
 #### Scenario: An in-app link that used to open the gallery now opens the Store
 - GIVEN an in-app action previously navigated to the `AgentTemplateGallery` route
@@ -304,3 +308,5 @@ The system MUST let the owner pull the package from the stamped repository and r
 - GIVEN a commit whose prompt the content scan rates dangerous
 - WHEN the owner chooses "Pull from git"
 - THEN the pull is refused with the scan reason and the agent is unchanged
+
+@e2e exclude covered by AgentGitServiceTest::testADangerousPromptBlocksThePullAndLeavesTheAgentAlone (phpunit)

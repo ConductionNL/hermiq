@@ -53,7 +53,7 @@
 					:aria-pressed="recording ? 'true' : 'false'"
 					@click="toggleRecording">
 					<template #icon>
-						<Microphone v-if="recording" :size="20" />
+						<MicrophoneIcon v-if="recording" :size="20" />
 						<MicrophoneOutline v-else :size="20" />
 					</template>
 					{{
@@ -113,7 +113,7 @@ import { getFilePickerBuilder } from '@nextcloud/dialogs'
 import { getLanguage } from '@nextcloud/l10n'
 import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
-import Microphone from 'vue-material-design-icons/Microphone.vue'
+import MicrophoneIcon from 'vue-material-design-icons/Microphone.vue'
 import MicrophoneOutline from 'vue-material-design-icons/MicrophoneOutline.vue'
 import { translateRecording, translationWhere } from '../api/speech.js'
 import {
@@ -121,13 +121,14 @@ import {
 	targetLanguageOptions,
 	TRANSLATION_LANGUAGES,
 } from '../utils/recordingTranslation.js'
+import { startRecording } from '../utils/speech.js'
 
 export default {
 	name: 'TranslateRecordingModal',
 
 	components: {
 		FolderOutline,
-		Microphone,
+		MicrophoneIcon,
 		MicrophoneOutline,
 		NcButton,
 		NcLoadingIcon,
@@ -389,27 +390,16 @@ export default {
 			}
 			this.error = ''
 			try {
-				const stream = await navigator.mediaDevices.getUserMedia({
-					audio: true,
-				})
-				const recorder = new MediaRecorder(stream)
-				const chunks = []
-				recorder.ondataavailable = (event) => {
-					if (event.data && event.data.size > 0) {
-						chunks.push(event.data)
-					}
+				const recording = await startRecording()
+				this.recorder = {
+					stop: () =>
+						recording.stop().then((blob) => {
+							this.blob = blob
+							this.file = null
+							this.recording = false
+							this.recorder = null
+						}),
 				}
-				recorder.onstop = () => {
-					stream.getTracks().forEach((track) => track.stop())
-					this.blob = new Blob(chunks, {
-						type: recorder.mimeType || 'audio/webm',
-					})
-					this.file = null
-					this.recording = false
-					this.recorder = null
-				}
-				recorder.start()
-				this.recorder = recorder
 				this.recording = true
 			} catch {
 				this.error = t('hermiq', 'Microphone access was refused.')

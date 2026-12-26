@@ -97,22 +97,8 @@ class ForgeEgressPolicy implements ForgeEgressPolicyInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) RepoEffectingGrants is a pure rule over the grant grammar, like ToolGrantResolver's static classifiers.
 	 */
 	public function permits(string $agentId): bool {
-		if ($agentId === '') {
-			return false;
-		}
-
-		try {
-			$agent = $this->objects->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: 'hermiq', schema: 'agent'),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable) {
-			return false;
-		}
-
-		if (($agent instanceof ObjectEntity) === false) {
+		$agent = $this->findAgent(agentId: $agentId);
+		if ($agent === null) {
 			return false;
 		}
 
@@ -129,4 +115,34 @@ class ForgeEgressPolicy implements ForgeEgressPolicyInterface {
 
 		return array_intersect(self::FORGE_TOOLS, $resolved) !== [];
 	}//end permits()
+
+	/**
+	 * The agent object for an id, or null when the id is empty, unknown or unreadable.
+	 *
+	 * @param string $agentId The agent uuid.
+	 *
+	 * @return ObjectEntity|null The agent, or null.
+	 */
+	private function findAgent(string $agentId): ?ObjectEntity {
+		if ($agentId === '') {
+			return null;
+		}
+
+		try {
+			$agent = $this->objects->find(
+				id: $agentId,
+				options: new ObjectFindOptions(register: 'hermiq', schema: 'agent'),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable) {
+			return null;
+		}
+
+		if (($agent instanceof ObjectEntity) === false) {
+			return null;
+		}
+
+		return $agent;
+	}//end findAgent()
 }//end class

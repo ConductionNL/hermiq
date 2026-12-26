@@ -162,13 +162,8 @@ class ForgeCredentialResolver {
 			return;
 		}
 
-		$organisation = null;
-		if ($run->agent !== null) {
-			$organisation = $run->agent->getOrganisation();
-		}
-
-		$modelId = $this->pick(run: $run, target: new CredentialTarget(provider: $provider, organisation: $organisation));
-		if ($modelId === null || $this->scopes->scopeOfCredential(credentialId: $modelId) !== 'personal') {
+		$modelId = $this->personalModelCredential(run: $run, provider: $provider);
+		if ($modelId === null) {
 			return;
 		}
 
@@ -176,6 +171,28 @@ class ForgeCredentialResolver {
 			throw $this->refused(message: 'The model and forge credentials of this run belong to different people, so nothing was pushed.');
 		}
 	}//end assertSameOwner()
+
+	/**
+	 * The run's model credential when it is a personal one, else null.
+	 *
+	 * @param PushCredentialRun $run      The run.
+	 * @param string            $provider The model provider.
+	 *
+	 * @return string|null The credential id, or null.
+	 */
+	private function personalModelCredential(PushCredentialRun $run, string $provider): ?string {
+		$organisation = null;
+		if ($run->agent !== null) {
+			$organisation = $run->agent->getOrganisation();
+		}
+
+		$modelId = $this->pick(run: $run, target: new CredentialTarget(provider: $provider, organisation: $organisation));
+		if ($modelId === null || $this->scopes->scopeOfCredential(credentialId: $modelId) !== 'personal') {
+			return null;
+		}
+
+		return $modelId;
+	}//end personalModelCredential()
 
 	/**
 	 * Resolve a credential id, a refused pin counting as none.

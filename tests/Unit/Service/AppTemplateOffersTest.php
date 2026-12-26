@@ -121,6 +121,32 @@ final class AppTemplateOffersTest extends TestCase {
 		self::assertSame(['kind' => 'cron', 'cronExpr' => '0 6 * * *'], $template['suggestedSchedule']);
 	}//end testFlaggedContentIsNamedAndTheScheduleHintIsKept()
 
+	public function testTheOfferedToolsModelAndVersionLandOnTheTemplate(): void {
+		$package = (string)json_encode(
+			[
+				'name' => 'Ledger reader',
+				'description' => 'Reads the ledger.',
+				'category' => 'finance',
+				'systemPrompt' => 'Read the ledger.',
+				'suggestedProvider' => 'ollama',
+				'suggestedModel' => 'llama3',
+				'tools' => ['web.fetch', 'files.read'],
+				'version' => '2.1.0',
+			]
+		);
+		$this->offered = [['shillinq', $package]];
+
+		self::assertSame(1, $this->offers()->collect()['imported']);
+		$template = $this->saved()[0];
+		self::assertSame(['web.fetch', 'files.read'], $template['tools']);
+		self::assertSame('ollama', $template['suggestedProvider']);
+		self::assertSame('llama3', $template['suggestedModel']);
+		self::assertSame('2.1.0', $template['version']);
+		self::assertSame('Reads the ledger.', $template['description']);
+		self::assertSame('finance', $template['category']);
+		self::assertArrayNotHasKey('suggestedSchedule', $template, 'No schedule hint, no schedule field.');
+	}//end testTheOfferedToolsModelAndVersionLandOnTheTemplate()
+
 	public function testAFailedSaveRefusesThatOffer(): void {
 		$this->objects->failSave = 'register offline';
 		$this->offered = [['shillinq', $this->financeHelper()]];

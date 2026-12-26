@@ -109,8 +109,17 @@ class AgentTemperatureGuardListener implements IEventListener {
 			return true;
 		}
 
-		$numeric = is_int($value) === true || is_float($value) === true || (is_string($value) === true && is_numeric($value) === true);
-
-		return $numeric === true && (float)$value >= 0.0 && (float)$value <= self::MAXIMUM;
+		return self::isNumber(value: $value) === true && (float)$value >= 0.0 && (float)$value <= self::MAXIMUM;
 	}//end withinRange()
+
+	/**
+	 * Whether a value is a number or a numeric string.
+	 *
+	 * @param mixed $value The submitted value.
+	 *
+	 * @return bool
+	 */
+	private static function isNumber(mixed $value): bool {
+		return is_int($value) === true || is_float($value) === true || (is_string($value) === true && is_numeric($value) === true);
+	}//end isNumber()
 }//end class

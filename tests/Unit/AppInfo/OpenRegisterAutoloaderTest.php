@@ -90,6 +90,26 @@ class OpenRegisterAutoloaderTest extends TestCase {
 
 	}//end testReturnsFalseWhenDisabled()
 
+	/**
+	 * An OpenRegister disabled after it was wired is unwired again: a long-lived
+	 * worker must not keep answering for an app that is off.
+	 *
+	 * @return void
+	 */
+	public function testAnOpenRegisterDisabledSinceIsUnwired(): void {
+		$enabled = $this->createMock(IAppManager::class);
+		$enabled->method('isEnabledForAnyone')->willReturn(true);
+		$enabled->method('getAppPath')->willReturn($this->appPath);
+		$this->assertTrue(OpenRegisterAutoloader::register(appManager: $enabled));
+		$wired = count(spl_autoload_functions());
+
+		$disabled = $this->createMock(IAppManager::class);
+		$disabled->method('isEnabledForAnyone')->willReturn(false);
+		$this->assertFalse(OpenRegisterAutoloader::register(appManager: $disabled));
+
+		$this->assertSame(expected: $wired - 1, actual: count(spl_autoload_functions()));
+	}//end testAnOpenRegisterDisabledSinceIsUnwired()
+
 	public function testNeverThrows(): void {
 		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('isEnabledForAnyone')->willThrowException(new \RuntimeException('boom'));

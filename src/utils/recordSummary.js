@@ -1,4 +1,4 @@
-/**
+/*!
  * The record summary on the agent leaf (agents-bound-to-their-app, task 5):
  * when the section and its button show, how the AI label reads its date, and
  * which reason a refusal gives.

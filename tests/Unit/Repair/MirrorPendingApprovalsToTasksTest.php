@@ -129,7 +129,12 @@ class MirrorPendingApprovalsToTasksTest extends TestCase {
 			}
 		);
 
-		$this->step()->run($this->createMock(IOutput::class));
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())
+			->method('info')
+			->with('Hermiq approval mirroring: 1 mirrored, 1 already mirrored, 0 failed.');
+		$output->expects($this->never())->method('warning');
+		$this->step()->run($output);
 
 		$this->assertCount(1, $saved, 'Only the unmirrored approval gets a backlink write.');
 		$this->assertSame('task-new', $saved[0]['taskUuid']);

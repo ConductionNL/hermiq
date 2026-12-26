@@ -234,8 +234,24 @@ class SessionSubject {
 	 * @return ObjectEntity|null The record.
 	 */
 	private function readAsCaller(array $subject): ?ObjectEntity {
+		$record = $this->findAsCaller(subject: $subject);
+		if (($record instanceof ObjectEntity) === false || (string)$record->getUuid() !== $subject['objectUuid']) {
+			return null;
+		}
+
+		return $record;
+	}//end readAsCaller()
+
+	/**
+	 * The raw find result for a subject, or null when the read throws.
+	 *
+	 * @param array<string, string> $subject The subject reference.
+	 *
+	 * @return mixed The record as OpenRegister returns it.
+	 */
+	private function findAsCaller(array $subject): mixed {
 		try {
-			$record = $this->objectService->find(
+			return $this->objectService->find(
 				id: $subject['objectUuid'],
 				options: new ObjectFindOptions(
 					register: $this->orNull(value: $subject['register']),
@@ -243,15 +259,9 @@ class SessionSubject {
 				)
 			);
 		} catch (Throwable $e) {
-			$record = null;
-		}
-
-		if (($record instanceof ObjectEntity) === false || (string)$record->getUuid() !== $subject['objectUuid']) {
 			return null;
 		}
-
-		return $record;
-	}//end readAsCaller()
+	}//end findAsCaller()
 
 	/**
 	 * The subject fields a context or a stored subject names, as text.

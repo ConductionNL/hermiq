@@ -150,6 +150,30 @@ class ComplianceService implements ComplianceServiceInterface {
 	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-4-complianceservice-dashboard-export-and-factsheet-aggregation
 	 */
 	public function dashboard(string $organisation): array {
+		$byFramework = $this->frameworkBuckets();
+		$gaps        = [];
+		foreach ($this->placedRows(organisation: $organisation, byFramework: $byFramework) as [$frameworkSlug, $row]) {
+			$byFramework[$frameworkSlug]['controls'][] = $row;
+			if ($row['status'] !== 'satisfied') {
+				$gaps[] = ($row + ['frameworkSlug' => $frameworkSlug]);
+			}
+		}
+
+		return [
+			'frameworks' => $this->withCoverage(byFramework: $byFramework),
+			'gaps' => $gaps,
+		];
+
+	}//end dashboard()
+
+	/**
+	 * One empty control bucket per framework, keyed by slug.
+	 *
+	 * @return array<string, array{slug: mixed, name: mixed, controls: list<array<string, mixed>>}>
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-4-complianceservice-dashboard-export-and-factsheet-aggregation
+	 */
+	private function frameworkBuckets(): array {
 		$byFramework = [];
 		foreach ($this->loadFrameworks() as $framework) {
 			$byFramework[$framework['slug']] = [
@@ -159,31 +183,68 @@ class ComplianceService implements ComplianceServiceInterface {
 			];
 		}
 
-		$gaps = [];
+		return $byFramework;
+
+	}//end frameworkBuckets()
+
+	/**
+	 * Each control's dashboard row paired with its framework slug, in load order.
+	 *
+	 * A control referencing a framework that no longer exists (or was never
+	 * seeded) contributes nothing rather than crashing the read.
+	 *
+	 * @param string                              $organisation The organisation identifier.
+	 * @param array<string, array<string, mixed>> $byFramework  The known framework buckets.
+	 *
+	 * @return list<array{0: string, 1: array<string, mixed>}>
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-4-complianceservice-dashboard-export-and-factsheet-aggregation
+	 */
+	private function placedRows(string $organisation, array $byFramework): array {
+		$placed = [];
 		foreach ($this->loadControls() as $control) {
 			$frameworkSlug = (string)($control['frameworkSlug'] ?? '');
-			if (isset($byFramework[$frameworkSlug]) === false) {
-				// A control referencing a framework that no longer exists (or was
-				// never seeded) contributes nothing rather than crashing the read.
-				continue;
+			if (isset($byFramework[$frameworkSlug]) === true) {
+				$placed[] = [$frameworkSlug, $this->controlRow(control: $control, organisation: $organisation)];
 			}
+		}
 
-			$status = $this->computeControlStatus(control: $control, organisation: $organisation);
-			$row = [
-				'controlId' => (string)($control['controlId'] ?? ''),
-				'title' => (string)($control['title'] ?? ''),
-				'status' => $status['status'],
-				'detail' => $status['detail'],
-				'sourceUrl' => (string)($control['sourceUrl'] ?? ''),
-			];
+		return $placed;
 
-			$byFramework[$frameworkSlug]['controls'][] = $row;
+	}//end placedRows()
 
-			if ($status['status'] !== 'satisfied') {
-				$gaps[] = ($row + ['frameworkSlug' => $frameworkSlug]);
-			}
-		}//end foreach
+	/**
+	 * The dashboard row of one control with its computed status for the organisation.
+	 *
+	 * @param array<string, mixed> $control      The control object.
+	 * @param string               $organisation The organisation identifier.
+	 *
+	 * @return array<string, mixed> controlId, title, status, detail and sourceUrl.
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-4-complianceservice-dashboard-export-and-factsheet-aggregation
+	 */
+	private function controlRow(array $control, string $organisation): array {
+		$status = $this->computeControlStatus(control: $control, organisation: $organisation);
+		return [
+			'controlId' => (string)($control['controlId'] ?? ''),
+			'title' => (string)($control['title'] ?? ''),
+			'status' => $status['status'],
+			'detail' => $status['detail'],
+			'sourceUrl' => (string)($control['sourceUrl'] ?? ''),
+		];
 
+	}//end controlRow()
+
+	/**
+	 * The framework list with each framework's coverage percentage.
+	 *
+	 * @param array<string, array<string, mixed>> $byFramework Buckets with their control rows.
+	 *
+	 * @return list<array<string, mixed>> slug, name, coveragePercent and controls per framework.
+	 *
+	 * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-4-complianceservice-dashboard-export-and-factsheet-aggregation
+	 */
+	private function withCoverage(array $byFramework): array {
 		$frameworks = [];
 		foreach ($byFramework as $framework) {
 			$frameworks[] = [
@@ -194,12 +255,9 @@ class ComplianceService implements ComplianceServiceInterface {
 			];
 		}
 
-		return [
-			'frameworks' => $frameworks,
-			'gaps' => $gaps,
-		];
+		return $frameworks;
 
-	}//end dashboard()
+	}//end withCoverage()
 
 	/**
 	 * The auditor's-pack export: the existing, unmodified `exportAuditTrail()`
@@ -256,8 +314,16 @@ class ComplianceService implements ComplianceServiceInterface {
 				[$this, 'shapeApprovalForFactsheet'],
 				$this->approvalService->listForAgent(agentId: $agentId)
 			),
+			// One factsheet row per incident.
 			'incidents' => array_map(
-				[$this, 'shapeIncidentForFactsheet'],
+				static function (ObjectEntity $incident): array {
+					$data = $incident->getObject();
+					return [
+						'description' => (string)($data['description'] ?? ''),
+						'impact' => (string)($data['impact'] ?? ''),
+						'createdAt' => ($data['createdAt'] ?? null),
+					];
+				},
 				$this->loadIncidentsForAgent(agentId: $agentId)
 			),
 			'lastReviewedAt' => ($data['reviewedAt'] ?? null),
@@ -355,14 +421,7 @@ class ComplianceService implements ComplianceServiceInterface {
 			];
 		}
 
-		$decided = 0;
-		foreach ($approvals as $approval) {
-			$data = $approval->getObject();
-			if ((string)($data['decidedBy'] ?? '') !== '' && (string)($data['decidedAt'] ?? '') !== '') {
-				$decided++;
-			}
-		}
-
+		$decided = $this->countDecided(approvals: $approvals);
 		if ($decided > 0) {
 			return [
 				'status' => 'satisfied',
@@ -376,6 +435,26 @@ class ComplianceService implements ComplianceServiceInterface {
 		];
 
 	}//end evidenceFromApprovals()
+
+	/**
+	 * Count the approval requests that carry both a decider and a decision time.
+	 *
+	 * @param iterable $approvals The organisation's approval objects.
+	 *
+	 * @return int The decided count.
+	 */
+	private function countDecided(iterable $approvals): int {
+		$decided = 0;
+		foreach ($approvals as $approval) {
+			$data = $approval->getObject();
+			if ((string)($data['decidedBy'] ?? '') !== '' && (string)($data['decidedAt'] ?? '') !== '') {
+				$decided++;
+			}
+		}
+
+		return $decided;
+
+	}//end countDecided()
 
 	/**
 	 * Stop-mechanism evidence: `OrganisationControlService::getForOrganisation()`.
@@ -460,6 +539,21 @@ class ComplianceService implements ComplianceServiceInterface {
 		$cutoff = (new DateTimeImmutable('now', new DateTimeZone('UTC')))
 			->modify('-' . $this->tenantOpsService->getRetentionMonths() . ' months');
 
+		$reviewed = $this->countReviewed(agents: $agents, cutoff: $cutoff);
+
+		return $this->accessReviewOutcome(reviewed: $reviewed, total: $total);
+
+	}//end evidenceFromAccessReview()
+
+	/**
+	 * Count the agents whose access review is still current.
+	 *
+	 * @param array<int, array<string, mixed>> $agents The access-review rows.
+	 * @param DateTimeImmutable $cutoff The earliest still-current review timestamp.
+	 *
+	 * @return int The reviewed count.
+	 */
+	private function countReviewed(array $agents, DateTimeImmutable $cutoff): int {
 		$reviewed = 0;
 		foreach ($agents as $agent) {
 			if ($this->isReviewedWithinWindow(agent: $agent, cutoff: $cutoff) === true) {
@@ -467,6 +561,19 @@ class ComplianceService implements ComplianceServiceInterface {
 			}
 		}
 
+		return $reviewed;
+
+	}//end countReviewed()
+
+	/**
+	 * The evidence verdict for a reviewed-of-total access-review tally.
+	 *
+	 * @param int $reviewed Agents with a current review.
+	 * @param int $total All agents.
+	 *
+	 * @return array{status: string, detail: string}
+	 */
+	private function accessReviewOutcome(int $reviewed, int $total): array {
 		if ($reviewed === $total) {
 			return [
 				'status' => 'satisfied',
@@ -486,7 +593,7 @@ class ComplianceService implements ComplianceServiceInterface {
 			'detail' => sprintf('None of the %d agent(s) has ever been reviewed.', $total),
 		];
 
-	}//end evidenceFromAccessReview()
+	}//end accessReviewOutcome()
 
 	/**
 	 * Whether an access-review row's `reviewedAt` is set and within the
@@ -672,27 +779,6 @@ class ComplianceService implements ComplianceServiceInterface {
 		];
 
 	}//end shapeApprovalForFactsheet()
-
-	/**
-	 * Shape an Incident object into a factsheet incident row.
-	 *
-	 * @param ObjectEntity $incident The incident object.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @SuppressWarnings(PHPMD.UnusedPrivateMethod) Invoked via the `[$this, 'shapeIncidentForFactsheet']`
-	 *   array-callable in `factsheet()` — PHPMD cannot see array-callable references.
-	 */
-	private function shapeIncidentForFactsheet(ObjectEntity $incident): array {
-		$data = $incident->getObject();
-
-		return [
-			'description' => (string)($data['description'] ?? ''),
-			'impact' => (string)($data['impact'] ?? ''),
-			'createdAt' => ($data['createdAt'] ?? null),
-		];
-
-	}//end shapeIncidentForFactsheet()
 
 	/**
 	 * Load every Incident linking to the given agent, system-wide (RBAC-off — the

@@ -70,19 +70,7 @@ final class FederatedEngineLocator {
 	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
 	 */
 	public function engineWith(string $method): ?object {
-		if ($this->container === null
-			|| class_exists(self::ENGINE_CLASS) === false
-			|| class_exists(self::IDENTITY_CLASS) === false
-			|| $this->container->has(self::ENGINE_CLASS) === false
-		) {
-			return null;
-		}
-
-		try {
-			$engine = $this->container->get(self::ENGINE_CLASS);
-		} catch (Throwable $e) {
-			return null;
-		}
+		$engine = $this->resolvedEngine();
 
 		// An older OpenRegister has the engine without the newer methods.
 		if (is_object($engine) === false || is_callable([$engine, $method]) === false) {
@@ -91,6 +79,39 @@ final class FederatedEngineLocator {
 
 		return $engine;
 	}//end engineWith()
+
+	/**
+	 * The engine from the container, or null when this OpenRegister has none or it fails to build.
+	 *
+	 * @return mixed The engine service, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
+	 */
+	private function resolvedEngine(): mixed {
+		if ($this->engineIsRegistered() === false) {
+			return null;
+		}
+
+		try {
+			return $this->container->get(self::ENGINE_CLASS);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end resolvedEngine()
+
+	/**
+	 * Whether this OpenRegister ships the engine and its identity and registers the engine.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-3
+	 */
+	private function engineIsRegistered(): bool {
+		return $this->container !== null
+			&& class_exists(self::ENGINE_CLASS) === true
+			&& class_exists(self::IDENTITY_CLASS) === true
+			&& $this->container->has(self::ENGINE_CLASS) === true;
+	}//end engineIsRegistered()
 
 	/**
 	 * The broker identity a call for this user names: this app and the user.

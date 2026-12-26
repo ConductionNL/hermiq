@@ -39,7 +39,6 @@ saving an agent whose provider/model falls outside that effective policy.
 - **GIVEN** the create form
 - **WHEN** the user fills in name, selects a model, writes a prompt, and saves
 - **THEN** the system MUST create the agent as an OpenRegister object owned by the user's organisation
-@e2e exclude pre-existing behaviour (config-only create modal, unchanged by this change); live-verified during this change's verification (created an agent via the form → 201). Playwright coverage owned by the agent-management-ui base change.
 
 #### Scenario: Edit a config field inline from the detail view
 - **GIVEN** an agent detail view rendering the schema-driven config widget
@@ -90,12 +89,14 @@ binding and the same disabled/loading affordances. -->
 - THEN the system MUST run the agent's real prompt/model/tools with side-effecting tool calls
   neutralised, and show the resulting step timeline clearly labelled as a dry-run
 - AND no real side effect (message sent, object written, notification delivered) MUST occur
+@e2e exclude covered by ScheduleServiceTest::testDryRunNowWritesMarkedAuditEntryAndDoesNotMutateSchedule (phpunit)
 
 #### Scenario: Dry-run is unavailable without the in-app engine
 - GIVEN an agent whose instance has `hermiq.engine.enabled` off (the default)
 - WHEN the user clicks "Dry-run"
 - THEN the system MUST show a clear, actionable message explaining the feature flag is required,
   rather than silently running the agent for real
+@e2e exclude covered by ScheduleServiceTest::testDryRunNowThrowsWhenEngineDisabled (phpunit)
 
 ### Requirement: Run history view [MVP]
 Each agent's detail view MUST show its run history (see `run-audit-log`) with status, timing, and
@@ -129,6 +130,7 @@ built on the same trace data already fetched for the Details expand. -->
 - THEN the system MUST retrieve the run's full trace via the owner-scoped endpoint and save it as a
   local JSON file
 - AND the downloaded content MUST be the same already-redacted data shown in the expanded timeline
+@e2e exclude covered by tests/vitest/json-download.spec.js 'downloads the expanded trace as run-trace-<id>.json' (vitest)
 
 #### Scenario: Replay a past run and see the diff
 - GIVEN a completed run in the Run history section
@@ -485,7 +487,6 @@ The system MUST grant read and use of a private agent to a member of any group i
 - GIVEN the same agent
 - WHEN a user who is not the owner, not invited and not in the group calls `GET /api/agents/{id}`
 - THEN the answer is HTTP 404
-- @e2e exclude authorization contract on the endpoint, covered by PHPUnit and Newman
 
 ### Requirement: The agent catalog shows owner, sharing and status (REQ-AGSHARE-003)
 
@@ -518,16 +519,20 @@ SHALL NOT change which agents a page holds or the total.
 - **AND** a person who set no default chat agent
 - **WHEN** they open the AI companion in any app
 - **THEN** the companion starts on "Assistant", not on "Agent builder"
+@e2e exclude covered by PreferredAgentsFirstTest::testThePlainAssistantLeadsAndTheBuilderTrails (phpunit)
 
 #### Scenario: The person's own default wins
 - **GIVEN** a person who set "Standaardagent in de chat" to "Hulp bij Woo-besluit"
 - **WHEN** the agent list is read for them
 - **THEN** "Hulp bij Woo-besluit" is the first agent, before "Assistant"
+@e2e exclude covered by PreferredAgentsFirstTest::testThePersonsDefaultAgentComesFirst (phpunit)
 
 #### Scenario: An admin's edit of the assistant survives an upgrade
 - **GIVEN** an admin who switched the seeded "Assistant" off
 - **WHEN** hermiq is upgraded
 - **THEN** the "Assistant" is still switched off and there is still only one
+
+@e2e exclude covered by SeedPlainAssistantTest::testAnExistingAssistantIsLeftAloneAndOthersDoNotCount (phpunit)
 
 ## User Stories
 

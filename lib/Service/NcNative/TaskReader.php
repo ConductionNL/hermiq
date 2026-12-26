@@ -103,9 +103,9 @@ class TaskReader {
 	 *
 	 * @return bool True when it passes.
 	 */
-	private function matches(array $task, mixed $due, string $status, ?DateTimeImmutable $before): bool {
+	private function matches(array $task, mixed $due, string $status, DateTimeImmutable|null $before): bool {
 		$done = ($task['status'] === 'COMPLETED');
-		if (($status === 'open' && $done === true) || ($status === 'completed' && $done === false)) {
+		if ($this->excludedByStatus(status: $status, done: $done) === true) {
 			return false;
 		}
 
@@ -118,6 +118,18 @@ class TaskReader {
 	}//end matches()
 
 	/**
+	 * Whether the status filter leaves this task out.
+	 *
+	 * @param string $status The status filter: open, completed or any.
+	 * @param bool   $done   Whether the task is completed.
+	 *
+	 * @return bool
+	 */
+	private function excludedByStatus(string $status, bool $done): bool {
+		return ($status === 'open' && $done === true) || ($status === 'completed' && $done === false);
+	}//end excludedByStatus()
+
+	/**
 	 * Shape one search object as a task.
 	 *
 	 * @param array<string, mixed> $row A CalDavBackend::search() row.
@@ -128,38 +140,70 @@ class TaskReader {
 	private function taskFromObject(array $row, TaskSource $source): array {
 		$object = $source->object;
 		$list = $source->list;
-		$status = strtoupper((string)$this->property(object: $object, name: 'STATUS'));
-		if ($status === '' && $this->property(object: $object, name: 'COMPLETED') !== null) {
-			$status = 'COMPLETED';
-		}
-
-		if ($status === '') {
-			$status = 'NEEDS-ACTION';
-		}
-
 		$due = $this->property(object: $object, name: 'DUE');
-		$dueText = null;
-		if ($due instanceof DateTimeInterface) {
-			$dueText = $due->format(DATE_ATOM);
-		}
-
 		$priority = $this->property(object: $object, name: 'PRIORITY');
-		$priorityValue = null;
-		if (is_numeric($priority) === true) {
-			$priorityValue = (int)$priority;
-		}
 
 		return [
 			'uid' => (string)($row['uid'] ?? ''),
 			'summary' => (string)$this->property(object: $object, name: 'SUMMARY'),
-			'due' => $dueText,
-			'status' => $status,
-			'priority' => $priorityValue,
+			'due' => $this->dueText(due: $due),
+			'status' => $this->statusOf(object: $object),
+			'priority' => $this->priorityValue(priority: $priority),
 			'list' => $list->getUri(),
 			'listName' => $list->getDisplayName(),
 		];
 
 	}//end taskFromObject()
+
+	/**
+	 * The status of a task: its STATUS, else COMPLETED when it has a completion time, else NEEDS-ACTION.
+	 *
+	 * @param mixed $object The search object.
+	 *
+	 * @return string The status.
+	 */
+	private function statusOf(mixed $object): string {
+		$status = strtoupper((string)$this->property(object: $object, name: 'STATUS'));
+		if ($status === '' && $this->property(object: $object, name: 'COMPLETED') !== null) {
+			return 'COMPLETED';
+		}
+
+		if ($status === '') {
+			return 'NEEDS-ACTION';
+		}
+
+		return $status;
+	}//end statusOf()
+
+	/**
+	 * The due date of a task as an ISO-8601 string, or null when it has none.
+	 *
+	 * @param mixed $due The DUE property value.
+	 *
+	 * @return string|null The text, or null.
+	 */
+	private function dueText(mixed $due): ?string {
+		if ($due instanceof DateTimeInterface) {
+			return $due->format(DATE_ATOM);
+		}
+
+		return null;
+	}//end dueText()
+
+	/**
+	 * The priority of a task as an integer, or null when it is not numeric.
+	 *
+	 * @param mixed $priority The PRIORITY property value.
+	 *
+	 * @return int|null The priority, or null.
+	 */
+	private function priorityValue(mixed $priority): ?int {
+		if (is_numeric($priority) === true) {
+			return (int)$priority;
+		}
+
+		return null;
+	}//end priorityValue()
 
 	/**
 	 * Read one property value from a search object, in either shape the backend

@@ -91,14 +91,11 @@ class TraceExportDelivery implements TraceExportDeliveryInterface {
 	 */
 	private function sendBatch(array $argument): void {
 		$settings = $this->settings->get();
-		if ($this->deferred(argument: $argument) === true || $this->disabled(argument: $argument, settings: $settings) === true) {
+		if ($this->holdsBack(argument: $argument, settings: $settings) === true) {
 			return;
 		}
 
-		$batch = (string)($argument['batch'] ?? '');
-		if ($batch === '') {
-			$batch = (string)$this->queue->takeBatch();
-		}
+		$batch = $this->batchName(argument: $argument);
 
 		$traces = $this->queue->readBatch(name: $batch);
 		if ($batch === '' || $traces === null) {
@@ -113,6 +110,34 @@ class TraceExportDelivery implements TraceExportDeliveryInterface {
 		}
 
 	}//end sendBatch()
+
+	/**
+	 * Whether this run is deferred or the export is switched off.
+	 *
+	 * @param array $argument The job argument.
+	 * @param array $settings The export settings.
+	 *
+	 * @return bool
+	 */
+	private function holdsBack(array $argument, array $settings): bool {
+		return $this->deferred(argument: $argument) === true || $this->disabled(argument: $argument, settings: $settings) === true;
+	}//end holdsBack()
+
+	/**
+	 * The batch to send: the named one, else the next queued one.
+	 *
+	 * @param array $argument The job argument.
+	 *
+	 * @return string The batch name, empty when none is queued.
+	 */
+	private function batchName(array $argument): string {
+		$batch = (string)($argument['batch'] ?? '');
+		if ($batch !== '') {
+			return $batch;
+		}
+
+		return (string)$this->queue->takeBatch();
+	}//end batchName()
 
 	/**
 	 * Put a retry back unchanged when its time has not come yet.

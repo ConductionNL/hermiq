@@ -182,12 +182,7 @@ class SkillMarketplaceService implements SkillMarketplaceServiceInterface {
 		if ($existing !== null) {
 			return $this->updateExisting(
 				existing: $existing,
-				incoming: [
-					'description' => $parsed['description'],
-					'frontmatter' => $parsed['frontmatter'],
-					'body' => $parsed['body'],
-					'files' => $parsed['files'],
-				],
+				incoming: self::packageContent(parsed: $parsed),
 				scan: $scan,
 				sourceUrl: $sourceUrl,
 				now: $now,
@@ -195,34 +190,33 @@ class SkillMarketplaceService implements SkillMarketplaceServiceInterface {
 			);
 		}
 
-		$object = [
-			'name' => $name,
+		$outcome = ['outcome' => 'installed', 'learningsKept' => false, 'sourceUrl' => $sourceUrl];
+
+		return $this->objectService->saveObject(
+			object: (new QuarantinedSkillRecord())->build(
+				parsed: ['name' => $name] + $parsed,
+				install: ['source' => $source, 'reason' => $reason, 'createdBy' => $createdBy, 'sourceUrl' => $sourceUrl, 'now' => $now],
+				scan: $scan
+			),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA))
+		);
+	}//end installFromSource()
+
+	/**
+	 * The content of a parsed skill package: description, frontmatter, body and auxiliary files.
+	 *
+	 * @param array<string, mixed> $parsed The parsed package.
+	 *
+	 * @return array{description: mixed, frontmatter: mixed, body: mixed, files: mixed} The content.
+	 */
+	private static function packageContent(array $parsed): array {
+		return [
 			'description' => $parsed['description'],
 			'frontmatter' => $parsed['frontmatter'],
 			'body' => $parsed['body'],
 			'files' => $parsed['files'],
-			'state' => 'quarantined',
-			'source' => $source,
-			'quarantineReason' => $reason,
-			'scanReport' => $scan,
-			'lastActivityAt' => $now,
-			'createdBy' => $createdBy,
-			'installedOn' => [],
 		];
-
-		if ($sourceUrl !== '') {
-			$object['sourceUrl'] = $sourceUrl;
-			$object['sourceUpdatedAt'] = $now;
-		}
-
-		$outcome = ['outcome' => 'installed', 'learningsKept' => false, 'sourceUrl' => $sourceUrl];
-
-		return $this->objectService->saveObject(
-			object: $object,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA))
-		);
-
-	}//end installFromSource()
+	}//end packageContent()
 
 	/**
 	 * Find the skill an incoming bundle entry already corresponds to.

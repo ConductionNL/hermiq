@@ -36,6 +36,7 @@ namespace OCA\Hermiq\Service\Talk;
 
 use OCA\Hermiq\Kernel\Contracts\TalkTurnServiceInterface;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Literacy\LiteracyRequirement;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -294,15 +295,12 @@ class TalkTurnService implements TalkTurnServiceInterface {
 			}
 		);
 
-		$result = $this->engine->processMessage(
-			conversationId: $turn->conversationUuid,
-			userId: $turn->speakerUid,
-			userMessage: $turn->message,
-			channel: $channel,
-			authorId: $turn->speakerUid,
-			authorDisplayName: $this->displayNameOf(uid: $turn->speakerUid),
-			turnChannel: 'talk'
-		);
+		$request = new EngineTurnRequest(conversationId: $turn->conversationUuid, userId: $turn->speakerUid, userMessage: $turn->message);
+		$request->channel = $channel;
+		$request->authorId = $turn->speakerUid;
+		$request->authorDisplayName = $this->displayNameOf(uid: $turn->speakerUid);
+		$request->turnChannel = 'talk';
+		$result = $this->engine->processMessage(request: $request);
 
 		$answer = (string)$result['message'];
 		if (trim($answer) === '') {

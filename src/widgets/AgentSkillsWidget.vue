@@ -28,7 +28,7 @@
 					trackBy="value"
 					:placeholder="t('hermiq', 'Select a skill to attach')" />
 				<NcButton
-					type="secondary"
+					variant="secondary"
 					:disabled="skillBusy || !skillToAttach"
 					@click="attachSkill">
 					<template v-if="skillBusy" #icon>
@@ -56,7 +56,7 @@
 				class="agent-skills-widget__item">
 				<span class="agent-skills-widget__name">{{ skill.label }}</span>
 				<NcButton
-					type="tertiary"
+					variant="tertiary"
 					:disabled="skillBusy"
 					:aria-label="t('hermiq', 'Detach skill')"
 					@click="detachSkill(skill.value)">
@@ -76,6 +76,7 @@ import { NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import Close from 'vue-material-design-icons/Close.vue'
 import { installSkill, listSkills, uninstallSkill } from '../api/skills.js'
 import { useAgentStore } from '../store/store.js'
+import { skillOptions } from '../utils/skillRefs.js'
 
 export default {
 	name: 'AgentSkillsWidget',
@@ -119,12 +120,7 @@ export default {
 			const installed = Array.isArray(this.agent && this.agent.skillInstalls)
 				? this.agent.skillInstalls
 				: []
-			return installed.map((uuid) => {
-				const match = this.skills.find(
-					(skill) => (skill.uuid || skill.id) === uuid,
-				)
-				return { label: (match && match.name) || uuid, value: uuid }
-			})
+			return skillOptions(installed, this.skills)
 		},
 
 		/**

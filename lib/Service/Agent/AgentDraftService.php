@@ -107,10 +107,7 @@ class AgentDraftService implements AgentDraftServiceInterface {
 	 * @throws AgentDraftUnreadableException When the text is not a JSON object with a name.
 	 */
 	private function read(string $text): array {
-		$data = json_decode(trim($text), true);
-		if (is_array($data) === false || array_is_list($data) === true || trim((string)($data['name'] ?? '')) === '') {
-			throw new AgentDraftUnreadableException();
-		}
+		$data = $this->decoded(text: $text);
 
 		return [
 			'name' => trim((string)$data['name']),
@@ -126,6 +123,24 @@ class AgentDraftService implements AgentDraftServiceInterface {
 	}//end read()
 
 	/**
+	 * The draft text decoded as a JSON object that carries a name.
+	 *
+	 * @param string $text The draft block's text.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws AgentDraftUnreadableException When the text is not a JSON object with a name.
+	 */
+	private function decoded(string $text): array {
+		$data = json_decode(trim($text), true);
+		if (is_array($data) === false || array_is_list($data) === true || trim((string)($data['name'] ?? '')) === '') {
+			throw new AgentDraftUnreadableException();
+		}
+
+		return $data;
+	}//end decoded()
+
+	/**
 	 * Tools the catalogue does not have, each with the closest one it does.
 	 *
 	 * @param array<int, string> $tools The proposed tool ids.
@@ -137,26 +152,35 @@ class AgentDraftService implements AgentDraftServiceInterface {
 			return [];
 		}
 
-		$known = [];
-		foreach ($this->tools->describeTools() as $tool) {
-			$known[] = (string)($tool['name'] ?? '');
-		}
+		$known = array_values(
+			array_map(static fn ($tool): string => (string)($tool['name'] ?? ''), $this->tools->describeTools())
+		);
 
 		$findings = [];
 		foreach ($tools as $tool) {
-			if (in_array($tool, $known, true) === true) {
-				continue;
+			if (in_array($tool, $known, true) === false) {
+				$findings[] = $this->toolFinding(tool: $tool, known: $known);
 			}
-
-			$findings[] = [
-				'field' => 'tools',
-				'message' => $this->l10n->t('No tool is called %s.', [$tool]),
-				'suggestion' => $this->closest(wanted: $tool, candidates: $known),
-			];
 		}
 
 		return $findings;
 	}//end toolFindings()
+
+	/**
+	 * The finding for one unknown tool, with the closest known one.
+	 *
+	 * @param string             $tool  The proposed tool id.
+	 * @param array<int, string> $known The catalogue's tool names.
+	 *
+	 * @return array{field: string, message: string, suggestion: string}
+	 */
+	private function toolFinding(string $tool, array $known): array {
+		return [
+			'field' => 'tools',
+			'message' => $this->l10n->t('No tool is called %s.', [$tool]),
+			'suggestion' => $this->closest(wanted: $tool, candidates: $known),
+		];
+	}//end toolFinding()
 
 	/**
 	 * The draft's sharing: its mode (only-me unless groups or organisation) and its groups.
@@ -207,14 +231,24 @@ class AgentDraftService implements AgentDraftServiceInterface {
 			return [];
 		}
 
-		return [
-			[
-				'field' => 'model',
-				'message' => $this->l10n->t('Not allowed by your organisation'),
-				'suggestion' => $this->allowedModel(organisation: $organisation, proposed: $proposed),
-			],
-		];
+		return [$this->modelFinding(organisation: $organisation, proposed: $proposed)];
 	}//end modelFindings()
+
+	/**
+	 * The finding for a provider or model the policy refuses, with an allowed one.
+	 *
+	 * @param string     $organisation The organisation.
+	 * @param DraftModel $proposed     The proposed provider and model.
+	 *
+	 * @return array{field: string, message: string, suggestion: string}
+	 */
+	private function modelFinding(string $organisation, DraftModel $proposed): array {
+		return [
+			'field' => 'model',
+			'message' => $this->l10n->t('Not allowed by your organisation'),
+			'suggestion' => $this->allowedModel(organisation: $organisation, proposed: $proposed),
+		];
+	}//end modelFinding()
 
 	/**
 	 * The allowed model closest to the proposed one, as `provider/model`, or a provider alone.
@@ -275,6 +309,18 @@ class AgentDraftService implements AgentDraftServiceInterface {
 			return [['field' => 'schedule', 'message' => $this->l10n->t('The schedule kind must be once, interval or cron.'), 'suggestion' => '']];
 		}
 
+		return $this->kindFindings(kind: $kind, schedule: $schedule);
+	}//end scheduleFindings()
+
+	/**
+	 * What is wrong with a schedule of a known kind: an unreadable cron or an interval under a minute.
+	 *
+	 * @param string               $kind     The schedule kind (once, interval or cron).
+	 * @param array<string, mixed> $schedule The proposed schedule.
+	 *
+	 * @return array<int, array{field: string, message: string, suggestion: string}>
+	 */
+	private function kindFindings(string $kind, array $schedule): array {
 		if ($kind === 'cron' && $this->validCron(expression: (string)($schedule['cronExpr'] ?? '')) === false) {
 			return [['field' => 'schedule', 'message' => $this->l10n->t('The schedule could not be read.'), 'suggestion' => '0 8 * * 1']];
 		}
@@ -284,7 +330,7 @@ class AgentDraftService implements AgentDraftServiceInterface {
 		}
 
 		return [];
-	}//end scheduleFindings()
+	}//end kindFindings()
 
 	/**
 	 * Whether the scheduler can read a cron expression.

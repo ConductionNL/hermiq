@@ -254,13 +254,7 @@ final class LlphantChatCall {
 	 * @return string The answer.
 	 */
 	private function callChat(OpenAIChat|OllamaChat $chat, ResponseTurnRun $run): string {
-		$ollamaWithTools = (($chat instanceof OllamaChat) === true && empty($run->progress->functions) === false);
-		// An Ollama call that asks for reasoning runs blocking too: only the blocking
-		// answer carries the `thinking` field ReasoningOllamaChat keeps
-		// (chat-how-an-answer-came-about D3); the page shows its typing indicator meanwhile.
-		if (($chat instanceof ReasoningOllamaChat) === true && $chat->asksForReasoning === true) {
-			$ollamaWithTools = true;
-		}
+		$ollamaWithTools = $this->runsBlocking(chat: $chat, run: $run);
 
 		// Both branches of `$chat`'s OpenAIChat|OllamaChat type declare
 		// generateStreamOfText(), so the method_exists() conjunct this replaces
@@ -280,6 +274,25 @@ final class LlphantChatCall {
 		// the FacadeToolInvoker still fires from the blocking callFunction path.
 		return $chat->generateChat($run->messageHistory);
 	}//end callChat()
+
+	/**
+	 * Whether an Ollama call must run blocking: it carries tools, or it asks for reasoning.
+	 *
+	 * Only the blocking answer carries the `thinking` field ReasoningOllamaChat keeps
+	 * (chat-how-an-answer-came-about D3); the page shows its typing indicator meanwhile.
+	 *
+	 * @param OpenAIChat|OllamaChat $chat The chat client.
+	 * @param ResponseTurnRun       $run  The turn run.
+	 *
+	 * @return bool
+	 */
+	private function runsBlocking(OpenAIChat|OllamaChat $chat, ResponseTurnRun $run): bool {
+		if (($chat instanceof ReasoningOllamaChat) === true && $chat->asksForReasoning === true) {
+			return true;
+		}
+
+		return ($chat instanceof OllamaChat) === true && empty($run->progress->functions) === false;
+	}//end runsBlocking()
 
 	/**
 	 * Log that a provider advertising streaming could not deliver it.

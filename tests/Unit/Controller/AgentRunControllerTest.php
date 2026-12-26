@@ -236,6 +236,38 @@ class AgentRunControllerTest extends TestCase {
 	}//end testUnknownAgentReturns404()
 
 	/**
+	 * A non-admin who may read the object is not turned away for lack of admin rights: the endpoint is
+	 * open to any logged-in user, takes no admin check, and proceeds to dispatch.
+	 *
+	 * @spec openspec/specs/agent-object-leaf/spec.md#requirement-run-on-object-rides-the-existing-governed-recipe
+	 *
+	 * @return void
+	 */
+	public function testANonAdminWithObjectAccessProceedsToDispatch(): void {
+		$method = new \ReflectionMethod(AgentRunController::class, 'runOnObject');
+		$attributes = array_map(static fn (\ReflectionAttribute $a): string => $a->getName(), $method->getAttributes());
+		$this->assertContains(\OCP\AppFramework\Http\Attribute\NoAdminRequired::class, $attributes);
+		$this->assertNotContains(\OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting::class, $attributes);
+		foreach ((new \ReflectionClass(AgentRunController::class))->getConstructor()?->getParameters() ?? [] as $param) {
+			$this->assertStringNotContainsStringIgnoringCase('group', (string)$param->getType(), 'the controller must not depend on an admin or group check');
+		}
+
+		$this->stubParams(['register' => 'reg', 'schema' => 'sch', 'objectId' => 'obj-1']);
+		$this->objectService->method('find')->willReturn($this->readableObject());
+		$agent = new Agent();
+		$agent->setUuid('agent-1');
+		$this->agentMapper->method('findByUuid')->willReturn($agent);
+		$schema = $this->createMock(Schema::class);
+		$schema->method('getConfiguration')->willReturn(['x-openregister-agent-context' => ['title']]);
+		$this->schemaMapper->method('find')->willReturn($schema);
+
+		$response = $this->controller()->runOnObject('agent-1');
+
+		$this->assertSame(Http::STATUS_ACCEPTED, $response->getStatus());
+		$this->assertInstanceOf(AgentRunRequestedEvent::class, $this->dispatched);
+	}//end testANonAdminWithObjectAccessProceedsToDispatch()
+
+	/**
 	 * The happy path returns 202 with a correlation id and dispatches the governed event.
 	 *
 	 * @return void
@@ -274,6 +306,8 @@ class AgentRunControllerTest extends TestCase {
 		$this->assertSame('run-on-object', $event->getFlowName());
 		$this->assertSame('object-uuid-1', $event->getSubjectUuid());
 		$this->assertSame('agent-1', $event->getAgent());
+		$this->assertSame('reg', $event->getSubjectRegister());
+		$this->assertSame('sch', $event->getSubjectSchema());
 		// The prompt is grounded on ONLY the allowlisted field (title), never bsn.
 		$this->assertStringContainsString('Permit', $event->getPrompt());
 		$this->assertStringNotContainsString('123456789', $event->getPrompt());

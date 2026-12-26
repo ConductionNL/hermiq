@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -22,13 +22,22 @@ vi.mock('@nextcloud/event-bus', () => ({ emit: busEmit }))
 
 const Dialog = {
 	mixins: [formDialogSlot],
-	emits: ['close', 'saved'],
 	render() {
 		return h('div')
 	},
 }
 
 describe('form dialog slot', () => {
+	it("declares the slot's show binding and the close and saved events for every form modal", () => {
+		const wrapper = mount(Dialog, { props: { show: true } })
+
+		expect(wrapper.vm.show).toBe(true)
+		expect(mount(Dialog).vm.show).toBe(false)
+		expect(formDialogSlot.emits).toEqual(['close', 'saved'])
+		// Declared, so a listener on the host is not also bound as a DOM attribute.
+		expect(wrapper.attributes('onclose')).toBeUndefined()
+	})
+
 	it('re-reads the host list after a save and still emits saved', () => {
 		const refresh = vi.fn()
 		const wrapper = mount(Dialog, { props: { refresh } })

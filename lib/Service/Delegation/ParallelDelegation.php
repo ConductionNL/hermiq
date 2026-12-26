@@ -125,30 +125,61 @@ class ParallelDelegation {
 		$outcomes = [];
 		$capacity = $this->maxParallel();
 		while ($waiting !== [] || $active !== []) {
-			foreach ($waiting as $slot => $record) {
-				if (count($active) >= $capacity) {
-					break;
-				}
+			[$waiting, $active] = $this->fillSlots(waiting: $waiting, active: $active, capacity: $capacity);
 
-				$active[$slot] = $this->handOut(record: $record);
-				unset($waiting[$slot]);
-			}
-
-			foreach ($active as $slot => $part) {
-				$outcome = $this->poll(part: $part, runInline: $runInline);
-				if ($outcome !== null) {
-					$outcomes[$slot] = $outcome;
-					unset($active[$slot]);
-				}
-			}
+			[$active, $finished] = $this->settle(active: $active, runInline: $runInline);
+			$outcomes += $finished;
 
 			if ($active !== []) {
 				$this->clock->wait(milliseconds: self::POLL_MS);
 			}
-		}//end while
+		}
 
 		return $outcomes;
 	}//end run()
+
+	/**
+	 * Hand waiting parts out until the active set is at capacity.
+	 *
+	 * @param array<int, array<string, mixed>> $waiting  Parts not yet handed out, by slot.
+	 * @param array<int, array<string, mixed>> $active   Parts handed out, by slot.
+	 * @param int                              $capacity The most parts active at once.
+	 *
+	 * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>} The waiting and the active parts.
+	 */
+	private function fillSlots(array $waiting, array $active, int $capacity): array {
+		foreach ($waiting as $slot => $record) {
+			if (count($active) >= $capacity) {
+				break;
+			}
+
+			$active[$slot] = $this->handOut(record: $record);
+			unset($waiting[$slot]);
+		}
+
+		return [$waiting, $active];
+	}//end fillSlots()
+
+	/**
+	 * Poll every active part once and collect the outcomes of those that finished.
+	 *
+	 * @param array<int, array<string, mixed>> $active    Parts handed out, by slot.
+	 * @param callable                         $runInline Runs a part inline.
+	 *
+	 * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>} The parts still active and the finished outcomes.
+	 */
+	private function settle(array $active, callable $runInline): array {
+		$finished = [];
+		foreach ($active as $slot => $part) {
+			$outcome = $this->poll(part: $part, runInline: $runInline);
+			if ($outcome !== null) {
+				$finished[$slot] = $outcome;
+				unset($active[$slot]);
+			}
+		}
+
+		return [$active, $finished];
+	}//end settle()
 
 	/**
 	 * Write a part, queue its job, and note when.
@@ -185,17 +216,27 @@ class ParallelDelegation {
 			return self::error(code: 'delegation_failed', message: 'The delegated part is gone.');
 		}
 
-		$ended = self::outcomeOf(record: $record);
-		if ($ended !== null) {
-			return $ended;
-		}
+		return (self::outcomeOf(record: $record) ?? $this->afterWaiting(
+			part: $part + ['state' => (string)($record['state'] ?? '')],
+			runInline: $runInline
+		));
+	}//end poll()
 
-		$waited = ($this->clock->now() - $part['since']);
-		if (($record['state'] ?? '') === 'queued' && $waited >= $this->setting(key: 'delegation.parallelGraceSeconds')) {
-			$claimed = $this->store->claim(id: $part['id'], claimant: 'parent');
-			if ($claimed !== null) {
-				return $runInline($claimed);
-			}
+	/**
+	 * An open part after waiting: run inline when claimed past the grace period, time out past the timeout.
+	 *
+	 * @param array{id: string, since: int, state: string} $part      The handed-out part with its current state.
+	 * @param callable                                     $runInline Runs a part the parent claimed.
+	 *
+	 * @return array<string, mixed>|null The outcome, or null while it stays open.
+	 *
+	 * @spec openspec/changes/delegation-runs-in-parallel/specs/sub-agent-delegation/spec.md#requirement-a-part-no-worker-picks-up-runs-inline-req-dlgpar-002
+	 */
+	private function afterWaiting(array $part, callable $runInline): ?array {
+		$waited  = ($this->clock->now() - $part['since']);
+		$claimed = $this->claimedAfterGrace(part: $part, waited: $waited);
+		if ($claimed !== null) {
+			return $runInline($claimed);
 		}
 
 		if ($waited >= $this->setting(key: 'delegation.parallelTimeoutSeconds') && $this->store->timeOut(id: $part['id']) === true) {
@@ -203,7 +244,25 @@ class ParallelDelegation {
 		}
 
 		return null;
-	}//end poll()
+	}//end afterWaiting()
+
+	/**
+	 * The part claimed by the parent when it is still queued past the grace period, else null.
+	 *
+	 * @param array{id: string, state: string} $part   The part with its current state.
+	 * @param int                              $waited Seconds since it was handed out.
+	 *
+	 * @return array<string, mixed>|null The claimed record, or null.
+	 *
+	 * @spec openspec/changes/delegation-runs-in-parallel/specs/sub-agent-delegation/spec.md#requirement-a-part-no-worker-picks-up-runs-inline-req-dlgpar-002
+	 */
+	private function claimedAfterGrace(array $part, int $waited): ?array {
+		if ($part['state'] !== 'queued' || $waited < $this->setting(key: 'delegation.parallelGraceSeconds')) {
+			return null;
+		}
+
+		return $this->store->claim(id: $part['id'], claimant: 'parent');
+	}//end claimedAfterGrace()
 
 	/**
 	 * The outcome of a part that ended, or null while it is open.

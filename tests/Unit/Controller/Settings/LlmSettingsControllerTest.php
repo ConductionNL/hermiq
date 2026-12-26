@@ -102,6 +102,25 @@ class LlmSettingsControllerTest extends TestCase {
 	}//end testGetMasksCredentials()
 
 	/**
+	 * get() reports the stored chat provider as saved: `nextcloud` stays `nextcloud`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/taskprocessing-consume-ui/spec.md
+	 */
+	public function testGetReportsTheSelectedChatProvider(): void {
+		$stored = $this->storedConfig();
+		$stored['chatProvider'] = 'nextcloud';
+		$handler = $this->createMock(LlmSettingsHandler::class);
+		$handler->method('getLLMSettingsOnly')->willReturn($stored);
+
+		$response = $this->controller($this->createMock(IRequest::class), $handler)->get();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame('nextcloud', $response->getData()['chatProvider']);
+	}//end testGetReportsTheSelectedChatProvider()
+
+	/**
 	 * get() tells the admin page about Nextcloud AI: the effective provider is
 	 * `nextcloud` when none is saved, which task types have a provider, the admin message
 	 * and the link to Administration settings > Artificial intelligence.
