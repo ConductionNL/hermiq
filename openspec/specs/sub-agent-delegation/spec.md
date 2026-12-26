@@ -155,6 +155,8 @@ carrying its own run identifier and a reference to the calling run's own run ide
 delegation tree can be reconstructed from the audit trail.
 
 #### Scenario: A successful delegation
+
+@e2e exclude covered by tests/Unit/Service/DelegationServiceTest.php::testSuccessfulDelegationAnchorsAuditToParentsTopLevelAnchor (phpunit)
 - **GIVEN** agent A successfully delegates a task to agent B
 - **WHEN** agent B's sub-run completes
 - **THEN** the system MUST write an `AuditTrail` entry for agent B's run carrying a fresh run
