@@ -282,6 +282,51 @@ class EvalRunServiceTest extends TestCase {
 	}//end testTwoCaseRunComputesPassRate()
 
 	/**
+	 * A case's prompt is run through the schedule service as the agent's owner, in the agent's organisation.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-case-runs-as-the-agents-owner
+	 *
+	 * @return void
+	 */
+	public function testACaseRunsAsTheAgentsOwner(): void {
+		$seen     = [];
+		$schedule = $this->createMock(ScheduleService::class);
+		$schedule->method('isOrganisationEngaged')->willReturn(false);
+		$schedule->method('getLastRunUsage')->willReturn(['promptTokens' => 1, 'completionTokens' => 1]);
+		$schedule->expects($this->once())->method('runAgentAsOwner')->willReturnCallback(
+			function (string $owner, string $agentId, string $prompt, string $organisation = '') use (&$seen): string {
+				$seen = [$owner, $agentId, $prompt, $organisation];
+				return 'agent output';
+			}
+		);
+
+		$scoring = $this->createMock(EvalScoringService::class);
+		$scoring->method('score')->willReturn(['passed' => true, 'errorMessage' => null, 'score' => null, 'judgeRationale' => null]);
+
+		$this->service(objectService: $this->objectService(), scheduleService: $schedule, scoring: $scoring)->run(
+			$this->dataset([['prompt' => 'what is due?', 'expectationType' => 'contains', 'expectedSubstring' => 'x']]),
+			$this->agent(owner: 'alice', organisation: 'org-a')
+		);
+
+		$this->assertSame(['alice', 'agent-uuid', 'what is due?', 'org-a'], $seen);
+	}//end testACaseRunsAsTheAgentsOwner()
+
+	/**
+	 * Running a case cannot deliver its output: neither the run service nor the case runner depends on a delivery class.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-no-delivery-call-for-an-eval-case
+	 *
+	 * @return void
+	 */
+	public function testNoClassOfTheEvalRunDependsOnDelivery(): void {
+		foreach ([EvalRunService::class, \OCA\Hermiq\Service\EvalCaseRunner::class] as $class) {
+			foreach ((new \ReflectionClass($class))->getConstructor()->getParameters() as $parameter) {
+				$this->assertDoesNotMatchRegularExpression('/Delivery/', (string)$parameter->getType(), $class.' must not depend on a delivery class');
+			}
+		}
+	}//end testNoClassOfTheEvalRunDependsOnDelivery()
+
+	/**
 	 * The regression gate fails only when the drop EXCEEDS the threshold: a drop
 	 * equal to it passes, and a previous run without a pass rate counts as 0.0.
 	 *
