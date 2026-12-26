@@ -88,6 +88,30 @@ class TalkMessageTool implements TalkMessageToolInterface {
 			return $errors->noAgentContext();
 		}
 
+		$refusal = $this->refusalBeforePost(uid: $uid, agentId: $agentId, arguments: $arguments);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->post(
+			uid: $uid,
+			agentId: $agentId,
+			conversation: trim((string)($arguments['conversation'] ?? '')),
+			message: (string)($arguments['message'] ?? '')
+		);
+	}//end invoke()
+
+	/**
+	 * The error envelope when the agent may not post this message, or null when it may.
+	 *
+	 * @param string               $uid       The acting user's uid.
+	 * @param string               $agentId   The agent id.
+	 * @param array<string, mixed> $arguments The arguments.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function refusalBeforePost(string $uid, string $agentId, array $arguments): ?array {
+		$errors = new ToolErrorEnvelope();
 		if ($this->mayActAs(uid: $uid, agentId: $agentId) === false) {
 			return $errors->build(code: 'agent_not_accessible', message: 'This agent is not available to you, so nothing was posted.');
 		}
@@ -109,9 +133,23 @@ class TalkMessageTool implements TalkMessageToolInterface {
 			);
 		}
 
+		return null;
+	}//end refusalBeforePost()
+
+	/**
+	 * Post the message and log it, or answer that Talk refused it.
+	 *
+	 * @param string $uid          The acting user's uid.
+	 * @param string $agentId      The agent id.
+	 * @param string $conversation The room token.
+	 * @param string $message      The message text.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function post(string $uid, string $agentId, string $conversation, string $message): array {
 		$messageId = $this->bridge->postToRoomReturningId(roomToken: $conversation, message: $message, agentId: $agentId);
 		if ($messageId === null) {
-			return $errors->build(code: 'post_failed', message: 'Talk did not accept the message.');
+			return (new ToolErrorEnvelope())->build(code: 'post_failed', message: 'Talk did not accept the message.');
 		}
 
 		$this->logger->info(
@@ -120,7 +158,7 @@ class TalkMessageTool implements TalkMessageToolInterface {
 		);
 
 		return ['posted' => true, 'conversation' => $conversation, 'messageId' => $messageId];
-	}//end invoke()
+	}//end post()
 
 	/**
 	 * Whether the acting user may use the agent whose bot would post: the agent

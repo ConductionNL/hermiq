@@ -112,6 +112,14 @@ final class AnthropicChatRun {
 	public bool $showReasoning = false;
 
 	/**
+	 * `http` calls the Messages API directly; `cli` routes the turn through the
+	 * hermiq-llm-runner ExApp.
+	 *
+	 * @var string
+	 */
+	public string $executionMode = 'http';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $credentialId Broker credential UUID — NOT a secret.

@@ -30,7 +30,6 @@ namespace OCA\Hermiq\Service\Backup;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
-use OCP\Files\Node;
 use RuntimeException;
 use Throwable;
 
@@ -84,16 +83,34 @@ class BackupFiles {
 			return [];
 		}
 
-		$files = array_values(
-			array_filter(
-				$folder->getDirectoryListing(),
-				static fn (Node $node): bool => $node instanceof File && self::isBackupName(name: $node->getName()) === true
-			)
-		);
-		// Newest first; backups of the same minute by name.
+		$files = [];
+		foreach ($folder->getDirectoryListing() as $node) {
+			if ($node instanceof File && self::isBackupName(name: $node->getName()) === true) {
+				$files[] = $node;
+			}
+		}
+
+		$files = $this->newestFirst(files: $files);
+
+		$backups = [];
+		foreach ($files as $file) {
+			$backups[] = ['name' => $file->getName(), 'manifest' => $this->manifestOf(file: $file)];
+		}
+
+		return $backups;
+	}//end list()
+
+	/**
+	 * Sort backup files newest first; backups of the same minute by name.
+	 *
+	 * @param list<File> $files The backup files.
+	 *
+	 * @return list<File> The sorted files.
+	 */
+	private function newestFirst(array $files): array {
 		usort(
 			$files,
-			static function (Node $a, Node $b): int {
+			static function (File $a, File $b): int {
 				$byTime = strcmp(self::stamp(name: $b->getName()), self::stamp(name: $a->getName()));
 				if ($byTime !== 0) {
 					return $byTime;
@@ -103,20 +120,23 @@ class BackupFiles {
 			}
 		);
 
-		$backups = [];
-		foreach ($files as $file) {
-			$manifest = [];
-			try {
-				$manifest = (array)($this->decode(file: $file)['manifest'] ?? []);
-			} catch (Throwable) {
-				$manifest = [];
-			}
+		return $files;
+	}//end newestFirst()
 
-			$backups[] = ['name' => $file->getName(), 'manifest' => $manifest];
+	/**
+	 * The manifest of a backup file; empty when the file cannot be read.
+	 *
+	 * @param File $file The backup file.
+	 *
+	 * @return array<string, mixed> The manifest.
+	 */
+	private function manifestOf(File $file): array {
+		try {
+			return (array)($this->decode(file: $file)['manifest'] ?? []);
+		} catch (Throwable) {
+			return [];
 		}
-
-		return $backups;
-	}//end list()
+	}//end manifestOf()
 
 	/**
 	 * Read one backup file.

@@ -74,7 +74,7 @@ final class ChatDriverGates {
 	 * @spec exclude extracted verbatim from createChatDriver(); covered by its tests
 	 */
 	public function resolveFeatureBinding(ChatDriverRequest $request): void {
-		if ($request->aiFeature === null || $request->aiFeature === '' || $this->featureResolver === null || $request->organisation === null) {
+		if ($this->canBindFeature(request: $request) === false) {
 			return;
 		}
 
@@ -85,6 +85,18 @@ final class ChatDriverGates {
 			$request->agentModel = $binding['model'];
 		}
 	}//end resolveFeatureBinding()
+
+	/**
+	 * Whether the request names an AI feature and an organisation, and a resolver is wired.
+	 *
+	 * @param ChatDriverRequest $request The request.
+	 *
+	 * @return bool
+	 */
+	private function canBindFeature(ChatDriverRequest $request): bool {
+		return $request->aiFeature !== null && $request->aiFeature !== ''
+			&& $this->featureResolver !== null && $request->organisation !== null;
+	}//end canBindFeature()
 
 	/**
 	 * Tenant-model-policy: the single enforcement chokepoint, and steps 2 and 3 of
@@ -176,12 +188,26 @@ final class ChatDriverGates {
 			return;
 		}
 
+		throw $this->policyViolation(organisation: $organisation, provider: $provider, model: $model);
+
+	}//end enforceModelPolicy()
+
+	/**
+	 * The refusal for a model the organisation does not permit.
+	 *
+	 * @param string $organisation The organisation uuid; empty for instance-wide.
+	 * @param string $provider     The provider.
+	 * @param string $model        The model.
+	 *
+	 * @return ModelPolicyViolationException The refusal.
+	 */
+	private function policyViolation(string $organisation, string $provider, string $model): ModelPolicyViolationException {
 		$orgLabel = $organisation;
 		if ($orgLabel === '') {
 			$orgLabel = '(instance-wide)';
 		}
 
-		throw new ModelPolicyViolationException(
+		return new ModelPolicyViolationException(
 			sprintf(
 				"Refused by the model-policy check: organisation '%s' does not permit provider '%s' model '%s'.",
 				$orgLabel,
@@ -190,6 +216,5 @@ final class ChatDriverGates {
 			),
 			422
 		);
-
-	}//end enforceModelPolicy()
+	}//end policyViolation()
 }//end class

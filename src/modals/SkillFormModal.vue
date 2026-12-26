@@ -271,8 +271,6 @@ export default {
 		},
 	},
 
-	emits: ['close', 'saved'],
-
 	data() {
 		return {
 			form: this.blankForm(),

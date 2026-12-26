@@ -448,57 +448,91 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 		}
 
 		$data = $template->getObject();
-
-		$requestedProvider = (string)($data['suggestedProvider'] ?? '');
-		$requestedModel = (string)($data['suggestedModel'] ?? '');
-
-		[$resolvedProvider, $resolvedModel, $modelCoerced] = $this->resolveModel(
-			organisation: $organisation,
-			requestedProvider: $requestedProvider,
-			requestedModel: $requestedModel
-		);
-
+		$model = $this->modelFor(organisation: $organisation, data: $data);
 		[$installSkillIds, $unresolvedSkillRefs] = $this->resolveSkillRefs(skillRefs: ($data['skillRefs'] ?? []));
 
-		$agentPayload = array_merge(
-			[
-				'name' => (string)($data['name'] ?? 'Untitled agent'),
-				'description' => (string)($data['description'] ?? ''),
-				'type' => (string)($data['category'] ?? ''),
-				'provider' => $resolvedProvider,
-				'model' => $resolvedModel,
-				'prompt' => (string)($data['systemPrompt'] ?? ''),
-				'tools' => $this->toolsList(raw: ($data['tools'] ?? null)),
-				'isPrivate' => true,
-				'searchFiles' => true,
-				'searchObjects' => true,
-			],
-			$this->offeringApp(template: $data),
-			$this->stripProtectedKeys(data: $overrides)
+		$agent = $this->saveAgent(
+			payload: array_merge(
+				$this->agentFields(data: $data, model: $model),
+				$this->offeringApp(template: $data),
+				$this->stripProtectedKeys(data: $overrides)
+			),
+			skillIds: $installSkillIds
 		);
 
-		$agent = $this->objectService->saveObject(
-			object: $this->sanitizeForSave(data: $agentPayload),
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA))
-		);
-
-		$agentUuid = (string)$agent->getUuid();
-		foreach ($installSkillIds as $skillId) {
-			$this->skillService->installOnAgent(skillId: $skillId, agentId: $agentUuid);
-		}
-
-		return [
-			'agent' => $this->shapeAgent(agent: $agent),
-			'modelCoerced' => $modelCoerced,
-			'requestedProvider' => $requestedProvider,
-			'requestedModel' => $requestedModel,
-			'resolvedProvider' => $resolvedProvider,
-			'resolvedModel' => $resolvedModel,
+		return ['agent' => $this->shapeAgent(agent: $agent)] + $model + [
 			'unresolvedSkillRefs' => $unresolvedSkillRefs,
 			'suggestedSchedule' => $this->scheduleHintOrEmpty(raw: ($data['suggestedSchedule'] ?? null)),
 		];
 
 	}//end instantiate()
+
+	/**
+	 * The model a template asks for and the one the organisation's policy resolves it to.
+	 *
+	 * @param string               $organisation The organisation the agent is created in.
+	 * @param array<string, mixed> $data         The template object.
+	 *
+	 * @return array{modelCoerced: bool, requestedProvider: string, requestedModel: string, resolvedProvider: string, resolvedModel: string}
+	 */
+	private function modelFor(string $organisation, array $data): array {
+		$requested = [
+			'requestedProvider' => (string)($data['suggestedProvider'] ?? ''),
+			'requestedModel' => (string)($data['suggestedModel'] ?? ''),
+		];
+		[$provider, $model, $coerced] = $this->resolveModel(
+			organisation: $organisation,
+			requestedProvider: $requested['requestedProvider'],
+			requestedModel: $requested['requestedModel']
+		);
+
+		return ['modelCoerced' => $coerced] + $requested + ['resolvedProvider' => $provider, 'resolvedModel' => $model];
+	}//end modelFor()
+
+	/**
+	 * The agent fields a template gives, on the resolved model; a new agent is private.
+	 *
+	 * @param array<string, mixed> $data  The template object.
+	 * @param array<string, mixed> $model The resolved model (see modelFor()).
+	 *
+	 * @return array<string, mixed> The agent fields.
+	 */
+	private function agentFields(array $data, array $model): array {
+		return [
+			'name' => (string)($data['name'] ?? 'Untitled agent'),
+			'description' => (string)($data['description'] ?? ''),
+			'type' => (string)($data['category'] ?? ''),
+			'provider' => $model['resolvedProvider'],
+			'model' => $model['resolvedModel'],
+			'prompt' => (string)($data['systemPrompt'] ?? ''),
+			'tools' => $this->toolsList(raw: ($data['tools'] ?? null)),
+			'isPrivate' => true,
+			'searchFiles' => true,
+			'searchObjects' => true,
+		];
+	}//end agentFields()
+
+	/**
+	 * Save the new agent and install the template's resolved skills on it.
+	 *
+	 * @param array<string, mixed> $payload  The agent payload.
+	 * @param array<int, string>   $skillIds The skills to install.
+	 *
+	 * @return ObjectEntity The saved agent.
+	 */
+	private function saveAgent(array $payload, array $skillIds): ObjectEntity {
+		$agent = $this->objectService->saveObject(
+			object: $this->sanitizeForSave(data: $payload),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA))
+		);
+
+		$agentUuid = (string)$agent->getUuid();
+		foreach ($skillIds as $skillId) {
+			$this->skillService->installOnAgent(skillId: $skillId, agentId: $agentUuid);
+		}
+
+		return $agent;
+	}//end saveAgent()
 
 	/**
 	 * The app an offered template ties its agents to: `applicationSlug` set to the
@@ -541,24 +575,46 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 			return [$requestedProvider, $requestedModel, false];
 		}
 
-		$default = $policy['defaultModel'];
-		if (is_array($default) === true && $default['provider'] !== '') {
-			return [$default['provider'], $default['model'], $hasSuggestion];
-		}
-
-		$allowed = $policy['allowed'];
-		$first = ($allowed[0] ?? null);
-		if (is_array($first) === true && $first['provider'] !== '') {
-			// No default pinned — the first allowed provider, no model (forces an explicit
-			// user choice rather than guessing a model id the org never vetted).
-			return [$first['provider'], '', $hasSuggestion];
-		}
-
-		// No policy anywhere allows anything (fail-closed fallback with no configured
-		// provider) — leave both empty; the created Agent is inert until an admin sets a
-		// provider, never silently wired to an unvetted one.
-		return ['', '', $hasSuggestion];
+		return $this->policyFallbackModel(policy: $policy, coerced: $hasSuggestion);
 	}//end resolveModel()
+
+	/**
+	 * The organisation's pinned default model, else its first allowed provider (no model),
+	 * else an empty pair: never a pair outside the effective policy.
+	 *
+	 * @param array<string, mixed> $policy The effective ModelPolicy.
+	 * @param bool $coerced Whether the template's suggestion was replaced.
+	 *
+	 * @return array{0: string, 1: string, 2: bool} [provider, model, modelCoerced].
+	 */
+	private function policyFallbackModel(array $policy, bool $coerced): array {
+		$default = $policy['defaultModel'];
+		if ($this->hasProvider(entry: $default) === true) {
+			return [$default['provider'], $default['model'], $coerced];
+		}
+
+		$first = ($policy['allowed'][0] ?? null);
+		if ($this->hasProvider(entry: $first) === true) {
+			// No default pinned: the first allowed provider, no model (forces an explicit
+			// user choice rather than guessing a model id the org never vetted).
+			return [$first['provider'], '', $coerced];
+		}
+
+		// No policy anywhere allows anything (fail-closed, no configured provider): leave both
+		// empty; the created Agent is inert until an admin sets a provider.
+		return ['', '', $coerced];
+	}//end policyFallbackModel()
+
+	/**
+	 * Whether a policy entry names a provider.
+	 *
+	 * @param mixed $entry A policy model entry.
+	 *
+	 * @return bool True when it is an array with a non-empty provider.
+	 */
+	private function hasProvider(mixed $entry): bool {
+		return is_array($entry) === true && $entry['provider'] !== '';
+	}//end hasProvider()
 
 	/**
 	 * Resolve a template's skillRefs best-effort: a hit that is `active` and visible to the
@@ -576,34 +632,42 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 
 		$install = [];
 		$unresolved = [];
-		foreach ($skillRefs as $ref) {
-			if (is_array($ref) === false) {
-				continue;
-			}
-
-			$skillId = (string)($ref['skillId'] ?? '');
-			$name = (string)($ref['name'] ?? '');
-			if ($skillId === '') {
-				$unresolved[] = ['skillId' => $skillId, 'name' => $name];
-				continue;
-			}
-
-			$skill = $this->skillService->getSkill(skillId: $skillId);
-			$state = '';
-			if ($skill !== null) {
-				$state = (string)($skill->getObject()['state'] ?? '');
-			}
-
-			if ($skill !== null && $state === 'active') {
+		foreach (array_filter($skillRefs, 'is_array') as $ref) {
+			$skillId = $this->refField(ref: $ref, key: 'skillId');
+			if ($skillId !== '' && $this->isActiveSkill(skillId: $skillId) === true) {
 				$install[] = $skillId;
 				continue;
 			}
 
-			$unresolved[] = ['skillId' => $skillId, 'name' => $name];
-		}//end foreach
+			$unresolved[] = ['skillId' => $skillId, 'name' => $this->refField(ref: $ref, key: 'name')];
+		}
 
 		return [$install, $unresolved];
 	}//end resolveSkillRefs()
+
+	/**
+	 * A skillRef field as a string ('' when absent).
+	 *
+	 * @param array<string, mixed> $ref The skillRef.
+	 * @param string $key The field.
+	 *
+	 * @return string The field value.
+	 */
+	private function refField(array $ref, string $key): string {
+		return (string)($ref[$key] ?? '');
+	}//end refField()
+
+	/**
+	 * Whether the skill exists (tenant-scoped) and is active.
+	 *
+	 * @param string $skillId The skill id.
+	 *
+	 * @return bool True when installable.
+	 */
+	private function isActiveSkill(string $skillId): bool {
+		$skill = $this->skillService->getSkill(skillId: $skillId);
+		return $skill !== null && (string)($skill->getObject()['state'] ?? '') === 'active';
+	}//end isActiveSkill()
 
 	/**
 	 * Build `skillRefs` from an Agent's `skillInstalls` uuids for export — resolves each
@@ -676,7 +740,8 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 	 */
 	private function scanSystemPrompt(string $systemPrompt): array {
 		$report = $this->contentScanService->scan(content: $systemPrompt, metadata: []);
-		$report['scannedAt'] = $this->now();
+		// The scan time as a UTC ISO-8601 timestamp.
+		$report['scannedAt'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c');
 
 		return $report;
 	}//end scanSystemPrompt()
@@ -737,13 +802,4 @@ class AgentTemplateService implements AgentTemplateServiceInterface {
 
 		return $data;
 	}//end shapeAgent()
-
-	/**
-	 * The current UTC timestamp in ISO-8601.
-	 *
-	 * @return string The ISO-8601 timestamp.
-	 */
-	private function now(): string {
-		return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c');
-	}//end now()
 }//end class

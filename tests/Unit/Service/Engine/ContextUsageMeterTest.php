@@ -49,6 +49,27 @@ class ContextUsageMeterTest extends TestCase {
 	}//end testTheProvidersCountStandsWithTheDeclaredWindow()
 
 	/**
+	 * A negative or non-integer completion count is ignored; the prompt count stands.
+	 *
+	 * @return void
+	 */
+	public function testAnUnusableCompletionCountIsTreatedAsZero(): void {
+		$meter = new ContextUsageMeter();
+
+		foreach ([-5, '12', 1.5] as $completion) {
+			$usage = $meter->measure(
+				usage: ['promptTokens' => 1000, 'completionTokens' => $completion],
+				promptCharacters: 0,
+				answer: '',
+				windowTokens: null,
+				usedTools: false
+			);
+
+			$this->assertSame(['usedTokens' => 1000, 'windowTokens' => null, 'estimated' => false], $usage);
+		}
+	}//end testAnUnusableCompletionCountIsTreatedAsZero()
+
+	/**
 	 * A provider without a count (Fireworks) is estimated at four characters per token.
 	 *
 	 * @return void

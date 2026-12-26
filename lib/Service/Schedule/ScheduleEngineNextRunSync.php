@@ -101,19 +101,34 @@ class ScheduleEngineNextRunSync {
 				continue;
 			}
 
-			try {
-				$this->scheduleService->markEngineNextRun(schedule: $schedule, nextRun: $next);
+			if ($this->writeNextRun(schedule: $schedule, next: $next) === true) {
 				$moved++;
-			} catch (Throwable $e) {
-				$this->logger->warning(
-					'[hermiq] Could not write the engine next run onto schedule ' . (string)$schedule->getUuid() . ': ' . $e->getMessage(),
-					['exception' => $e]
-				);
 			}
 		}//end foreach
 
 		return $moved;
 	}//end syncSchedules()
+
+	/**
+	 * Write the engine's next run onto one schedule; a failed write is logged, never thrown.
+	 *
+	 * @param ObjectEntity      $schedule The schedule.
+	 * @param DateTimeInterface $next     The engine's next run.
+	 *
+	 * @return bool True when the schedule got the new `nextRun`.
+	 */
+	private function writeNextRun(ObjectEntity $schedule, DateTimeInterface $next): bool {
+		try {
+			$this->scheduleService->markEngineNextRun(schedule: $schedule, nextRun: $next);
+			return true;
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				'[hermiq] Could not write the engine next run onto schedule ' . (string)$schedule->getUuid() . ': ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return false;
+		}
+	}//end writeNextRun()
 
 	/**
 	 * The engine's next run for one schedule, when it should replace the stored one.
@@ -127,24 +142,54 @@ class ScheduleEngineNextRunSync {
 	 */
 	private function engineNextRunOf(ObjectEntity $schedule, array $engine): ?DateTimeInterface {
 		$data = $schedule->getObject();
-		$flowId = trim((string)($data['engineFlowId'] ?? ''));
-		if (($data['enabled'] ?? false) !== true || $flowId === '' || isset($engine[$flowId]) === false) {
+		$flowId = self::enabledFlowId(data: $data);
+		if ($flowId === '' || isset($engine[$flowId]) === false) {
 			return null;
 		}
 
 		$next = $engine[$flowId];
-		try {
-			$stored = new DateTimeImmutable((string)($data['nextRun'] ?? ''));
-			if (($data['nextRun'] ?? '') !== '' && $stored->getTimestamp() === $next->getTimestamp()) {
-				return null;
-			}
-		} catch (Throwable $e) {
-			// An unreadable stored value is replaced by the engine's.
-			return $next;
+		if (self::storedEquals(stored: (string)($data['nextRun'] ?? ''), next: $next) === true) {
+			return null;
 		}
 
 		return $next;
 	}//end engineNextRunOf()
+
+	/**
+	 * The engine flow an enabled schedule is delegated to, or '' when it is disabled or not delegated.
+	 *
+	 * @param array<string, mixed> $data The schedule object.
+	 *
+	 * @return string The flow uuid, or ''.
+	 */
+	private static function enabledFlowId(array $data): string {
+		if (($data['enabled'] ?? false) !== true) {
+			return '';
+		}
+
+		return trim((string)($data['engineFlowId'] ?? ''));
+	}//end enabledFlowId()
+
+	/**
+	 * Whether the schedule's stored next run is already the engine's; an empty or unreadable one is not.
+	 *
+	 * @param string            $stored The stored next run.
+	 * @param DateTimeInterface $next   The engine's next run.
+	 *
+	 * @return bool
+	 */
+	private static function storedEquals(string $stored, DateTimeInterface $next): bool {
+		if ($stored === '') {
+			return false;
+		}
+
+		try {
+			return (new DateTimeImmutable($stored))->getTimestamp() === $next->getTimestamp();
+		} catch (Throwable) {
+			// An unreadable stored value is replaced by the engine's.
+			return false;
+		}
+	}//end storedEquals()
 
 	/**
 	 * Ask OpenRegister's scheduler for every scheduled flow's next run.

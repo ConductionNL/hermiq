@@ -137,6 +137,45 @@ class GraphContextRetrieverTest extends TestCase {
 	}//end testTheLimitCapsTheRowsButNotTheRelations()
 
 	/**
+	 * Each row carries the record's own id for an object, the graph entity's id for a file, the
+	 * node's confidence and the source reference in its metadata.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/knowledge-graph/spec.md#scenario-a-graph-mode-turn-assembles-a-neighborhood
+	 */
+	public function testEachRowCarriesItsIdentityScoreAndSource(): void {
+		$rows = $this->retriever()->retrieve(query: 'What does Jan Jansen buy?', limit: 10)['results'];
+
+		$this->assertSame('rec-jan', $rows[0]['entity_id']);
+		$this->assertSame(0.9, $rows[0]['score']);
+		$this->assertSame('Jan Jansen', $rows[0]['metadata']['name']);
+		$this->assertSame('rec-jan', $rows[0]['metadata']['uuid']);
+		$this->assertSame('file', $rows[2]['entity_type']);
+		$this->assertSame($rows[2]['metadata']['graphEntity'], $rows[2]['entity_id']);
+		$this->assertSame(1.0, $rows[2]['score']);
+		$this->assertSame(7, $rows[2]['metadata']['fileId']);
+
+	}//end testEachRowCarriesItsIdentityScoreAndSource()
+
+	/**
+	 * A very long record is cut to the text limit.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/knowledge-graph/spec.md#scenario-the-underlying-record-changes-after-extraction
+	 */
+	public function testALongRecordIsCutToTheTextLimit(): void {
+		$retriever = $this->retriever();
+		$this->store['contact']['rec-jan'] = ['name' => 'Jan Jansen', 'role' => str_repeat('x', 5000)];
+
+		$text = (string)$retriever->retrieve(query: 'Jan Jansen', limit: 10)['results'][0]['text'];
+
+		$this->assertSame(2000, mb_strlen($text));
+
+	}//end testALongRecordIsCutToTheTextLimit()
+
+	/**
 	 * The text is read when the turn runs, so an edit after extraction shows up.
 	 *
 	 * @return void

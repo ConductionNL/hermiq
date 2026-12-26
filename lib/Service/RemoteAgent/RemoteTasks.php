@@ -104,7 +104,7 @@ class RemoteTasks {
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-a-remote-task-travels-through-integriq-and-may-finish-later-req-a2a-003
 	 */
 	private function refusal(?array $agent, string $remoteAgent, string $task): ?array {
-		if ($agent === null || ($agent['enabled'] ?? false) !== true) {
+		if ($this->isSwitchedOn(agent: $agent) === false) {
 			return ['error' => 'remote_agent_unavailable', 'message' => sprintf('No switched-on remote agent "%s".', $remoteAgent)];
 		}
 
@@ -114,6 +114,17 @@ class RemoteTasks {
 
 		return null;
 	}//end refusal()
+
+	/**
+	 * Whether the remote agent was found and is switched on.
+	 *
+	 * @param array<string, mixed>|null $agent The remote agent found by its handle.
+	 *
+	 * @return bool
+	 */
+	private function isSwitchedOn(?array $agent): bool {
+		return $agent !== null && ($agent['enabled'] ?? false) === true;
+	}//end isSwitchedOn()
 
 	/**
 	 * What the remote agent's answer means for the turn.
@@ -204,6 +215,18 @@ class RemoteTasks {
 			return 'unreachable';
 		}
 
+		return $this->settle(handoffId: $handoffId, task: $task);
+	}//end poll()
+
+	/**
+	 * Close the hand-off when the remote task reached an end state.
+	 *
+	 * @param string               $handoffId The hand-off's id.
+	 * @param array<string, mixed> $task      The remote task's state and text.
+	 *
+	 * @return string `done`, `failed` or `waiting`.
+	 */
+	private function settle(string $handoffId, array $task): string {
 		if ($task['state'] === 'completed') {
 			$this->handoffs->close(handoffId: $handoffId, status: 'done', result: ['answer' => $task['text']]);
 			return 'done';
@@ -215,5 +238,5 @@ class RemoteTasks {
 		}
 
 		return 'waiting';
-	}//end poll()
+	}//end settle()
 }//end class

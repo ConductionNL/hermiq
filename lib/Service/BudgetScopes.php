@@ -48,7 +48,7 @@ final class BudgetScopes {
 	 *
 	 * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-4-budgetcontroller-routes-crud-status-estimate
 	 */
-	public function matches(ObjectEntity $budget, string $organisation, ?string $agentId): bool {
+	public function matches(ObjectEntity $budget, string $organisation, string|null $agentId): bool {
 		$scope = $this->scopeOf(budget: $budget);
 
 		if ($scope === 'organisation') {
@@ -56,11 +56,23 @@ final class BudgetScopes {
 		}
 
 		if ($scope === 'agent') {
-			return ($agentId !== null && $agentId !== '' && (string)($budget->getObject()['agentId'] ?? '') === $agentId);
+			return $this->isAgentBudget(budget: $budget, agentId: $agentId);
 		}
 
 		return false;
 	}//end matches()
+
+	/**
+	 * Whether the budget is the one set for this agent.
+	 *
+	 * @param ObjectEntity $budget  The budget.
+	 * @param string|null  $agentId The agent id, or null.
+	 *
+	 * @return bool
+	 */
+	private function isAgentBudget(ObjectEntity $budget, string|null $agentId): bool {
+		return ($agentId !== null && $agentId !== '' && (string)($budget->getObject()['agentId'] ?? '') === $agentId);
+	}//end isAgentBudget()
 
 	/**
 	 * The last agent-scoped budget for this agent in a list.

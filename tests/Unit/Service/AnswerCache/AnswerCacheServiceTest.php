@@ -44,8 +44,10 @@ use RuntimeException;
 
 /**
  * @covers \OCA\Hermiq\Service\AnswerCache\AnswerCacheService
+ * @uses \OCA\Hermiq\Service\AnswerCache\AnswerCacheSetting
  * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
  * @uses \OCA\Hermiq\Service\Llm\ChatDriver
+ * @uses   \OCA\Hermiq\Service\AnswerCache\AgentEntryIds
  */
 class AnswerCacheServiceTest extends TestCase {
 
@@ -370,6 +372,35 @@ class AnswerCacheServiceTest extends TestCase {
 
 		$this->assertSame(2, $this->service->clearForAgent('agent-1'));
 		$this->assertSame(['e-1', 'e-3'], $deleted);
+	}
+
+	/**
+	 * A full page means more may follow: the purge reads on until a short page, then deletes every entry read.
+	 *
+	 * @return void
+	 */
+	public function testClearingReadsEveryPageBeforeDeleting(): void {
+		$entry   = static function (string $uuid): ObjectEntity {
+			$object = new ObjectEntity();
+			$object->setUuid($uuid);
+			$object->setObject(['agentId' => 'agent-1']);
+			return $object;
+		};
+		$offsets = [];
+		$this->objects->expects($this->exactly(2))->method('findAll')->willReturnCallback(
+			static function (array $config) use ($entry, &$offsets): array {
+				$offsets[] = $config['offset'];
+				if ($config['offset'] === 0) {
+					return array_map(static fn (int $i): ObjectEntity => $entry('p1-' . $i), range(1, $config['limit']));
+				}
+
+				return [$entry('p2-1')];
+			}
+		);
+		$this->objects->method('deleteObject')->willReturn(true);
+
+		$this->assertSame(501, $this->service->clearForAgent('agent-1'));
+		$this->assertSame([0, 500], $offsets);
 	}
 
 	public function testClearingWithoutAnAgentTouchesNothing(): void {

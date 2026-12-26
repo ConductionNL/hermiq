@@ -211,6 +211,27 @@ class EvalScoringServiceTest extends TestCase {
 	}//end testRubricUnparseableJudgeResponseFails()
 
 	/**
+	 * The judge object is read from the first `{` to the last `}`, across lines, so
+	 * a nested object or a brace inside the rationale does not cut it short.
+	 *
+	 * @return void
+	 */
+	public function testAJudgeObjectSpanningLinesWithNestedBracesIsReadWhole(): void {
+		$service = $this->service(
+			judge: "Verdict:\n{\"score\": 0.8,\n \"rationale\": \"kind {mostly}\", \"detail\": {\"tone\": 1}}\nDone."
+		);
+		$result = $service->score(
+			['expectationType' => 'rubric', 'rubric' => 'Is it polite?', 'rubricPassThreshold' => 0.7],
+			'Hello'
+		);
+
+		$this->assertTrue($result['passed']);
+		$this->assertSame(0.8, $result['score']);
+		$this->assertSame('kind {mostly}', $result['judgeRationale']);
+
+	}//end testAJudgeObjectSpanningLinesWithNestedBracesIsReadWhole()
+
+	/**
 	 * An unknown expectationType fails cleanly rather than throwing.
 	 *
 	 * @return void

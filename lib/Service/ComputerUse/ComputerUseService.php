@@ -146,7 +146,7 @@ class ComputerUseService implements ComputerUseServiceInterface {
 	private static function click(array $arguments): array|string {
 		$left = ($arguments['x'] ?? null);
 		$top  = ($arguments['y'] ?? null);
-		if (is_int($left) === false || is_int($top) === false || $left < 0 || $top < 0) {
+		if (self::isPixel(value: $left) === false || self::isPixel(value: $top) === false) {
 			return 'A click needs x and y as whole numbers of pixels from the top left.';
 		}
 
@@ -157,6 +157,17 @@ class ComputerUseService implements ComputerUseServiceInterface {
 
 		return ['type' => $kind, 'x' => $left, 'y' => $top];
 	}//end click()
+
+	/**
+	 * Whether a value is a whole, non-negative pixel count.
+	 *
+	 * @param mixed $value The argument value.
+	 *
+	 * @return bool True for an int of zero or more.
+	 */
+	private static function isPixel(mixed $value): bool {
+		return is_int($value) === true && $value >= 0;
+	}//end isPixel()
 
 	/**
 	 * Typing or a key press, or why it is refused.
@@ -187,14 +198,7 @@ class ComputerUseService implements ComputerUseServiceInterface {
 	 */
 	private function target(string $name): array {
 		$name  = trim($name);
-		$found = null;
-		foreach ($this->targets->list() as $target) {
-			if (self::isNamed(target: $target, name: $name) === true) {
-				$found = $target;
-				break;
-			}
-		}
-
+		$found = $this->targetNamed(name: $name);
 		if ($found === null) {
 			throw new ComputerTargetRefusal(message: 'There is no registered machine "' . $name . '".', status: 404);
 		}
@@ -205,6 +209,23 @@ class ComputerUseService implements ComputerUseServiceInterface {
 
 		return $found;
 	}//end target()
+
+	/**
+	 * The first registered machine that carries the given name, or null.
+	 *
+	 * @param string $name The trimmed `target` argument.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function targetNamed(string $name): ?array {
+		foreach ($this->targets->list() as $target) {
+			if (self::isNamed(target: $target, name: $name) === true) {
+				return $target;
+			}
+		}
+
+		return null;
+	}//end targetNamed()
 
 	/**
 	 * Whether a registered machine carries the given name, by id or by its

@@ -20,6 +20,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +28,7 @@ use Psr\Log\NullLogger;
 
 /**
  * @covers \OCA\Hermiq\Service\Engine\Engine
+ * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
  * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
  * @uses \OCA\Hermiq\Service\Agent\AgentAvailability
  * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
@@ -35,6 +37,7 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\Engine\TurnGuardrail
  * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 class EngineValidatedAbstentionTest extends TestCase {
 
@@ -91,7 +94,7 @@ class EngineValidatedAbstentionTest extends TestCase {
 			new NullLogger()
 		);
 
-		return $engine->processMessage(conversationId: 'sess-1', userId: 'anne', userMessage: 'Mag ik vuurwerk afsteken op Koningsdag?');
+		return $engine->processMessage(request: EngineTurnArgs::request(conversationId: 'sess-1', userId: 'anne', userMessage: 'Mag ik vuurwerk afsteken op Koningsdag?'));
 	}//end turn()
 
 	public function testNothingValidatedStoresTheAbstentionAndNeverAsksTheModel(): void {

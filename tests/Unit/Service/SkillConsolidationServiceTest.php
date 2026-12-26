@@ -44,6 +44,8 @@ use OCA\Hermiq\Service\DeliveryService;
 use OCA\Hermiq\Service\EvalRunService;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner;
+use OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit;
 use OCA\Hermiq\Service\SkillConsolidationService;
 use OCA\Hermiq\Service\SkillLearningsCaptureService;
 use OCA\Hermiq\Service\SkillLearningsPromotionService;
@@ -327,10 +329,13 @@ class SkillConsolidationServiceTest extends TestCase {
 			tenantKillSwitch: new TenantKillSwitch($this->killSwitchControls, new NullLogger()),
 			budgetService: $this->budgetService,
 			contentScanService: $this->contentScanService,
-			evalRunService: $this->evalRunService,
+			draftEval: new DraftEvalRunner(
+				evalRunService: $this->evalRunService,
+				agentMapper: $this->agentMapper,
+				logger: new NullLogger()
+			),
 			approvalService: $this->approvalService,
-			agentMapper: $this->agentMapper,
-			auditTrailMapper: $this->auditTrailMapper,
+			audit: new SkillConsolidationAudit(auditTrailMapper: $this->auditTrailMapper, logger: new NullLogger()),
 			deliveryService: $this->deliveryService,
 			appConfig: $appConfig,
 			userSession: $this->createMock(IUserSession::class),
@@ -1203,6 +1208,28 @@ class SkillConsolidationServiceTest extends TestCase {
 		$this->assertSame('threshold', $draft['trigger']);
 
 	}//end testRunPassProposesASkillOverTheThreshold()
+
+	/**
+	 * A skill with exactly the threshold's number of learnings is proposed: the threshold itself counts.
+	 *
+	 * @return void
+	 */
+	public function testRunPassProposesASkillAtExactlyTheThreshold(): void {
+		$service = $this->service();
+		$this->skill(entryCount: 20);
+
+		$this->providerFactory->expects($this->once())->method('generateText')->willReturn('IMPROVED BODY');
+		$this->versionService->method('currentVersionId')->willReturn('base-v1');
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$approval = new ObjectEntity();
+		$approval->setUuid('approval-1');
+		$this->approvalService->method('ensurePendingApprovalForSkillDraft')->willReturn($approval);
+
+		$summary = $service->runPass();
+
+		$this->assertSame(1, $summary['proposed']);
+
+	}//end testRunPassProposesASkillAtExactlyTheThreshold()
 
 	/**
 	 * A skill under the threshold with no open draft and no regression is left alone.

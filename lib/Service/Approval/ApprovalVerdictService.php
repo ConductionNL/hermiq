@@ -212,7 +212,7 @@ class ApprovalVerdictService implements ApprovalVerdictServiceInterface
      *
      * @spec openspec/specs/human-approval-gate/spec.md#requirement-hermiq-answers-a-signed-verdict-on-a-toolcall-approval-req-apver-001
      */
-    private function reason(?ObjectEntity $approval, array $data, array $request, ?DateTimeImmutable $expiresAt, int $now): string
+    private function reason(ObjectEntity|null $approval, array $data, array $request, DateTimeImmutable|null $expiresAt, int $now): string
     {
         $refusal = $this->identityRefusal(approval: $approval, data: $data, request: $request);
         $refusal ??= $this->decisionRefusal(data: $data, expiresAt: $expiresAt, now: $now);
@@ -248,16 +248,28 @@ class ApprovalVerdictService implements ApprovalVerdictServiceInterface
             return 'unknown';
         }
 
-        if (($data['toolId'] ?? null) !== $request['toolId']
-            || hash_equals($binding, $request['binding']) === false
-            || ($data['agentId'] ?? null) !== $request['actingAgent']
-        ) {
+        if ($this->bindingMatches(data: $data, request: $request) === false) {
             return 'binding-mismatch';
         }
 
         return null;
 
     }//end identityRefusal()
+
+    /**
+     * Whether the request names the approval's tool, binding and acting agent.
+     *
+     * @param array<string, mixed>  $data    The approval's fields.
+     * @param array<string, string> $request The validated request fields.
+     *
+     * @return bool
+     */
+    private function bindingMatches(array $data, array $request): bool
+    {
+        return ($data['toolId'] ?? null) === $request['toolId']
+            && hash_equals((string) $data['binding'], $request['binding']) === true
+            && ($data['agentId'] ?? null) === $request['actingAgent'];
+    }//end bindingMatches()
 
     /**
      * 'pending', 'rejected' or 'expired' when the decision does not hold now, else null.
@@ -270,7 +282,7 @@ class ApprovalVerdictService implements ApprovalVerdictServiceInterface
      *
      * @spec openspec/specs/human-approval-gate/spec.md#requirement-hermiq-answers-a-signed-verdict-on-a-toolcall-approval-req-apver-001
      */
-    private function decisionRefusal(array $data, ?DateTimeImmutable $expiresAt, int $now): ?string
+    private function decisionRefusal(array $data, DateTimeImmutable|null $expiresAt, int $now): string|null
     {
         $status = (string) ($data['status'] ?? '');
         if ($status === 'pending') {
@@ -302,35 +314,58 @@ class ApprovalVerdictService implements ApprovalVerdictServiceInterface
      */
     private function agentIdentities(string $agentId): array
     {
-        $identities = [$agentId];
+        $agent = $this->readAgent(agentId: $agentId);
+        if ($agent === null) {
+            return [$agentId];
+        }
+
+        return array_merge([$agentId], self::principals(data: $agent->getObject()));
+
+    }//end agentIdentities()
+
+    /**
+     * The stored agent object, or null when it cannot be read.
+     *
+     * @param string $agentId The agent.
+     *
+     * @return ObjectEntity|null The agent, or null.
+     */
+    private function readAgent(string $agentId): ?ObjectEntity
+    {
         try {
-            $agent = $this->objectService->find(
-                id: $agentId,
-                options: new ObjectFindOptions(
-                	register: 'hermiq',
-                	schema: 'agent'
-                ),
-                _rbac: false,
-                _multitenancy: false
-            );
+            $options = new ObjectFindOptions(register: 'hermiq', schema: 'agent');
+            $agent   = $this->objectService->find(id: $agentId, options: $options, _rbac: false, _multitenancy: false);
         } catch (Throwable) {
-            return $identities;
+            return null;
         }
 
         if (($agent instanceof ObjectEntity) === false) {
-            return $identities;
+            return null;
         }
 
-        $data = $agent->getObject();
+        return $agent;
+
+    }//end readAgent()
+
+    /**
+     * The non-empty principals an agent object names: actingUser, then the legacy user.
+     *
+     * @param array<string, mixed> $data The agent object.
+     *
+     * @return array<int, string> The principals.
+     */
+    private static function principals(array $data): array
+    {
+        $principals = [];
         foreach (['actingUser', 'user'] as $field) {
             if (is_string($data[$field] ?? null) === true && $data[$field] !== '') {
-                $identities[] = $data[$field];
+                $principals[] = $data[$field];
             }
         }
 
-        return $identities;
+        return $principals;
 
-    }//end agentIdentities()
+    }//end principals()
 
     /**
      * Parse a stored ISO 8601 instant into UTC, or null.

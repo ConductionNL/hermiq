@@ -187,3 +187,35 @@ export function createSpeaker(deps) {
 		},
 	}
 }
+
+/**
+ * Start recording from the microphone.
+ *
+ * @return {Promise<{stop: function(): Promise<Blob>}>} The running recording.
+ * @spec openspec/specs/speech-services/spec.md#requirement-the-chat-page-offers-dictation-req-chvoice-001
+ */
+export async function startRecording() {
+	const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+	const recorder = new MediaRecorder(stream)
+	const chunks = []
+	recorder.ondataavailable = (event) => {
+		if (event.data && event.data.size > 0) {
+			chunks.push(event.data)
+		}
+	}
+	recorder.start()
+	return {
+		stop: () =>
+			new Promise((resolve) => {
+				recorder.onstop = () => {
+					stream.getTracks().forEach((track) => track.stop())
+					resolve(
+						new Blob(chunks, {
+							type: recorder.mimeType || 'audio/webm',
+						}),
+					)
+				}
+				recorder.stop()
+			}),
+	}
+}

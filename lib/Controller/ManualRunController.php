@@ -110,6 +110,21 @@ class ManualRunController extends Controller {
 		}
 
 		$prompt = trim((string)$this->request->getParam('prompt', ''));
+
+		// The run starts only when there is nothing to refuse.
+		return $this->refusal(uid: $uid, prompt: $prompt)
+			?? $this->respond(result: $this->runs->run(agent: $agent, uid: $uid, prompt: $prompt));
+	}//end run()
+
+	/**
+	 * The refusal for a missing or too long prompt, or for a course the caller must finish first.
+	 *
+	 * @param string $uid    The caller.
+	 * @param string $prompt The trimmed prompt.
+	 *
+	 * @return JSONResponse|null 400 or 403, or null when the run may start.
+	 */
+	private function refusal(string $uid, string $prompt): ?JSONResponse {
 		if ($prompt === '' || mb_strlen($prompt) > self::MAX_PROMPT) {
 			return new JSONResponse(data: ['error' => 'Enter what the agent should do.'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
@@ -119,8 +134,17 @@ class ManualRunController extends Controller {
 			return new JSONResponse(data: ['error' => $refusal['message']] + $refusal, statusCode: Http::STATUS_FORBIDDEN);
 		}
 
-		$result = $this->runs->run(agent: $agent, uid: $uid, prompt: $prompt);
+		return null;
+	}//end refusal()
 
+	/**
+	 * The response for a finished run: a gate status, a failed run or the output.
+	 *
+	 * @param array<string, mixed> $result The run result (status, trigger, output).
+	 *
+	 * @return JSONResponse 409, 423, 402, 502 or 200.
+	 */
+	private function respond(array $result): JSONResponse {
 		if (isset(self::GATE_STATUS[$result['status']]) === true) {
 			return new JSONResponse(
 				data: ['status' => $result['status'], 'trigger' => $result['trigger']],
@@ -136,5 +160,5 @@ class ManualRunController extends Controller {
 		}
 
 		return new JSONResponse(data: ['status' => 'ok', 'trigger' => $result['trigger'], 'output' => $result['output']]);
-	}//end run()
+	}//end respond()
 }//end class

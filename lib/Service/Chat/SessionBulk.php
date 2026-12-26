@@ -78,18 +78,57 @@ class SessionBulk {
 			return 'action must be one of: ' . implode(', ', self::BULK_ACTIONS);
 		}
 
-		if (is_array($uuids) === false || $uuids === [] || count($uuids) > self::BULK_LIMIT) {
+		return self::uuidsRefusal(uuids: $uuids);
+	}//end bulkRefusal()
+
+	/**
+	 * Why the requested uuids cannot be acted on, or null: 1 to BULK_LIMIT non-empty strings.
+	 *
+	 * @param mixed $uuids The requested uuids.
+	 *
+	 * @return string|null The refusal.
+	 */
+	private static function uuidsRefusal(mixed $uuids): ?string {
+		if (self::isBatch(uuids: $uuids) === false) {
 			return 'uuids must name 1 to ' . self::BULK_LIMIT . ' sessions';
 		}
 
-		foreach ($uuids as $uuid) {
-			if (is_string($uuid) === false || trim($uuid) === '') {
-				return 'uuids must be non-empty strings';
-			}
+		if (self::allNonBlankStrings(values: $uuids) === false) {
+			return 'uuids must be non-empty strings';
 		}
 
 		return null;
-	}//end bulkRefusal()
+	}//end uuidsRefusal()
+
+	/**
+	 * Whether the uuids are a list of 1 to BULK_LIMIT entries.
+	 *
+	 * @param mixed $uuids The requested uuids.
+	 *
+	 * @return bool True for a batch the bulk action takes.
+	 *
+	 * @psalm-assert-if-true array $uuids
+	 */
+	private static function isBatch(mixed $uuids): bool {
+		return (is_array($uuids) === true && $uuids !== [] && count($uuids) <= self::BULK_LIMIT);
+	}//end isBatch()
+
+	/**
+	 * Whether every value is a string with more than whitespace in it.
+	 *
+	 * @param array<mixed> $values The values.
+	 *
+	 * @return bool
+	 */
+	private static function allNonBlankStrings(array $values): bool {
+		foreach ($values as $value) {
+			if (is_string($value) === false || trim($value) === '') {
+				return false;
+			}
+		}
+
+		return true;
+	}//end allNonBlankStrings()
 
 	/**
 	 * Run one bulk action on one session the caller owns.

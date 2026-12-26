@@ -251,8 +251,8 @@ class AttachmentPartBuilder {
 	 *
 	 * @return string|null The bytes.
 	 */
-	private function read(int $fileId, string $speaker): ?string {
-		if ($fileId < 1 || $speaker === '') {
+	private function read(int $fileId, string $speaker): string|null {
+		if ($this->isNamed(fileId: $fileId, speaker: $speaker) === false) {
 			return null;
 		}
 
@@ -271,6 +271,18 @@ class AttachmentPartBuilder {
 			return null;
 		}
 	}//end read()
+
+	/**
+	 * Whether the file id and the speaker are both usable.
+	 *
+	 * @param int    $fileId  The file id.
+	 * @param string $speaker The speaking user's id.
+	 *
+	 * @return bool
+	 */
+	private function isNamed(int $fileId, string $speaker): bool {
+		return $fileId >= 1 && $speaker !== '';
+	}//end isNamed()
 
 	/**
 	 * Whether the bytes are an image type the drivers accept (png, jpeg, gif, webp).

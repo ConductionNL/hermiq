@@ -224,12 +224,26 @@ class LiteracyRequirement implements LiteracyRequirementInterface {
 		$objects = $this->objects->setRegister(LiteracyCourse::REGISTER_SLUG)->setSchema(self::CONTROL_SCHEMA)
 			->findAll(config: ['limit' => 1000], _rbac: false, _multitenancy: false);
 		foreach ($objects as $object) {
-			if ($object instanceof ObjectEntity && (string)($object->getOrganisation() ?? '') === $organisation) {
+			if (self::belongsTo(object: $object, organisation: $organisation) === true) {
 				return $object;
 			}
 		}
 
 		return null;
 	}//end control()
+
+	/**
+	 * Whether a found object is a control of the organisation.
+	 *
+	 * @param mixed  $object       The found object.
+	 * @param string $organisation The organisation uuid.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true ObjectEntity $object
+	 */
+	private static function belongsTo(mixed $object, string $organisation): bool {
+		return $object instanceof ObjectEntity && (string)($object->getOrganisation() ?? '') === $organisation;
+	}//end belongsTo()
 
 }//end class

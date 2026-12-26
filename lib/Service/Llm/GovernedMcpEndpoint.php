@@ -154,17 +154,29 @@ class GovernedMcpEndpoint implements GovernedMcpEndpointInterface {
 			return '';
 		}
 
-		$port = (int)($parts['port'] ?? 0);
-		if ($port === 0) {
-			$port = 80;
-			if (strtolower((string)($parts['scheme'] ?? 'http')) === 'https') {
-				$port = 443;
-			}
-		}
-
-		return strtolower((string)$parts['host']) . ':' . $port;
+		return strtolower((string)$parts['host']) . ':' . $this->portOf(parts: $parts);
 
 	}//end authority()
+
+	/**
+	 * The port of a parsed URL: the explicit one, else 443 for https and 80 otherwise.
+	 *
+	 * @param array $parts The parse_url() result.
+	 *
+	 * @return int
+	 */
+	private function portOf(array $parts): int {
+		$port = (int)($parts['port'] ?? 0);
+		if ($port !== 0) {
+			return $port;
+		}
+
+		if (strtolower((string)($parts['scheme'] ?? 'http')) === 'https') {
+			return 443;
+		}
+
+		return 80;
+	}//end portOf()
 
 	/**
 	 * Whether `host:port` IS the governed MCP endpoint.

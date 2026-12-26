@@ -475,6 +475,47 @@ class OrganisationOpsServiceTest extends TestCase {
 	}//end testAccessReviewListShapesAgentsWithLastRun()
 
 	/**
+	 * The last run is the latest across all of the agent's schedules, not the first schedule's.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/agent-lifecycle-governance/specs/agent-lifecycle-governance/spec.md#requirement-periodic-access-review-with-capability-summary
+	 */
+	public function testAccessReviewLastRunIsTheLatestAcrossSchedules(): void {
+		$agent = new ObjectEntity();
+		$agent->setUuid('agent-1');
+		$agent->setObject(['name' => 'Permit drafting assistant']);
+
+		$objectService = $this->objectService(
+			[
+				'agent' => [$agent],
+				'schedule' => [$this->schedule('sched-1', 'agent-1'), $this->schedule('sched-2', 'agent-1')],
+			]
+		);
+
+		$older = new AuditTrail();
+		$older->setCreated(new \DateTime('2026-07-01 08:00:00'));
+		$newer = new AuditTrail();
+		$newer->setCreated(new \DateTime('2026-07-10 08:00:00'));
+
+		$mapper = $this->createMock(AuditTrailMapper::class);
+		$mapper->method('findAll')->willReturnCallback(
+			static fn (?int $limit = null, ?int $offset = null, ?array $filters = []): array => (($filters['object_uuid'] ?? '') === 'sched-1' ? [$older] : [$newer])
+		);
+
+		$service = new OrganisationOpsService($objectService, $mapper, $this->appConfig(100, 50), $this->userManager());
+
+		$this->assertStringContainsString('2026-07-10', (string)$service->accessReviewList()['agents'][0]['lastRunAt']);
+
+		$reversed = $this->createMock(AuditTrailMapper::class);
+		$reversed->method('findAll')->willReturnCallback(
+			static fn (?int $limit = null, ?int $offset = null, ?array $filters = []): array => (($filters['object_uuid'] ?? '') === 'sched-1' ? [$newer] : [$older])
+		);
+		$service = new OrganisationOpsService($objectService, $reversed, $this->appConfig(100, 50), $this->userManager());
+		$this->assertStringContainsString('2026-07-10', (string)$service->accessReviewList()['agents'][0]['lastRunAt'], 'An older later schedule must not replace the latest run.');
+	}//end testAccessReviewLastRunIsTheLatestAcrossSchedules()
+
+	/**
 	 * attestAgentReviewed() sets reviewedAt/reviewedBy on the agent.
 	 *
 	 * @return void

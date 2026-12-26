@@ -42,6 +42,8 @@ use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\Literacy\LiteracyRequiredException;
 use OCA\Hermiq\Service\Literacy\LiteracyRequirement;
 use OCA\Hermiq\Service\ToolAccessRequestService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolutionException;
 use OCA\OpenRegister\Service\ObjectService;
@@ -58,7 +60,6 @@ use ReflectionMethod;
 use RuntimeException;
 use Stringable;
 use Throwable;
-use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Raised instead of exit; so the golden can read what the stream wrote.
@@ -197,6 +198,7 @@ class GoldenChatStreamController extends ChatStreamController {
  * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-2
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 class ChatStreamGoldenTest extends TestCase {
 
@@ -675,10 +677,10 @@ class ChatStreamGoldenTest extends TestCase {
 		}
 
 		$engine = $this->createMock(Engine::class);
-		$engine->method('processMessage')->willReturnCallback(
+		$engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			function (...$args) use ($outcome, $streams): array {
 				$named = [];
-				foreach (LegacyObjectArgs::parameters(Engine::class, 'processMessage') as $index => $param) {
+				foreach (LegacyObjectArgs::parameters(EngineTurnArgs::class, 'request') as $index => $param) {
 					if (array_key_exists($index, $args) === false) {
 						continue;
 					}
@@ -706,7 +708,7 @@ class ChatStreamGoldenTest extends TestCase {
 
 				return $result;
 			}
-		);
+		));
 
 		return $engine;
 	}//end engine()

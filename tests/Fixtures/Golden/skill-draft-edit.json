@@ -291,8 +291,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -724,8 +724,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -1059,8 +1059,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -1326,8 +1326,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -1717,8 +1717,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -2110,8 +2110,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -2694,8 +2694,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -2930,8 +2930,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -3325,8 +3325,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -3659,8 +3659,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -4290,8 +4290,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "discarded",
                     "actor": "reviewer",
+                    "transition": "discarded",
                     "gate": "content-scan",
                     "scanVerdict": "dangerous",
                     "at": "(now)"
@@ -4771,8 +4771,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -5009,8 +5009,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -5853,8 +5853,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "discarded",
                     "actor": "reviewer",
+                    "transition": "discarded",
                     "gate": "content-scan",
                     "scanVerdict": "dangerous",
                     "at": "(now)"
@@ -6882,8 +6882,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -7108,8 +7108,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "discarded",
                     "actor": "reviewer",
+                    "transition": "discarded",
                     "gate": "content-scan",
                     "scanVerdict": "dangerous",
                     "at": "(now)"
@@ -7375,8 +7375,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -7785,8 +7785,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -8164,8 +8164,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -8465,8 +8465,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "discarded",
                     "actor": "reviewer",
+                    "transition": "discarded",
                     "gate": "content-scan",
                     "scanVerdict": "dangerous",
                     "at": "(now)"
@@ -8723,8 +8723,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -9603,8 +9603,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -10211,8 +10211,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -10774,8 +10774,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -11698,8 +11698,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -12066,8 +12066,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "discarded",
                     "actor": "reviewer",
+                    "transition": "discarded",
                     "gate": "content-scan",
                     "scanVerdict": "dangerous",
                     "at": "(now)"
@@ -12257,8 +12257,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -12547,8 +12547,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -13258,8 +13258,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "discarded",
                     "actor": "reviewer",
+                    "transition": "discarded",
                     "gate": "content-scan",
                     "scanVerdict": "dangerous",
                     "at": "(now)"
@@ -13880,8 +13880,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -14165,8 +14165,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -14397,8 +14397,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -14794,8 +14794,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -15245,8 +15245,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -15558,8 +15558,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -17476,8 +17476,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -17999,8 +17999,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -18349,8 +18349,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -18970,8 +18970,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -19419,8 +19419,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -19700,8 +19700,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -20024,8 +20024,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -20290,8 +20290,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -20554,8 +20554,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -21675,8 +21675,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -22386,8 +22386,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -22627,8 +22627,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -22872,8 +22872,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -23624,8 +23624,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -23978,8 +23978,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -24913,8 +24913,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -25773,8 +25773,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -26133,8 +26133,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -26432,8 +26432,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "discarded",
                     "actor": "reviewer",
+                    "transition": "discarded",
                     "gate": "content-scan",
                     "scanVerdict": "dangerous",
                     "at": "(now)"
@@ -26646,8 +26646,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -26925,8 +26925,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -27558,8 +27558,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -27853,8 +27853,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "discarded",
                     "actor": "reviewer",
+                    "transition": "discarded",
                     "gate": "content-scan",
                     "scanVerdict": "dangerous",
                     "at": "(now)"
@@ -28193,8 +28193,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -28505,8 +28505,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -28968,8 +28968,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "discarded",
                     "actor": "reviewer",
+                    "transition": "discarded",
                     "gate": "content-scan",
                     "scanVerdict": "dangerous",
                     "at": "(now)"
@@ -29259,8 +29259,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -30293,8 +30293,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -30556,8 +30556,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -30797,8 +30797,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -31030,8 +31030,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -32372,8 +32372,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -32958,8 +32958,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -33344,8 +33344,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -33682,8 +33682,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -34244,8 +34244,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -34833,8 +34833,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "clean",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -35373,8 +35373,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"
@@ -35709,8 +35709,8 @@
                 "d1",
                 "skill-draft",
                 {
-                    "transition": "awaiting-approval",
                     "actor": "reviewer",
+                    "transition": "awaiting-approval",
                     "scanVerdict": "suspicious",
                     "noEvalEvidence": true,
                     "at": "(now)"

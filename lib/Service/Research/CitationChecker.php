@@ -111,31 +111,85 @@ final class CitationChecker {
 		$checked   = 0;
 		$failed    = 0;
 		foreach ($sentences as $index => $sentence) {
-			$unverified = false;
-			$sentence   = (string)preg_replace_callback(
-				self::CITATION,
-				function (array $match) use ($ledger, &$checked, &$failed, &$unverified): string {
-					$checked++;
-					$source = $ledger->source(number: (int)$match[1]);
-					if ($source !== null && self::occursIn(passage: $match[2], text: $source['text']) === true) {
-						return '[' . (int)$match[1] . ']';
-					}
-
-					$failed++;
-					$unverified = true;
-					return '';
-				},
-				$sentence
-			);
-			if ($unverified === true) {
-				$sentence = self::markUnverified(sentence: $sentence);
-			}
-
-			$sentences[$index] = $sentence;
+			$one = $this->checkSentence(sentence: $sentence, ledger: $ledger);
+			$sentences[$index] = $one['sentence'];
+			$checked          += $one['checked'];
+			$failed           += $one['failed'];
 		}
 
 		return ['line' => implode('', $sentences), 'checked' => $checked, 'failed' => $failed];
 	}//end checkLine()
+
+	/**
+	 * Check the citations of one sentence; a sentence with a failed citation is marked unverified.
+	 *
+	 * @param string       $sentence The sentence.
+	 * @param SourceLedger $ledger   The ledger.
+	 *
+	 * @return array{sentence: string, checked: int, failed: int}
+	 */
+	private function checkSentence(string $sentence, SourceLedger $ledger): array {
+		$one = $this->verifyCitations(sentence: $sentence, ledger: $ledger);
+		if ($one['failed'] > 0) {
+			$one['sentence'] = self::markUnverified(sentence: $one['sentence']);
+		}
+
+		return $one;
+	}//end checkSentence()
+
+	/**
+	 * Drop the citations of a sentence that its source does not support, counting both kinds.
+	 *
+	 * @param string       $sentence The sentence.
+	 * @param SourceLedger $ledger   The ledger.
+	 *
+	 * @return array{sentence: string, checked: int, failed: int}
+	 */
+	private function verifyCitations(string $sentence, SourceLedger $ledger): array {
+		$count = ['checked' => 0, 'failed' => 0];
+		$text  = (string)preg_replace_callback(
+			self::CITATION,
+			function (array $match) use ($ledger, &$count): string {
+				$count['checked']++;
+				$supported = $this->supports(match: $match, ledger: $ledger);
+				$count['failed'] += (int)($supported === false);
+				return self::rendered(match: $match, supported: $supported);
+			},
+			$sentence
+		);
+
+		return ['sentence' => $text, 'checked' => $count['checked'], 'failed' => $count['failed']];
+	}//end verifyCitations()
+
+	/**
+	 * Whether the cited source holds the quoted passage.
+	 *
+	 * @param array<int, string> $match  The citation match.
+	 * @param SourceLedger       $ledger The ledger.
+	 *
+	 * @return bool Whether it is supported.
+	 */
+	private function supports(array $match, SourceLedger $ledger): bool {
+		$source = $ledger->source(number: (int)$match[1]);
+
+		return $source !== null && self::occursIn(passage: $match[2], text: $source['text']) === true;
+	}//end supports()
+
+	/**
+	 * The citation as kept in the text: its bare number when supported, nothing otherwise.
+	 *
+	 * @param array<int, string> $match     The citation match.
+	 * @param bool               $supported Whether the source supports it.
+	 *
+	 * @return string The kept text.
+	 */
+	private static function rendered(array $match, bool $supported): string {
+		if ($supported === true) {
+			return '[' . (int)$match[1] . ']';
+		}
+
+		return '';
+	}//end rendered()
 
 	/**
 	 * A line cut into sentences, each keeping its closing punctuation and the space after it.
@@ -158,6 +212,17 @@ final class CitationChecker {
 			$line
 		);
 
+		return self::restoreCitations(sentences: self::cutSentences(masked: $masked), citations: $citations);
+	}//end sentences()
+
+	/**
+	 * Cut a masked line after each sentence end, keeping the whitespace with its sentence.
+	 *
+	 * @param string $masked The line with its citations masked.
+	 *
+	 * @return array<int, string> The sentences.
+	 */
+	private static function cutSentences(string $masked): array {
 		$parts = preg_split('/(?<=[.!?])(\s+)/u', $masked, -1, PREG_SPLIT_DELIM_CAPTURE);
 		if ($parts === false) {
 			$parts = [$masked];
@@ -173,6 +238,18 @@ final class CitationChecker {
 			$sentences[] = $part;
 		}
 
+		return $sentences;
+	}//end cutSentences()
+
+	/**
+	 * Put the masked citations back into the sentences.
+	 *
+	 * @param array<int, string> $sentences The sentences.
+	 * @param array<int, string> $citations The masked citations, by index.
+	 *
+	 * @return array<int, string> The sentences with their citations.
+	 */
+	private static function restoreCitations(array $sentences, array $citations): array {
 		return array_map(
 			static fn (string $sentence): string => (string)preg_replace_callback(
 				'/\x{E000}(\d+)\x{E001}/u',
@@ -181,7 +258,7 @@ final class CitationChecker {
 			),
 			$sentences
 		);
-	}//end sentences()
+	}//end restoreCitations()
 
 	/**
 	 * A sentence whose citation was removed, ending with "(unverified)" before its closing punctuation.

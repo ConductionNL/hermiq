@@ -27,6 +27,8 @@ use OCA\Hermiq\Kernel\Contracts\AgentAccessServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\EngineInterface;
 use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
+use OCA\Hermiq\Service\Engine\RunTraceCollector;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IDBConnection;
@@ -138,6 +140,7 @@ class ChatStreamCoverageController extends ChatStreamController {
  * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
  * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
  * @uses   \OCA\Hermiq\Service\Engine\SanitizesForSaveTrait
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 class ChatStreamControllerCoverageTest extends TestCase {
 
@@ -243,14 +246,14 @@ class ChatStreamControllerCoverageTest extends TestCase {
 			}
 		);
 		$this->engine->expects($this->once())->method('processMessage')
-			->with(
+			->with(EngineTurnArgs::matches(
 				$this->anything(),
 				$this->anything(),
 				$this->anything(),
 				$this->anything(),
 				$this->anything(),
 				['scope' => ['type' => 'file', 'fileId' => 7]]
-			)
+			))
 			->willReturn(['message' => 'ok', 'messageId' => 'm-1', 'sources' => []]);
 
 		$controller = $this->runTurn('{"message":"hi","conversationUuid":"conv-1","scope":{"type":"file","fileId":"7"}}');
@@ -258,6 +261,42 @@ class ChatStreamControllerCoverageTest extends TestCase {
 		$last = end($controller->frames);
 		$this->assertSame('final', $last['type'], json_encode($controller->frames));
 	}//end testAFileScopeReachesTheEngineAsARagSetting()
+
+	/**
+	 * A question the agent asks the person during the turn rides on the `final` frame.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-an-agent-can-ask-a-person-a-question-with-suggested-answers-req-askhold-001
+	 */
+	public function testTheQuestionTheAgentAskedRidesOnTheFinalFrame(): void {
+		$this->objectService->method('find')->willReturnCallback(
+			static function (): ObjectEntity {
+				$conversation = new ObjectEntity();
+				$conversation->setUuid('conv-1');
+				$conversation->setObject(['userId' => 'alice', 'agentId' => 'agent-1']);
+				return $conversation;
+			}
+		);
+		$asked = ['text' => 'Which year?', 'options' => ['2025', '2026'], 'allowOther' => false];
+		$this->engine->expects($this->once())->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
+			static function (...$args) use ($asked): array {
+				foreach ($args as $arg) {
+					if ($arg instanceof RunTraceCollector) {
+						$arg->recordQuestion(question: $asked);
+					}
+				}
+
+				return ['message' => 'ok', 'messageId' => 'm-1', 'sources' => [], 'question' => null];
+			}
+		));
+
+		$controller = $this->runTurn('{"message":"hi","conversationUuid":"conv-1"}');
+
+		$last = end($controller->frames);
+		$this->assertSame('final', $last['type'], json_encode($controller->frames));
+		$this->assertSame($asked, $last['payload']['question']);
+	}//end testTheQuestionTheAgentAskedRidesOnTheFinalFrame()
 
 	public function testShutdownRollsBackAnOpenTransactionOnError(): void {
 		$this->db->method('inTransaction')->willReturn(true);

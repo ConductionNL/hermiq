@@ -72,7 +72,7 @@ import {
 	NcTextField,
 } from '@nextcloud/vue'
 import { listIntegriqSources, saveComputerTarget } from '../api/computerTargets.js'
-import { errorMessage } from '../utils/errorMessage.js'
+import { integriqSourceForm } from './integriqSourceForm.js'
 
 /**
  * The form state for a target, or for a new one.
@@ -103,6 +103,8 @@ export default {
 		NcTextField,
 	},
 
+	mixins: [integriqSourceForm],
+
 	props: {
 		/** Whether the modal is visible. */
 		show: {
@@ -122,10 +124,6 @@ export default {
 	data() {
 		return {
 			form: formOf(null),
-			sources: [],
-			loadingSources: false,
-			saving: false,
-			error: '',
 		}
 	},
 
@@ -140,36 +138,6 @@ export default {
 			return this.form.id
 				? this.t('hermiq', 'Edit computer target')
 				: this.t('hermiq', 'Add computer target')
-		},
-
-		/**
-		 * The chosen source as a select option, kept in step with `form.source`.
-		 *
-		 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-an-admin-registers-a-machine-reached-only-through-integriq-req-computer-001
-		 */
-		selectedSource: {
-			/**
-			 * The chosen source's option.
-			 *
-			 * @return {object|null} The option, or null when none is chosen.
-			 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-an-admin-registers-a-machine-reached-only-through-integriq-req-computer-001
-			 */
-			get() {
-				return (
-					this.sources.find((source) => source.id === this.form.source)
-					?? null
-				)
-			},
-
-			/**
-			 * Store the chosen option's id as the source.
-			 *
-			 * @param {object|null} option The chosen option.
-			 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-an-admin-registers-a-machine-reached-only-through-integriq-req-computer-001
-			 */
-			set(option) {
-				this.form.source = option?.id ?? ''
-			},
 		},
 
 		/**
@@ -211,49 +179,23 @@ export default {
 
 	methods: {
 		/**
-		 * Read the integriq sources to choose from.
+		 * Read the integriq sources (integriqSourceForm hook).
 		 *
-		 * @return {Promise<void>}
+		 * @return {Promise<Array<object>>} The source options.
 		 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-an-admin-registers-a-machine-reached-only-through-integriq-req-computer-001
 		 */
-		async loadSources() {
-			this.loadingSources = true
-			try {
-				this.sources = await listIntegriqSources()
-			} catch (e) {
-				this.error = errorMessage(
-					e,
-					this.t('hermiq', 'The integriq sources could not be read.'),
-				)
-			} finally {
-				this.loadingSources = false
-			}
+		fetchSources() {
+			return listIntegriqSources()
 		},
 
 		/**
-		 * Save the target and hand it to the parent.
+		 * Save the target (integriqSourceForm hook).
 		 *
-		 * @return {Promise<void>}
+		 * @return {Promise<object>} The saved target.
 		 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-an-admin-registers-a-machine-reached-only-through-integriq-req-computer-001
 		 */
-		async submit() {
-			if (!this.canSave) {
-				return
-			}
-			this.saving = true
-			this.error = ''
-			try {
-				const saved = await saveComputerTarget({
-					...this.form,
-					name: this.form.name.trim(),
-				})
-				this.$emit('saved', saved)
-				this.$emit('close')
-			} catch (e) {
-				this.error = errorMessage(e, this.t('hermiq', 'Unknown error'))
-			} finally {
-				this.saving = false
-			}
+		saveForm() {
+			return saveComputerTarget({ ...this.form, name: this.form.name.trim() })
 		},
 	},
 }

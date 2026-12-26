@@ -273,7 +273,7 @@ class ApprovalInbox {
 	 *
 	 * @return array<string, mixed> The record: request fields, then tool fields and preview.
 	 */
-	private function inboxRecord(ObjectEntity $approval, ?ApprovalPreviewBuilder $previews): array {
+	private function inboxRecord(ObjectEntity $approval, ApprovalPreviewBuilder|null $previews): array {
 		$data = $approval->getObject();
 		$toolFields = [
 			'toolId' => (string)($data['toolId'] ?? ''),

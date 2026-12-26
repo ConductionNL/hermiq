@@ -198,6 +198,21 @@ final class TalkBotInstallerEnabledAgentsTest extends TestCase {
 	}//end testTheEnabledPerAgentBotsNameTheRoomsAgents()
 
 	/**
+	 * Two enabled rows of the same agent's bot name that agent once.
+	 *
+	 * @return void
+	 */
+	public function testAnAgentEnabledTwiceIsNamedOnce(): void {
+		$this->botUrls = [
+			1 => TalkBridge::botUrlFor(agentId: 'agent-a'),
+			2 => TalkBridge::botUrlFor(agentId: 'agent-b'),
+		];
+		$this->rows = [[1, 1], [2, 1], [1, 1]];
+
+		self::assertSame(['agent-a', 'agent-b'], $this->installer()->enabledAgentIds(roomToken: 'room-1'));
+	}//end testAnAgentEnabledTwiceIsNamedOnce()
+
+	/**
 	 * Without Talk, without a token, or when spreed cannot be read, no agents.
 	 *
 	 * @return void

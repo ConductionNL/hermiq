@@ -121,6 +121,7 @@ import {
 	targetLanguageOptions,
 	TRANSLATION_LANGUAGES,
 } from '../utils/recordingTranslation.js'
+import { startRecording } from '../utils/speech.js'
 
 export default {
 	name: 'TranslateRecordingModal',
@@ -389,27 +390,16 @@ export default {
 			}
 			this.error = ''
 			try {
-				const stream = await navigator.mediaDevices.getUserMedia({
-					audio: true,
-				})
-				const recorder = new MediaRecorder(stream)
-				const chunks = []
-				recorder.ondataavailable = (event) => {
-					if (event.data && event.data.size > 0) {
-						chunks.push(event.data)
-					}
+				const recording = await startRecording()
+				this.recorder = {
+					stop: () =>
+						recording.stop().then((blob) => {
+							this.blob = blob
+							this.file = null
+							this.recording = false
+							this.recorder = null
+						}),
 				}
-				recorder.onstop = () => {
-					stream.getTracks().forEach((track) => track.stop())
-					this.blob = new Blob(chunks, {
-						type: recorder.mimeType || 'audio/webm',
-					})
-					this.file = null
-					this.recording = false
-					this.recorder = null
-				}
-				recorder.start()
-				this.recorder = recorder
 				this.recording = true
 			} catch {
 				this.error = t('hermiq', 'Microphone access was refused.')

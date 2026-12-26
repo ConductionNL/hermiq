@@ -132,7 +132,17 @@ class RunHistoryService implements RunHistoryServiceInterface {
 			$runs[] = $this->toRunRecord(scheduleUuid: $scheduleUuid, log: $log);
 		}
 
-		// Newest-first by created timestamp (ms epoch key; missing → 0).
+		return $this->newestFirst(runs: $runs);
+	}//end runRecordsNewestFirst()
+
+	/**
+	 * Run records newest-first by created timestamp (ms epoch key; missing → 0).
+	 *
+	 * @param list<array<string, mixed>> $runs The run records.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function newestFirst(array $runs): array {
 		usort(
 			$runs,
 			static function (array $a, array $b): int {
@@ -141,7 +151,7 @@ class RunHistoryService implements RunHistoryServiceInterface {
 		);
 
 		return $runs;
-	}//end runRecordsNewestFirst()
+	}//end newestFirst()
 
 	/**
 	 * The schedule's `action='run'` audit entries, read by `object_uuid` (see
