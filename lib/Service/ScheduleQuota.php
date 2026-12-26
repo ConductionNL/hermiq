@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service;
 
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
+use OCP\App\IAppManager;
 use OCP\IUserSession;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -67,12 +68,14 @@ class ScheduleQuota {
 	 * @param RegisterScopedSchema $schemas     Resolves hermiq's own schedule schema.
 	 * @param IUserSession         $userSession The caller.
 	 * @param LoggerInterface      $logger      Logs a failed read.
+	 * @param IAppManager          $appManager  Tells whether OpenRegister is installed.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly RegisterScopedSchema $schemas,
 		private readonly IUserSession $userSession,
 		private readonly LoggerInterface $logger,
+		private readonly IAppManager $appManager,
 	) {
 	}//end __construct()
 
@@ -87,7 +90,7 @@ class ScheduleQuota {
 	 */
 	public function status(): ?array {
 		$uid = (string)$this->userSession->getUser()?->getUID();
-		if ($uid === '' || interface_exists(self::QUOTA_SERVICE) === false) {
+		if ($uid === '' || $this->appManager->isInstalled('openregister') === false || interface_exists(self::QUOTA_SERVICE) === false) {
 			return null;
 		}
 
