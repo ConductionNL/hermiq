@@ -73,11 +73,13 @@ class GraphTraversal {
 	 * @param GraphStore $store Graph object access.
 	 * @param GraphVisibility $visibility Record-derived visibility.
 	 * @param IAppConfig $appConfig App config (caps).
+	 * @param EdgeEnds $ends Reads the ends of an edge view.
 	 */
 	public function __construct(
 		private readonly GraphStore $store,
 		private readonly GraphVisibility $visibility,
 		private readonly IAppConfig $appConfig,
+		private readonly EdgeEnds $ends = new EdgeEnds(),
 	) {
 	}//end __construct()
 
@@ -168,7 +170,7 @@ class GraphTraversal {
 	private function link(string $uuid, string $uid, int $maxNodes): array {
 		$added = [];
 		foreach ($this->edges(uuid: $uuid, uid: $uid, predicates: []) as $edge) {
-			$other = $this->farEnd(edge: $edge, uuid: $uuid);
+			$other = $this->ends->far(edge: $edge, uuid: $uuid);
 			if (array_key_exists($other, $this->via) === false && count($this->via) < $maxNodes) {
 				$this->via[$other] = ['node' => $uuid, 'edge' => $edge];
 				$added[] = $other;
@@ -192,7 +194,7 @@ class GraphTraversal {
 		$maxNodes = $this->cap(key: 'graph_max_nodes', default: 50);
 		$added = [];
 		foreach ($this->edges(uuid: $uuid, uid: $uid, predicates: $predicates) as $edge) {
-			$other = $this->farEnd(edge: $edge, uuid: $uuid);
+			$other = $this->ends->far(edge: $edge, uuid: $uuid);
 			if (isset($this->walkNodes[$other]) === false && count($this->walkNodes) < $maxNodes) {
 				$this->walkNodes[$other] = (array)$this->seen[$other];
 				$added[] = $other;
@@ -229,23 +231,6 @@ class GraphTraversal {
 		return array_values($this->walkEdges);
 
 	}//end walkedEdges()
-
-	/**
-	 * The endpoint of an edge that is not the given node.
-	 *
-	 * @param array<string, mixed> $edge The edge view.
-	 * @param string $uuid The near node.
-	 *
-	 * @return string The far node.
-	 */
-	private function farEnd(array $edge, string $uuid): string {
-		if ($edge['from'] === $uuid) {
-			return (string)$edge['to'];
-		}
-
-		return (string)$edge['from'];
-
-	}//end farEnd()
 
 	/**
 	 * Rebuild the path from the breadth-first parent links.
