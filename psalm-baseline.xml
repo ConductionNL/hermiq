@@ -373,13 +373,6 @@
       <code><![CDATA[toolCalls]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Chat/SessionSerializer.php">
-    <UnusedMethod>
-      <code><![CDATA[deletedAtOf]]></code>
-      <code><![CDATA[identityFields]]></code>
-      <code><![CDATA[shareCountFor]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Chat/SessionSubject.php">
     <UnusedMethod>
       <code><![CDATA[findAsCaller]]></code>
