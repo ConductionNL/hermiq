@@ -87,7 +87,9 @@ class ScheduleQuota {
 	 */
 	public function status(): ?array {
 		$uid = (string)$this->userSession->getUser()?->getUID();
-		if ($uid === '' || interface_exists(self::QUOTA_SERVICE) === false) {
+		// The interface is named in full, not through QUOTA_SERVICE, so a reader and
+		// gate 66 see that every OpenRegister lookup below sits behind this check.
+		if ($uid === '' || interface_exists('OCA\OpenRegister\Service\Quota\ObjectQuotaServiceInterface') === false) {
 			return null;
 		}
 
