@@ -144,6 +144,8 @@ class AiOversightAccessTest extends TestCase {
      * A member of the oversight group reads every subject without a lookup.
      *
      * @return void
+     *
+     * @spec openspec/specs/ai-oversight/spec.md#requirement-an-advisory-record-is-readable-only-through-its-subject
      */
     public function testOversightRoleIsAllowedWithoutLookup(): void {
         $this->groupManager->method('isAdmin')->willReturn(false);
@@ -161,6 +163,8 @@ class AiOversightAccessTest extends TestCase {
      * An administrator reads every subject.
      *
      * @return void
+     *
+     * @spec openspec/specs/ai-oversight/spec.md#requirement-an-advisory-record-is-readable-only-through-its-subject
      */
     public function testAdminIsAllowed(): void {
         $this->groupManager->method('isAdmin')->with('root')->willReturn(true);

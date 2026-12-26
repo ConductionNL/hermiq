@@ -44,6 +44,8 @@ class ApprovalSchemaAdvisoryReadTest extends TestCase {
 
     /**
      * An authenticated user without the oversight role never gets an advisory row.
+     *
+     * @spec openspec/specs/ai-oversight/spec.md#requirement-an-advisory-record-is-readable-only-through-its-subject
      */
     public function testAuthenticatedReadersAreExcludedFromAdvisoryRows(): void {
         $rules = $this->readRules();
