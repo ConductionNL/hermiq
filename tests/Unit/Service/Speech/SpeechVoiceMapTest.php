@@ -104,6 +104,26 @@ class SpeechVoiceMapTest extends TestCase {
 	}//end testSavingStoresTheSortedMap()
 
 	/**
+	 * Saving the map without a language drops that language's voice from the stored map and the lookup.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/speech-services/spec.md#requirement-an-administrator-maps-languages-to-voices-req-strn-005
+	 */
+	public function testRemovingALanguageDropsItsVoice(): void {
+		$before = $this->map(raw: '{"en":"af_heart","fr":"ff_siwis"}');
+		$this->assertSame(expected: 'ff_siwis', actual: $before->voiceFor(language: 'fr'));
+
+		$stored = $before->save(map: ['en' => 'af_heart']);
+
+		$this->assertSame(expected: ['en' => 'af_heart'], actual: $stored);
+		$this->assertSame(expected: '{"en":"af_heart"}', actual: $this->stored['hermiq/speech_voices']);
+		$after = $this->map(raw: $this->stored['hermiq/speech_voices']);
+		$this->assertNull($after->voiceFor(language: 'fr'));
+		$this->assertSame(expected: ['en' => 'af_heart'], actual: $after->all());
+	}//end testRemovingALanguageDropsItsVoice()
+
+	/**
 	 * A language that is not a code is refused, and nothing is stored.
 	 *
 	 * @return void
