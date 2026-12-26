@@ -109,6 +109,7 @@ covered by EvalScoringServiceTest (testRubricPassesWhenJudgeScoreMeetsThreshold,
 testRubricJudgePolicyViolationFailsNotThrows).
 
 #### Scenario: Judge call is model-policy-enforced
+@e2e exclude covered by EvalScoringServiceTest::testRubricJudgePolicyViolationFailsNotThrows (phpunit; a ModelPolicyViolationException from the judge records passed false with an errorMessage instead of failing the run)
 - GIVEN an organisation whose effective ModelPolicy excludes the currently configured
   provider/model
 - WHEN a rubric case's judge call is made with that organisation supplied
@@ -442,6 +443,7 @@ covered by EvalRunServicePairedTest::testCrashBetweenHalvesNeverStripsTheAgentAn
 and the paired-run tests asserting `skillInstalls`/`installedOn` are untouched.
 
 #### Scenario: Stored installs survive a completed paired run
+@e2e exclude covered by EvalRunServicePairedTest::testL5WriteBackPatchesOnlyL5AndCarriesEverythingForward (phpunit; after a completed paired run the agent is never saved and the linked skill's installedOn is carried forward unchanged; the only skill write is the l5 save)
 
 - GIVEN an agent with two installed skills, one of which is dataset-linked
 - WHEN a paired run completes
