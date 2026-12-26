@@ -829,6 +829,11 @@
       <code><![CDATA[validWindow]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Service/Llm/NextcloudTaskClient.php">
+    <UnusedMethod>
+      <code><![CDATA[preferredProviderName]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/Llm/ProviderFactory.php">
     <TaintedSSRF>
       <code><![CDATA[$loop->url]]></code>
