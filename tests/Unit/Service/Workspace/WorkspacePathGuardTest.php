@@ -72,6 +72,7 @@ final class WorkspacePathGuardTest extends TestCase {
 
 	/**
 	 * @dataProvider lexicalEscapes
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-traversal-path-is-refused
 	 */
 	public function testATraversalPathIsRefusedBeforeAnyFilesystemOperation(string $path): void {
 		try {
@@ -83,6 +84,9 @@ final class WorkspacePathGuardTest extends TestCase {
 		}
 	}//end testATraversalPathIsRefusedBeforeAnyFilesystemOperation()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-symlink-escape-is-refused
+	 */
 	public function testASymlinkEscapeIsRefusedAfterResolutionNotOnItsLexicalForm(): void {
 		symlink($this->outside, $this->root . '/lib/escape');
 		$guard = new WorkspacePathGuard();
@@ -104,17 +108,26 @@ final class WorkspacePathGuardTest extends TestCase {
 		self::assertSame(realpath($this->root . '/lib/A.php'), $resolved);
 	}//end testALinkInsideTheWorkspaceStillResolves()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-hook-write-is-refused
+	 */
 	public function testAHookWriteIsRefusedAsForbidden(): void {
 		$this->assertForbidden(path: '.git/hooks/pre-commit');
 		self::assertFileDoesNotExist($this->root . '/.git/hooks/pre-commit');
 	}//end testAHookWriteIsRefusedAsForbidden()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-configuration-write-is-refused
+	 */
 	public function testAConfigurationWriteIsRefusedThoughItLiesInsideTheRoot(): void {
 		$this->assertForbidden(path: '.git/config');
 		$this->assertForbidden(path: './.git/config');
 		$this->assertForbidden(path: '.GIT/config');
 	}//end testAConfigurationWriteIsRefusedThoughItLiesInsideTheRoot()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-the-refusal-is-a-blanket-rule-not-an-allowlist
+	 */
 	public function testTheRefusalIsABlanketRuleNotAnAllowlist(): void {
 		// `description` executes nothing in any git version; it is refused anyway.
 		$this->assertForbidden(path: '.git/description');
