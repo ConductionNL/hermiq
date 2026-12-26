@@ -303,6 +303,7 @@ The system MUST offer a Schedules page listing the schedules the user owns or of
 - GIVEN a functional admin with twelve schedules across five agents, two of which failed
 - WHEN they open Schedules and filter on "Last result: failed"
 - THEN two rows show, each with its agent, next run and the error on hover
+- @e2e exclude covered by tests/Unit/Service/Schedule/ScheduleListServiceTest.php::testFiltersOnAgentEnabledAndAFailedLastResult (phpunit)
 
 #### Scenario: A colleague does not see another person's private agent's schedule
 - GIVEN a schedule of a private agent the user may not use
@@ -318,6 +319,7 @@ The system MUST show on the agent page how the agent starts: by hand, on a sched
 - GIVEN an agent with no schedule
 - WHEN a case handler enters "Summarise the open objections" under "By hand" and chooses "Run now"
 - THEN the run starts, appears in run history with trigger "manual", and no schedule was created
+- @e2e exclude covered by tests/Unit/Service/Schedule/ManualRunServiceTest.php::testARunByHandRunsAsTheCallerAndIsRecordedAsManual (phpunit)
 
 #### Scenario: An owner adds an event start
 - GIVEN the owner on the agent page
@@ -347,13 +349,13 @@ Hermiq MUST let a worker run a scheduled occurrence only after it has claimed th
 - GIVEN four background workers and one queued occurrence of the schedule "Nachtelijke zaakcontrole", added twice to the queue by accident
 - WHEN the workers pick up both jobs at the same moment
 - THEN exactly one run of that occurrence appears on the Runs page, and the other job exits without a run
-- @e2e exclude needs parallel worker processes; covered by a race test on the claim and a live check with two workers
+- @e2e exclude needs parallel worker processes; covered by tests/Unit/Service/ScheduleServiceParallelRunsTest.php::testAWorkerThatLosesTheClaimDoesNotRun (phpunit)
 
 #### Scenario: The kill switch engaged after queueing still stops the run
 - GIVEN an occurrence queued at 02:00
 - WHEN an administrator engages the organisation's kill switch at 02:01, before a worker picks it up
 - THEN the worker records the occurrence as skipped by the kill switch and does not run the agent
-- @e2e exclude timing across a background job; covered by PHPUnit on the worker
+- @e2e exclude timing across a background job; covered by tests/Unit/Service/ScheduleServiceParallelRunsTest.php::testAKillSwitchEngagedAfterQueueingSkipsTheRun (phpunit)
 
 ### Requirement: A lost worker is recorded as a failed run (REQ-PRUN-002)
 
@@ -363,7 +365,7 @@ Hermiq MUST mark an occurrence whose claim outlived its time-to-live without an 
 - GIVEN a running occurrence whose worker process is stopped
 - WHEN the claim's time-to-live passes and the next tick sweeps
 - THEN the schedule shows `failed` with "The worker stopped before the run finished.", and a retry, if the schedule has one, runs under a new attempt key
-- @e2e exclude killing a worker process; covered by PHPUnit on the sweep
+- @e2e exclude killing a worker process; covered by tests/Unit/Service/ScheduleServiceParallelRunsTest.php::testTheSweepFailsALostOccurrenceAndRetriesUnderANewKey (phpunit)
 
 ### Requirement: An administrator limits how many runs go at once (REQ-PRUN-003)
 
@@ -373,7 +375,7 @@ Hermiq MUST let only a Nextcloud administrator set a maximum of parallel runs fo
 - GIVEN a per-organisation limit of 2 and 40 nightly schedules of Gemeente Tilburg due at 02:00, with four workers
 - WHEN the workers run
 - THEN at most two Tilburg runs are running at any moment, and a run of another organisation due at 02:00 starts without waiting for all 40
-- @e2e exclude needs parallel workers and two organisations; covered by PHPUnit on the limit check and a live check
+- @e2e exclude needs parallel workers and two organisations; covered by tests/Unit/Service/ScheduleServiceParallelRunsTest.php::testAWorkerOverTheOrganisationLimitRequeuesTheOccurrence (phpunit)
 
 ## User Stories
 
