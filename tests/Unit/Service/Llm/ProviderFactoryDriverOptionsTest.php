@@ -88,6 +88,8 @@ class ProviderFactoryDriverOptionsTest extends TestCase {
 	 * OpenAI: the agent model, temperature and ceiling reach the client config.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-answers-with-the-temperature-its-owner-sets-req-spcov-002
 	 */
 	public function testOpenAiCarriesTheAgentsModelTemperatureAndCeiling(): void {
 		$driver = $this->factory()->createChatDriver(

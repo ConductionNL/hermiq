@@ -75,6 +75,8 @@ final class AgentTemperatureGuardListenerTest extends TestCase {
 	 * @param mixed $temperature The written temperature.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-answers-with-the-temperature-its-owner-sets-req-spcov-002
 	 */
 	#[DataProvider('inRange')]
 	public function testATemperatureFromZeroToTwoIsWritten(mixed $temperature): void {
@@ -108,6 +110,8 @@ final class AgentTemperatureGuardListenerTest extends TestCase {
 	 * @param mixed $temperature The written temperature.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-answers-with-the-temperature-its-owner-sets-req-spcov-002
 	 */
 	#[DataProvider('outOfRange')]
 	public function testATemperatureOutsideZeroToTwoIsRefused(mixed $temperature): void {
@@ -139,6 +143,8 @@ final class AgentTemperatureGuardListenerTest extends TestCase {
 	 * A changed temperature on an update is checked, so the stored agent keeps its old one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-answers-with-the-temperature-its-owner-sets-req-spcov-002
 	 */
 	public function testAChangedTemperatureOnAnUpdateIsChecked(): void {
 		$event = new ObjectUpdatingEvent(
