@@ -382,6 +382,8 @@ construction assertions (with-half = installed ∪ linked, per-skill detach).
 
 #### Scenario: Baseline mode requires linked skills
 
+@e2e exclude covered by EvalRunControllerTest::testBaselineWithEmptySkillRefsReturns400 (phpunit; an empty skillRefs with baseline true answers 400) and EvalRunServicePairedTest::testBaselineWithoutLinkedSkillsIsRejected (no case executes)
+
 - GIVEN a dataset whose `skillRefs` is empty
 - WHEN the owner triggers a run with `baseline: true`
 - THEN the response MUST be `400` and no case executes
@@ -468,6 +470,8 @@ usage-aggregation assertions; the cost note ON the trigger surface is browser-co
 via the baseline-toggle coverage in tests/e2e/skill-evals.spec.ts.
 
 #### Scenario: A blocked paired run executes neither half
+
+@e2e exclude covered by EvalRunServicePairedTest::testGateBlockedPairedRunExecutesNeitherHalf (phpunit; a budget hard cap records blocked_budget and neither half executes)
 
 - GIVEN the target organisation's budget has reached its hard cap
 - WHEN a paired run is triggered
