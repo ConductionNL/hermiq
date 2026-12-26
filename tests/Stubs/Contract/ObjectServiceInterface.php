@@ -13,12 +13,12 @@ namespace OCA\OpenRegister\Contract;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
+use OCA\OpenRegister\Contract\LockRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectValidationVerdict;
-use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
+use OCA\OpenRegister\Contract\UnlockRequest;
 use OCP\IUser;
 
 /**
@@ -434,11 +434,10 @@ interface ObjectServiceInterface {
 	 * @param LockRequest $request  The object, the process label, the duration in seconds and the flow
 	 *                              run step taking the lock. A run-scoped lock refuses every other caller,
 	 *                              the run's own runAs user included.
-	 * @param bool        $advisory Take an advisory (non-blocking) lock.
 	 *
 	 * @return array The resulting lock state.
 	 */
-	public function lockObject(LockRequest $request, bool $advisory=false): array;
+	public function lockObject(LockRequest $request): array;
 
 	/**
 	 * Delete many objects by UUID.
