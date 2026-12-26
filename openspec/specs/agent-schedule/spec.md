@@ -303,6 +303,7 @@ The system MUST offer a Schedules page listing the schedules the user owns or of
 - GIVEN a functional admin with twelve schedules across five agents, two of which failed
 - WHEN they open Schedules and filter on "Last result: failed"
 - THEN two rows show, each with its agent, next run and the error on hover
+- @e2e exclude covered by tests/Unit/Service/Schedule/ScheduleListServiceTest.php::testFiltersOnAgentEnabledAndAFailedLastResult (phpunit)
 
 #### Scenario: A colleague does not see another person's private agent's schedule
 - GIVEN a schedule of a private agent the user may not use
@@ -318,6 +319,7 @@ The system MUST show on the agent page how the agent starts: by hand, on a sched
 - GIVEN an agent with no schedule
 - WHEN a case handler enters "Summarise the open objections" under "By hand" and chooses "Run now"
 - THEN the run starts, appears in run history with trigger "manual", and no schedule was created
+- @e2e exclude covered by tests/Unit/Service/Schedule/ManualRunServiceTest.php::testARunByHandRunsAsTheCallerAndIsRecordedAsManual (phpunit)
 
 #### Scenario: An owner adds an event start
 - GIVEN the owner on the agent page
