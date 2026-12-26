@@ -187,6 +187,8 @@ unchanged; a `deny` tool MUST NOT be invoked under any circumstance; a `confirm`
 invoked until a matching human approval exists.
 
 #### Scenario: An auto-classified tool is invoked with no additional gate
+
+@e2e exclude covered by FacadeToolInvokerRefusalTest::testAToolWithNoPolicyEntryIsInvokedWithoutAGate (phpunit)
 - **GIVEN** a tool with no explicit entry in the effective policy's `toolPolicy`
 - **WHEN** the agent calls that tool
 - **THEN** the system MUST invoke it exactly as it would with no guardrail policy configured
