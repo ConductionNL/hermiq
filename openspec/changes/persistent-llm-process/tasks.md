@@ -47,6 +47,7 @@ Acceptance criteria:
 ## 3. Measure
 
 - [ ] Measure request-start → first MCP packet, before and after, same instance, same prompt
+  - 2026-12-26: `scripts/measure-mcp-gap.js` reads the gap from the Apache access log (the LogFormat with millisecond start times is in its header), compares a cold and a pooled run, and with the runner's saved `GET /pool` answer refuses to call a difference an improvement when the hit rate is 0 (`tests/measure-mcp-gap.spec.js`). The run itself, on an instance with a real CLI credential, is still open.
 - [x] Expose the pool hit rate
   - 2026-11-29: runner `GET /pool` (AppAPI-authenticated) returns hits, spawns, cold, fallbacks, reaps by reason, live processes and the hit rate (0 when nothing hit); every `/run` answer and log line names how it was served (`pool=hit|spawn|cold|fallback`).
 - [ ] Report the result even if it disappoints
