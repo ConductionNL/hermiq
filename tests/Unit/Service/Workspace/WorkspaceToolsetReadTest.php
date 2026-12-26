@@ -68,6 +68,9 @@ final class WorkspaceToolsetReadTest extends TestCase {
 		exec('rm -rf ' . escapeshellarg($this->base));
 	}//end tearDown()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-free-form-command-tool-is-not-offered
+	 */
 	public function testNoToolTakesACommandSubcommandRefspecOrRemoteUrl(): void {
 		$forbidden = ['command', 'cmd', 'args', 'argv', 'subcommand', 'refspec', 'url', 'remote', 'remoteUrl', 'force', 'shell', 'exec', 'script'];
 		foreach (WorkspaceToolDescriptors::ALL as $descriptor) {
