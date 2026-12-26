@@ -56,6 +56,8 @@ class BrokerHttpClientTest extends TestCase {
 	 * real secret and discards caller-supplied auth anyway.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-hermiq-holds-no-llm-api-key
 	 */
 	public function testAuthHeadersAreStripped(): void {
 		$client = new BrokerHttpClient(credentialId: 'cred-1', logger: new NullLogger());
@@ -86,6 +88,8 @@ class BrokerHttpClientTest extends TestCase {
 	 * No credential → no call. There is deliberately no app-held key to fall back to.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-hermiq-holds-no-llm-api-key
 	 */
 	public function testItFailsClosedWithoutACredential(): void {
 		$client = new BrokerHttpClient(credentialId: '', logger: new NullLogger());
