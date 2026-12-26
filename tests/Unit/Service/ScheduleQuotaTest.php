@@ -202,4 +202,27 @@ class ScheduleQuotaTest extends TestCase {
 
 		return $manager;
 	}//end appManager()
+
+	/**
+	 * Without OpenRegister installed the quota is null and OpenRegister is never reached.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-organisation-agent-and-schedule-quotas
+	 */
+	public function testWithoutOpenRegisterInstalledAnswersNull(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$manager = $this->createMock(IAppManager::class);
+		$manager->method('isInstalled')->willReturn(false);
+		$service = new ScheduleQuota(
+			$container,
+			$this->schemas(),
+			$this->session(),
+			$this->createMock(LoggerInterface::class),
+			$manager
+		);
+
+		$this->assertNull($service->status());
+	}//end testWithoutOpenRegisterInstalledAnswersNull()
 }//end class

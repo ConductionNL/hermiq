@@ -41,10 +41,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Talk;
 
 use OCA\Hermiq\Kernel\Contracts\TalkSessionRoomInterface;
-use OCA\Hermiq\Service\ObjectSaver;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
@@ -90,20 +87,6 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 	 * @var string
 	 */
 	private const UNTITLED = 'Hermiq session';
-
-	/**
-	 * OpenRegister register slug holding Hermiq objects.
-	 *
-	 * @var string
-	 */
-	private const REGISTER_SLUG = 'hermiq';
-
-	/**
-	 * Schema slug for session objects.
-	 *
-	 * @var string
-	 */
-	private const CONVERSATION_SCHEMA = 'agentsession';
 
 	/**
 	 * Constructor.
@@ -260,94 +243,21 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 				return $conversation;
 			}
 
-			return $this->recordRoom(conversation: $conversation, token: $token);
+			return $this->recorder()->record(conversation: $conversation, token: $token);
 		} catch (Throwable $e) {
-			return $this->afterFailedRecord(conversation: $conversation, error: $e);
+			return $this->recorder()->afterFailure(conversation: $conversation, error: $e);
 		}//end try
 
 	}//end attachToSession()
 
 	/**
-	 * Record a created room on the session.
+	 * The recorder that writes a created room back onto its session.
 	 *
-	 * @param ObjectEntity $conversation The session.
-	 * @param string $token The room token.
-	 *
-	 * @return ObjectEntity The saved session.
-	 *
-	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
+	 * @return TalkRoomRecorder
 	 */
-	private function recordRoom(ObjectEntity $conversation, string $token): ObjectEntity {
-		$payload = $conversation->getObject();
-		$payload['talkRoomToken'] = $token;
-		$payload['talkRoomOrigin'] = TalkRoomBinding::ORIGIN_CREATED;
-
-		return (new ObjectSaver())->save(
-			objectService: $this->objectService,
-			object: $payload,
-			target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-			options: ['uuid' => (string)$conversation->getUuid()]
-		);
-	}//end recordRoom()
-
-	/**
-	 * Log a failed room record and answer the session as stored.
-	 *
-	 * @param ObjectEntity $conversation The session.
-	 * @param Throwable $error What failed.
-	 *
-	 * @return ObjectEntity The session as stored, or the copy in hand.
-	 *
-	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
-	 */
-	private function afterFailedRecord(ObjectEntity $conversation, Throwable $error): ObjectEntity {
-		$this->logger->warning(
-			message: '[TalkSessionRoom] Could not record the room on the session',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'uuid' => (string)$conversation->getUuid(),
-				'error' => $error->getMessage(),
-			]
-		);
-
-		// 🔴 Re-read rather than returning the copy we came in with.
-		//
-		// The write and the OBJECT-EVENT DISPATCH that follows it share this
-		// try block, and the dispatch runs other apps' listeners. One of
-		// those throwing means the row was already written — observed live,
-		// where an unrelated app's listener raised on its own field and
-		// this method reported failure for a save that had succeeded. The
-		// caller would then hand the client a session with no room while
-		// the stored session had one, and nothing would ever reconcile them.
-		return $this->reread(conversation: $conversation);
-	}//end afterFailedRecord()
-
-	/**
-	 * Re-read a session, falling back to the copy in hand.
-	 *
-	 * @param ObjectEntity $conversation The session as last known.
-	 *
-	 * @return ObjectEntity The stored session, or the copy when it cannot be read.
-	 *
-	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
-	 */
-	private function reread(ObjectEntity $conversation): ObjectEntity {
-		try {
-			$fresh = $this->objectService->find(
-				id: (string)$conversation->getUuid(),
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA)
-			);
-
-			if ($fresh instanceof ObjectEntity) {
-				return $fresh;
-			}
-		} catch (Throwable $e) {
-			// Fall through — the copy in hand is still a usable session.
-		}
-
-		return $conversation;
-	}//end reread()
+	private function recorder(): TalkRoomRecorder {
+		return new TalkRoomRecorder(objectService: $this->objectService, logger: $this->logger);
+	}//end recorder()
 
 	/**
 	 * Rename the session's room, but only if the session OWNS it.

@@ -79,6 +79,7 @@ use Throwable;
  * @spec openspec/changes/agent-engine-port/tasks.md#1-port-the-chat-engine
  * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnLog
  */
 class EngineTurnGoldenTest extends TestCase {
 
