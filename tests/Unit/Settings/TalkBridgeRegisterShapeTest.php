@@ -202,6 +202,25 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 
 
 	/**
+	 * The import only updates already-existing schemas when info.version rose past the
+	 * release that carried the Talk properties (0.19.3 -> 0.20.0), and the property a
+	 * room-token filter targets is a plain string on the Conversation schema.
+	 *
+	 * @return void
+	 */
+	public function testTheVersionBumpMakesTheImportLand(): void {
+		$version = (string)$this->register->info->version;
+		$this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $version);
+		$this->assertGreaterThanOrEqual(0, version_compare($version, '0.20.0'), 'info.version must not drop below the bump that shipped the Talk properties');
+
+		$token = $this->properties(schema: 'Conversation')->talkRoomToken;
+		$this->assertSame('string', $token->type);
+		$this->assertTrue($this->valid(schema: 'Conversation', payload: ['agentId' => self::UUID, 'talkRoomToken' => 'abc123xy']));
+
+	}//end testTheVersionBumpMakesTheImportLand()
+
+
+	/**
 	 * The author's display name is stored as plain text captured at send time, so a later rename
 	 * cannot change it: the schema holds a string, not a reference resolved on read.
 	 *
