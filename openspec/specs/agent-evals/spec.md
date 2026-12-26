@@ -118,6 +118,7 @@ testRubricJudgePolicyViolationFailsNotThrows).
   fatal EvalRun failure
 
 #### Scenario: Judge score determines pass/fail against the case's threshold
+@e2e exclude covered by EvalScoringServiceTest::testRubricPassesWhenJudgeScoreMeetsThreshold and ::testRubricFailsWhenJudgeScoreBelowThreshold (phpunit; a judge score above the threshold passes with score and judgeRationale recorded, one below it fails)
 - GIVEN a rubric case with `rubricPassThreshold=0.7`
 - WHEN the judge returns a numeric score of `0.8`
 - THEN the case's `passed` is `true` and `score`/`judgeRationale` are recorded
@@ -208,6 +209,7 @@ produced in a browser — covered by EvalRunControllerTest::testNonOwnedDatasetR
 and testNonOwnedAgentReturns404.
 
 #### Scenario: Non-owner cannot trigger a run
+@e2e exclude covered by EvalRunControllerTest::testNonOwnedDatasetReturns404 (phpunit; a run on a dataset the caller does not own answers 404)
 - GIVEN an EvalDataset owned by user A
 - WHEN user B calls `POST /api/evals/{datasetId}/run`
 - THEN the response is `404 Not Found`
@@ -325,6 +327,7 @@ with `baselinePassRate`, and a `skillResults` entry per linked skill records
 `400`.
 
 #### Scenario: A paired run records both halves and the per-skill delta
+@e2e exclude covered by EvalRunServicePairedTest::testJointPairedRunRecordsBothHalvesAndDelta (phpunit; 4 cases in both halves, passRate 1.0, baselinePassRate 0.5, results and baselineResults of 4 each)
 
 - GIVEN an agent whose `evalBaselineMode` is unset and a dataset with 4 cases
   linked to one skill, run with `baseline: true`
@@ -352,6 +355,7 @@ rendering of a paired run is separately covered
 (`a-paired-run-renders-both-halves` in tests/e2e/skill-evals.spec.ts).
 
 #### Scenario: Per-skill mode runs one without-half per linked skill
+@e2e exclude covered by EvalRunServicePairedTest::testPerSkillModeRunsOneWithoutHalfPerSkill (phpunit; one with-half plus one without-half per linked skill, attributionMode per-skill)
 
 - GIVEN an agent whose `evalBaselineMode` is `per-skill` and a dataset with 3
   cases linked to two skills, run with `baseline: true`
@@ -445,6 +449,7 @@ and the paired-run tests asserting `skillInstalls`/`installedOn` are untouched.
   unchanged
 
 #### Scenario: A crash between halves never strips the agent
+@e2e exclude covered by EvalRunServicePairedTest::testCrashBetweenHalvesNeverStripsTheAgentAndWritesNoEvidence (phpunit; the run fails, the agent is never saved and no skill evidence is written)
 
 - GIVEN a paired run whose WITHOUT half is forced to fail with an
   infrastructure error after the WITH half completed
@@ -520,6 +525,7 @@ and testCrashBetweenHalvesNeverStripsTheAgentAndWritesNoEvidence; the resulting
 evidence RENDERING is browser-covered in tests/e2e/skill-evals.spec.ts.
 
 #### Scenario: Completing a paired run stamps l5 on the linked skill
+@e2e exclude covered by EvalRunServicePairedTest::testL5WriteBackPatchesOnlyL5AndCarriesEverythingForward (phpunit; one l5 save on the linked skill with dataset, passRate, baselineDelta, mode and lastValidated, every other field carried forward)
 
 - GIVEN a `joint`-mode paired run for a dataset linked to one skill completes
   with `passRate: 0.9` and `baselineDelta: 0.3`
