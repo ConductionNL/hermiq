@@ -56,6 +56,8 @@ absent or the bot is not enabled.
 
 #### Scenario: Talk is not installed
 
+@e2e exclude covered by tests/Unit/Service/Talk/TalkBotInstallerTest.php::testInstallWithoutTalkOrWithARefusalIsFalse and tests/Unit/Service/Talk/TalkBridgeStatusTest.php::testTalkAbsentStillDescribes and tests/Unit/Service/Talk/TalkSessionRoomTest.php::testWithoutTalkNoRoomIsAttempted and tests/Unit/Service/DeliveryServiceTest.php::testTalkAbsentFallsBackToNotification (phpunit)
+
 - GIVEN an instance without Talk
 - WHEN Hermiq boots, runs scheduled agents and renders its settings
 - THEN the system MUST behave exactly as it did before this feature existed
@@ -165,6 +167,8 @@ visible but latency and MUST NOT hold the sender's request.
 @e2e exclude Requires a registered triggerable provider; asserted by unit test on the hand-off selector.
 
 #### Scenario: Post-flush execution answers without a cron tick
+
+@e2e exclude covered by tests/Unit/Service/Talk/TalkTurnDispatcherInstantTest.php::testWithoutARunnerTheTurnRunsAfterTheResponse and tests/Unit/Service/Talk/TalkTurnDispatcherInstantTest.php::testThePostResponseRunnerRunsTheWorkAndContainsFailures (phpunit)
 
 - **GIVEN** no triggerable provider is registered and the runtime supports
   post-response execution
