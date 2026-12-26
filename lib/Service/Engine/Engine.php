@@ -640,19 +640,42 @@ class Engine implements EngineInterface {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
 	 */
 	private function turnEnvelope(array $turn, array $timings): array {
-		$totalTime = ($timings['context'] + $timings['history'] + $timings['llm']);
-
 		return [
 			'message' => $turn['aiResponse'],
 			// The persisted assistant message id, for SSE consumers.
 			'messageId' => (string)($turn['assistantStored']->getUuid() ?? ''),
 			'sources' => $turn['sources'],
-			'timings' => [
-				'context' => round($timings['context'], 2) . 's',
-				'history' => round($timings['history'], 3) . 's',
-				'llm' => round($timings['llm'], 2) . 's',
-				'total' => round($totalTime, 2) . 's',
-			],
+			'timings' => $this->turnTimings(timings: $timings),
+		] + $this->turnRunRecord(turn: $turn) + $this->turnAnswerRecord(turn: $turn);
+	}//end turnEnvelope()
+
+	/**
+	 * The turn's timings as the display strings of the envelope, with the total.
+	 *
+	 * @param array<string, float> $timings The context, history and llm timings.
+	 *
+	 * @return array<string, string>
+	 */
+	private function turnTimings(array $timings): array {
+		$totalTime = ($timings['context'] + $timings['history'] + $timings['llm']);
+
+		return [
+			'context' => round($timings['context'], 2) . 's',
+			'history' => round($timings['history'], 3) . 's',
+			'llm' => round($timings['llm'], 2) . 's',
+			'total' => round($totalTime, 2) . 's',
+		];
+	}//end turnTimings()
+
+	/**
+	 * What the run itself recorded: usage, cache, attachment notices, attachments and steps.
+	 *
+	 * @param array<string, mixed> $turn The finished turn.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function turnRunRecord(array $turn): array {
+		return [
 			// Per-run LLM token/latency usage for run-cost recording
 			// (run-analytics / ScheduleService::lastRunUsage): load-bearing,
 			// see class docblock.
@@ -668,6 +691,18 @@ class Engine implements EngineInterface {
 			// Run-trace-observability: the collector's full ordered step
 			// timeline, empty when no collector was supplied.
 			'steps' => $turn['trace']?->toArray() ?? [],
+		];
+	}//end turnRunRecord()
+
+	/**
+	 * How the answer came about: provenance, reasoning, context usage, scope and skills.
+	 *
+	 * @param array<string, mixed> $turn The finished turn.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function turnAnswerRecord(array $turn): array {
+		return [
 			// Chat-how-an-answer-came-about: the record stored on the answer.
 			'provenance' => $turn['provenance'],
 			// D3: the reasoning as stored on the answer, or null, and whether it was withheld.
@@ -682,7 +717,7 @@ class Engine implements EngineInterface {
 			// recorded on the run's audit entry for ALL runs.
 			'skillsUsed' => $turn['skillsUsed'],
 		];
-	}//end turnEnvelope()
+	}//end turnAnswerRecord()
 
 	/**
 	 * Hand the finished chat turn to trace export (observability-export-traces D5).

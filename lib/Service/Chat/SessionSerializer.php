@@ -70,29 +70,10 @@ class SessionSerializer {
 	 */
 	public function serializeConversation(ObjectEntity $conversation, string $userId = ''): array {
 		$data = $conversation->getObject();
-		$metadata = ($data['metadata'] ?? null);
 
-		$serialized = $this->identityFields(conversation: $conversation, data: $data) + [
-			// Chat-work-together-in-one-session: who else is in it, and whether the
-			// caller owns it or was invited, so /chat can group "Shared with me".
-			'participants' => $this->participation->roster(conversationData: $data),
-			'role' => $this->roleOf(data: $data, userId: $userId),
-			'talkRoomToken' => ($data['talkRoomToken'] ?? null),
-			'metadata' => $metadata,
-			'subject' => $this->subject->subjectOf(sessionData: $data),
-			// Session-entity-links: what this session is about, each link with its label.
-			'links' => SessionLinks::linksOf(sessionData: $data),
-			// Agents-instruction-variables: the answers to the agent's start fields,
-			// shown in the session header.
-			'startValues' => (array)($data['startValues'] ?? []),
-			'deletedAt' => $this->deletedAtOf(metadata: $metadata),
-			// Chat-fork-and-share-link: the session and answer a fork was made from.
-			'forkedFrom' => ($data['forkedFrom'] ?? null),
-			// Chat-fork-and-share-link: how many read-only shares the owner made; others see 0.
-			'shareCount' => $this->shareCountFor(data: $data, userId: $userId),
-			'created' => $conversation->getCreated()?->format('c'),
-			'updated' => $conversation->getUpdated()?->format('c'),
-		];
+		$serialized = $this->identityFields(conversation: $conversation, data: $data)
+			+ $this->sessionContextFields(data: $data, userId: $userId)
+			+ $this->sessionStateFields(conversation: $conversation, data: $data, userId: $userId);
 
 		// Memory-project-scopes: a session in a project names it; any other keeps its shape.
 		if (is_string($data['projectKey'] ?? null) === true && $data['projectKey'] !== '') {
@@ -103,6 +84,61 @@ class SessionSerializer {
 	}//end serializeConversation()
 
 	/**
+	 * Who is in a session, what it is about and where it is linked.
+	 *
+	 * @param array<string, mixed> $data   The session payload.
+	 * @param string               $userId The caller, to tell owner from participant.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/session-surface/spec.md#requirement-a-session-may-name-the-record-it-is-about
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SessionLinks is a set of pure functions over session data; it
+	 * holds no state to inject.
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
+	 */
+	private function sessionContextFields(array $data, string $userId): array {
+		return [
+			// Chat-work-together-in-one-session: who else is in it, and whether the
+			// caller owns it or was invited, so /chat can group "Shared with me".
+			'participants' => $this->participation->roster(conversationData: $data),
+			'role' => $this->roleOf(data: $data, userId: $userId),
+			'talkRoomToken' => ($data['talkRoomToken'] ?? null),
+			'metadata' => ($data['metadata'] ?? null),
+			'subject' => $this->subject->subjectOf(sessionData: $data),
+			// Session-entity-links: what this session is about, each link with its label.
+			'links' => SessionLinks::linksOf(sessionData: $data),
+		];
+	}//end sessionContextFields()
+
+	/**
+	 * A session's start values, deletion, fork origin, share count and times.
+	 *
+	 * @param ObjectEntity         $conversation The conversation object.
+	 * @param array<string, mixed> $data         The session payload.
+	 * @param string               $userId       The caller, to count the shares only for the owner.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
+	 */
+	private function sessionStateFields(ObjectEntity $conversation, array $data, string $userId): array {
+		return [
+			// Agents-instruction-variables: the answers to the agent's start fields,
+			// shown in the session header.
+			'startValues' => (array)($data['startValues'] ?? []),
+			'deletedAt' => $this->deletedAtOf(metadata: ($data['metadata'] ?? null)),
+			// Chat-fork-and-share-link: the session and answer a fork was made from.
+			'forkedFrom' => ($data['forkedFrom'] ?? null),
+			// Chat-fork-and-share-link: how many read-only shares the owner made; others see 0.
+			'shareCount' => $this->shareCountFor(data: $data, userId: $userId),
+			'created' => $conversation->getCreated()?->format('c'),
+			'updated' => $conversation->getUpdated()?->format('c'),
+		];
+	}//end sessionStateFields()
+
+	/**
 	 * Who a session is, who owns it and what started it.
 	 *
 	 * @param ObjectEntity $conversation The conversation object.
@@ -111,6 +147,9 @@ class SessionSerializer {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 *
+	 * @psalm-suppress UnusedMethod Psalm skips the bodies of this class's public serializers, whose
+	 * parameters are OpenRegister's ObjectEntity (absent from analysis), so it sees no call here.
 	 */
 	private function identityFields(ObjectEntity $conversation, array $data): array {
 		return [
@@ -140,6 +179,8 @@ class SessionSerializer {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SessionShareService::shares is a pure read of session data.
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
 	 */
 	private function shareCountFor(array $data, string $userId): int {
 		if ($this->roleOf(data: $data, userId: $userId) !== 'owner') {
@@ -157,6 +198,8 @@ class SessionSerializer {
 	 * @return mixed
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
 	 */
 	private function deletedAtOf(mixed $metadata): mixed {
 		if (is_array($metadata) === false) {
@@ -201,6 +244,25 @@ class SessionSerializer {
 	public function serializeMessage(ObjectEntity $message): array {
 		$data = $message->getObject();
 
+		return array_merge(
+			$this->messageIdentity(message: $message, data: $data),
+			$this->messageAuthorship(data: $data),
+			$this->messageAnswerRecord(data: $data),
+			['created' => $message->getCreated()?->format('c')]
+		);
+	}//end serializeMessage()
+
+	/**
+	 * The id, session, role and content of a message.
+	 *
+	 * @param ObjectEntity         $message The message object.
+	 * @param array<string, mixed> $data    The message's stored fields.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
+	 */
+	private function messageIdentity(ObjectEntity $message, array $data): array {
 		return [
 			'id' => $message->getUuid(),
 			'uuid' => $message->getUuid(),
@@ -217,6 +279,20 @@ class SessionSerializer {
 			'role' => ($data['role'] ?? null),
 			'content' => ($data['content'] ?? null),
 			'sources' => ($data['sources'] ?? []),
+		];
+	}//end messageIdentity()
+
+	/**
+	 * Who asked a message, where it was typed and what was attached.
+	 *
+	 * @param array<string, mixed> $data The message's stored fields.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
+	 */
+	private function messageAuthorship(array $data): array {
+		return [
 			// Who asked this turn (null on the agent's own turns), so a shared session shows it.
 			'authorId' => ($data['authorId'] ?? null),
 			'authorDisplayName' => ($data['authorDisplayName'] ?? null),
@@ -225,6 +301,20 @@ class SessionSerializer {
 			'channel' => ($data['channel'] ?? null),
 			// The files attached to this turn, as references (chat-attachments-and-images).
 			'attachments' => ($data['attachments'] ?? []),
+		];
+	}//end messageAuthorship()
+
+	/**
+	 * How an answer came about: provenance, reasoning, translation, cache and scope.
+	 *
+	 * @param array<string, mixed> $data The message's stored fields.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @psalm-suppress UnusedMethod See identityFields(): the caller is not analysed.
+	 */
+	private function messageAnswerRecord(array $data): array {
+		return [
 			// How the answer came about (chat-how-an-answer-came-about): the stored record
 			// and its sentences in the reader's language; null on a turn without one.
 			'provenance' => ($data['provenance'] ?? null),
@@ -240,9 +330,8 @@ class SessionSerializer {
 			'fromCache' => ((string)(((array)($data['answerCache'] ?? []))['entryId'] ?? '') !== ''),
 			// The scope the answer was given (memory-retrieval-scope D5); null on a turn without one.
 			'retrievalScope' => ($data['retrievalScope'] ?? null),
-			'created' => $message->getCreated()?->format('c'),
 		];
-	}//end serializeMessage()
+	}//end messageAnswerRecord()
 
 	/**
 	 * The sentences saying how an answer came about, or none without a record.
