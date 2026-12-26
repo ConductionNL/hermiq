@@ -539,6 +539,7 @@ evidence RENDERING is browser-covered in tests/e2e/skill-evals.spec.ts.
   MUST be unchanged
 
 #### Scenario: A gate-blocked run writes no evidence
+@e2e exclude covered by EvalRunServicePairedTest::testKillSwitchBlockedPairedRunWritesNoEvidence (phpunit; an engaged kill-switch records blocked_killswitch, neither half executes and no skill or agent is saved)
 
 - GIVEN a paired run recorded `blocked_killswitch`
 - WHEN the run persists

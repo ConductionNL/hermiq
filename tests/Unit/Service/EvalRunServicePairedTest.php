@@ -329,9 +329,9 @@ class EvalRunServicePairedTest extends TestCase {
 	 *
 	 * @return ScheduleService
 	 */
-	private function scheduleService(array &$overrides, string $markerSkill = 'skill-a'): ScheduleService {
+	private function scheduleService(array &$overrides, string $markerSkill = 'skill-a', bool $engaged = false): ScheduleService {
 		$schedule = $this->createMock(ScheduleService::class);
-		$schedule->method('isOrganisationEngaged')->willReturn(false);
+		$schedule->method('isOrganisationEngaged')->willReturn($engaged);
 		$schedule->method('runAgentAsOwner')->willReturnCallback(
 			function (
 				string $owner,
@@ -946,6 +946,35 @@ class EvalRunServicePairedTest extends TestCase {
 		$this->assertCount(0, $objectService->savesFor('agentskill'));
 
 	}//end testGateBlockedPairedRunExecutesNeitherHalf()
+
+	/**
+	 * A paired run the kill-switch blocks executes neither half and leaves every
+	 * linked skill's evidence unchanged (scenario "A gate-blocked run writes no evidence").
+	 *
+	 * @return void
+	 */
+	public function testKillSwitchBlockedPairedRunWritesNoEvidence(): void {
+		$overrides = [];
+		$schedule = $this->scheduleService($overrides, engaged: true);
+
+		$budget = $this->createMock(BudgetService::class);
+		$budget->expects($this->never())->method('isBlocked');
+
+		$objectService = new RecordingObjectService(
+			objects: [
+				'agent-uuid' => $this->entity('agent-uuid', ['name' => 'demo-agent', 'skillInstalls' => []]),
+			]
+		);
+		$service = $this->service(objectService: $objectService, schedule: $schedule, budget: $budget);
+
+		$result = $service->run($this->dataset($this->cases(2), skillRefs: ['skill-a', 'skill-b']), $this->agent(), baseline: true);
+
+		$this->assertSame('blocked_killswitch', $result['status']);
+		$this->assertCount(0, $overrides);
+		$this->assertCount(0, $objectService->savesFor('agentskill'));
+		$this->assertCount(0, $objectService->savesFor('agent'));
+
+	}//end testKillSwitchBlockedPairedRunWritesNoEvidence()
 
 	/**
 	 * Baseline mode on a dataset without linked skills is rejected before any
