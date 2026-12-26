@@ -39,6 +39,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\Llm\NextcloudTaskClient
  * @uses   \OCA\Hermiq\Service\Llm\NextcloudChatMapper
  * @uses   \OCA\Hermiq\Service\Llm\ProviderUnavailableException
+ * @uses   \OCA\Hermiq\Service\Llm\ToolCallRunner
  */
 class NextcloudTaskClientCoverageTest extends TestCase {
 

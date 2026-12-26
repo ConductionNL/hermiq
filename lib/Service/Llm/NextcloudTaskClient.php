@@ -200,11 +200,7 @@ class NextcloudTaskClient {
 			$available = $this->isAvailable(taskTypeId: $taskTypeId);
 			$providerName = '';
 			if ($available === true) {
-				try {
-					$providerName = (string)$this->taskManager->getPreferredProvider($taskTypeId)->getName();
-				} catch (Throwable) {
-					$providerName = '';
-				}
+				$providerName = $this->preferredProviderName(taskTypeId: $taskTypeId);
 			}
 
 			$result[$key] = ['taskType' => $taskTypeId, 'available' => $available, 'provider' => $providerName];
@@ -212,6 +208,23 @@ class NextcloudTaskClient {
 
 		return $result;
 	}//end availability()
+
+	/**
+	 * The name of the preferred provider for a task type, '' when it cannot be read.
+	 *
+	 * @param string $taskTypeId The task type id.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-5-1
+	 */
+	public function preferredProviderName(string $taskTypeId): string {
+		try {
+			return (string)$this->taskManager->getPreferredProvider($taskTypeId)->getName();
+		} catch (Throwable) {
+			return '';
+		}
+	}//end preferredProviderName()
 
 	/**
 	 * Whether the last chat() stopped at the agent's tool-call cap.
@@ -364,7 +377,7 @@ class NextcloudTaskClient {
 		$history = $split['history'];
 		$input = $split['input'];
 		$toolMessages = [];
-		$executed = 0;
+		$runner = new ToolCallRunner(toolExecutor: $toolExecutor, cap: $cap);
 		$text = '';
 
 		// At most one task per allowed tool call plus the closing one.
@@ -378,14 +391,14 @@ class NextcloudTaskClient {
 				break;
 			}
 
-			if ($executed >= $cap) {
+			if ($runner->exhausted() === true) {
 				$this->lastCallHitToolCap = true;
 				break;
 			}
 
 			$history = $this->mapper->appendRound(history: $history, input: $input, toolMessages: $toolMessages, text: $text, toolCalls: $toolCalls);
 			$input = '';
-			$toolMessages = (new ToolCallRunner())->run(toolCalls: $toolCalls, toolExecutor: $toolExecutor, executed: $executed, cap: $cap);
+			$toolMessages = $runner->run(toolCalls: $toolCalls);
 		}//end for
 
 		return $this->withCapNotice(text: $text);

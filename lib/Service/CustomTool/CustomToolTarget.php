@@ -177,11 +177,11 @@ final class CustomToolTarget {
 	 * @return string
 	 */
 	private function text(array $payload, string $field): string {
-		$value = ($payload[$field] ?? '');
-		if (is_string($value) === false) {
-			return '';
+		$text = '';
+		if (is_string($payload[$field] ?? null) === true) {
+			$text = trim($payload[$field]);
 		}
 
-		return trim($value);
+		return $text;
 	}//end text()
 }//end class
