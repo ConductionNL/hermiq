@@ -22,6 +22,9 @@ declare(strict_types=1);
 
 namespace OCA\AppAPI {
 
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+
 	if (class_exists(PublicFunctions::class) === false) {
 		/**
 		 * Stand-in so the factory sees AppAPI's public interface.
@@ -53,13 +56,12 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 
 	/**
 	 * What a `cli` turn does when it cannot be governed or its credential cannot be resolved.
-	 *
-	 * @covers \OCA\Hermiq\Service\Llm\ProviderFactory
-	 * @uses   \OCA\Hermiq\Service\Llm\AnthropicCliRunner
-	 * @uses   \OCA\Hermiq\Service\Llm\CliRunTokens
-	 * @uses   \OCA\Hermiq\Service\Llm\CliTurn
-	 * @uses \OCA\Hermiq\Service\Llm\NextcloudTaskClient
 	 */
+	#[CoversClass(\OCA\Hermiq\Service\Llm\ProviderFactory::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\AnthropicCliRunner::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\CliRunTokens::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\CliTurn::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\NextcloudTaskClient::class)]
 	final class ProviderFactoryCliFailuresTest extends TestCase {
 
 		/** @var array<int, array<int, mixed>> The runner requests received. */

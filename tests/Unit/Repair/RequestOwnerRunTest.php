@@ -24,14 +24,14 @@ namespace OCA\Hermiq\Tests\Unit\Repair;
 use OCA\Hermiq\Repair\RequestOwnerRun;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for RequestOwnerRun.
- *
- * @covers \OCA\Hermiq\Repair\RequestOwnerRun
  */
+#[CoversClass(\OCA\Hermiq\Repair\RequestOwnerRun::class)]
 class RequestOwnerRunTest extends TestCase {
 
 	/**

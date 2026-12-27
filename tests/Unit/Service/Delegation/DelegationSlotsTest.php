@@ -27,13 +27,13 @@ use OCA\Hermiq\Service\Delegation\DelegatedTurn;
 use OCA\Hermiq\Service\Delegation\DelegationSlots;
 use OCA\Hermiq\Service\Delegation\PassedDelegation;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Delegation\DelegationSlots
- * @uses   \OCA\Hermiq\Service\Delegation\PassedDelegation
- * @uses   \OCA\Hermiq\Service\Delegation\DelegatedTurn
- */
+#[CoversClass(\OCA\Hermiq\Service\Delegation\DelegationSlots::class)]
+#[UsesClass(\OCA\Hermiq\Service\Delegation\PassedDelegation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Delegation\DelegatedTurn::class)]
 final class DelegationSlotsTest extends TestCase {
 
 	/**

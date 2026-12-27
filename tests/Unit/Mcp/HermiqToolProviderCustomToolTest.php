@@ -46,6 +46,8 @@ use OCP\Files\IRootFolder;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Mail\IMailer;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -53,12 +55,11 @@ use RuntimeException;
 
 /**
  * A `hermiq.custom_<slug>` call reaches CustomToolInvoker, and never throws.
- *
- * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
- * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses \OCA\Hermiq\Mcp\NativeToolCall
- * @uses   \OCA\Hermiq\Mcp\PimToolRouter
  */
+#[CoversClass(\OCA\Hermiq\Mcp\HermiqToolProvider::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\NativeToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\PimToolRouter::class)]
 class HermiqToolProviderCustomToolTest extends TestCase {
 
 	/**

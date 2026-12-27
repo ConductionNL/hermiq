@@ -31,14 +31,14 @@ use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Nextcloud delivers an event only to the listeners registered on its own
  * class, so the draft events need their own registration.
- *
- * @covers \OCA\Hermiq\Listener\ListenerRegistrar
  */
+#[CoversClass(\OCA\Hermiq\Listener\ListenerRegistrar::class)]
 class AgentObjectListenersTest extends TestCase {
 
 	/**

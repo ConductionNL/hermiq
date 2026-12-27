@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Repair\Support;
 
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -34,10 +35,10 @@ use Stringable;
 /**
  * Exact schema ids by register, and the failure answers.
  *
- * @covers \OCA\Hermiq\Repair\Support\RegisterScopedSchema
  *
  * @spec openspec/changes/session-data-migration/specs/session-data-migration/spec.md
  */
+#[CoversClass(\OCA\Hermiq\Repair\Support\RegisterScopedSchema::class)]
 class RegisterScopedSchemaTest extends TestCase {
 
 	/**

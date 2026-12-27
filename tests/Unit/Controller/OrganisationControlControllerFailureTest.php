@@ -25,14 +25,13 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Controller\OrganisationControlController
- */
+#[CoversClass(\OCA\Hermiq\Controller\OrganisationControlController::class)]
 class OrganisationControlControllerFailureTest extends TestCase {
 
 	/**

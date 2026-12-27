@@ -28,6 +28,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -37,10 +38,10 @@ use Stringable;
 /**
  * Golden comparison of the unique conversation title.
  *
- * @covers \OCA\Hermiq\Service\Engine\ConversationManagementHandler
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-1-1
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ConversationManagementHandler::class)]
 class ConversationUniqueTitleGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../../Fixtures/Golden/conversation-unique-title.json';

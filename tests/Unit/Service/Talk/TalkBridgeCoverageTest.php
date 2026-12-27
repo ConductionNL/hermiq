@@ -27,6 +27,7 @@ use OCA\Talk\Chat\ReactionManager;
 use OCA\Talk\Participant;
 use OCA\Talk\Room;
 use OCP\Talk\IBroker;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -34,9 +35,8 @@ use RuntimeException;
 
 /**
  * Guarded Talk calls: true on success, false or null (never an exception) on failure.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkBridge
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkBridge::class)]
 final class TalkBridgeCoverageTest extends TestCase {
 
 	/**

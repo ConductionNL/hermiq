@@ -30,12 +30,12 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Eval\EvalTemplateCopier
- * @uses   \OCA\Hermiq\Repair\SeedBiasEvalTemplate
- */
+#[CoversClass(\OCA\Hermiq\Service\Eval\EvalTemplateCopier::class)]
+#[UsesClass(\OCA\Hermiq\Repair\SeedBiasEvalTemplate::class)]
 class EvalTemplateCopierTest extends TestCase {
 
 	/**

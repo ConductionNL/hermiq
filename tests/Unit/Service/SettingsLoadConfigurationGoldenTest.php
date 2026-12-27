@@ -29,6 +29,7 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -38,10 +39,10 @@ use Stringable;
 /**
  * Golden comparison of the register configuration import.
  *
- * @covers \OCA\Hermiq\Service\SettingsService
  *
  * @spec openspec/specs/settings-management/spec.md#req-cfg-003-reload-configuration-from-json-file-admin-only
  */
+#[CoversClass(\OCA\Hermiq\Service\SettingsService::class)]
 class SettingsLoadConfigurationGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/settings-load-configuration.json';

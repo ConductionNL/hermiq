@@ -27,28 +27,28 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\IRootFolder;
 use OCP\IAppConfig;
 use OCP\IConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\CodeSandbox\RunCodeTool
- * @uses   \OCA\Hermiq\Mcp\CodeSandboxToolDescriptors
- * @uses   \OCA\Hermiq\Service\CodeSandbox\CodeSandboxSettings
- * @uses   \OCA\Hermiq\Service\CodeSandbox\WorkspaceTransfer
- * @uses   \OCA\Hermiq\Service\Workspace\ServerSideWorkspaceProvider
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspacePathGuard
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceRunScope
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceException
- * @uses   \OCA\Hermiq\Service\Workspace\SessionWorkspaceKey
- * @uses   \OCA\Hermiq\Service\Workspace\GitRunner
- * @uses   \OCA\Hermiq\Service\Workspace\GitCommand
- * @uses   \OCA\Hermiq\Service\Workspace\GitProcess
- * @uses   \OCA\Hermiq\Service\Workspace\CheckoutRequest
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceBudget
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceReaper
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceTree
- */
+#[CoversClass(\OCA\Hermiq\Service\CodeSandbox\RunCodeTool::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CodeSandboxToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\CodeSandboxSettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\WorkspaceTransfer::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\ServerSideWorkspaceProvider::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspacePathGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceRunScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\SessionWorkspaceKey::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitCommand::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitProcess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\CheckoutRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceBudget::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceReaper::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceTree::class)]
 final class RunCodeToolWorkspaceTest extends TestCase {
 
 	private const RUN = 'run-1';

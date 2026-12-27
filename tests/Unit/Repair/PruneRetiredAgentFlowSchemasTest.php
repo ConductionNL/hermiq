@@ -36,17 +36,18 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\SchemaDeletionService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * @covers \OCA\Hermiq\Repair\PruneRetiredAgentFlowSchemas
- * @uses \OCA\Hermiq\Repair\SchemaPruneRun
- *
  * @spec openspec/specs/flow-authoring/spec.md#requirement-a-flow-is-stored-once-by-openregister-req-fa-002
  */
+#[CoversClass(\OCA\Hermiq\Repair\PruneRetiredAgentFlowSchemas::class)]
+#[UsesClass(\OCA\Hermiq\Repair\SchemaPruneRun::class)]
 final class PruneRetiredAgentFlowSchemasTest extends TestCase {
 
 	/**

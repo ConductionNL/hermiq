@@ -30,6 +30,8 @@ use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IMemcache;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -37,12 +39,12 @@ use RuntimeException;
 /**
  * Claims are insert-only, TTL'd, and remember finished turns.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnClaims
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnId
- * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnClaims::class)]
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnId::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
 final class TalkTurnClaimsTest extends TestCase {
 
 	/**

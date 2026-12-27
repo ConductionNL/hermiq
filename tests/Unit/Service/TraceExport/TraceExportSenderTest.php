@@ -23,15 +23,15 @@ use OCA\Hermiq\Service\TraceExport\TraceExportSender;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
  * Delivery outcomes of one trace batch.
- *
- * @covers \OCA\Hermiq\Service\TraceExport\TraceExportSender
  */
+#[CoversClass(\OCA\Hermiq\Service\TraceExport\TraceExportSender::class)]
 final class TraceExportSenderTest extends TestCase {
 
 	/**

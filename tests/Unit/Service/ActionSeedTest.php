@@ -24,11 +24,10 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\ActionSeed;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\ActionSeed
- */
+#[CoversClass(\OCA\Hermiq\Service\ActionSeed::class)]
 final class ActionSeedTest extends TestCase {
 
 	public function testEverySeededActionHasALabelAndADescription(): void {

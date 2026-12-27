@@ -32,15 +32,14 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\PublicChat\PublicRetrievalService
- * @covers \OCA\Hermiq\Service\PublicChat\QuestionTerms
- * @covers \OCA\Hermiq\Service\PublicChat\ScopeSchemas
- */
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\PublicRetrievalService::class)]
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\QuestionTerms::class)]
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\ScopeSchemas::class)]
 class PublicRetrievalServiceTest extends TestCase {
 
 	/**

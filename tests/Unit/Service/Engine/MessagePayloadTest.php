@@ -23,15 +23,16 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\MessagePayload;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Empty parts are left out, records are kept whenever given, attachments re-indexed.
  *
- * @covers \OCA\Hermiq\Service\Engine\MessagePayload
  *
  * @spec openspec/specs/talk-shared-sessions/spec.md#requirement-each-human-turn-records-its-author
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\MessagePayload::class)]
 final class MessagePayloadTest extends TestCase {
 
 	private const MESSAGE = ['sessionId' => 's-1', 'role' => 'assistant', 'content' => 'Hello'];

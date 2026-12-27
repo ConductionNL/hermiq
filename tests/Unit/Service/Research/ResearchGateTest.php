@@ -27,14 +27,14 @@ use OCA\Hermiq\Service\Research\ResearchGate;
 use OCA\Hermiq\Service\TenantKillSwitch;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\ResearchGate
- * @uses   \OCA\Hermiq\Service\TenantKillSwitch
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchGate::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
 final class ResearchGateTest extends TestCase {
 
 	/**

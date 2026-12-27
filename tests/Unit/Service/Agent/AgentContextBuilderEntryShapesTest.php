@@ -21,14 +21,14 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Agent;
 
 use OCA\Hermiq\Service\Agent\AgentContextBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins every allowlist entry shape, the entries that name nothing, and the
  * `maxLength` caps that leave a value alone.
- *
- * @covers \OCA\Hermiq\Service\Agent\AgentContextBuilder
  */
+#[CoversClass(\OCA\Hermiq\Service\Agent\AgentContextBuilder::class)]
 class AgentContextBuilderEntryShapesTest extends TestCase {
 
 	/**

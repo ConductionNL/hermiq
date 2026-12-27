@@ -22,24 +22,25 @@ namespace OCA\Hermiq\Tests\Unit\AppInfo;
 use OCA\Hermiq\AppInfo\Application;
 use OCA\Hermiq\Listener\AgentWaiverChangeListener;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
 /**
  * Listeners on one event run in registration order, so the order is part of the contract.
- *
- * @covers \OCA\Hermiq\AppInfo\Application
- * @uses   \OCA\Hermiq\AppInfo\OpenRegisterAutoloader
- * @uses \OCA\Hermiq\Listener\ListenerRegistrar
- * @uses \OCA\Hermiq\Mcp\McpRegistrar
- * @uses \OCA\Hermiq\Middleware\MiddlewareRegistrar
- * @uses \OCA\Hermiq\Notification\NotificationRegistrar
- * @uses \OCA\Hermiq\Service\ContractBindings
- * @uses \OCA\Hermiq\Service\ServiceRegistrar
- * @uses \OCA\Hermiq\TaskProcessing\AudioToAudioTranslateProvider
- * @uses \OCA\Hermiq\TaskProcessing\ProviderRegistrar
- * @uses \OCA\Hermiq\Tenant\TenantRegistrar
  */
+#[CoversClass(\OCA\Hermiq\AppInfo\Application::class)]
+#[UsesClass(\OCA\Hermiq\AppInfo\OpenRegisterAutoloader::class)]
+#[UsesClass(\OCA\Hermiq\Listener\ListenerRegistrar::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\McpRegistrar::class)]
+#[UsesClass(\OCA\Hermiq\Middleware\MiddlewareRegistrar::class)]
+#[UsesClass(\OCA\Hermiq\Notification\NotificationRegistrar::class)]
+#[UsesClass(\OCA\Hermiq\Service\ContractBindings::class)]
+#[UsesClass(\OCA\Hermiq\Service\ServiceRegistrar::class)]
+#[UsesClass(\OCA\Hermiq\TaskProcessing\AudioToAudioTranslateProvider::class)]
+#[UsesClass(\OCA\Hermiq\TaskProcessing\ProviderRegistrar::class)]
+#[UsesClass(\OCA\Hermiq\Tenant\TenantRegistrar::class)]
 class ApplicationRegistrationGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/application-registrations.json';

@@ -30,6 +30,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -39,13 +41,12 @@ use Throwable;
 
 /**
  * The remaining paths of the remote agent store, the A2A client and remote tasks.
- *
- * @covers \OCA\Hermiq\Service\RemoteAgent\A2aClient
- * @covers \OCA\Hermiq\Service\RemoteAgent\RemoteAgentService
- * @covers \OCA\Hermiq\Service\RemoteAgent\RemoteTasks
- * @uses \OCA\Hermiq\Service\Handoff\FlowTurn
- * @uses \OCA\Hermiq\Support\FleetAppId
  */
+#[CoversClass(\OCA\Hermiq\Service\RemoteAgent\A2aClient::class)]
+#[CoversClass(\OCA\Hermiq\Service\RemoteAgent\RemoteAgentService::class)]
+#[CoversClass(\OCA\Hermiq\Service\RemoteAgent\RemoteTasks::class)]
+#[UsesClass(\OCA\Hermiq\Service\Handoff\FlowTurn::class)]
+#[UsesClass(\OCA\Hermiq\Support\FleetAppId::class)]
 class RemoteAgentCoverageTest extends TestCase {
 
 	/**

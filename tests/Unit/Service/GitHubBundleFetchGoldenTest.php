@@ -37,6 +37,8 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -48,19 +50,19 @@ use Stringable;
 /**
  * Golden comparison of the bundle fetch.
  *
- * @covers \OCA\Hermiq\Service\FederatedStoreCatalog
- * @uses   \OCA\Hermiq\Service\GitHubCatalogPayload
- * @uses   \OCA\Hermiq\Service\SkillSerializer
- * @uses \OCA\Hermiq\Service\CatalogFetch
- * @uses   \OCA\Hermiq\Service\CatalogCaller
- * @uses   \OCA\Hermiq\Service\CatalogSearch
- * @uses \OCA\Hermiq\Service\EnginePackageEnvelope
- * @uses \OCA\Hermiq\Service\FederatedCatalogRead
- * @uses \OCA\Hermiq\Service\FederatedCatalogSearch
- * @uses \OCA\Hermiq\Service\FederatedEngineLocator
  *
  * @spec openspec/changes/skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
  */
+#[CoversClass(\OCA\Hermiq\Service\FederatedStoreCatalog::class)]
+#[UsesClass(\OCA\Hermiq\Service\GitHubCatalogPayload::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillSerializer::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogFetch::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogCaller::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogSearch::class)]
+#[UsesClass(\OCA\Hermiq\Service\EnginePackageEnvelope::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedCatalogRead::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedCatalogSearch::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedEngineLocator::class)]
 class GitHubBundleFetchGoldenTest extends TestCase {
 
 	private const CASES = 200;

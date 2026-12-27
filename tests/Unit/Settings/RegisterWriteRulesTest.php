@@ -32,13 +32,13 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins every schema's write rules in the register.
- *
- * @coversNothing Guards a declarative register file, not a PHP class.
  */
+#[CoversNothing]
 class RegisterWriteRulesTest extends TestCase {
 
 	/**

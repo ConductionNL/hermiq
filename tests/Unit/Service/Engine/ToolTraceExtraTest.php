@@ -26,16 +26,16 @@ use OCA\Hermiq\Mcp\CodeSandboxToolDescriptors;
 use OCA\Hermiq\Service\Engine\ToolCall;
 use OCA\Hermiq\Service\Engine\ToolStepRecord;
 use OCA\Hermiq\Service\Engine\ToolTraceExtra;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\ToolTraceExtra
- * @uses   \OCA\Hermiq\Service\Engine\ToolCall
- * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
- * @uses   \OCA\Hermiq\Service\CodeSandbox\ToolInstallTrace
- * @uses   \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
- * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ToolTraceExtra::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStepRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\ToolInstallTrace::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
 class ToolTraceExtraTest extends TestCase {
 
 	/**

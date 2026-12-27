@@ -33,16 +33,17 @@ use OCP\AppFramework\Services\IInitialState;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * The page's lazy `setup_status` state.
  *
- * @covers \OCA\Hermiq\Service\DashboardPageState
  *
  * @spec openspec/specs/first-time-setup/spec.md
  */
+#[CoversClass(\OCA\Hermiq\Service\DashboardPageState::class)]
 final class DashboardPageStateSetupStatusTest extends TestCase {
 
 	/**

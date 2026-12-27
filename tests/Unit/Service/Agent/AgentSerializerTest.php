@@ -25,9 +25,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Agent\AgentSerializer
- */
+#[CoversClass(\OCA\Hermiq\Service\Agent\AgentSerializer::class)]
 #[CoversClass(AgentSerializer::class)]
 class AgentSerializerTest extends TestCase {
 	/**

@@ -21,13 +21,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\TurnGuardrail;
 use OCA\Hermiq\Service\GuardrailPolicyService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for whether a turn's output filter can change the answer.
- *
- * @covers \OCA\Hermiq\Service\Engine\TurnGuardrail
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\TurnGuardrail::class)]
 class TurnGuardrailTest extends TestCase {
 
 	/**

@@ -30,13 +30,13 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Guards the anthropic-cli declaration and its catalogue entry.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class AnthropicCliCredentialDeclarationTest extends TestCase {
 
 	/**

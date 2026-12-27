@@ -28,15 +28,16 @@ use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Once-rules from the model and the timezone fallback.
- *
- * @covers \OCA\Hermiq\Controller\ScheduleWhenController
- * @uses   \OCA\Hermiq\Service\ScheduleWhenParser
  */
+#[CoversClass(\OCA\Hermiq\Controller\ScheduleWhenController::class)]
+#[UsesClass(\OCA\Hermiq\Service\ScheduleWhenParser::class)]
 class ScheduleWhenControllerCoverageTest extends TestCase {
 
 	/**

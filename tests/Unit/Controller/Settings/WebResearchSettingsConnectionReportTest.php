@@ -31,15 +31,15 @@ use OCA\Hermiq\Controller\Settings\WebResearchSettingsController;
 use OCA\Hermiq\Service\Connection\ConnectionReporter;
 use OCA\Hermiq\Service\WebResearch\WebResearchSettingsHandler;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * Unit tests for the connection report sent from a web research save.
- *
- * @covers \OCA\Hermiq\Controller\Settings\WebResearchSettingsController
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\WebResearchSettingsController::class)]
 class WebResearchSettingsConnectionReportTest extends TestCase {
 
 	/**

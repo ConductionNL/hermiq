@@ -24,13 +24,12 @@ use OCA\Hermiq\Service\Schedule\OwnedSchedule;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Schedule\OwnedSchedule
- */
+#[CoversClass(\OCA\Hermiq\Service\Schedule\OwnedSchedule::class)]
 final class OwnedScheduleTest extends TestCase {
 
 	private function owned(mixed $found): OwnedSchedule {

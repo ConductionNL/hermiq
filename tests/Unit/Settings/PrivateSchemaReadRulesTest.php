@@ -44,13 +44,13 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Decides object-API reads against the register's declared read rules.
- *
- * @coversNothing Guards a declarative register file, not a PHP class.
  */
+#[CoversNothing]
 class PrivateSchemaReadRulesTest extends TestCase {
 
 	/**

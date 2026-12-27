@@ -22,15 +22,15 @@ use OCA\Hermiq\Service\Eval\EvalTemplateCopier;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Failure path of copying an eval template.
- *
- * @covers \OCA\Hermiq\Controller\EvalTemplateController
  */
+#[CoversClass(\OCA\Hermiq\Controller\EvalTemplateController::class)]
 class EvalTemplateControllerCoverageTest extends TestCase {
 
 	public function testAFailingCopyIsALogged500(): void {

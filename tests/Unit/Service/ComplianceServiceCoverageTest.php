@@ -25,12 +25,12 @@ use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\ComplianceService
- * @uses   \OCA\Hermiq\Service\Compliance\EvidenceReports
- */
+#[CoversClass(\OCA\Hermiq\Service\ComplianceService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Compliance\EvidenceReports::class)]
 final class ComplianceServiceCoverageTest extends TestCase {
 
 	/**

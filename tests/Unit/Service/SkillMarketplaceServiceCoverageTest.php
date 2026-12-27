@@ -30,17 +30,18 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ContentScanService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Edge paths of the marketplace service.
- *
- * @covers \OCA\Hermiq\Service\SkillMarketplaceService
- * @uses   \OCA\Hermiq\Support\FleetAppId
- * @uses   \OCA\Hermiq\Service\QuarantinedSkillRecord
  */
+#[CoversClass(\OCA\Hermiq\Service\SkillMarketplaceService::class)]
+#[UsesClass(\OCA\Hermiq\Support\FleetAppId::class)]
+#[UsesClass(\OCA\Hermiq\Service\QuarantinedSkillRecord::class)]
 final class SkillMarketplaceServiceCoverageTest extends TestCase {
 
 	/**

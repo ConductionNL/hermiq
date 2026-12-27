@@ -22,11 +22,10 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\BudgetScopes;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\BudgetScopes
- */
+#[CoversClass(\OCA\Hermiq\Service\BudgetScopes::class)]
 class BudgetScopesCoverageTest extends TestCase {
 
 	/**

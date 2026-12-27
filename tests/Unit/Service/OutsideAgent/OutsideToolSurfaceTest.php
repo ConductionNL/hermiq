@@ -22,6 +22,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\OutsideAgent;
 
 use OCA\Hermiq\Service\OutsideAgent\OutsideToolSurface;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -29,9 +30,8 @@ use RuntimeException;
 
 /**
  * The surface offers only what an owning app declared reachable from outside.
- *
- * @covers \OCA\Hermiq\Service\OutsideAgent\OutsideToolSurface
  */
+#[CoversClass(\OCA\Hermiq\Service\OutsideAgent\OutsideToolSurface::class)]
 class OutsideToolSurfaceTest extends TestCase {
 
 	/**

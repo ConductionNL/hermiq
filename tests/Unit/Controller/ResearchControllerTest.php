@@ -28,13 +28,13 @@ use OCA\Hermiq\Service\Research\ResearchStarter;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Controller\ResearchController
- * @uses   \OCA\Hermiq\Service\Research\ResearchRequest
- */
+#[CoversClass(\OCA\Hermiq\Controller\ResearchController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchRequest::class)]
 final class ResearchControllerTest extends TestCase {
 
 	/**

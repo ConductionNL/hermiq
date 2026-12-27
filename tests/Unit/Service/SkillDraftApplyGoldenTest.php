@@ -54,6 +54,8 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
@@ -66,15 +68,15 @@ use Stringable;
 /**
  * Golden comparison of the draft apply step.
  *
- * @covers \OCA\Hermiq\Service\SkillConsolidationService
- * @uses   \OCA\Hermiq\Service\SkillMaturityService
- * @uses   \OCA\Hermiq\Service\DeliveryResult
- * @uses   \OCA\Hermiq\Service\TenantKillSwitch
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
- * @uses   \OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner
- * @uses   \OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit
  */
+#[CoversClass(\OCA\Hermiq\Service\SkillConsolidationService::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillMaturityService::class)]
+#[UsesClass(\OCA\Hermiq\Service\DeliveryResult::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit::class)]
 class SkillDraftApplyGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/skill-draft-apply.json';

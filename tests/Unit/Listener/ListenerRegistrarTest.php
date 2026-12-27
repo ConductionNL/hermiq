@@ -58,6 +58,7 @@ use OCA\OpenRegister\Service\Flow\RegisterFlowOversightEvent;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\User\Events\UserChangedEvent;
 use OCP\User\Events\UserDeletedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -65,9 +66,8 @@ use PHPUnit\Framework\TestCase;
  *
  * The unit bootstrap loads every OpenRegister event class the registrar guards
  * on, so the guarded registrations are all expected here.
- *
- * @covers \OCA\Hermiq\Listener\ListenerRegistrar
  */
+#[CoversClass(\OCA\Hermiq\Listener\ListenerRegistrar::class)]
 class ListenerRegistrarTest extends TestCase {
 
 	/**

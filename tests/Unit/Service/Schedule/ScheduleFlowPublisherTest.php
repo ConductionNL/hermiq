@@ -20,14 +20,14 @@ use OCA\Hermiq\Service\Schedule\ScheduleFlowPublisher;
 use OCA\OpenRegister\Db\Flow;
 use OCA\OpenRegister\Db\FlowVersion;
 use OCA\OpenRegister\Service\Flow\FlowVersionService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * Publishing and drafting a mirror flow's head only when its lifecycle needs it.
- *
- * @covers \OCA\Hermiq\Service\Schedule\ScheduleFlowPublisher
  */
+#[CoversClass(\OCA\Hermiq\Service\Schedule\ScheduleFlowPublisher::class)]
 class ScheduleFlowPublisherTest extends TestCase {
 
 	/**

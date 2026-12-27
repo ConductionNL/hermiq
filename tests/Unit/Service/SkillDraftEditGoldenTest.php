@@ -59,6 +59,8 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
@@ -72,16 +74,16 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden comparison of the edit-before-accept path.
  *
- * @covers \OCA\Hermiq\Controller\SkillDraftController
- * @covers \OCA\Hermiq\Service\SkillConsolidationService
- * @uses   \OCA\Hermiq\Service\SkillMaturityService
- * @uses   \OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner
- * @uses   \OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit
- * @uses \OCA\Hermiq\Controller\SkillOwnership
- * @uses   \OCA\Hermiq\Service\TenantKillSwitch
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
  */
+#[CoversClass(\OCA\Hermiq\Controller\SkillDraftController::class)]
+#[CoversClass(\OCA\Hermiq\Service\SkillConsolidationService::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillMaturityService::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit::class)]
+#[UsesClass(\OCA\Hermiq\Controller\SkillOwnership::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
 class SkillDraftEditGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/skill-draft-edit.json';

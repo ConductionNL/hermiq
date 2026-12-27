@@ -23,14 +23,14 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 use Exception;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for how stored-config and persistence failures surface.
- *
- * @covers \OCA\Hermiq\Service\Llm\LlmSettingsHandler
  */
+#[CoversClass(\OCA\Hermiq\Service\Llm\LlmSettingsHandler::class)]
 class LlmSettingsHandlerFailureTest extends TestCase {
 
 	/**

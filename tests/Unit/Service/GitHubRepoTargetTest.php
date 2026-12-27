@@ -22,14 +22,14 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubRepoTarget;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A GitHub owner and repository a template is pushed to.
- *
- * @covers \OCA\Hermiq\Service\GitHubRepoTarget
  */
+#[CoversClass(\OCA\Hermiq\Service\GitHubRepoTarget::class)]
 class GitHubRepoTargetTest extends TestCase {
 
 	/**

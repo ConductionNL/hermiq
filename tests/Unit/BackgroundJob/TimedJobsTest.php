@@ -35,6 +35,7 @@ use OCA\Hermiq\Service\SkillMergeService;
 use OCA\Hermiq\Service\Workspace\ServerSideWorkspaceProvider;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -43,13 +44,12 @@ use RuntimeException;
 
 /**
  * Schedules and failure handling of the timed jobs.
- *
- * @covers \OCA\Hermiq\BackgroundJob\RunRetentionCleanupJob
- * @covers \OCA\Hermiq\BackgroundJob\WorkspaceReaperJob
- * @covers \OCA\Hermiq\BackgroundJob\SkillConsolidationTask
- * @covers \OCA\Hermiq\BackgroundJob\SkillCuratorTask
- * @covers \OCA\Hermiq\BackgroundJob\SkillLearningsPromotionTask
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\RunRetentionCleanupJob::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\WorkspaceReaperJob::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\SkillConsolidationTask::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\SkillCuratorTask::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\SkillLearningsPromotionTask::class)]
 final class TimedJobsTest extends TestCase {
 
 	/**

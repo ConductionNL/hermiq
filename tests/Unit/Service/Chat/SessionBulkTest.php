@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Chat;
 use OCA\Hermiq\Service\Chat\SessionArchive;
 use OCA\Hermiq\Service\Chat\SessionBulk;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,9 +34,8 @@ use RuntimeException;
 /**
  * Alice archives, restores and deletes her own conversations in one action;
  * Bob's conversation reads as missing and a failed write reads as refused.
- *
- * @covers \OCA\Hermiq\Service\Chat\SessionBulk
  */
+#[CoversClass(\OCA\Hermiq\Service\Chat\SessionBulk::class)]
 final class SessionBulkTest extends TestCase {
 
 	/**

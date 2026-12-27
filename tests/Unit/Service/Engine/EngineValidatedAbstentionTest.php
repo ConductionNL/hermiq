@@ -23,23 +23,23 @@ use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\Engine
- * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
- * @uses \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
- * @uses \OCA\Hermiq\Service\Engine\ContextUsageMeter
- * @uses \OCA\Hermiq\Service\Engine\PromptVariableScope
- * @uses \OCA\Hermiq\Service\Engine\TurnGuardrail
- * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
- * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnLog
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\Engine::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\RetrievalScope\ValidatedMode::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\AnswerProvenance::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ContextUsageMeter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnGuardrail::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnReasoning::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnLog::class)]
 class EngineValidatedAbstentionTest extends TestCase {
 
 	private const ABSTENTION = 'Dit kan ik niet beantwoorden op basis van de gevalideerde documenten. Neem contact op met het Klantcontactcentrum.';

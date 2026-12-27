@@ -27,6 +27,8 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,10 +37,8 @@ use RuntimeException;
 // The integriq event contract is not installed here; load its stub explicitly.
 require_once __DIR__ . '/../../../Stubs/Integriq/Event/ConnectionStatusReportedEvent.php';
 
-/**
- * @covers \OCA\Hermiq\Service\Connection\ConnectionReporter
- * @uses \OCA\Hermiq\Service\Connection\ConnectionStatus
- */
+#[CoversClass(\OCA\Hermiq\Service\Connection\ConnectionReporter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Connection\ConnectionStatus::class)]
 class ConnectionReporterThrottleEdgeTest extends TestCase {
 
 	/**

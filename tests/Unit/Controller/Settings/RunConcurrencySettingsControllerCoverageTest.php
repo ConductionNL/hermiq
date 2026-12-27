@@ -20,15 +20,15 @@ namespace OCA\Hermiq\Tests\Unit\Controller\Settings;
 use OCA\Hermiq\Controller\Settings\RunConcurrencySettingsController;
 use OCA\Hermiq\Service\Run\RunConcurrencySettings;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Failure path of reading the run limits.
- *
- * @covers \OCA\Hermiq\Controller\Settings\RunConcurrencySettingsController
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\RunConcurrencySettingsController::class)]
 class RunConcurrencySettingsControllerCoverageTest extends TestCase {
 
 	public function testAFailingReadIsALogged500(): void {

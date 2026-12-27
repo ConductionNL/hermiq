@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\PublicChat;
 
 use OCA\Hermiq\Service\PublicChat\QuestionTerms;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Search terms out of a question.
- *
- * @covers \OCA\Hermiq\Service\PublicChat\QuestionTerms
  */
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\QuestionTerms::class)]
 final class QuestionTermsTest extends TestCase {
 
 	/**

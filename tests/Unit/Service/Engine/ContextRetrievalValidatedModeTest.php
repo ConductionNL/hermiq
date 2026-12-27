@@ -23,16 +23,16 @@ use OCA\Hermiq\Service\RetrievalScope\ValidatedFileSet;
 use OCA\Hermiq\Service\RetrievalScope\ValidatedMode;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\ContextRetrievalHandler
- * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
- * @uses \OCA\Hermiq\Service\Chat\TurnScope
- * @uses \OCA\Hermiq\Service\Engine\RetrievalSourceCollector
- * @uses   \OCA\Hermiq\Service\Engine\RetrievalSources
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ContextRetrievalHandler::class)]
+#[UsesClass(\OCA\Hermiq\Service\RetrievalScope\ValidatedMode::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RetrievalSourceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RetrievalSources::class)]
 class ContextRetrievalValidatedModeTest extends TestCase {
 
 	/**

@@ -28,18 +28,19 @@ use OCA\Hermiq\Service\Workspace\WorkspaceException;
 use OCA\Hermiq\Service\Workspace\WorkspacePathGuard;
 use OCA\Hermiq\Service\Workspace\WorkspaceProvider;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Delete, patch and branch operations of the workspace editor.
- *
- * @covers \OCA\Hermiq\Service\Workspace\WorkspaceEditor
- * @uses   \OCA\Hermiq\Service\Workspace\GitRunner
- * @uses   \OCA\Hermiq\Service\Workspace\GitCommand
- * @uses   \OCA\Hermiq\Service\Workspace\GitProcess
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspacePathGuard
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceException
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\WorkspaceEditor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitCommand::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitProcess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspacePathGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
 final class WorkspaceEditorBranchPatchTest extends TestCase {
 
 	private const PATCH = "--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-hello\n+hello world\n";

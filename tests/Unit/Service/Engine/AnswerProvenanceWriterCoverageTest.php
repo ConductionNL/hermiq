@@ -15,11 +15,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\AnswerProvenanceWriter;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\AnswerProvenanceWriter
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\AnswerProvenanceWriter::class)]
 final class AnswerProvenanceWriterCoverageTest extends TestCase {
 
 	/**

@@ -27,15 +27,14 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
-/**
- * @covers \OCA\Hermiq\Repair\SeedBiasEvalTemplate
- */
+#[CoversClass(\OCA\Hermiq\Repair\SeedBiasEvalTemplate::class)]
 class SeedBiasEvalTemplateTest extends TestCase {
 
 	/**

@@ -28,15 +28,15 @@ use OCP\Files\IAppData;
 use OCP\Files\NotFoundException;
 use OCP\Files\SimpleFS\ISimpleFile;
 use OCP\Files\SimpleFS\ISimpleFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The trace-export queue over a doubled app-data store.
- *
- * @covers \OCA\Hermiq\Service\TraceExport\TraceExportQueue
  */
+#[CoversClass(\OCA\Hermiq\Service\TraceExport\TraceExportQueue::class)]
 final class TraceExportQueueTest extends TestCase {
 
 	/**

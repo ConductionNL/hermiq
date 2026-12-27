@@ -23,14 +23,14 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 use OCA\Hermiq\Service\Llm\GovernedMcpEndpoint;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for the deny-direction edges of the governed MCP endpoint.
- *
- * @covers \OCA\Hermiq\Service\Llm\GovernedMcpEndpoint
  */
+#[CoversClass(\OCA\Hermiq\Service\Llm\GovernedMcpEndpoint::class)]
 class GovernedMcpEndpointEdgeTest extends TestCase {
 
 	/**

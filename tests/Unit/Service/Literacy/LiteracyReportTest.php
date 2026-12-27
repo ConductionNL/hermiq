@@ -24,15 +24,16 @@ use OCA\Hermiq\Service\Literacy\LiteracyCourse;
 use OCA\Hermiq\Service\Literacy\LiteracyReport;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * The admin report and evidence.
- *
- * @covers \OCA\Hermiq\Service\Literacy\LiteracyReport
- * @uses   \OCA\Hermiq\Service\Literacy\LiteracyCourse
  */
+#[CoversClass(\OCA\Hermiq\Service\Literacy\LiteracyReport::class)]
+#[UsesClass(\OCA\Hermiq\Service\Literacy\LiteracyCourse::class)]
 final class LiteracyReportTest extends TestCase {
 
 	/**

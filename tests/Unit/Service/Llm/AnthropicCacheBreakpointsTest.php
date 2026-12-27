@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 
 use OCA\Hermiq\Service\Llm\AnthropicCacheBreakpoints;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Llm\AnthropicCacheBreakpoints
- */
+#[CoversClass(\OCA\Hermiq\Service\Llm\AnthropicCacheBreakpoints::class)]
 class AnthropicCacheBreakpointsTest extends TestCase {
 
 	private const CC = ['type' => 'ephemeral'];

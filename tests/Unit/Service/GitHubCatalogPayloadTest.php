@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubCatalogPayload;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\GitHubCatalogPayload
- */
+#[CoversClass(\OCA\Hermiq\Service\GitHubCatalogPayload::class)]
 final class GitHubCatalogPayloadTest extends TestCase {
 
 	public function testCoordinatesFallBackToTheFullName(): void {

@@ -34,29 +34,30 @@ use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * The ensemble turn end to end, with stubbed drivers.
- *
- * @covers \OCA\Hermiq\Service\Engine\ResponseGenerationHandler
- * @uses \OCA\Hermiq\Service\Engine\ReferenceAnswerRound
- * @uses \OCA\Hermiq\Service\Engine\EnsembleUsage
- * @uses \OCA\Hermiq\Mcp\ComputerToolDescriptors
- * @uses \OCA\Hermiq\Service\Engine\ChatDriverInputs
- * @uses \OCA\Hermiq\Service\Engine\PromptVariableResolver
- * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses \OCA\Hermiq\Service\Engine\RunProviderRecord
- * @uses \OCA\Hermiq\Service\Engine\TurnPerformanceLog
- * @uses \OCA\Hermiq\Service\Engine\TurnSystemPrompt
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
- * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
- * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ResponseGenerationHandler::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ReferenceAnswerRound::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EnsembleUsage::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\ComputerToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ChatDriverInputs::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableResolver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunProviderRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnPerformanceLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnSystemPrompt::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\RetrievalScope\ValidatedMode::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ProviderTurnCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnSetup::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverRequest::class)]
 final class ResponseGenerationEnsembleTest extends TestCase {
 
 	/**

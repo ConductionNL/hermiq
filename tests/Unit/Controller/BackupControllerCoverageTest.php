@@ -25,16 +25,17 @@ use OCA\Hermiq\Service\Backup\RestorePlanner;
 use OCP\BackgroundJob\IJobList;
 use OCP\IRequest;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Failure path of listing the backups.
- *
- * @covers \OCA\Hermiq\Controller\BackupController
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
  */
+#[CoversClass(\OCA\Hermiq\Controller\BackupController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
 class BackupControllerCoverageTest extends TestCase {
 
 	public function testAnUnreadableBackupFolderIsALogged500(): void {
