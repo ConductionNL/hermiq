@@ -117,12 +117,16 @@ inside the per-call throwaway scratch directory and removed when the call ends.
 @e2e exclude ExApp container CLI argv assembly — covered by the runner's own container tests
 
 #### Scenario: the governed flags are present on every governed turn
+@e2e exclude partly covered by exapp/llm-runner/test/runner.mcp.test.js ('governed anthropic argv contains the exact lockdown flags' and 'assertGovernedArgs throws when --strict-mcp-config is missing') (node): the assembled argv carries --disallowedTools, --strict-mcp-config and --mcp-config. It does not carry `--tools ""` as this scenario says: the runner refuses --tools because it would exclude the MCP tools too (see 'assertGovernedArgs REFUSES --tools'), so the scenario text is out of date and needs a spec pass.
+
 
 - **GIVEN** a `cli`-mode turn dispatched with the governed MCP endpoint configured
 - **WHEN** the runner assembles the CLI arguments
 - **THEN** they include `--tools ""`, `--strict-mcp-config`, and `--mcp-config <path to the scratch file>`
 
 #### Scenario: the token never reaches the process table
+@e2e exclude container process arguments, no screen; covered by exapp/llm-runner/test/runner.mcp.test.js ('run() writes a 0600 MCP file, keeps the token off argv, and cleans up') (node)
+
 
 - **GIVEN** a governed turn is running
 - **WHEN** the CLI child process's arguments are inspected
@@ -161,6 +165,8 @@ Both layers MUST fail closed. The allowlist MUST NOT be bypassable from inside t
 - **AND** the refusal is returned to the model as a tool error so it can adapt
 
 #### Scenario: the proxy denies a non-allowlisted host at the network layer
+@e2e exclude a proxy decision inside the runner container, no screen; covered by exapp/llm-runner/test/egress.proxy.test.js ('a PDP verdict of allowed:false denies (the non-allowlisted host case)') (node). The missing default route of the container network is a deployment property and is not driven here.
+
 
 - **GIVEN** the runner container on a network with no default route, reaching the world only via the governed proxy
 - **WHEN** any process in the container opens a connection to a host that is neither `api.anthropic.com` nor a
@@ -169,6 +175,8 @@ Both layers MUST fail closed. The allowlist MUST NOT be bypassable from inside t
 - **AND** no packet reaches the destination host
 
 #### Scenario: a built-in-tool regression does not bypass the proxy
+@e2e exclude a proxy decision inside the runner container, no screen; covered by exapp/llm-runner/test/egress.proxy.test.js ('the backstop does not depend on the CLI flags — any client is denied the same') (node)
+
 
 - **GIVEN** a runner build in which `--tools ""` is absent, so the CLI's built-in `WebFetch` is available again
 - **WHEN** the model uses that built-in to fetch a non-allowlisted host
@@ -176,6 +184,8 @@ Both layers MUST fail closed. The allowlist MUST NOT be bypassable from inside t
 - **AND** the agent does not obtain ungoverned internet access
 
 #### Scenario: the proxy fails closed when the policy endpoint is unavailable
+@e2e exclude a proxy decision inside the runner container, no screen; covered by exapp/llm-runner/test/egress.proxy.test.js ('an UNREACHABLE PDP denies (fail-closed)', 'an ERRORING PDP denies (fail-closed)', 'a TIMING-OUT PDP denies (fail-closed)' and 'an UNPARSEABLE PDP answer denies (fail-closed)') (node)
+
 
 - **GIVEN** Hermiq's governed egress endpoint is unreachable, erroring, or timing out
 - **WHEN** any process in the container attempts an outbound connection
