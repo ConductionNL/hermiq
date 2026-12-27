@@ -442,6 +442,8 @@ Rows: `co-disable-dept` (hermiq matrix).
 The system MUST offer agents the tool `hermiq.askPerson` with a question, up to four suggested answers and an optional free-text answer. Calling it MUST end the turn. In interactive chat the question MUST show under the answer with a button per suggested answer; choosing one MUST send it as the next message.
 
 #### Scenario: An agent asks which municipality a request is for
+@e2e exclude partly covered by tests/Unit/Service/Engine/FacadeToolInvokerAskPersonTest.php::testAQuestionIsRecordedAndEndsTheTurn and ::testTheFinalEventCarriesTheQuestion (phpunit: the question is recorded and ends the turn, and the final event carries it) and tests/vitest/agent-question-card.spec.js 'shows the question, one button per suggested answer and a text box' and 'emits the chosen suggested answer' (vitest). That choosing an answer sends it to the agent in chat, which then continues, is not driven end to end.
+
 - GIVEN a case handler in chat with an intake agent that cannot tell which municipality a request belongs to
 - WHEN the agent calls `hermiq.askPerson` with "Which municipality is this for?" and the options "Utrecht", "Nieuwegein" and "Houten"
 - THEN the chat shows the question with three buttons and a text box, and choosing "Houten" sends "Houten" and the agent continues with it
@@ -451,6 +453,8 @@ The system MUST offer agents the tool `hermiq.askPerson` with a question, up to 
 The system MUST turn a question asked in a scheduled, flow or webhook run into a pending approval of source type `question`, routed to the run's reviewer or else the agent owner, shown in the approval inbox and in Talk. Answering it MUST re-dispatch the run with the answer added. An unanswered question MUST expire as denied after 7 days.
 
 #### Scenario: A nightly run asks the team lead and continues in the morning
+@e2e exclude partly covered by tests/vitest/approval-inbox-rows.spec.js 'shows a question with its suggested answers instead of an Approve button' and 'answers a question and reads the list again' (vitest): the inbox shows the question and sends the chosen answer. That the run is dispatched again with the answer, and that its history links question, answer and new run, has no test that names it.
+
 - GIVEN a nightly agent run that asks "Close the three duplicate reports?" with the options "Yes, close them" and "No, keep them"
 - WHEN the team lead opens the approval inbox in the morning and chooses "Yes, close them"
 - THEN the run is dispatched again with the answer, and its run history links the question, the answer and the new run
