@@ -92,9 +92,10 @@ the role is expressed by the absence of the affordance and not only by colour.
 
 #### Scenario: A start node has no in-port
 
-- **GIVEN** a node no edge points at
+- **GIVEN** a node whose step type is registered as a trigger
 - **WHEN** the flow is opened
 - **THEN** it has an out-port and no in-port
+- **AND** a step that no edge points at but is not a trigger keeps its in-port, so it can still be wired up
 @e2e exclude the canvas is nextcloud-vue's; the port rule is covered there by tests/components/CnFlowDetailPorts.spec.js 'gives a trigger an exit and no entry' and tests/components/CnFlowPorts.spec.js 'gives a trigger NO entry — a run starts there' (jest, nextcloud-vue), and hermiq's own hand-off of a stored flow to that canvas by tests/e2e/flow-canvas-round-trip.spec.ts
 
 #### Scenario: An exit node cannot originate a connection
