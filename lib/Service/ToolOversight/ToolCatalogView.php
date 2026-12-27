@@ -27,6 +27,7 @@ namespace OCA\Hermiq\Service\ToolOversight;
 
 use OCA\Hermiq\Service\Workspace\RepoEffectingGrants;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Service\Capability\ToolGrantCodec;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Service\Capability\ToolReachResolver;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
@@ -229,12 +230,13 @@ class ToolCatalogView {
 	 * @return string|null The covering grant, or null.
 	 */
 	private function wildcardGrant(string $id, array $grants): ?string {
-		$parts = explode('.', $id);
-		if (count($parts) !== 3) {
+		[$app, $subject, $action] = ToolGrantCodec::coordinatesFor(grant: $id);
+		// Only a derived `<app>.<subject>.<action>` id (one-word subject) has a wildcard to be covered by.
+		if (str_contains($subject, '.') === true || $app . '.' . $subject . '.' . $action !== $id) {
 			return null;
 		}
 
-		$prefix = $parts[0] . '.' . $parts[1];
+		$prefix = $app . '.' . $subject;
 		foreach ($grants as $grant) {
 			if (in_array($grant, [$prefix . '.*', $prefix . '.*:write'], true) === true) {
 				return $grant;

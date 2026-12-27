@@ -26,6 +26,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Engine;
 
+use OCA\OpenRegister\Service\Capability\ToolGrantCodec;
+
 /**
  * Classifies a tool id as outbound or not.
  *
@@ -57,8 +59,7 @@ final class OutboundToolRule {
 	 * @spec openspec/specs/personal-preferences/spec.md#requirement-the-voorkeuren-section-offers-the-drawn-preferences-req-pref-002
 	 */
 	public static function isOutbound(string $toolId): bool {
-		$segments = explode('.', trim($toolId));
-		$name     = (string)end($segments);
+		[, , $name] = ToolGrantCodec::coordinatesFor(grant: trim($toolId));
 		if ($name === '') {
 			return false;
 		}
