@@ -645,27 +645,9 @@ class Engine implements EngineInterface {
 			// The persisted assistant message id, for SSE consumers.
 			'messageId' => (string)($turn['assistantStored']->getUuid() ?? ''),
 			'sources' => $turn['sources'],
-			'timings' => $this->turnTimings(timings: $timings),
-		] + $this->turnRunRecord(turn: $turn) + $this->turnAnswerRecord(turn: $turn);
+			'timings' => (new TurnEnvelopeParts())->timings(timings: $timings),
+		] + $this->turnRunRecord(turn: $turn) + (new TurnEnvelopeParts())->answerRecord(turn: $turn);
 	}//end turnEnvelope()
-
-	/**
-	 * The turn's timings as the display strings of the envelope, with the total.
-	 *
-	 * @param array<string, float> $timings The context, history and llm timings.
-	 *
-	 * @return array<string, string>
-	 */
-	private function turnTimings(array $timings): array {
-		$totalTime = ($timings['context'] + $timings['history'] + $timings['llm']);
-
-		return [
-			'context' => round($timings['context'], 2) . 's',
-			'history' => round($timings['history'], 3) . 's',
-			'llm' => round($timings['llm'], 2) . 's',
-			'total' => round($totalTime, 2) . 's',
-		];
-	}//end turnTimings()
 
 	/**
 	 * What the run itself recorded: usage, cache, attachment notices, attachments and steps.
@@ -693,31 +675,6 @@ class Engine implements EngineInterface {
 			'steps' => $turn['trace']?->toArray() ?? [],
 		];
 	}//end turnRunRecord()
-
-	/**
-	 * How the answer came about: provenance, reasoning, context usage, scope and skills.
-	 *
-	 * @param array<string, mixed> $turn The finished turn.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function turnAnswerRecord(array $turn): array {
-		return [
-			// Chat-how-an-answer-came-about: the record stored on the answer.
-			'provenance' => $turn['provenance'],
-			// D3: the reasoning as stored on the answer, or null, and whether it was withheld.
-			'reasoning' => $turn['reasoning'],
-			'reasoningWithheld' => $turn['reasoningWithheld'],
-			// D4: the tokens the session uses, the model's window when declared, and
-			// whether the count is an estimate.
-			'contextUsage' => $turn['contextUsage'],
-			// Memory-retrieval-scope D5: the scope the answer was given.
-			'retrievalScope' => $turn['retrievalScope'],
-			// Skill-evals: the skill uuids actually exposed to this run's context,
-			// recorded on the run's audit entry for ALL runs.
-			'skillsUsed' => $turn['skillsUsed'],
-		];
-	}//end turnAnswerRecord()
 
 	/**
 	 * Hand the finished chat turn to trace export (observability-export-traces D5).
@@ -779,7 +736,7 @@ class Engine implements EngineInterface {
 			$window = $this->contextWindows->forModel(provider: $prompt['provider'], model: $prompt['model']);
 		}
 
-		$usedTools = self::usedTools(turn: $turn);
+		$usedTools = (new TurnEnvelopeParts())->usedTools(turn: $turn);
 
 		return (new ContextUsageMeter())->measure(
 			usage: $this->responseHandler->lastUsage,
@@ -789,23 +746,6 @@ class Engine implements EngineInterface {
 			usedTools: $usedTools
 		);
 	}//end contextUsage()
-
-	/**
-	 * Whether a turn's provenance holds a tool step.
-	 *
-	 * @param array<string, mixed> $turn The turn.
-	 *
-	 * @return bool Whether a tool was used.
-	 */
-	private static function usedTools(array $turn): bool {
-		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {
-			if (is_array($step) === true && ($step['type'] ?? '') === 'tool') {
-				return true;
-			}
-		}
-
-		return false;
-	}//end usedTools()
 
 	/**
 	 * Store the user's turn, then check whether the conversation needs a summary.
@@ -930,21 +870,6 @@ class Engine implements EngineInterface {
 
 		return $exception;
 	}//end attachmentRefusalFor()
-
-	/**
-	 * Generate a conversation title from the first message.
-	 *
-	 * Delegates to ConversationManagementHandler.
-	 *
-	 * @param string $firstMessage First user message.
-	 *
-	 * @return string Generated title.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
-	 */
-	public function generateConversationTitle(string $firstMessage): string {
-		return $this->conversationHandler->generateConversationTitle(firstMessage: $firstMessage);
-	}//end generateConversationTitle()
 
 	/**
 	 * Ensure a conversation title is unique for a user-agent combination.
