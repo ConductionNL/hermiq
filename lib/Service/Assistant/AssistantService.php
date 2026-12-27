@@ -637,13 +637,34 @@ class AssistantService implements AssistantServiceInterface {
 	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
 	 */
 	private function provisionAgent(string $app, AgentProvisioning $agent): ObjectEntity {
-		$name = $agent->name;
-		$description = $agent->description;
-		$prompt = $agent->prompt;
 		if ($this->appManager->isEnabledForUser($app) === false) {
 			throw new Exception('context.app is not an installed and enabled app: ' . $app, 400);
 		}
 
+		$existing = $this->existingAgent(name: $agent->name);
+		if ($existing !== null) {
+			return $existing;
+		}
+
+		$this->logger->info(
+			message: '[AssistantService] Provisioning a dedicated tool-free agent',
+			context: ['file' => __FILE__, 'line' => __LINE__, 'app' => $app, 'name' => $agent->name]
+		);
+
+		return $this->createAgent(agent: $agent);
+	}//end provisionAgent()
+
+	/**
+	 * The agent already provisioned under a name, if any (read with `_rbac: false`, see
+	 * provisionAgent()).
+	 *
+	 * @param string $name The agent name.
+	 *
+	 * @return ObjectEntity|null
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
+	 */
+	private function existingAgent(string $name): ?ObjectEntity {
 		$existing = $this->objectService
 			->setRegister(self::REGISTER_SLUG)
 			->setSchema(self::AGENT_SCHEMA)
@@ -655,29 +676,48 @@ class AssistantService implements AssistantServiceInterface {
 			}
 		}
 
-		$this->logger->info(
-			message: '[AssistantService] Provisioning a dedicated tool-free agent',
-			context: ['file' => __FILE__, 'line' => __LINE__, 'app' => $app, 'name' => $name]
-		);
+		return null;
+	}//end existingAgent()
 
+	/**
+	 * Create the private, tool-free agent.
+	 *
+	 * @param AgentProvisioning $agent The name, description and prompt of the agent.
+	 *
+	 * @return ObjectEntity The saved Agent object.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
+	 */
+	private function createAgent(AgentProvisioning $agent): ObjectEntity {
 		return $this->objectService->saveObject(
-			object: $this->sanitizeForSave(
-				data: [
-					'name' => $name,
-					'description' => $description,
-					'prompt' => $prompt,
-					'tools' => [self::NO_TOOLS_SENTINEL],
-					'isPrivate' => true,
-					'active' => true,
-				]
-			),
+			object: $this->sanitizeForSave(data: $this->agentData(agent: $agent)),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
 				actor: new SaveActor(unowned: true)
 			),
 			_rbac: false
 		);
-	}//end provisionAgent()
+	}//end createAgent()
+
+	/**
+	 * The data of the private, tool-free agent.
+	 *
+	 * @param AgentProvisioning $agent The name, description and prompt of the agent.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
+	 */
+	private function agentData(AgentProvisioning $agent): array {
+		return [
+			'name' => $agent->name,
+			'description' => $agent->description,
+			'prompt' => $agent->prompt,
+			'tools' => [self::NO_TOOLS_SENTINEL],
+			'isPrivate' => true,
+			'active' => true,
+		];
+	}//end agentData()
 
 	/**
 	 * Render the caller-supplied `context` into the RAG-shaped grounding text
