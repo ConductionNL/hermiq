@@ -334,6 +334,7 @@ The system MUST read a plain English or Dutch description of when a schedule run
 - GIVEN a team lead creating a schedule
 - WHEN they type "every weekday at eight" in "When should it run?"
 - THEN the form shows "Every weekday at 08:00, Europe/Amsterdam" and the next three weekday dates, and saving stores the cron rule `0 8 * * 1-5`
+- @e2e exclude covered by tests/Unit/Controller/ScheduleWhenControllerTest.php::testAWeekdayDigestReadsBackWithItsNextThreeRuns (phpunit: the rule `0 8 * * 1-5`, the readback and the next three weekday runs; the form screen itself is not driven)
 
 #### Scenario: A Dutch phrase is read too
 - GIVEN the same form in Dutch
