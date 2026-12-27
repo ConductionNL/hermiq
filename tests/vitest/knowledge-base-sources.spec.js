@@ -127,8 +127,8 @@ describe('sources helpers', () => {
 	})
 })
 
-function mountWidget () {
-  return mount(KnowledgeBaseSources, {
+function mountWidget() {
+	return mount(KnowledgeBaseSources, {
 		global: {
 			mocks: {
 				$route: { params: { id: 'kb-1' } },
