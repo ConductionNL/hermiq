@@ -226,6 +226,7 @@ added to the same surface IS browser-covered (`a-paired-run-renders-both-halves`
 tests/e2e/skill-evals.spec.ts).
 
 #### Scenario: Failing case shows its actual output
+@e2e exclude not built: a case row shows only passed or failed and the start of its prompt (`caseOutcomeLabel` in EvalRunPanelWidget.vue); no actual output, `errorMessage` or judge rationale is rendered
 - GIVEN an EvalRun with at least one failing case
 - WHEN the operator opens that run's detail view
 - THEN the failing case's row shows its actual output and `errorMessage`/judge rationale,
