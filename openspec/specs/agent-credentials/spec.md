@@ -55,14 +55,12 @@ hand-rolled credential form).
 - AND the secret MUST be sent once to OpenRegister and never returned or displayed again
 
 #### Scenario: An organisation admin manages an organisation-wide credential for hermiq
-@e2e exclude covered by tests/vitest/credential-surfaces.spec.js::mounts an organisation surface, and only that, behind the Key vault card (vitest: Hermiq's side is the mount; creating and listing organisation credentials is nextcloud-vue's CnCredentials and OpenRegister's broker, tested there)
 - GIVEN a user who is an administrator of their active organisation
 - WHEN they open hermiq's Settings → Agent credentials → "Organisation credentials" and add a new Fireworks AI credential
 - THEN the system MUST create an organisation-scope broker credential owned by that organisation with `hermiq` in its `allowedApps`
 - AND any member of that organisation MUST be able to see the credential's metadata (name, provider) on this surface, never its secret
 
 #### Scenario: A non-admin organisation member cannot administer organisation credentials
-@e2e exclude the refusal is OpenRegister's CredentialController admin guard, which this capability does not change; Hermiq has no write path of its own, its surfaces post to /apps/openregister/api/credentials (tests/vitest/key-vault-settings.spec.js::rotates through OpenRegister with the secret only)
 - GIVEN a user who is a member but not an administrator of their active organisation
 - WHEN they attempt to create or delete an organisation-scope credential from hermiq's Settings page
 - THEN the system MUST reject the write (the existing OpenRegister `CredentialController` admin guard, unchanged by this capability)
