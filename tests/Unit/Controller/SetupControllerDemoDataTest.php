@@ -251,6 +251,26 @@ class SetupControllerDemoDataTest extends TestCase {
 	}
 
 	/**
+	 * A dataset stored through the config route loads when the action is called without a body.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-call-without-a-body-keeps-working
+	 */
+	public function testAStoredDatasetLoadsWhenNoBodyIsPosted(): void {
+		$this->config['demo_dataset'] = 'demo';
+		$this->demoData->method('listChoices')->willReturn($this->choices());
+		$this->demoData->expects($this->once())->method('install')
+			->willReturn(['objects' => 7, 'registers' => 1, 'schemas' => 2]);
+
+		$data = $this->controller()->runAction('load-demo-data')->getData();
+
+		$this->assertTrue($data['success']);
+		$this->assertStringContainsString('7', $data['message']);
+		$this->assertSame('installed', $this->written['demo_data_decided'] ?? null);
+	}
+
+	/**
 	 * The posted dataset is loaded and recorded as the pick after the load.
 	 *
 	 * @return void
