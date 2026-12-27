@@ -48,6 +48,11 @@ use RuntimeException;
  * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
  * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
+ * @uses   \OCA\Hermiq\Controller\ChatErrorResponses
+ * @uses   \OCA\Hermiq\Controller\ChatTurnFollowUp
+ * @uses   \OCA\Hermiq\Service\Chat\ChatCliWarmer
+ * @uses   \OCA\Hermiq\Service\Chat\ChatFeedbackStore
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 final class ChatControllerSessionLinksTest extends TestCase {
 
@@ -139,11 +144,23 @@ final class ChatControllerSessionLinksTest extends TestCase {
 			}
 
 			$body = implode('', array_slice($file, ($method->getStartLine() - 1), ($method->getEndLine() - $method->getStartLine() + 1)));
-			if (str_contains($body, 'recordTurn') === true) {
+			if (str_contains($body, 'recordTurn') === true || str_contains($body, 'followUp->complete') === true) {
 				$reaching[] = $method->getName();
 			}
 		}
 
 		$this->assertSame(['sendMessage'], $reaching);
+
+		$recorders = [];
+		$followUp = new \ReflectionClass(\OCA\Hermiq\Controller\ChatTurnFollowUp::class);
+		$followUpFile = (array)file($followUp->getFileName());
+		foreach ($followUp->getMethods() as $method) {
+			$body = implode('', array_slice($followUpFile, ($method->getStartLine() - 1), ($method->getEndLine() - $method->getStartLine() + 1)));
+			if (str_contains($body, 'recordTurn') === true) {
+				$recorders[] = $method->getName();
+			}
+		}
+
+		$this->assertSame(['complete'], $recorders);
 	}//end testOnlySendingATurnCanRecordALink()
 }//end class

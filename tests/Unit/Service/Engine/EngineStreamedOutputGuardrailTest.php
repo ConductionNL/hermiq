@@ -33,6 +33,8 @@ use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -246,7 +248,7 @@ class EngineStreamedOutputGuardrailTest extends TestCase {
 
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->lastUsage = [];
-		$responseHandler->method('generateResponse')->willReturnCallback(
+		$responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (mixed ...$args) use ($chunks, $blockingAnswer): string {
 				$streamChannel = null;
 				foreach ($args as $arg) {
@@ -267,7 +269,7 @@ class EngineStreamedOutputGuardrailTest extends TestCase {
 
 				return ($blockingAnswer ?? implode('', $chunks));
 			}
-		);
+		));
 
 		$historyHandler = $this->createMock(MessageHistoryHandler::class);
 		$historyHandler->method('storeMessage')->willReturnCallback(
@@ -294,12 +296,12 @@ class EngineStreamedOutputGuardrailTest extends TestCase {
 			$this->guardrails(outputAction: $outputAction)
 		);
 
-		return $engine->processMessage(
+		return $engine->processMessage(request: EngineTurnArgs::request(
 			conversationId: 'conv-1',
 			userId: 'alice',
 			userMessage: 'What is my key?',
 			channel: $channel
-		);
+		));
 
 	}//end streamTurn()
 

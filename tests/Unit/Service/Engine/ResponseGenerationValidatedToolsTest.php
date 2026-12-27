@@ -17,6 +17,7 @@ use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -60,13 +61,13 @@ class ResponseGenerationValidatedToolsTest extends TestCase {
 		$agent->setUuid('agent-1');
 		$agent->setObject($agentData + ['prompt' => 'You answer citizens.', 'tools' => ['openregister.objects.search']]);
 
-		return (new ResponseGenerationHandler($factory, $loop, new NullLogger()))->generateResponse(
+		return (new ResponseGenerationHandler($factory, $loop, new NullLogger()))->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Wanneer is het KCC open?',
 			context: ['text' => 'Openingstijden KCC: 8 tot 17 uur.', 'sources' => []],
 			messageHistory: [],
 			agent: $agent,
 			selectedTools: ['openregister.objects.search']
-		);
+		));
 	}//end answer()
 
 	public function testAValidatedTurnListsNoTools(): void {

@@ -120,6 +120,27 @@ final class BackupFilesTest extends TestCase {
 	}//end testTheListIsNewestFirstWithEachManifest()
 
 	/**
+	 * Backups made in the same minute are listed by name, whatever order the folder returns them in.
+	 *
+	 * @return void
+	 */
+	public function testBackupsOfTheSameMinuteAreListedByName(): void {
+		$reader = $this->reader(
+			[
+				$this->file('hermiq-backup-tilburg-2026-09-28-0200.json.gz', self::backup('tilburg')),
+				$this->file('hermiq-backup-breda-2026-09-28-0200.json.gz', self::backup('breda')),
+			]
+		);
+
+		$names = array_column($reader->list(settings: new BackupSettings(ownerUid: 'admin')), 'name');
+
+		$this->assertSame(
+			['hermiq-backup-breda-2026-09-28-0200.json.gz', 'hermiq-backup-tilburg-2026-09-28-0200.json.gz'],
+			$names
+		);
+	}//end testBackupsOfTheSameMinuteAreListedByName()
+
+	/**
 	 * Reading returns the manifest and the objects.
 	 *
 	 * @return void

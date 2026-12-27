@@ -584,6 +584,43 @@ class ScheduleFlowBridgeTest extends TestCase {
 	}//end testSyncMirrorsAnEligibleSchedule()
 
 	/**
+	 * A paused schedule is mirrored as a disabled flow named after it, so the
+	 * engine's clock never fires a schedule the owner switched off.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 */
+	public function testAPausedScheduleMirrorsAsADisabledFlow(): void {
+		$schedule = $this->schedule(
+			[
+				'kind' => 'cron',
+				'cronExpr' => '0 8 * * *',
+				'name' => 'Paused brief',
+				'agentId' => '',
+				'enabled' => false,
+			]
+		);
+		$this->objectService->method('findAll')->willReturn([$schedule]);
+
+		$inserted = null;
+		$this->flowMapper->method('insert')->willReturnCallback(
+			function (Flow $flow) use (&$inserted): Flow {
+				$inserted = $flow;
+				return $flow;
+			}
+		);
+
+		$this->bridge()->syncAll();
+
+		$this->assertNotNull($inserted, 'A paused schedule is still mirrored.');
+		$this->assertFalse($inserted->getEnabled(), 'The mirror carries the paused state.');
+		$this->assertSame('Schedule mirror: Paused brief', $inserted->getName());
+		$this->assertSame(['maxNodes' => 5, 'maxIterations' => 5], $inserted->getLimits());
+
+	}//end testAPausedScheduleMirrorsAsADisabledFlow()
+
+	/**
 	 * The mirror publishes its flow, and only then writes the marker.
 	 *
 	 * OpenRegister's FlowRunVersionPin refuses every scheduled dispatch of a

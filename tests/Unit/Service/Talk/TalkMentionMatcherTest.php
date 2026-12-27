@@ -128,6 +128,7 @@ class TalkMentionMatcherTest extends TestCase {
 		$this->assertTrue($this->matcher->matchesParameters($parameters, ['Release Notes Agent']));
 		$this->assertFalse($this->matcher->matchesParameters($parameters, ['Hermiq']));
 		$this->assertFalse($this->matcher->matchesParameters(['broken', ['name' => '']], ['Hermiq']));
+		$this->assertFalse($this->matcher->matchesParameters([['name' => '']], ['']));
 
 	}//end testMatchesRenderedMentionParameters()
 }//end class

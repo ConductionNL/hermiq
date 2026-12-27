@@ -501,6 +501,8 @@ class SkillServiceTest extends TestCase {
 		$this->assertContains('learnings.md', $names, 'A skill\'s vetted experience travels with it (ADR-068 §3).');
 		$this->assertContains('references/exemption-grounds.md', $names);
 		$this->assertNotContains('learning-candidates.md', $names, 'Unvetted observations never leave the instance.');
+		// Each file keeps its content.
+		$this->assertSame(expected: '# Learnings', actual: array_column($selection, 'content', 'name')['learnings.md']);
 
 		// Fidelity: the exported package's frontmatter/body round-trip byte-for-byte
 		// — the selection changed WHICH files ship, never how content serializes.

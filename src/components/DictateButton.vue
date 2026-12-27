@@ -32,38 +32,7 @@ import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import MicrophoneIcon from 'vue-material-design-icons/Microphone.vue'
 import MicrophoneOutline from 'vue-material-design-icons/MicrophoneOutline.vue'
 import { transcribe } from '../api/speech.js'
-import { createDictation } from '../utils/speech.js'
-
-/**
- * Start recording from the microphone.
- *
- * @return {Promise<{stop: function(): Promise<Blob>}>} The running recording.
- */
-async function startRecording() {
-	const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-	const recorder = new MediaRecorder(stream)
-	const chunks = []
-	recorder.ondataavailable = (event) => {
-		if (event.data && event.data.size > 0) {
-			chunks.push(event.data)
-		}
-	}
-	recorder.start()
-	return {
-		stop: () =>
-			new Promise((resolve) => {
-				recorder.onstop = () => {
-					stream.getTracks().forEach((track) => track.stop())
-					resolve(
-						new Blob(chunks, {
-							type: recorder.mimeType || 'audio/webm',
-						}),
-					)
-				}
-				recorder.stop()
-			}),
-	}
-}
+import { createDictation, startRecording } from '../utils/speech.js'
 
 export default {
 	name: 'DictateButton',

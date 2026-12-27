@@ -18,6 +18,12 @@ export const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 
 export const formDialogSlot = {
 	props: {
+		/** Whether the modal is visible: the slot's `show` binding. */
+		show: {
+			type: Boolean,
+			default: false,
+		},
+
 		/**
 		 * The item being edited, or null in create mode: supplied by CnIndexPage's
 		 * `#form-dialog` scoped slot.
@@ -59,6 +65,8 @@ export const formDialogSlot = {
 			default: null,
 		},
 	},
+
+	emits: ['close', 'saved'],
 
 	methods: {
 		/**

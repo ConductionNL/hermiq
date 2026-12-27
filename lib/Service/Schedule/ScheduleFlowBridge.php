@@ -91,7 +91,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 *
 	 * @var string
 	 */
-	private const APPLICATION_SLUG = 'hermiq-schedules';
+	private const APPLICATION_SLUG = ScheduleMirrorDefinition::APPLICATION_SLUG;
 
 	/**
 	 * How many schedules, and mirror flows, one sync pass reads. A pass that
@@ -474,41 +474,12 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 */
 	private function mirror(ObjectEntity $schedule): void {
 		$mapper = $this->container->get(FlowMapper::class);
-		$data = $schedule->getObject();
-		$cron = (string)$this->mappedCron(schedule: $schedule);
-		$runAs = (string)$this->resolveRunAs(schedule: $schedule);
 		$uuid = $this->definition->newUuid();
-
-		$flow = new Flow();
-		$flow->setUuid($uuid);
-		$flow->setApp(AppIdentity::APP_ID);
-		$flow->setName('Schedule mirror: ' . (string)($data['name'] ?? (string)$schedule->getUuid()));
-		$flow->setDescription(
-			'Mirror of hermiq schedule ' . (string)$schedule->getUuid()
-			. ' (schedules-onto-engine-triggers). The engine owns the clock; the dispatch node'
-			. ' re-enters the governed run path. Managed by the ScheduleFlowBridge: edits here'
-			. ' are overwritten on its next sync pass.'
+		$flow = $this->definition->fresh(schedule: $schedule, uuid: $uuid);
+		$this->definition->apply(
+			flow: $flow,
+			mirror: $this->wantedMirror(schedule: $schedule) + ['scheduleUuid' => (string)$schedule->getUuid()]
 		);
-		$flow->setTrigger('schedule');
-		$flow->setTriggerRegister(null);
-		$flow->setTriggerSchema(null);
-		$flow->setCron($cron);
-		$flow->setNodes(
-			$this->definition->nodes(
-				scheduleUuid: (string)$schedule->getUuid(),
-				cron: $cron,
-				runAs: $runAs,
-				timezone: $this->cadenceMapper->mirrorTimezone(schedule: $schedule)
-			)
-		);
-		$flow->setEdges($this->definition->edges());
-		$flow->setLimits(['maxNodes' => 5, 'maxIterations' => 5]);
-		$flow->setApplicationSlug(self::APPLICATION_SLUG);
-		$flow->setEnabled((($data['enabled'] ?? false) === true));
-		$flow->setOwner((string)($schedule->getOwner() ?? ''));
-		$flow->setOrganisation((string)$schedule->getOrganisation());
-		$flow->setCreated(new DateTime());
-		$flow->setUpdated(new DateTime());
 
 		$mapper->insert($flow);
 
@@ -668,17 +639,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	private function redefineMirror(Flow $flow, array $mirror): void {
 		$this->publisher->draftForRedefinition(flow: $flow);
 
-		$flow->setCron($mirror['cron']);
-		$flow->setNodes(
-			$this->definition->nodes(
-				scheduleUuid: $mirror['scheduleUuid'],
-				cron: $mirror['cron'],
-				runAs: $mirror['runAs'],
-				timezone: $mirror['timezone']
-			)
-		);
-		$flow->setEdges($this->definition->edges());
-		$flow->setEnabled($mirror['enabled']);
+		$this->definition->apply(flow: $flow, mirror: $mirror);
 		$flow->setUpdated(new DateTime());
 		$this->container->get(FlowMapper::class)->update($flow);
 

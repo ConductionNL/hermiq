@@ -52,6 +52,7 @@ use OCA\Hermiq\Service\Llm\BrokerHttpClient;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCA\OpenRegister\Service\ObjectService;
@@ -252,7 +253,7 @@ class UserTurnSentOnceTest extends TestCase {
 		);
 
 		foreach ([self::FIRST_QUESTION, self::LATEST_QUESTION] as $question) {
-			$engine->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: $question);
+			$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: $question));
 		}
 	}//end runTwoTurns()
 

@@ -192,6 +192,7 @@ import {
 	useSkillStore,
 } from '../store/store.js'
 import { BUSY_FIELDS, busyAction, LOADING_FIELDS } from '../utils/busyAction.js'
+import { publishedCopyBehind } from '../utils/skillRefs.js'
 
 export default {
 	name: 'SkillVersionHistory',
@@ -237,18 +238,7 @@ export default {
 		 * @return {boolean}
 		 */
 		publishedCopyBehind() {
-			const publishedAt = this.skill?.publishedAt
-			const acceptedAt = this.skill?.lastAcceptedVersionAt
-			if (!this.skill?.githubRepo || !publishedAt || !acceptedAt) {
-				return false
-			}
-			const published = new Date(publishedAt).getTime()
-			const accepted = new Date(acceptedAt).getTime()
-			return (
-				Number.isFinite(published)
-				&& Number.isFinite(accepted)
-				&& accepted > published
-			)
+			return publishedCopyBehind(this.skill)
 		},
 
 		/**

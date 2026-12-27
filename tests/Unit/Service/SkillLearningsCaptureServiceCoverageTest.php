@@ -39,6 +39,7 @@ use ReflectionMethod;
  * @covers \OCA\Hermiq\Service\SkillLearningsCaptureService
  * @uses   \OCA\Hermiq\Service\SkillLearnings\CaptureUsage
  * @uses   \OCA\Hermiq\Service\SkillLearnings\ExtractionInput
+ * @uses   \OCA\Hermiq\Service\SkillLearnings\CaptureUsageRecorder
  */
 final class SkillLearningsCaptureServiceCoverageTest extends TestCase {
 

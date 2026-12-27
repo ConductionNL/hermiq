@@ -192,6 +192,7 @@ class RunCodeToolTest extends TestCase {
 		$this->assertSame('file_too_large', $call([['path' => 'big.txt']])['error']['code']);
 		$this->assertSame('invalid_argument', $call([['path' => '/']])['error']['code']);
 		$this->assertSame('invalid_argument', $call(['path' => 'a.txt'])['error']['code']);
+		$this->assertSame('invalid_argument', $call(['first' => ['path' => 'Documents']])['error']['code']);
 		$this->assertSame('invalid_argument', $call(array_fill(0, 11, ['path' => 'a.txt']))['error']['code']);
 		$this->assertSame('invalid_argument', $call('a.txt')['error']['code']);
 	}//end testBadFilesAreRefusedBeforeDispatch()

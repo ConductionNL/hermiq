@@ -48,6 +48,10 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
  *
  * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
+ * @uses   \OCA\Hermiq\Controller\ChatErrorResponses
+ * @uses   \OCA\Hermiq\Controller\ChatTurnFollowUp
+ * @uses   \OCA\Hermiq\Service\Chat\ChatCliWarmer
+ * @uses   \OCA\Hermiq\Service\Chat\ChatFeedbackStore
  */
 final class ChatFeedbackAnswerCacheTest extends TestCase {
 

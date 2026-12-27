@@ -73,8 +73,26 @@ final class MessagePayload {
 	 * @spec openspec/specs/talk-shared-sessions/spec.md#requirement-each-human-turn-records-its-author
 	 */
 	public function build(array $message, array $extras): array {
-		$payload = $message;
+		$payload = $this->withRecords(
+			payload: $this->withContent(payload: $message, extras: $extras),
+			extras: $extras
+		);
 
+		return array_merge($payload, $this->answerCacheOf(answerCache: ($extras['answerCache'] ?? null)));
+
+	}//end build()
+
+	/**
+	 * The message with its non-empty sources, context and attachments.
+	 *
+	 * @param array<string, mixed> $payload The message so far.
+	 * @param array<string, mixed> $extras  The extras given to build().
+	 *
+	 * @return array<string, mixed> The message with its content extras.
+	 *
+	 * @spec openspec/specs/talk-shared-sessions/spec.md#requirement-each-human-turn-records-its-author
+	 */
+	private function withContent(array $payload, array $extras): array {
 		foreach (['sources', 'context'] as $key) {
 			if ($extras[$key] !== null && empty($extras[$key]) === false) {
 				$payload[$key] = $extras[$key];
@@ -85,8 +103,23 @@ final class MessagePayload {
 			$payload['attachments'] = array_values($extras['attachments']);
 		}
 
-		// Provenance and the retrieval scope (memory-retrieval-scope D5) are kept whenever given;
-		// a translation record (chat-translate-a-recording) only when it is not empty.
+		return $payload;
+	}//end withContent()
+
+	/**
+	 * The message with its provenance, retrieval scope and translation records.
+	 *
+	 * Provenance and the retrieval scope (memory-retrieval-scope D5) are kept whenever given;
+	 * a translation record (chat-translate-a-recording) only when it is not empty.
+	 *
+	 * @param array<string, mixed> $payload The message so far.
+	 * @param array<string, mixed> $extras  The extras given to build().
+	 *
+	 * @return array<string, mixed> The message with its records.
+	 *
+	 * @spec openspec/specs/talk-shared-sessions/spec.md#requirement-each-human-turn-records-its-author
+	 */
+	private function withRecords(array $payload, array $extras): array {
 		foreach (['provenance', 'retrievalScope'] as $key) {
 			if (($extras[$key] ?? null) !== null) {
 				$payload[$key] = $extras[$key];
@@ -97,9 +130,8 @@ final class MessagePayload {
 			$payload['translation'] = $extras['translation'];
 		}
 
-		return array_merge($payload, $this->answerCacheOf(answerCache: ($extras['answerCache'] ?? null)));
-
-	}//end build()
+		return $payload;
+	}//end withRecords()
 
 	/**
 	 * The answer-cache part of a payload: the serving entry as `{layer, entryId}`, or nothing.

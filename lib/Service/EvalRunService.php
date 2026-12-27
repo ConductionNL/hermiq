@@ -499,36 +499,7 @@ class EvalRunService implements EvalRunServiceInterface {
 		}
 
 		$saved = $this->store->persistEvalRun(
-			record: new EvalRunRecord(
-				subject: new EvalRunSubject(
-					datasetId: $run['datasetId'],
-					agentId: $run['agentId'],
-					organisation: $run['organisation'],
-					agentVersionId: null
-				),
-				status: $status,
-				startedAt: $run['startedAt'],
-				endedAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
-				scores: new EvalRunScores(
-					results: $halves['draft']['results'],
-					passRate: $draftPassRate,
-					regressionGateResult: 'not_applicable',
-					previousPassRate: null,
-					regressionThresholdPercent: 0
-				),
-				extra: [
-				'baselineResults' => $halves['active']['results'],
-				'baselinePassRate' => $activePassRate,
-				'skillResults' => [
-					[
-						'skillId' => $run['skillId'],
-						'passRateWith' => $draftPassRate,
-						'passRateWithout' => $activePassRate,
-						'baselineDelta' => ($draftPassRate - $activePassRate),
-					],
-				],
-			]
-			)
+			record: $this->draftComparisonRecord(run: $run, halves: $halves, status: $status)
 		);
 
 		// Both halves' usage in ONE audit entry — the EvalRun UUID is already in
@@ -540,6 +511,50 @@ class EvalRunService implements EvalRunServiceInterface {
 
 		return ['evalRunId' => (string)$saved->getUuid(), 'status' => $status, 'draftPassRate' => $draftPassRate, 'activePassRate' => $activePassRate];
 	}//end recordDraftComparison()
+
+	/**
+	 * The stored record of a paired draft-vs-active comparison: the draft half's scores, the active half as baseline.
+	 *
+	 * @param array<string, mixed> $run    The run facts: dataset, agent, organisation, skill and start time.
+	 * @param array<string, mixed> $halves The `active` and `draft` halves of the comparison.
+	 * @param string               $status The comparison status.
+	 *
+	 * @return EvalRunRecord The record to persist.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 */
+	private function draftComparisonRecord(array $run, array $halves, string $status): EvalRunRecord {
+		return new EvalRunRecord(
+			subject: new EvalRunSubject(
+				datasetId: $run['datasetId'],
+				agentId: $run['agentId'],
+				organisation: $run['organisation'],
+				agentVersionId: null
+			),
+			status: $status,
+			startedAt: $run['startedAt'],
+			endedAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
+			scores: new EvalRunScores(
+				results: $halves['draft']['results'],
+				passRate: $halves['draft']['passRate'],
+				regressionGateResult: 'not_applicable',
+				previousPassRate: null,
+				regressionThresholdPercent: 0
+			),
+			extra: [
+				'baselineResults' => $halves['active']['results'],
+				'baselinePassRate' => $halves['active']['passRate'],
+				'skillResults' => [
+					[
+						'skillId' => $run['skillId'],
+						'passRateWith' => $halves['draft']['passRate'],
+						'passRateWithout' => $halves['active']['passRate'],
+						'baselineDelta' => ($halves['draft']['passRate'] - $halves['active']['passRate']),
+					],
+				],
+			]
+		);
+	}//end draftComparisonRecord()
 
 	/**
 	 * The dataset's linked skill uuids (`skillRefs`), filtered to non-empty strings.

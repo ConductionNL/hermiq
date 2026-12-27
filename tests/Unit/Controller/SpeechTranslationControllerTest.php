@@ -239,6 +239,18 @@ final class SpeechTranslationControllerTest extends TestCase {
 	}//end testASessionTheCallerMayNotAddToIsA403()
 
 	/**
+	 * The lowest file id is still a Files lookup: an unknown one is a 404, never an upload read.
+	 *
+	 * @return void
+	 */
+	public function testFileIdOneIsLookedUpInFiles(): void {
+		$response = $this->controller()->translate(targetLanguage: 'nl', fileId: 1);
+
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(expected: [], actual: $this->translated);
+	}//end testFileIdOneIsLookedUpInFiles()
+
+	/**
 	 * No voice: the answer is the text with the notice, and no file is written.
 	 *
 	 * @return void

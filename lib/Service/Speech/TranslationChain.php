@@ -163,13 +163,7 @@ class TranslationChain {
 		bool $allowNextcloud=true,
 	): array {
 		$this->assertRequest(audio: $audio, targetLanguage: $targetLanguage, sourceLanguage: $sourceLanguage);
-
-		if ($this->featureEnabled() === false) {
-			throw new SpeechTranslationException(
-				'feature_not_enabled',
-				'Translating a recording must be enabled as the AI feature "' . self::FEATURE_SLUG . '" before it can be used.'
-			);
-		}
+		$this->assertFeatureEnabled();
 
 		// The feature's binding, residency and the model policy are checked BEFORE
 		// the recording is transcribed: a refused run never produces a transcript
@@ -178,39 +172,41 @@ class TranslationChain {
 		$driver = $this->resolveDriver(organisation: $organisation);
 
 		$heard = $this->transcribe(audio: $audio, sourceLanguage: $sourceLanguage);
-		$from = $sourceLanguage;
-		if ($from === '') {
-			$from = $heard['language'];
-		}
-
+		$from = $this->languageOf(stated: $sourceLanguage, heard: $heard);
 		$translation = $this->translateText(
-			text: $heard['text'],
-			from: $from,
-			into: $targetLanguage,
-			uid: $uid,
-			organisation: $organisation,
-			allowNextcloud: $allowNextcloud
+			text: $heard['text'], from: $from, into: $targetLanguage,
+			uid: $uid, organisation: $organisation, allowNextcloud: $allowNextcloud
 		);
 
-		$record = [
-			'sourceLanguage' => $sourceLanguage,
-			'detectedLanguage' => $heard['language'],
-			'targetLanguage' => $targetLanguage,
-			'sttEngine' => $heard['engine'],
-			'translationProvider' => $driver['provider'],
-			'translationModel' => $driver['model'],
-			'translationResidency' => $this->residencies->forProvider(provider: $driver['provider'])['residency'],
-			'ttsEngine' => '',
-			'ttsVoice' => '',
-		];
+		return $this->finish(
+			heard: $heard,
+			translation: $translation,
+			run: ['source' => $sourceLanguage, 'target' => $targetLanguage, 'driver' => $driver, 'uid' => (string)$uid]
+		);
+	}//end translate()
 
-		$spoken = $this->speak(text: $translation, targetLanguage: $targetLanguage);
+	/**
+	 * Speak the translation, record the run and shape the result.
+	 *
+	 * @param array{text: string, language: string, engine: string} $heard The transcript.
+	 * @param string $translation The translated text.
+	 * @param array{source: string, target: string, driver: array{provider: string, model: string}, uid: string} $run The run facts.
+	 *
+	 * @return array<string, mixed> The translate() result.
+	 */
+	private function finish(array $heard, string $translation, array $run): array {
+		$record = $this->record(
+			heard: $heard,
+			run: ['source' => $run['source'], 'target' => $run['target'], 'driver' => $run['driver']]
+		);
+
+		$spoken = $this->speak(text: $translation, targetLanguage: $run['target']);
 		$record['ttsEngine'] = $spoken['engine'];
 		$record['ttsVoice'] = $spoken['voice'];
 
 		$this->logger->info(
 			message: '[TranslationChain] Recording translated',
-			context: ['user' => (string)$uid, 'record' => $record, 'spoken' => $spoken['audio'] !== null]
+			context: ['user' => $run['uid'], 'record' => $record, 'spoken' => $spoken['audio'] !== null]
 		);
 
 		return [
@@ -220,7 +216,45 @@ class TranslationChain {
 			'spoken' => $spoken['audio'] !== null,
 			'record' => $record,
 		];
-	}//end translate()
+	}//end finish()
+
+	/**
+	 * Refuse the run while the AI feature is not enabled.
+	 *
+	 * @return void
+	 *
+	 * @throws SpeechTranslationException With feature_not_enabled.
+	 */
+	private function assertFeatureEnabled(): void {
+		if ($this->featureEnabled() === false) {
+			throw new SpeechTranslationException(
+				'feature_not_enabled',
+				'Translating a recording must be enabled as the AI feature "' . self::FEATURE_SLUG . '" before it can be used.'
+			);
+		}
+	}//end assertFeatureEnabled()
+
+	/**
+	 * The translation record of one run, before the spoken half is known.
+	 *
+	 * @param array{text: string, language: string, engine: string} $heard The transcription.
+	 * @param array{source: string, target: string, driver: array{provider: string, model: string}} $run The languages and the driver.
+	 *
+	 * @return array<string, string> The record, with empty TTS fields.
+	 */
+	private function record(array $heard, array $run): array {
+		return [
+			'sourceLanguage' => $run['source'],
+			'detectedLanguage' => $heard['language'],
+			'targetLanguage' => $run['target'],
+			'sttEngine' => $heard['engine'],
+			'translationProvider' => $run['driver']['provider'],
+			'translationModel' => $run['driver']['model'],
+			'translationResidency' => $this->residencies->forProvider(provider: $run['driver']['provider'])['residency'],
+			'ttsEngine' => '',
+			'ttsVoice' => '',
+		];
+	}//end record()
 
 	/**
 	 * A recording in the person's own Files, read as them; null when they cannot read it.
@@ -257,13 +291,38 @@ class TranslationChain {
 			$source = (string)($record['detectedLanguage'] ?? '');
 		}
 
+		$file = $this->saveSpoken(
+			uid: $uid,
+			audio: $audio,
+			source: $source,
+			target: (string)($record['targetLanguage'] ?? '')
+		);
+		$this->markSpoken(file: $file);
+
+		return [
+			'fileId' => (int)$file->getId(),
+			'name' => $file->getName(),
+			'path' => TranslatedAudioFiles::FOLDER . '/' . $file->getName(),
+			'mimeType' => 'audio/wav',
+			'size' => (int)$file->getSize(),
+		];
+	}//end keep()
+
+	/**
+	 * Write the spoken translation to the user's Files.
+	 *
+	 * @param string $uid    The user.
+	 * @param string $audio  The audio bytes.
+	 * @param string $source The source language.
+	 * @param string $target The target language.
+	 *
+	 * @return \OCP\Files\File The saved file.
+	 *
+	 * @throws SpeechTranslationException With not_saved.
+	 */
+	private function saveSpoken(string $uid, string $audio, string $source, string $target): \OCP\Files\File {
 		try {
-			$file = $this->files->save(
-				uid: $uid,
-				bytes: $audio,
-				sourceLanguage: $source,
-				targetLanguage: (string)($record['targetLanguage'] ?? '')
-			);
+			return $this->files->save(uid: $uid, bytes: $audio, sourceLanguage: $source, targetLanguage: $target);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[TranslationChain] The spoken translation could not be saved',
@@ -271,7 +330,18 @@ class TranslationChain {
 			);
 			throw new SpeechTranslationException('not_saved', 'The spoken translation could not be saved in your Files.');
 		}
+	}//end saveSpoken()
 
+	/**
+	 * Mark the saved file as agent-authored, deleting it when the mark fails.
+	 *
+	 * @param \OCP\Files\File $file The saved file.
+	 *
+	 * @return void
+	 *
+	 * @throws SpeechTranslationException With marking_failed.
+	 */
+	private function markSpoken(\OCP\Files\File $file): void {
 		try {
 			$this->marker->markFile(fileId: (int)$file->getId());
 		} catch (ArtefactMarkingFailedException $e) {
@@ -282,15 +352,7 @@ class TranslationChain {
 				'The spoken translation could not be marked as agent-authored, so it was not kept.'
 			);
 		}
-
-		return [
-			'fileId' => (int)$file->getId(),
-			'name' => $file->getName(),
-			'path' => TranslatedAudioFiles::FOLDER . '/' . $file->getName(),
-			'mimeType' => 'audio/wav',
-			'size' => (int)$file->getSize(),
-		];
-	}//end keep()
+	}//end markSpoken()
 
 	/**
 	 * Refuse no audio, a recording above the transcript cap's audio budget, and malformed language codes.
@@ -366,13 +428,7 @@ class TranslationChain {
 			throw new SpeechTranslationException('nothing_heard', 'No speech was heard in the recording.');
 		}
 
-		if (mb_strlen($text) > self::MAX_TRANSCRIPT_CHARS) {
-			throw new SpeechTranslationException(
-				'invalid_request',
-				'The recording is too long to translate: its transcript has ' . mb_strlen($text)
-				. ' characters, and at most ' . self::MAX_TRANSCRIPT_CHARS . ' can be translated.'
-			);
-		}
+		$this->assertTranscriptFits(text: $text);
 
 		return [
 			'text' => $text,
@@ -380,6 +436,41 @@ class TranslationChain {
 			'engine' => (string)($result['engine'] ?? ''),
 		];
 	}//end transcribe()
+
+	/**
+	 * The source language: the stated one, else the one the speech service detected.
+	 *
+	 * @param string                                             $stated The language the caller named, or ''.
+	 * @param array{text: string, language: string, engine: string} $heard  The transcript.
+	 *
+	 * @return string The language code.
+	 */
+	private function languageOf(string $stated, array $heard): string {
+		if ($stated !== '') {
+			return $stated;
+		}
+
+		return $heard['language'];
+	}//end languageOf()
+
+	/**
+	 * Refuse a transcript above the translation cap.
+	 *
+	 * @param string $text The transcript.
+	 *
+	 * @return void
+	 *
+	 * @throws SpeechTranslationException With invalid_request.
+	 */
+	private function assertTranscriptFits(string $text): void {
+		if (mb_strlen($text) > self::MAX_TRANSCRIPT_CHARS) {
+			throw new SpeechTranslationException(
+				'invalid_request',
+				'The recording is too long to translate: its transcript has ' . mb_strlen($text)
+				. ' characters, and at most ' . self::MAX_TRANSCRIPT_CHARS . ' can be translated.'
+			);
+		}
+	}//end assertTranscriptFits()
 
 	/**
 	 * Translate the transcript under the feature, with the fixed instruction.
@@ -405,10 +496,38 @@ class TranslationChain {
 		string $organisation,
 		bool $allowNextcloud,
 	): string {
+		$translation = $this->generate(
+			prompt: $this->prompt(text: $text, from: $from, into: $into),
+			uid: $uid,
+			organisation: $organisation,
+			allowNextcloud: $allowNextcloud
+		);
+		if ($translation === '') {
+			throw new SpeechTranslationException('translation_failed', 'The recording could not be translated.');
+		}
+
+		return $translation;
+	}//end translateText()
+
+	/**
+	 * Ask the feature's provider for the translation, mapping refusals and failures to a chain error.
+	 *
+	 * @param string      $prompt         The translation instruction.
+	 * @param string|null $uid            The user.
+	 * @param string      $organisation   The organisation.
+	 * @param bool        $allowNextcloud Whether Nextcloud's own text generation may serve it.
+	 *
+	 * @return string The trimmed provider text.
+	 *
+	 * @throws SpeechTranslationException With provider_refused or translation_failed.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The recursion guard is generateText()'s own flag, passed through.
+	 */
+	private function generate(string $prompt, ?string $uid, string $organisation, bool $allowNextcloud): string {
 		try {
-			$translation = trim(
+			return trim(
 				$this->providers->generateText(
-					prompt: $this->prompt(text: $text, from: $from, into: $into),
+					prompt: $prompt,
 					userId: $uid,
 					allowNextcloud: $allowNextcloud,
 					organisation: $organisation,
@@ -424,13 +543,7 @@ class TranslationChain {
 			);
 			throw new SpeechTranslationException('translation_failed', 'The recording could not be translated.');
 		}
-
-		if ($translation === '') {
-			throw new SpeechTranslationException('translation_failed', 'The recording could not be translated.');
-		}
-
-		return $translation;
-	}//end translateText()
+	}//end generate()
 
 	/**
 	 * The fixed translation instruction.

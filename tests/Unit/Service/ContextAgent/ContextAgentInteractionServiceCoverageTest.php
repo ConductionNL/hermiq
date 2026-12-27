@@ -38,6 +38,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\ContextAgentInteractionService
  * @uses   \OCA\Hermiq\Service\ContextAgent\ConfirmationActor
  * @uses   \OCA\Hermiq\Service\TenantKillSwitch
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 final class ContextAgentInteractionServiceCoverageTest extends TestCase {
 

@@ -158,6 +158,26 @@ class ProviderCallFailedExceptionTest extends TestCase {
 	}//end testFromThrowableReadsTheStatusOfAResponse()
 
 	/**
+	 * A response without a status code is read through the message instead.
+	 *
+	 * @return void
+	 */
+	public function testAResponseWithoutAStatusFallsBackToTheMessage(): void {
+		$failure = new class('HTTP 429 slow down') extends RuntimeException {
+			/**
+			 * A response that names no status.
+			 *
+			 * @return object
+			 */
+			public function getResponse(): object {
+				return new \stdClass();
+			}//end getResponse()
+		};
+
+		$this->assertSame(429, ProviderCallFailedException::fromThrowable(failure: $failure)->httpStatus);
+	}//end testAResponseWithoutAStatusFallsBackToTheMessage()
+
+	/**
 	 * Messages that name a status, a time-out or a connection failure are typed by it.
 	 *
 	 * @return array<string, array{0: string, 1: string, 2: int|null}>

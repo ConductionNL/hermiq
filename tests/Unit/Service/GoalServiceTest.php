@@ -23,6 +23,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\GoalCheckService;
 use OCA\Hermiq\Service\GoalService;
 use OCA\Hermiq\Service\ScheduleService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUser;
@@ -235,7 +236,7 @@ class GoalServiceTest extends TestCase {
 		$schedules = $this->createMock(ScheduleService::class);
 		$schedules->method('gateFor')->willReturn(null);
 		$schedules->expects($this->exactly(3))->method('runAgentAsOwner')
-			->with($this->anything(), $this->anything(), $this->stringContains('Continue working on the goal'), $this->anything(), $this->anything(), $this->anything(), $this->anything(), $this->anything(), $this->anything(), 's-1')
+			->with(OwnerRunArgs::matches($this->anything(), $this->anything(), $this->stringContains('Continue working on the goal'), $this->anything(), $this->anything(), $this->anything(), $this->anything(), $this->anything(), $this->anything(), 's-1'))
 			->willReturn('Sent two reminders.');
 		$checks = $this->createMock(GoalCheckService::class);
 		$checks->method('check')->willReturnOnConsecutiveCalls(
@@ -406,7 +407,7 @@ class GoalServiceTest extends TestCase {
 		$runs = [];
 		$schedules = $this->createMock(ScheduleService::class);
 		$schedules->method('gateFor')->with('org-1', 'a-1')->willReturn(null);
-		$schedules->method('runAgentAsOwner')->willReturnCallback(
+		$schedules->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			static function (...$args) use (&$runs): string {
 				$runs[] = [$args[0], $args[1], $args[2], $args[3], $args[9]];
 				if (count($runs) === 2) {
@@ -415,7 +416,7 @@ class GoalServiceTest extends TestCase {
 
 				return 'did it';
 			}
-		);
+		));
 		$checked = [];
 		$checks = $this->createMock(GoalCheckService::class);
 		$checks->method('check')->willReturnCallback(

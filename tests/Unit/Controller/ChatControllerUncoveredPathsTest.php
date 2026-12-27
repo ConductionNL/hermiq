@@ -36,6 +36,7 @@ use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
 use OCA\Hermiq\Service\Chat\AttachmentRefusedException;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IL10N;
@@ -46,7 +47,6 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Warm-up, guard and failure answers of ChatController.
@@ -60,6 +60,11 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+ * @uses   \OCA\Hermiq\Controller\ChatErrorResponses
+ * @uses   \OCA\Hermiq\Controller\ChatTurnFollowUp
+ * @uses   \OCA\Hermiq\Service\Chat\ChatCliWarmer
+ * @uses   \OCA\Hermiq\Service\Chat\ChatFeedbackStore
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 final class ChatControllerUncoveredPathsTest extends TestCase {
 

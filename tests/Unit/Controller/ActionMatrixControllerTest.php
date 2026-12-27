@@ -168,6 +168,9 @@ final class ActionMatrixControllerTest extends TestCase {
 	public function testGroupsThatAreNotAListOfIdsAreRefused(): void {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller(groups: 'dpo')->update('skill.publish-hub')->getStatus());
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller(groups: [['dpo']])->update('skill.publish-hub')->getStatus());
+		$blank = $this->controller(groups: ['dpo', ''])->update('skill.publish-hub');
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $blank->getStatus());
+		$this->assertSame(['message' => 'groups must be a list of group ids.'], $blank->getData(), 'an empty id is a malformed list, not an unknown group');
 		$this->assertSame(0, $this->writes);
 	}//end testGroupsThatAreNotAListOfIdsAreRefused()
 

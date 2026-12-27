@@ -57,6 +57,7 @@ class BudgetScopesCoverageTest extends TestCase {
 		$this->assertFalse($scopes->matches(budget: $agent, organisation: 'org', agentId: 'a-2'));
 		$this->assertFalse($scopes->matches(budget: $agent, organisation: 'org', agentId: ''));
 		$this->assertFalse($scopes->matches(budget: $agent, organisation: 'org', agentId: null));
+		$this->assertFalse($scopes->matches(budget: self::budget(data: ['scope' => 'agent']), organisation: 'org', agentId: ''));
 		$this->assertFalse($scopes->matches(budget: self::budget(data: ['scope' => 'team'], organisation: 'org'), organisation: 'org', agentId: 'a-1'));
 	}//end testAgentAndUnknownScopes()
 

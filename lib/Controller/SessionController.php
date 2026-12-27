@@ -271,7 +271,7 @@ class SessionController extends Controller {
 			provenanceWriter: $this->provenanceWriter,
 			shares: $this->shares
 		);
-		$responses = new SessionResponses();
+		$responses = new SessionResponses(logger: $this->logger);
 		$bulk = new SessionBulk(archive: $archive, logger: $this->logger);
 		$linkScope = new SessionLinkScope();
 		$projects = new SessionProjects(memoryService: $this->memoryService);
@@ -329,13 +329,7 @@ class SessionController extends Controller {
 			$scope = $this->linkScope->linkScope(params: $params);
 			$all = SessionLinks::about(sessions: $all, type: $scope['type'], id: $scope['id']);
 
-			$matching = [];
-			foreach ($all as $conversation) {
-
-				if ($this->archive->isArchived(conversation: $conversation) === $showDeleted) {
-					$matching[] = $conversation;
-				}
-			}
+			$matching = $this->archive->withState(sessions: $all, archived: $showDeleted);
 
 			$term = (string)($params['search'] ?? '');
 			if (SessionSearchService::searches(term: $term) === true) {
@@ -375,11 +369,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to fetch conversations',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to fetch conversations',
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -416,18 +408,9 @@ class SessionController extends Controller {
 			}
 
 			$scope = $this->linkScope->linkScope(params: ['linkedType' => $this->request->getParam('type'), 'linkedId' => $this->request->getParam('id')]);
-			if ($scope['type'] === '' || $scope['id'] === '') {
-				return new JSONResponse(
-					data: ['error' => 'Bad request', 'message' => 'Name the link to remove with type and id.'],
-					statusCode: 400
-				);
-			}
-
-			if ($this->links === null) {
-				return new JSONResponse(
-					data: ['error' => 'Unavailable', 'message' => 'Session links are not available.'],
-					statusCode: 503
-				);
+			$refusal = $this->responses->linkRemovalRefusal(scope: $scope, linksAvailable: $this->links !== null);
+			if ($refusal !== null) {
+				return $refusal;
 			}
 
 			$updated = $this->links->remove(session: $session, type: $scope['type'], id: $scope['id']);
@@ -539,11 +522,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to fetch conversation',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to fetch conversation',
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -596,11 +577,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to fetch messages',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to fetch messages',
+				message: $e->getMessage(),
 				statusCode: 500
 			);
 		}//end try
@@ -696,11 +675,9 @@ class SessionController extends Controller {
 
 			$requested = (string)($data['agentId'] ?? $data['agentUuid'] ?? '');
 			if ($requested === '') {
-				return new JSONResponse(
-					data: [
-						'error' => 'Agent required',
-						'message' => 'Choose an agent to start a session with.',
-					],
+				return $this->responses->error(
+					error: 'Agent required',
+					message: 'Choose an agent to start a session with.',
 					statusCode: 400
 				);
 			}
@@ -709,11 +686,9 @@ class SessionController extends Controller {
 			// one, so this path cannot confirm that it exists (ADR-005 Rule 3).
 			$agent = $this->agentAccess->loadAccessibleAgent(agentId: $requested, userId: $userId);
 			if ($agent === null) {
-				return new JSONResponse(
-					data: [
-						'error' => 'Agent not found',
-						'message' => 'This agent does not exist or is not shared with you.',
-					],
+				return $this->responses->error(
+					error: 'Agent not found',
+					message: 'This agent does not exist or is not shared with you.',
 					statusCode: 404
 				);
 			}
@@ -743,11 +718,9 @@ class SessionController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to create conversation',
-					'message' => $e->getMessage(),
-				],
+			return $this->responses->error(
+				error: 'Failed to create conversation',
+				message: $e->getMessage(),
 				statusCode: $this->responses->failureStatus(error: $e)
 			);
 		}//end try
@@ -918,52 +891,17 @@ class SessionController extends Controller {
 				return $this->responses->accessDeniedResponse(action: 'modify');
 			}
 
-			// Get request data.
-			$data = $this->request->getParams();
-
+			$data    = $this->request->getParams();
 			$payload = $this->subject->writablePayload(stored: $conversation->getObject(), data: $data);
 
-			$updated = $this->objectService->saveObject(
-				object: $this->sanitizeForSave(data: $payload),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-					uuid: $uuid
-				)
-			);
-
+			$updated = $this->archive->saveUpdate(uuid: $uuid, payload: $payload);
 			if (($data['title'] ?? null) !== null) {
 				$this->sessionRoom->renameIfOwned(session: $payload);
 			}
 
-			$this->logger->info(
-				message: '[SessionController] Conversation updated',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => $uuid,
-				]
-			);
-
 			return new JSONResponse(data: $this->serializer->serializeConversation(conversation: $updated), statusCode: 200);
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Failed to update conversation',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => $uuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to update conversation',
-					'message' => $e->getMessage(),
-				],
-				statusCode: 500
-			);
+			return $this->responses->failure(action: 'update conversation', uuid: $uuid, error: $e);
 		}//end try
 	}//end update()
 
@@ -1012,24 +950,7 @@ class SessionController extends Controller {
 			$this->archive->setArchiveMarker(conversation: $conversation, deletedBy: $userId);
 			return $this->archive->archivedResponse(uuid: $uuid);
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Failed to delete conversation',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => $uuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to delete conversation',
-					'message' => $e->getMessage(),
-				],
-				statusCode: 500
-			);
+			return $this->responses->failure(action: 'delete conversation', uuid: $uuid, error: $e);
 		}//end try
 	}//end destroy()
 
@@ -1070,24 +991,7 @@ class SessionController extends Controller {
 
 			return new JSONResponse(data: $this->serializer->serializeConversation(conversation: $restored), statusCode: 200);
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Failed to restore conversation',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => $uuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to restore conversation',
-					'message' => $e->getMessage(),
-				],
-				statusCode: 500
-			);
+			return $this->responses->failure(action: 'restore conversation', uuid: $uuid, error: $e);
 		}//end try
 	}//end restore()
 
@@ -1157,24 +1061,7 @@ class SessionController extends Controller {
 
 			return $this->archive->purgeConversation(uuid: $uuid);
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[SessionController] Failed to permanently delete conversation',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => $uuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return new JSONResponse(
-				data: [
-					'error' => 'Failed to permanently delete conversation',
-					'message' => $e->getMessage(),
-				],
-				statusCode: 500
-			);
+			return $this->responses->failure(action: 'permanently delete conversation', uuid: $uuid, error: $e);
 		}//end try
 	}//end destroyPermanent()
 

@@ -60,6 +60,7 @@ use Psr\Log\LoggerInterface;
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\SessionShareService::class)]
 #[UsesClass(SessionArchive::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\SessionResponses::class)]
 #[UsesClass(SessionBulk::class)]
 #[UsesClass(SessionProjects::class)]
 #[UsesClass(SessionSerializer::class)]

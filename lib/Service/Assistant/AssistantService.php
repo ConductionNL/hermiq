@@ -39,6 +39,7 @@ use OCA\Hermiq\Kernel\Contracts\AssistantServiceInterface;
 use OCA\Hermiq\Service\Agent\AgentAvailability;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
@@ -202,7 +203,6 @@ class AssistantService implements AssistantServiceInterface {
 
 		$conversation = $this->resolveConversation(sessionId: $sessionId, owner: new ConversationOwner(userId: $userId, app: $app));
 		$conversationId = (string)$conversation->getUuid();
-		$organisation = (string)($conversation->getOrganisation() ?? '');
 
 		// _rbac false: the case-assistant agent is provisioned once per app as a
 		// private agent (so it stays out of the catalog), owned by whoever triggered
@@ -219,68 +219,14 @@ class AssistantService implements AssistantServiceInterface {
 		// question is not stored.
 		(new AgentAvailability())->assertRunnable(agent: $agent);
 
-		$guardrailPolicy = $this->resolveGuardrailPolicy(organisation: $organisation);
-		$inputFilter = $this->guardrailPolicyService?->filterInput(
-			policy: $guardrailPolicy,
-			text: $message
-		) ?? ['text' => $message, 'blocked' => false, 'reason' => null];
+		$guardrailPolicy = $this->resolveGuardrailPolicy(organisation: (string)($conversation->getOrganisation() ?? ''));
+		$message = $this->filteredInput(conversation: $conversation, turn: ['policy' => $guardrailPolicy, 'text' => $message]);
 
-		if ($inputFilter['blocked'] === true) {
-			$this->logger->warning(
-				message: '[AssistantService] Input blocked by guardrail policy',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'conversationId' => $conversationId]
-			);
-			throw new GuardrailBlockedException(reason: (string)$inputFilter['reason']);
-		}
-
-		$message = (string)$inputFilter['text'];
-
-		$userTurn = $this->historyHandler->storeMessage(
-			conversationId: $conversationId,
-			role: 'user',
-			content: $message,
-			extras: ['context' => $context]
-		);
-
-		// The earlier turns only: generateResponse() appends this turn itself
-		// (user-turn-sent-once).
-		$turnHistory = $this->historyHandler->buildTurnHistory(
-			conversationId: $conversationId,
-			currentTurn: $userTurn,
-			turnText: $message
-		);
-		$messageHistory = $turnHistory['history'];
-
-		$ragContext = [
-			'text' => $this->renderContextData(context: $context),
-			'sources' => [],
-		];
-
-		$reply = $this->responseHandler->generateResponse(
-			userMessage: $turnHistory['turnText'],
-			context: $ragContext,
-			messageHistory: $messageHistory,
-			agent: $agent,
-			selectedTools: [],
-			channel: null,
-			cnAiContext: $this->cnAiContextFor(context: $context),
-			contextPreamble: '',
-			trace: null,
-			dryRun: false
-		);
-
-		$outputFilter = $this->guardrailPolicyService?->filterOutput(
-			policy: $guardrailPolicy,
-			text: $reply
-		) ?? ['text' => $reply, 'blocked' => false, 'reason' => null];
-
+		$reply = $this->replyTo(conversation: $conversation, turn: ['agent' => $agent, 'message' => $message, 'context' => $context]);
+		$outputFilter = $this->guardrailPolicyService?->filterOutput(policy: $guardrailPolicy, text: $reply)
+			?? ['text' => $reply, 'blocked' => false, 'reason' => null];
 		$reply = (string)$outputFilter['text'];
-
-		$this->historyHandler->storeMessage(
-			conversationId: $conversationId,
-			role: 'assistant',
-			content: $reply
-		);
+		$this->historyHandler->storeMessage(conversationId: $conversationId, role: 'assistant', content: $reply);
 
 		return [
 			'sessionId' => $conversationId,
@@ -288,6 +234,56 @@ class AssistantService implements AssistantServiceInterface {
 			'usage' => $this->responseHandler->lastUsage,
 		];
 	}//end converse()
+
+	/**
+	 * The user's message after the organisation's guardrail input filter.
+	 *
+	 * @param ObjectEntity                                       $conversation The conversation.
+	 * @param array{policy: array<string, mixed>, text: string} $turn         The guardrail policy and the message.
+	 *
+	 * @return string The filtered message.
+	 *
+	 * @throws GuardrailBlockedException When the policy blocks the message.
+	 */
+	private function filteredInput(ObjectEntity $conversation, array $turn): string {
+		$inputFilter = $this->guardrailPolicyService?->filterInput(policy: $turn['policy'], text: $turn['text'])
+			?? ['text' => $turn['text'], 'blocked' => false, 'reason' => null];
+
+		if ($inputFilter['blocked'] === true) {
+			$this->logger->warning(
+				message: '[AssistantService] Input blocked by guardrail policy',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'conversationId' => (string)$conversation->getUuid()]
+			);
+			throw new GuardrailBlockedException(reason: (string)$inputFilter['reason']);
+		}
+
+		return (string)$inputFilter['text'];
+	}//end filteredInput()
+
+	/**
+	 * Store the user's turn and generate the reply. The earlier turns only go into
+	 * the history: generateResponse() appends this turn itself (user-turn-sent-once).
+	 *
+	 * @param ObjectEntity                                                               $conversation The conversation.
+	 * @param array{agent: ObjectEntity, message: string, context: array<string, mixed>} $turn         The agent, message and page context.
+	 *
+	 * @return string The model's reply.
+	 */
+	private function replyTo(ObjectEntity $conversation, array $turn): string {
+		$conversationId = (string)$conversation->getUuid();
+		$extras = ['context' => $turn['context']];
+		$userTurn = $this->historyHandler->storeMessage(conversationId: $conversationId, role: 'user', content: $turn['message'], extras: $extras);
+		$turnHistory = $this->historyHandler->buildTurnHistory(conversationId: $conversationId, currentTurn: $userTurn, turnText: $turn['message']);
+
+		$responseRun = new ResponseTurnRun(
+			userMessage: $turnHistory['turnText'],
+			context: ['text' => $this->renderContextData(context: $turn['context']), 'sources' => []]
+		);
+		$responseRun->messageHistory = $turnHistory['history'];
+		$responseRun->agent = $turn['agent'];
+		$responseRun->cnAiContext = $this->cnAiContextFor(context: $turn['context']);
+		return $this->responseHandler->generateResponse(run: $responseRun);
+	}//end replyTo()
 
 	/**
 	 * Run one stateless, structured PII/redaction-span detection call.
@@ -338,18 +334,10 @@ class AssistantService implements AssistantServiceInterface {
 
 		$agent = $this->findOrCreateDetectorAgent(app: $app);
 
-		$reply = $this->responseHandler->generateResponse(
-			userMessage: $text,
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: $agent,
-			selectedTools: [],
-			channel: null,
-			cnAiContext: $this->cnAiContextFor(context: $context),
-			contextPreamble: '',
-			trace: null,
-			dryRun: false
-		);
+		$responseRun = new ResponseTurnRun(userMessage: $text, context: ['text' => '', 'sources' => []]);
+		$responseRun->agent = $agent;
+		$responseRun->cnAiContext = $this->cnAiContextFor(context: $context);
+		$reply = $this->responseHandler->generateResponse(run: $responseRun);
 
 		$spans = $this->parseDetectPiiReply(reply: $reply);
 
@@ -452,26 +440,41 @@ class AssistantService implements AssistantServiceInterface {
 			throw new Exception('AI response was not valid PII-span JSON', 502);
 		}
 
-		$spans = [];
-		foreach ($decoded['spans'] as $span) {
-			if (is_array($span) === false
-				|| is_int($span['start'] ?? null) === false
-				|| is_int($span['end'] ?? null) === false
-				|| is_string($span['category'] ?? null) === false
-			) {
-				continue;
-			}
+		return array_values(array_filter(array_map([$this, 'validSpan'], $decoded['spans'])));
+	}//end parseDetectPiiReply()
 
-			$spans[] = [
-				'start' => $span['start'],
-				'end' => $span['end'],
-				'category' => $span['category'],
-				'confidence' => (string)($span['confidence'] ?? 'medium'),
-			];
+	/**
+	 * One PII span of the model reply in its validated shape, or null when it is malformed.
+	 *
+	 * @param mixed $span One entry of the reply's `spans`.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function validSpan(mixed $span): ?array {
+		if (is_array($span) === false || $this->hasSpanShape(span: $span) === false) {
+			return null;
 		}
 
-		return $spans;
-	}//end parseDetectPiiReply()
+		return [
+			'start' => $span['start'],
+			'end' => $span['end'],
+			'category' => $span['category'],
+			'confidence' => (string)($span['confidence'] ?? 'medium'),
+		];
+	}//end validSpan()
+
+	/**
+	 * Whether a PII span has integer `start` and `end` and a string `category`.
+	 *
+	 * @param array<mixed> $span The span.
+	 *
+	 * @return bool
+	 */
+	private function hasSpanShape(array $span): bool {
+		$bounds = array_filter([($span['start'] ?? null), ($span['end'] ?? null)], 'is_int');
+
+		return count($bounds) === 2 && is_string($span['category'] ?? null);
+	}//end hasSpanShape()
 
 	/**
 	 * Validate the `message` field.

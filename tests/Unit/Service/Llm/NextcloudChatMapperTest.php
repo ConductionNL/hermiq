@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 
+use LLPhant\Chat\Message as LLPhantMessage;
 use OCA\Hermiq\Service\Llm\NextcloudChatMapper;
 use OCP\TaskProcessing\Task;
 use PHPUnit\Framework\TestCase;
@@ -50,6 +51,46 @@ class NextcloudChatMapperTest extends TestCase {
 			$json
 		);
 	}//end testBuildToolsSkipsNamelessEntriesAndCompletesSchemas()
+
+	/**
+	 * System texts join, the closing user turn becomes the input, and an echoed copy of it is sent once.
+	 *
+	 * @return void
+	 */
+	public function testSplitHistorySeparatesSystemInputAndEchoedTurn(): void {
+		$split = (new NextcloudChatMapper())->splitHistory(
+			[
+				LLPhantMessage::system('Eerste.'),
+				LLPhantMessage::system('Tweede.'),
+				LLPhantMessage::user('Hallo'),
+				LLPhantMessage::assistant('Dag'),
+				LLPhantMessage::user('Vraag'),
+				LLPhantMessage::user('Vraag'),
+			]
+		);
+
+		$this->assertSame("Eerste.\n\nTweede.", $split['system']);
+		$this->assertSame('Vraag', $split['input']);
+		$this->assertSame(
+			['{"role":"user","content":"Hallo"}', '{"role":"assistant","content":"Dag"}'],
+			$split['history']
+		);
+	}//end testSplitHistorySeparatesSystemInputAndEchoedTurn()
+
+	/**
+	 * A history that does not end on a user turn has no input, and an empty history has no turns.
+	 *
+	 * @return void
+	 */
+	public function testSplitHistoryWithoutClosingUserTurnHasNoInput(): void {
+		$mapper = new NextcloudChatMapper();
+
+		$split = $mapper->splitHistory([LLPhantMessage::user('Hallo'), LLPhantMessage::assistant('Dag')]);
+		$this->assertSame('', $split['input']);
+		$this->assertCount(2, $split['history']);
+
+		$this->assertSame(['system' => '', 'input' => '', 'history' => []], $mapper->splitHistory([]));
+	}//end testSplitHistoryWithoutClosingUserTurnHasNoInput()
 
 	/**
 	 * Non-JSON is no calls; nameless entries are dropped; string args are decoded and bad args become empty.

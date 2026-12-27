@@ -375,7 +375,14 @@ final class TaskWriteServiceTest extends TestCase {
 	public function testInvalidArgumentsAreRefused(): void {
 		$service = $this->service($this->standardCalendars(), $this->backend($this->standardComponents()));
 
-		foreach ([['summary' => ' '], ['summary' => 'x', 'due' => 'volgende vrijdag'], ['summary' => 'x', 'priority' => 12]] as $arguments) {
+		$invalid = [
+			['summary' => ' '],
+			['summary' => 'x', 'due' => 'volgende vrijdag'],
+			['summary' => 'x', 'priority' => 12],
+			['summary' => 'x', 'priority' => 0],
+			['summary' => 'x', 'priority' => '5x'],
+		];
+		foreach ($invalid as $arguments) {
 			$result = $service->invoke(uid: 'alice', toolId: 'hermiq.createTask', arguments: $arguments);
 			$this->assertSame('invalid_argument', $result['error']['code'] ?? null, json_encode($arguments));
 		}
@@ -705,5 +712,19 @@ final class TaskWriteServiceTest extends TestCase {
 		$this->assertCount(1, $this->stored['werkvoorraad-burgerzaken']);
 
 	}//end testAPriorityInRangeIsAccepted()
+
+	/**
+	 * An empty priority means no priority: the task is created.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyPriorityIsAccepted(): void {
+		$service = $this->service($this->standardCalendars(), $this->backend($this->standardComponents()));
+
+		$result = $service->invoke(uid: 'alice', toolId: 'hermiq.createTask', arguments: ['summary' => 'x', 'priority' => '']);
+
+		$this->assertTrue($result['created'] ?? false, json_encode($result));
+
+	}//end testAnEmptyPriorityIsAccepted()
 
 }//end class

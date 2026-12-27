@@ -39,6 +39,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Hermiq\Service\SkillMarketplaceService
  * @uses   \OCA\Hermiq\Support\FleetAppId
+ * @uses   \OCA\Hermiq\Service\QuarantinedSkillRecord
  */
 final class SkillMarketplaceServiceCoverageTest extends TestCase {
 

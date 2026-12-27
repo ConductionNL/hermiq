@@ -57,6 +57,7 @@ use OCA\Hermiq\Kernel\Contracts\FlowAgentRunServiceInterface;
 use OCA\Hermiq\Service\AgentRun\AgentRunOutcome;
 use OCA\Hermiq\Service\AgentRun\FlowRunInput;
 use OCA\Hermiq\Service\AgentRun\ResultFieldWrite;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -232,7 +233,7 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 	 *
 	 * @return ObjectEntity|null The triggering object, or null to skip the run.
 	 */
-	private function resolveSubject(array $payload): ?ObjectEntity {
+	private function resolveSubject(array $payload): ObjectEntity|null {
 		$subjectUuid = (string)($payload['subjectUuid'] ?? '');
 		$subjectRegister = (string)($payload['subjectRegister'] ?? '');
 		$subjectSchema = (string)($payload['subjectSchema'] ?? '');
@@ -328,40 +329,20 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 		$payload = $input->payload;
 		$organisation = $input->organisation;
 		$agentRef = (string)($payload['agent'] ?? '');
-		$resultField = (string)($payload['resultField'] ?? '');
 		$prompt = (string)($payload['prompt'] ?? '');
 		$skill = $payload['skill'] ?? null;
 
-		if ($agentRef === '' || $resultField === '') {
+		if ($agentRef === '' || (string)($payload['resultField'] ?? '') === '') {
 			$this->logger->warning('Hermiq flow-agent run missing agent reference or resultField; skipping.');
 			return false;
 		}
 
-		$agent = $this->resolveAgent(ref: $agentRef);
-		if ($agent === null) {
-			$this->logger->warning(
-				sprintf('Hermiq flow-agent run: agent "%s" could not be resolved; skipping.', $agentRef)
-			);
+		$actingUser = $this->actingOwner(agentRef: $agentRef);
+		if ($actingUser === null) {
 			return false;
 		}
 
-		$actingUser = (string)($agent->getOwner() ?? '');
-		if ($actingUser === '') {
-			$this->logger->warning(
-				sprintf('Hermiq flow-agent run: agent "%s" has no owner to act as; skipping.', $agentRef)
-			);
-			return false;
-		}
-
-		$effectivePrompt = $prompt;
-		if (is_string($skill) === true && trim($skill) !== '') {
-			// V1: skills become `hermiq.skill.{slug}` TOOLS once installed on the agent
-			// (skills-catalog) — there is no runtime skill-injection parameter on
-			// ScheduleService::runAgentAsOwner()/ChatService::processMessage() yet, so
-			// the reference is surfaced to the model as a prompt directive. Full skill
-			// routing lands with the per-agent capability profile (SPECTR-NEXTCLOUD-PLAN.md §6.3).
-			$effectivePrompt = sprintf('[skill: %s] %s', trim($skill), $prompt);
-		}
+		$effectivePrompt = $this->effectivePrompt(prompt: $prompt, skill: $skill);
 
 		$startedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		$status = 'ok';
@@ -370,23 +351,10 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 		try {
 			// Reused verbatim — same impersonation + feature-flagged engine branch
 			// (OR ChatService / in-app Engine) a scheduled run dispatches through.
-			$output = $this->scheduleService->runAgentAsOwner(
-				owner: $actingUser,
-				agentId: $agentRef,
-				prompt: $effectivePrompt,
-				organisation: $organisation,
-				anchor: $object
-			);
-			$this->writeResultField(
-				write: new ResultFieldWrite(
-					resultField: $resultField,
-					value: $output,
-					subjectUuid: (string)$object->getUuid(),
-					subjectRegister: (string)($payload['subjectRegister'] ?? ''),
-					subjectSchema: (string)($payload['subjectSchema'] ?? '')
-				)
-			);
-			$summary = $output;
+			$ownerRun = new OwnerRunRequest(owner: $actingUser, agentId: $agentRef, prompt: $effectivePrompt);
+			$ownerRun->organisation = $organisation;
+			$ownerRun->anchor = $object;
+			$summary = $this->dispatchAndWrite(ownerRun: $ownerRun, payload: $payload);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$summary = 'error: ' . $e->getMessage();
@@ -408,6 +376,87 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 
 		return $status === 'ok';
 	}//end runAgentAndWriteBack()
+
+	/**
+	 * Run the agent as its owner and write the output to the payload's `resultField`.
+	 *
+	 * @param OwnerRunRequest      $ownerRun The run, anchored on the triggering object.
+	 * @param array<string, mixed> $payload  The flow payload (resultField, subjectRegister, subjectSchema).
+	 *
+	 * @return string The agent's output.
+	 *
+	 * @throws Throwable When the run or the write fails.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
+	 */
+	private function dispatchAndWrite(OwnerRunRequest $ownerRun, array $payload): string {
+		$output = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
+		$this->writeResultField(
+			write: new ResultFieldWrite(
+				resultField: (string)($payload['resultField'] ?? ''),
+				value: $output,
+				subjectUuid: (string)$ownerRun->anchor?->getUuid(),
+				subjectRegister: (string)($payload['subjectRegister'] ?? ''),
+				subjectSchema: (string)($payload['subjectSchema'] ?? '')
+			)
+		);
+
+		return $output;
+	}//end dispatchAndWrite()
+
+	/**
+	 * The uid the run acts as: the owner of the resolved agent, or null (logged) when the agent
+	 * cannot be resolved or has no owner.
+	 *
+	 * @param string $agentRef The agent reference of the flow payload.
+	 *
+	 * @return string|null The owner uid, or null when the run must be skipped.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
+	 */
+	private function actingOwner(string $agentRef): ?string {
+		$agent = $this->resolveAgent(ref: $agentRef);
+		if ($agent === null) {
+			$this->logger->warning(
+				sprintf('Hermiq flow-agent run: agent "%s" could not be resolved; skipping.', $agentRef)
+			);
+			return null;
+		}
+
+		$actingUser = (string)($agent->getOwner() ?? '');
+		if ($actingUser === '') {
+			$this->logger->warning(
+				sprintf('Hermiq flow-agent run: agent "%s" has no owner to act as; skipping.', $agentRef)
+			);
+			return null;
+		}
+
+		return $actingUser;
+	}//end actingOwner()
+
+	/**
+	 * The prompt sent to the agent: the payload prompt, led by the skill reference when one is named.
+	 *
+	 * @param string $prompt The payload prompt.
+	 * @param mixed  $skill  The payload skill reference, if any.
+	 *
+	 * @return string The prompt to run.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
+	 */
+	private function effectivePrompt(string $prompt, mixed $skill): string {
+		$effectivePrompt = $prompt;
+		if (is_string($skill) === true && trim($skill) !== '') {
+			// V1: skills become `hermiq.skill.{slug}` TOOLS once installed on the agent
+			// (skills-catalog) — there is no runtime skill-injection parameter on
+			// ScheduleService::runAgentAsOwner()/ChatService::processMessage() yet, so
+			// the reference is surfaced to the model as a prompt directive. Full skill
+			// routing lands with the per-agent capability profile (SPECTR-NEXTCLOUD-PLAN.md §6.3).
+			$effectivePrompt = sprintf('[skill: %s] %s', trim($skill), $prompt);
+		}
+
+		return $effectivePrompt;
+	}//end effectivePrompt()
 
 	/**
 	 * Resolve the configured agent reference. UUID only in v1 — OpenRegister's

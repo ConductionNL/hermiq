@@ -172,7 +172,7 @@ class SessionShareService implements SessionShareServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-a-share-recipient-can-read-and-do-nothing-else-req-sshare-002
 	 */
-	public function shareFor(array $sessionData, string $uid): ?array {
+	public function shareFor(array $sessionData, string $uid): array|null {
 		if ($uid === '' || ($sessionData['userId'] ?? null) === $uid) {
 			return null;
 		}

@@ -65,6 +65,13 @@ final class FormFillEngineCoverageTest extends TestCase {
 		self::assertSame('provider-error', $list['reason']);
 	}
 
+	public function testAnEmptyObjectIsAProposalWithNoValues(): void {
+		$result = $this->engine(answer: 'Nothing found: {}')->fill(text: 't', fields: self::fields(), language: 'nl', userId: 'u');
+
+		self::assertTrue($result['available']);
+		self::assertSame([], $result['values']);
+	}
+
 	public function testValuesOfTheWrongKindAreDroppedAndADecimalStringIsAFloat(): void {
 		$result = $this->engine(answer: '{"soort": 1, "bedrag": " 12.50 ", "datum": "12-01-2026", "naam": 7}')
 			->fill(text: 't', fields: self::fields(), language: 'nl', userId: 'u');

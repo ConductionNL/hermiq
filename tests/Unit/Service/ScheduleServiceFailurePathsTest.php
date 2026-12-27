@@ -40,14 +40,17 @@ use OCA\Hermiq\Service\Redaction\CredentialRedactor;
 use OCA\Hermiq\Service\Redaction\VendorKeyRedactor;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\Schedule\DispatchOptions;
+use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\Schedule\ScheduleRecordNormaliser;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
 use OCA\Hermiq\Service\TenantKillSwitch;
+use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Mcp\Db\AgentMapper;
 use OCA\OpenRegister\Mcp\Db\ConversationMapper;
 use OCA\OpenRegister\Mcp\Service\ChatService;
@@ -63,8 +66,6 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for ScheduleService failure handling and offboarding pause.
@@ -80,6 +81,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(CredentialRedactor::class)]
 #[UsesClass(VendorKeyRedactor::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\DepartmentSwitch::class)]
+#[UsesClass(RunAuditWriter::class)]
 class ScheduleServiceFailurePathsTest extends TestCase {
 
 	/**
@@ -173,15 +175,17 @@ class ScheduleServiceFailurePathsTest extends TestCase {
 			config: $config,
 			logger: $this->logger,
 			deliveryService: $this->createMock(DeliveryService::class),
-			auditTrailMapper: $this->auditTrailMapper,
+			runAuditWriter: new RunAuditWriter(
+				auditTrailMapper: $this->auditTrailMapper,
+				agentVersionService: $this->createMock(AgentVersionService::class),
+				skillVersionService: $this->createMock(SkillVersionService::class),
+			),
 			redactionService: new RedactionService($config),
 			approvalService: $this->createMock(ApprovalService::class),
 			appConfig: $this->createMock(IAppConfig::class),
 			engine: $this->createMock(Engine::class),
 			budgetService: $this->budgetService,
 			guardrailPolicyService: $this->createMock(GuardrailPolicyService::class),
-			agentVersionService: $this->createMock(AgentVersionService::class),
-			skillVersionService: $this->createMock(SkillVersionService::class),
 			delegationContext: new DelegationContext(),
 			jobList: $this->createMock(IJobList::class),
 		);

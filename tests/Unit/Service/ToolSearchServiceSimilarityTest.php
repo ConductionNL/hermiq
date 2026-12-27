@@ -67,6 +67,7 @@ final class ToolSearchServiceSimilarityTest extends TestCase {
 			self::text(self::SCHEMA) => [0.6, 0.0, 0.8],
 			'send a chat message' => [0.9, 0.1, 0.0],
 			'something unrelated' => [0.0, 0.0, -1.0],
+			'post into talk' => [1.0, 0.0, 0.0],
 		];
 	}//end setUp()
 
@@ -128,6 +129,18 @@ final class ToolSearchServiceSimilarityTest extends TestCase {
 		$open->registerResolved([self::LEADS, self::SCHEMA, self::TALK]);
 		$this->assertCount(expectedCount: 3, haystack: $open->search('send a chat message'));
 	}//end testTheFloorComesFromTheSetting()
+
+	/**
+	 * A descriptor exactly at the floor is kept: the floor is inclusive.
+	 *
+	 * @return void
+	 */
+	public function testAScoreExactlyAtTheFloorIsKept(): void {
+		$service = $this->service(floor: '1');
+		$service->registerResolved([self::LEADS, self::TALK]);
+
+		$this->assertSame(expected: [self::TALK], actual: $service->search('post into talk'));
+	}//end testAScoreExactlyAtTheFloorIsKept()
 
 	/**
 	 * Nothing similar enough answers no match.

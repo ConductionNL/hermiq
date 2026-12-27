@@ -36,6 +36,12 @@ final class ResearchCapsTest extends TestCase {
 		self::assertSame(['toolCalls' => 40, 'sources' => 12, 'minutes' => 20, 'tokens' => 200000], $caps->toArray());
 	}
 
+	public function testADigitStringOfOneIsAUsableCapButZeroIsNot(): void {
+		$caps = ResearchCaps::fromSettings(['sources' => '1', 'toolCalls' => '0']);
+
+		self::assertSame(['toolCalls' => 40, 'sources' => 1, 'minutes' => 20, 'tokens' => 200000], $caps->toArray());
+	}
+
 	public function testAnAgentCanLowerACapButNeverRaiseIt(): void {
 		$caps = ResearchCaps::fromSettings([])->loweredBy(['sources' => 5, 'toolCalls' => 400, 'minutes' => null]);
 

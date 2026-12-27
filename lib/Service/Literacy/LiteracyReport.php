@@ -121,26 +121,56 @@ class LiteracyReport implements LiteracyReportInterface {
 			return ['status' => 'unevidenced', 'detail' => 'Nobody in this organisation used an agent in the last 90 days.'];
 		}
 
-		$complete = 0;
+		$complete = $this->completedCount(organisation: $organisation, recent: $recent);
+		$detail = sprintf('%d of %d people who used an agent in the last 90 days completed the course.', $complete, count($recent));
+
+		return ['status' => $this->statusOf(complete: $complete, recent: count($recent)), 'detail' => $detail];
+	}//end evidence()
+
+	/**
+	 * How many of the recent agent users finished every lesson.
+	 *
+	 * @param string       $organisation The organisation.
+	 * @param list<string> $recent       Uids of recent agent users.
+	 *
+	 * @return int
+	 */
+	private function completedCount(string $organisation, array $recent): int {
 		$byUser = $this->completionsByUser(organisation: $organisation);
 		$total = $this->course->lessonCount();
+		if ($total === 0) {
+			return 0;
+		}
+
+		$complete = 0;
 		foreach ($recent as $uid) {
-			if ($total > 0 && $this->course->doneCount(completions: ($byUser[$uid] ?? [])) === $total) {
+			if ($this->course->doneCount(completions: ($byUser[$uid] ?? [])) === $total) {
 				$complete++;
 			}
 		}
 
-		$detail = sprintf('%d of %d people who used an agent in the last 90 days completed the course.', $complete, count($recent));
-		if ($complete === count($recent)) {
-			return ['status' => 'satisfied', 'detail' => $detail];
+		return $complete;
+	}//end completedCount()
+
+	/**
+	 * The evidence status for a count of finished people out of the recent users.
+	 *
+	 * @param int $complete People who finished the course.
+	 * @param int $recent   People who used an agent recently (never 0 here).
+	 *
+	 * @return string
+	 */
+	private function statusOf(int $complete, int $recent): string {
+		if ($complete === $recent) {
+			return 'satisfied';
 		}
 
 		if ($complete > 0) {
-			return ['status' => 'partial', 'detail' => $detail];
+			return 'partial';
 		}
 
-		return ['status' => 'unevidenced', 'detail' => $detail];
-	}//end evidence()
+		return 'unevidenced';
+	}//end statusOf()
 
 	/**
 	 * Completion data in the organisation, grouped by person.

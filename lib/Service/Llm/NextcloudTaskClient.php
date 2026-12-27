@@ -200,11 +200,7 @@ class NextcloudTaskClient {
 			$available = $this->isAvailable(taskTypeId: $taskTypeId);
 			$providerName = '';
 			if ($available === true) {
-				try {
-					$providerName = (string)$this->taskManager->getPreferredProvider($taskTypeId)->getName();
-				} catch (Throwable) {
-					$providerName = '';
-				}
+				$providerName = $this->preferredProviderName(taskTypeId: $taskTypeId);
 			}
 
 			$result[$key] = ['taskType' => $taskTypeId, 'available' => $available, 'provider' => $providerName];
@@ -212,6 +208,23 @@ class NextcloudTaskClient {
 
 		return $result;
 	}//end availability()
+
+	/**
+	 * The name of the preferred provider for a task type, '' when it cannot be read.
+	 *
+	 * @param string $taskTypeId The task type id.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-5-1
+	 */
+	public function preferredProviderName(string $taskTypeId): string {
+		try {
+			return (string)$this->taskManager->getPreferredProvider($taskTypeId)->getName();
+		} catch (Throwable) {
+			return '';
+		}
+	}//end preferredProviderName()
 
 	/**
 	 * Whether the last chat() stopped at the agent's tool-call cap.
@@ -289,28 +302,10 @@ class NextcloudTaskClient {
 		$split = $this->mapper->splitHistory(messageHistory: $messageHistory);
 
 		if ($functions === [] || $toolExecutor === null) {
-			$output = $this->run(
-				taskTypeId: self::TYPE_CHAT,
-				input: [
-					'system_prompt' => $split['system'],
-					'input' => $split['input'],
-					'history' => $split['history'],
-				],
-				userId: $userId,
-				timeoutSeconds: $timeoutSeconds
-			);
-
-			return (string)($output['output'] ?? '');
+			return $this->plainChat(split: $split, userId: $userId, timeoutSeconds: $timeoutSeconds);
 		}
 
-		// A turn with tools never degrades quietly: without a chatwithtools provider the
-		// agent's tools cannot run, and running it without them would look healthy.
-		if ($this->isAvailable(taskTypeId: self::TYPE_CHAT_WITH_TOOLS, userId: $userId) === false) {
-			throw new ProviderUnavailableException(
-				'Nextcloud AI has no provider for chat with tools, so this agent\'s tools cannot run. ' . $this->adminMessage(),
-				503
-			);
-		}
+		$this->assertToolChatAvailable(userId: $userId);
 
 		return $this->chatWithTools(
 			split: $split,
@@ -321,6 +316,47 @@ class NextcloudTaskClient {
 			timeoutSeconds: $timeoutSeconds
 		);
 	}//end chat()
+
+	/**
+	 * One chat task with no tools.
+	 *
+	 * @param array{system: string, input: string, history: list<string>} $split The mapped history.
+	 * @param string|null $userId         The user hermiq works for.
+	 * @param integer     $timeoutSeconds How long to wait for the task.
+	 *
+	 * @return string The reply.
+	 */
+	private function plainChat(array $split, ?string $userId, int $timeoutSeconds): string {
+		$output = $this->run(
+			taskTypeId: self::TYPE_CHAT,
+			input: ['system_prompt' => $split['system'], 'input' => $split['input'], 'history' => $split['history']],
+			userId: $userId,
+			timeoutSeconds: $timeoutSeconds
+		);
+
+		return (string)($output['output'] ?? '');
+	}//end plainChat()
+
+	/**
+	 * Refuse a turn with tools when no chatwithtools provider exists.
+	 *
+	 * A turn with tools never degrades quietly: without a chatwithtools provider the
+	 * agent's tools cannot run, and running it without them would look healthy.
+	 *
+	 * @param string|null $userId The user hermiq works for.
+	 *
+	 * @return void
+	 *
+	 * @throws ProviderUnavailableException When no provider serves chat with tools.
+	 */
+	private function assertToolChatAvailable(?string $userId): void {
+		if ($this->isAvailable(taskTypeId: self::TYPE_CHAT_WITH_TOOLS, userId: $userId) === false) {
+			throw new ProviderUnavailableException(
+				'Nextcloud AI has no provider for chat with tools, so this agent\'s tools cannot run. ' . $this->adminMessage(),
+				503
+			);
+		}
+	}//end assertToolChatAvailable()
 
 	/**
 	 * The chatwithtools loop: run the turn, execute each tool call, send the results back,
@@ -341,23 +377,13 @@ class NextcloudTaskClient {
 		$history = $split['history'];
 		$input = $split['input'];
 		$toolMessages = [];
-		$executed = 0;
+		$runner = new ToolCallRunner(toolExecutor: $toolExecutor, cap: $cap);
 		$text = '';
 
 		// At most one task per allowed tool call plus the closing one.
 		for ($iteration = 0; $iteration <= $cap; $iteration++) {
-			$output = $this->run(
-				taskTypeId: self::TYPE_CHAT_WITH_TOOLS,
-				input: [
-					'system_prompt' => $split['system'],
-					'input' => $input,
-					'history' => $history,
-					'tools' => $tools,
-					'tool_message' => $this->mapper->encodeList(list: $toolMessages),
-				],
-				userId: $userId,
-				timeoutSeconds: $timeoutSeconds
-			);
+			$state = ['input' => $input, 'history' => $history, 'tools' => $tools, 'toolMessages' => $toolMessages];
+			$output = $this->toolRound(split: $split, state: $state, userId: $userId, timeoutSeconds: $timeoutSeconds);
 			$text = (string)($output['output'] ?? '');
 			$toolCalls = $this->mapper->parseToolCalls(raw: $output['tool_calls'] ?? '');
 
@@ -365,55 +391,58 @@ class NextcloudTaskClient {
 				break;
 			}
 
-			if ($executed >= $cap) {
+			if ($runner->exhausted() === true) {
 				$this->lastCallHitToolCap = true;
 				break;
 			}
 
-			$history = $this->mapper->appendRound(
-				history: $history,
-				input: $input,
-				toolMessages: $toolMessages,
-				text: $text,
-				toolCalls: $toolCalls
-			);
+			$history = $this->mapper->appendRound(history: $history, input: $input, toolMessages: $toolMessages, text: $text, toolCalls: $toolCalls);
 			$input = '';
-			$toolMessages = $this->executeToolCalls(toolCalls: $toolCalls, toolExecutor: $toolExecutor, executed: $executed, cap: $cap);
+			$toolMessages = $runner->run(toolCalls: $toolCalls);
 		}//end for
 
-		if ($this->lastCallHitToolCap === true && trim($text) === '') {
-			$text = 'Tool call limit reached for this turn.';
-		}
-
-		return $text;
+		return $this->withCapNotice(text: $text);
 	}//end chatWithTools()
 
 	/**
-	 * Run each requested tool through the governed executor, up to the cap.
+	 * The reply, or a notice when the tool-call cap ended the turn with no text.
 	 *
-	 * @param list<array{id: string, name: string, args: array<string, mixed>}> $toolCalls The calls.
-	 * @param callable $toolExecutor Runs one tool.
-	 * @param integer $executed Tool calls run so far in this turn; increased per run.
-	 * @param integer $cap The tool-call cap.
+	 * @param string $text The last reply text.
 	 *
-	 * @return list<array{tool_call_id: string, name: string, content: string}> The results.
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-2
+	 * @return string
 	 */
-	private function executeToolCalls(array $toolCalls, callable $toolExecutor, int &$executed, int $cap): array {
-		$results = [];
-		foreach ($toolCalls as $toolCall) {
-			$result = '{"isError":true,"result":{"error":"Tool call limit reached for this turn"}}';
-			if ($executed < $cap) {
-				$result = (string)$toolExecutor($toolCall['name'], $toolCall['args']);
-				$executed++;
-			}
-
-			$results[] = ['tool_call_id' => $toolCall['id'], 'name' => $toolCall['name'], 'content' => $result];
+	private function withCapNotice(string $text): string {
+		if ($this->lastCallHitToolCap === true && trim($text) === '') {
+			return 'Tool call limit reached for this turn.';
 		}
 
-		return $results;
-	}//end executeToolCalls()
+		return $text;
+	}//end withCapNotice()
+
+	/**
+	 * Run one chat-with-tools task for the current round.
+	 *
+	 * @param array{system: string, input: string, history: list<string>} $split The mapped history.
+	 * @param array{input: string, history: list<string>, tools: string, toolMessages: array} $state The round state.
+	 * @param string|null $userId The user hermiq works for.
+	 * @param integer $timeoutSeconds How long to wait for the task.
+	 *
+	 * @return array<string, mixed> The task output.
+	 */
+	private function toolRound(array $split, array $state, ?string $userId, int $timeoutSeconds): array {
+		return $this->run(
+			taskTypeId: self::TYPE_CHAT_WITH_TOOLS,
+			input: [
+				'system_prompt' => $split['system'],
+				'input' => $state['input'],
+				'history' => $state['history'],
+				'tools' => $state['tools'],
+				'tool_message' => $this->mapper->encodeList(list: $state['toolMessages']),
+			],
+			userId: $userId,
+			timeoutSeconds: $timeoutSeconds
+		);
+	}//end toolRound()
 
 	/**
 	 * Run one task as the given user and return its output.
@@ -434,6 +463,28 @@ class NextcloudTaskClient {
 	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-4-2
 	 */
 	public function run(string $taskTypeId, array $input, ?string $userId, int $timeoutSeconds, string $customId = ''): array {
+		$provider = $this->usableProvider(taskTypeId: $taskTypeId, userId: $userId);
+		$task = new Task($taskTypeId, $input, $this->appName, $userId, $customId);
+		$task = $this->dispatchGuarded(task: $task, provider: $provider, timeoutSeconds: $timeoutSeconds);
+
+		if ($task->getStatus() !== Task::STATUS_SUCCESSFUL) {
+			throw new ProviderUnavailableException('Nextcloud AI task failed: ' . $this->mapper->errorOf(task: $task), 502);
+		}
+
+		return ($task->getOutput() ?? []);
+	}//end run()
+
+	/**
+	 * The preferred provider for a task type, refused when none serves it or it is hermiq itself.
+	 *
+	 * @param string      $taskTypeId The task type id.
+	 * @param string|null $userId     The user the task runs as.
+	 *
+	 * @return IProvider The provider.
+	 *
+	 * @throws ProviderUnavailableException When unavailable, unreadable or hermiq's own (which would loop).
+	 */
+	private function usableProvider(string $taskTypeId, ?string $userId): IProvider {
 		if ($this->isAvailable(taskTypeId: $taskTypeId, userId: $userId) === false) {
 			throw new ProviderUnavailableException($this->adminMessage(), 503);
 		}
@@ -452,26 +503,33 @@ class NextcloudTaskClient {
 			);
 		}
 
-		$task = new Task($taskTypeId, $input, $this->appName, $userId, $customId);
+		return $provider;
+	}//end usableProvider()
 
+	/**
+	 * Dispatch a task, turning any failure other than a ProviderUnavailableException into one.
+	 *
+	 * @param Task      $task           The task.
+	 * @param IProvider $provider       The preferred provider.
+	 * @param integer   $timeoutSeconds The bound for an asynchronous provider.
+	 *
+	 * @return Task The finished task.
+	 *
+	 * @throws ProviderUnavailableException When the task could not run.
+	 */
+	private function dispatchGuarded(Task $task, IProvider $provider, int $timeoutSeconds): Task {
 		try {
-			$task = $this->dispatch(task: $task, provider: $provider, timeoutSeconds: $timeoutSeconds);
+			return $this->dispatch(task: $task, provider: $provider, timeoutSeconds: $timeoutSeconds);
 		} catch (ProviderUnavailableException $e) {
 			throw $e;
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[NextcloudTaskClient] Nextcloud AI task could not run',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'taskType' => $taskTypeId, 'error' => $e->getMessage()]
+				context: ['file' => __FILE__, 'line' => __LINE__, 'taskType' => $task->getTaskTypeId(), 'error' => $e->getMessage()]
 			);
 			throw new ProviderUnavailableException('Nextcloud AI task could not run: ' . $e->getMessage(), 503, $e);
 		}
-
-		if ($task->getStatus() !== Task::STATUS_SUCCESSFUL) {
-			throw new ProviderUnavailableException('Nextcloud AI task failed: ' . $this->mapper->errorOf(task: $task), 502);
-		}
-
-		return ($task->getOutput() ?? []);
-	}//end run()
+	}//end dispatchGuarded()
 
 	/**
 	 * Run a task inline when its provider is synchronous, else schedule it and wait.
@@ -520,14 +578,7 @@ class NextcloudTaskClient {
 			}
 
 			if ($this->now() >= $deadline) {
-				try {
-					$this->taskManager->cancelTask($taskId);
-				} catch (Throwable $e) {
-					$this->logger->info(
-						message: '[NextcloudTaskClient] Could not cancel a timed-out task',
-						context: ['file' => __FILE__, 'line' => __LINE__, 'taskId' => $taskId, 'error' => $e->getMessage()]
-					);
-				}
+				$this->cancelQuietly(taskId: $taskId);
 
 				throw new ProviderUnavailableException(
 					"The AI provider did not answer within {$timeoutSeconds} seconds. " . $this->adminMessage(),
@@ -538,6 +589,24 @@ class NextcloudTaskClient {
 			$this->pause();
 		}//end while
 	}//end waitFor()
+
+	/**
+	 * Cancel a timed-out task; a refusal to cancel is logged, never raised.
+	 *
+	 * @param int $taskId The task id.
+	 *
+	 * @return void
+	 */
+	private function cancelQuietly(int $taskId): void {
+		try {
+			$this->taskManager->cancelTask($taskId);
+		} catch (Throwable $e) {
+			$this->logger->info(
+				message: '[NextcloudTaskClient] Could not cancel a timed-out task',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'taskId' => $taskId, 'error' => $e->getMessage()]
+			);
+		}
+	}//end cancelQuietly()
 
 	/**
 	 * The current time in seconds.

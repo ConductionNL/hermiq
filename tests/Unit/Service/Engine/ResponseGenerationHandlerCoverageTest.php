@@ -27,6 +27,8 @@ use OCA\Hermiq\Service\Llm\ProviderCooldown;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCA\Hermiq\Service\Llm\ReasoningOllamaChat;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -51,6 +53,7 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
  * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
  * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
+ * @uses   \OCA\Hermiq\Service\Llm\AnthropicChatRun
  */
 final class ResponseGenerationHandlerCoverageTest extends TestCase {
 
@@ -82,12 +85,12 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 	private function loop(array $functions, array $infos=[], array &$runIds=[]): ToolLoop {
 		$loop = $this->createMock(ToolLoop::class);
 		$loop->method('listAgentFunctions')->willReturn($functions);
-		$loop->method('buildFunctionInfos')->willReturnCallback(
+		$loop->method('buildFunctionInfos')->willReturnCallback(ToolSurfaceArgs::spread(
 			static function (...$arguments) use ($infos, &$runIds): array {
 				$runIds[] = $arguments[7];
 				return $infos;
 			}
-		);
+		));
 		return $loop;
 	}//end loop()
 
@@ -102,14 +105,14 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 	 * @return string
 	 */
 	private static function turn(ResponseGenerationHandler $handler, ?ObjectEntity $agent=null, ?RunTraceCollector $trace=null, string $conversationId=''): string {
-		return $handler->generateResponse(
+		return $handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Hoi',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: $agent,
 			trace: $trace,
 			conversationId: $conversationId
-		);
+		));
 	}//end turn()
 
 	/**

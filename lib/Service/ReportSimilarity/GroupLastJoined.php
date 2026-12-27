@@ -49,26 +49,33 @@ final class GroupLastJoined {
 		$latest = new DateTimeImmutable('@0');
 
 		foreach ((array)($data['members'] ?? []) as $member) {
-			if (is_array($member) === false) {
-				continue;
-			}
-
-			$joinedAt = (string)($member['joinedAt'] ?? '');
-			if ($joinedAt === '') {
-				continue;
-			}
-
-			try {
-				$moment = new DateTimeImmutable($joinedAt);
-			} catch (Throwable $e) {
-				continue;
-			}
-
-			if ($moment > $latest) {
+			$moment = $this->joinedAt(member: $member);
+			if ($moment !== null && $moment > $latest) {
 				$latest = $moment;
 			}
 		}//end foreach
 
 		return $latest;
 	}//end moment()
+
+	/**
+	 * The moment one member joined, or null when it is absent or unreadable.
+	 *
+	 * @param mixed $member A stored member.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	private function joinedAt(mixed $member): DateTimeImmutable|null {
+		if (is_array($member) === false || (string)($member['joinedAt'] ?? '') === '') {
+			return null;
+		}
+
+		$joinedAt = (string)$member['joinedAt'];
+
+		try {
+			return new DateTimeImmutable($joinedAt);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}//end joinedAt()
 }//end class

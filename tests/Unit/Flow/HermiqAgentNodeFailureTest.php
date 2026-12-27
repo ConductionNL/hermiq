@@ -19,6 +19,7 @@ namespace OCA\Hermiq\Tests\Unit\Flow;
 
 use OCA\Hermiq\Flow\HermiqAgentNode;
 use OCA\Hermiq\Service\ScheduleService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -31,6 +32,7 @@ use UnexpectedValueException;
  * @uses \OCA\Hermiq\Flow\AgentStepRun
  * @uses \OCA\Hermiq\Flow\FlowItemSlot
  * @uses \OCA\Hermiq\Flow\ItemPlaceholders
+ * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
  */
 class HermiqAgentNodeFailureTest extends TestCase {
 
@@ -215,13 +217,13 @@ class HermiqAgentNodeFailureTest extends TestCase {
 	 */
 	private function nodeRecordingOwner(array &$seen): HermiqAgentNode {
 		$schedule = $this->createMock(ScheduleService::class);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			static function (...$args) use (&$seen): string {
 				$seen[] = ($args[0] ?? null);
 
 				return 'ok';
 			}
-		);
+		));
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);

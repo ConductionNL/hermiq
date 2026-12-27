@@ -138,6 +138,22 @@ class SkillMergeServiceTest extends TestCase {
 	}//end service()
 
 	/**
+	 * A skill that is the survivor of a pending proposal is not paired again until that proposal is decided.
+	 *
+	 * @return void
+	 */
+	public function testTheSurvivorOfAPendingProposalIsNotProposedAgain(): void {
+		$this->skill(uuid: 'a', data: ['name' => 'Woo triage', 'body' => 'Sort requests.']);
+		$this->skill(uuid: 'b', data: ['name' => 'Minutes', 'mergeProposal' => ['survivor' => 'a', 'reason' => 'same-name']]);
+		$this->skill(uuid: 'c', data: ['name' => 'Woo triage', 'body' => 'Other words.']);
+
+		$summary = $this->service()->proposeMerges();
+
+		self::assertSame(['scanned' => 3, 'proposed' => 0], $summary);
+		self::assertArrayNotHasKey('mergeProposal', $this->skills['c']['data']);
+	}//end testTheSurvivorOfAPendingProposalIsNotProposedAgain()
+
+	/**
 	 * Two duplicate skills get one proposal naming the one that stays (the one
 	 * on more agents) and the one that goes; both stay active, and an
 	 * unrelated or archived skill is left alone.

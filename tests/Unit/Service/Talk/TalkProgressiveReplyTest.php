@@ -174,6 +174,31 @@ final class TalkProgressiveReplyTest extends TestCase {
 	}//end testAnEditFailureDoesNotEatTheAnswer()
 
 	/**
+	 * When the early post returns no message id, nothing is edited and the whole answer is posted at the end.
+	 *
+	 * @return void
+	 */
+	public function testAnEarlyPostWithoutAMessageIdFallsBackToOneMessage(): void {
+		$bridge = $this->createMock(TalkBridge::class);
+		$bridge->expects($this->once())->method('postToRoomReturningId')->willReturn(null);
+		$bridge->expects($this->never())->method('editMessage');
+		$bridge->method('postToRoom')->willReturnCallback(
+			function (string $roomToken, string $message, ?string $agentId): bool {
+				$this->writes[] = ['message', $message];
+				return true;
+			}
+		);
+
+		$reply = $this->reply(bridge: $bridge);
+		$reply->append(delta: 'One');
+		$this->now += 3;
+		$reply->append(delta: ' two');
+
+		$this->assertTrue($reply->finish(answer: 'One two.'));
+		$this->assertSame([['message', 'One two.']], $this->writes);
+	}//end testAnEarlyPostWithoutAMessageIdFallsBackToOneMessage()
+
+	/**
 	 * Whitespace-only content posts nothing early.
 	 *
 	 * @return void

@@ -19,6 +19,7 @@ use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\ToolSearchService;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
@@ -164,7 +165,7 @@ final class ToolLoopCoverageTest extends TestCase {
 	 * @return array<string, mixed> The decoded answer.
 	 */
 	private static function runFlow(ToolLoop $loop, ?ObjectEntity $agent): array {
-		$infos = $loop->buildFunctionInfos(functions: [self::RUN_FLOW], agent: $agent);
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceArgs::request(functions: [self::RUN_FLOW], agent: $agent));
 		return (array)json_decode((string)$infos[0]->callWithArguments(['flowId' => 'f-1']), true);
 	}//end runFlow()
 
@@ -246,7 +247,7 @@ final class ToolLoopCoverageTest extends TestCase {
 			->willReturn(['toolPolicy' => [['toolId' => 'openregister.runFlow', 'classification' => 'deny']]]);
 		$loop = $this->loop(facade: $this->facade(), session: $this->session(uid: 'bob'), guardrails: $guardrails);
 
-		$infos = $loop->buildFunctionInfos(functions: [self::RUN_FLOW], agent: self::agent(), organisation: 'org-x');
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceArgs::request(functions: [self::RUN_FLOW], agent: self::agent(), organisation: 'org-x'));
 		$answer = (array)json_decode((string)$infos[0]->callWithArguments(['flowId' => 'f-1']), true);
 
 		$this->assertSame([], $this->invoked);

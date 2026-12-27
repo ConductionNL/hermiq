@@ -29,6 +29,7 @@ use OCA\Hermiq\Service\Talk\TalkTurn;
 use OCA\Hermiq\Service\Talk\TalkTurnCollaborators;
 use OCA\Hermiq\Service\Talk\TalkTurnOptions;
 use OCA\Hermiq\Service\Talk\TalkTurnService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -46,6 +47,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Hermiq\Service\Talk\TalkTurnOptions
  * @uses   \OCA\Hermiq\Service\Talk\TalkReplyTarget
  * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
 final class TalkTurnServiceCoverageTest extends TestCase {
 
@@ -72,14 +74,14 @@ final class TalkTurnServiceCoverageTest extends TestCase {
 		$users->method('get')->willReturn($speaker);
 
 		$engine = $this->createMock(originalClassName: Engine::class);
-		$engine->method('processMessage')->willReturnCallback(
+		$engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (...$args): array {
 				$channel = current(array_filter($args, static fn ($a): bool => $a instanceof StreamYieldChannel));
 				$channel->emitToken('Hel');
 				$channel->emitToken('lo');
 				return ['message' => 'Hello'];
 			}
-		);
+		));
 
 		$bridge = $this->createMock(originalClassName: TalkBridge::class);
 		$bridge->method('supportsEditing')->willReturn(true);

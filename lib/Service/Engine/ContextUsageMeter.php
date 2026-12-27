@@ -58,15 +58,10 @@ final class ContextUsageMeter {
 	 *
 	 * @spec openspec/specs/answer-transparency/spec.md#requirement-a-person-sees-how-full-the-models-context-is-req-atrn-004
 	 */
-	public function measure(array $usage, int $promptCharacters, string $answer, ?int $windowTokens, bool $usedTools): array {
+	public function measure(array $usage, int $promptCharacters, string $answer, int|null $windowTokens, bool $usedTools): array {
 		$prompt = $usage['promptTokens'] ?? null;
 		if ($usedTools === false && is_int($prompt) === true && $prompt > 0) {
-			$completion = $usage['completionTokens'] ?? 0;
-			if (is_int($completion) === false || $completion < 0) {
-				$completion = 0;
-			}
-
-			return ['usedTokens' => ($prompt + $completion), 'windowTokens' => $windowTokens, 'estimated' => false];
+			return ['usedTokens' => ($prompt + $this->completionOf(usage: $usage)), 'windowTokens' => $windowTokens, 'estimated' => false];
 		}
 
 		$characters = (max(0, $promptCharacters) + mb_strlen($answer));
@@ -77,4 +72,20 @@ final class ContextUsageMeter {
 			'estimated' => true,
 		];
 	}//end measure()
+
+	/**
+	 * The completion tokens the provider reported; zero when absent or not a non-negative integer.
+	 *
+	 * @param array $usage The provider's usage block.
+	 *
+	 * @return int
+	 */
+	private function completionOf(array $usage): int {
+		$completion = ($usage['completionTokens'] ?? 0);
+		if (is_int($completion) === false || $completion < 0) {
+			return 0;
+		}
+
+		return $completion;
+	}//end completionOf()
 }//end class

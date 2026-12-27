@@ -331,7 +331,7 @@ class EffectiveModelPolicyTest extends TestCase {
 					'org-a',
 					[
 						'allowed' => [['provider' => 'fireworks', 'models' => []], ['provider' => 'ollama', 'models' => []]],
-						'fallbackChain' => [['provider' => 'fireworks', 'model' => 'llama'], ['model' => 'no-provider']],
+						'fallbackChain' => [['provider' => 'fireworks', 'model' => 'llama'], ['model' => 'no-provider'], ['provider' => '', 'model' => 'empty-provider']],
 					]
 				),
 			]

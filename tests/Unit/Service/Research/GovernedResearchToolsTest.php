@@ -24,6 +24,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Research;
 
 use LLPhant\Chat\FunctionInfo\FunctionInfo;
 use OCA\Hermiq\Service\Engine\ToolLoop;
+use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
 use OCA\Hermiq\Service\Research\GovernedResearchTools;
 use OCA\Hermiq\Service\Research\InvokerToolbox;
 use OCA\Hermiq\Service\Research\ResearchObjects;
@@ -95,7 +96,15 @@ final class GovernedResearchToolsTest extends TestCase {
 			->with($this->agent, ['hermiq.webSearch', 'hermiq.webFetch'])
 			->willReturn($functions);
 		$this->toolLoop->expects(self::once())->method('buildFunctionInfos')
-			->with($functions, null, null, $this->agent, 'org-1', false, 'conv-1')
+			->with(
+				self::callback(
+					callback: fn (ToolSurfaceRun $run): bool => $run->functions === $functions
+						&& $run->agent === $this->agent
+						&& $run->organisation === 'org-1'
+						&& $run->dryRun === false
+						&& $run->conversationId === 'conv-1'
+				)
+			)
 			->willReturn($this->infos(search: 'hermiq_webSearch', fetch: 'hermiq_webFetch'));
 
 		$toolbox = $this->tools()->open(agentId: 'agent-1', organisation: 'org-1', conversationId: 'conv-1');

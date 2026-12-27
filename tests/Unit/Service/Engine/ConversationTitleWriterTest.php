@@ -353,6 +353,39 @@ class ConversationTitleWriterTest extends TestCase {
 	}//end testTitleWriteCarriesTheWholeObjectForward()
 
 	/**
+	 * A conversation with an agent stores the title made unique among the owner's
+	 * conversations with that agent, not the raw generated one.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-deferred-title-write-preserves-the-whole-conversation-object
+	 */
+	public function testTheTitleIsMadeUniquePerOwnerAndAgent(): void {
+		$conversation = $this->conversation(['title' => 'New conversation', 'userId' => 'alice', 'agentId' => 'agent-1']);
+
+		$saved = null;
+		$objectService = $this->objectService($conversation);
+		$objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved = $object;
+				return new ObjectEntity();
+			}
+		);
+
+		$handler = $this->createMock(ConversationManagementHandler::class);
+		$handler->method('generateConversationTitle')->willReturn('Leave policy');
+		$handler->expects($this->once())
+			->method('ensureUniqueTitle')
+			->with('Leave policy', 'alice', 'agent-1')
+			->willReturn('Leave policy (2)');
+
+		$this->writer($objectService, $handler)->write(conversationId: 'conv-1', userMessage: 'Leave?', userId: 'alice');
+
+		$this->assertSame('Leave policy (2)', $saved['title']);
+
+	}//end testTheTitleIsMadeUniquePerOwnerAndAgent()
+
+	/**
 	 * The org's model policy is still enforced on the deferred call.
 	 *
 	 * `generateConversationTitle()` treats a null organisation as "skip policy

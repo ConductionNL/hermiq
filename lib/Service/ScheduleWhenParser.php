@@ -245,12 +245,23 @@ class ScheduleWhenParser {
 			return null;
 		}
 
-		if (in_array($match[2], ['hour', 'hours', 'uur', 'uren'], true) === true) {
-			$count *= 60;
+		return ($count * $this->minutesPer(unit: $match[2]));
+	}//end countedInterval()
+
+	/**
+	 * The minutes in one counted unit: 60 for an hour word, else 1.
+	 *
+	 * @param string $unit The unit word.
+	 *
+	 * @return int
+	 */
+	private function minutesPer(string $unit): int {
+		if (in_array($unit, ['hour', 'hours', 'uur', 'uren'], true) === true) {
+			return 60;
 		}
 
-		return $count;
-	}//end countedInterval()
+		return 1;
+	}//end minutesPer()
 
 	/**
 	 * Every day, every weekday, or named weekdays, at a time.

@@ -251,4 +251,34 @@ final class TalkTurnDispatcherInstantTest extends TestCase {
 			budgetSeconds: 0
 		);
 	}//end testThePostResponseRunnerRunsTheWorkAndContainsFailures()
+
+	/**
+	 * Two quick messages to one agent: the second hand-off waits for the first,
+	 * so the second's instant run steps aside while the first is not done, and
+	 * the queued job runs it afterwards.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#scenario-two-quick-messages-to-one-agent-answer-in-order
+	 */
+	public function testTheSecondQuickMessageWaitsForTheFirst(): void {
+		$cache      = new InMemoryMemcache();
+		$dispatcher = $this->dispatcher(cache: $cache);
+
+		$this->assertSame('instant', $this->handOff(dispatcher: $dispatcher, turnId: 'turn-1'));
+		$this->assertSame('instant', $this->handOff(dispatcher: $dispatcher, turnId: 'turn-2'));
+		$this->assertArrayNotHasKey('after', $this->enqueued[0]);
+		$this->assertSame('turn-1', $this->enqueued[1]['after']);
+		$this->assertGreaterThan(time(), $this->enqueued[1]['afterUntil']);
+
+		// The second instant run comes first: it must not answer before the first.
+		($this->deferred[1])();
+		$this->assertSame(0, $this->ran);
+		$this->assertNull($cache->get('done-turn-2'));
+		$this->assertSame(0, $cache->get('instant-running'), 'A turn that steps aside frees its slot.');
+
+		($this->deferred[0])();
+		$this->assertSame(1, $this->ran);
+		$this->assertSame('1', $cache->get('done-turn-1'));
+	}//end testTheSecondQuickMessageWaitsForTheFirst()
 }//end class

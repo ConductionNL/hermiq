@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
+use OCA\Hermiq\Service\Engine\AnswerLanguage;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -175,4 +176,17 @@ class ContextAssemblerEdgesTest extends TestCase {
 
 		$this->assertSame(['text' => 'Context: Views', 'needsConsolidation' => false], $result);
 	}//end testViewRefsAreDeclaredAndMalformedDocumentsIgnored()
+
+	/**
+	 * The acting user's answer-language instruction is the only block when the agent has no contexts.
+	 *
+	 * @return void
+	 */
+	public function testTheAnswerLanguageInstructionIsAppended(): void {
+		$language = $this->createMock(AnswerLanguage::class);
+		$language->expects($this->once())->method('instructionFor')->with('alice')->willReturn('Answer in Dutch.');
+		$assembler = new ContextAssembler($this->createMock(ObjectService::class), $this->createMock(IRootFolder::class), new NullLogger(), $language);
+
+		$this->assertSame('Answer in Dutch.', $assembler->assembleForAgent(null, 'alice'));
+	}//end testTheAnswerLanguageInstructionIsAppended()
 }//end class
