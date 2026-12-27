@@ -674,10 +674,7 @@ class AnalyticsService implements AnalyticsServiceInterface
      */
     private function loadVisibleAgents(?string $agentId): array
     {
-        $scoped = $this->objectService
-            ->setRegister(self::REGISTER_SLUG)
-            ->setSchema(self::AGENT_SCHEMA);
-
+        $scoped = $this->agentsScope();
         $agents = [];
         $offset = 0;
 
@@ -687,7 +684,42 @@ class AnalyticsService implements AnalyticsServiceInterface
         // reported `total` and stops when it has seen every row (or when a page comes back
         // empty, which also terminates a backend that under-reports the total).
         do {
-            $result = $scoped->searchObjectsPaginated(
+            $result = $this->agentPage(scoped: $scoped, offset: $offset);
+            $page   = ($result['results'] ?? []);
+            $agents = array_replace($agents, $this->visibleAgentsOn(page: $page, agentId: $agentId));
+
+            $offset += self::AGENT_PAGE_SIZE;
+            $total   = (int) ($result['total'] ?? 0);
+        } while ($page !== [] && $offset < $total);
+
+        return $agents;
+
+    }//end loadVisibleAgents()
+
+    /**
+     * The object service scoped to the agent register and schema.
+     *
+     * @return object The scoped object service.
+     */
+    private function agentsScope(): object
+    {
+        return $this->objectService
+            ->setRegister(self::REGISTER_SLUG)
+            ->setSchema(self::AGENT_SCHEMA);
+
+    }//end agentsScope()
+
+    /**
+     * One page of the agents the caller may see (RBAC and multitenancy on).
+     *
+     * @param object $scoped The object service, scoped to the agent register and schema.
+     * @param int    $offset Where the page starts.
+     *
+     * @return array<string, mixed> The paginated search result (`results`, `total`).
+     */
+    private function agentPage(object $scoped, int $offset): array
+    {
+        return $scoped->searchObjectsPaginated(
                 query: [
                     '_limit'  => self::AGENT_PAGE_SIZE,
                     '_offset' => $offset,
@@ -715,16 +747,7 @@ class AnalyticsService implements AnalyticsServiceInterface
                 ]
             );
 
-            $page   = ($result['results'] ?? []);
-            $agents = array_replace($agents, $this->visibleAgentsOn(page: $page, agentId: $agentId));
-
-            $offset += self::AGENT_PAGE_SIZE;
-            $total   = (int) ($result['total'] ?? 0);
-        } while ($page !== [] && $offset < $total);
-
-        return $agents;
-
-    }//end loadVisibleAgents()
+    }//end agentPage()
 
     /**
      * The agents on one page, as uuid => display name, narrowed to one agent when asked.
