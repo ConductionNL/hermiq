@@ -36,11 +36,15 @@ credential-picker UI is covered by the settings Playwright run.
 - **THEN** the driver throws `ProviderUnavailableException` with status 503
 - **AND** no outbound call to the provider is made
 
+@e2e exclude a server-side rule with no screen of its own. `ProviderFactoryTest::testOpenAiWithoutKeyThrowsUnavailable` (phpunit) sees the OpenAI driver refused with `ProviderUnavailableException` and code 503 when no credential is configured. The refusal comes before any client is built, so no outbound call exists to assert separately.
+
 #### Scenario: The library's auth header never reaches the provider
 
 - **WHEN** openai-php sets a Bearer header and the request passes through the broker client
 - **THEN** that header is stripped before the broker call
 - **AND** the broker injects the real secret server-side
+
+@e2e exclude a server-side rule with no screen of its own. `BrokerHttpClientTest::testAuthHeadersAreStripped` (phpunit) sends a request with a Bearer and an API-key header and sees both removed while the other headers stay. That the broker injects the real secret is the broker's, not asserted here.
 
 #### Scenario: A submitted API key is not persisted
 
@@ -48,11 +52,15 @@ credential-picker UI is covered by the settings Playwright run.
 - **THEN** the key is not written into the `hermiq.llm` blob
 - **AND** the submission is logged as ignored
 
+@e2e exclude a server-side rule with no screen of its own. `LlmSettingsHandlerTest::testASubmittedApiKeyIsNeverPersisted` (phpunit) patches an `apiKey` into `openaiConfig` and sees it absent from the written blob while the credential id is kept. The log line that the submission was ignored is not asserted.
+
 #### Scenario: A legacy cleartext key is never echoed back
 
 - **WHEN** the stored blob still contains a cleartext `apiKey` (written before this release)
 - **THEN** the read endpoint strips it from the response
 - **AND** the raw value appears nowhere in the serialised payload
+
+@e2e exclude a server-side rule with no screen of its own. `LlmSettingsControllerTest::testGetStripsALegacyCleartextApiKey` (phpunit) reads a blob with cleartext keys for two providers and sees neither key nor its value anywhere in the serialised response.
 
 ### Requirement: The legacy cleartext keys are deleted
 
@@ -72,6 +80,8 @@ planting a cleartext key, running the step, and confirming its removal.
 - **WHEN** the repair step runs against a blob containing a cleartext `apiKey`
 - **THEN** the key is removed from the stored blob
 - **AND** the provider selection, models and Ollama URL are unchanged
+
+@e2e exclude a repair step with no screen of its own. `RemoveLegacyLlmKeysGoldenTest::testEveryBranch` (phpunit) runs the step on a blob with cleartext keys and sees only those keys removed, with the provider, model and URL entries and another provider's key kept.
 
 ### Requirement: Conversation-title generation does not block the reply
 
