@@ -108,6 +108,8 @@ class ContextAssemblerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-context-system/tasks.md#task-2-2
+	 *
+	 * @spec openspec/specs/agent-context-system/spec.md#scenario-one-object-query-targets-a-nonexistent-registerschema
 	 */
 	public function testObjectQueriesResolveAndDegradeGracefully(): void {
 		$found = new ObjectEntity();
@@ -180,6 +182,8 @@ class ContextAssemblerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-context-system/tasks.md#task-2-4
+	 *
+	 * @spec openspec/specs/agent-context-system/spec.md#scenario-a-contexts-assembled-content-exceeds-its-char-budget
 	 */
 	public function testOverBudgetFlipsAndPersistsNeedsConsolidation(): void {
 		$objectService = $this->createMock(ObjectService::class);
@@ -221,6 +225,8 @@ class ContextAssemblerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-context-system/tasks.md#task-2-4
+	 *
+	 * @spec openspec/specs/agent-context-system/spec.md#scenario-a-previously-over-budget-context-returns-under-budget
 	 */
 	public function testUnderBudgetClearsStaleNeedsConsolidation(): void {
 		$objectService = $this->createMock(ObjectService::class);
