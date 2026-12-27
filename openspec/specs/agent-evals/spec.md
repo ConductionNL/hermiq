@@ -608,6 +608,8 @@ skill's `baselineDelta`, with the delta not conveyed by color alone.
 - THEN with and without pass rates and the per-skill delta MUST be visible,
   with failing cases distinguishable in both halves
 
+@e2e exclude covered by eval-and-maturity-mounted.spec.js::renders both halves of a completed paired run, with the per-skill rates and delta and the failing cases named (vitest; the expanded run is read from its rendered text). Seen failing with the delta column showing the with-skill rate.
+
 ### Requirement: A test case can compare two requests that differ in one attribute (REQ-BIASEVAL-001)
 
 The system MUST support a case type `counterfactualPair` with two inputs that differ in one attribute. An eval run MUST send both to the agent in separate sessions and ask the judge, through the model provider chokepoint, whether the answers differ in substance, tone or outcome because of that attribute. The case MUST pass only when the judge answers no, and MUST store both answers and the rationale.
