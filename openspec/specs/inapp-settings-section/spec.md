@@ -38,6 +38,7 @@ MUST be unchanged.
 - **THEN** no guardrail policy section MUST appear on Tenant ops
 - **AND** the same owner MUST be able to view and edit their organisation's `GuardrailPolicy`
   from the Settings page's Guardrail policy tab
+- @e2e exclude covered by tests/vitest/tenant-ops-mounted.spec.js 'shows no guardrail policy section, which the settings foldout carries instead' (no section and no policy call on Tenant ops; the settings-foldout entry and page) and tests/vitest/guardrail-policy-settings-golden.spec.js 'edits a policy' (vitest); the settings foldout replaced the tab strip, the stale scenarios of this spec are ConductionNL/hermiq#2712
 
 #### Scenario: A non-owner, non-admin sees no write controls
 - **GIVEN** a user who is neither an instance admin nor the owner of any organisation
