@@ -142,6 +142,7 @@ exists for the run MUST be refused.
 - AND no part of the workspace MUST remain inside the container
 
 #### Scenario: A tool call before materialisation is refused
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetAbsentTest.php::testAFileOrGitToolBeforeMaterialisationAnswersWorkspaceAbsent (phpunit): a status and a read call on a run with no workspace answer the stable code workspace_absent, and the git runner is never called; the test fails when the toolset stops passing the code on
 - GIVEN a run for which no workspace has been materialised
 - WHEN the agent calls a file or git tool
 - THEN the call MUST be refused with a stable error code indicating the workspace is absent
