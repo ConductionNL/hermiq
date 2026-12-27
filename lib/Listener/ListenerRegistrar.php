@@ -138,6 +138,9 @@ final class ListenerRegistrar {
 		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: AgentPoolInvalidationListener::class);
 		$context->registerEventListener(event: ObjectDeletedEvent::class, listener: AgentPoolInvalidationListener::class);
 
+		// A lesson whose version rises ends the current flag of its older completions (literacy-report-on-engine).
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: LiteracyLessonVersionListener::class);
+
 		// Naming the account an agent works with is checked before the write,
 		// on every write path (agent-acting-identity-picker, REQ-AGID-002).
 		$context->registerEventListener(event: ObjectCreatingEvent::class, listener: AgentActingUserGuardListener::class);
