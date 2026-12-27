@@ -30,8 +30,9 @@ Acceptance criteria:
 
 ## 2. Keep the guarantees a fresh process gave for free
 
-- [x] Prove no conversation state crosses turns, using a distinctive token
+- [ ] Prove no conversation state crosses turns, using a distinctive token
   - 2026-11-29: routing is proven against the stub CLI (another conversation never reaches the first one's process, a hit is not re-sent earlier turns: `pool.test.js`, `runner.pool.test.js`); the canary proof needs the real `claude` binary and a Claude subscription token, so it stays open for a live run.
+  - 2026-12-27: the stub-level proof is in: a distinctive token in one conversation never reaches another conversation's process or answer (`pool.test.js`). The task stays open for the live canary run.
 - [x] Invalidate an agent's pooled processes when its grants change, immediately — not at idle reap
   - 2026-11-29: `AgentPoolInvalidationListener` (agent update that changes `tools`, or agent delete) → `CliPoolInvalidator` → runner `POST /pool/invalidate` with the agent's hashed tag, which reaps its processes busy or not; every pooled turn sends that tag as `poolAgent` (`AgentPoolInvalidationListenerTest`, `CliPoolInvalidatorTest`, `pool.test.js`).
 - [x] Reap a process on repeated `api_retry` with `error_status: 401`
