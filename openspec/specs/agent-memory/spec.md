@@ -209,6 +209,7 @@ Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 
 #### Scenario: Someone else cannot consolidate
 
+@e2e exclude Covered by `MemoryControllerTest::testConsolidateIsRefusedForANonOwner` (phpunit: a user who does not own the agent gets a 404, and the service is never asked to consolidate or even read the memory, so the memory is unchanged).
 
 - **WHEN** a user who does not own the agent calls the consolidate endpoint
 - **THEN** the call is refused and the memory is unchanged
