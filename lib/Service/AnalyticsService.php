@@ -181,6 +181,21 @@ class AnalyticsService implements AnalyticsServiceInterface
         // Ratings on the same boundary: only feedback on a visible agent counts.
         $rated = $this->feedbackStats->tally(visibleAgents: $visibleAgents, agentId: $agentId, perAgent: $totals['perAgent']);
 
+        return $this->assemble(totals: $totals, rated: $rated, agentId: $agentId);
+
+    }//end computeAnalytics()
+
+    /**
+     * Shape the analytics response from the run totals and the feedback tally.
+     *
+     * @param array<string, mixed> $totals  The run totals from tallyRuns().
+     * @param array<string, mixed> $rated   The feedback tally with the per-agent rows.
+     * @param string|null          $agentId The agent the caller narrowed to, if any.
+     *
+     * @return array<string, mixed> The analytics response.
+     */
+    private function assemble(array $totals, array $rated, ?string $agentId): array
+    {
         $scope = 'organisation';
         if ($agentId !== null && $agentId !== '') {
             $scope = 'agent';
@@ -203,7 +218,7 @@ class AnalyticsService implements AnalyticsServiceInterface
             ),
         ];
 
-    }//end computeAnalytics()
+    }//end assemble()
 
     /**
      * Count the run entries of the visible agents.
