@@ -148,7 +148,7 @@ Hermiq MUST accept a `search` term on `GET /api/sessions` and MUST return only t
 - GIVEN a shared session owned by a colleague in which the officer took part
 - WHEN the officer searches for a word only that session contains
 - THEN the search returns no result
-- @e2e exclude needs two identities and a shared session; covered by PHPUnit and a Newman call
+- @e2e exclude needs two identities and a shared session; covered by tests/Unit/Controller/SessionSearchAndBulkTest.php::testAColleaguesSessionNeverAnswers (phpunit: a turn of a colleague's session that matches the term gives no result and a total of 0).
 
 ### Requirement: A person can archive, restore or delete several sessions in one action (REQ-SSRCH-002)
 
@@ -164,7 +164,7 @@ Hermiq MUST offer `POST /api/sessions/bulk` with an action of `archive`, `restor
 - GIVEN a bulk request that names two of the caller's sessions and one of a colleague's
 - WHEN the caller sends it with action `delete`
 - THEN the two own sessions are deleted, the colleague's session is untouched, and its entry in the answer says `not_found`
-- @e2e exclude a crafted request body; covered by PHPUnit and Newman
+- @e2e exclude a crafted request body; covered by tests/Unit/Controller/SessionSearchAndBulkTest.php::testBulkDeleteSkipsAForeignSession (phpunit: the colleague's uuid answers `not_found`).
 
 ### Requirement: Deleting a session removes everything that belongs to it (REQ-SSRCH-003)
 
@@ -174,5 +174,5 @@ Every permanent delete of a session, single or bulk, MUST remove its feedback, t
 - GIVEN a session with two turns that carry thumbs-up feedback
 - WHEN its owner deletes it permanently
 - THEN no feedback object with that session's id remains
-- @e2e exclude orphan objects are not visible in the page; covered by PHPUnit on the shared routine
+- @e2e exclude orphan objects are not visible in the page; covered by tests/Unit/Controller/SessionControllerTest.php::testDestroyPermanentDeletesFeedbackThenMessagesThenConversation (phpunit: the feedback is deleted before the messages and the conversation).
 
