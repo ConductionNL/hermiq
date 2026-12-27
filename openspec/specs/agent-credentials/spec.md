@@ -34,6 +34,7 @@ reachable.
 - AND that entry MUST follow the same `{provider, reason, scopes}` shape as the existing entries
 
 #### Scenario: The Credentials tab offers anthropic-cli because hermiq declares it
+@e2e exclude covered by tests/Unit/Settings/AnthropicCliCredentialDeclarationTest.php::testTheCliCredentialIsDeclaredOnceWithAReadableReason and ::testTheProxyAnthropicProvidersStayDeclared (phpunit: hermiq's declaration, once, with its reason; the surface that lists declared providers is OpenRegister's shared credential surface)
 - GIVEN hermiq declares `anthropic-cli` in its manifest and OpenRegister's catalogue registers it
 - WHEN a user opens hermiq's Settings and the "Agent credentials" section
 - THEN the surface MUST offer `anthropic-cli` as a credential the user can add
@@ -47,6 +48,7 @@ Settings page, built from the shared `CnCredentials` component (never a
 hand-rolled credential form).
 
 #### Scenario: A user manages their own personal credential for hermiq
+@e2e exclude covered by tests/vitest/credential-surfaces.spec.js::mounts a personal surface for hermiq, with its declared credentials, in the app settings (vitest: Hermiq's side is the mount; the add wizard, the one-time secret and the broker credential are nextcloud-vue's CnCredentials and OpenRegister's broker, tested there)
 - GIVEN a signed-in user with no personal OpenAI broker credential yet
 - WHEN they open hermiq's Settings → Agent credentials → "Your credentials" and add a new OpenAI credential
 - THEN the system MUST create a personal-scope broker credential owned by that user with `hermiq` in its `allowedApps`
@@ -177,6 +179,7 @@ NOT be creatable or widenable through any API.
 - AND its `$comment` MUST record that the secret leaves OpenRegister into the calling app
 
 #### Scenario: A user can create an anthropic-cli credential
+@e2e exclude covered by tests/Unit/Service/Credential/SubscriptionLoginServiceTest.php::testAFinishedSignInGoesToTheBrokerAsAPersonalCredential (phpunit: a personal anthropic-cli credential for hermiq only, the secret handed to the broker once; storing it in the vault is OpenRegister's broker)
 - GIVEN a signed-in user and a catalogue containing the `anthropic-cli` provider
 - WHEN they create a personal-scope credential with provider `anthropic-cli` and `hermiq` in its `allowedApps`
 - THEN the system MUST accept the credential and store the secret in the vault
@@ -207,6 +210,7 @@ host-locked `anthropic` and `anthropic-oauth` proxy providers preserve, and it i
 CLI cannot be reached through a proxy seam at all.
 
 #### Scenario: The broker refuses to proxy an anthropic-cli credential
+@e2e exclude covered by tests/Unit/Settings/AnthropicCliCredentialDeclarationTest.php::testTheCatalogueEntryIsInjectOnlyWithNothingToProxy (phpunit: the entry is inject-only with no baseUrl and no allowRules, so no request shape can be proxied; the denial itself is OpenRegister's broker)
 - GIVEN a stored `anthropic-cli` credential owned by the acting user and allowing `hermiq`
 - WHEN a caller asks the broker to perform a proxied request with that credential
 - THEN the broker MUST deny the request
@@ -260,12 +264,14 @@ responsibility of the resolver introduced by the `cli-runner-text-turn-dispatch`
 @e2e exclude Terms-of-service scope constraint declared in backend JSON, enforced by a resolver that does not exist until the successor change — no UI surface in this change
 
 #### Scenario: The provider declaration records the personal-scope constraint
+@e2e exclude covered by tests/Unit/Settings/AnthropicCliCredentialDeclarationTest.php::testTheCatalogueEntryRecordsThePersonalScopeConstraint (phpunit)
 - GIVEN the `anthropic-cli` provider entry in the credential-provider catalogue
 - WHEN the entry is reviewed
 - THEN its `$comment` MUST state that a Claude Max or Pro subscription token is personal-scope only per the Anthropic Terms of Service
 - AND MUST state that it is rejected at organisation scope
 
 #### Scenario: An organisation-scope subscription credential is not offered as a shared organisation resource
+@e2e exclude covered by tests/vitest/credential-surfaces.spec.js::declares the subscription credential for no scope that would share it and tests/Unit/Settings/AnthropicCliCredentialDeclarationTest.php::testTheCatalogueEntryRecordsThePersonalScopeConstraint (vitest, phpunit)
 - GIVEN a user viewing the organisation credentials surface for hermiq
 - WHEN they inspect what hermiq declares
 - THEN the `anthropic-cli` credential MUST be presented as a personal credential
