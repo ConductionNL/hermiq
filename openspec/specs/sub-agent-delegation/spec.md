@@ -107,6 +107,7 @@ and MUST NOT give the sub-agent visibility into the parent's conversation histor
 only the sub-agent's final text result to the parent's tool loop.
 
 #### Scenario: A parent agent delegates a task
+@e2e exclude a property of the delegation service, not of a page; proven by tests/Unit/Service/DelegationServiceTest.php (testTheSubAgentGetsOnlyTheTaskAndTheParentOnlyItsFinalText) (phpunit)
 - **GIVEN** a parent agent's conversation containing several prior turns of unrelated context
 - **WHEN** the parent delegates a task to a sub-agent via `hermiq.delegateAgent`
 - **THEN** the system MUST start the sub-agent's run in a new conversation containing only the
