@@ -90,6 +90,8 @@ SkillMarketplaceControllerTest::testApproveForbiddenForNonAdmin.
 - **THEN** the system MUST respond `403 Forbidden`
 - **AND** the skill's `state` MUST remain `quarantined`
 
+@e2e exclude a server-side guard with no screen of its own. `SkillMarketplaceControllerTest::testApproveForbiddenForNonAdmin` (phpunit) sees a caller without the approve action get 403 and the service's approve never called, so the skill stays quarantined.
+
 ### Requirement: Overriding a dangerous scan verdict requires a stricter action
 The system MUST require the caller to additionally hold the `skill.override-scan-verdict`
 action before applying `force=true` to a skill whose content-scan verdict is `dangerous`.
@@ -108,6 +110,8 @@ testApproveForceSucceedsWithOverrideAction.
 - **WHEN** the caller calls `POST /api/skills/{id}/approve` with `force=true`
 - **THEN** the system MUST respond `403 Forbidden`
 - **AND** the skill's `state` MUST remain `quarantined`
+
+@e2e exclude a server-side guard with no screen of its own. `SkillMarketplaceControllerTest::testApproveForceForbiddenWithoutOverrideAction` (phpunit) grants the approve action but not the override action and sees `force=true` answered 403 with the service's approve never called. `SkillMarketplaceServiceTest::testApproveBlocksDangerousUntilForced` shows the service itself keeps a dangerous skill quarantined until forced.
 
 #### Scenario: An admin overrides a dangerous scan verdict
 
