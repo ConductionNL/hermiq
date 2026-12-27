@@ -533,7 +533,6 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-and-its-evals-respect-the-kill-switch-and-budget-hard-caps
-	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-budget-hard-cap-blocks-the-paired-eval
 	 */
 	public function testBudgetHardCapBlocksConsolidation(): void {
 		$service = $this->service();
@@ -1147,6 +1146,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-and-its-evals-respect-the-kill-switch-and-budget-hard-caps
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-budget-hard-cap-blocks-the-paired-eval
 	 */
 	public function testBlockedPairedEvalKeepsDraftProposed(): void {
 		$service = $this->service();
