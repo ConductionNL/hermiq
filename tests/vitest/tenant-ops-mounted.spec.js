@@ -98,6 +98,12 @@ vi.mock('../../src/api/modelPolicy.js', () => ({
 	listModelPoliciesWithDataUse: vi.fn(),
 	updateModelPolicy: vi.fn(),
 }))
+vi.mock('../../src/api/guardrailPolicy.js', () => ({
+	getEffectiveGuardrailPolicy: vi.fn(),
+	listGuardrailPolicies: vi.fn(),
+	updateGuardrailPolicy: vi.fn(),
+	createGuardrailPolicy: vi.fn(),
+}))
 vi.mock('../../src/api/tenantOps.js', () => ({
 	attestReviewed: vi.fn(),
 	getAccessReview: vi.fn(),
@@ -107,6 +113,8 @@ vi.mock('../../src/api/tenantOps.js', () => ({
 const budgets = await import('../../src/api/budgets.js')
 const policy = await import('../../src/api/modelPolicy.js')
 const ops = await import('../../src/api/tenantOps.js')
+const guardrails = await import('../../src/api/guardrailPolicy.js')
+const { default: manifest } = await import('../../src/manifest.json')
 const { default: TenantOps } = await import('../../src/views/TenantOps.vue')
 
 function t(app, text, vars = {}) {
@@ -292,5 +300,19 @@ describe('TenantOps mounted', () => {
 		expect(ops.reassignAgent).toHaveBeenCalledWith('u1', 'carol')
 		expect(toasts).toContainEqual(['success', 'Agent reassigned.'])
 		expect(wrapper.vm.reassignDrafts.u1).toBe('')
+	})
+
+	// inapp-settings-section: guardrail policy lives in the settings foldout only.
+	it('shows no guardrail policy section, which the settings foldout carries instead', async () => {
+		const wrapper = await mountPage()
+		expect(wrapper.text()).not.toMatch(/guardrail polic/i)
+		for (const fn of Object.values(guardrails)) {
+			expect(fn).not.toHaveBeenCalled()
+		}
+
+		const entry = manifest.menu.find((item) => item.id === 'GuardrailPolicy')
+		expect(entry).toMatchObject({ route: 'GuardrailPolicy', section: 'settings' })
+		const page = manifest.pages.find((pg) => pg.id === 'GuardrailPolicy')
+		expect(page).toMatchObject({ type: 'custom', component: 'GuardrailPolicySettings' })
 	})
 })
