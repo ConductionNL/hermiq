@@ -52,6 +52,7 @@ export default {
 		 * Pass or fail as text, then the start of the prompt.
 		 *
 		 * @return {string} The line.
+		 * @spec openspec/specs/agent-evals/spec.md#requirement-ui-surfaces-per-case-results-and-pass-rate-trend
 		 */
 		outcomeLabel() {
 			const outcome = this.caseResult.passed
@@ -66,6 +67,7 @@ export default {
 		 * Why the case failed: the error message, else the judge's rationale.
 		 *
 		 * @return {string} The reason, '' when none was recorded.
+		 * @spec openspec/specs/agent-evals/spec.md#requirement-ui-surfaces-per-case-results-and-pass-rate-trend
 		 */
 		reason() {
 			return String(
@@ -77,6 +79,7 @@ export default {
 		 * The label for the reason.
 		 *
 		 * @return {string} The label.
+		 * @spec openspec/specs/agent-evals/spec.md#requirement-ui-surfaces-per-case-results-and-pass-rate-trend
 		 */
 		reasonTitle() {
 			return this.caseResult.errorMessage
