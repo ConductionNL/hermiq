@@ -42,6 +42,7 @@ The system MUST expose a public (no-admin-required, no-CSRF-token-required) HTTP
 The system MUST expose a catch-all route that also returns the dashboard SPA so that any path under the app's URL root resolves to the same Vue bundle. This lets the Vue router's history mode (not hash mode — per ADR-004) own in-app routing, while the Nextcloud server still serves the SPA for every sub-path.
 
 #### Scenario: Deep link to an in-app route
+@e2e exclude server-side route behaviour, not a page; proven by tests/Unit/Controller/DashboardControllerTest.php (testCatchAllServesTheSameShellForDeepLinks, testCatchAllIsPublicLikeThePage) (phpunit)
 
 - GIVEN a user opens `/apps/app-template/items/abc-123` directly (e.g. from an external link)
 - WHEN the request reaches `DashboardController::catchAll()`
