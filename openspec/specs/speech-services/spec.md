@@ -200,11 +200,13 @@ Hermiq MUST offer a translate action on a recording that transcribes it on the i
 An administrator MUST be able to map a language code to a voice of the speech service under "Voices for translated recordings" in hermiq's admin settings, and to remove a mapping. The map is the one REQ-STRN-001 speaks translations with; only an administrator may change it.
 
 #### Scenario: An administrator maps fr to a voice
+@e2e exclude covered by SpeechVoiceSettingsControllerTest::testAnAdministratorMapsALanguageToAVoice and SpeechVoiceMapTest::testSavingStoresTheSortedMap (phpunit; the stored map holds the language and its voice); the "Edit voices" dialog itself is not driven here
 - GIVEN an administrator in hermiq's admin settings
 - WHEN they press "Edit voices", add a language, enter `fr` with the voice `ff_siwis` and press "Save voices"
 - THEN the stored voice map holds `fr: ff_siwis` and the section lists "fr: ff_siwis"
 
 #### Scenario: Removing a language drops its voice
+@e2e exclude covered by SpeechVoiceMapTest::testRemovingALanguageDropsItsVoice (phpunit; saving the map without `fr` leaves it out of the stored value and the lookup); keeping `fr` in the saved map fails it. The "Edit voices" dialog itself is not driven here
 - GIVEN the voice map holds `fr`
 - WHEN the administrator removes that language in "Edit voices" and saves
 - THEN `fr` is no longer in the stored map or in the section's list
