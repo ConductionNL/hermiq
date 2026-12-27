@@ -80,6 +80,8 @@ class SkillServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-capability-profile/tasks.md#task-4-1
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-a-skill-is-installed-onto-an-agent
 	 */
 	public function testInstallOnAgentSyncsBothDirections(): void {
 		$skill = $this->skill(['name' => 'Gap report', 'installedOn' => []]);
