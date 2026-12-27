@@ -14,11 +14,9 @@
  *
  * Left out:
  *  - agent-management-ui::saving-an-out-of-policy-provider-model-is-rejected.
- *    The server does not refuse it today: AgentEnsembleGuardListener checks
- *    only the ensemble's reference models, and the agent's own provider and
- *    model are checked at run time (ChatDriverGates), not on save. A test for
- *    the scenario as written would be red against the product; it is reported
- *    to the coordinator as a gap instead of being weakened.
+ *    The server refuses it on save through AgentModelPolicyGuardListener, which
+ *    the unit test AgentModelPolicyGuardListenerTest pins; the spec marks the
+ *    scenario `@e2e exclude` with that test as its proof.
  *
  * Scenario traceability (gate-19):
  * @e2e agent-management-ui::model-and-provider-choices-are-filtered-to-the-organisations-policy
