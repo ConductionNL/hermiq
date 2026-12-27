@@ -761,14 +761,13 @@ class Engine implements EngineInterface {
 		}
 
 		$meter = new ContextUsageMeter();
-		$usedTools = $meter->usedTools(turn: $turn);
 
 		return $meter->measure(
 			usage: $this->responseHandler->lastUsage,
 			promptCharacters: (int)($prompt['promptCharacters'] ?? 0),
 			answer: (string)$turn['aiResponse'],
 			windowTokens: $window,
-			usedTools: $usedTools
+			usedTools: $meter->usedTools(turn: $turn)
 		);
 	}//end contextUsage()
 
