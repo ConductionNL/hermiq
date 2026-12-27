@@ -42,6 +42,8 @@ testInstallRecordsDangerousScanReport.
 - AND the skill MUST land quarantined
 - AND one-click approval MUST remain blocked until the stricter override is used
 
+@e2e exclude a server-side rule with no screen of its own. `SkillMarketplaceServiceTest::testADangerousPayloadInAnAuxiliaryFileIsScannedAndQuarantined` (phpunit) installs a package with a benign body and a dangerous reference file and sees the dangerous verdict recorded and the skill quarantined; `testApproveBlocksDangerousUntilForced` shows the one-click approval staying blocked until the override. Seen failing when the reference file's content is left out of the scanned text.
+
 ### Requirement: Curator manages lifecycle without hard-delete
 The system MUST run a background Curator job that transitions skills through active → stale →
 archived based on usage/age, and MUST NOT hard-delete a skill at any point in that lifecycle.
