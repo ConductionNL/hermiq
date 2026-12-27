@@ -83,3 +83,5 @@ For a signed-in person, hermiq's page SHALL carry every preference that person s
 - **WHEN** the hermiq page renders
 - **THEN** `user_preferences.values` holds both under their stored keys
 - **AND** nextcloud-vue answers those reads without `GET /api/preferences/{key}`
+
+@e2e exclude initial state, not a browser interaction; the page side is covered by DashboardControllerTest::testThePageCarriesEveryStoredPreference (phpunit), which asserts `user_preferences.values` holds both stored keys. The library answering those reads without a request is nextcloud-vue's test, not this repo's.

@@ -227,6 +227,8 @@ skills-marketplace delta).
 - THEN the `SkillFormModal` MUST open with the message content pre-filled as the `body`
 - AND the user MUST be able to edit `name`, `description`, `frontmatter`, and `body` before saving
 
+@e2e exclude needs an assistant message that carries a SKILL.md; the modal side is covered by tests/vitest/skill-form-and-github-store.spec.js "opens blank with the given body, offering to paste a package" and "builds the package frontmatter, adding name and description only when missing" (vitest). The button on the message that opens it (Chat.vue `saveAsSkillBody`) has no test of its own yet.
+
 #### Scenario: Saving lands the skill on the review path, not immediately active
 
 - GIVEN the pre-filled authoring modal opened from the chat seam
@@ -234,6 +236,8 @@ skills-marketplace delta).
 - THEN the resulting Skill MUST land `quarantined` (per the skills-marketplace delta) rather
   than immediately `active`
 - AND an agent MUST NOT be able to use it until it is Approved through the existing review gate
+
+@e2e exclude needs an assistant message that carries a SKILL.md; the landing is covered by tests/vitest/skill-form-and-github-store.spec.js "creates a quarantined skill from local source, without a file update when there are none" (vitest), which asserts the save goes through installFromSource with source `local`, and tests/vitest/skill-form-save.spec.js "creates into quarantine and keeps the created skill when the files write answers nothing". Approval through the review gate is the skills-marketplace scenarios.
 
 ### Requirement: A person can export a skill to a file (REQ-SPCOV-010)
 
