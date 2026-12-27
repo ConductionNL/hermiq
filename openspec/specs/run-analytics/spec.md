@@ -54,6 +54,7 @@ agents within their organisation, and MUST NOT show data belonging to a differen
 - WHEN a tenant admin of organisation A opens the aggregated analytics view
 - THEN the system MUST show combined metrics for all three of organisation A's agents
 - AND the system MUST NOT include run data from any other organisation
+- @e2e exclude covered by AnalyticsServiceTest::testAggregatesAndScopesToCallersSchedules (phpunit: combined metrics across the caller's agents, a foreign schedule's runs left out) and AnalyticsFeedbackTest::testThePerAgentRowsCarryTheCountsOnTheTenantBoundary (phpunit)
 
 ### Requirement: A cross-agent run list, on the same tenant boundary as the metrics
 
