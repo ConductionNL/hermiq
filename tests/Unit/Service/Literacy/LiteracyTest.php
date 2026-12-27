@@ -206,6 +206,7 @@ final class LiteracyTest extends TestCase {
 		$this->assertSame('report-templates', $template['@self']['register']);
 		$this->assertSame(['organisation'], array_column($template['parameters'], 'name'));
 		$this->assertTrue($template['dataSource']['filters']['current']);
+		$this->assertSame(['$param' => 'organisation'], $template['dataSource']['filters']['_organisation']);
 		$sections = array_column($template['sections'], null, 'key');
 		$this->assertSame(['completionPerPerson', 'lessons', 'recentAgentUsers'], array_keys($sections));
 		$this->assertSame('userId', $sections['completionPerPerson']['groupBy']);
