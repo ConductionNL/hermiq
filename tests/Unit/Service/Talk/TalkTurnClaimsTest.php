@@ -39,6 +39,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkTurnClaims
  * @covers \OCA\Hermiq\Service\Talk\TalkTurnId
+ * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
