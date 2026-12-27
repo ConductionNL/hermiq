@@ -440,6 +440,7 @@ Rows: `dm-temperature`. Board: `hermiq/HmEditAgent`.
 - **WHEN** the owner enters 3 as the temperature and saves
 - **THEN** the form says the temperature must be between 0 and 2
 - **AND** the stored agent keeps its old temperature
+@e2e exclude the range rule is a pure function and the refusal returns before anything is written; covered by tests/vitest/agent-temperature.spec.js 'refuses a value outside 0 to 2, or one that is not a number' and 'accepts 0 to 2, the bounds included' (vitest), which fail when the upper bound is moved to 3. The message text is the one `save()` in AgentFormModal.vue sets before it returns without a request.
 
 ### Requirement: A described agent becomes a draft in chat (REQ-AGBUILD-001)
 
