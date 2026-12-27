@@ -165,6 +165,8 @@ SkillLearningsCaptureServiceTest::testReprocessingSameRunIdMakesNoLlmCallAndNoWr
 - THEN S's `learning-candidates.md` MUST be byte-unchanged
 - AND no LLM call MUST be made for S
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsCaptureServiceTest::testReprocessingSameRunIdMakesNoLlmCallAndNoWrite` (phpunit) re-runs a run id already in the candidates file and sees no model call and nothing written.
+
 ### Requirement: Learnings writes inherit the agent-memory redaction path and tool governance
 
 Every observation text MUST pass the existing `RedactionService` secret/PII redaction
@@ -191,6 +193,8 @@ HermiqToolProvider (structural negative, no routes added by this change).
 - WHEN the capture pass extracts an observation containing that credential
 - THEN the persisted candidate line MUST carry the masked form, never the raw credential
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsCaptureServiceTest::testCredentialInObservationIsMaskedBeforePersist` (phpunit) has a model observation carry a credential and sees the masked form persisted and the raw value absent.
+
 #### Scenario: Redaction-empty means no write
 
 @e2e exclude Queued background pass with no browser surface; covered by `SkillLearningsCaptureServiceTest::testRedactionEmptyPassWritesNothing` (phpunit: when every observation is empty after redaction, the skill is not written at all, so no empty lines and no activity stamp).
@@ -199,6 +203,8 @@ HermiqToolProvider (structural negative, no routes added by this change).
 - WHEN the pass completes
 - THEN the skill's `files` and `levelEvidence.l6` MUST be unchanged (no empty lines, no
   activity stamp)
+
+@e2e exclude a background job with no screen of its own. `SkillLearningsCaptureServiceTest::testRedactionEmptyPassWritesNothing` (phpunit) sees no skill write at all when every observation is empty after redaction, so no empty lines and no activity stamp.
 
 #### Scenario: No agent-invocable capture surface exists
 
@@ -236,6 +242,8 @@ at all, making the no-LLM rule structural).
 - THEN the observation MUST appear under Domain Knowledge in `learnings.md`
 - AND the candidate line MUST be removed from `learning-candidates.md`
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsPromotionServiceTest::testThriceConfirmedCandidatePromotesToItsSection` (phpunit) promotes a candidate with three distinct run ids and sees the observation under Domain Knowledge and the candidate line removed.
+
 #### Scenario: A candidate explaining a failed eval case promotes immediately
 
 @e2e exclude Daily background job with no browser trigger; covered by `SkillLearningsPromotionServiceTest::testEvalFailCandidatePromotesImmediately` (phpunit: a one-run candidate with a failed-eval marker lands under Mistakes to Avoid).
@@ -253,6 +261,8 @@ at all, making the no-LLM rule structural).
 - WHEN the promotion job runs
 - THEN the candidate line MUST be removed without entering `learnings.md`
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsPromotionServiceTest::testStaleCandidatesAreDroppedAndFreshUnparseableLinesKept` (phpunit) sees an old single-run candidate dropped from the candidates file and nothing written to `learnings.md`.
+
 #### Scenario: Promotion never calls an LLM
 
 @e2e exclude Daily background job with no browser trigger; covered by `SkillLearningsPromotionServiceTest`, which builds every case over a provider factory that fails on any `generateText` call, for example `::testThriceConfirmedCandidatePromotesToItsSection` (phpunit).
@@ -260,6 +270,8 @@ at all, making the no-LLM rule structural).
 - GIVEN a promotion pass over any set of skills
 - WHEN the job executes
 - THEN no LLM provider call MUST be made
+
+@e2e exclude a background job with no screen of its own. Every promotion test in `SkillLearningsPromotionServiceTest` builds its service over a provider factory that fails on any `generateText` call (`expects($this->never())`), so for example `testThriceConfirmedCandidatePromotesToItsSection` and `testPromoteAllIsolatesPerSkillFailures` (phpunit) see no model call during a promotion pass.
 
 ### Requirement: levelEvidence.l6 activity is written by the learnings subsystem only
 
