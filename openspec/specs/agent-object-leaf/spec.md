@@ -137,6 +137,8 @@ whether approval is required from the agent's own policy and MUST NOT accept a
 request-body field that downgrades an approval requirement.
 
 #### Scenario: Dispatched run is governed identically to a flow run
+
+@e2e exclude Partly covered, in two halves that are not driven end to end. `AgentRunControllerTest::testHappyPathDispatchesGovernedEvent` and `AgentRunRequestedListenerTest::testAsyncModeEnqueuesJobWithPayload` (phpunit) show the endpoint dispatches an async `run-on-object` event that is enqueued as a job. `FlowAgentRunServiceTest::testKillSwitchHaltsRunBeforeAgent` and `::testBudgetHardCapHaltsRunBeforeAgent` (phpunit) show the governed run skips with `skipped_killswitch` and `skipped_budget` before the agent is invoked.
 - **GIVEN** an agent whose organisation is under the kill-switch or over its budget hard cap
 - **WHEN** a run-on-object request dispatches its run
 - **THEN** the governed job MUST skip execution and record the matching skipped status, exactly as a flow-triggered run would
@@ -179,6 +181,8 @@ the call as asynchronous, surfacing the queued or running state rather than a
 synchronous result.
 
 #### Scenario: Interim api-call action starts a run
+
+@e2e exclude Partly covered by `AgentRunControllerTest::testHappyPathDispatchesGovernedEvent` (phpunit: a request carrying register, schema and objectId answers 202 with a correlation id and dispatches an async `run-on-object` run, grounded only on the schema's allowlisted fields). The manifest `api-call` action itself is not driven there.
 - **GIVEN** a manifest with an `api-call` action posting register, schema, and objectId to run-on-object
 - **WHEN** a user triggers that action on an object
 - **THEN** a governed run MUST be dispatched using only the existing manifest action-types
