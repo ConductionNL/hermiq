@@ -357,6 +357,7 @@ The system MUST let an organisation admin mark one agent per app per organisatio
 - GIVEN an app that already has an assistant
 - WHEN an organisation admin marks another agent as its assistant
 - THEN the save is refused with "Another agent already answers in this app"
+- e2e: `tests/e2e/spec-coverage/agent-app-assistant.spec.ts`
 
 ### Requirement: An app's agent answers from the app's data first (REQ-APPAG-003)
 
@@ -482,11 +483,13 @@ The system MUST grant read and use of a private agent to a member of any group i
 - GIVEN a private agent shared with the group "Planning desk"
 - WHEN a member of that group calls `GET /api/agents/{id}`
 - THEN the answer is HTTP 200 with the agent
+- e2e: `tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts`
 
 #### Scenario: Someone outside the group cannot confirm the agent exists
 - GIVEN the same agent
 - WHEN a user who is not the owner, not invited and not in the group calls `GET /api/agents/{id}`
 - THEN the answer is HTTP 404
+- e2e: `tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts`
 
 ### Requirement: The agent catalog shows owner, sharing and status (REQ-AGSHARE-003)
 
@@ -496,6 +499,7 @@ The system MUST list in the agent catalog only the agents the user may use, with
 - GIVEN a case handler with access to twelve agents in an organisation of forty
 - WHEN they open the agent catalog
 - THEN they see twelve rows, each with its owner, who can use it, and "On" or "Switched off"
+- e2e: `tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts`
 
 ### Requirement: An organisation admin sees every agent of the organisation (REQ-AGSHARE-004)
 
