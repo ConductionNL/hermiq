@@ -948,6 +948,55 @@ class SkillConsolidationServiceTest extends TestCase {
 	}//end testEditInvalidatesEvidenceAndRequiresRequalification()
 
 	/**
+	 * Edit-then-accept: once the edited draft re-qualifies, accepting it writes the
+	 * reviewer's edited body onto the skill (not the original LLM output), and the
+	 * draft keeps `editedBeforeAccept` and the editor.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
+	 */
+	public function testEditThenAcceptWritesTheReviewersContentOntoTheSkill(): void {
+		$service = $this->service();
+		$this->skill();
+		$draft = $this->draft(
+			[
+				'status' => SkillConsolidationService::STATUS_AWAITING_APPROVAL,
+				'scanVerdict' => 'clean',
+				'noEvalEvidence' => true,
+				'approvalId' => 'approval-old',
+			]
+		);
+
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$approval = new ObjectEntity();
+		$approval->setUuid('approval-new');
+		$this->approvalService->method('ensurePendingApprovalForSkillDraft')->willReturn($approval);
+		$this->versionService->method('currentVersionId')->willReturn('v-edited');
+
+		$edited = $service->editDraftContent(
+			draft: $draft,
+			replacement: ['body' => 'HUMAN-EDITED BODY'],
+			editorUid: 'reviewer'
+		);
+		$this->assertSame(SkillConsolidationService::STATUS_AWAITING_APPROVAL, $edited->getObject()['status']);
+
+		$versionId = $service->applyDraft(draftId: 'draft-1', deciderUid: 'reviewer');
+
+		$this->assertSame('v-edited', $versionId);
+		$skillSaves = array_values(array_filter($this->savedObjects, static fn (array $save): bool => $save[0] === 'agentskill'));
+		$this->assertCount(1, $skillSaves, 'One versioned write of the accepted content.');
+		$this->assertSame('HUMAN-EDITED BODY', $skillSaves[0][2]['body']);
+		$this->assertNotSame('PROPOSED BODY', $skillSaves[0][2]['body']);
+
+		$draftData = $this->found['agentskilldraft:draft-1']->getObject();
+		$this->assertSame(SkillConsolidationService::STATUS_ACCEPTED, $draftData['status']);
+		$this->assertTrue((bool)$draftData['editedBeforeAccept']);
+		$this->assertSame('reviewer', $draftData['editedBy']);
+
+	}//end testEditThenAcceptWritesTheReviewersContentOntoTheSkill()
+
+	/**
 	 * TOCTOU hardening: a decision recorded on the PRE-EDIT Approval can never
 	 * apply the edited draft — the edit clears `approvalId`, so reconciliation
 	 * of the old (now-approved) Approval is a no-op: the draft never reaches
