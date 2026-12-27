@@ -57,12 +57,14 @@ hand-rolled credential form).
 - WHEN they open hermiq's Settings → Agent credentials → "Organisation credentials" and add a new Fireworks AI credential
 - THEN the system MUST create an organisation-scope broker credential owned by that organisation with `hermiq` in its `allowedApps`
 - AND any member of that organisation MUST be able to see the credential's metadata (name, provider) on this surface, never its secret
+- @e2e exclude the add wizard, the write and the secret handling are nextcloud-vue's CnCredentials and OpenRegister's broker; hermiq's part, opening that manager scoped to the organisation for hermiq, is covered by tests/vitest/key-vault-manage-modal.spec.js 'opens the credential manager for the organisation, for Hermiq, with its declared providers' (vitest)
 
 #### Scenario: A non-admin organisation member cannot administer organisation credentials
 - GIVEN a user who is a member but not an administrator of their active organisation
 - WHEN they attempt to create or delete an organisation-scope credential from hermiq's Settings page
 - THEN the system MUST reject the write (the existing OpenRegister `CredentialController` admin guard, unchanged by this capability)
 - AND the organisation's existing credentials MUST remain unchanged
+- @e2e exclude the refusal is OpenRegister's CredentialController admin guard, unchanged by this capability and tested in OpenRegister; hermiq adds no write path of its own: the only organisation surface is the shared manager, covered by tests/vitest/key-vault-manage-modal.spec.js (vitest)
 
 ### Requirement: Run-time credential resolution precedence
 The system MUST resolve, at agent-run time, which broker credential the
