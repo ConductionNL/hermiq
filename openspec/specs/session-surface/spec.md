@@ -46,10 +46,12 @@ Each row in the session list MUST show an icon for how the session started (by a
 #### Scenario: Reading the session list
 - **WHEN** the session list renders a row for a session whose agent is known
 - **THEN** the row shows the origin icon, the title, and the agent's name followed by the session's time, not a bare date
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'shows the origin icon, the title and the agent name followed by the time on a row' (vitest)
 
 #### Scenario: The agent has been deleted
 - **WHEN** the session list renders a row whose agent is not in the loaded agent list
 - **THEN** the row's meta line shows only the session's time
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'shows only the time when the row's agent is not in the loaded agent list' (vitest)
 
 ### Requirement: Session row actions MUST live in an action menu
 

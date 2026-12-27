@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * The action menu on a row of the chat page's session list: which actions the
+ * A row of the chat page's session list: what its meta line says and which actions the
  * owner, a participant and the Archive tab each offer.
  *
  * @spec openspec/specs/session-surface/spec.md
@@ -133,6 +133,35 @@ async function menusOf(archived, sessions) {
 		)
 }
 
+/**
+ * Mount the page on the Active tab and read each row's origin icon, title and meta line.
+ *
+ * @param {Array<object>} sessions The sessions the list answers with.
+ * @return {Promise<Array<object>>} Per row: the icon tag, the title and the meta text.
+ */
+async function rowsOf(sessions) {
+	api.listSessions.mockImplementation(async (query) => ({
+		results: query.archived ? [] : sessions,
+		total: sessions.length,
+		truncated: false,
+	}))
+	const wrapper = shallowMount(Chat, {
+		global: {
+			mocks: { t, n },
+			components: {
+				NcActions: { render: () => null },
+				NcActionButton: { render: () => null },
+			},
+		},
+	})
+	await flushPromises()
+	return wrapper.findAll('.chat-page__row').map((row) => ({
+		icon: row.find('.chat-page__row-icon').element.firstElementChild.tagName,
+		title: row.find('strong').text(),
+		meta: row.find('.chat-page__row-meta').text(),
+	}))
+}
+
 beforeEach(() => {
 	vi.clearAllMocks()
 	store.errors = {}
@@ -169,5 +198,35 @@ describe('the session row action menu (session-surface)', () => {
 		expect(participant).not.toContain('Archive session')
 		expect(participant).not.toContain('Restore session')
 		expect(participant).not.toContain('Delete session')
+	})
+
+	// @spec openspec/specs/session-surface/spec.md#scenario-reading-the-session-list
+	it('shows the origin icon, the title and the agent name followed by the time on a row', async () => {
+		const [row] = await rowsOf([
+			{
+				uuid: 's1',
+				title: 'WOZ',
+				agentId: 'a1',
+				updated: new Date(Date.now() - 10000).toISOString(),
+			},
+		])
+
+		expect(row.icon).toBe('CREATION-STUB')
+		expect(row.title).toBe('WOZ')
+		expect(row.meta).toBe('Helper \u00b7 Just now')
+	})
+
+	// @spec openspec/specs/session-surface/spec.md#scenario-the-agent-has-been-deleted
+	it("shows only the time when the row's agent is not in the loaded agent list", async () => {
+		const [row] = await rowsOf([
+			{
+				uuid: 's2',
+				title: 'Budget',
+				agentId: 'gone',
+				updated: new Date(Date.now() - 10000).toISOString(),
+			},
+		])
+
+		expect(row.meta).toBe('Just now')
 	})
 })
