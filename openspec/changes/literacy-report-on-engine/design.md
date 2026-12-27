@@ -45,3 +45,7 @@ is written before the old class is deleted and keeps the fixture after.
 ## Engine limits found while writing the template (27 Dec 2026)
 
 The report engine's metrics are count, sum, avg, min, max and, since openregister#17265, `count_distinct`. The template counts distinct `lessonSlug` per person and distinct `slug` for the lesson total, so a person who answers one lesson in both languages, or twice, is counted once. There is no relative period: the 90-day window is a render-time period on `_updated`, not a template property.
+
+## Difference settled in the adapter (27 Dec 2026)
+
+5. **CSV.** The CSV is the engine's csv writer over all three sections of the template. It no longer has the single table `userId,done,total,complete`; the people per lesson count come as the section `Lessons completed per person` with the lesson total as its own section. The JSON rows of the overview keep their shape, so the screen is unchanged.

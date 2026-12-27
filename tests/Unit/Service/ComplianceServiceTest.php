@@ -236,7 +236,7 @@ class ComplianceServiceTest extends TestCase {
 	 * @spec openspec/specs/compliance-control-packs/spec.md#requirement-the-ai-act-article-4-control-reads-its-status-from-completions-req-ailit-003
 	 */
 	public function testTheAiLiteracyControlReadsTheLiteracyReport(): void {
-		$report = $this->createMock(\OCA\Hermiq\Service\Literacy\LiteracyReport::class);
+		$report = $this->createMock(\OCA\Hermiq\Kernel\Contracts\LiteracyReportInterface::class);
 		$report->expects($this->once())->method('evidence')->with('org-a')->willReturn(
 			['status' => 'partial', 'detail' => '40 of 50 people who used an agent in the last 90 days completed the course.']
 		);

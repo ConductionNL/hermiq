@@ -21,11 +21,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Literacy;
 
-use DateTime;
 use InvalidArgumentException;
 use OCA\Hermiq\Repair\SeedLiteracyLessons;
 use OCA\Hermiq\Service\Literacy\LiteracyCourse;
-use OCA\Hermiq\Service\Literacy\LiteracyReport;
 use OCA\Hermiq\Service\Literacy\LiteracyRequiredException;
 use OCA\Hermiq\Service\Literacy\LiteracyRequirement;
 use OCA\OpenRegister\Db\Organisation;
@@ -321,65 +319,5 @@ final class LiteracyTest extends TestCase {
 		$requirement->setRequired(organisation: 'org-a', required: false, actor: $this->user('mallory'));
 
 	}//end testAPersonWhoSkippedTheCourseIsSentToIt()
-
-	/**
-	 * The admin report lists each person with their count, and exports as CSV.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/compliance-control-packs/spec.md#requirement-an-organisation-admin-sees-completion-and-may-require-the-course-req-ailit-002
-	 */
-	public function testTheAdminSeesCompletionPerPerson(): void {
-		$this->completeAll('alice');
-		$this->course()->answer(uid: 'bob', organisation: 'org-a', slug: 'check-the-sources', locale: 'en', choice: 1);
-		$this->completeAll('carol', 'org-b');
-
-		$report = new LiteracyReport($this->objects, $this->course());
-		$rows = array_column($report->overview(organisation: 'org-a'), null, 'userId');
-
-		$this->assertSame(['alice', 'bob'], array_keys($rows));
-		$this->assertTrue($rows['alice']['complete']);
-		$this->assertSame(1, $rows['bob']['done']);
-		$this->assertSame(
-			"userId,done,total,complete\nalice,6,6,yes\nbob,1,6,no\n",
-			$report->csv(organisation: 'org-a')
-		);
-
-	}//end testTheAdminSeesCompletionPerPerson()
-
-	/**
-	 * Article 4: every recent agent user complete is satisfied, some is partial
-	 * with the counts, none is unevidenced; people who did not use an agent in
-	 * the last 90 days do not count.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/compliance-control-packs/spec.md#requirement-the-ai-act-article-4-control-reads-its-status-from-completions-req-ailit-003
-	 */
-	public function testTheArticle4ControlReadsCompletions(): void {
-		$report = new LiteracyReport($this->objects, $this->course());
-
-		$this->assertSame('unevidenced', $report->evidence(organisation: 'org-a')['status']);
-
-		foreach (['alice', 'bob', 'carol', 'dave'] as $uid) {
-			$this->objects->put('agentsession', ['userId' => $uid, 'agentId' => 'a1'], 'org-a');
-		}
-
-		$this->objects->put('agentsession', ['userId' => 'erin', 'agentId' => 'a1'], 'org-a', null, new DateTime('-120 days'));
-
-		$this->assertSame('unevidenced', $report->evidence(organisation: 'org-a')['status']);
-
-		foreach (['alice', 'bob', 'carol'] as $uid) {
-			$this->completeAll($uid);
-		}
-
-		$partial = $report->evidence(organisation: 'org-a');
-		$this->assertSame('partial', $partial['status']);
-		$this->assertSame('3 of 4 people who used an agent in the last 90 days completed the course.', $partial['detail']);
-
-		$this->completeAll('dave');
-		$this->assertSame('satisfied', $report->evidence(organisation: 'org-a')['status']);
-
-	}//end testTheArticle4ControlReadsCompletions()
 
 }//end class
