@@ -358,6 +358,8 @@ member) or an instance admin.
 
 #### Scenario: The reviewer approves a pending approval
 
+@e2e exclude covered by ApprovalServiceTest::testApproveStampsTheDecisionAndAuditsIt and ::testApproveTransitionsAndRunsBypassed (phpunit) and ApprovalControllerTest::testReviewerApproves (phpunit): the Approval becomes approved with decidedBy and a decidedAt date, one approve entry is written to the audit trail, and the schedule runs through runNow with the gate bypassed. Group reviewers are the inbox's isReviewer and not driven here.
+
 - **GIVEN** a pending `Approval` for schedule S whose reviewer is user R (or group G)
 - **WHEN** R (or a member of group G) calls the approve endpoint for that `Approval`
 - **THEN** the `Approval` MUST become `status=approved` with `decidedAt`/`decidedBy`
@@ -385,6 +387,8 @@ identically to approve.
 
 #### Scenario: The reviewer denies a pending approval
 
+@e2e exclude covered by ApprovalServiceTest::testDenyStampsTheDecisionAndAuditsItWithTheReason and ::testDenyTransitionsAndDoesNotRun (phpunit) and ApprovalControllerTest::testReviewerDenies (phpunit): the Approval becomes denied with decidedBy, a decidedAt date and the reason, one deny entry carrying the reason is audited, and nothing resolves the schedule service, so the run never fires.
+
 - **GIVEN** a pending `Approval` for schedule S whose reviewer is user R
 - **WHEN** R calls the deny endpoint with a reason
 - **THEN** the `Approval` MUST become `status=denied` with `decidedAt`/`decidedBy`/
@@ -403,12 +407,14 @@ everything, whatever the department switches say.
 Rows: `co-disable-dept` (hermiq matrix).
 
 #### Scenario: A department that is off refuses its agents' runs
+@e2e exclude covered by ScheduleDepartmentGateTest::testAnOffDepartmentHoldsOnlyItsOwnAgents (phpunit): with Sociaal domein off and Burgerzaken on, the gate answers skipped_department_off for the Sociaal domein agent and nothing for the Burgerzaken agent. The dispatcher records that status through the shared recordGateSkip, covered by ScheduleServiceTest::testAnUnreadableAgentDepartmentHoldsTheRun (the status on the schedule); the audit entry of a department skip is asserted for the kill-switch only (testKillSwitchSkipsRun).
 - **GIVEN** the departments Burgerzaken and Sociaal domein, each with an agent
 - **WHEN** an admin switches AI off for Sociaal domein and both agents are due to run
 - **THEN** the Sociaal domein agent's run is refused and the refusal is recorded
 - **AND** the Burgerzaken agent's run goes ahead
 
 #### Scenario: The organisation kill-switch wins over a department that is on
+@e2e exclude covered by ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn (phpunit): with the organisation's switch engaged, an agent of a department that is on is answered skipped_killswitch.
 
 
 - **GIVEN** a department whose AI switch is on
@@ -416,6 +422,7 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **THEN** that department's agents do not run either
 
 #### Scenario: Only an admin switches a department
+@e2e exclude covered by DepartmentControlControllerTest::testOnlyAnAdminSwitchesADepartment (phpunit): a user who is not an administrator gets 403 and nothing is saved, so the department keeps its state.
 - **WHEN** a user who is not an admin tries to switch a department off
 - **THEN** the system refuses the change and the department's state stays as it was
 
@@ -429,11 +436,13 @@ the department was off, taken from the audit trail.
 Rows: `co-disable-dept` (hermiq matrix).
 
 #### Scenario: The evidence file lists the switch and the refused runs
+@e2e exclude covered by DepartmentEvidenceTest::testTheEvidenceListsTheSwitchAndTheRefusedRuns and DepartmentControlControllerTest::testTheEvidenceIsADownloadNamedAfterTheDepartment (phpunit): the evidence names the admin and the time of each switch and lists the runs refused while off, taken from the audit entries; the download is named after the department.
 - **GIVEN** an admin switched Sociaal domein off at 14:00 and one run was refused at 15:10
 - **WHEN** the admin downloads the evidence for Sociaal domein
 - **THEN** the file names the admin, the time 14:00, and the run refused at 15:10
 
 #### Scenario: The department list shows who switched it off
+@e2e exclude covered by DepartmentEvidenceTest::testTheListShowsWhoSwitchedItOffAndTheRefusedCount (phpunit): the list row says off, who switched it, when, and counts only the refusals since the switch. The approvals page's own rendering of that row is not driven here.
 - **WHEN** an admin opens the approvals page while Sociaal domein is off
 - **THEN** the department shows "off", the person who switched it off, the time, and the count of refused runs
 
