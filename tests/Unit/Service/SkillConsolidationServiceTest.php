@@ -955,6 +955,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-edit-then-accept-records-human-curation
 	 */
 	public function testEditThenAcceptWritesTheReviewersContentOntoTheSkill(): void {
 		$service = $this->service();
