@@ -11,6 +11,8 @@ page bound to `register:"hermiq"`, `schema:"agent"`, laid out via `config.widget
 reserved empty grid cells (ADR-062).
 
 #### Scenario: Visiting an agent's detail route renders the grid
+@e2e exclude partly covered by tests/vitest/manifestPageShapes.spec.js ('is a detail page over the hermiq agent schema on /agents/:id' and 'places every widget once, each with a whole positive width and height') (vitest): the manifest page and its sized cells. That CnPageRenderer dispatches to CnDetailPage is the library's job and is not driven here.
+
 
 - GIVEN an authenticated user with access to an agent
 - WHEN they navigate to `/agents/:id`
@@ -232,6 +234,8 @@ history (pass rate, regression-gate result, status).
   regression-gate result
 
 #### Scenario: The dataset list has no per-row run controls
+@e2e exclude the list definition is manifest configuration, nothing to click; covered by tests/vitest/manifestPageShapes.spec.js ('lists datasets as a plain index with no run or agent-picker column or action' and 'keeps the run controls on the dataset detail page') (vitest)
+
 
 - GIVEN the eval dataset list page
 - WHEN it renders
@@ -246,6 +250,8 @@ leave an orphaned `customComponents.js`/`registry.js` import after a `type:"cust
 removed.
 
 #### Scenario: Removing a custom page removes its registry entry in the same commit
+@e2e exclude a repository rule about files, nothing to click; covered by tests/vitest/manifestPageShapes.spec.js ('has no custom component entry and no view file') (vitest). That check:registry passes is run by CI, not by this test.
+
 
 - GIVEN `AgentDetail`'s manifest page entry changes from `type:"custom"` to `type:"detail"`
 - WHEN the change is committed
