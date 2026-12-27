@@ -266,23 +266,40 @@ class TalkTurnClaims {
 	 * session run in the order their messages arrived. Without an atomic cache
 	 * there is nothing to order on, and the answer is empty.
 	 *
-	 * @param string $roomToken The room.
-	 * @param string $agentId   The addressed agent ('' for the room's default).
-	 * @param string $turnId    The turn being handed off.
+	 * @param TalkTurn $turn The turn being handed off (room, agent and turn id).
 	 *
 	 * @return string The turn id handed off before it in the session, or ''.
 	 *
 	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
 	 */
-	public function precedingTurn(string $roomToken, string $agentId, string $turnId): string {
-		if ($turnId === '' || $this->cache === null) {
+	public function precedingTurn(TalkTurn $turn): string {
+		if ($turn->turnId === '' || $this->cache === null) {
 			return '';
 		}
 
-		$key = 'last-' . self::sessionOf(roomToken: $roomToken, agentId: $agentId);
+		$previous = $this->swapLast(
+			key: 'last-' . self::sessionOf(roomToken: $turn->roomToken, agentId: $turn->agentId),
+			turnId: $turn->turnId
+		);
+		if ($previous === $turn->turnId) {
+			return '';
+		}
+
+		return $previous;
+	}//end precedingTurn()
+
+	/**
+	 * Store a turn as its session's latest and answer the one stored before.
+	 *
+	 * @param string $key    The session's `last-` key.
+	 * @param string $turnId The turn to store.
+	 *
+	 * @return string The turn stored before, or '' when none or the cache failed.
+	 */
+	private function swapLast(string $key, string $turnId): string {
 		try {
-			$previous = $this->cache->get($key);
-			$this->cache->set($key, $turnId, $this->claimTtlSeconds());
+			$previous = $this->cache?->get($key);
+			$this->cache?->set($key, $turnId, $this->claimTtlSeconds());
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				message: '[TalkTurnClaims] Could not record the session order; the turn is not ordered',
@@ -291,12 +308,9 @@ class TalkTurnClaims {
 			return '';
 		}
 
-		if (is_string($previous) === false || $previous === $turnId) {
-			return '';
-		}
-
-		return $previous;
-	}//end precedingTurn()
+		// The cache holds only turn ids here; a miss is null, which is ''.
+		return (string)$previous;
+	}//end swapLast()
 
 	/**
 	 * Whether a turn finished (its done marker is set).

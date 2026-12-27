@@ -87,28 +87,62 @@ class TalkTurnExecutor {
 			return 'invalid';
 		}
 
-		// The session comes first: a turn that must wait takes nothing, so the
-		// queued job can run it once the session is free.
-		if ($this->waitsForItsSession(turn: $turn, argument: (array)$argument) === true) {
-			return 'busy';
+		$admission = $this->admit(turn: $turn, argument: (array)$argument);
+		if ($admission !== 'ran') {
+			return $admission;
 		}
 
-		$turnId = $turn['turnId'];
-		if ($this->claims->claim(turnId: $turnId) === false) {
-			$this->freeSession(turn: $turn);
-			return 'skipped';
-		}
+		$this->runAdmitted(turn: $turn);
 
+		return 'ran';
+	}//end execute()
+
+	/**
+	 * Run a turn that holds its session and claim, free the session whatever
+	 * happens, and mark the turn done once it ran.
+	 *
+	 * @param array<string, mixed> $turn The validated turn fields.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	private function runAdmitted(array $turn): void {
 		try {
 			$this->service->runTurn(turn: $this->talkTurn(fields: $turn));
 		} finally {
 			$this->freeSession(turn: $turn);
 		}
 
-		$this->claims->markDone(turnId: $turnId);
+		$this->claims->markDone(turnId: $turn['turnId']);
+	}//end runAdmitted()
+
+	/**
+	 * Take the turn's session and its claim, in that order.
+	 *
+	 * The session comes first: a turn that must wait takes nothing, so the
+	 * queued job can run it once the session is free. A turn someone else
+	 * claimed or finished frees the session it took.
+	 *
+	 * @param array<string, mixed> $turn     The validated turn fields.
+	 * @param array<string, mixed> $argument The hand-off argument.
+	 *
+	 * @return string `ran` when the caller may run the turn, else `busy` or `skipped`.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	private function admit(array $turn, array $argument): string {
+		if ($this->waitsForItsSession(turn: $turn, argument: $argument) === true) {
+			return 'busy';
+		}
+
+		if ($this->claims->claim(turnId: $turn['turnId']) === false) {
+			$this->freeSession(turn: $turn);
+			return 'skipped';
+		}
 
 		return 'ran';
-	}//end execute()
+	}//end admit()
 
 	/**
 	 * Whether the turn must wait, so the turns of one (room, agent) session run

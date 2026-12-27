@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 
+use OCA\Hermiq\Service\Talk\TalkTurn;
 use OCA\Hermiq\Service\Talk\TalkTurnClaims;
 use OCA\Hermiq\Service\Talk\TalkTurnId;
 use OCA\Hermiq\Tests\Unit\Support\InMemoryMemcache;
@@ -251,13 +252,13 @@ final class TalkTurnClaimsTest extends TestCase {
 	public function testEachHandOffNamesThePrecedingTurnOfItsSession(): void {
 		$claims = $this->claims(cache: new InMemoryMemcache());
 
-		$this->assertSame('', $claims->precedingTurn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't1'));
-		$this->assertSame('t1', $claims->precedingTurn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't2'));
-		$this->assertSame('', $claims->precedingTurn(roomToken: 'room-1', agentId: 'agent-b', turnId: 't3'), 'Another agent is another session.');
-		$this->assertSame('', $claims->precedingTurn(roomToken: 'room-2', agentId: 'agent-a', turnId: 't4'), 'Another room is another session.');
-		$this->assertSame('t2', $claims->precedingTurn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't5'));
-		$this->assertSame('', $claims->precedingTurn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't5'), 'A redelivered turn does not wait for itself.');
-		$this->assertSame('', $this->claims(cache: null)->precedingTurn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't6'), 'Without a memcache nothing is ordered.');
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't1')));
+		$this->assertSame('t1', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't2')));
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-b', turnId: 't3')), 'Another agent is another session.');
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-2', agentId: 'agent-a', turnId: 't4')), 'Another room is another session.');
+		$this->assertSame('t2', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't5')));
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't5')), 'A redelivered turn does not wait for itself.');
+		$this->assertSame('', $this->claims(cache: null)->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't6')), 'Without a memcache nothing is ordered.');
 	}//end testEachHandOffNamesThePrecedingTurnOfItsSession()
 
 	/**
@@ -303,9 +304,27 @@ final class TalkTurnClaimsTest extends TestCase {
 
 		$claims = $this->claims(cache: $cache);
 
-		$this->assertSame('', $claims->precedingTurn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't1'));
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't1')));
 		$this->assertTrue($claims->isDone(turnId: 't0'));
 		$this->assertTrue($claims->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
 		$claims->releaseSession(roomToken: 'room-1', agentId: 'agent-a');
 	}//end testAFailingCacheNeverBlocksASession()
+
+	/**
+	 * A turn for the given session and id.
+	 *
+	 * @param string $roomToken The room.
+	 * @param string $agentId   The agent.
+	 * @param string $turnId    The turn id.
+	 *
+	 * @return TalkTurn
+	 */
+	private function turn(string $roomToken, string $agentId, string $turnId): TalkTurn {
+		$turn = new TalkTurn(conversationUuid: 'conv-1', speakerUid: 'alice');
+		$turn->roomToken = $roomToken;
+		$turn->agentId   = $agentId;
+		$turn->turnId    = $turnId;
+
+		return $turn;
+	}//end turn()
 }//end class
