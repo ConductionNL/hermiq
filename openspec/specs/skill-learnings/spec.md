@@ -90,6 +90,7 @@ testBodyFrontmatterAndOtherFilesStayByteUnchanged).
 - AND S's `body`, `frontmatter`, and all other `files` entries MUST be byte-unchanged
 
 #### Scenario: A repeated observation becomes a confirmation, not a duplicate
+@e2e exclude covered by tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testConfirmationExtendsRunIdListWithoutDuplicating (phpunit): the candidate line gains the run id, its date is refreshed and no second line appears; asserted without a browser
 
 - GIVEN skill S has a candidate line whose run-id list contains run R1
 - WHEN the capture pass for run R2 reports the same observation as a confirmation
@@ -111,6 +112,7 @@ browser — deterministically covered by
 SkillLearningsCaptureServiceTest::testOneSkillFailureNeverBlocksTheNext.
 
 #### Scenario: A provider outage during capture leaves the run untouched
+@e2e exclude covered by tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testOneSkillFailureNeverBlocksTheNext (phpunit): the first skill's provider failure does not stop the pass, and the second skill is still captured; asserted without a browser
 
 - GIVEN a completed, persisted run with two exercised skills
 - WHEN the capture pass's LLM call fails for the first skill
