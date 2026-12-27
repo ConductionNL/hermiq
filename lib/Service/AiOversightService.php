@@ -427,6 +427,33 @@ class AiOversightService implements AiOversightServiceInterface {
      * @return array<string, mixed> The object to persist.
      */
     private function toApproval(array $record, string $decidedAt): array {
+        return [
+            'status'      => self::ACTION_STATUS[(string) $record['humanAction']],
+            'sourceType'  => 'advisory',
+            // Both stamps carry the decision time. An advisory Approval is
+            // terminal at creation — there is no interval between "asked" and
+            // "decided", and leaving requestedAt empty would break every query
+            // that orders the inbox by it.
+            'requestedAt' => $decidedAt,
+            'decidedAt'   => $decidedAt,
+            'decidedBy'   => (string) ($record['userId'] ?? ''),
+            'decidedVia'  => 'origin-app',
+            'prompt'      => (string) ($record['prompt'] ?? ''),
+            'reason'      => (string) ($record['reason'] ?? ''),
+            'correlationId'   => (string) ($record['externalRef'] ?? ''),
+            'advisoryContext' => $this->advisoryContext(record: $record),
+        ];
+
+    }//end toApproval()
+
+    /**
+     * Build the advisory context block of an Approval from a decision record.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array<string, mixed> The advisory context.
+     */
+    private function advisoryContext(array $record): array {
         // Both numbers stay NULL when the caller did not report them: a
         // confidence of 0.0 and "no confidence reported" are different facts,
         // and coercing the second into the first would invent certainty the
@@ -442,34 +469,19 @@ class AiOversightService implements AiOversightServiceInterface {
         }
 
         return [
-            'status'      => self::ACTION_STATUS[(string) $record['humanAction']],
-            'sourceType'  => 'advisory',
-            // Both stamps carry the decision time. An advisory Approval is
-            // terminal at creation — there is no interval between "asked" and
-            // "decided", and leaving requestedAt empty would break every query
-            // that orders the inbox by it.
-            'requestedAt' => $decidedAt,
-            'decidedAt'   => $decidedAt,
-            'decidedBy'   => (string) ($record['userId'] ?? ''),
-            'decidedVia'  => 'origin-app',
-            'prompt'      => (string) ($record['prompt'] ?? ''),
-            'reason'      => (string) ($record['reason'] ?? ''),
-            'correlationId'   => (string) ($record['externalRef'] ?? ''),
-            'advisoryContext' => [
-                'originApp'      => (string) $record['originApp'],
-                'suggestionType' => (string) ($record['suggestionType'] ?? ''),
-                'action'         => (string) ($record['action'] ?? ''),
-                'subjectType'    => (string) $record['subjectType'],
-                'subjectId'      => (string) $record['subjectId'],
-                'model'          => (string) ($record['model'] ?? ''),
-                'suggestion'     => (string) ($record['suggestion'] ?? ''),
-                'confidence'     => $confidence,
-                'actualValue'    => (string) ($record['actualValue'] ?? ''),
-                'responseTimeMs' => $responseTimeMs,
-                'unusedBecause'  => (string) ($record['unusedBecause'] ?? ''),
-            ],
+            'originApp'      => (string) $record['originApp'],
+            'suggestionType' => (string) ($record['suggestionType'] ?? ''),
+            'action'         => (string) ($record['action'] ?? ''),
+            'subjectType'    => (string) $record['subjectType'],
+            'subjectId'      => (string) $record['subjectId'],
+            'model'          => (string) ($record['model'] ?? ''),
+            'suggestion'     => (string) ($record['suggestion'] ?? ''),
+            'confidence'     => $confidence,
+            'actualValue'    => (string) ($record['actualValue'] ?? ''),
+            'responseTimeMs' => $responseTimeMs,
+            'unusedBecause'  => (string) ($record['unusedBecause'] ?? ''),
         ];
 
-    }//end toApproval()
+    }//end advisoryContext()
 
 }//end class
