@@ -107,10 +107,10 @@ class LiteracyLessonVersionListenerTest extends TestCase {
 
 		$listener->handle(new ObjectUpdatedEvent(self::lesson(version: 2), self::lesson(version: 1)));
 
-		self::assertCount(1, $saved);
-		self::assertSame('completion-1', $saved[0]['uuid']);
-		self::assertFalse($saved[0]['object']['current']);
-		self::assertSame('u', $saved[0]['object']['userId']);
+		self::assertCount(expectedCount: 1, haystack: $saved);
+		self::assertSame(expected: 'completion-1', actual: $saved[0]['uuid']);
+		self::assertFalse(condition: $saved[0]['object']['current']);
+		self::assertSame(expected: 'u', actual: $saved[0]['object']['userId']);
 	}//end testAVersionRiseClearsTheFlagOfOlderCompletions()
 
 	/**
@@ -124,7 +124,7 @@ class LiteracyLessonVersionListenerTest extends TestCase {
 
 		$listener->handle(new ObjectUpdatedEvent(self::lesson(version: 1), self::lesson(version: 1)));
 
-		self::assertSame([], $saved);
+		self::assertSame(expected: [], actual: $saved);
 	}//end testAnEditWithoutAVersionRiseWritesNothing()
 
 	/**
@@ -141,6 +141,6 @@ class LiteracyLessonVersionListenerTest extends TestCase {
 		$other->setSchema('agent');
 		$listener->handle(new ObjectUpdatedEvent($other, self::lesson(version: 1)));
 
-		self::assertSame([], $saved);
+		self::assertSame(expected: [], actual: $saved);
 	}//end testOtherEventsAndSchemasAreIgnored()
 }//end class
