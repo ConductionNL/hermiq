@@ -120,6 +120,7 @@ reveal); and shows the last dry-run/replay preview outcome.
 - WHEN the user clicks "Dry run"
 - THEN every side-effecting tool call is reported as `would-have-called`, never invoked
 - AND the preview outcome renders in this same widget
+@e2e exclude a rendered-widget behaviour with a mocked API; covered by tests/vitest/run-widgets-rendered.spec.js 'renders a dry-run preview and dismisses it' (vitest): a `would-have-called` step shows as "would have called", under the note "Nothing was changed: side-effecting tools were reported, not executed.", in the same widget. That the engine invokes no tool in a dry run is the server's rule, covered on the PHP side.
 
 #### Scenario: Run now surfaces a graceful error without breaking the page
 
@@ -127,6 +128,7 @@ reveal); and shows the last dry-run/replay preview outcome.
 - WHEN the user clicks "Run now"
 - THEN the error renders as a dismissible note within this widget
 - AND the run is still recorded in run history (REQ-007)
+@e2e exclude a rendered-widget behaviour with a mocked API; covered by tests/vitest/run-widgets-rendered.spec.js 'shows a run error and dismisses it' (vitest): an error answer renders as a note in the widget and Dismiss clears it. That the run is still recorded in history is the server's side and is not asserted by this test.
 
 ### Requirement: A run-history custom widget MUST show run history with per-row trace expand, re-run, and replay
 
