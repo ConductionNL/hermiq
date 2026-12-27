@@ -6515,6 +6515,12 @@
 						"format": "date-time",
 						"title": "Completed at",
 						"description": "When the right answer was given."
+					},
+					"current": {
+						"type": "boolean",
+						"default": true,
+						"title": "Current",
+						"description": "True while the completed lesson version is the lesson's current version. The lesson save clears it when the lesson's version rises, so the report counts only up-to-date completions."
 					}
 				}
 			},
@@ -7326,6 +7332,76 @@
 					}
 				}
 			}
-		}
+		},
+		"objects": [
+			{
+				"@self": {
+					"register": "report-templates",
+					"schema": "report-templates",
+					"slug": "ai-literacy"
+				},
+				"name": "Working with AI completion",
+				"slug": "ai-literacy",
+				"app": "hermiq",
+				"description": "Completion of the course Working with AI per person, the number of lessons, and the people who used an agent (EU AI Act article 4). Render it with the period of the last 90 days for the agent users.",
+				"parameters": [
+					{
+						"name": "organisation",
+						"type": "string",
+						"required": true
+					}
+				],
+				"dataSource": {
+					"register": "hermiq",
+					"schema": "literacycompletion",
+					"filters": {
+						"organisation": {
+							"$param": "organisation"
+						},
+						"current": true
+					}
+				},
+				"sections": [
+					{
+						"key": "completionPerPerson",
+						"title": "Lessons completed per person",
+						"type": "grouped",
+						"groupBy": "userId",
+						"metric": "count"
+					},
+					{
+						"key": "lessons",
+						"title": "Number of lessons",
+						"type": "total",
+						"register": "hermiq",
+						"schema": "literacylesson",
+						"filters": {
+							"locale": "en"
+						}
+					},
+					{
+						"key": "recentAgentUsers",
+						"title": "People who used an agent in the period",
+						"type": "grouped",
+						"register": "hermiq",
+						"schema": "agentsession",
+						"filters": {
+							"organisation": {
+								"$param": "organisation"
+							}
+						},
+						"groupBy": "userId",
+						"dateField": "_updated"
+					}
+				],
+				"formats": [
+					"csv",
+					"html",
+					"pdf",
+					"xlsx",
+					"ods"
+				]
+			}
+		]
 	}
 }

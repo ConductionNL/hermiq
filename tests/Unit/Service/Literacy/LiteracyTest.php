@@ -180,10 +180,45 @@ final class LiteracyTest extends TestCase {
 			$validator->validate(json_decode((string)json_encode($completion->getObject())), $register->components->schemas->LiteracyCompletion)->isValid()
 		);
 		$this->assertSame('org-a', $completion->getOrganisation());
+		$this->assertTrue($completion->getObject()['current'], 'A new completion is of the current lesson version.');
 		$this->assertTrue(isset($register->components->schemas->LiteracyCompletion->authorization->read), 'LiteracyCompletion declares its own read rule.');
 		$this->assertTrue(isset($register->components->schemas->LiteracyLesson->authorization->read), 'LiteracyLesson declares its own read rule.');
 
 	}//end testPayloadsMatchTheRegisterSchemas()
+
+	/**
+	 * The report template the engine renders for this course counts current
+	 * completions per person, the lessons, and the recent agent users, and every
+	 * schema it reads is in the register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/literacy-report-on-engine/specs/compliance-control-packs/spec.md
+	 */
+	public function testTheReportTemplateReadsTheCourseSchemas(): void {
+		$register = json_decode((string)file_get_contents(__DIR__ . '/../../../../lib/Settings/hermiq_register.json'), true);
+		$template = null;
+		foreach ($register['components']['objects'] as $object) {
+			if (($object['slug'] ?? '') === 'ai-literacy') {
+				$template = $object;
+			}
+		}
+
+		$this->assertNotNull($template, 'The ai-literacy template ships in the register.');
+		$this->assertSame('report-templates', $template['@self']['register']);
+		$this->assertSame(['organisation'], array_column($template['parameters'], 'name'));
+		$this->assertTrue($template['dataSource']['filters']['current']);
+		$sections = array_column($template['sections'], null, 'key');
+		$this->assertSame(['completionPerPerson', 'lessons', 'recentAgentUsers'], array_keys($sections));
+		$this->assertSame('userId', $sections['completionPerPerson']['groupBy']);
+		$this->assertSame('total', $sections['lessons']['type']);
+		$this->assertSame('_updated', $sections['recentAgentUsers']['dateField']);
+		$schemas = array_column($register['components']['schemas'], 'slug');
+		foreach ([$template['dataSource']['schema'], $sections['lessons']['schema'], $sections['recentAgentUsers']['schema']] as $schema) {
+			$this->assertContains($schema, $schemas, $schema . ' is a schema of the register.');
+		}
+
+	}//end testTheReportTemplateReadsTheCourseSchemas()
 
 	/**
 	 * A right answer records the lesson for that version; a wrong one explains

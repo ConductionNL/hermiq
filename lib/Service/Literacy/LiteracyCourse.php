@@ -136,6 +136,7 @@ class LiteracyCourse implements LiteracyCourseInterface {
 				'lessonVersion' => $this->version(lesson: $lesson),
 				'locale' => $language,
 				'completedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DATE_ATOM),
+				'current' => true,
 				'@self' => ['organisation' => $organisation, 'owner' => $uid],
 			],
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::COMPLETION_SCHEMA)),

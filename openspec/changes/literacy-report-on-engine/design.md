@@ -41,3 +41,12 @@ the last 90 days who are complete.
 A fixture of lessons, completions and sessions with the figures `LiteracyReport` produces (kept as
 JSON in `tests/Fixtures/`) is rendered through the template and compared figure by figure. The test
 is written before the old class is deleted and keeps the fixture after.
+
+## Engine limits found while writing the template (27 Dec 2026)
+
+The report engine's metrics are count, sum, avg, min and max. There is no distinct count and no
+relative period, so `done` (distinct lessons per person) cannot be reproduced by counting completions
+alone: a person who answers one lesson in both languages, or twice, is counted twice. The template
+ships with `count` per person over current completions. Exact parity needs a `count_distinct` metric
+in the engine (tracked as a story in openregister); until it lands the old `LiteracyReport` stays.
+The 90-day window is a render-time period on `_updated`, not a template property.
