@@ -899,6 +899,48 @@ class DelegationServiceTest extends TestCase {
 	}//end testSuccessfulDelegationAnchorsAuditToParentsTopLevelAnchor()
 
 	/**
+	 * The sub-agent starts a new conversation holding only the delegated task,
+	 * and the parent's tool loop gets back only its final text.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/sub-agent-delegation/spec.md
+	 */
+	public function testTheSubAgentGetsOnlyTheTaskAndTheParentOnlyItsFinalText(): void {
+		$caller = $this->agent('agent-a', 'org-x', ['delegationAllowlist' => ['agent-b']]);
+		$target = $this->agent('agent-b', 'org-x');
+
+		$context = new DelegationContext();
+		$context->push(runId: 'run-a', agentId: 'agent-a', organisation: 'org-x', anchor: null);
+
+		// Positional: owner, agentId, prompt (2), ... continueSessionUuid (9).
+		$received        = null;
+		$scheduleService = $this->createMock(ScheduleService::class);
+		$scheduleService->method('runAgentAsOwner')->willReturnCallback(
+			function (mixed ...$arguments) use (&$received): string {
+				$received = $arguments;
+				return 'the final answer';
+			}
+		);
+		$scheduleService->method('getLastRunId')->willReturn('run-sub-1');
+
+		$service = $this->service(
+			objectService: $this->objectService(['agent-a' => $caller, 'agent-b' => $target]),
+			delegationContext: $context,
+			scheduleService: $scheduleService,
+		);
+
+		$result = $service->delegate(callerAgentId: 'agent-a', targetAgentId: 'agent-b', task: 'summarise the file');
+
+		$this->assertSame('summarise the file', $received[2] ?? null, 'The sub-agent is handed the task alone.');
+		$this->assertNull($received[9] ?? null, 'No parent session is continued: the sub-agent starts a new conversation.');
+		$this->assertSame('the final answer', $result['result'] ?? null);
+		$this->assertArrayNotHasKey('toolCalls', $result);
+		$this->assertArrayNotHasKey('reasoning', $result);
+
+	}//end testTheSubAgentGetsOnlyTheTaskAndTheParentOnlyItsFinalText()
+
+	/**
 	 * A target agent that cannot be resolved refuses with
 	 * `delegation_target_not_found` rather than throwing or crashing.
 	 *
