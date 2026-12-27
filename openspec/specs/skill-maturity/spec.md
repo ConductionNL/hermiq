@@ -462,12 +462,16 @@ run's completion, and the displayed delta MUST NOT be conveyed by color alone.
 - THEN the eval-evidence card MUST show the pass rate, the baseline delta, and
   the last-validated timestamp, and the trend MUST include that run
 
+- @e2e exclude covered by eval-and-maturity-mounted.spec.js::renders the pass rate, delta, last validated and the run in the trend after a paired run (vitest; the mounted card is read from its rendered text)
+
 #### Scenario: No evidence shows an honest empty state
 
 - GIVEN a skill with no `levelEvidence.l5` and no linked dataset
 - WHEN the owner opens `/skills/:id`
 - THEN the card MUST state that no eval evidence exists and how to obtain it
 - AND no metric value MUST be rendered
+
+- @e2e exclude covered by eval-and-maturity-mounted.spec.js::states that no evidence exists, and renders no metric, for a skill without l5 evidence (vitest; the mounted card is read from its rendered text)
 
 #### Scenario: Run paired eval triggers the owner-guarded endpoint
 
