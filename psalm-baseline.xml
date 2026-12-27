@@ -762,14 +762,11 @@
       <code><![CDATA[completedVersions]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Literacy/LiteracyReport.php">
+  <file src="lib/Service/Literacy/EngineFigures.php">
     <UnusedMethod>
-      <code><![CDATA[completedCount]]></code>
-      <code><![CDATA[completionsByUser]]></code>
-      <code><![CDATA[csvField]]></code>
-      <code><![CDATA[inOrganisation]]></code>
-      <code><![CDATA[recentAgentUsers]]></code>
-      <code><![CDATA[statusOf]]></code>
+      <code><![CDATA[figures]]></code>
+      <code><![CDATA[render]]></code>
+      <code><![CDATA[template]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Llm/AnthropicCliRunner.php">
