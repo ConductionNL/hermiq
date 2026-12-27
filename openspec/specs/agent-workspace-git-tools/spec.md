@@ -254,6 +254,8 @@ file-read tool.
 - AND the push MUST nevertheless succeed, because it is performed on the governed side
 
 #### Scenario: A failed push does not leak the credential
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testARefusedPushIsRedacted (phpunit: a rejected push answers a stable error code and no leaked credential, remote URL or transport output) and tests/Unit/Service/Workspace/WorkspacePusherTest.php::testARefusedPushCarriesNoTransportOutput
+
 - GIVEN a push that the forge refuses
 - WHEN the failure is returned to the model
 - THEN the result MUST carry a stable error code and a redacted message
@@ -285,24 +287,32 @@ to any person's credential.
 @e2e exclude commit authorship and push owner resolution happen server-side during a run with a live forge, no screen; covered by PHPUnit in tests/Unit/Service/Workspace/ForgeCredentialResolverTest.php
 
 #### Scenario: Commit identity comes from the owner, not the model
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testTheCommitToolTakesNoIdentityArgument (phpunit: the commit tool accepts no identity argument) and ::testAnApprovedRunEditsAndCommitsAsTheOwnerWhateverTheRepositorySays (the commit is authored as the run owner)
+
 - GIVEN an agent invoking the commit tool
 - WHEN it attempts to supply an author or committer value
 - THEN the tool schema MUST NOT accept such an argument
 - AND the resulting commit MUST be authored as the resolved run owner
 
 #### Scenario: Mismatched credential owners are refused
+@e2e exclude covered by tests/Unit/Service/Workspace/ForgeCredentialResolverTest.php::testMismatchedCredentialOwnersAreRefused (phpunit)
+
 - GIVEN a run whose model provider credential is owned by one user and whose forge credential is owned by another
 - WHEN a push is attempted
 - THEN the push MUST be refused with a stable error code indicating credential scope refusal
 - AND the refusal MUST NOT be downgraded to a warning
 
 #### Scenario: An unowned run cannot author or push
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testAnUnownedRunCannotCommitButStillReads (phpunit: an unowned run cannot commit but still reads) and tests/Unit/Service/Workspace/ForgeCredentialResolverTest.php::testAnUnownedRunCannotPush. That inference stays permitted for such a run is not asserted here.
+
 - GIVEN a run with no resolvable owner, executing on an organisation-owned model credential
 - WHEN the agent calls the commit or push tool
 - THEN the call MUST be refused with a stable error code indicating the owner is unresolvable
 - AND inference for that run MUST remain permitted
 
 #### Scenario: Repository-local configuration cannot redirect attribution
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testAnApprovedRunEditsAndCommitsAsTheOwnerWhateverTheRepositorySays (phpunit: the commit keeps the run owner's name and email whatever identity the repository's own configuration holds)
+
 - GIVEN a workspace whose repository-local configuration names a different identity
 - WHEN a commit is made through the governed tool
 - THEN the commit MUST still be attributed to the resolved run owner
@@ -374,12 +384,16 @@ in the same auditable form.
 @e2e exclude refusals of MCP tool calls inside a run, no screen issues the call; covered by PHPUnit in tests/Unit/Service/ApprovalServiceRunScopedTest.php, tests/Unit/Service/Workspace/WorkspaceWriteAuthoriserTest.php and WorkspaceToolsetWriteTest.php
 
 #### Scenario: An unapproved write is refused before it happens
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testAnUnapprovedWriteIsRefusedBeforeItHappensAndAsksOnce (phpunit)
+
 - GIVEN an agent holding a resolving write grant but no valid approval or pre-authorisation
 - WHEN it calls a write-shaped tool
 - THEN the call MUST be refused with a stable error code indicating approval is required
 - AND no file MUST be written and no commit MUST be created
 
 #### Scenario: A run-scoped pre-authorisation covers the run and nothing else
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testAPreAuthorisationCoversItsRunAndNoOther and tests/Unit/Service/ApprovalServiceRunScopedTest.php::testAnotherRunIsNotCovered (phpunit)
+
 - GIVEN a run-scoped pre-authorisation bounded by a grant pinning one repository and one branch pattern
 - WHEN the same agent starts a different run
 - THEN the earlier pre-authorisation MUST NOT apply to it
@@ -408,18 +422,24 @@ audit record.
 @e2e exclude audit records written by the toolset during a live push, no screen triggers it; covered by PHPUnit in tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php
 
 #### Scenario: A push produces a complete attribution record
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testAPushLeavesACompleteAttributionRecord (phpunit)
+
 - GIVEN a successful push through a governed tool
 - WHEN the run's audit trail is read
 - THEN a record naming the run, the agent, the tool, the owner, the credential and the approval MUST be present
 - AND its arguments and outcome MUST be recorded
 
 #### Scenario: A refused write is audited too
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testARefusedWriteIsAuditedToo (phpunit)
+
 - GIVEN a write refused for a confinement, grant or approval reason
 - WHEN the run's audit trail is read
 - THEN the refusal MUST be recorded with its reason
 - AND the record MUST NOT be omitted merely because no side effect occurred
 
 #### Scenario: Audit records carry no secrets or paths
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testAuditRecordsCarryNoSecretOrPath (phpunit)
+
 - GIVEN any workspace audit record
 - WHEN it is read
 - THEN it MUST NOT contain a credential, a filesystem path or an internal host name
