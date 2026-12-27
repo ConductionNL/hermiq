@@ -454,6 +454,7 @@ class ToolLoopTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-a-turn-that-cannot-be-governed-fails-loudly-and-is-never-silently-tool-less
+	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-an-empty-resolved-tool-set-raises-rather-than-running-text-only
 	 */
 	public function testGrantsResolvingToNoToolsRaise(): void {
 		$facade = $this->createMock(ToolRegistryFacade::class);
