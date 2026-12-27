@@ -99,6 +99,28 @@ class ChatHealthControllerTest extends TestCase {
 	}//end testHealthUnconfiguredIsStillHealthy()
 
 	/**
+	 * The answer holds no credential or endpoint, whether chat is configured or not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/observability/spec.md#requirement-chat-reports-whether-its-model-provider-is-ready-req-spcov-012
+	 */
+	public function testHealthAnswerHoldsNoSecret(): void {
+		foreach (['ollama', null] as $provider) {
+			$llmSettings = $this->createMock(LlmSettingsHandler::class);
+			$llmSettings->method('getLLMSettingsOnly')->willReturn(
+				['chatProvider' => $provider, 'apiKey' => 'sk-secret-key', 'url' => 'https://llm.internal.example/v1']
+			);
+
+			$json = (string)json_encode($this->controller($llmSettings)->health()->getData());
+
+			$this->assertStringNotContainsString('sk-secret-key', $json);
+			$this->assertStringNotContainsString('llm.internal.example', $json);
+		}
+
+	}//end testHealthAnswerHoldsNoSecret()
+
+	/**
 	 * With no hermiq-specific provider and a Nextcloud provider serving chat, hermiq is
 	 * configured: it chats through Nextcloud AI (use-nextcloud-ai-settings). On the old code
 	 * this answered unconfigured.
