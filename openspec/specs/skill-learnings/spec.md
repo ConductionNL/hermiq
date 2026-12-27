@@ -257,6 +257,8 @@ at all, making the no-LLM rule structural).
 - WHEN the job executes
 - THEN no LLM provider call MUST be made
 
+@e2e exclude a background job with no screen of its own. Every promotion test in `SkillLearningsPromotionServiceTest` builds its service over a provider factory that fails on any `generateText` call (`expects($this->never())`), so for example `testThriceConfirmedCandidatePromotesToItsSection` and `testPromoteAllIsolatesPerSkillFailures` (phpunit) see no model call during a promotion pass.
+
 ### Requirement: levelEvidence.l6 activity is written by the learnings subsystem only
 
 The capture and promotion services MUST be the only writers of the skill's
