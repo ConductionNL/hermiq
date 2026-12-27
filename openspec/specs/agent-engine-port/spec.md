@@ -276,6 +276,8 @@ Rows: `ch-stream`. Board: `hermiq/HmChat`.
 - **AND** after `final` the bubble holds the whole answer as stored
 
 #### Scenario: A broken stream falls back once
+@e2e exclude partly covered by tests/vitest/chat-page.spec.js 'falls back to a post when the stream cannot open, but not on a server-side failure' (vitest): a stream that cannot open sends the turn once to the non-streaming path with the same message and session, and a server-side failure does not. That the conversation holds the person's message once is not asserted there.
+
 - **GIVEN** a proxy that closes the event stream before any event
 - **WHEN** a person sends a message
 - **THEN** the page sends the turn once to the non-streaming endpoint and shows its answer
@@ -295,6 +297,8 @@ and a message that does not belong to the conversation (404). The ratings SHALL 
 Rows: `ch-feedback`. Board: `hermiq/HmChat`.
 
 #### Scenario: A thumbs down with a comment is kept
+@e2e exclude partly covered by tests/Unit/Controller/ChatControllerTest.php::testSendFeedbackCreatesFeedbackObject (phpunit: a negative rating with a comment is stored as one new Feedback object and answered with the type). The thumbs down staying marked after a reload is not asserted.
+
 - **GIVEN** an answer in a person's conversation
 - **WHEN** they choose thumbs down, type "Mist de bron" and send the feedback
 - **THEN** one `Feedback` object holds type `negative` and that comment
