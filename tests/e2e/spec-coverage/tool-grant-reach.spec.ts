@@ -9,6 +9,11 @@
  * reason-bearing `@e2e exclude` because it is a classification decision with no
  * browser surface.
  *
+ * @e2e agent-capability-reach::the-reach-of-every-catalogue-entry-is-readable-through-the-tool-catalogue-api
+ * @e2e agent-capability-reach::a-waiver-survives-a-persist-and-read-back
+ * @e2e agent-capability-reach::a-non-owner-is-refused-on-hermiqs-tool-grants-endpoint
+ * @e2e agent-capability-reach::a-non-owner-is-refused-on-the-generic-object-write-path
+ *
  * 🔴 The catalogue test is the one that cannot be replaced by a unit test.
  * `reach` is declared in Hermiq, forwarded by OpenRegister's
  * `McpProviderBridge`, and consumed back in Hermiq — three hops across an app
