@@ -541,52 +541,86 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
 	 */
 	private function writeRunAudit(ObjectEntity $object, AgentRunOutcome $outcome): void {
-		$status = $outcome->status;
-		$summary = $outcome->summary;
-		$payload = $outcome->payload;
-		$startedAt = $outcome->startedAt;
 		try {
-			$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-			$started = ($startedAt ?? $endedAt);
-			$agentId = (string)($payload['agent'] ?? '');
-
-			$context = [
-				'status' => $status,
-				'agentId' => $agentId,
-				'flowName' => (string)($payload['flowName'] ?? ''),
-				'correlationId' => (string)($payload['correlationId'] ?? ''),
-				'startedAt' => $started->format('c'),
-				'endedAt' => $endedAt->format('c'),
-				// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
-				'summary' => $this->redactionService->redact($summary),
-				// Agent-versioning: the version of the agent config that actually ran
-				// this occurrence, as of its start (null when unresolvable — never
-				// fatal to the run).
-				'agentVersion' => $this->agentVersionService->versionIdAt(agentUuid: $agentId, at: $started),
-				// Skill-self-improvement: which skills the run-loop seam exposed and
-				// each one's pinned version as of run start (never fatal).
-				'skillsUsed' => $this->scheduleService->getLastRunSkillsUsed(),
-				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->scheduleService->getLastRunSkillsUsed(), at: $started),
-			];
-
+			$context = $this->auditContext(outcome: $outcome);
 			$this->auditTrailMapper->recordObjectEvent(
-				event: new ObjectAuditEvent(
-					object: $object,
-					action: 'agent-run',
-					context: $context
-				)
+				event: new ObjectAuditEvent(object: $object, action: 'agent-run', context: $context)
 			);
 			$this->traceExportQueue?->enqueueRun(context: $context, trigger: 'flow');
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				sprintf(
-					'Hermiq could not write flow-agent run audit for object %s: %s',
-					(string)$object->getUuid(),
-					$e->getMessage()
-				),
-				['exception' => $e]
-			);
-		}//end try
-
+			$this->warnAuditFailed(object: $object, error: $e);
+		}
 	}//end writeRunAudit()
+
+	/**
+	 * Log that a run's audit entry could not be written; the run itself is never failed for it.
+	 *
+	 * @param ObjectEntity $object The triggering object.
+	 * @param Throwable    $error  What went wrong.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
+	 */
+	private function warnAuditFailed(ObjectEntity $object, Throwable $error): void {
+		$this->logger->warning(
+			sprintf(
+				'Hermiq could not write flow-agent run audit for object %s: %s',
+				(string)$object->getUuid(),
+				$error->getMessage()
+			),
+			['exception' => $error]
+		);
+	}//end warnAuditFailed()
+
+	/**
+	 * The context of one agent run's audit entry: how it ended, when, and which agent and
+	 * skill versions ran.
+	 *
+	 * @param AgentRunOutcome $outcome How one agent run ended, as its audit entry records it.
+	 *
+	 * @return array<string, mixed> The audit context.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
+	 */
+	private function auditContext(AgentRunOutcome $outcome): array {
+		$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+		$started = ($outcome->startedAt ?? $endedAt);
+		$agentId = (string)($outcome->payload['agent'] ?? '');
+
+		return array_merge(
+			[
+				'status' => $outcome->status,
+				'agentId' => $agentId,
+				'flowName' => (string)($outcome->payload['flowName'] ?? ''),
+				'correlationId' => (string)($outcome->payload['correlationId'] ?? ''),
+				'startedAt' => $started->format('c'),
+				'endedAt' => $endedAt->format('c'),
+				// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
+				'summary' => $this->redactionService->redact($outcome->summary),
+			],
+			$this->versionPins(agentId: $agentId, started: $started)
+		);
+	}//end auditContext()
+
+	/**
+	 * The agent config version that ran and the skills it exposed, each pinned as of the run's
+	 * start (null or empty when unresolvable; never fatal to the run).
+	 *
+	 * @param string            $agentId The agent UUID.
+	 * @param DateTimeImmutable $started When the run started.
+	 *
+	 * @return array<string, mixed> The version pins.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
+	 */
+	private function versionPins(string $agentId, DateTimeImmutable $started): array {
+		$skillsUsed = $this->scheduleService->getLastRunSkillsUsed();
+
+		return [
+			'agentVersion' => $this->agentVersionService->versionIdAt(agentUuid: $agentId, at: $started),
+			'skillsUsed' => $skillsUsed,
+			'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $skillsUsed, at: $started),
+		];
+	}//end versionPins()
 }//end class
