@@ -234,6 +234,48 @@ describe('SkillEvalEvidence mounted', () => {
 		expect(w.vm.selectedDatasetSkillCount).toBe(1)
 	})
 
+	it('renders the pass rate, delta, last validated and the run in the trend after a paired run', async () => {
+		skillStore.fetchObject.mockResolvedValue({
+			levelEvidence: {
+				l5: {
+					passRate: 0.9,
+					baselineDelta: 0.3,
+					lastValidated: '2026-01-01T10:00:00Z',
+					mode: 'per-skill',
+				},
+			},
+		})
+		runStore.fetchCollection.mockResolvedValueOnce([
+			{
+				id: 'r1',
+				baselineMode: true,
+				status: 'completed',
+				startedAt: '2026-01-01T10:00:00Z',
+				skillResults: [{ skillId: 'x1', passRateWith: 0.9 }],
+			},
+		])
+		const w = await mountIt(SkillEvalEvidence)
+		const facts = w.find('.skill-eval-evidence__facts').text()
+		expect(facts).toContain('90%')
+		expect(facts).toContain('+30 pp')
+		expect(facts).toContain(new Date('2026-01-01T10:00:00Z').toLocaleString())
+		expect(w.find('.skill-eval-evidence__empty').exists()).toBe(false)
+		expect(w.find('.skill-eval-evidence__trend-list').text()).toContain('90%')
+	})
+
+	it('states that no evidence exists, and renders no metric, for a skill without l5 evidence', async () => {
+		skillStore.fetchObject.mockResolvedValue({ levelEvidence: {} })
+		const w = await mountIt(SkillEvalEvidence)
+		expect(w.find('.skill-eval-evidence__empty').text()).toContain(
+			'No eval evidence yet',
+		)
+		expect(w.find('.skill-eval-evidence__empty').text()).toContain(
+			'Run a paired eval below',
+		)
+		expect(w.find('.skill-eval-evidence__facts').exists()).toBe(false)
+		expect(w.find('.skill-eval-evidence__trend').exists()).toBe(false)
+	})
+
 	it('names the delta per mode and asks to link a dataset when none is', async () => {
 		datasetStore.fetchCollection.mockResolvedValueOnce([])
 		const w = await mountIt(SkillEvalEvidence)
