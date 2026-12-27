@@ -115,7 +115,7 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function dispatch(TalkTurn $turn): string {
-		$argument = $this->jobArgument(turn: $turn);
+		$argument = $this->ordered(argument: $this->jobArgument(turn: $turn));
 
 		// The queued job is the durable hand-off: it is enqueued for EVERY turn,
 		// whatever path runs it, so a turn can never be lost between mechanisms.
@@ -131,6 +131,41 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 
 		return 'queued';
 	}//end dispatch()
+
+	/**
+	 * Name the turn this one waits for, so the turns of one (room, agent)
+	 * session run in the order their messages arrived.
+	 *
+	 * The hand-off records each turn as its session's latest; the next turn of
+	 * that session carries it as `after`, and waits for it until `afterUntil`
+	 * (one claim lifetime from now), so a predecessor that never finishes does
+	 * not hold the session up for good.
+	 *
+	 * @param array<string, mixed> $argument The job argument.
+	 *
+	 * @return array<string, mixed> The argument, with `after` and `afterUntil` when there is a turn to wait for.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	private function ordered(array $argument): array {
+		$turnId = (string)($argument['turnId'] ?? '');
+		if ($turnId === '' || $this->instant === null) {
+			return $argument;
+		}
+
+		$claims = $this->instant->claims;
+		$after  = $claims->precedingTurn(
+			roomToken: (string)$argument['roomToken'],
+			agentId: (string)($argument['agentId'] ?? ''),
+			turnId: $turnId
+		);
+		if ($after !== '') {
+			$argument['after']      = $after;
+			$argument['afterUntil'] = (time() + $claims->claimTtlSeconds());
+		}
+
+		return $argument;
+	}//end ordered()
 
 	/**
 	 * The queued job's argument for a turn: the four required fields, and each

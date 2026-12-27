@@ -259,6 +259,137 @@ class TalkTurnClaims {
 	}//end markDone()
 
 	/**
+	 * Record a turn as the latest one handed off in its (room, agent) session,
+	 * and answer the turn handed off before it.
+	 *
+	 * The answer is the turn this one must wait for, so the turns of one
+	 * session run in the order their messages arrived. Without an atomic cache
+	 * there is nothing to order on, and the answer is empty.
+	 *
+	 * @param string $roomToken The room.
+	 * @param string $agentId   The addressed agent ('' for the room's default).
+	 * @param string $turnId    The turn being handed off.
+	 *
+	 * @return string The turn id handed off before it in the session, or ''.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function precedingTurn(string $roomToken, string $agentId, string $turnId): string {
+		if ($turnId === '' || $this->cache === null) {
+			return '';
+		}
+
+		$key = 'last-' . self::sessionOf(roomToken: $roomToken, agentId: $agentId);
+		try {
+			$previous = $this->cache->get($key);
+			$this->cache->set($key, $turnId, $this->claimTtlSeconds());
+		} catch (Throwable $e) {
+			$this->logger->debug(
+				message: '[TalkTurnClaims] Could not record the session order; the turn is not ordered',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'turnId' => $turnId, 'error' => $e->getMessage()]
+			);
+			return '';
+		}
+
+		if (is_string($previous) === false || $previous === $turnId) {
+			return '';
+		}
+
+		return $previous;
+	}//end precedingTurn()
+
+	/**
+	 * Whether a turn finished (its done marker is set).
+	 *
+	 * Without an atomic cache nothing is recorded, so every turn counts as done
+	 * and nothing waits on it.
+	 *
+	 * @param string $turnId The turn.
+	 *
+	 * @return bool True when the turn is done or cannot be known.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function isDone(string $turnId): bool {
+		if ($turnId === '' || $this->cache === null) {
+			return true;
+		}
+
+		try {
+			return $this->cache->get('done-' . $turnId) !== null;
+		} catch (Throwable $e) {
+			return true;
+		}
+	}//end isDone()
+
+	/**
+	 * Take the (room, agent) session, so only one of its turns runs at a time.
+	 *
+	 * The session claim expires like a turn claim, so a process that dies
+	 * mid-turn frees the session on its own. A cache that fails grants it, for
+	 * the same reason `claim()` does.
+	 *
+	 * @param string $roomToken The room.
+	 * @param string $agentId   The addressed agent.
+	 *
+	 * @return bool True when the session is now held by the caller.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function claimSession(string $roomToken, string $agentId): bool {
+		if ($this->cache === null) {
+			return true;
+		}
+
+		try {
+			return $this->cache->add('session-' . self::sessionOf(roomToken: $roomToken, agentId: $agentId), '1', $this->claimTtlSeconds());
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				message: '[TalkTurnClaims] The session store failed; the turn runs unordered',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $roomToken, 'error' => $e->getMessage()]
+			);
+			return true;
+		}
+	}//end claimSession()
+
+	/**
+	 * Free the (room, agent) session for its next turn.
+	 *
+	 * @param string $roomToken The room.
+	 * @param string $agentId   The addressed agent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function releaseSession(string $roomToken, string $agentId): void {
+		if ($this->cache === null) {
+			return;
+		}
+
+		try {
+			$this->cache->remove('session-' . self::sessionOf(roomToken: $roomToken, agentId: $agentId));
+		} catch (Throwable $e) {
+			$this->logger->debug(
+				message: '[TalkTurnClaims] Could not free the session; its claim expires on its own',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $roomToken, 'error' => $e->getMessage()]
+			);
+		}
+	}//end releaseSession()
+
+	/**
+	 * The cache key part of a (room, agent) session.
+	 *
+	 * @param string $roomToken The room.
+	 * @param string $agentId   The addressed agent.
+	 *
+	 * @return string A fixed-length key part.
+	 */
+	private static function sessionOf(string $roomToken, string $agentId): string {
+		return hash('sha256', $roomToken . "\0" . $agentId);
+	}//end sessionOf()
+
+	/**
 	 * Take one of the limited instant-execution slots.
 	 *
 	 * @param int $cap The most instant turns allowed at once.

@@ -209,7 +209,7 @@ class TalkTurnHandOffTest extends TestCase {
 			}
 		);
 
-		$job = new TalkTurnJob($this->createMock(ITimeFactory::class), $this->executorFor($service));
+		$job = new TalkTurnJob($this->createMock(ITimeFactory::class), $this->executorFor($service), $this->createMock(IJobList::class));
 
 		// `run()` is protected — it is core's entry point, not ours. No
 		// setAccessible(): it has been a no-op since PHP 8.1 and is deprecated
@@ -230,7 +230,7 @@ class TalkTurnHandOffTest extends TestCase {
 		$service = $this->createMock(TalkTurnService::class);
 		$service->expects($this->never())->method('runTurn');
 
-		$job = new TalkTurnJob($this->createMock(ITimeFactory::class), $this->executorFor($service));
+		$job = new TalkTurnJob($this->createMock(ITimeFactory::class), $this->executorFor($service), $this->createMock(IJobList::class));
 
 		$run = new \ReflectionMethod(TalkTurnJob::class, 'run');
 		$run->invoke($job, ['conversationUuid' => 'conv-1', 'speakerUid' => '', 'message' => 'hi', 'roomToken' => 'room-1']);
