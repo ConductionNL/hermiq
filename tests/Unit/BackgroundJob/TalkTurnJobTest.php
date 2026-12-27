@@ -27,6 +27,7 @@ use OCA\Hermiq\Service\Talk\TalkTurnClaims;
 use OCA\Hermiq\Service\Talk\TalkTurnExecutor;
 use OCA\Hermiq\Service\Talk\TalkTurnService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
 use PHPUnit\Framework\TestCase;
@@ -75,7 +76,7 @@ final class TalkTurnJobTest extends TestCase {
 		$cacheFactory = $this->createMock(ICacheFactory::class);
 		$cacheFactory->method('isAvailable')->willReturn(false);
 		$claims = new TalkTurnClaims($cacheFactory, $this->createMock(IAppConfig::class), $this->createMock(LoggerInterface::class));
-		$job = new TalkTurnJob($this->createMock(ITimeFactory::class), new TalkTurnExecutor($claims, $service));
+		$job = new TalkTurnJob($this->createMock(ITimeFactory::class), new TalkTurnExecutor($claims, $service), $this->createMock(IJobList::class));
 		(new ReflectionMethod(TalkTurnJob::class, 'run'))->invoke($job, $argument);
 
 		return $calls;
@@ -126,4 +127,36 @@ final class TalkTurnJobTest extends TestCase {
 			$this->runJob(['conversationUuid' => 7, 'speakerUid' => 'alice', 'message' => '0', 'roomToken' => 42])
 		);
 	}//end testACompleteTurnIsHandedOnAsStrings()
+
+	/**
+	 * A turn whose session is busy goes back on the queue; a turn that ran
+	 * does not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function testATurnWhoseSessionIsBusyIsRequeued(): void {
+		$cache = new \OCA\Hermiq\Tests\Unit\Support\InMemoryMemcache();
+		$cacheFactory = $this->createMock(ICacheFactory::class);
+		$cacheFactory->method('isAvailable')->willReturn(true);
+		$cacheFactory->method('createDistributed')->willReturn($cache);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueInt')->willReturnArgument(2);
+		$claims  = new TalkTurnClaims($cacheFactory, $appConfig, $this->createMock(LoggerInterface::class));
+		$service = $this->createMock(TalkTurnService::class);
+		$service->method('runTurn')->willReturn(true);
+
+		$turn    = array_merge(self::TURN, ['turnId' => 'turn-2', 'agentId' => 'agent-a', 'after' => 'turn-1', 'afterUntil' => (time() + 360)]);
+		$jobList = $this->createMock(IJobList::class);
+		$jobList->expects($this->once())->method('add')->with(TalkTurnJob::class, $turn);
+		$job = new TalkTurnJob($this->createMock(ITimeFactory::class), new TalkTurnExecutor($claims, $service), $jobList);
+		$run = new ReflectionMethod(TalkTurnJob::class, 'run');
+
+		$run->invoke($job, $turn);
+
+		$claims->markDone(turnId: 'turn-1');
+		$run->invoke($job, $turn);
+		$this->assertTrue($claims->isDone(turnId: 'turn-2'));
+	}//end testATurnWhoseSessionIsBusyIsRequeued()
 }//end class
