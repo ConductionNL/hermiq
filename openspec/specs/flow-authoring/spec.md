@@ -45,12 +45,14 @@ endpoints. It SHALL NOT define a flow store, a flow schema, a flow controller or
 a flow execution endpoint of its own.
 
 #### Scenario: The flow list comes from the engine's store
+@e2e exclude covered by tests/vitest/flow-engine-store.spec.js ('is requested from the engine, scoped to this app' and 'consults no hermiq register or schema', vitest); a list request to another address or a hermiq flow schema fails it
 
 - **WHEN** hermiq lists flows
 - **THEN** it requests `/apps/openregister/api/flows?app=hermiq`
 - **AND** no hermiq register or schema is consulted
 
 #### Scenario: Running a flow uses the engine's endpoint
+@e2e exclude covered by tests/vitest/flow-engine-store.spec.js ('has no route whose address is a flow address' and 'has no flow controller', vitest): hermiq owns no execution route, so a run goes to the engine; adding a hermiq flow route or controller fails it. That the engine's run endpoint is the one called is the engine's UI, not asserted here
 
 - **WHEN** a user runs a flow
 - **THEN** hermiq posts to `/apps/openregister/api/flows/{id}/run`
