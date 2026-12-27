@@ -45,12 +45,16 @@ endpoints. It SHALL NOT define a flow store, a flow schema, a flow controller or
 a flow execution endpoint of its own.
 
 #### Scenario: The flow list comes from the engine's store
+@e2e exclude an API request and a register definition, nothing to click; covered by tests/vitest/flowStore.spec.js ('lists flows from the engine endpoint for this app and consults nothing else' and 'defines no flow schema in its register') (vitest)
+
 
 - **WHEN** hermiq lists flows
 - **THEN** it requests `/apps/openregister/api/flows?app=hermiq`
 - **AND** no hermiq register or schema is consulted
 
 #### Scenario: Running a flow uses the engine's endpoint
+@e2e exclude partly covered by tests/vitest/flowStore.spec.js ('has no flow controller and no flow route of its own') (vitest): no hermiq-owned flow or execution route exists. The post to /api/flows/{id}/run is made by the shared flow page and is not driven here.
+
 
 - **WHEN** a user runs a flow
 - **THEN** hermiq posts to `/apps/openregister/api/flows/{id}/run`
