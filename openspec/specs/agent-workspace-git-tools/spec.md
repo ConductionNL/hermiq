@@ -89,6 +89,8 @@ them and the model still reporting that it has none.
 @e2e exclude the CLI child's disallowed built-in list lives in the llm-runner ExApp container, no page shows or edits it; covered by exapp/llm-runner/test/denylist-integrity.test.js
 
 #### Scenario: The denylist is unchanged by this capability
+@e2e exclude covered by exapp/llm-runner/test/denylist-integrity.test.js > 'every shell and filesystem built-in stays denied' (node): the test reads the denylist from the argv a governed turn builds, so an edited list or one no longer passed fails it
+
 - GIVEN the runner's disallowed built-in tool list before this capability exists
 - WHEN the capability is delivered
 - THEN the list MUST contain the same entries, including the shell and filesystem built-ins
