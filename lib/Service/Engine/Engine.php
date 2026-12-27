@@ -760,15 +760,10 @@ class Engine implements EngineInterface {
 			$window = $this->contextWindows->forModel(provider: $prompt['provider'], model: $prompt['model']);
 		}
 
-		$usedTools = false;
-		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {
-			if (is_array($step) === true && ($step['type'] ?? '') === 'tool') {
-				$usedTools = true;
-				break;
-			}
-		}
+		$meter = new ContextUsageMeter();
+		$usedTools = $meter->usedTools(turn: $turn);
 
-		return (new ContextUsageMeter())->measure(
+		return $meter->measure(
 			usage: $this->responseHandler->lastUsage,
 			promptCharacters: (int)($prompt['promptCharacters'] ?? 0),
 			answer: (string)$turn['aiResponse'],

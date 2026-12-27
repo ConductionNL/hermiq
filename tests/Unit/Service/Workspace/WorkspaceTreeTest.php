@@ -22,12 +22,14 @@ namespace OCA\Hermiq\Tests\Unit\Service\Workspace;
 
 use OCA\Hermiq\Service\Workspace\WorkspaceException;
 use OCA\Hermiq\Service\Workspace\WorkspaceTree;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
 /**
  * @covers \OCA\Hermiq\Service\Workspace\WorkspaceTree
  */
+#[UsesClass(WorkspaceException::class)]
 class WorkspaceTreeTest extends TestCase {
 
 	private string $base;
