@@ -156,6 +156,50 @@ describe('EvalRunPanelWidget mounted', () => {
 		expect(w.vm.withoutHalves({ attributionMode: 'per-skill' })).toEqual([])
 	})
 
+	it('renders both halves of a completed paired run, with the per-skill rates and delta and the failing cases named', async () => {
+		runStore.fetchCollection.mockResolvedValueOnce([
+			{
+				id: 'r1',
+				datasetId: 'x1',
+				status: 'completed',
+				baselineMode: true,
+				attributionMode: 'per-skill',
+				passRate: 0.5,
+				skillResults: [
+					{
+						skillId: 'k1',
+						passRateWith: 0.8,
+						passRateWithout: 0.5,
+						baselineDelta: 0.3,
+						baselineResults: [
+							{ caseIndex: 0, passed: true, prompt: 'Summarise the memo' },
+							{ caseIndex: 1, passed: false, prompt: 'List the deadlines' },
+						],
+					},
+				],
+				results: [
+					{ caseIndex: 0, passed: true, prompt: 'Summarise the memo' },
+					{ caseIndex: 1, passed: true, prompt: 'List the deadlines' },
+				],
+			},
+		])
+		const w = await mountIt(EvalRunPanelWidget)
+		w.vm.toggleExpanded('r1')
+		await w.vm.$nextTick()
+		const skillRow = w.find('.eval-run-panel-widget__skill-table tbody').text()
+		expect(skillRow).toContain('Summarise')
+		expect(skillRow).toContain('80%')
+		expect(skillRow).toContain('50%')
+		expect(skillRow).toContain('+30 pp')
+		const halves = w.findAll('.eval-run-panel-widget__half')
+		expect(halves).toHaveLength(2)
+		expect(halves[0].find('h5').text()).toBe('With skills, per case')
+		expect(halves[0].text()).not.toContain('failed')
+		expect(halves[1].find('h5').text()).toBe('Without Summarise, per case')
+		expect(halves[1].text()).toContain('failed — List the deadlines')
+		expect(halves[1].text()).toContain('passed — Summarise the memo')
+	})
+
 	it('labels baselines, modes, cases, regressions and statuses', async () => {
 		const w = await mountIt(EvalRunPanelWidget)
 		expect([
