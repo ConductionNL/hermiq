@@ -114,6 +114,8 @@ decision in it directly (placeholder recognition, failure swallowing, missing co
 - **THEN** the reply MUST still have been delivered
 - **AND** the conversation MUST retain its placeholder title rather than being left unreadable
 
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testAFailedGenerationIsSwallowedAndWritesNothing` (phpunit) makes generation throw and sees the error swallowed and nothing written, so the placeholder title stays. That the reply was delivered first is the reply path's, not asserted here.
+
 #### Scenario: A user-set title is never overwritten
 
 - **GIVEN** a conversation the user has titled themselves
@@ -121,6 +123,8 @@ decision in it directly (placeholder recognition, failure swallowing, missing co
 - **THEN** the conversation's title MUST be left alone
 - **AND** the placeholder test MUST be re-read at write time rather than trusted from the
   job payload
+
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testAUserTitledConversationIsLeftAlone` (phpunit) runs the job on a conversation the user titled and sees no write; the placeholder check is made on a fresh read, as `testTheLowercasePlaceholderIsRecognisedAsUntitled` and `testTheSessionPlaceholderIsRecognisedAsUntitled` show for the placeholder spellings.
 
 ### Requirement: The deferred title write preserves the whole conversation object
 
@@ -153,6 +157,8 @@ from a patch. `ConversationTitleWriterTest` pins every clause of this requiremen
 - **THEN** the conversation's `userId`, `agentId` and `metadata` MUST be unchanged
 - **AND** only the `title` MUST differ
 
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testTitleWriteCarriesTheWholeObjectForward` (phpunit) sees the written object keep its owner, agent and metadata with only the title changed.
+
 #### Scenario: The impersonated session is released when the write throws
 
 - **GIVEN** a deferred title write that raises
@@ -160,12 +166,16 @@ from a patch. `ConversationTitleWriterTest` pins every clause of this requiremen
 - **THEN** the prior session user MUST be restored
 - **AND** the next job in the same worker MUST NOT inherit the conversation owner's identity
 
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testTheSessionIsReleasedEvenWhenTheWriteThrows` (phpunit) makes the write throw and sees the session user reset to none. The next job's identity is not run; the reset is what keeps it clean.
+
 #### Scenario: A payload naming the wrong owner is refused
 
 - **GIVEN** a job payload whose `userId` differs from the conversation's own `userId`
 - **WHEN** the writer runs
 - **THEN** no title MUST be written
 - **AND** the mismatch MUST be logged
+
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testAConversationOwnedBySomeoneElseIsNotTitled` (phpunit) sees no generation and no write for a conversation owned by someone else, and the session released. The mismatch log line is not asserted.
 
 ### Requirement: Deferring title generation preserves tenant-model-policy enforcement
 
@@ -187,12 +197,16 @@ policy, which is the part deferral could have broken.
 - **THEN** the system MUST pass that organisation to title generation
 - **AND** the organisation's model policy MUST be enforced for the title's LLM call
 
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testTheConversationsOrganisationIsPassedToGeneration` (phpunit) sees the conversation's organisation handed to title generation. That the policy then rejects a model is the policy's own tests, not asserted here.
+
 #### Scenario: A model policy would reject the title's model
 
 - **GIVEN** an organisation whose model policy rejects the configured background model
 - **WHEN** deferred title generation runs
 - **THEN** the policy MUST be enforced exactly as it is on the synchronous path it replaced
 - **AND** the system MUST NOT bypass the policy by passing a null organisation
+
+@e2e exclude a background job with no screen of its own. `ConversationManagementHandlerTest::testAPolicyRefusedModelMakesNoCallAndTheTitleFallsBack` (phpunit) has the policy refuse the model for an organisation and sees the organisation passed to the driver, no model call made, and the title falling back to the message. Seen failing with the organisation not passed. The policy's own decision is `ProviderFactoryTest::testOutOfPolicyPairIsRefusedAtTheChokepoint`.
 
 ### Requirement: The model receives the user's turn once
 
