@@ -569,6 +569,7 @@ class ApprovalServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/flow-agent-listener/tasks.md#task-3-3
+	 * @spec openspec/specs/flow-agent-listener/spec.md#scenario-approving-a-flow-sourced-approval-resumes-the-run
 	 */
 	public function testApproveFlowSourceTypeRunsFlowAgentRunServiceBypassed(): void {
 		$flowContext = ['subjectUuid' => 'obj-1', 'subjectRegister' => '1', 'subjectSchema' => '10', 'agent' => 'agent-uuid-1'];
