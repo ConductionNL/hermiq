@@ -328,6 +328,7 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 - WHEN the owner posts `/api/skills/{id}/rollback` with version V
 - THEN the skill's `frontmatter`/`body`/`files` MUST match version V's values
 - AND a brand-new version MUST be recorded, with version V's history entry unchanged
+- @e2e exclude covered by SkillVersionServiceTest::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (one new write restoring version V's body) and SkillVersionControllerTest::testRollbackReturnsTheNewVersionId (phpunit); the browser test only shows the rollback action
 
 #### Scenario: Rollback leaves non-versioned fields alone
 
@@ -336,6 +337,7 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 - WHEN the owner rolls back to version V
 - THEN `state`, `maturityLevel`, `levelEvidence`, and the GitHub provenance fields MUST
   retain their CURRENT values
+- @e2e exclude covered by SkillVersionServiceTest::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (state, maturityLevel, levelEvidence, githubOwner and publishedAt keep their current values) (phpunit)
 
 #### Scenario: Diff covers only the versioned field set
 
@@ -406,6 +408,7 @@ The system MUST NEVER republish automatically. A successful republish restamps
 - THEN the catalog row and SkillDetail MUST show the "published copy is behind" badge
 - AND the publisher MUST receive a notification
 - AND no GitHub call MUST be made without an explicit Republish
+- @e2e exclude a published skill needs a real GitHub repository; covered by SkillConsolidationServiceTest::testBehindNotificationFiresOncePerNewlyBehindTransition (publisher notified once), tests/vitest/skillRowActionsMounted.spec.js 'shows when the accepted version is newer than the published copy' and tests/vitest/skill-memory-schedule.spec.js (the badge on the catalog row and SkillDetail), and RepublishIsNeverAutomaticTest::testNoUnattendedCodePathRepublishesASkill (no unattended GitHub call) (phpunit, vitest)
 
 #### Scenario: Republish clears the badge through the authorized path
 
@@ -413,6 +416,7 @@ The system MUST NEVER republish automatically. A successful republish restamps
 - WHEN the caller triggers Republish
 - THEN the current active version MUST be pushed to the skill's own provenance repo
 - AND `publishedAt` MUST be restamped, clearing the badge
+- @e2e exclude a republish pushes to a real GitHub repository; covered by SkillVersionControllerTest::testRepublishTargetsTheProvenanceRepoWithStrippedSelection (pushes to the stamped provenance repo and restamps publishedAt) and SkillVersionControllerRepublishGoldenTest::testActionRefusedIs403 (the publish action guard) (phpunit)
 
 ### Requirement: Every draft state transition is audited
 
