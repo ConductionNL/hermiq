@@ -355,6 +355,37 @@ class Engine implements EngineInterface {
 	 * @spec openspec/specs/talk-shared-sessions/spec.md#requirement-a-session-may-be-taken-up-by-its-owner-or-a-listed-participant
 	 */
 	private function admitTurn(array $request): array {
+		$turn = $this->openConversationTurn(request: $request);
+		$turn = $this->withSpeaker(turn: $turn, request: $request);
+		$speaker = ($turn['authorId'] ?? $request['userId']);
+
+		// Chat-attachments-and-images: read every attached file as the person who
+		// sent the turn, never as the owner or the agent's acting user.
+		$turn['resolvedAttachments'] = $this->resolveAttachments(attachments: $request['attachments'], speaker: $speaker);
+
+		// Chat-about-a-document: a turn scoped to a file or folder the speaker
+		// cannot open is refused (404), read as the speaker like an attachment.
+		$this->contextHandler->assertScopeReadable(ragSettings: $request['ragSettings'], speaker: $speaker);
+
+		$turn['agent'] = $this->sessionAgent(conversationData: $turn['conversationData']);
+
+		// Agents-switch-off-and-stop: a switched-off agent starts no turn, on any
+		// path that reaches the engine (chat, stream, Talk, ContextAgent, schedules).
+		(new AgentAvailability())->assertRunnable(agent: $turn['agent']);
+
+		return $turn;
+	}//end admitTurn()
+
+	/**
+	 * The turn with its conversation loaded, after the conversation exists and the user may take a turn in it.
+	 *
+	 * @param array<string, mixed> $request The turn request.
+	 *
+	 * @return array<string, mixed> The request plus `conversation` and `conversationData`.
+	 *
+	 * @throws Exception When the conversation is not found or the user may not take a turn in it.
+	 */
+	private function openConversationTurn(array $request): array {
 		$turn = $request;
 		$turn['conversation'] = $this->objectService->find(
 			id: $request['conversationId'],
@@ -369,49 +400,51 @@ class Engine implements EngineInterface {
 			throw new Exception('Access denied to conversation');
 		}
 
-		// Chat-work-together-in-one-session: in a session with participants every
-		// human turn names its speaker, whichever entry point sent it. A
-		// single-speaker session stays unchanged.
+		return $turn;
+	}//end openConversationTurn()
+
+	/**
+	 * Chat-work-together-in-one-session: in a session with participants every human turn
+	 * names its speaker, whichever entry point sent it. A single-speaker session stays unchanged.
+	 *
+	 * @param array<string, mixed> $turn    The turn so far.
+	 * @param array<string, mixed> $request The turn request.
+	 *
+	 * @return array<string, mixed> The turn, with `authorId` and `authorDisplayName` set when they were missing.
+	 */
+	private function withSpeaker(array $turn, array $request): array {
 		if ($request['authorId'] === null && $this->participation->roster(conversationData: $turn['conversationData']) !== []) {
 			$turn['authorId'] = $request['userId'];
 			$turn['authorDisplayName'] = ($this->userManager?->get($request['userId'])?->getDisplayName() ?? $request['userId']);
 		}
 
-		// Chat-attachments-and-images: read every attached file as the person who
-		// sent the turn, never as the owner or the agent's acting user.
-		$turn['resolvedAttachments'] = $this->resolveAttachments(
-			attachments: $request['attachments'],
-			speaker: ($turn['authorId'] ?? $request['userId'])
-		);
+		return $turn;
+	}//end withSpeaker()
 
-		// Chat-about-a-document: a turn scoped to a file or folder the speaker
-		// cannot open is refused (404), read as the speaker like an attachment.
-		$this->contextHandler->assertScopeReadable(
-			ragSettings: $request['ragSettings'],
-			speaker: ($turn['authorId'] ?? $request['userId'])
-		);
-
-		$turn['agent'] = null;
-		$agentId = $turn['conversationData']['agentId'] ?? null;
-		if (is_string($agentId) === true && $agentId !== '') {
-			// _rbac false: the Agent read rule (hermiq#976) admits the owner, invited
-			// users and group members, but a participant the session owner added may
-			// take a turn with the session's agent without being any of those. The
-			// owner-or-participant check above is the gate for this turn; tenancy
-			// still applies.
-			$turn['agent'] = $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				_rbac: false
-			);
+	/**
+	 * The agent the session runs, or null when the conversation names none.
+	 *
+	 * @param array<string, mixed> $conversationData The conversation's data.
+	 *
+	 * @return ObjectEntity|null
+	 */
+	private function sessionAgent(array $conversationData): ?ObjectEntity {
+		$agentId = ($conversationData['agentId'] ?? null);
+		if (is_string($agentId) === false || $agentId === '') {
+			return null;
 		}
 
-		// Agents-switch-off-and-stop: a switched-off agent starts no turn, on any
-		// path that reaches the engine (chat, stream, Talk, ContextAgent, schedules).
-		(new AgentAvailability())->assertRunnable(agent: $turn['agent']);
-
-		return $turn;
-	}//end admitTurn()
+		// _rbac false: the Agent read rule (hermiq#976) admits the owner, invited
+		// users and group members, but a participant the session owner added may
+		// take a turn with the session's agent without being any of those. The
+		// owner-or-participant check in openConversationTurn() is the gate for this
+		// turn; tenancy still applies.
+		return $this->objectService->find(
+			id: $agentId,
+			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
+			_rbac: false
+		);
+	}//end sessionAgent()
 
 	/**
 	 * The system-prompt preamble of the turn: the agent's attached Context
