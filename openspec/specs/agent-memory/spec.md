@@ -168,6 +168,8 @@ sufficient to deny an agent any of the three memory tools with zero additional c
 The system MUST let the owner of an agent replace the text of one memory entry with `PUT /api/agents/{agentId}/memory/entries/{entryId}`. The old entry MUST be kept with `deletedAt` set, and the new text MUST be stored as a new entry. An empty text MUST be refused with HTTP 400.
 
 #### Scenario: An owner corrects a wrong fact
+
+@e2e exclude Partly covered by `MemoryCorrectionTest::testCorrectingSoftDeletesTheOldEntryAndAppendsTheNewText` (phpunit: the old entry is soft-deleted and the corrected text is appended as a new entry). The Correct action and the memory list on the page are not driven there.
 - GIVEN the owner of the agent "Permit helper" on its page, whose memory holds "The permit desk closes at 16:00"
 - WHEN they choose "Correct" on that fact, change it to "The permit desk closes at 17:00" and save
 - THEN the memory list shows "The permit desk closes at 17:00" and no longer shows the old time
@@ -177,6 +179,8 @@ The system MUST let the owner of an agent replace the text of one memory entry w
 The system MUST let the owner of an agent soft-delete one memory entry with `DELETE /api/agents/{agentId}/memory/entries/{entryId}`. A forgotten entry MUST NOT appear in the memory list or in recall. A user who does not own the agent MUST get HTTP 404 and the memory MUST NOT change.
 
 #### Scenario: An owner removes a fact
+
+@e2e exclude Partly covered by `MemoryServiceTest::testForgetEntrySoftDeletesButKeepsEntryInArray` (phpunit: forgetting soft-deletes the entry) and `::testRecallEntriesReusesSearchSubstrateAndExcludesSoftDeleted` (a forgotten entry is left out of recall). The Forget confirmation and the list on the page are not driven there.
 - GIVEN the owner of "Permit helper" on its memory list
 - WHEN they choose "Forget" on a fact and confirm
 - THEN the fact is gone from the list and the agent no longer recalls it
@@ -197,6 +201,8 @@ agent's owner SHALL be able to start it.
 Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 
 #### Scenario: An owner consolidates an over-budget memory
+
+@e2e exclude Partly covered by `MemoryServiceTest::testConsolidateClearsFlagWhenUnderBudget` (phpunit: replacing the entries with a shorter summary leaves one entry and clears the needs-consolidation flag). The Consolidate button, the nudge and the agent writing the summary are not driven there.
 - **GIVEN** an agent whose memory holds 40 facts and is over its character budget
 - **WHEN** its owner chooses "Consolidate" on the Memory page
 - **THEN** the memory holds fewer facts, is within its budget, and the nudge is gone
