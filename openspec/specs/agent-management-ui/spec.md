@@ -155,12 +155,14 @@ away from the detail page.
 - WHEN the user selects it in the attach picker
 - THEN the system MUST install the skill onto the agent
 - AND the detail view MUST show the skill in the installed list afterward
+- e2e: `tests/e2e/spec-coverage/agent-skills-attach-detach.spec.ts`
 
 #### Scenario: Detach a skill from the detail page
 - GIVEN an agent detail view showing an installed skill
 - WHEN the user triggers the detach action for that skill
 - THEN the system MUST remove the skill from the agent's installed skills
 - AND the detail view MUST no longer show the skill in the installed list afterward
+- e2e: `tests/e2e/spec-coverage/agent-skills-attach-detach.spec.ts`
 
 ### Requirement: Agent detail manages memory in place [MVP]
 The agent detail view MUST show the agent's memory (char-budget bar, entry list, add-fact
@@ -172,6 +174,7 @@ memory can be reviewed and updated without leaving the detail page.
 - WHEN the user submits a new fact via the add-fact input
 - THEN the system MUST persist the fact to the agent's `Memory` object
 - AND the fact MUST appear in the entry list without a full page navigation
+- e2e: `tests/e2e/spec-coverage/agent-detail-memory-and-catalog.spec.ts`
 
 ### Requirement: Agent detail manages the webhook trigger in place [MVP]
 
@@ -192,6 +195,7 @@ afterward, only its prefix.
   copy-to-clipboard dialog
 - **AND** the panel MUST subsequently show the webhook as enabled with a
   masked secret prefix, never the full secret
+- e2e: `tests/e2e/spec-coverage/agent-webhook-panel.spec.ts`
 
 #### Scenario: Rotating a webhook secret from the agent detail page
 
@@ -200,6 +204,7 @@ afterward, only its prefix.
 - **THEN** the system MUST show the new secret once in the same copy-once
   dialog
 - **AND** the panel MUST reflect the updated `rotatedAt` timestamp afterward
+- e2e: `tests/e2e/spec-coverage/agent-webhook-panel.spec.ts`
 
 #### Scenario: Revoking a webhook from the agent detail page
 
@@ -207,6 +212,7 @@ afterward, only its prefix.
 - **WHEN** the owner revokes it
 - **THEN** the panel MUST show the webhook as disabled
 - **AND** the trigger endpoint MUST reject subsequent requests for that agent
+- e2e: `tests/e2e/spec-coverage/agent-webhook-panel.spec.ts`
 
 ### Requirement: Agent detail manages the delegation allowlist in place [MVP]
 The system MUST let a user edit an agent's `delegationAllowlist` (which other agents it may delegate
@@ -220,6 +226,7 @@ selectable options, and MUST default a newly created agent's `delegationAllowlis
 - **THEN** the system MUST persist agent A's `delegationAllowlist` as containing agent B's UUID via
   OpenRegister
 - **AND** agent C MUST remain excluded from agent A's `delegationAllowlist` until explicitly added
+- e2e: `tests/e2e/spec-coverage/agent-delegation-allowlist.spec.ts`
 
 #### Scenario: A newly created agent cannot delegate until configured
 - **GIVEN** the agent create form with the delegation-allowlist field left empty
@@ -227,11 +234,13 @@ selectable options, and MUST default a newly created agent's `delegationAllowlis
 - **THEN** the system MUST create the agent with `delegationAllowlist: []`
 - **AND** the new agent MUST be unable to delegate to any other agent until an admin explicitly
   adds one
+- e2e: `tests/e2e/spec-coverage/agent-delegation-allowlist.spec.ts`
 
 #### Scenario: An agent cannot select itself in its own allowlist
 - **GIVEN** the agent edit form for agent A
 - **WHEN** the user opens the delegation-allowlist field
 - **THEN** the system MUST NOT offer agent A itself as a selectable option
+- e2e: `tests/e2e/spec-coverage/agent-delegation-allowlist.spec.ts`
 
 ### Requirement: Only an agent's owner may change it
 
