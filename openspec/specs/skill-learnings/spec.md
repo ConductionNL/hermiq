@@ -134,6 +134,8 @@ testCaptureUsageIsRecordedOnTheRunAuditChannel.
 
 #### Scenario: A run that exhausted the budget gets no capture pass
 
+@e2e exclude Queued background pass with no browser surface; covered by `SkillLearningsCaptureServiceTest::testBudgetBlockedScopeSkipsCaptureEntirely` (phpunit: with the scope blocked no provider call is made and nothing is saved). The skip being logged is not asserted there.
+
 - GIVEN an organisation whose budget hard cap is reached by a run
 - WHEN the post-run capture job for that run executes
 - THEN no LLM call MUST be made and no candidate MUST be written
@@ -183,11 +185,15 @@ HermiqToolProvider (structural negative, no routes added by this change).
 
 #### Scenario: A secret in a run trace never reaches the candidates file
 
+@e2e exclude Queued background pass with no browser surface; covered by `SkillLearningsCaptureServiceTest::testCredentialInObservationIsMaskedBeforePersist` (phpunit: the saved file carries the masked form and never the raw credential).
+
 - GIVEN a run trace containing a recognised credential pattern
 - WHEN the capture pass extracts an observation containing that credential
 - THEN the persisted candidate line MUST carry the masked form, never the raw credential
 
 #### Scenario: Redaction-empty means no write
+
+@e2e exclude Queued background pass with no browser surface; covered by `SkillLearningsCaptureServiceTest::testRedactionEmptyPassWritesNothing` (phpunit: when every observation is empty after redaction, the skill is not written at all, so no empty lines and no activity stamp).
 
 - GIVEN a capture pass whose every extracted observation is empty after redaction
 - WHEN the pass completes
@@ -223,6 +229,8 @@ at all, making the no-LLM rule structural).
 
 #### Scenario: A thrice-confirmed candidate promotes to its section
 
+@e2e exclude Daily background job with no browser trigger; covered by `SkillLearningsPromotionServiceTest::testThriceConfirmedCandidatePromotesToItsSection` (phpunit: the observation lands under Domain Knowledge and the candidate line is removed).
+
 - GIVEN a candidate tagged `{domain}` whose run-id list holds 3 distinct run ids
 - WHEN the promotion job runs
 - THEN the observation MUST appear under Domain Knowledge in `learnings.md`
@@ -230,11 +238,15 @@ at all, making the no-LLM rule structural).
 
 #### Scenario: A candidate explaining a failed eval case promotes immediately
 
+@e2e exclude Daily background job with no browser trigger; covered by `SkillLearningsPromotionServiceTest::testEvalFailCandidatePromotesImmediately` (phpunit: a one-run candidate with a failed-eval marker lands under Mistakes to Avoid).
+
 - GIVEN a candidate with one run id but a failed-eval marker
 - WHEN the promotion job runs
 - THEN the candidate MUST be promoted to `learnings.md`
 
 #### Scenario: A stale candidate is dropped
+
+@e2e exclude Daily background job with no browser trigger; covered by `SkillLearningsPromotionServiceTest::testStaleCandidatesAreDroppedAndFreshUnparseableLinesKept` (phpunit: stale lines are removed and nothing enters learnings.md).
 
 - GIVEN a candidate whose date is older than the expiry window with fewer than 3
   distinct run ids and no failed-eval marker
@@ -242,6 +254,8 @@ at all, making the no-LLM rule structural).
 - THEN the candidate line MUST be removed without entering `learnings.md`
 
 #### Scenario: Promotion never calls an LLM
+
+@e2e exclude Daily background job with no browser trigger; covered by `SkillLearningsPromotionServiceTest`, which builds every case over a provider factory that fails on any `generateText` call, for example `::testThriceConfirmedCandidatePromotesToItsSection` (phpunit).
 
 - GIVEN a promotion pass over any set of skills
 - WHEN the job executes
@@ -294,6 +308,8 @@ SkillLearningsPromotionServiceTest::testSerializerRoundTripWithLearningsAboard a
 SkillSerializerTest::testRoundTripIsByteForByte.
 
 #### Scenario: Learnings travel with the exported skill
+
+@e2e exclude Serializer property with no browser trigger; covered by `SkillLearningsPromotionServiceTest::testSerializerRoundTripWithLearningsAboard` (phpunit: after an export and re-import both learnings files are unchanged, and frontmatter and body round-trip byte for byte).
 
 - GIVEN a skill with populated `learnings.md` and `learning-candidates.md` entries
 - WHEN the skill is exported to an agentskills.io package and re-imported
