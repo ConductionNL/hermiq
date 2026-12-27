@@ -332,11 +332,15 @@ offered. A skill with no learnings files MUST show an empty state, not an error.
   last activity
 - AND no edit affordance MUST be present
 
+@e2e exclude covered by small-panels-and-dialogs.spec.js::renders the promoted sections, the candidate count and the last activity, with nothing to edit (vitest; the mounted surface is read from its rendered output, and no button or field exists in it). Seen failing with the markdown not rendered.
+
 #### Scenario: A skill without learnings shows an empty state
 
 - GIVEN a skill with no `learnings.md` or `learning-candidates.md` entries
 - WHEN the user opens its Learnings surface
 - THEN an empty state MUST be shown and no error MUST occur
+
+@e2e exclude covered by small-panels-and-dialogs.spec.js::shows an empty state and no error for a skill without learnings (vitest; the mounted surface is read from its rendered output).
 
 ### Requirement: One seeded skill demonstrates the learnings shape
 
