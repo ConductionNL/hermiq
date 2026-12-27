@@ -173,6 +173,7 @@ The system MUST let the owner of an agent replace the text of one memory entry w
 - GIVEN the owner of the agent "Permit helper" on its page, whose memory holds "The permit desk closes at 16:00"
 - WHEN they choose "Correct" on that fact, change it to "The permit desk closes at 17:00" and save
 - THEN the memory list shows "The permit desk closes at 17:00" and no longer shows the old time
+- e2e: `tests/e2e/spec-coverage/memory-correct-and-forget.spec.ts`
 
 ### Requirement: An owner can make an agent forget a fact (REQ-MEMEDIT-002)
 
@@ -184,6 +185,7 @@ The system MUST let the owner of an agent soft-delete one memory entry with `DEL
 - GIVEN the owner of "Permit helper" on its memory list
 - WHEN they choose "Forget" on a fact and confirm
 - THEN the fact is gone from the list and the agent no longer recalls it
+- e2e: `tests/e2e/spec-coverage/memory-correct-and-forget.spec.ts`
 
 #### Scenario: Someone else tries to remove a fact
 - GIVEN a user who does not own "Permit helper"
