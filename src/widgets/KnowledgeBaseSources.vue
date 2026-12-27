@@ -335,6 +335,20 @@ export default {
 		},
 
 		/**
+		 * The message of a failed write.
+		 *
+		 * @spec exclude message helper
+		 * @param {Error} e The failure.
+		 * @return {string} Its reason, or the generic text.
+		 */
+		saveFailure(e) {
+			return errorMessage(
+				e,
+				this.t('hermiq', 'The knowledge base could not be saved.'),
+			)
+		},
+
+		/**
 		 * Run a write, then reload; a failure shows as the error card.
 		 *
 		 * @spec exclude busy-state wrapper around the spec-tagged writes
@@ -343,23 +357,13 @@ export default {
 		 */
 		async run(work) {
 			this.busy = true
-			this.error = ''
-			let failure = ''
-			try {
-				await work()
-			} catch (e) {
-				failure = errorMessage(
-					e,
-					this.t('hermiq', 'The knowledge base could not be saved.'),
-				)
-			} finally {
-				this.busy = false
-			}
+			const failure = await Promise.resolve()
+				.then(work)
+				.then(() => '', this.saveFailure)
+			this.busy = false
 			await this.load()
 			// load() clears the error; put the write's failure back after the reload.
-			if (failure && !this.error) {
-				this.error = failure
-			}
+			this.error = failure || this.error
 		},
 
 		/**
