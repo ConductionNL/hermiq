@@ -198,6 +198,7 @@ export (CSV + JSON). The system MUST NOT fabricate rows when no invocations have
 - **THEN** the system MUST list the recorded invocations (newest first) with tool id, acting
   identity, parameter summary, result summary, data touched, and timestamp, scoped to the operator's
   tenant
+- @e2e exclude needs recorded tool calls from past runs; covered by ToolOversightControllerTest::testToolInvocationsRichSourceTenantScopedNewestFirst and ToolInvocationLogTest::testRichRowsAreTheOwnersCallsInTheWindowNewestFirst (tenant-scoped, newest first) and ToolInvocationRowsTest::testNewestFirstOrdersByTimestampDescending (phpunit)
 - **AND** the system MUST offer an export of those rows
 
 #### Scenario: The richer invocation audit shape is not yet available
@@ -528,6 +529,7 @@ Rows: `tl-register`, `dm-builtin-table`. Board: `hermiq/HmEditAgent`.
 - **GIVEN** the same agent with a write grant on "permit application" added by its owner
 - **WHEN** the case handler asks it to set application 2026-0412 to "Waiting for documents"
 - **THEN** the record shows the status "Waiting for documents", and the audit trail names the agent and the case handler
+- @e2e exclude needs a live model choosing the update; covered by ToolLoopTest::testARegisterUpdateNeedsTheSchemasWriteGrant (with the schema's write grant the update is offered and goes through; the audit entry is OpenRegister's save path) (phpunit)
 
 #### Scenario: An update without a write grant is refused
 - **GIVEN** an agent with only the read tools of "permit application"
