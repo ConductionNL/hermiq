@@ -11,6 +11,7 @@ Hermiq MUST record every piece of work an agent starts without waiting for it as
 - GIVEN a chat agent granted `openregister.runFlow` for the flow "Vergunningcheck"
 - WHEN a case handler asks "Controleer of voor Kerkstraat 12 een vergunning nodig is"
 - THEN the agent answers at once that the check is running, and the chat shows "Waiting for 'Vergunningcheck' (started 14:02)"
+- @e2e covered by tests/e2e/spec-coverage/hand-off-and-wait.spec.ts "an open handoff shows \"Waiting for\" under the answer that started it"; the handoff opening is FlowHandoffsTest::testAQueuedRunOpensAFlowHandoff (phpunit) and the line text is handoff-lines.spec.js "says what a handoff is waiting for and when it started" (vitest)
 
 ### Requirement: A finished handoff returns its result as a new turn in the same conversation (REQ-HANDOFF-002)
 
@@ -59,4 +60,5 @@ For a custom tool with `waitForCallback`, hermiq MUST send the workflow a result
 - WHEN they press "Fill in for an n8n workflow"
 - THEN the method is POST, the path is `/webhook/permit_flow`, "Wait for the workflow to post its result back" is on with a deadline field, and the form explains the steps to add in n8n (`hermiqResultUrl` and `hermiqResultToken`, "Respond to Webhook", `X-Hermiq-Result-Token`)
 - AND nothing is saved until they save
+- @e2e exclude form-only preset with no server effect; covered by tests/vitest/custom-tool-form.spec.js "fills the target in for an n8n workflow and shows what to add to it" (vitest), which asserts the method, path, wait flag, the n8n steps and that nothing is stored until save
 
