@@ -415,12 +415,7 @@ class AnalyticsService implements AnalyticsServiceInterface
     ): array {
         $visibleAgents = $this->loadVisibleAgents(agentId: $agentId);
         if ($visibleAgents === []) {
-            return [
-                'results' => [],
-                'total'   => 0,
-                'limit'   => $limit,
-                'offset'  => $offset,
-            ];
+            return $this->runPage(results: [], total: 0, limit: $limit, offset: $offset);
         }
 
         $rows = $this->newestFirst(rows: $this->runRows(visibleAgents: $visibleAgents, status: $status));
@@ -431,20 +426,49 @@ class AnalyticsService implements AnalyticsServiceInterface
 
         $paged = array_slice($rows, max(0, $offset), max(1, $limit));
 
+        return $this->runPage(
+            results: array_map($this->withoutSortKey(...), $paged),
+            total: $total,
+            limit: $limit,
+            offset: $offset
+        );
+
+    }//end listRuns()
+
+    /**
+     * Wrap one page of run rows with its paging figures.
+     *
+     * @param array<int, array<string, mixed>> $results The rows of this page.
+     * @param int                              $total   The run count before paging.
+     * @param int                              $limit   The page size asked for.
+     * @param int                              $offset  The rows skipped.
+     *
+     * @return array<string, mixed> The page envelope.
+     */
+    private function runPage(array $results, int $total, int $limit, int $offset): array
+    {
         return [
-            'results' => array_map(
-                static function (array $row): array {
-                    unset($row['createdSort']);
-                    return $row;
-                },
-                $paged
-            ),
+            'results' => $results,
             'total'   => $total,
             'limit'   => $limit,
             'offset'  => $offset,
         ];
 
-    }//end listRuns()
+    }//end runPage()
+
+    /**
+     * Drop the internal sort key from a run row before it leaves the service.
+     *
+     * @param array<string, mixed> $row A run row.
+     *
+     * @return array<string, mixed> The row without its sort key.
+     */
+    private function withoutSortKey(array $row): array
+    {
+        unset($row['createdSort']);
+        return $row;
+
+    }//end withoutSortKey()
 
     /**
      * The run rows of every visible run, optionally only those with one status.
