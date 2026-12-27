@@ -203,6 +203,8 @@ The system MUST suppress that confirmation for an invocation whose matching gran
 The approvals inbox MUST offer "Details" on every pending approval. For a held tool call the details MUST name the tool, say whether it reads, changes, sends or deletes, name its reach, and show its arguments as stored after redaction. For a held run of a schedule, flow or webhook the details MUST list the agent's granted tools with the same labels. The details MUST show why the action was held. Approve and deny MUST be available from the details.
 
 #### Scenario: A reviewer checks a held deletion
+
+@e2e exclude The preview behind the Details panel is covered by `ApprovalPreviewBuilderTest::testAHeldDeletionSaysWhatItDeletesAndHowFarItReaches` (phpunit: a held file deletion is described as deleting, with its reach and its arguments). The panel itself is not driven there.
 - GIVEN a reviewer with a pending approval for the agent "Archive helper" to call a tool that deletes a file
 - WHEN they open "Details" on it in the approvals inbox
 - THEN they see the tool's name, "Deletes", the reach "Your own files", and the file path it would delete
@@ -403,12 +405,16 @@ everything, whatever the department switches say.
 Rows: `co-disable-dept` (hermiq matrix).
 
 #### Scenario: A department that is off refuses its agents' runs
+
+@e2e exclude A server-side gate with no screen of its own in this check. `ScheduleDepartmentGateTest::testAnOffDepartmentHoldsOnlyItsOwnAgents` (phpunit) holds the run of an agent in the department that is off with `skipped_department_off` and lets the other department's agent through. The admin switch and the evidence file are not driven there.
 - **GIVEN** the departments Burgerzaken and Sociaal domein, each with an agent
 - **WHEN** an admin switches AI off for Sociaal domein and both agents are due to run
 - **THEN** the Sociaal domein agent's run is refused and the refusal is recorded
 - **AND** the Burgerzaken agent's run goes ahead
 
 #### Scenario: The organisation kill-switch wins over a department that is on
+
+@e2e exclude A server-side gate with no screen of its own in this check. `ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn` (phpunit) answers `skipped_killswitch` for an agent whose department is on once the organisation switch is engaged.
 
 
 - **GIVEN** a department whose AI switch is on
