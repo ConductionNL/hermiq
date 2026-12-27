@@ -212,6 +212,9 @@ final class LiteracyTest extends TestCase {
 		$this->assertSame(['completionPerPerson', 'lessons', 'recentAgentUsers'], array_keys($sections));
 		$this->assertSame('userId', $sections['completionPerPerson']['groupBy']);
 		$this->assertSame('total', $sections['lessons']['type']);
+		// A person who answers a lesson in both languages counts it once, and the lesson total counts a slug once.
+		$this->assertSame(['count_distinct', 'lessonSlug'], [$sections['completionPerPerson']['metric'], $sections['completionPerPerson']['field']]);
+		$this->assertSame(['count_distinct', 'slug'], [$sections['lessons']['metric'], $sections['lessons']['field']]);
 		$this->assertSame('_updated', $sections['recentAgentUsers']['dateField']);
 		$schemas = array_column($register['components']['schemas'], 'slug');
 		foreach ([$template['dataSource']['schema'], $sections['lessons']['schema'], $sections['recentAgentUsers']['schema']] as $schema) {

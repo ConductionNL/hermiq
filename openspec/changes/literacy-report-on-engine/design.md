@@ -44,9 +44,4 @@ is written before the old class is deleted and keeps the fixture after.
 
 ## Engine limits found while writing the template (27 Dec 2026)
 
-The report engine's metrics are count, sum, avg, min and max. There is no distinct count and no
-relative period, so `done` (distinct lessons per person) cannot be reproduced by counting completions
-alone: a person who answers one lesson in both languages, or twice, is counted twice. The template
-ships with `count` per person over current completions. Exact parity needs a `count_distinct` metric
-in the engine (tracked as a story in openregister); until it lands the old `LiteracyReport` stays.
-The 90-day window is a render-time period on `_updated`, not a template property.
+The report engine's metrics are count, sum, avg, min, max and, since openregister#17265, `count_distinct`. The template counts distinct `lessonSlug` per person and distinct `slug` for the lesson total, so a person who answers one lesson in both languages, or twice, is counted once. There is no relative period: the 90-day window is a render-time period on `_updated`, not a template property.
