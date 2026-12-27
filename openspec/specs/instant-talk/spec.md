@@ -92,12 +92,14 @@ MUST keep working for rooms with exactly one enabled agent.
 - **GIVEN** a room with one enabled agent bot
 - **WHEN** a moderator enables a second agent's bot in that room
 - **THEN** both agents MUST be individually addressable in the room
+- @e2e exclude needs Talk with two agent bots and a moderator; covered by TalkAgentBindingRoomAgentsTest::testTheEnabledBotsOfOptedInAgentsAreTheRoomsAgents and TalkBotInstallerEnabledAgentsTest::testTheEnabledPerAgentBotsNameTheRoomsAgents (the room's agents are its enabled bots), and TalkBotInvokeListenerAgentsTest::testOnlyTheAddressedAgentTakesTheTurn and ::testTwoMentionedAgentsTakeTwoTurns (each is addressable on its own) (phpunit)
 
 #### Scenario: Disabling a bot silences that agent only
 - **GIVEN** a room with two enabled agent bots
 - **WHEN** a moderator disables one agent's bot
 - **THEN** that agent MUST take no further turns in the room
 - **AND** the other agent MUST be unaffected
+- @e2e exclude needs Talk with two agent bots and a moderator; Talk stops delivering to a disabled bot, and hermiq reads the room's agents only from its enabled bots: covered by TalkAgentBindingRoomAgentsTest::testTheEnabledBotsOfOptedInAgentsAreTheRoomsAgents (an agent without an enabled bot is not a room agent, the others stay) and TalkBotInvokeListenerAgentsTest::testAnAgentThatLeftTalkStaysSilent (phpunit)
 
 ### Requirement: In a group room, only an addressed agent takes a turn
 The system MUST trigger an agent's turn in a group room only when that specific
@@ -136,6 +138,7 @@ runs as the speaker with speaker-scoped files and credentials.
 - **GIVEN** two addressed messages to the same agent in quick succession
 - **WHEN** both turns execute
 - **THEN** the answers MUST be posted in the order of the originating messages
+- not yet implemented: turns are claimed per message, not serialised per session; ConductionNL/hermiq#2719 builds it with its test
 
 #### Scenario: Each agent keeps its own session in a shared room
 - **GIVEN** a room with agents A and B and turns addressed to each
