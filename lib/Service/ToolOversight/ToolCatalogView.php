@@ -141,7 +141,10 @@ class ToolCatalogView {
 		// fail-closed rule and the oversight UI showed `listFiles` and `readFile`
 		// as WRITE tools, the opposite of what their descriptors declare and of what
 		// the engine's resolver concluded about the same tools in toolCatalog().
-		$hints = (is_array($descriptor) === true) ? $descriptor : null;
+		$hints = null;
+		if (is_array($descriptor) === true) {
+			$hints = $descriptor;
+		}
 
 		return $this->withGrant(row: $this->classifiedRow(id: $id, hints: $hints), grantState: $grantState);
 	}//end catalogEntry()
@@ -166,12 +169,27 @@ class ToolCatalogView {
 			'id' => $id,
 			'name' => (string)($hints['name'] ?? $id),
 			'description' => (string)($hints['description'] ?? ''),
-			'scope' => (($isWrite === true) ? 'write' : 'read'),
+			'scope' => $this->scopeOf(isWrite: $isWrite),
 			'reach' => ToolReachResolver::resolve(toolId: $id, descriptor: $hints),
 			'destructiveHint' => $isWrite,
 			'requiresExplicitGrant' => (ToolGrantResolver::requiresGrant(id: $id, descriptor: $hints) === true),
 		];
 	}//end classifiedRow()
+
+	/**
+	 * The scope a tool's write flag puts it in.
+	 *
+	 * @param bool $isWrite Whether the tool writes or destroys.
+	 *
+	 * @return string `write` or `read`.
+	 */
+	private function scopeOf(bool $isWrite): string {
+		if ($isWrite === true) {
+			return 'write';
+		}
+
+		return 'read';
+	}//end scopeOf()
 
 	/**
 	 * A classified row with the agent's grant applied: whether the tool is granted, by which
