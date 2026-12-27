@@ -203,11 +203,13 @@ The system MUST suppress that confirmation for an invocation whose matching gran
 The approvals inbox MUST offer "Details" on every pending approval. For a held tool call the details MUST name the tool, say whether it reads, changes, sends or deletes, name its reach, and show its arguments as stored after redaction. For a held run of a schedule, flow or webhook the details MUST list the agent's granted tools with the same labels. The details MUST show why the action was held. Approve and deny MUST be available from the details.
 
 #### Scenario: A reviewer checks a held deletion
+@e2e exclude covered by tests/vitest/approval-preview-modal.spec.js 'shows a held deletion with its effect, its reach and the path it would delete' (vitest) and ApprovalPreviewBuilderTest::testAHeldDeletionSaysWhatItDeletesAndHowFarItReaches (phpunit): the dialog shows the tool, 'Deletes', 'Your own files and data' and the stored path, and the builder produces those fields. Opening it from the inbox row is covered by tests/vitest/approval-inbox-rows.spec.js 'opens the details of a row, and closes them again' (vitest).
 - GIVEN a reviewer with a pending approval for the agent "Archive helper" to call a tool that deletes a file
 - WHEN they open "Details" on it in the approvals inbox
 - THEN they see the tool's name, "Deletes", the reach "Your own files", and the file path it would delete
 
 #### Scenario: A reviewer checks a held scheduled run
+@e2e exclude covered by tests/vitest/approval-preview-modal.spec.js 'shows a held run with its prompt and each granted tool with its effect and reach' (vitest) and ApprovalPreviewBuilderTest::testAHeldRunListsTheGrantedTools (phpunit): the dialog shows the prompt and each granted tool with what it does and how far it reaches.
 - GIVEN a pending approval for the weekly run of "Supplier digest"
 - WHEN the reviewer opens "Details"
 - THEN they see the prompt, and the tools the agent may use with what each does and how far it reaches
@@ -407,12 +409,14 @@ everything, whatever the department switches say.
 Rows: `co-disable-dept` (hermiq matrix).
 
 #### Scenario: A department that is off refuses its agents' runs
+@e2e exclude covered by ScheduleDepartmentGateTest::testAnOffDepartmentHoldsOnlyItsOwnAgents (phpunit): with Sociaal domein off and Burgerzaken on, the gate answers skipped_department_off for the Sociaal domein agent and nothing for the Burgerzaken agent. The dispatcher records that status through the shared recordGateSkip, covered by ScheduleServiceTest::testAnUnreadableAgentDepartmentHoldsTheRun (the status on the schedule); the audit entry of a department skip is asserted for the kill-switch only (testKillSwitchSkipsRun).
 - **GIVEN** the departments Burgerzaken and Sociaal domein, each with an agent
 - **WHEN** an admin switches AI off for Sociaal domein and both agents are due to run
 - **THEN** the Sociaal domein agent's run is refused and the refusal is recorded
 - **AND** the Burgerzaken agent's run goes ahead
 
 #### Scenario: The organisation kill-switch wins over a department that is on
+@e2e exclude covered by ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn (phpunit): with the organisation's switch engaged, an agent of a department that is on is answered skipped_killswitch.
 
 
 - **GIVEN** a department whose AI switch is on
@@ -420,6 +424,7 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **THEN** that department's agents do not run either
 
 #### Scenario: Only an admin switches a department
+@e2e exclude covered by DepartmentControlControllerTest::testOnlyAnAdminSwitchesADepartment (phpunit): a user who is not an administrator gets 403 and nothing is saved, so the department keeps its state.
 - **WHEN** a user who is not an admin tries to switch a department off
 - **THEN** the system refuses the change and the department's state stays as it was
 
@@ -433,11 +438,13 @@ the department was off, taken from the audit trail.
 Rows: `co-disable-dept` (hermiq matrix).
 
 #### Scenario: The evidence file lists the switch and the refused runs
+@e2e exclude covered by DepartmentEvidenceTest::testTheEvidenceListsTheSwitchAndTheRefusedRuns and DepartmentControlControllerTest::testTheEvidenceIsADownloadNamedAfterTheDepartment (phpunit): the evidence names the admin and the time of each switch and lists the runs refused while off, taken from the audit entries; the download is named after the department.
 - **GIVEN** an admin switched Sociaal domein off at 14:00 and one run was refused at 15:10
 - **WHEN** the admin downloads the evidence for Sociaal domein
 - **THEN** the file names the admin, the time 14:00, and the run refused at 15:10
 
 #### Scenario: The department list shows who switched it off
+@e2e exclude covered by DepartmentEvidenceTest::testTheListShowsWhoSwitchedItOffAndTheRefusedCount (phpunit): the list row says off, who switched it, when, and counts only the refusals since the switch. The approvals page's own rendering of that row is not driven here.
 - **WHEN** an admin opens the approvals page while Sociaal domein is off
 - **THEN** the department shows "off", the person who switched it off, the time, and the count of refused runs
 
