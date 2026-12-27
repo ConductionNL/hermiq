@@ -58,14 +58,17 @@ Each session row MUST carry a "Session actions" menu instead of a single archive
 #### Scenario: Acting on an own session
 - **WHEN** the owner of a session opens its row's action menu on the Active tab
 - **THEN** Continue, Archive session and Delete session are offered, replacing the single archive button
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'offers Continue, Archive session and Delete session to the owner of an active session' (vitest)
 
 #### Scenario: Acting on an archived session
 - **WHEN** the owner opens the action menu of a row on the Archive tab
 - **THEN** Restore session is offered in place of Archive session
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'offers Restore session in place of Archive session on the Archive tab' (vitest)
 
 #### Scenario: A participant opens the menu
 - **WHEN** a user whose role in the session is participant opens the row's action menu
 - **THEN** Continue is offered and Archive session, Restore session and Delete session are not
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'offers a participant Continue only, with no Archive, Restore or Delete' (vitest)
 
 ### Requirement: Human and automated sessions MUST be listed separately
 
