@@ -358,6 +358,8 @@ member) or an instance admin.
 
 #### Scenario: The reviewer approves a pending approval
 
+@e2e exclude covered by ApprovalServiceTest::testApproveStampsTheDecisionAndAuditsIt and ::testApproveTransitionsAndRunsBypassed (phpunit) and ApprovalControllerTest::testReviewerApproves (phpunit): the Approval becomes approved with decidedBy and a decidedAt date, one approve entry is written to the audit trail, and the schedule runs through runNow with the gate bypassed. Group reviewers are the inbox's isReviewer and not driven here.
+
 - **GIVEN** a pending `Approval` for schedule S whose reviewer is user R (or group G)
 - **WHEN** R (or a member of group G) calls the approve endpoint for that `Approval`
 - **THEN** the `Approval` MUST become `status=approved` with `decidedAt`/`decidedBy`
@@ -384,6 +386,8 @@ MUST NOT execute the gated run now or later. The deny endpoint MUST be IDOR-guar
 identically to approve.
 
 #### Scenario: The reviewer denies a pending approval
+
+@e2e exclude covered by ApprovalServiceTest::testDenyStampsTheDecisionAndAuditsItWithTheReason and ::testDenyTransitionsAndDoesNotRun (phpunit) and ApprovalControllerTest::testReviewerDenies (phpunit): the Approval becomes denied with decidedBy, a decidedAt date and the reason, one deny entry carrying the reason is audited, and nothing resolves the schedule service, so the run never fires.
 
 - **GIVEN** a pending `Approval` for schedule S whose reviewer is user R
 - **WHEN** R calls the deny endpoint with a reason
