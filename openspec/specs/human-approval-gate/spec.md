@@ -203,11 +203,13 @@ The system MUST suppress that confirmation for an invocation whose matching gran
 The approvals inbox MUST offer "Details" on every pending approval. For a held tool call the details MUST name the tool, say whether it reads, changes, sends or deletes, name its reach, and show its arguments as stored after redaction. For a held run of a schedule, flow or webhook the details MUST list the agent's granted tools with the same labels. The details MUST show why the action was held. Approve and deny MUST be available from the details.
 
 #### Scenario: A reviewer checks a held deletion
+@e2e exclude covered by tests/vitest/approval-preview-modal.spec.js 'shows a held deletion with its effect, its reach and the path it would delete' (vitest) and ApprovalPreviewBuilderTest::testAHeldDeletionSaysWhatItDeletesAndHowFarItReaches (phpunit): the dialog shows the tool, 'Deletes', 'Your own files and data' and the stored path, and the builder produces those fields. Opening it from the inbox row is covered by tests/vitest/approval-inbox-rows.spec.js 'opens the details of a row, and closes them again' (vitest).
 - GIVEN a reviewer with a pending approval for the agent "Archive helper" to call a tool that deletes a file
 - WHEN they open "Details" on it in the approvals inbox
 - THEN they see the tool's name, "Deletes", the reach "Your own files", and the file path it would delete
 
 #### Scenario: A reviewer checks a held scheduled run
+@e2e exclude covered by tests/vitest/approval-preview-modal.spec.js 'shows a held run with its prompt and each granted tool with its effect and reach' (vitest) and ApprovalPreviewBuilderTest::testAHeldRunListsTheGrantedTools (phpunit): the dialog shows the prompt and each granted tool with what it does and how far it reaches.
 - GIVEN a pending approval for the weekly run of "Supplier digest"
 - WHEN the reviewer opens "Details"
 - THEN they see the prompt, and the tools the agent may use with what each does and how far it reaches
