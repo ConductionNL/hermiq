@@ -405,12 +405,14 @@ everything, whatever the department switches say.
 Rows: `co-disable-dept` (hermiq matrix).
 
 #### Scenario: A department that is off refuses its agents' runs
+@e2e exclude covered by tests/Unit/Service/ScheduleDepartmentGateTest.php::testAnOffDepartmentHoldsOnlyItsOwnAgents (phpunit): the gate answers `skipped_department_off` for the agent of the department that is off and nothing for the other; asserted without a browser
 - **GIVEN** the departments Burgerzaken and Sociaal domein, each with an agent
 - **WHEN** an admin switches AI off for Sociaal domein and both agents are due to run
 - **THEN** the Sociaal domein agent's run is refused and the refusal is recorded
 - **AND** the Burgerzaken agent's run goes ahead
 
 #### Scenario: The organisation kill-switch wins over a department that is on
+@e2e exclude covered by tests/Unit/Service/ScheduleDepartmentGateTest.php::testTheKillSwitchWinsOverADepartmentThatIsOn (phpunit): the gate answers `skipped_killswitch` for a department that is on; asserted without a browser
 
 
 - **GIVEN** a department whose AI switch is on
