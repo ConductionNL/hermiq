@@ -18,7 +18,7 @@ The system SHALL offer a Reports entry in the navigation that opens `/reports`, 
 - **THEN** `/reports` shows the card "AI oversight" with the description "What the agents did, and what a human still has to answer for."
 - **WHEN** they select that card
 - **THEN** the AI oversight report opens at `/ai-oversight`
-- @e2e covered by tests/e2e/spec-coverage/ai-oversight-advisory.spec.ts "AI oversight is a card on Reports, not a settings entry" and "the AI oversight page is still routable, because another app deep-links it"
+- @e2e covered by tests/e2e/app-chrome.spec.ts "AI oversight is a card on Reports, not a settings entry" and "the AI oversight page is still routable, because another app deep-links it"
 
 ### Requirement: The AI oversight report counts and lists advisory decisions
 
