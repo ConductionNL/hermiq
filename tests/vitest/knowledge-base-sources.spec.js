@@ -127,28 +127,29 @@ describe('sources helpers', () => {
 	})
 })
 
+function mountWidget () {
+  return mount(KnowledgeBaseSources, {
+		global: {
+			mocks: {
+				$route: { params: { id: 'kb-1' } },
+				t: (app, text, vars) =>
+					text.replace(/\{(\w+)\}/g, (m, k) => vars?.[k] ?? m),
+				n: (app, s) => s,
+			},
+			stubs: {
+				NcButton: { template: '<button><slot /></button>' },
+				NcLoadingIcon: true,
+				NcNoteCard: { template: '<div class="note"><slot /></div>' },
+			},
+		},
+	})
+}
+
 describe('KnowledgeBaseSources', () => {
 	beforeEach(() => {
 		axiosGet.mockReset()
 		axiosPost.mockReset()
 	})
-
-	const mountWidget = () =>
-		mount(KnowledgeBaseSources, {
-			global: {
-				mocks: {
-					$route: { params: { id: 'kb-1' } },
-					t: (app, text, vars) =>
-						text.replace(/\{(\w+)\}/g, (m, k) => vars?.[k] ?? m),
-					n: (app, s) => s,
-				},
-				stubs: {
-					NcButton: { template: '<button><slot /></button>' },
-					NcLoadingIcon: true,
-					NcNoteCard: { template: '<div class="note"><slot /></div>' },
-				},
-			},
-		})
 
 	it('says search is not available and warns about a source only the owner can read', async () => {
 		axiosGet.mockResolvedValue({
@@ -208,6 +209,14 @@ describe('KnowledgeBaseSources', () => {
 			sources: [{ type: 'file', fileId: 8, path: 'b.pdf' }],
 		})
 	})
+})
+
+describe('KnowledgeBaseSources failed writes', () => {
+	beforeEach(() => {
+		axiosGet.mockReset()
+		axiosPost.mockReset()
+	})
+
 	it('shows the reason of a refused upload after the widget reloads', async () => {
 		axiosGet.mockResolvedValue({ data: { results: [], searchAvailable: true } })
 		axiosPost.mockRejectedValue({
