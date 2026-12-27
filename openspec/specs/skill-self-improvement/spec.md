@@ -328,7 +328,6 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 - WHEN the owner posts `/api/skills/{id}/rollback` with version V
 - THEN the skill's `frontmatter`/`body`/`files` MUST match version V's values
 - AND a brand-new version MUST be recorded, with version V's history entry unchanged
-- @e2e exclude covered by SkillVersionServiceTest::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (one new write restoring version V's body) and SkillVersionControllerTest::testRollbackReturnsTheNewVersionId (phpunit); the browser test only shows the rollback action
 
 #### Scenario: Rollback leaves non-versioned fields alone
 
@@ -337,7 +336,6 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 - WHEN the owner rolls back to version V
 - THEN `state`, `maturityLevel`, `levelEvidence`, and the GitHub provenance fields MUST
   retain their CURRENT values
-- @e2e exclude covered by SkillVersionServiceTest::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (state, maturityLevel, levelEvidence, githubOwner and publishedAt keep their current values) (phpunit)
 
 #### Scenario: Diff covers only the versioned field set
 

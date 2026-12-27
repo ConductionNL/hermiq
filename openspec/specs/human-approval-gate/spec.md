@@ -203,13 +203,11 @@ The system MUST suppress that confirmation for an invocation whose matching gran
 The approvals inbox MUST offer "Details" on every pending approval. For a held tool call the details MUST name the tool, say whether it reads, changes, sends or deletes, name its reach, and show its arguments as stored after redaction. For a held run of a schedule, flow or webhook the details MUST list the agent's granted tools with the same labels. The details MUST show why the action was held. Approve and deny MUST be available from the details.
 
 #### Scenario: A reviewer checks a held deletion
-@e2e exclude covered by tests/vitest/approval-preview-modal.spec.js 'shows a held deletion with its effect, its reach and the path it would delete' (vitest) and ApprovalPreviewBuilderTest::testAHeldDeletionSaysWhatItDeletesAndHowFarItReaches (phpunit): the dialog shows the tool, 'Deletes', 'Your own files and data' and the stored path, and the builder produces those fields. Opening it from the inbox row is covered by tests/vitest/approval-inbox-rows.spec.js 'opens the details of a row, and closes them again' (vitest).
 - GIVEN a reviewer with a pending approval for the agent "Archive helper" to call a tool that deletes a file
 - WHEN they open "Details" on it in the approvals inbox
 - THEN they see the tool's name, "Deletes", the reach "Your own files", and the file path it would delete
 
 #### Scenario: A reviewer checks a held scheduled run
-@e2e exclude covered by tests/vitest/approval-preview-modal.spec.js 'shows a held run with its prompt and each granted tool with its effect and reach' (vitest) and ApprovalPreviewBuilderTest::testAHeldRunListsTheGrantedTools (phpunit): the dialog shows the prompt and each granted tool with what it does and how far it reaches.
 - GIVEN a pending approval for the weekly run of "Supplier digest"
 - WHEN the reviewer opens "Details"
 - THEN they see the prompt, and the tools the agent may use with what each does and how far it reaches
@@ -291,7 +289,6 @@ the schedule name, the bound agent, the prompt, and the `requestedAt`, and MUST 
 be actionable for them.
 
 #### Scenario: A reviewer sees their pending approvals
-@e2e exclude covered by ApprovalInboxTest::testListPendingForReviewer (phpunit) and tests/vitest/approval-inbox-rows.spec.js 'draws one row per held run, with its schedule, agent and prompt' (vitest): only approvals routed to the caller are listed, and each row shows the schedule, agent and prompt with its approve and deny actions. The request time column is not asserted.
 
 - **GIVEN** a pending `Approval` whose resolved reviewer is the current user (directly
   or via the reviewer group)
@@ -390,8 +387,6 @@ identically to approve.
 
 #### Scenario: The reviewer denies a pending approval
 
-@e2e exclude covered by ApprovalServiceTest::testDenyStampsTheDecisionAndAuditsItWithTheReason and ::testDenyTransitionsAndDoesNotRun (phpunit) and ApprovalControllerTest::testReviewerDenies (phpunit): the Approval becomes denied with decidedBy, a decidedAt date and the reason, one deny entry carrying the reason is audited, and nothing resolves the schedule service, so the run never fires.
-
 - **GIVEN** a pending `Approval` for schedule S whose reviewer is user R
 - **WHEN** R calls the deny endpoint with a reason
 - **THEN** the `Approval` MUST become `status=denied` with `decidedAt`/`decidedBy`/
@@ -410,30 +405,21 @@ everything, whatever the department switches say.
 Rows: `co-disable-dept` (hermiq matrix).
 
 #### Scenario: A department that is off refuses its agents' runs
-@e2e exclude covered by ScheduleDepartmentGateTest::testAnOffDepartmentHoldsOnlyItsOwnAgents (phpunit): with Sociaal domein off and Burgerzaken on, the gate answers skipped_department_off for the Sociaal domein agent and nothing for the Burgerzaken agent. The dispatcher records that status through the shared recordGateSkip, covered by ScheduleServiceTest::testAnUnreadableAgentDepartmentHoldsTheRun (the status on the schedule); the audit entry of a department skip is asserted for the kill-switch only (testKillSwitchSkipsRun).
 - **GIVEN** the departments Burgerzaken and Sociaal domein, each with an agent
 - **WHEN** an admin switches AI off for Sociaal domein and both agents are due to run
 - **THEN** the Sociaal domein agent's run is refused and the refusal is recorded
 - **AND** the Burgerzaken agent's run goes ahead
 
-@e2e exclude a server-side gate with no screen of its own. `ScheduleDepartmentGateTest::testAnOffDepartmentHoldsOnlyItsOwnAgents` (phpunit) sees the Sociaal domein agent's run held as `skipped_department_off` and the Burgerzaken agent's let through. The refusal appears in the evidence file, read back by `DepartmentEvidenceTest::testTheEvidenceListsTheSwitchAndTheRefusedRuns`; the write of the refusal itself is not asserted here.
-
 #### Scenario: The organisation kill-switch wins over a department that is on
-@e2e exclude covered by ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn (phpunit): with the organisation's switch engaged, an agent of a department that is on is answered skipped_killswitch.
 
 
 - **GIVEN** a department whose AI switch is on
 - **WHEN** an admin engages the organisation-wide kill-switch
 - **THEN** that department's agents do not run either
 
-@e2e exclude a server-side gate with no screen of its own. `ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn` (phpunit) engages the kill-switch for an agent whose department is on and sees its run held as `skipped_killswitch`.
-
 #### Scenario: Only an admin switches a department
-@e2e exclude covered by DepartmentControlControllerTest::testOnlyAnAdminSwitchesADepartment (phpunit): a user who is not an administrator gets 403 and nothing is saved, so the department keeps its state.
 - **WHEN** a user who is not an admin tries to switch a department off
 - **THEN** the system refuses the change and the department's state stays as it was
-
-@e2e exclude covered by `DepartmentControlControllerTest::testOnlyAnAdminSwitchesADepartment` (phpunit): a caller who is not an admin gets 403 and nothing is written. The department marker's own guard is `AgentDepartmentGuardListenerTest::testAMemberCannotChangeTheDepartment`.
 
 ### Requirement: An admin SHALL be able to download evidence that AI was off for a department
 
@@ -445,26 +431,19 @@ the department was off, taken from the audit trail.
 Rows: `co-disable-dept` (hermiq matrix).
 
 #### Scenario: The evidence file lists the switch and the refused runs
-@e2e exclude covered by DepartmentEvidenceTest::testTheEvidenceListsTheSwitchAndTheRefusedRuns and DepartmentControlControllerTest::testTheEvidenceIsADownloadNamedAfterTheDepartment (phpunit): the evidence names the admin and the time of each switch and lists the runs refused while off, taken from the audit entries; the download is named after the department.
 - **GIVEN** an admin switched Sociaal domein off at 14:00 and one run was refused at 15:10
 - **WHEN** the admin downloads the evidence for Sociaal domein
 - **THEN** the file names the admin, the time 14:00, and the run refused at 15:10
 
-@e2e exclude covered by `DepartmentEvidenceTest::testTheEvidenceListsTheSwitchAndTheRefusedRuns` (phpunit): the evidence names the admin, the switch time 14:00 and the run refused at 15:10. The download itself is `DepartmentControlControllerTest::testTheEvidenceIsADownloadNamedAfterTheDepartment`.
-
 #### Scenario: The department list shows who switched it off
-@e2e exclude covered by DepartmentEvidenceTest::testTheListShowsWhoSwitchedItOffAndTheRefusedCount (phpunit): the list row says off, who switched it, when, and counts only the refusals since the switch. The approvals page's own rendering of that row is not driven here.
 - **WHEN** an admin opens the approvals page while Sociaal domein is off
 - **THEN** the department shows "off", the person who switched it off, the time, and the count of refused runs
-
-@e2e exclude covered by `DepartmentEvidenceTest::testTheListShowsWhoSwitchedItOffAndTheRefusedCount` (phpunit, the rows) and the vitest case 'shows a department that is off with who switched it, the refused runs and the evidence link' in tests/vitest/department-switch-list.spec.js (the rendered list).
 
 ### Requirement: An agent can ask a person a question with suggested answers (REQ-ASKHOLD-001)
 
 The system MUST offer agents the tool `hermiq.askPerson` with a question, up to four suggested answers and an optional free-text answer. Calling it MUST end the turn. In interactive chat the question MUST show under the answer with a button per suggested answer; choosing one MUST send it as the next message.
 
 #### Scenario: An agent asks which municipality a request is for
-@e2e exclude covered by tests/vitest/agent-question-card.spec.js 'shows the question, one button per suggested answer and a text box' and 'emits the chosen suggested answer', tests/vitest/chat-agent-question.spec.js 'sends the chosen answer as the next message' (vitest) and FacadeToolInvokerAskPersonTest (phpunit): the question shows with a button per option and a text box, and the chosen answer is sent as the next message. That the agent then continues with it is the model's turn and is not driven here.
 - GIVEN a case handler in chat with an intake agent that cannot tell which municipality a request belongs to
 - WHEN the agent calls `hermiq.askPerson` with "Which municipality is this for?" and the options "Utrecht", "Nieuwegein" and "Houten"
 - THEN the chat shows the question with three buttons and a text box, and choosing "Houten" sends "Houten" and the agent continues with it
@@ -474,7 +453,6 @@ The system MUST offer agents the tool `hermiq.askPerson` with a question, up to 
 The system MUST turn a question asked in a scheduled, flow or webhook run into a pending approval of source type `question`, routed to the run's reviewer or else the agent owner, shown in the approval inbox and in Talk. Answering it MUST re-dispatch the run with the answer added. An unanswered question MUST expire as denied after 7 days.
 
 #### Scenario: A nightly run asks the team lead and continues in the morning
-@e2e exclude covered by ApprovalServiceAskAndHoldTest::testAQuestionBecomesOnePendingApprovalForTheSchedulesReviewer and ::testAnsweringDispatchesTheRunAgainWithTheAnswer (phpunit) and ApprovalControllerTest::testAReviewerAnswersAQuestion (phpunit): the question becomes one pending approval for the schedule's reviewer, answering dispatches the run again with the answer in its prompt, and the approval keeps the run id, the answer and the new run id. Choosing the answer in the inbox is the controller call, with the service doubled.
 - GIVEN a nightly agent run that asks "Close the three duplicate reports?" with the options "Yes, close them" and "No, keep them"
 - WHEN the team lead opens the approval inbox in the morning and chooses "Yes, close them"
 - THEN the run is dispatched again with the answer, and its run history links the question, the answer and the new run
@@ -484,7 +462,6 @@ The system MUST turn a question asked in a scheduled, flow or webhook run into a
 The system MUST let an agent owner set `holdOutput` on an agent or a schedule. With it set, scheduled delivery and outbound message tools MUST create a pending approval of source type `draft` instead of sending. The reviewer MUST be able to release it, edit the message and release it, or discard it with a reason. Recipients MUST NOT be editable. The approval MUST record the original and the sent text.
 
 #### Scenario: A weekly report is checked before it reaches the council
-@e2e exclude covered by ApprovalServiceAskAndHoldTest::testHeldOutputBecomesAPendingDraftAndIsNotDelivered and ::testAnEditedReleaseDeliversTheEditAndRecordsBothVersions (phpunit) and tests/vitest/draft-review-modal.spec.js 'edits and releases a report with only its new text' (vitest): held output is a pending draft and nothing is delivered, and an edited release delivers the corrected text and records the original and the sent text. The 'Drafts' heading of the inbox is not asserted here.
 - GIVEN a schedule with `holdOutput` that delivers a weekly report by email
 - WHEN the run finishes
 - THEN no mail is sent, the reviewer's inbox shows the draft under "Drafts", and after correcting one figure and choosing "Edit and release" the mail goes out with the corrected text and the approval shows both versions

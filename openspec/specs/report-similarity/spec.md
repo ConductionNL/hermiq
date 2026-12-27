@@ -74,7 +74,6 @@ items. The middle band is where a human's attention belongs.
 
 - **WHEN** an administrator reads the grouping settings
 - **THEN** both thresholds MUST be shown and MUST be editable
-- @e2e exclude covered by tests/vitest/admin-settings-rendered.spec.js 'shows both thresholds and the comparison window from the server' and 'saves both edited thresholds as numbers' (vitest)
 
 ### Requirement: Grouping MUST be additive and reversible without loss
 

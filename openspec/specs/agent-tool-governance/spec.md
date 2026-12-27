@@ -198,7 +198,6 @@ export (CSV + JSON). The system MUST NOT fabricate rows when no invocations have
 - **THEN** the system MUST list the recorded invocations (newest first) with tool id, acting
   identity, parameter summary, result summary, data touched, and timestamp, scoped to the operator's
   tenant
-- @e2e exclude needs recorded tool calls from past runs; covered by ToolOversightControllerTest::testToolInvocationsRichSourceTenantScopedNewestFirst and ToolInvocationLogTest::testRichRowsAreTheOwnersCallsInTheWindowNewestFirst (tenant-scoped, newest first) and ToolInvocationRowsTest::testNewestFirstOrdersByTimestampDescending (phpunit)
 - **AND** the system MUST offer an export of those rows
 
 #### Scenario: The richer invocation audit shape is not yet available

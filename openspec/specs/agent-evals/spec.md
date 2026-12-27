@@ -391,8 +391,6 @@ construction assertions (with-half = installed ∪ linked, per-skill detach).
 
 #### Scenario: Baseline mode requires linked skills
 
-@e2e exclude covered by EvalRunControllerTest::testBaselineWithEmptySkillRefsReturns400 (phpunit; an empty skillRefs with baseline true answers 400) and EvalRunServicePairedTest::testBaselineWithoutLinkedSkillsIsRejected (no case executes)
-
 - GIVEN a dataset whose `skillRefs` is empty
 - WHEN the owner triggers a run with `baseline: true`
 - THEN the response MUST be `400` and no case executes
