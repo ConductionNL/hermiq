@@ -157,6 +157,10 @@ final class ListenerRegistrar {
 		// write path (models-several-models-per-turn, REQ-MENS-001).
 		$context->registerEventListener(event: ObjectCreatingEvent::class, listener: AgentEnsembleGuardListener::class);
 		$context->registerEventListener(event: ObjectUpdatingEvent::class, listener: AgentEnsembleGuardListener::class);
+		// An agent's own provider and model stay inside the model policy when saved,
+		// on every write path (agent-management-ui, create and configure an agent).
+		$context->registerEventListener(event: ObjectCreatingEvent::class, listener: AgentModelPolicyGuardListener::class);
+		$context->registerEventListener(event: ObjectUpdatingEvent::class, listener: AgentModelPolicyGuardListener::class);
 		// An agent's temperature stays within 0 to 2 (spec-coverage-built-rows, REQ-SPCOV-002).
 		$context->registerEventListener(event: ObjectCreatingEvent::class, listener: AgentTemperatureGuardListener::class);
 		$context->registerEventListener(event: ObjectUpdatingEvent::class, listener: AgentTemperatureGuardListener::class);
