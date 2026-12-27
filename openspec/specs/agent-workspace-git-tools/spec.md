@@ -163,18 +163,24 @@ applied patch MUST NOT be a possible outcome.
 @e2e exclude path confinement on MCP tool arguments, no screen takes a path; covered by PHPUnit in tests/Unit/Service/Workspace/WorkspacePathGuardTest.php
 
 #### Scenario: A traversal path is refused
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspacePathGuardTest.php::testATraversalPathIsRefusedBeforeAnyFilesystemOperation (phpunit, one case per traversal form: the path-outside-workspace error code, before any filesystem operation)
+
 - GIVEN an agent holding a file-write grant
 - WHEN it supplies a path containing a parent-directory traversal segment
 - THEN the call MUST be refused with a stable error code indicating the path is outside the workspace
 - AND no file MUST be created, modified or read
 
 #### Scenario: A symlink escape is refused
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspacePathGuardTest.php::testASymlinkEscapeIsRefusedAfterResolutionNotOnItsLexicalForm and ::testALinkInsideTheWorkspaceStillResolves (phpunit: refused after resolution, a link that stays inside still resolves)
+
 - GIVEN a workspace containing a symbolic link whose target is outside the workspace root
 - WHEN the agent supplies a workspace-relative path that resolves through that link
 - THEN the call MUST be refused after symlink resolution
 - AND the refusal MUST NOT depend on the lexical form of the supplied path
 
 #### Scenario: A patch touching a refused path is rejected whole
+@e2e exclude partly covered by tests/Unit/Service/Workspace/WorkspacePathGuardTest.php::testAPatchTouchingARefusedPathIsRejectedWhole (phpunit: a patch with one good hunk and one .git/hooks target is rejected with the path-forbidden error code and the good target is unchanged). The scenario's refused target is one outside the workspace root; the test uses the metadata directory, and a patch with an outside target is not tested.
+
 - GIVEN a patch whose hunks target several files, one of which resolves outside the workspace
 - WHEN the patch is applied
 - THEN the whole patch MUST be rejected
@@ -193,21 +199,27 @@ The system MUST NOT implement this as an allowlist of permitted metadata files: 
 configuration keys that cause a command to be executed grows with the version control system, so
 an allowlist would reproduce the denylist weakness this capability exists to avoid.
 
-@e2e exclude a refusal inside the git tool runner, no screen; covered by PHPUnit in tests/Unit/Service/Workspace/GitRunnerTest.php
+@e2e exclude a refusal of a write to the repository metadata directory, no screen; covered per scenario below by tests/Unit/Service/Workspace/WorkspacePathGuardTest.php
 
 #### Scenario: A hook write is refused
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspacePathGuardTest.php::testAHookWriteIsRefusedAsForbidden (phpunit: the path-forbidden error code and no file created)
+
 - GIVEN an agent holding a file-write grant over a materialised workspace
 - WHEN it writes to a path resolving under the repository metadata directory's hooks location
 - THEN the call MUST be refused with a stable error code indicating a forbidden path
 - AND no file MUST be created
 
 #### Scenario: A configuration write is refused
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspacePathGuardTest.php::testAConfigurationWriteIsRefusedThoughItLiesInsideTheRoot (phpunit: .git/config in three spellings, and a link into the metadata directory in ::testALinkThatLeadsIntoTheMetadataDirectoryIsRefusedForWrites). A patch that writes under .git is rejected whole by ::testAPatchTouchingARefusedPathIsRejectedWhole, which uses a hooks target; the configuration file goes through the same check, but no test names it in a patch.
+
 - GIVEN the same agent
 - WHEN it writes to the repository's own configuration file, whether directly or through a patch
 - THEN the call MUST be refused
 - AND the refusal MUST occur even though the path lies inside the workspace root
 
 #### Scenario: The refusal is a blanket rule, not an allowlist
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspacePathGuardTest.php::testTheRefusalIsABlanketRuleNotAnAllowlist (phpunit: .git/description and .git itself are refused)
+
 - GIVEN a write target under the repository metadata directory that no known configuration key makes executable
 - WHEN the write is attempted
 - THEN it MUST still be refused
