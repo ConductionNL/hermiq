@@ -10,10 +10,12 @@ Every user-visible string, component name, store, route name and API call on the
 #### Scenario: A user reads the interface
 - **WHEN** a user opens the session surface in English or in Dutch
 - **THEN** no rendered string says "conversation", including strings that come from the Dutch catalogue rather than the English source
+- @e2e exclude covered by tests/session-word.spec.js 'no English string on the surface says "conversation"' and 'no Dutch string on the surface says "conversation", except for a Talk room' (node, in check:specs)
 
 #### Scenario: A developer greps the frontend
 - **WHEN** `grep -ri conversation src/` is run after the change
 - **THEN** the only hits are the Talk bridge, the chat and stream wire keys, the conversational-authoring spec name, and the comments explaining the deprecated API aliases
+- @e2e exclude a source property; covered on the session surface (the Chat page and its session modals) by tests/session-word.spec.js 'a grep for "conversation" finds only the allowed names' (node, in check:specs)
 
 ### Requirement: Starting a new session MUST produce a visible result
 
@@ -66,6 +68,7 @@ Each session row MUST carry a "Session actions" menu instead of a single archive
 #### Scenario: A participant opens the menu
 - **WHEN** a user whose role in the session is participant opens the row's action menu
 - **THEN** Continue is offered and Archive session, Restore session and Delete session are not
+- @e2e exclude a shared session needs a second user; covered by tests/vitest/chat-template-wiring.spec.js 'a participant row has no archive, restore, delete or invite action' (vitest)
 
 ### Requirement: Human and automated sessions MUST be listed separately
 
@@ -93,6 +96,7 @@ A UI claim about this surface MUST be made against a bundle confirmed to be the 
 #### Scenario: Verifying any of the above in a browser
 - **WHEN** a UI claim is about to be made
 - **THEN** the app version has been bumped and the served bundle has been confirmed to contain a string unique to the change, before the observation is trusted
+- @e2e exclude a rule for whoever verifies the UI by hand, not behaviour of the app; no test can assert it
 
 ### Requirement: A session may name the record it is about
 
