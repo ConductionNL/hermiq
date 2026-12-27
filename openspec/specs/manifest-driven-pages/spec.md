@@ -18,12 +18,15 @@ reserved empty grid cells (ADR-062).
   `config.schema:"agent"`
 - AND every widget in `config.layout[]` occupies exactly its declared `gridWidth` ×
   `gridHeight` with no widget left without a `gridHeight` sized to its content
+- e2e: `tests/e2e/spec-coverage/agent-detail-route.spec.ts`
+- e2e: `tests/e2e/spec-coverage/agent-detail-grid-and-inline-edit.spec.ts`
 
 #### Scenario: A missing or inaccessible agent still shows a graceful empty state
 
 - GIVEN an agent id that does not exist or is not visible to the caller
 - WHEN the page loads
 - THEN the page shows an empty/not-found state instead of throwing an unhandled error
+- e2e: `tests/e2e/spec-coverage/agent-detail-route.spec.ts`
 
 ### Requirement: Agent core config fields are editable via a data widget with tools excluded
 
@@ -41,6 +44,7 @@ this widget's `content.include[]`.
 - THEN the change is persisted through the same `agentStore` save path the widget already
   uses
 - AND the `tools` field does NOT appear in this widget
+- e2e: `tests/e2e/spec-coverage/agent-detail-grid-and-inline-edit.spec.ts`
 
 #### Scenario: Editing tools uses the existing Edit-agent modal
 
