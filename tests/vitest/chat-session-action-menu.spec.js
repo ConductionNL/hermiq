@@ -162,6 +162,33 @@ async function rowsOf(sessions) {
 	}))
 }
 
+/**
+ * Mount the page with no sessions and let its opening loads settle.
+ *
+ * @param {boolean} [attach] Attach the page to the document, so focus is real.
+ * @return {Promise<object>} The wrapper.
+ */
+async function mountPage(attach = false) {
+	api.listSessions.mockImplementation(async () => ({
+		results: [],
+		total: 0,
+		truncated: false,
+	}))
+	const wrapper = shallowMount(Chat, {
+		attachTo: attach ? document.body : undefined,
+		global: {
+			mocks: { t, n },
+			components: {
+				NcActions: { render: () => null },
+				NcActionButton: { render: () => null },
+			},
+			renderStubDefaultSlot: true,
+		},
+	})
+	await flushPromises()
+	return wrapper
+}
+
 beforeEach(() => {
 	vi.clearAllMocks()
 	store.errors = {}
@@ -228,5 +255,40 @@ describe('the session row action menu (session-surface)', () => {
 		])
 
 		expect(row.meta).toBe('Just now')
+	})
+
+	// @spec openspec/specs/session-surface/spec.md#scenario-no-session-selected
+	it('shows the Start a session empty state while no session is selected, and not once one is', async () => {
+		const wrapper = await mountPage()
+
+		const surface = wrapper.find('[data-testid="chat-start-surface"]')
+		expect(surface.exists()).toBe(true)
+		expect(surface.find('h3').text()).toBe('Start a session')
+
+		wrapper.vm.activeSession = { uuid: 's1', title: 'WOZ' }
+		await flushPromises()
+		expect(wrapper.find('[data-testid="chat-start-surface"]').exists()).toBe(
+			false,
+		)
+	})
+
+	// @spec openspec/specs/session-surface/spec.md#scenario-no-session-is-open
+	it('moves focus to the first agent card and scrolls to the top when New session is used with no session open', async () => {
+		const wrapper = await mountPage(true)
+		const surface = wrapper.find('.chat-page__empty').element
+		const card = document.createElement('button')
+		card.className = 'agent-selector__card-button'
+		const wrap = document.createElement('div')
+		wrap.className = 'agent-selector__card'
+		wrap.appendChild(card)
+		surface.appendChild(wrap)
+		surface.scrollTop = 120
+
+		wrapper.vm.newSession()
+		await flushPromises()
+
+		expect(surface.scrollTop).toBe(0)
+		expect(document.activeElement).toBe(card)
+		wrapper.unmount()
 	})
 })

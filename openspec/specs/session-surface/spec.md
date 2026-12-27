@@ -26,6 +26,7 @@ The new-session control MUST change something the user can see, whether or not a
 #### Scenario: No session is open
 - **WHEN** no session is open and the user activates the new-session control
 - **THEN** the interface still changes visibly rather than appearing to ignore the click
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'moves focus to the first agent card and scrolls to the top when New session is used with no session open' (vitest); the focus move is the visible change
 
 ### Requirement: The empty state MUST invite starting a session
 
@@ -34,6 +35,7 @@ When no session is selected, the thread column MUST show a "Start a session" emp
 #### Scenario: No session selected
 - **WHEN** the user has no session selected
 - **THEN** the thread column shows a "Start a session" empty state rather than a bare grid of agent cards
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'shows the Start a session empty state while no session is selected, and not once one is' (vitest)
 
 #### Scenario: Agent cards are fully visible
 - **WHEN** the start-a-session surface renders its agent cards
