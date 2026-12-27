@@ -48,6 +48,8 @@ introduce a second tool-execution path or side channel for workspace access.
 @e2e exclude the governed MCP tool surface of the llm-runner has no screen, a browser cannot call it; covered by PHPUnit in tests/Unit/Service/Workspace/WorkspaceToolsetReadTest.php, tests/Unit/Service/Workspace/ForgeLocatorTest.php and tests/Unit/Mcp/HermiqToolProviderWorkspaceRoutingTest.php
 
 #### Scenario: A free-form command tool is not offered
+@e2e exclude covered by tests/Unit/Mcp/WorkspaceToolSurfaceClosedTest.php (phpunit): no workspace tool takes a command, subcommand, refspec, remote, URL or force argument, and none is a force push, ref deletion or history rewrite; breaking the check by naming a commit argument `command` turns it red
+
 - GIVEN an agent granted every tool in the workspace surface
 - WHEN the agent enumerates its tools
 - THEN no tool accepting a command string, a subcommand argument, a refspec or a remote URL is present
