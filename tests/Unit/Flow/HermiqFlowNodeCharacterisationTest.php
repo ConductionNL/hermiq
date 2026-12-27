@@ -26,20 +26,21 @@ use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
 
-/**
- * @covers \OCA\Hermiq\Flow\HermiqAgentNode
- * @covers \OCA\Hermiq\Flow\HermiqWorkloadNode
- * @uses \OCA\Hermiq\Flow\AgentStepRun
- * @uses \OCA\Hermiq\Flow\FlowItemSlot
- * @uses \OCA\Hermiq\Flow\ItemPlaceholders
- * @uses \OCA\Hermiq\Flow\WorkloadStageRun
- * @uses \OCA\Hermiq\Service\StageOptions
- * @uses \OCA\Hermiq\Service\StageRequest
- * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
- */
+#[CoversClass(\OCA\Hermiq\Flow\HermiqAgentNode::class)]
+#[CoversClass(\OCA\Hermiq\Flow\HermiqWorkloadNode::class)]
+#[UsesClass(\OCA\Hermiq\Flow\AgentStepRun::class)]
+#[UsesClass(\OCA\Hermiq\Flow\FlowItemSlot::class)]
+#[UsesClass(\OCA\Hermiq\Flow\ItemPlaceholders::class)]
+#[UsesClass(\OCA\Hermiq\Flow\WorkloadStageRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageOptions::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\OwnerRunRequest::class)]
 class HermiqFlowNodeCharacterisationTest extends TestCase {
 
 	private const AGENT_ID = '352f552f-0000-0000-0000-000000000001';
@@ -352,9 +353,8 @@ class HermiqFlowNodeCharacterisationTest extends TestCase {
 	 * @param string $message The refusal.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedWorkloadConfigs
 	 */
+	#[DataProvider('refusedWorkloadConfigs')]
 	public function testAWorkloadConfigIsRefusedWithItsMessage(array $config, string $message): void {
 		$node = $this->asyncNode(result: []);
 

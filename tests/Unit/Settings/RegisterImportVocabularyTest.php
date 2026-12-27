@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
 use OCA\OpenRegister\Service\Schemas\PropertyValidatorHandler;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -107,9 +108,8 @@ class RegisterImportVocabularyTest extends TestCase {
 	 * @param string $file The register file under lib/Settings.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider registerFiles
 	 */
+	#[DataProvider('registerFiles')]
 	public function testEverySchemaPassesTheImportValidator(string $file): void {
 		$register = json_decode(
 			(string)file_get_contents(__DIR__ . '/../../../lib/Settings/' . $file),

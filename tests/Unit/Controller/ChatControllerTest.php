@@ -37,6 +37,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -567,10 +568,10 @@ class ChatControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider answerCacheBypassValues
 	 *
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
 	 */
+	#[DataProvider('answerCacheBypassValues')]
 	public function testAskingTheModelAgainBypassesTheAnswerCache(mixed $sent, bool $expected): void {
 		$this->stubParams(['conversation' => 'conv-1', 'message' => 'Wanneer?', 'answerCacheBypass' => $sent]);
 		$this->objectService->method('find')->willReturn(

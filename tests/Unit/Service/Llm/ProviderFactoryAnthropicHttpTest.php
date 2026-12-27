@@ -37,6 +37,7 @@ use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\TaskProcessing\IManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -276,9 +277,8 @@ class ProviderFactoryAnthropicHttpTest extends TestCase {
 	 * @param string               $message  The expected message (prefix).
 	 *
 	 * @return void
-	 *
-	 * @dataProvider failures
 	 */
+	#[DataProvider('failures')]
 	public function testEachHttpFailureHasItsMessage(array $response, string $message): void {
 		$factory = $this->factory([$response]);
 

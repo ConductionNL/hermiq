@@ -26,16 +26,19 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\GitHubCatalogPayload;
 use OCA\Hermiq\Service\FederatedStoreCatalog;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Every card outcome, with its exact fields in their exact order.
  *
- * @covers \OCA\Hermiq\Service\GitHubCatalogPayload
- * @uses \OCA\Hermiq\Service\SkillSerializer
  *
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
  */
+#[CoversClass(\OCA\Hermiq\Service\GitHubCatalogPayload::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillSerializer::class)]
 class GitHubCatalogCardGoldenTest extends TestCase {
 
 	/**
@@ -82,9 +85,8 @@ class GitHubCatalogCardGoldenTest extends TestCase {
 	 * @param array<string, mixed> $expected The fields after the base.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testCardOutcome(string $kind, ?string $contents, array $expected): void {
 		$base = ['owner' => 'acme', 'repo' => 'repo', 'stars' => 3, 'kind' => $kind];
 
