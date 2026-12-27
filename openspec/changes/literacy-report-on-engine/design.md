@@ -1,0 +1,43 @@
+# Design: literacy report on the engine
+
+## The figures today
+
+`LiteracyReport::overview()` returns, per person with at least one completion in the
+organisation, `done` (distinct lessons finished at the current version, in either language),
+`total` (the number of lessons) and `complete` (`done === total`, total above 0).
+`csv()` writes the same rows. `evidence()` counts the people with an `agentsession` updated in
+the last 90 days who are complete.
+
+## Mapping onto the template
+
+| Today | Template section |
+| --- | --- |
+| rows per person | `completionPerPerson`: grouped by `userId` on `literacycompletion`, metric `count_distinct` of `lessonSlug` |
+| `total` | `lessons`: total, `count_distinct` of `slug` on `literacylesson`, filter `locale: en` |
+| organisation scope | the template's `dataSource.filters` carries the `organisation` parameter |
+| CSV | the engine's csv writer, no own CSV code (the engine already quotes formula leads) |
+| recent agent users | `recentAgentUsers`: total, `count_distinct` of `userId` on `agentsession`, `dateField` `_updated`, period the last 90 days |
+
+## Deliberate differences, to settle before the old code is removed
+
+1. **Current version only.** `done` counts a completion only when `lessonVersion` is at least the
+   lesson's current version. A filter cannot compare against another schema's value. Options:
+   (a) the completion object carries `current: true`, cleared by the lesson save when the lesson's
+   version rises (a lifecycle on the lesson schema, no service code); (b) the template counts all
+   versions and the difference is named here. Recommendation: (a), because REQ-AILIT-001 says a new
+   lesson version shows as not done.
+2. **Two languages.** A person may finish a lesson in `en` and another in `nl`; `done` counts
+   distinct `lessonSlug` across both. `count_distinct` over `lessonSlug` gives the same.
+3. **Evidence status.** `satisfied`, `partial` and `unevidenced` are a rule over two engine figures
+   (recent users, and recent users who are complete). The status keeps being computed at read time
+   in the compliance seam from the engine's figures, never stored: a template is a counting tool and
+   holds no thresholds.
+4. **Rights.** The old code reads with `_rbac: false`; the organisation admin check sits in the
+   controller. The engine reads with the caller's rights, so an organisation admin needs read
+   rights on the completion schema; the register's authorisation grants them.
+
+## Parity test
+
+A fixture of lessons, completions and sessions with the figures `LiteracyReport` produces (kept as
+JSON in `tests/Fixtures/`) is rendered through the template and compared figure by figure. The test
+is written before the old class is deleted and keeps the fixture after.
