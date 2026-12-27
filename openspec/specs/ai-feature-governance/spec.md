@@ -176,6 +176,7 @@ and `AI::Assistance`, permissions `admin.ai_provider` and
 - **GIVEN** a feature with no provider or model set
 - **WHEN** it runs
 - **THEN** the effective `ModelPolicy` default MUST be used
+- @e2e exclude covered by FeatureProviderResolverTest::testAnUnboundFeatureFallsBackToThePolicyDefault (phpunit)
 
 ### Requirement: The feature binding narrows the policy and is re-checked on every turn
 
