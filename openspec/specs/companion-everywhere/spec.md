@@ -17,6 +17,7 @@ template of ours on those pages to add one to.
 - **GIVEN** a document open in any of the four supported office suites
 - **WHEN** the page has loaded
 - **THEN** the companion MUST be present without leaving the editor
+- @e2e exclude needs an office suite installed, which the test instances lack; the init script mounts on any page of an app that is not Hermiq, which tests/vitest/companion-mount.spec.js 'mounts on another app's page with that app as context and no file' and 'takes the open file from the fileId query parameter' cover, and tests/e2e/companion-everywhere.spec.ts 'mounts exactly once on a Files page that frames an office document' checks on an instance with a document (vitest, playwright)
 
 #### Scenario: The companion stays reachable over the file viewer
 
