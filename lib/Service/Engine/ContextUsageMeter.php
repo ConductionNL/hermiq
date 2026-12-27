@@ -79,6 +79,8 @@ final class ContextUsageMeter {
 	 * @param array<string, mixed> $turn The turn.
 	 *
 	 * @return bool Whether a tool was used.
+	 *
+	 * @spec openspec/specs/answer-transparency/spec.md#requirement-a-person-sees-how-full-the-models-context-is-req-atrn-004
 	 */
 	public function usedTools(array $turn): bool {
 		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {
