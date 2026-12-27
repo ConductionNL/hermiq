@@ -54,6 +54,8 @@ introduce a second tool-execution path or side channel for workspace access.
 - AND there is no tool by which the agent can express a force push, a ref deletion or a history rewrite
 
 #### Scenario: The repository is named by slug, never by URL
+@e2e exclude covered by tests/Unit/Service/Workspace/ForgeLocatorTest.php::testAnythingButASlugIsRefused and ::testTheCloneUrlUsesTheConfiguredBase (phpunit): a URL, a path, a traversal or a .git suffix is refused as a repository, and the clone URL is built from the configured forge base plus the slug; with the pattern check disabled the first one fails
+
 - GIVEN a tool that materialises or pushes a repository
 - WHEN the agent supplies the repository argument
 - THEN the argument MUST be a forge-relative repository slug
