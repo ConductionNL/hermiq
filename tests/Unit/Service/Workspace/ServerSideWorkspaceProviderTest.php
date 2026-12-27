@@ -62,6 +62,9 @@ final class ServerSideWorkspaceProviderTest extends TestCase {
 		exec('rm -rf ' . escapeshellarg($this->base));
 	}//end tearDown()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-the-model-never-learns-a-filesystem-path
+	 */
 	public function testOpenReturnsAnOpaqueIdRepositoryRefAndHeadButNoPath(): void {
 		$result = $this->provider()->open(runKey: 'run-a', cloneUrl: 'file://' . $this->forge, repository: 'example-org/example-app', ref: 'development', depth: 5);
 
