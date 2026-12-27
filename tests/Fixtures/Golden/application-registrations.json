@@ -92,6 +92,18 @@
         [
             "registerEventListener",
             "OCA\\OpenRegister\\Event\\ObjectCreatingEvent",
+            "OCA\\Hermiq\\Listener\\AgentTemperatureGuardListener",
+            0
+        ],
+        [
+            "registerEventListener",
+            "OCA\\OpenRegister\\Event\\ObjectUpdatingEvent",
+            "OCA\\Hermiq\\Listener\\AgentTemperatureGuardListener",
+            0
+        ],
+        [
+            "registerEventListener",
+            "OCA\\OpenRegister\\Event\\ObjectCreatingEvent",
             "OCA\\Hermiq\\Listener\\AgentEnsembleGuardListener",
             0
         ],
@@ -104,13 +116,13 @@
         [
             "registerEventListener",
             "OCA\\OpenRegister\\Event\\ObjectCreatingEvent",
-            "OCA\\Hermiq\\Listener\\AgentTemperatureGuardListener",
+            "OCA\\Hermiq\\Listener\\AgentModelPolicyGuardListener",
             0
         ],
         [
             "registerEventListener",
             "OCA\\OpenRegister\\Event\\ObjectUpdatingEvent",
-            "OCA\\Hermiq\\Listener\\AgentTemperatureGuardListener",
+            "OCA\\Hermiq\\Listener\\AgentModelPolicyGuardListener",
             0
         ],
         [
