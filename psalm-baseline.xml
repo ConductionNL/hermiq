@@ -4,10 +4,8 @@
     <TaintedHtml>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedHtml>
     <TaintedTextWithQuotes>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedTextWithQuotes>
@@ -371,13 +369,6 @@
     <UnusedMethod>
       <code><![CDATA[card]]></code>
       <code><![CDATA[toolCalls]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Chat/SessionSerializer.php">
-    <UnusedMethod>
-      <code><![CDATA[deletedAtOf]]></code>
-      <code><![CDATA[identityFields]]></code>
-      <code><![CDATA[shareCountFor]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Chat/SessionSubject.php">
