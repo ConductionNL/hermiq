@@ -203,6 +203,8 @@ The system MUST suppress that confirmation for an invocation whose matching gran
 The approvals inbox MUST offer "Details" on every pending approval. For a held tool call the details MUST name the tool, say whether it reads, changes, sends or deletes, name its reach, and show its arguments as stored after redaction. For a held run of a schedule, flow or webhook the details MUST list the agent's granted tools with the same labels. The details MUST show why the action was held. Approve and deny MUST be available from the details.
 
 #### Scenario: A reviewer checks a held deletion
+@e2e exclude partly covered by tests/vitest/delete-secret-preview-dialogs.spec.js ('labels effects and reach, and pretty-prints arguments') and tests/vitest/approval-inbox-rows.spec.js ('opens the details of a row, and closes them again') (vitest): Details opens on a row, and the dialog labels an effect "Deletes" and the reach "Your own files and data". That the file path it would delete is shown is not asserted, and the scenario says "Your own files" where the code says "Your own files and data".
+
 - GIVEN a reviewer with a pending approval for the agent "Archive helper" to call a tool that deletes a file
 - WHEN they open "Details" on it in the approvals inbox
 - THEN they see the tool's name, "Deletes", the reach "Your own files", and the file path it would delete
@@ -289,6 +291,8 @@ the schedule name, the bound agent, the prompt, and the `requestedAt`, and MUST 
 be actionable for them.
 
 #### Scenario: A reviewer sees their pending approvals
+@e2e exclude partly covered by tests/vitest/approval-inbox-rows.spec.js ('draws one row per held run, with its schedule, agent and prompt', 'approves a row and reads the list again' and 'opens the deny dialog for a row, and closes it again') (vitest): one row per held run with schedule, agent and prompt, and Approve and Deny on it. That approvals routed to another reviewer are not listed as actionable is decided on the server and is not asserted here.
+
 
 - **GIVEN** a pending `Approval` whose resolved reviewer is the current user (directly
   or via the reviewer group)
@@ -384,6 +388,8 @@ MUST NOT execute the gated run now or later. The deny endpoint MUST be IDOR-guar
 identically to approve.
 
 #### Scenario: The reviewer denies a pending approval
+@e2e exclude partly covered by tests/Unit/Service/ApprovalServiceTest.php::testDenyTransitionsAndDoesNotRun (phpunit): the approval becomes denied with decidedBy and the reason, and the gated agent is never run. decidedAt and the AuditTrail entry are not asserted there.
+
 
 - **GIVEN** a pending `Approval` for schedule S whose reviewer is user R
 - **WHEN** R calls the deny endpoint with a reason
