@@ -64,22 +64,17 @@ class AgentFieldChanges {
 	 * @spec openspec/specs/agent-management-ui/spec.md#REQ-SPCOV-002
 	 */
 	public function changedValue(Event $event, string $field): ?array {
-		if ($this->isOpenWrite(event: $event) === false) {
+		$write = $this->pendingWrite(event: $event);
+		if ($write === null) {
 			return null;
 		}
 
-		$object = $this->written(event: $event);
-		if ($this->agents->isAgent(object: $object) === false) {
+		$was = ['field' => $field, 'before' => $this->previousValue(event: $event, field: $field)];
+		if ($this->writesNewValue(written: $write['data'], was: $was) === false) {
 			return null;
 		}
 
-		$written = array_merge($object->getObject(), $event->getModifiedData());
-		$was     = ['field' => $field, 'before' => $this->previousValue(event: $event, field: $field)];
-		if ($this->writesNewValue(written: $written, was: $was) === false) {
-			return null;
-		}
-
-		return ['agentUuid' => (string)$object->getUuid(), 'value' => $written[$field]];
+		return ['agentUuid' => (string)$write['agent']->getUuid(), 'value' => $write['data'][$field]];
 	}//end changedValue()
 
 	/**
@@ -124,14 +119,14 @@ class AgentFieldChanges {
 	/**
 	 * The field's value before an update; null on a create.
 	 *
-	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The pending write.
-	 * @param string                                  $field The agent field.
+	 * @param Event  $event The pending write.
+	 * @param string $field The agent field.
 	 *
 	 * @return mixed
 	 *
 	 * @spec openspec/specs/agent-management-ui/spec.md#REQ-SPCOV-002
 	 */
-	private function previousValue(ObjectCreatingEvent|ObjectUpdatingEvent $event, string $field): mixed {
+	private function previousValue(Event $event, string $field): mixed {
 		if (($event instanceof ObjectUpdatingEvent) === false) {
 			return null;
 		}

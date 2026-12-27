@@ -75,23 +75,50 @@ class AgentModelPolicyGuardListener implements IEventListener {
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-create-and-configure-an-agent-mvp
 	 */
 	public function handle(Event $event): void {
-		$changed = ($this->changes->changedValue(event: $event, field: 'model') ?? $this->changes->changedValue(event: $event, field: 'provider'));
+		$refused = $this->refusalOf(event: $event);
+		if ($refused === null) {
+			return;
+		}
+
+		$this->changes->refuse(event: $event, field: 'model', message: $refused['message']);
+		$this->logger->info(
+			'[AgentModelPolicyGuardListener] Refused an agent model: {message}',
+			['message' => $refused['message'], 'agent' => $refused['agent']]
+		);
+	}//end handle()
+
+	/**
+	 * The refusal for a write that changes the model or provider to a pair outside the policy, else null.
+	 *
+	 * @param Event $event The pre-save event.
+	 *
+	 * @return array{message: string, agent: string}|null
+	 */
+	private function refusalOf(Event $event): ?array {
+		$changed = $this->changedAgent(event: $event);
 		$write   = $this->changes->pendingWrite(event: $event);
 		if ($changed === null || $write === null) {
-			return;
+			return null;
 		}
 
 		$message = $this->refusal(write: $write);
 		if ($message === null) {
-			return;
+			return null;
 		}
 
-		$this->changes->refuse(event: $event, field: 'model', message: $message);
-		$this->logger->info(
-			'[AgentModelPolicyGuardListener] Refused an agent model: {message}',
-			['message' => $message, 'agent' => $changed['agentUuid']]
-		);
-	}//end handle()
+		return ['message' => $message, 'agent' => $changed['agentUuid']];
+	}//end refusalOf()
+
+	/**
+	 * The change a write makes to the agent's model, else to its provider; null when it makes neither.
+	 *
+	 * @param Event $event The pre-save event.
+	 *
+	 * @return array{agentUuid: string, value: mixed}|null
+	 */
+	private function changedAgent(Event $event): ?array {
+		return ($this->changes->changedValue(event: $event, field: 'model') ?? $this->changes->changedValue(event: $event, field: 'provider'));
+	}//end changedAgent()
 
 	/**
 	 * Why the written provider and model are refused, or null when they may be stored.
