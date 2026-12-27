@@ -10,6 +10,7 @@ register, MCP tools, and Compliance. Each tab MUST render its content within the
 page — none of these four areas MUST also be reachable as a separate top-level nav item.
 
 #### Scenario: A user opens Settings and sees every governance/utility tab
+@e2e exclude spec differs from the code: there is no Settings page with a tab strip; Guardrail policy, Algorithm register and Compliance are entries of the nav's settings section, and MCP tools is a top-level entry
 - **GIVEN** a signed-in hermiq user navigates to Settings
 - **WHEN** the page loads
 - **THEN** the page MUST show a tab strip including General, Guardrail policy, Algorithm
@@ -17,6 +18,7 @@ page — none of these four areas MUST also be reachable as a separate top-level
 - **AND** the General tab MUST be active by default
 
 #### Scenario: MCP tools and Compliance are no longer separate nav items
+@e2e exclude spec differs from the code: Compliance sits in the nav's settings section, but MCP tools is still a standalone menu entry (`McpTools` in src/manifest.json)
 - **GIVEN** the main navigation menu
 - **WHEN** a user inspects the available nav items
 - **THEN** there MUST be no standalone "MCP tools" or "Compliance" nav item
@@ -30,6 +32,7 @@ also render it on the Tenant ops page. The underlying `GuardrailPolicyController
 MUST be unchanged.
 
 #### Scenario: Guardrail policy is administered from Settings, not Tenant ops
+@e2e exclude covered by tests/vitest/settings-section-placement.spec.js (vitest: the policy is a settings-section page and Tenant ops registers no guardrail policy component); editing the policy through the page is covered by its own form tests
 - **GIVEN** an organisation owner opens Tenant ops
 - **WHEN** they look for guardrail policy controls
 - **THEN** no guardrail policy section MUST appear on Tenant ops
