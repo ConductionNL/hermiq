@@ -206,6 +206,8 @@ policy, which is the part deferral could have broken.
 - **THEN** the policy MUST be enforced exactly as it is on the synchronous path it replaced
 - **AND** the system MUST NOT bypass the policy by passing a null organisation
 
+@e2e exclude a background job with no screen of its own. `ConversationManagementHandlerTest::testAPolicyRefusedModelMakesNoCallAndTheTitleFallsBack` (phpunit) has the policy refuse the model for an organisation and sees the organisation passed to the driver, no model call made, and the title falling back to the message. Seen failing with the organisation not passed. The policy's own decision is `ProviderFactoryTest::testOutOfPolicyPairIsRefusedAtTheChokepoint`.
+
 ### Requirement: The model receives the user's turn once
 
 A chat turn SHALL send the user's latest message to the model exactly once, as the
