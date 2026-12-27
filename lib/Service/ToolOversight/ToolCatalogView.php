@@ -228,6 +228,8 @@ class ToolCatalogView {
 	 * @param array<int, string> $grants The agent's raw grant strings.
 	 *
 	 * @return string|null The covering grant, or null.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ToolGrantCodec is OpenRegister's stateless grant codec; there is nothing to inject.
 	 */
 	private function wildcardGrant(string $id, array $grants): ?string {
 		[$app, $subject, $action] = ToolGrantCodec::coordinatesFor(grant: $id);

@@ -57,6 +57,8 @@ final class OutboundToolRule {
 	 * @return bool
 	 *
 	 * @spec openspec/specs/personal-preferences/spec.md#requirement-the-voorkeuren-section-offers-the-drawn-preferences-req-pref-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ToolGrantCodec is OpenRegister's stateless grant codec; there is nothing to inject.
 	 */
 	public static function isOutbound(string $toolId): bool {
 		[, , $name] = ToolGrantCodec::coordinatesFor(grant: trim($toolId));
