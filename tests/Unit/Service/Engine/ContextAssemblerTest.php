@@ -297,6 +297,8 @@ class ContextAssemblerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-context-system/tasks.md#task-2-5
+	 *
+	 * @spec openspec/specs/agent-context-system/spec.md#scenario-an-agent-with-an-attached-context-runs-a-turn
 	 */
 	public function testAssembleForAgentConcatenatesAndNoOps(): void {
 		$ctxA = $this->context(['name' => 'A', 'files' => [], 'objectQueries' => []], 'ctx-a');
