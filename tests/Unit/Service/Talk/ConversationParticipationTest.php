@@ -102,6 +102,8 @@ class ConversationParticipationTest extends TestCase {
 	 * An empty roster means owner-only — the pre-existing behaviour.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-an-unset-roster-means-owner-only
 	 */
 	public function testEmptyRosterMeansOwnerOnly(): void {
 		$data = ['userId' => 'alice'];
