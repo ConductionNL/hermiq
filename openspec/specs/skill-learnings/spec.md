@@ -49,12 +49,16 @@ the SkillLearningsCaptureServiceTest suite keyed exclusively off `skillsUsed`.
 
 #### Scenario: An exercised skill is recorded
 
+@e2e exclude covered by tests/Unit/Service/Engine/ContextAssemblerTest.php::testAssembleSkillsExposesStoredInstallsWhenNoOverride (the exposed skill's uuid comes back as skillsUsed) and tests/Unit/Service/EvalRunServicePairedTest.php::testPlainRunRecordsSkillsUsedAndNoPairedFields (the run's audit entry records it) (phpunit); a context bundle and an audit entry, no browser path.
+
 - GIVEN an agent with an installed `active` skill whose content is injected into the
   run context
 - WHEN the run completes and its run record is persisted
 - THEN the run record's `skillsUsed` MUST contain that skill's uuid
 
 #### Scenario: An installed but unexercised skill gets nothing
+
+@e2e exclude covered by tests/Unit/Service/Engine/ContextAssemblerTest.php (a skill that is not exposed is absent from skillsUsed) and tests/Unit/Service/SkillLearningsCaptureEdgesTest.php::testMissingRunIdentityOrSkillsReadsNothing (a run with no used skills reads and writes nothing) (phpunit); no browser path.
 
 - GIVEN a skill installed on the agent whose content was not loaded into the run
   context for a given run
@@ -82,6 +86,8 @@ deterministically covered by SkillLearningsCaptureServiceTest
 testBodyFrontmatterAndOtherFilesStayByteUnchanged).
 
 #### Scenario: Observations from a run are captured as candidates
+
+@e2e exclude covered by tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testGrammarSerializationIsPinned (date, section tag and run id on the line) and testBodyFrontmatterAndOtherFilesStayByteUnchanged (phpunit); asserted without a browser.
 
 - GIVEN a completed run whose `skillsUsed` contains skill S and whose trace is persisted
 - WHEN the capture pass processes the run
@@ -144,6 +150,8 @@ testCaptureUsageIsRecordedOnTheRunAuditChannel.
 - AND the skip MUST be logged
 
 #### Scenario: Capture tokens count toward the budget window
+
+@e2e exclude covered by tests/Unit/Service/BudgetServiceCoverageTest.php::testACapturePassTokensCountTowardTheBudgetWindow (the status adds a skill-capture entry's tokens, mutation-checked) and tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testCaptureUsageIsRecordedOnTheRunAuditChannel (the pass records it on that channel) (phpunit).
 
 - GIVEN a capture pass that consumed tokens for skill S after run R
 - WHEN the budget status for R's org/agent scope is computed for the current period
