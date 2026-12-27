@@ -31,7 +31,6 @@
  *
  * Covers openspec/changes/nc-native-write-tools/specs/nc-native-tools/spec.md
  *
- * @e2e nc-native-tools::an-operator-inspects-the-tool-before-granting-it
  * @e2e nc-native-tools::an-operator-reviews-an-agents-available-tools
  * @e2e nc-native-tools::an-agent-has-no-explicit-grant
  */
