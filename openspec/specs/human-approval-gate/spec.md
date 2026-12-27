@@ -408,6 +408,8 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **THEN** the Sociaal domein agent's run is refused and the refusal is recorded
 - **AND** the Burgerzaken agent's run goes ahead
 
+@e2e exclude a server-side gate with no screen of its own. `ScheduleDepartmentGateTest::testAnOffDepartmentHoldsOnlyItsOwnAgents` (phpunit) sees the Sociaal domein agent's run held as `skipped_department_off` and the Burgerzaken agent's let through. The refusal appears in the evidence file, read back by `DepartmentEvidenceTest::testTheEvidenceListsTheSwitchAndTheRefusedRuns`; the write of the refusal itself is not asserted here.
+
 #### Scenario: The organisation kill-switch wins over a department that is on
 
 
@@ -415,9 +417,13 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **WHEN** an admin engages the organisation-wide kill-switch
 - **THEN** that department's agents do not run either
 
+@e2e exclude a server-side gate with no screen of its own. `ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn` (phpunit) engages the kill-switch for an agent whose department is on and sees its run held as `skipped_killswitch`.
+
 #### Scenario: Only an admin switches a department
 - **WHEN** a user who is not an admin tries to switch a department off
 - **THEN** the system refuses the change and the department's state stays as it was
+
+@e2e exclude covered by `DepartmentControlControllerTest::testOnlyAnAdminSwitchesADepartment` (phpunit): a caller who is not an admin gets 403 and nothing is written. The department marker's own guard is `AgentDepartmentGuardListenerTest::testAMemberCannotChangeTheDepartment`.
 
 ### Requirement: An admin SHALL be able to download evidence that AI was off for a department
 
@@ -433,9 +439,13 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **WHEN** the admin downloads the evidence for Sociaal domein
 - **THEN** the file names the admin, the time 14:00, and the run refused at 15:10
 
+@e2e exclude covered by `DepartmentEvidenceTest::testTheEvidenceListsTheSwitchAndTheRefusedRuns` (phpunit): the evidence names the admin, the switch time 14:00 and the run refused at 15:10. The download itself is `DepartmentControlControllerTest::testTheEvidenceIsADownloadNamedAfterTheDepartment`.
+
 #### Scenario: The department list shows who switched it off
 - **WHEN** an admin opens the approvals page while Sociaal domein is off
 - **THEN** the department shows "off", the person who switched it off, the time, and the count of refused runs
+
+@e2e exclude covered by `DepartmentEvidenceTest::testTheListShowsWhoSwitchedItOffAndTheRefusedCount` (phpunit, the rows) and the vitest case 'shows a department that is off with who switched it, the refused runs and the evidence link' in tests/vitest/department-switch-list.spec.js (the rendered list).
 
 ### Requirement: An agent can ask a person a question with suggested answers (REQ-ASKHOLD-001)
 
