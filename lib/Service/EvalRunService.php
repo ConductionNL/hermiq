@@ -821,27 +821,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	 * @return ObjectEntity The persisted EvalRun.
 	 */
 	private function recordRun(array $run, array $outcome): ObjectEntity {
-		$saved = $this->store->persistEvalRun(
-			record: new EvalRunRecord(
-				subject: new EvalRunSubject(
-					datasetId: $run['datasetId'],
-					agentId: $run['agentId'],
-					organisation: $run['organisation'],
-					agentVersionId: $run['agentVersionId']
-				),
-				status: $outcome['status'],
-				startedAt: $run['startedAt'],
-				endedAt: $outcome['endedAt'],
-				scores: new EvalRunScores(
-					results: $outcome['results'],
-					passRate: $outcome['passRate'],
-					regressionGateResult: $outcome['regressionGateResult'],
-					previousPassRate: $outcome['previousPassRate'],
-					regressionThresholdPercent: $outcome['thresholdPercent']
-				),
-				extra: ($outcome['paired'] ?? [])
-			)
-		);
+		$saved = $this->store->persistEvalRun(record: $this->evalRunRecord(run: $run, outcome: $outcome));
 
 		$recorded = $this->store->recordedRun(evalRun: $saved, run: $run);
 		$recorded->status = $outcome['status'];
@@ -861,6 +841,48 @@ class EvalRunService implements EvalRunServiceInterface {
 
 		return $saved;
 	}//end recordRun()
+
+	/**
+	 * What one stored eval run records, from the run context and its outcome.
+	 *
+	 * @param array<string, mixed> $run     The run context (plain or paired).
+	 * @param array<string, mixed> $outcome The run's status, end time, results and gate
+	 *                                      verdict, plus `paired` for a paired run.
+	 *
+	 * @return EvalRunRecord The record to persist.
+	 */
+	private function evalRunRecord(array $run, array $outcome): EvalRunRecord {
+		return new EvalRunRecord(
+			subject: new EvalRunSubject(
+				datasetId: $run['datasetId'],
+				agentId: $run['agentId'],
+				organisation: $run['organisation'],
+				agentVersionId: $run['agentVersionId']
+			),
+			status: $outcome['status'],
+			startedAt: $run['startedAt'],
+			endedAt: $outcome['endedAt'],
+			scores: $this->evalRunScores(outcome: $outcome),
+			extra: ($outcome['paired'] ?? [])
+		);
+	}//end evalRunRecord()
+
+	/**
+	 * The scores of one eval run outcome.
+	 *
+	 * @param array<string, mixed> $outcome The run's results and gate verdict.
+	 *
+	 * @return EvalRunScores The scores.
+	 */
+	private function evalRunScores(array $outcome): EvalRunScores {
+		return new EvalRunScores(
+			results: $outcome['results'],
+			passRate: $outcome['passRate'],
+			regressionGateResult: $outcome['regressionGateResult'],
+			previousPassRate: $outcome['previousPassRate'],
+			regressionThresholdPercent: $outcome['thresholdPercent']
+		);
+	}//end evalRunScores()
 
 	/**
 	 * Read the agent register object's skill profile: its stored `skillInstalls`

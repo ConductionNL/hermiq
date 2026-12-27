@@ -96,46 +96,59 @@ class EvalRunStore {
 	 * @spec openspec/specs/agent-evals/spec.md
 	 */
 	public function persistEvalRun(EvalRunRecord $record): ObjectEntity {
-		$datasetId = $record->datasetId;
-		$agentId = $record->agentId;
-		$organisation = $record->organisation;
-		$agentVersionId = $record->agentVersionId;
-		$status = $record->status;
-		$startedAt = $record->startedAt;
-		$endedAt = $record->endedAt;
-		$results = $record->results;
-		$passRate = $record->passRate;
-		$regressionGateResult = $record->regressionGateResult;
-		$previousPassRate = $record->previousPassRate;
-		$regressionThresholdPercent = $record->regressionThresholdPercent;
-		$extra = $record->extra;
-		$evalRunData = [
-			'datasetId' => $datasetId,
-			'agentId' => $agentId,
-			'agentVersionId' => $agentVersionId,
-			'status' => $status,
-			'startedAt' => $startedAt->format('c'),
-			'endedAt' => $endedAt->format('c'),
-			'results' => $results,
-			'passRate' => $passRate,
-			'regressionGateResult' => $regressionGateResult,
-			'previousPassRate' => $previousPassRate,
-			'regressionThresholdPercent' => $regressionThresholdPercent,
-			'@self' => ['organisation' => $organisation],
-		];
-
-		// Paired-mode fields ride the same single write; a plain run's payload is
-		// byte-identical to before this change ($extra empty — no key is added).
-		$evalRunData = array_merge($evalRunData, $extra);
-
 		return $this->objectService->saveObject(
-			object: $evalRunData,
+			object: $this->evalRunPayload(record: $record),
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::EVALRUN_SCHEMA)),
 			_rbac: false,
 			_multitenancy: false
 		);
-
 	}//end persistEvalRun()
+
+	/**
+	 * The EvalRun object's data: its identity, its outcome, the pinned organisation, then
+	 * the paired-mode fields (a plain run's payload is byte-identical to before: `$extra`
+	 * empty adds no key).
+	 *
+	 * @param EvalRunRecord $record What one stored eval run records.
+	 *
+	 * @return array<string, mixed> The object data to save.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md
+	 */
+	private function evalRunPayload(EvalRunRecord $record): array {
+		return array_merge(
+			[
+				'datasetId' => $record->datasetId,
+				'agentId' => $record->agentId,
+				'agentVersionId' => $record->agentVersionId,
+				'status' => $record->status,
+				'startedAt' => $record->startedAt->format('c'),
+				'endedAt' => $record->endedAt->format('c'),
+			],
+			$this->evalRunOutcome(record: $record),
+			['@self' => ['organisation' => $record->organisation]],
+			$record->extra
+		);
+	}//end evalRunPayload()
+
+	/**
+	 * The result fields of an EvalRun: its results, pass rate and regression gate.
+	 *
+	 * @param EvalRunRecord $record What one stored eval run records.
+	 *
+	 * @return array<string, mixed> The outcome fields.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md
+	 */
+	private function evalRunOutcome(EvalRunRecord $record): array {
+		return [
+			'results' => $record->results,
+			'passRate' => $record->passRate,
+			'regressionGateResult' => $record->regressionGateResult,
+			'previousPassRate' => $record->previousPassRate,
+			'regressionThresholdPercent' => $record->regressionThresholdPercent,
+		];
+	}//end evalRunOutcome()
 
 	/**
 	 * Load the most recent completed EvalRun for the same dataset+agent, system-wide
