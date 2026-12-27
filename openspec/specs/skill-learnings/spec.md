@@ -163,6 +163,8 @@ SkillLearningsCaptureServiceTest::testReprocessingSameRunIdMakesNoLlmCallAndNoWr
 - THEN S's `learning-candidates.md` MUST be byte-unchanged
 - AND no LLM call MUST be made for S
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsCaptureServiceTest::testReprocessingSameRunIdMakesNoLlmCallAndNoWrite` (phpunit) re-runs a run id already in the candidates file and sees no model call and nothing written.
+
 ### Requirement: Learnings writes inherit the agent-memory redaction path and tool governance
 
 Every observation text MUST pass the existing `RedactionService` secret/PII redaction
@@ -187,12 +189,16 @@ HermiqToolProvider (structural negative, no routes added by this change).
 - WHEN the capture pass extracts an observation containing that credential
 - THEN the persisted candidate line MUST carry the masked form, never the raw credential
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsCaptureServiceTest::testCredentialInObservationIsMaskedBeforePersist` (phpunit) has a model observation carry a credential and sees the masked form persisted and the raw value absent.
+
 #### Scenario: Redaction-empty means no write
 
 - GIVEN a capture pass whose every extracted observation is empty after redaction
 - WHEN the pass completes
 - THEN the skill's `files` and `levelEvidence.l6` MUST be unchanged (no empty lines, no
   activity stamp)
+
+@e2e exclude a background job with no screen of its own. `SkillLearningsCaptureServiceTest::testRedactionEmptyPassWritesNothing` (phpunit) sees no skill write at all when every observation is empty after redaction, so no empty lines and no activity stamp.
 
 #### Scenario: No agent-invocable capture surface exists
 
@@ -228,6 +234,8 @@ at all, making the no-LLM rule structural).
 - THEN the observation MUST appear under Domain Knowledge in `learnings.md`
 - AND the candidate line MUST be removed from `learning-candidates.md`
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsPromotionServiceTest::testThriceConfirmedCandidatePromotesToItsSection` (phpunit) promotes a candidate with three distinct run ids and sees the observation under Domain Knowledge and the candidate line removed.
+
 #### Scenario: A candidate explaining a failed eval case promotes immediately
 
 - GIVEN a candidate with one run id but a failed-eval marker
@@ -240,6 +248,8 @@ at all, making the no-LLM rule structural).
   distinct run ids and no failed-eval marker
 - WHEN the promotion job runs
 - THEN the candidate line MUST be removed without entering `learnings.md`
+
+@e2e exclude a background job with no screen of its own. `SkillLearningsPromotionServiceTest::testStaleCandidatesAreDroppedAndFreshUnparseableLinesKept` (phpunit) sees an old single-run candidate dropped from the candidates file and nothing written to `learnings.md`.
 
 #### Scenario: Promotion never calls an LLM
 
