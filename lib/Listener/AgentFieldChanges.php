@@ -83,6 +83,28 @@ class AgentFieldChanges {
 	}//end changedValue()
 
 	/**
+	 * The agent a pending write saves and its data as written, or null when there is none to judge.
+	 *
+	 * @param Event $event Any dispatched event.
+	 *
+	 * @return array{agent: \OCA\OpenRegister\Db\ObjectEntity, data: array<string, mixed>}|null
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#REQ-SPCOV-002
+	 */
+	public function pendingWrite(Event $event): ?array {
+		if ($this->isOpenWrite(event: $event) === false) {
+			return null;
+		}
+
+		$object = $this->written(event: $event);
+		if ($this->agents->isAgent(object: $object) === false) {
+			return null;
+		}
+
+		return ['agent' => $object, 'data' => array_merge($object->getObject(), $event->getModifiedData())];
+	}//end pendingWrite()
+
+	/**
 	 * Whether the event is a pending create or update that nothing refused yet.
 	 *
 	 * @param Event $event Any dispatched event.

@@ -30,12 +30,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Listener;
 
-use OCA\Hermiq\Kernel\Contracts\AgentObjectMatcherInterface;
 use OCA\Hermiq\Service\Agent\ReferenceModelSettings;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Event\ObjectCreatingEvent;
-use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IUserSession;
@@ -53,14 +50,14 @@ class AgentModelPolicyGuardListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param AgentObjectMatcherInterface $agents     Tells an agent object from any other.
-	 * @param EffectiveModelPolicy        $policies   The effective model policy.
-	 * @param ReferenceModelSettings      $references Resolves a user's active organisation.
-	 * @param IUserSession                $userSession The session, for the writer's organisation.
-	 * @param LoggerInterface             $logger     The logger.
+	 * @param AgentFieldChanges      $changes     Reads a pending agent write and refuses it.
+	 * @param EffectiveModelPolicy   $policies    The effective model policy.
+	 * @param ReferenceModelSettings $references  Resolves a user's active organisation.
+	 * @param IUserSession           $userSession The session, for the writer's organisation.
+	 * @param LoggerInterface        $logger      The logger.
 	 */
 	public function __construct(
-		private readonly AgentObjectMatcherInterface $agents,
+		private readonly AgentFieldChanges $changes,
 		private readonly EffectiveModelPolicy $policies,
 		private readonly ReferenceModelSettings $references,
 		private readonly IUserSession $userSession,
@@ -69,7 +66,7 @@ class AgentModelPolicyGuardListener implements IEventListener {
 	}//end __construct()
 
 	/**
-	 * Refuse the write when the agent's provider and model are outside the policy.
+	 * Refuse the write when it changes the agent's provider or model to a pair outside the policy.
 	 *
 	 * @param Event $event The pre-save event.
 	 *
@@ -78,74 +75,49 @@ class AgentModelPolicyGuardListener implements IEventListener {
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-create-and-configure-an-agent-mvp
 	 */
 	public function handle(Event $event): void {
-		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
+		$changed = ($this->changes->changedValue(event: $event, field: 'model') ?? $this->changes->changedValue(event: $event, field: 'provider'));
+		$write   = $this->changes->pendingWrite(event: $event);
+		if ($changed === null || $write === null) {
 			return;
 		}
 
-		if ($event->isPropagationStopped() === true) {
+		$message = $this->refusal(write: $write);
+		if ($message === null) {
 			return;
 		}
 
-		$agent = $this->written(event: $event);
-		if ($this->agents->isAgent(object: $agent) === false) {
-			return;
-		}
-
-		$data     = array_merge($agent->getObject(), $event->getModifiedData());
-		$provider = $this->textOf(value: ($data['provider'] ?? ''));
-		$model    = $this->textOf(value: ($data['model'] ?? ''));
-		if ($provider === '' || $model === '' || $this->changed(event: $event, provider: $provider, model: $model) === false) {
-			return;
-		}
-
-		$organisation = $this->organisationOf(agent: $agent);
-		if ($this->policies->isAllowed(organisation: $organisation, provider: $provider, model: $model) === true) {
-			return;
-		}
-
-		$message = sprintf('The model "%s" of provider "%s" is not allowed by your organisation\'s model policy.', $model, $provider);
-		$event->setErrors(['model' => $message]);
-		$event->stopPropagation();
+		$this->changes->refuse(event: $event, field: 'model', message: $message);
 		$this->logger->info(
 			'[AgentModelPolicyGuardListener] Refused an agent model: {message}',
-			['message' => $message, 'agent' => (string)$agent->getUuid()]
+			['message' => $message, 'agent' => $changed['agentUuid']]
 		);
 	}//end handle()
 
 	/**
-	 * The object this event writes.
+	 * Why the written provider and model are refused, or null when they may be stored.
 	 *
-	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The event.
+	 * A write that does not name both is left alone.
 	 *
-	 * @return ObjectEntity
+	 * @param array{agent: ObjectEntity, data: array<string, mixed>} $write The pending agent write.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-create-and-configure-an-agent-mvp
 	 */
-	private function written(ObjectCreatingEvent|ObjectUpdatingEvent $event): ObjectEntity {
-		if ($event instanceof ObjectUpdatingEvent) {
-			return $event->getNewObject();
+	private function refusal(array $write): ?string {
+		$provider = $this->textOf(value: ($write['data']['provider'] ?? ''));
+		$model    = $this->textOf(value: ($write['data']['model'] ?? ''));
+		if ($provider === '' || $model === '') {
+			return null;
 		}
 
-		return $event->getObject();
-	}//end written()
-
-	/**
-	 * Whether the write sets a provider or model different from the stored ones (always true on create).
-	 *
-	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event    The event.
-	 * @param string                                  $provider The written provider.
-	 * @param string                                  $model    The written model.
-	 *
-	 * @return bool
-	 */
-	private function changed(ObjectCreatingEvent|ObjectUpdatingEvent $event, string $provider, string $model): bool {
-		if (($event instanceof ObjectUpdatingEvent) === false) {
-			return true;
+		$organisation = $this->organisationOf(agent: $write['agent']);
+		if ($this->policies->isAllowed(organisation: $organisation, provider: $provider, model: $model) === true) {
+			return null;
 		}
 
-		$stored = ($event->getOldObject()?->getObject() ?? []);
-
-		return $this->textOf(value: ($stored['provider'] ?? '')) !== $provider
-			|| $this->textOf(value: ($stored['model'] ?? '')) !== $model;
-	}//end changed()
+		return sprintf('The model "%s" of provider "%s" is not allowed by your organisation\'s model policy.', $model, $provider);
+	}//end refusal()
 
 	/**
 	 * A trimmed string, or '' for anything else.

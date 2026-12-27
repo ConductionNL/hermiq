@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Listener;
 
 use OCA\Hermiq\Kernel\Contracts\AgentObjectMatcherInterface;
+use OCA\Hermiq\Listener\AgentFieldChanges;
 use OCA\Hermiq\Listener\AgentModelPolicyGuardListener;
 use OCA\Hermiq\Service\Agent\ReferenceModelSettings;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
@@ -44,6 +45,7 @@ use Psr\Log\NullLogger;
  */
 #[CoversClass(AgentModelPolicyGuardListener::class)]
 #[UsesClass(ReferenceModelSettings::class)]
+#[UsesClass(AgentFieldChanges::class)]
 final class AgentModelPolicyGuardListenerTest extends TestCase {
 
 	/**
@@ -80,7 +82,7 @@ final class AgentModelPolicyGuardListenerTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 
 		return new AgentModelPolicyGuardListener(
-			agents: $agents,
+			changes: new AgentFieldChanges(agents: $agents),
 			policies: $policies,
 			references: new ReferenceModelSettings(policies: $policies, organisations: $organisations),
 			userSession: $session,
