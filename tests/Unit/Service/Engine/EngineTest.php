@@ -544,7 +544,7 @@ class EngineTest extends TestCase {
 	}//end testProcessMessageQueuesTheTitleInsteadOfBlockingOnIt()
 
 	/**
-	 * The title/uniqueness delegation helpers forward to the conversation handler.
+	 * The uniqueness helper forwards to the conversation handler.
 	 *
 	 * @return void
 	 *
@@ -552,7 +552,6 @@ class EngineTest extends TestCase {
 	 */
 	public function testTitleHelpersDelegate(): void {
 		$conversationHandler = $this->createMock(ConversationManagementHandler::class);
-		$conversationHandler->method('generateConversationTitle')->willReturn('A title');
 		$conversationHandler->method('ensureUniqueTitle')->willReturn('A title (3)');
 
 		$engine = $this->engine(
@@ -563,7 +562,6 @@ class EngineTest extends TestCase {
 			$this->createMock(MessageHistoryHandler::class)
 		);
 
-		$this->assertSame('A title', $engine->generateConversationTitle(firstMessage: 'hello'));
 		$this->assertSame('A title (3)', $engine->ensureUniqueTitle(baseTitle: 'A title', userId: 'alice', agentId: 'agent-1'));
 
 	}//end testTitleHelpersDelegate()
