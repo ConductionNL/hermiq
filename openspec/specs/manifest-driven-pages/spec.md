@@ -152,6 +152,7 @@ dry run.
 - THEN a "Re-run" action is shown
 - AND it dispatches through the same run-now path as the widget's page-level "Run now"
   action (no separate endpoint)
+@e2e exclude a rendered-widget behaviour with a mocked API; covered by tests/vitest/run-widgets-rendered.spec.js 'offers Re-run only on a dead-lettered run and runs the schedule from it' (vitest), which counts one Re-run button among the rows and checks it calls the schedule's run-now (`runScheduleNow`), and fails when the dead-letter condition in AgentRunHistoryWidget.vue is changed.
 
 ### Requirement: Header actions open their modal via a registry-resolved open-modal action
 
