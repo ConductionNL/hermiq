@@ -344,10 +344,11 @@ export default {
 		async run(work) {
 			this.busy = true
 			this.error = ''
+			let failure = ''
 			try {
 				await work()
 			} catch (e) {
-				this.error = errorMessage(
+				failure = errorMessage(
 					e,
 					this.t('hermiq', 'The knowledge base could not be saved.'),
 				)
@@ -355,6 +356,10 @@ export default {
 				this.busy = false
 			}
 			await this.load()
+			// load() clears the error; put the write's failure back after the reload.
+			if (failure && !this.error) {
+				this.error = failure
+			}
 		},
 
 		/**

@@ -128,6 +128,11 @@ describe('sources helpers', () => {
 })
 
 describe('KnowledgeBaseSources', () => {
+	beforeEach(() => {
+		axiosGet.mockReset()
+		axiosPost.mockReset()
+	})
+
 	const mountWidget = () =>
 		mount(KnowledgeBaseSources, {
 			global: {
@@ -202,5 +207,39 @@ describe('KnowledgeBaseSources', () => {
 			name: 'Inkoopbeleid',
 			sources: [{ type: 'file', fileId: 8, path: 'b.pdf' }],
 		})
+	})
+	it('shows the reason of a refused upload after the widget reloads', async () => {
+		axiosGet.mockResolvedValue({ data: { results: [], searchAvailable: true } })
+		axiosPost.mockRejectedValue({
+			response: { data: { error: 'File too large.' } },
+		})
+		const wrapper = mountWidget()
+		await flushPromises()
+
+		await wrapper.vm.onUpload({
+			target: { files: [new File(['a'], 'a.pdf')] },
+		})
+		await flushPromises()
+
+		expect(wrapper.find('.note').text()).toContain('File too large.')
+		expect(axiosGet).toHaveBeenCalledTimes(2)
+	})
+
+	it('shows the reason a source change failed, and reloads the list', async () => {
+		axiosGet.mockResolvedValue({
+			data: {
+				results: [{ type: 'file', fileId: 7, path: 'a.pdf' }],
+				searchAvailable: true,
+			},
+		})
+		saveObject.mockRejectedValueOnce(new Error('Not allowed to change this.'))
+		const wrapper = mountWidget()
+		await flushPromises()
+
+		await wrapper.vm.remove(0)
+		await flushPromises()
+
+		expect(wrapper.find('.note').text()).toContain('Not allowed to change this.')
+		expect(axiosGet).toHaveBeenCalledTimes(2)
 	})
 })
