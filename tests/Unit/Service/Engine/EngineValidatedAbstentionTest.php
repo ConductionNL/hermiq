@@ -38,6 +38,7 @@ use Psr\Log\NullLogger;
  * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
  * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
  * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnLog
  */
 class EngineValidatedAbstentionTest extends TestCase {
 

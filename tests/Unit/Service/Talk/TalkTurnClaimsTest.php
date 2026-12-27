@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 
+use OCA\Hermiq\Service\Talk\TalkTurn;
 use OCA\Hermiq\Service\Talk\TalkTurnClaims;
 use OCA\Hermiq\Service\Talk\TalkTurnId;
 use OCA\Hermiq\Tests\Unit\Support\InMemoryMemcache;
@@ -38,6 +39,7 @@ use RuntimeException;
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkTurnClaims
  * @covers \OCA\Hermiq\Service\Talk\TalkTurnId
+ * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
@@ -239,4 +241,91 @@ final class TalkTurnClaimsTest extends TestCase {
 		$claims->markDone(turnId: 'turn-1');
 		$this->assertFalse($this->claims(cache: null)->isAtomic());
 	}//end testReleasingWithoutACacheIsANoop()
+
+	/**
+	 * Each hand-off names the turn handed off before it in the same (room,
+	 * agent) session, and nothing across sessions.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function testEachHandOffNamesThePrecedingTurnOfItsSession(): void {
+		$claims = $this->claims(cache: new InMemoryMemcache());
+
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't1')));
+		$this->assertSame('t1', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't2')));
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-b', turnId: 't3')), 'Another agent is another session.');
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-2', agentId: 'agent-a', turnId: 't4')), 'Another room is another session.');
+		$this->assertSame('t2', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't5')));
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't5')), 'A redelivered turn does not wait for itself.');
+		$this->assertSame('', $this->claims(cache: null)->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't6')), 'Without a memcache nothing is ordered.');
+	}//end testEachHandOffNamesThePrecedingTurnOfItsSession()
+
+	/**
+	 * One turn holds a session at a time, and releasing it frees it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function testOneTurnHoldsASessionAtATime(): void {
+		$claims = $this->claims(cache: new InMemoryMemcache());
+
+		$this->assertTrue($claims->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
+		$this->assertFalse($claims->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
+		$this->assertTrue($claims->claimSession(roomToken: 'room-1', agentId: 'agent-b'), 'Another agent in the room is not held up.');
+		$claims->releaseSession(roomToken: 'room-1', agentId: 'agent-a');
+		$this->assertTrue($claims->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
+
+		$this->assertTrue($claims->claim(turnId: 't1'));
+		$this->assertFalse($claims->isDone(turnId: 't1'));
+		$claims->markDone(turnId: 't1');
+		$this->assertTrue($claims->isDone(turnId: 't1'));
+
+		$none = $this->claims(cache: null);
+		$this->assertTrue($none->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
+		$this->assertTrue($none->claimSession(roomToken: 'room-1', agentId: 'agent-a'), 'Without a memcache sessions are not held.');
+		$this->assertTrue($none->isDone(turnId: 't1'), 'Without a memcache nothing waits on a turn.');
+	}//end testOneTurnHoldsASessionAtATime()
+
+	/**
+	 * A failing cache never blocks a turn on its session: the session is
+	 * granted and the predecessor counts as done.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function testAFailingCacheNeverBlocksASession(): void {
+		$cache = $this->createMock(IMemcache::class);
+		foreach (['get', 'set', 'add', 'remove'] as $method) {
+			$cache->method($method)->willThrowException(new RuntimeException('redis down'));
+		}
+
+		$claims = $this->claims(cache: $cache);
+
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't1')));
+		$this->assertTrue($claims->isDone(turnId: 't0'));
+		$this->assertTrue($claims->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
+		$claims->releaseSession(roomToken: 'room-1', agentId: 'agent-a');
+	}//end testAFailingCacheNeverBlocksASession()
+
+	/**
+	 * A turn for the given session and id.
+	 *
+	 * @param string $roomToken The room.
+	 * @param string $agentId   The agent.
+	 * @param string $turnId    The turn id.
+	 *
+	 * @return TalkTurn
+	 */
+	private function turn(string $roomToken, string $agentId, string $turnId): TalkTurn {
+		$turn = new TalkTurn(conversationUuid: 'conv-1', speakerUid: 'alice');
+		$turn->roomToken = $roomToken;
+		$turn->agentId   = $agentId;
+		$turn->turnId    = $turnId;
+
+		return $turn;
+	}//end turn()
 }//end class

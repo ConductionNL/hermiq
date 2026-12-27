@@ -41,6 +41,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\Hermiq\Service\Talk\TalkSessionRoom
+ * @uses   \OCA\Hermiq\Service\Talk\TalkRoomRecorder
  */
 class TalkSessionRoomOptInTest extends TestCase {
 

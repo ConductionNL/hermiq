@@ -242,7 +242,8 @@ class Engine implements EngineInterface {
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
 	 */
 	public function processMessage(EngineTurnRequest $request): array {
-		$this->logStart(request: $request);
+		$log = new EngineTurnLog(logger: $this->logger);
+		$log->start(request: $request);
 
 		try {
 			[$turn, $guardrail] = $this->screenedTurn(request: $request, turn: $this->admittedTurn(request: $request));
@@ -250,50 +251,10 @@ class Engine implements EngineInterface {
 
 			return $this->answerTurn(turn: $turn, guardrail: $guardrail, trace: $request->trace);
 		} catch (Exception $e) {
-			$this->logFailure(error: $e);
+			$log->failure(error: $e);
 			throw $e;
 		}
 	}//end processMessage()
-
-	/**
-	 * Log that a message is being processed.
-	 *
-	 * @param EngineTurnRequest $request The turn request.
-	 *
-	 * @return void
-	 */
-	private function logStart(EngineTurnRequest $request): void {
-		$this->logger->info(
-			message: '[Engine] Processing message',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'conversationId' => $request->conversationId,
-				'userId' => $request->userId,
-				'messageLength' => strlen($request->userMessage),
-			]
-		);
-
-	}//end logStart()
-
-	/**
-	 * Log that processing a message failed.
-	 *
-	 * @param Exception $error The failure.
-	 *
-	 * @return void
-	 */
-	private function logFailure(Exception $error): void {
-		$this->logger->error(
-			message: '[Engine] Message processing failed',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'error' => $error->getMessage(),
-			]
-		);
-
-	}//end logFailure()
 
 	/**
 	 * Admit the turn and add the request's selections, channel and the agent's context to it.
@@ -303,55 +264,13 @@ class Engine implements EngineInterface {
 	 * @return array<string, mixed> The admitted turn.
 	 */
 	private function admittedTurn(EngineTurnRequest $request): array {
-		$turn = $this->admitTurn(request: self::admissionRequest(request: $request));
-		$turn += self::requestFields(request: $request);
+		$turn = $this->admitTurn(request: $request->admissionFields());
+		$turn += $request->turnFields();
 
 		// The agent's Context objects and the effective skill set, ahead of the RAG block.
 		return ($turn + $this->turnPreamble(turn: $turn, skillSetOverride: $request->skillSetOverride));
 
 	}//end admittedTurn()
-
-	/**
-	 * What admitting a turn needs from the request.
-	 *
-	 * @param EngineTurnRequest $request The turn request.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function admissionRequest(EngineTurnRequest $request): array {
-		return [
-			'conversationId' => $request->conversationId,
-			'userId' => $request->userId,
-			'authorId' => $request->authorId,
-			'authorDisplayName' => $request->authorDisplayName,
-			'attachments' => $request->attachments,
-			'ragSettings' => $request->ragSettings,
-		];
-
-	}//end admissionRequest()
-
-	/**
-	 * What the rest of the turn takes from the request: selections, channel, trace and flags.
-	 *
-	 * @param EngineTurnRequest $request The turn request.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function requestFields(EngineTurnRequest $request): array {
-		return [
-			'selectedViews' => $request->selectedViews,
-			'selectedTools' => $request->selectedTools,
-			'ragSettings' => $request->ragSettings,
-			// The CnAiContext snapshot, kept apart from the RAG context of the turn.
-			'cnAiContext' => $request->context,
-			'channel' => $request->channel,
-			'turnChannel' => $request->turnChannel,
-			'trace' => $request->trace,
-			'dryRun' => $request->dryRun,
-			'answerCacheBypass' => $request->answerCacheBypass,
-		];
-
-	}//end requestFields()
 
 	/**
 	 * Run the input guardrail on the user message, before it is stored and before any model call.

@@ -55,6 +55,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  *
  * @covers \OCA\Hermiq\Service\Talk\TalkSessionRoom
  * @uses   \OCA\Hermiq\Service\ObjectSaver
+ * @uses   \OCA\Hermiq\Service\Talk\TalkRoomRecorder
  */
 class TalkSessionRoomTest extends TestCase {
 

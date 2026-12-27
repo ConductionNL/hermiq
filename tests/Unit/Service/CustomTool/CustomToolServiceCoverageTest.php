@@ -26,6 +26,7 @@ use RuntimeException;
  * @covers \OCA\Hermiq\Service\CustomTool\CustomToolService
  * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
  * @uses   \OCA\Hermiq\Service\CustomTool\CustomToolDefinition
+ * @uses   \OCA\Hermiq\Service\CustomTool\CustomToolTarget
  */
 final class CustomToolServiceCoverageTest extends TestCase {
 

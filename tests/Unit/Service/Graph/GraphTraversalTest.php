@@ -30,6 +30,7 @@ use PHPUnit\Framework\TestCase;
  * Tests for GraphTraversal.
  *
  * @covers \OCA\Hermiq\Service\Graph\GraphTraversal
+ * @uses   \OCA\Hermiq\Service\Graph\EdgeEnds
  */
 class GraphTraversalTest extends TestCase {
 

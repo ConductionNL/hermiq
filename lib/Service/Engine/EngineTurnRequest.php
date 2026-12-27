@@ -150,4 +150,46 @@ final class EngineTurnRequest {
 		public readonly string $userMessage,
 	) {
 	}//end __construct()
+
+	/**
+	 * What admitting a turn needs from the request.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-model-receives-the-users-turn-once
+	 */
+	public function admissionFields(): array {
+		return [
+			'conversationId' => $this->conversationId,
+			'userId' => $this->userId,
+			'authorId' => $this->authorId,
+			'authorDisplayName' => $this->authorDisplayName,
+			'attachments' => $this->attachments,
+			'ragSettings' => $this->ragSettings,
+		];
+
+	}//end admissionFields()
+
+	/**
+	 * What the rest of the turn takes from the request: selections, channel, trace and flags.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-model-receives-the-users-turn-once
+	 */
+	public function turnFields(): array {
+		return [
+			'selectedViews' => $this->selectedViews,
+			'selectedTools' => $this->selectedTools,
+			'ragSettings' => $this->ragSettings,
+			// The CnAiContext snapshot, kept apart from the RAG context of the turn.
+			'cnAiContext' => $this->context,
+			'channel' => $this->channel,
+			'turnChannel' => $this->turnChannel,
+			'trace' => $this->trace,
+			'dryRun' => $this->dryRun,
+			'answerCacheBypass' => $this->answerCacheBypass,
+		];
+
+	}//end turnFields()
 }//end class

@@ -820,11 +820,6 @@
       <code><![CDATA[validWindow]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Llm/NextcloudTaskClient.php">
-    <UnusedMethod>
-      <code><![CDATA[preferredProviderName]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Llm/ProviderFactory.php">
     <TaintedSSRF>
       <code><![CDATA[$loop->url]]></code>
@@ -1103,12 +1098,6 @@
     <InvalidOperand>
       <code><![CDATA[((float)$matches[1]) * 1000]]></code>
     </InvalidOperand>
-  </file>
-  <file src="lib/Service/ScheduleQuota.php">
-    <UnusedMethod>
-      <code><![CDATA[countAndLimit]]></code>
-      <code><![CDATA[organisationStatus]]></code>
-    </UnusedMethod>
   </file>
   <file src="lib/Service/ScheduleService.php">
     <UnusedMethod>

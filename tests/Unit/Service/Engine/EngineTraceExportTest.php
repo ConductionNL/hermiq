@@ -38,6 +38,7 @@ use Psr\Log\NullLogger;
  * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
  * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
+ * @uses   \OCA\Hermiq\Service\Engine\EngineTurnLog
  */
 final class EngineTraceExportTest extends TestCase {
 

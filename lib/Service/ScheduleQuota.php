@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service;
 
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
+use OCP\App\IAppManager;
 use OCP\IUserSession;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -67,27 +68,33 @@ class ScheduleQuota {
 	 * @param RegisterScopedSchema $schemas     Resolves hermiq's own schedule schema.
 	 * @param IUserSession         $userSession The caller.
 	 * @param LoggerInterface      $logger      Logs a failed read.
+	 * @param IAppManager          $appManager  Tells whether OpenRegister is installed.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly RegisterScopedSchema $schemas,
 		private readonly IUserSession $userSession,
 		private readonly LoggerInterface $logger,
+		private readonly IAppManager $appManager,
 	) {
 	}//end __construct()
 
 	/**
 	 * The caller's organisation's schedule count and the cap the schema declares.
 	 *
-	 * @return array{count: int, limit: int}|null Null when OpenRegister has no quota
-	 *                                            service, the schema declares no cap, or
+	 * @return array{count: int, limit: int}|null Null when OpenRegister is not installed
+	 *                                            or has no quota service, the schema declares no cap, or
 	 *                                            the caller has no organisation.
 	 *
 	 * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-organisation-agent-and-schedule-quotas
 	 */
 	public function status(): ?array {
 		$uid = (string)$this->userSession->getUser()?->getUID();
-		if ($uid === '' || interface_exists(self::QUOTA_SERVICE) === false) {
+		if ($uid === '' || $this->appManager->isInstalled('openregister') === false) {
+			return null;
+		}
+
+		if (interface_exists(self::QUOTA_SERVICE) === false) {
 			return null;
 		}
 
@@ -109,6 +116,8 @@ class ScheduleQuota {
 	 * @return array{count: int, limit: int}|null The status.
 	 *
 	 * @throws Throwable When OpenRegister cannot be read.
+	 *
+	 * @psalm-suppress UnusedMethod Psalm cannot see the call: it treats the interface_exists() guard in status() as always false.
 	 */
 	private function organisationStatus(string $uid): ?array {
 		$organisation = (string)($this->container->get('OCA\OpenRegister\Db\OrganisationMapper')
@@ -128,6 +137,8 @@ class ScheduleQuota {
 	 * @param string $schemaId     The schedule schema's id.
 	 *
 	 * @return array{count: int, limit: int}|null Null when the schema declares no cap.
+	 *
+	 * @psalm-suppress UnusedMethod Psalm cannot see the call: it treats the interface_exists() guard in status() as always false.
 	 */
 	private function countAndLimit(string $organisation, string $schemaId): ?array {
 		$schema = $this->container->get('OCA\OpenRegister\Db\SchemaMapper')
