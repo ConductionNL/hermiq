@@ -136,44 +136,66 @@ class ToolCatalogView {
 			return null;
 		}
 
-		// 🔴 The descriptor is threaded through here. It was not before:
-		// this call was id-only, so every 2-segment native id fell to
-		// the fail-closed rule and the oversight UI showed `listFiles`
-		// and `readFile` as WRITE tools — the exact opposite of what
-		// their descriptors declare, and of what the engine's resolver
-		// concluded about the same tools in toolCatalog(). An operator
-		// deciding what to grant was reading a classification the
-		// runtime did not share.
-		$hints = null;
-		if (is_array($descriptor) === true) {
-			$hints = $descriptor;
-		}
+		// 🔴 The descriptor is threaded through to the classification. It was not
+		// before: the call was id-only, so every 2-segment native id fell to the
+		// fail-closed rule and the oversight UI showed `listFiles` and `readFile`
+		// as WRITE tools, the opposite of what their descriptors declare and of what
+		// the engine's resolver concluded about the same tools in toolCatalog().
+		$hints = (is_array($descriptor) === true) ? $descriptor : null;
 
+		return $this->withGrant(row: $this->classifiedRow(id: $id, hints: $hints), grantState: $grantState);
+	}//end catalogEntry()
+
+	/**
+	 * A tool's row before the agent's grants are applied: its names, scope and reach.
+	 * `requiresExplicitGrant` is the raw rule, before the grant is taken into account.
+	 *
+	 * @param string                    $id    The tool id.
+	 * @param array<string, mixed>|null $hints The descriptor, when it is an array.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ToolGrantResolver and ToolReachResolver
+	 *   are pure static classification predicates, the same ones the engine's tool
+	 *   loop uses, called statically by design so the two cannot drift.
+	 */
+	private function classifiedRow(string $id, ?array $hints): array {
 		$isWrite = ToolGrantResolver::isWriteOrDestructive(id: $id, descriptor: $hints);
-		$granted = isset($grantState['resolved'][$id]);
-
-		$scope = 'read';
-		if ($isWrite === true) {
-			$scope = 'write';
-		}
 
 		return [
 			'id' => $id,
-			'name' => (string)($descriptor['name'] ?? $id),
-			'description' => (string)($descriptor['description'] ?? ''),
-			'scope' => $scope,
+			'name' => (string)($hints['name'] ?? $id),
+			'description' => (string)($hints['description'] ?? ''),
+			'scope' => (($isWrite === true) ? 'write' : 'read'),
 			'reach' => ToolReachResolver::resolve(toolId: $id, descriptor: $hints),
 			'destructiveHint' => $isWrite,
+			'requiresExplicitGrant' => (ToolGrantResolver::requiresGrant(id: $id, descriptor: $hints) === true),
+		];
+	}//end classifiedRow()
+
+	/**
+	 * A classified row with the agent's grant applied: whether the tool is granted, by which
+	 * entry, and whether it still needs naming explicitly. The UNION rule, not the write
+	 * flag, decides the last: a read-scoped tool whose reach is `instance` or beyond needs
+	 * naming just as explicitly.
+	 *
+	 * @param array<string, mixed> $row        The classified row.
+	 * @param array{grants: array<int, string>, resolved: array<string, int>} $grantState The agent's raw grants and its resolved id set.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function withGrant(array $row, array $grantState): array {
+		$id = (string)$row['id'];
+		$granted = isset($grantState['resolved'][$id]);
+		$needsGrant = ($row['requiresExplicitGrant'] === true);
+		unset($row['requiresExplicitGrant']);
+
+		return $row + [
 			'granted' => $granted,
 			'grantedBy' => $this->grantedBy(id: $id, grantState: $grantState),
-			// The UNION, not `$isWrite` — a read-scoped tool whose reach
-			// is `instance` or beyond needs naming just as explicitly.
-			'requiresExplicitGrant' => (
-				ToolGrantResolver::requiresGrant(id: $id, descriptor: $hints) === true
-				&& $granted === false
-			),
+			'requiresExplicitGrant' => ($needsGrant === true && $granted === false),
 		];
-	}//end catalogEntry()
+	}//end withGrant()
 
 	/**
 	 * The agent's raw `Agent.tools` grant strings, sanitized.
