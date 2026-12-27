@@ -150,6 +150,7 @@ Skill payload MUST be merged so schema fields the form does not surface (e.g. `s
 - AND its `state` MUST be `active` and `createdBy` MUST be the authoring user
 
 #### Scenario: Editing preserves fields the form does not surface
+@e2e exclude covered by tests/vitest/skill-form-and-github-store.spec.js ('keeps the fields the form does not show when only the body is edited', vitest over the mounted form): editing only the body sends the skill's `installedOn`, `state`, `source` and GitHub provenance fields back with the new body; dropping any of them from the edit payload fails it
 
 - GIVEN a `Skill` already installed on an agent (its `installedOn` contains an agent uuid)
 - WHEN the user edits only its `body` in the authoring form and saves
