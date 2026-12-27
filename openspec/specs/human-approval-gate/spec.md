@@ -291,6 +291,7 @@ the schedule name, the bound agent, the prompt, and the `requestedAt`, and MUST 
 be actionable for them.
 
 #### Scenario: A reviewer sees their pending approvals
+@e2e exclude covered by ApprovalInboxTest::testListPendingForReviewer (phpunit) and tests/vitest/approval-inbox-rows.spec.js 'draws one row per held run, with its schedule, agent and prompt' (vitest): only approvals routed to the caller are listed, and each row shows the schedule, agent and prompt with its approve and deny actions. The request time column is not asserted.
 
 - **GIVEN** a pending `Approval` whose resolved reviewer is the current user (directly
   or via the reviewer group)
@@ -453,6 +454,7 @@ Rows: `co-disable-dept` (hermiq matrix).
 The system MUST offer agents the tool `hermiq.askPerson` with a question, up to four suggested answers and an optional free-text answer. Calling it MUST end the turn. In interactive chat the question MUST show under the answer with a button per suggested answer; choosing one MUST send it as the next message.
 
 #### Scenario: An agent asks which municipality a request is for
+@e2e exclude covered by tests/vitest/agent-question-card.spec.js 'shows the question, one button per suggested answer and a text box' and 'emits the chosen suggested answer', tests/vitest/chat-agent-question.spec.js 'sends the chosen answer as the next message' (vitest) and FacadeToolInvokerAskPersonTest (phpunit): the question shows with a button per option and a text box, and the chosen answer is sent as the next message. That the agent then continues with it is the model's turn and is not driven here.
 - GIVEN a case handler in chat with an intake agent that cannot tell which municipality a request belongs to
 - WHEN the agent calls `hermiq.askPerson` with "Which municipality is this for?" and the options "Utrecht", "Nieuwegein" and "Houten"
 - THEN the chat shows the question with three buttons and a text box, and choosing "Houten" sends "Houten" and the agent continues with it
@@ -462,6 +464,7 @@ The system MUST offer agents the tool `hermiq.askPerson` with a question, up to 
 The system MUST turn a question asked in a scheduled, flow or webhook run into a pending approval of source type `question`, routed to the run's reviewer or else the agent owner, shown in the approval inbox and in Talk. Answering it MUST re-dispatch the run with the answer added. An unanswered question MUST expire as denied after 7 days.
 
 #### Scenario: A nightly run asks the team lead and continues in the morning
+@e2e exclude covered by ApprovalServiceAskAndHoldTest::testAQuestionBecomesOnePendingApprovalForTheSchedulesReviewer and ::testAnsweringDispatchesTheRunAgainWithTheAnswer (phpunit) and ApprovalControllerTest::testAReviewerAnswersAQuestion (phpunit): the question becomes one pending approval for the schedule's reviewer, answering dispatches the run again with the answer in its prompt, and the approval keeps the run id, the answer and the new run id. Choosing the answer in the inbox is the controller call, with the service doubled.
 - GIVEN a nightly agent run that asks "Close the three duplicate reports?" with the options "Yes, close them" and "No, keep them"
 - WHEN the team lead opens the approval inbox in the morning and chooses "Yes, close them"
 - THEN the run is dispatched again with the answer, and its run history links the question, the answer and the new run
@@ -471,6 +474,7 @@ The system MUST turn a question asked in a scheduled, flow or webhook run into a
 The system MUST let an agent owner set `holdOutput` on an agent or a schedule. With it set, scheduled delivery and outbound message tools MUST create a pending approval of source type `draft` instead of sending. The reviewer MUST be able to release it, edit the message and release it, or discard it with a reason. Recipients MUST NOT be editable. The approval MUST record the original and the sent text.
 
 #### Scenario: A weekly report is checked before it reaches the council
+@e2e exclude covered by ApprovalServiceAskAndHoldTest::testHeldOutputBecomesAPendingDraftAndIsNotDelivered and ::testAnEditedReleaseDeliversTheEditAndRecordsBothVersions (phpunit) and tests/vitest/draft-review-modal.spec.js 'edits and releases a report with only its new text' (vitest): held output is a pending draft and nothing is delivered, and an edited release delivers the corrected text and records the original and the sent text. The 'Drafts' heading of the inbox is not asserted here.
 - GIVEN a schedule with `holdOutput` that delivers a weekly report by email
 - WHEN the run finishes
 - THEN no mail is sent, the reviewer's inbox shows the draft under "Drafts", and after correcting one figure and choosing "Edit and release" the mail goes out with the corrected text and the approval shows both versions
