@@ -130,6 +130,7 @@ exists for the run MUST be refused.
 - AND the workspace served MUST be the one derived from the caller's own token
 
 #### Scenario: The model never learns a filesystem path
+@e2e exclude covered by tests/Unit/Service/Workspace/ServerSideWorkspaceProviderTest.php::testOpenReturnsAnOpaqueIdRepositoryRefAndHeadButNoPath and ::testAFailedCloneLeavesNothingAndSaysNoPath (phpunit): a real clone answers exactly workspaceId, repository, ref, headSha and fileCount, the id is a uuid with no slash, and neither the result nor a failed clone's message contains the base directory
 - GIVEN a successful workspace materialisation
 - WHEN the result is returned to the model
 - THEN the result MUST contain an opaque identifier, the repository, the ref and the head commit
@@ -142,6 +143,7 @@ exists for the run MUST be refused.
 - AND no part of the workspace MUST remain inside the container
 
 #### Scenario: A tool call before materialisation is refused
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetAbsentTest.php::testAFileOrGitToolBeforeMaterialisationAnswersWorkspaceAbsent (phpunit): a status and a read call on a run with no workspace answer the stable code workspace_absent, and the git runner is never called; the test fails when the toolset stops passing the code on; the provider side is covered by ServerSideWorkspaceProviderTest::testAToolBeforeOpenIsRefusedAsAbsent, which also asserts no workspace directory was created
 - GIVEN a run for which no workspace has been materialised
 - WHEN the agent calls a file or git tool
 - THEN the call MUST be refused with a stable error code indicating the workspace is absent
