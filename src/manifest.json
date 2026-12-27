@@ -121,7 +121,8 @@
 			"label": "MCP tools",
 			"icon": "Connection",
 			"route": "McpTools",
-			"order": 21
+			"section": "settings",
+			"order": 35
 		},
 		{
 			"id": "GuardrailPolicy",
@@ -1645,7 +1646,10 @@
 			"config": {
 				"register": "hermiq",
 				"schema": "agentaifeature",
-				"_note": "Settings-section page: high-risk AI features eligible for Dutch Algoritmeregister publication. Read path is a plain findAll over agentaifeature, so the built-in index type is read-equivalent.",
+				"filter": {
+					"riskCategory": "high"
+				},
+				"_note": "Settings-section page: high-risk AI features eligible for Dutch Algoritmeregister publication. The page filters on riskCategory high; publish and withdraw are on the AI feature register rows, so this page is a read-only index.",
 				"columns": [
 					{
 						"key": "name",

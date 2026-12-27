@@ -86,14 +86,21 @@ class AnthropicCliCredentialDeclarationTest extends TestCase {
 	}//end declared()
 
 	/**
-	 * OpenRegister's provider catalogue from a sibling checkout, or a skip.
+	 * OpenRegister's provider catalogue from the app next to this one. Without
+	 * it the test skips on a developer machine and fails when CI is set, so a
+	 * missing OpenRegister in the pipeline cannot pass unseen.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function catalogue(): array {
 		$path = $this->root() . '/../openregister/lib/Settings/credential-providers.json';
 		if (is_file($path) === false) {
-			$this->markTestSkipped(message: 'No OpenRegister checkout next to this one; the catalogue cannot be read.');
+			$message = 'No OpenRegister checkout next to this one; the catalogue cannot be read.';
+			if (filter_var(getenv('CI'), FILTER_VALIDATE_BOOLEAN) === true) {
+				$this->fail(message: $message . ' CI installs it with additional-apps, so it must be there.');
+			}
+
+			$this->markTestSkipped(message: $message);
 		}
 
 		$decoded = json_decode(json: (string) file_get_contents($path), associative: true, flags: JSON_THROW_ON_ERROR);
