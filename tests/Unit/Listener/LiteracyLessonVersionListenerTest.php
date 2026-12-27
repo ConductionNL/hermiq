@@ -23,18 +23,21 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Listener;
 
 use OCA\Hermiq\Listener\LiteracyLessonVersionListener;
+use OCA\Hermiq\Service\ObjectSaver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\Hermiq\Listener\LiteracyLessonVersionListener
  */
+#[UsesClass(ObjectSaver::class)]
 class LiteracyLessonVersionListenerTest extends TestCase {
 
 	/**
