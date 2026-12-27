@@ -444,6 +444,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-proposes-a-draft-version-and-never-edits-the-active-skill
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-threshold-trigger-creates-a-draft-with-provenance
 	 */
 	public function testThresholdProposalCreatesDraftWithProvenanceAndNeverWritesTheSkill(): void {
 		$service = $this->service();
@@ -478,6 +479,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-proposes-a-draft-version-and-never-edits-the-active-skill
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-an-open-draft-suppresses-new-proposals
 	 */
 	public function testOpenDraftSuppressesTriggersAndManualReturnsPointer(): void {
 		$service = $this->service();
@@ -501,6 +503,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-and-its-evals-respect-the-kill-switch-and-budget-hard-caps
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-engaged-kill-switch-blocks-consolidation
 	 */
 	public function testKillSwitchBlocksConsolidationWithAuditedAttempt(): void {
 		$service = $this->service();
@@ -530,6 +533,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-and-its-evals-respect-the-kill-switch-and-budget-hard-caps
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-budget-hard-cap-blocks-the-paired-eval
 	 */
 	public function testBudgetHardCapBlocksConsolidation(): void {
 		$service = $this->service();
@@ -551,6 +555,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-every-draft-is-content-scanned-with-learnings-treated-as-instruction-content
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-a-dangerous-verdict-discards-the-draft-with-no-override
 	 */
 	public function testDangerousScanVerdictDiscardsWithNoOverride(): void {
 		$service = $this->service();
@@ -583,6 +588,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-every-draft-is-content-scanned-with-learnings-treated-as-instruction-content
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-scan-unavailability-fails-closed
 	 */
 	public function testScanUnavailabilityFailsClosed(): void {
 		$service = $this->service();
@@ -642,6 +648,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-a-regressing-draft-is-auto-discarded-and-learnings-survive
 	 */
 	public function testStrictlyWorseEvalAutoDiscardsRetainingLearnings(): void {
 		$service = $this->service();
@@ -763,6 +770,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-no-linked-evals-yields-an-honestly-flagged-draft
 	 */
 	public function testNoLinkedDatasetFlagsNoEvalEvidence(): void {
 		$service = $this->service();
@@ -905,6 +913,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-editing-the-draft-invalidates-prior-gate-evidence
 	 */
 	public function testEditInvalidatesEvidenceAndRequiresRequalification(): void {
 		$service = $this->service();
