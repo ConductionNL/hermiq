@@ -37,6 +37,7 @@ app.
 - **WHEN** a group is formed
 - **THEN** no case, no merge and no deletion MUST have occurred in any app as a direct
   result
+- @e2e exclude an absence of writes; covered by ReportSimilarityServiceTest::testGroupingWritesOnlyItsOwnGroupRecords (every save is a hermiq agentreportgroup record, nothing is deleted) (phpunit)
 
 ### Requirement: A report MUST fall into one of three bands, not two
 
@@ -73,6 +74,7 @@ items. The middle band is where a human's attention belongs.
 
 - **WHEN** an administrator reads the grouping settings
 - **THEN** both thresholds MUST be shown and MUST be editable
+- @e2e exclude covered by tests/vitest/admin-settings-rendered.spec.js 'shows both thresholds and the comparison window from the server' and 'saves both edited thresholds as numbers' (vitest)
 
 ### Requirement: Grouping MUST be additive and reversible without loss
 
@@ -115,6 +117,7 @@ out, which is why this is stated in the spec of the feature that would cause it.
 - **GIVEN** two hundred reports collapsed into one group
 - **WHEN** acknowledgement is evaluated
 - **THEN** two hundred confirmations MUST be owed, one per report
+- @e2e exclude covered by ReportSimilarityServiceTest::testGroupingCarriesNoAcknowledgementEffect (two hundred members, two hundred distinct reports, no acknowledgement instruction) (phpunit)
 
 #### Scenario: Grouping carries no acknowledgement effect
 
