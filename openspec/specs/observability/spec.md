@@ -112,11 +112,13 @@ answer SHALL hold no credential or endpoint secret.
 Rows: `op-health`. Board: `hermiq/HmConnections`.
 
 #### Scenario: A provider is configured
+@e2e exclude covered by ChatHealthControllerTest::testHealthOkWhenProviderConfigured (phpunit; a configured provider answers 200 with status "ok" and the chat and stream capabilities); answering another status for it fails the test
 - **GIVEN** a configured chat provider that answers
 - **WHEN** the companion requests `GET /api/chat/health`
 - **THEN** the answer is 200 with status "ok"
 
 #### Scenario: No provider is configured
+@e2e exclude covered by ChatHealthControllerTest::testHealthUnconfiguredIsStillHealthy and ::testNoAnswerHoldsAnyCredentialOrEndpoint (phpunit; no provider answers 200 with status "unconfigured" and no capabilities, and neither this answer nor the configured or failing ones carry the provider's key or endpoint); adding either to an answer fails the test
 - **GIVEN** no chat provider is configured
 - **WHEN** the companion requests `GET /api/chat/health`
 - **THEN** the answer says chat is not configured and holds no secret
