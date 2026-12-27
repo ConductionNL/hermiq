@@ -98,6 +98,7 @@ the metrics and absent from every list.
 - **WHEN** the recipient follows that link
 - **THEN** the system MUST open a surface showing that schedule's runs
 - **AND** the system MUST NOT resolve the link to an unrelated page
+- @e2e exclude covered by DeliveryServiceNoticeGoldenTest::testScheduleAlerts and RunDoneNotifierTest::testTheOwnerWhoAskedIsToldTheAgentAndTheResult (phpunit: the delivered link is /apps/hermiq/runs?schedule=<uuid>, a route the manifest declares) and tests/vitest/tenant-ops-and-runs.spec.js::loads the first page and the agents, keeping a compare target from the route (vitest: the Runs page narrows its list to that schedule's runs)
 
 ### Requirement: Pre-run cost estimate derived from trailing per-agent run history
 The system MUST derive a pre-run cost/token estimate for a given agent from that agent's own
