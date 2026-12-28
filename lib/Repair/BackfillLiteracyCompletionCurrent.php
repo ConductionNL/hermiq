@@ -229,14 +229,16 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 		do {
 			$page = $objectService->setRegister(LiteracyCourse::REGISTER_SLUG)->setSchema($schema)
 				->findAll(config: ['limit' => self::PAGE_SIZE, 'offset' => $offset], _rbac: false, _multitenancy: false);
+			$read = 0;
 			foreach ($page as $object) {
+				$read++;
 				if (($object instanceof ObjectEntity) === true) {
 					$all[] = $object;
 				}
 			}
 
 			$offset += self::PAGE_SIZE;
-		} while (count($page) >= self::PAGE_SIZE);
+		} while ($read >= self::PAGE_SIZE);
 
 		return $all;
 	}//end readAll()
