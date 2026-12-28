@@ -108,9 +108,12 @@ only by the shape of each individual catch.
 
 The change MUST ship a verification pass that compares each source object with its copy property
 by property. A count comparison passes while every copied object is empty, so a count is not
-evidence that the copy carries the data.
+evidence that the copy carries the data. The pass covers the objects this run copied; a copy made
+by an earlier run may have been edited since and is not compared again.
 
 #### Scenario: A corrupted copy is reported
+
+@e2e exclude covered by MigrateConversationsToSessionsRunTest::testAnAlteredCopyIsNamedAndMakesTheOutcomePartial (phpunit)
 
 - **WHEN** one migrated object is deliberately altered and the verification runs
 - **THEN** it MUST name that object, so that a run reporting no findings is evidence rather than
