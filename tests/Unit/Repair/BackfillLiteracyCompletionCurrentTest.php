@@ -198,11 +198,11 @@ class BackfillLiteracyCompletionCurrentTest extends TestCase {
 	}//end testACompletionWithTheFlagIsLeftAlone()
 
 	/**
-	 * A completion whose lesson is gone counts as current, as it did in the former report.
+	 * A completion whose lesson is gone does not count, as in the former report, which only counted existing lessons.
 	 *
 	 * @return void
 	 */
-	public function testACompletionOfAMissingLessonCounts(): void {
+	public function testACompletionOfAMissingLessonDoesNotCount(): void {
 		$patches = [];
 		$service = $this->service(
 			lessons: [$this->lesson(version: 2)],
@@ -212,8 +212,8 @@ class BackfillLiteracyCompletionCurrentTest extends TestCase {
 
 		$this->runStep(service: $service);
 
-		$this->assertSame([['c-orphan', ['current' => true]]], $patches);
-	}//end testACompletionOfAMissingLessonCounts()
+		$this->assertSame([['c-orphan', ['current' => false]]], $patches);
+	}//end testACompletionOfAMissingLessonDoesNotCount()
 
 	/**
 	 * Run twice against a store that keeps what the first run wrote: the second run changes nothing.

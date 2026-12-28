@@ -197,7 +197,11 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 	}//end patchCurrent()
 
 	/**
-	 * Whether the completed version is at least the lesson's version; a lesson that is gone counts as current.
+	 * Whether the completed version is at least the lesson's version.
+	 *
+	 * A completion of a lesson that is gone is not current: the former report only
+	 * counted a completion whose lesson still exists, and the engine template counts
+	 * every current completion, so flagging it would raise the figures.
 	 *
 	 * @param array<string, mixed> $data The completion's data.
 	 *
@@ -205,8 +209,11 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 	 */
 	private function isCurrent(array $data): bool {
 		$key = (string)($data['lessonSlug'] ?? '') . '|' . (string)($data['locale'] ?? '');
+		if (isset($this->versions[$key]) === false) {
+			return false;
+		}
 
-		return (int)($data['lessonVersion'] ?? 0) >= ($this->versions[$key] ?? 0);
+		return (int)($data['lessonVersion'] ?? 0) >= $this->versions[$key];
 	}//end isCurrent()
 
 	/**
