@@ -17,23 +17,21 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
-use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\ContextUsageMeter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use ReflectionMethod;
 
-#[CoversClass(Engine::class)]
+#[CoversClass(ContextUsageMeter::class)]
 class EngineUsedToolsTest extends TestCase {
 	/**
-	 * Run the private tool-use check.
+	 * Run the tool-use check.
 	 *
 	 * @param array<string, mixed> $turn The turn.
 	 *
 	 * @return bool Whether a tool step is present.
 	 */
 	private function usedTools(array $turn): bool {
-		$method = new ReflectionMethod(Engine::class, 'usedTools');
-		return $method->invoke(null, $turn);
+		return (new ContextUsageMeter())->usedTools(turn: $turn);
 	}//end usedTools()
 
 	/**

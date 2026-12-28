@@ -17,7 +17,13 @@
 'use strict'
 
 const assert = require('assert')
-const { parseLine, measure, summarise, compare, main } = require('../scripts/measure-mcp-gap.js')
+const {
+	parseLine,
+	measure,
+	summarise,
+	compare,
+	main,
+} = require('../scripts/measure-mcp-gap.js')
 
 const failures = []
 
@@ -81,7 +87,10 @@ check('a line yields its UTC start time with milliseconds', () => {
 })
 
 check('a line without a request is skipped', () => {
-	assert.strictEqual(parseLine('AH00558: apache2: Could not reliably determine'), null)
+	assert.strictEqual(
+		parseLine('AH00558: apache2: Could not reliably determine'),
+		null,
+	)
 })
 
 check('each turn is paired with its first MCP request only', () => {
@@ -89,16 +98,30 @@ check('each turn is paired with its first MCP request only', () => {
 })
 
 check('a turn with no MCP request before the next turn counts as unmatched', () => {
-	const r = measure([line('12:00:00.000', 'POST', SEND), line('12:00:10.000', 'POST', SEND), line('12:00:11.000', 'POST', MCP)].join('\n'))
+	const r = measure(
+		[
+			line('12:00:00.000', 'POST', SEND),
+			line('12:00:10.000', 'POST', SEND),
+			line('12:00:11.000', 'POST', MCP),
+		].join('\n'),
+	)
 	assert.deepStrictEqual(r.gaps, [1000])
 	assert.strictEqual(r.unmatched, 1)
 })
 
-check('an MCP request before any turn is ignored, and a trailing turn is unmatched', () => {
-	const r = measure([line('11:59:59.000', 'POST', MCP), line('12:00:00.000', 'POST', SEND)].join('\n'))
-	assert.deepStrictEqual(r.gaps, [])
-	assert.strictEqual(r.unmatched, 1)
-})
+check(
+	'an MCP request before any turn is ignored, and a trailing turn is unmatched',
+	() => {
+		const r = measure(
+			[
+				line('11:59:59.000', 'POST', MCP),
+				line('12:00:00.000', 'POST', SEND),
+			].join('\n'),
+		)
+		assert.deepStrictEqual(r.gaps, [])
+		assert.strictEqual(r.unmatched, 1)
+	},
+)
 
 check('whole-second times are counted as imprecise', () => {
 	const text = [
@@ -112,33 +135,63 @@ check('whole-second times are counted as imprecise', () => {
 
 check('the summary gives median and p90 by nearest rank', () => {
 	const s = summarise({ gaps: [4200, 4000, 4400], unmatched: 0, imprecise: 0 })
-	assert.deepStrictEqual([s.turns, s.median, s.p90, s.min, s.max], [3, 4200, 4400, 4000, 4400])
+	assert.deepStrictEqual(
+		[s.turns, s.median, s.p90, s.min, s.max],
+		[3, 4200, 4400, 4000, 4400],
+	)
 })
 
 check('a pool that hit and saved time is reported faster', () => {
-	const c = compare(summarise(measure(COLD)), summarise(measure(POOLED)), { hitRate: 0.67 })
+	const c = compare(summarise(measure(COLD)), summarise(measure(POOLED)), {
+		hitRate: 0.67,
+	})
 	assert.strictEqual(c.verdict, 'faster')
 	assert.strictEqual(c.savedMs, 3800)
 })
 
 check('a zero hit rate is never reported as an improvement', () => {
-	const c = compare(summarise(measure(COLD)), summarise(measure(POOLED)), { hitRate: 0 })
+	const c = compare(summarise(measure(COLD)), summarise(measure(POOLED)), {
+		hitRate: 0,
+	})
 	assert.strictEqual(c.verdict, 'pool-never-hit')
 })
 
 check('without the pool answer the difference is not attributed to the pool', () => {
-	assert.strictEqual(compare(summarise(measure(COLD)), summarise(measure(POOLED)), null).verdict, 'hit-rate-unknown')
+	assert.strictEqual(
+		compare(summarise(measure(COLD)), summarise(measure(POOLED)), null).verdict,
+		'hit-rate-unknown',
+	)
 })
 
 check('a pooled run that is not faster says so', () => {
-	assert.strictEqual(compare(summarise(measure(POOLED)), summarise(measure(COLD)), { hitRate: 1 }).verdict, 'not-faster')
+	assert.strictEqual(
+		compare(summarise(measure(POOLED)), summarise(measure(COLD)), { hitRate: 1 })
+			.verdict,
+		'not-faster',
+	)
 })
 
 check('the command line compares two logs and prints the verdict', () => {
-	const files = { 'cold.log': COLD, 'pooled.log': POOLED, 'pool.json': JSON.stringify({ hits: 2, spawns: 1, cold: 0, fallbacks: 0, hitRate: 0 }) }
-	const r = main(['--before', 'cold.log', '--after', 'pooled.log', '--pool', 'pool.json'], (f) => files[f])
+	const files = {
+		'cold.log': COLD,
+		'pooled.log': POOLED,
+		'pool.json': JSON.stringify({
+			hits: 2,
+			spawns: 1,
+			cold: 0,
+			fallbacks: 0,
+			hitRate: 0,
+		}),
+	}
+	const r = main(
+		['--before', 'cold.log', '--after', 'pooled.log', '--pool', 'pool.json'],
+		(f) => files[f],
+	)
 	assert.strictEqual(r.code, 0)
-	assert.match(r.out, /median gap 4200 ms -> 400 ms \(3800 ms saved, 10% of before\)/)
+	assert.match(
+		r.out,
+		/median gap 4200 ms -> 400 ms \(3800 ms saved, 10% of before\)/,
+	)
 	assert.match(r.out, /pool never hit/)
 })
 
