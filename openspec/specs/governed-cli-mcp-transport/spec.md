@@ -42,6 +42,8 @@ only through Hermiq's governed dispatch.
 
 #### Scenario: only granted tools are listed
 
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; covered by tests/Unit/Controller/McpRunControllerTest.php::testToolsListReturnsGrantedToolsWithPropertiesAsObject (phpunit): an agent granted the read-only contact wildcard lists exactly the get and search verbs, the write verb is absent, and an argument-less tool's properties encode as {}
+
 - **GIVEN** an agent whose `Agent.tools` grants `openregister.contact.*` (a read-only wildcard) and nothing else
 - **WHEN** the CLI calls `tools/list` on the governed MCP endpoint with a valid per-run token
 - **THEN** the response contains only that schema's read verbs
@@ -55,6 +57,8 @@ only through Hermiq's governed dispatch.
 - **AND** the result returned to the CLI is redacted and the call is recorded on the run trace
 
 #### Scenario: a governed refusal is visible to the model, not a transport failure
+
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; covered by tests/Unit/Controller/McpRunControllerTest.php::testToolsCallUngrantedToolIsError (an ungranted tool answers result.isError true and is never built or dispatched) and ::testToolsCallGrantedToolDispatchesAndMapsRefusal (a refusal from the governed dispatch comes back as result.isError true with a text content part) (phpunit)
 
 - **GIVEN** a `tools/call` that a guardrail denies, or that names a tool outside the agent's grants
 - **WHEN** the endpoint responds
@@ -84,12 +88,16 @@ authenticate the reverse direction.
 
 #### Scenario: a request without a valid token is rejected before any tool work
 
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; covered by tests/Unit/Controller/McpRunControllerTest.php::testMissingTokenIsRejected (a missing token answers 401 and the tool catalogue is never consulted), ::testASignInTokenIsRefusedBeforeAnyTool and ::testARejectedTokenIsRegisteredUnderTheSharedAction (phpunit). The expired and already-consumed cases belong to the token store: tests/Unit/Service/Llm/CliRunTokensTest.php::testEveryTurnsTokenIsConsumed
+
 - **GIVEN** a request to the governed MCP endpoint with a missing, malformed, expired or already-consumed token
 - **WHEN** the endpoint handles it
 - **THEN** it is rejected with 401 before any tool is resolved or invoked
 - **AND** the response body carries a static, generic message with no token value and no internal detail
 
 #### Scenario: a token cannot reach another run's tools
+
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; covered by tests/Unit/Controller/McpRunControllerTest.php::testBodyCannotRedirectTheRun (phpunit): a body that names another agent and user changes nothing, every agent lookup uses the agent id bound to the token
 
 - **GIVEN** a valid per-run token minted for run A
 - **WHEN** it is used to call `tools/list` or `tools/call`
