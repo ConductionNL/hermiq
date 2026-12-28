@@ -156,6 +156,8 @@ a service-layer sum with no browser surface — covered by BudgetServiceTest's
 isBlocked/usage tests and the EvalRunService usage-write path.
 
 #### Scenario: Eval spend rolls into the organisation's budget total
+
+@e2e exclude eval runs are a backend service with no screen of their own; partly covered by tests/Unit/Service/EvalRunAuditTest.php::testWritesOneRedactedRunEntry (phpunit): a completed run writes one audit entry with action run and its usage in the context. Not asserted here: that BudgetService::currentUsageTokens() sums that entry for the organisation
 - GIVEN a completed EvalRun that recorded prompt/completion token usage in its per-run
   AuditTrail entry
 - WHEN `BudgetService::isBlocked()` is next evaluated for that organisation
@@ -194,6 +196,8 @@ deliberately NO behavioural branch — nothing browser-observable; covered at th
 trigger layer by EvalRunControllerTest.
 
 #### Scenario: agentVersionId is stored but not resolved
+
+@e2e exclude eval runs are a backend service with no screen of their own; partly covered by tests/Unit/Service/EvalRunStoreTest.php::testPersistEvalRun (phpunit): the run is saved with agentVersionId 'v-1' verbatim. Not asserted: that nothing looks the value up or branches on it
 - GIVEN an EvalRun triggered with `agentVersionId="v-123"`
 - WHEN the run executes
 - THEN `v-123` is stored verbatim on the EvalRun object
