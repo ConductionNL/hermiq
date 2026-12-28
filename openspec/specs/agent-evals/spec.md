@@ -55,6 +55,8 @@ seam (`runAgentAsOwner`) is not browser-observable; asserted by EvalRunServiceTe
 and ScheduleServiceTest's acting-user tests. No UI surface.
 
 #### Scenario: Case runs as the agent's owner
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRunServiceTest.php::testACaseRunsAsTheAgentsOwner (phpunit): the case's prompt reaches ScheduleService::runAgentAsOwner with the agent's owner, the agent id, the prompt and the organisation. The Agent.actingUser override belongs to runAgentAsOwner itself and is not asserted here
 - GIVEN an EvalRun triggered for `datasetId` against `agentId`
 - WHEN a case's input prompt is executed
 - THEN `EvalRunService` calls `ScheduleService::runAgentAsOwner(owner, agentId, prompt)`
@@ -70,6 +72,8 @@ notification.
 layer — unit-covered by EvalRunServiceTest; no browser surface.
 
 #### Scenario: No delivery call for an eval case
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRunServiceTest.php::testNoClassOfTheEvalRunDependsOnDelivery (phpunit): neither EvalRunService nor EvalCaseRunner takes a delivery class in its constructor, so a case cannot deliver
 - GIVEN an EvalRun executing its cases
 - WHEN a case completes (success or failure)
 - THEN `EvalRunService` never calls `DeliveryService`
@@ -92,6 +96,8 @@ behaviour.
 - THEN the case's `passed` is `true`
 
 #### Scenario: jsonPathEquals case with malformed output fails, not errors
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalScoringServiceTest.php::testJsonPathEqualsMalformedOutputFailsNotThrows and ::testJsonPathEqualsUnresolvedPathFails (phpunit): output that is not JSON, or a path that does not resolve, scores passed=false with an errorMessage and does not throw. That a failing case does not abort the run is asserted for an agent-turn failure by EvalRunServiceTest::testAgentTurnFailureDoesNotAbortRun
 - GIVEN a case with `expectationType=jsonPathEquals`
 - WHEN the actual output is not valid JSON, or the given path does not resolve
 - THEN the case's `passed` is `false` and `errorMessage` records why
@@ -142,6 +148,8 @@ testBudgetHardCapBlocksTheRun; no committed Playwright fixture can force these s
 - THEN no case executes and the EvalRun is recorded with `status=blocked_killswitch`
 
 #### Scenario: Budget hard cap blocks the whole eval run
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRunServiceTest.php::testBudgetHardCapBlocksTheRun (phpunit): with the budget blocked the run answers status blocked_budget and runAgentAsOwner is never called
 - GIVEN the target organisation/agent's budget has reached its hard cap for the current period
 - WHEN an EvalRun is triggered
 - THEN no case executes and the EvalRun is recorded with `status=blocked_budget`
@@ -182,6 +190,8 @@ and EvalRunServiceTest; no committed Playwright fixture stages consecutive runs.
 - THEN `regressionGateResult` is `failed` and `previousPassRate=0.90` is recorded on the run
 
 #### Scenario: First run for a dataset+agent has no comparison
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRegressionTest.php::testFirstRunIsNotApplicable (phpunit): with no previous run the outcome is regressionGateResult not_applicable with no previous pass rate, and the run is completed
 - GIVEN no prior EvalRun exists for this `datasetId`+`agentId` combination
 - WHEN the EvalRun completes
 - THEN `regressionGateResult` is `not_applicable`
