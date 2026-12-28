@@ -152,7 +152,7 @@ class GitRunner {
 	private function spawn(GitCommand $command, array $env): array {
 		$running = $this->start(command: $command, env: $env);
 		$running->feed(stdin: $command->stdin);
-		return $running->collect(deadline: (microtime(true) + $command->timeoutSeconds));
+		return $running->collect(deadline: (microtime(true) + (float) $command->timeoutSeconds));
 	}//end spawn()
 
 	/**
