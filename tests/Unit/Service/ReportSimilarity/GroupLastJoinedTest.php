@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\ReportSimilarity;
 
 use OCA\Hermiq\Service\ReportSimilarity\GroupLastJoined;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The newest member join of a report group.
- *
- * @covers \OCA\Hermiq\Service\ReportSimilarity\GroupLastJoined
  */
+#[CoversClass(\OCA\Hermiq\Service\ReportSimilarity\GroupLastJoined::class)]
 final class GroupLastJoinedTest extends TestCase {
 
 	/**

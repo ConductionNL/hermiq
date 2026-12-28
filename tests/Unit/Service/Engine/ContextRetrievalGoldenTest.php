@@ -32,6 +32,8 @@ use OCA\Hermiq\Service\Graph\GraphContextRetriever;
 use OCA\OpenRegister\Contract\SearchOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -43,14 +45,14 @@ use Stringable;
 /**
  * Golden comparison of RAG context retrieval.
  *
- * @covers \OCA\Hermiq\Service\Engine\ContextRetrievalHandler
- * @covers \OCA\Hermiq\Service\Engine\RetrievalSourceCollector
- * @uses \OCA\Hermiq\Service\Chat\TurnScope
- * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
- * @uses   \OCA\Hermiq\Service\Engine\RetrievalSources
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-1-3
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ContextRetrievalHandler::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\RetrievalSourceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\RetrievalScope\ValidatedMode::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RetrievalSources::class)]
 class ContextRetrievalGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../../Fixtures/Golden/context-retrieval.json';

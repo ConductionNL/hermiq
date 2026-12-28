@@ -26,6 +26,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,9 +34,8 @@ use RuntimeException;
 
 /**
  * Replay refusals and failure.
- *
- * @covers \OCA\Hermiq\Controller\RunHistoryController
  */
+#[CoversClass(\OCA\Hermiq\Controller\RunHistoryController::class)]
 class RunHistoryControllerCoverageTest extends TestCase {
 
 	private RunHistoryServiceInterface&MockObject $history;

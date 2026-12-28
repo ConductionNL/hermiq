@@ -29,6 +29,7 @@ use OCA\Hermiq\Service\SkillMarketplaceService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -36,10 +37,10 @@ use RuntimeException;
 /**
  * Exact installs from a bundle, by who imports it.
  *
- * @covers \OCA\Hermiq\Service\Config\HermiqSkillShareableConfigType
  *
  * @spec exclude Implements OpenRegister's IShareableConfigType; the canonical spec has its single home in openregister.
  */
+#[CoversClass(\OCA\Hermiq\Service\Config\HermiqSkillShareableConfigType::class)]
 class HermiqSkillShareableConfigTypeTest extends TestCase {
 
 	/**

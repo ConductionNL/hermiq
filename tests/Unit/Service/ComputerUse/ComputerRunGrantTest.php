@@ -18,11 +18,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\ComputerUse;
 use DateTimeImmutable;
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
 use OCA\Hermiq\Service\ComputerUse\ComputerRunGrant;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\ComputerUse\ComputerRunGrant
- */
+#[CoversClass(\OCA\Hermiq\Service\ComputerUse\ComputerRunGrant::class)]
 final class ComputerRunGrantTest extends TestCase {
 
 	/**

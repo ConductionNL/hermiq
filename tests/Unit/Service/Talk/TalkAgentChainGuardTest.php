@@ -23,16 +23,17 @@ use OCA\Hermiq\Service\Talk\TalkChainBudget;
 use OCA\Hermiq\Service\Talk\TalkChainMentions;
 use OCA\Hermiq\Service\Talk\TalkChainRoom;
 use OCA\Hermiq\Service\Talk\TalkTurn;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Following an answer fails soft.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkAgentChain
- * @uses   \OCA\Hermiq\Service\Talk\TalkTurn
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkAgentChain::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
 final class TalkAgentChainGuardTest extends TestCase {
 
 	/**

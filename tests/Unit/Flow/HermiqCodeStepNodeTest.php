@@ -21,16 +21,16 @@ use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\WorkflowEngine\IManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use UnexpectedValueException;
 
-/**
- * @covers \OCA\Hermiq\Flow\HermiqCodeStepNode
- * @uses   \OCA\Hermiq\Flow\FlowItemSlot
- * @uses   \OCA\Hermiq\Service\CodeSandbox\CodeSandboxUnavailableException
- */
+#[CoversClass(\OCA\Hermiq\Flow\HermiqCodeStepNode::class)]
+#[UsesClass(\OCA\Hermiq\Flow\FlowItemSlot::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\CodeSandboxUnavailableException::class)]
 class HermiqCodeStepNodeTest extends TestCase {
 
 	private const NORMALISE = 'import json,sys; i=json.load(sys.stdin); i["postcode"]=i["postcode"].upper().replace(" ",""); print(json.dumps(i))';

@@ -25,6 +25,7 @@ use OCA\Hermiq\Service\SkillLearningsCaptureService;
 use OCA\Hermiq\Service\SkillLearningsPromotionService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -32,9 +33,8 @@ use RuntimeException;
 
 /**
  * The promotion pass never fails on a bad catalogue.
- *
- * @covers \OCA\Hermiq\Service\SkillLearningsPromotionService
  */
+#[CoversClass(\OCA\Hermiq\Service\SkillLearningsPromotionService::class)]
 final class SkillLearningsPromotionServiceCoverageTest extends TestCase {
 
 	/**

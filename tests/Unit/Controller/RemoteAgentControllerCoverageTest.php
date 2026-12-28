@@ -20,13 +20,13 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\RemoteAgentController;
 use OCA\Hermiq\Service\RemoteAgent\RemoteAgentService;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The list and delete routes for remote agents.
- *
- * @covers \OCA\Hermiq\Controller\RemoteAgentController
  */
+#[CoversClass(\OCA\Hermiq\Controller\RemoteAgentController::class)]
 class RemoteAgentControllerCoverageTest extends TestCase {
 
 	public function testTheListAnswersEveryRemoteAgent(): void {

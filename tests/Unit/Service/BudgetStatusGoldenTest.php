@@ -40,6 +40,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -51,12 +53,12 @@ use Stringable;
 /**
  * Golden comparison of the budget status.
  *
- * @covers \OCA\Hermiq\Service\BudgetService
- * @covers \OCA\Hermiq\Service\BudgetLimits
- * @uses   \OCA\Hermiq\Service\BudgetPayloadRules
  *
  * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-2-budgetservice-status-hard-cap-check-soft-threshold-warn-estimate
  */
+#[CoversClass(\OCA\Hermiq\Service\BudgetService::class)]
+#[CoversClass(\OCA\Hermiq\Service\BudgetLimits::class)]
+#[UsesClass(\OCA\Hermiq\Service\BudgetPayloadRules::class)]
 class BudgetStatusGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/budget-status.json';

@@ -24,15 +24,15 @@ use OCA\Hermiq\Kernel\Contracts\DemoDataServiceInterface;
 use OCP\Http\Client\IClientService;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Completion, dataset-less save and unknown-action coverage for the setup wizard.
- *
- * @covers \OCA\Hermiq\Controller\SetupController
  */
+#[CoversClass(\OCA\Hermiq\Controller\SetupController::class)]
 class SetupControllerCoverageTest extends TestCase {
 
 	private IAppConfig&MockObject $appConfig;

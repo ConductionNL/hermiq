@@ -27,13 +27,14 @@ use OCA\Hermiq\Service\Connection\LlmConnectionReport;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Connection\LlmConnectionReport
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- */
+#[CoversClass(\OCA\Hermiq\Service\Connection\LlmConnectionReport::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
 class LlmConnectionReportNamingTest extends TestCase {
 
 	/**
@@ -104,13 +105,13 @@ class LlmConnectionReportNamingTest extends TestCase {
 	/**
 	 * The configured message names the provider by its display name, or its id when unknown.
 	 *
-	 * @dataProvider providers
 	 *
 	 * @param string $provider The chat provider id.
 	 * @param string $name     The name the report uses.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('providers')]
 	public function testTheProviderIsNamed(string $provider, string $name): void {
 		$this->factory->expects($this->once())
 			->method('createChatDriver')
@@ -169,12 +170,12 @@ class LlmConnectionReportNamingTest extends TestCase {
 	/**
 	 * Outside Anthropic in cli mode the runner is reported unused and never checked.
 	 *
-	 * @dataProvider runnerNotInUse
 	 *
 	 * @param array<string, mixed> $config The saved configuration.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('runnerNotInUse')]
 	public function testTheRunnerIsUnusedOutsideAnthropicCli(array $config): void {
 		$this->factory->expects($this->never())->method('assertCliRunnerAvailable');
 		$this->factory->method('createChatDriver')->willReturn(new ChatDriver(provider: 'anthropic', chat: null, model: 'm'));

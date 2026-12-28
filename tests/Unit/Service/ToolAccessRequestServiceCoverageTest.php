@@ -27,6 +27,8 @@ use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCP\App\IAppManager;
 use OCP\IUserManager;
 use OCP\Notification\IManager as INotificationManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -34,11 +36,10 @@ use RuntimeException;
 
 /**
  * Degraded paths of discovery, requests, approvals and notifications.
- *
- * @covers \OCA\Hermiq\Service\ToolAccessRequestService
- * @uses   \OCA\Hermiq\Service\ToolAccess\AccessMatchQuery
- * @uses   \OCA\Hermiq\Service\ToolAccessApprovals
  */
+#[CoversClass(\OCA\Hermiq\Service\ToolAccessRequestService::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolAccess\AccessMatchQuery::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolAccessApprovals::class)]
 final class ToolAccessRequestServiceCoverageTest extends TestCase {
 
 	/**

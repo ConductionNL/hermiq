@@ -27,6 +27,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,10 +36,9 @@ use RuntimeException;
 
 /**
  * Unauthenticated, list and failure coverage for the custom-tool routes.
- *
- * @covers \OCA\Hermiq\Controller\CustomToolController
- * @uses   \OCA\Hermiq\Controller\OrganisationPolicyGate
  */
+#[CoversClass(\OCA\Hermiq\Controller\CustomToolController::class)]
+#[UsesClass(\OCA\Hermiq\Controller\OrganisationPolicyGate::class)]
 class CustomToolControllerCoverageTest extends TestCase {
 
 	private CustomToolService&MockObject $tools;

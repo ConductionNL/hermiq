@@ -26,15 +26,15 @@ use OCA\Hermiq\Controller\OpenApiController;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use stdClass;
 
 /**
  * The served document, its version, and the missing-document answer.
- *
- * @covers \OCA\Hermiq\Controller\OpenApiController
  */
+#[CoversClass(\OCA\Hermiq\Controller\OpenApiController::class)]
 class OpenApiControllerTest extends TestCase {
 
 	/**

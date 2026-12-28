@@ -25,13 +25,12 @@ use OCA\Hermiq\Service\StageDispatchService;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\WorkflowEngine\IManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Flow\HermiqAgentNode
- * @covers \OCA\Hermiq\Flow\HermiqWorkloadNode
- * @covers \OCA\Hermiq\Flow\HermiqWorkloadCollectNode
- */
+#[CoversClass(\OCA\Hermiq\Flow\HermiqAgentNode::class)]
+#[CoversClass(\OCA\Hermiq\Flow\HermiqWorkloadNode::class)]
+#[CoversClass(\OCA\Hermiq\Flow\HermiqWorkloadCollectNode::class)]
 class HermiqFlowNodePaletteTest extends TestCase {
 
 	/**

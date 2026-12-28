@@ -34,21 +34,22 @@ use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Streaming, delivery and acknowledgement edges of one Talk turn.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnService
- * @covers \OCA\Hermiq\Service\Talk\TalkProgressiveReply
- * @uses   \OCA\Hermiq\Service\Talk\TalkTurn
- * @uses   \OCA\Hermiq\Service\Talk\TalkTurnCollaborators
- * @uses   \OCA\Hermiq\Service\Talk\TalkTurnOptions
- * @uses   \OCA\Hermiq\Service\Talk\TalkReplyTarget
- * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnService::class)]
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkProgressiveReply::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnCollaborators::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnOptions::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkReplyTarget::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\StreamYieldChannel::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 final class TalkTurnServiceCoverageTest extends TestCase {
 
 	/**

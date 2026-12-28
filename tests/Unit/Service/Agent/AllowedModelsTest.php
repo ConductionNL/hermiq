@@ -23,14 +23,14 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Agent;
 
 use OCA\Hermiq\Service\Agent\AllowedModels;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A policy's allowed entries become `provider/model` candidates, or the bare
  * provider when it allows any of its models.
- *
- * @covers \OCA\Hermiq\Service\Agent\AllowedModels
  */
+#[CoversClass(\OCA\Hermiq\Service\Agent\AllowedModels::class)]
 class AllowedModelsTest extends TestCase {
 
 	/**

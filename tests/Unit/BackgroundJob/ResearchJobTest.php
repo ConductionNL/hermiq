@@ -30,15 +30,14 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\BackgroundJob\ResearchJob
- * @covers \OCA\Hermiq\Service\Research\ResearchAsUser
- */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\ResearchJob::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchAsUser::class)]
 final class ResearchJobTest extends TestCase {
 
 	/**

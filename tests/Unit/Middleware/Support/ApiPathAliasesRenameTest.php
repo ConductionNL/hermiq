@@ -18,17 +18,18 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Middleware\Support;
 
 use OCA\Hermiq\Middleware\Support\ApiPathAliases;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The old `/api/conversations` paths succeed to `/api/v1/sessions`, an alias the
  * app already declares is not added twice, and the API fallback is recognised by
  * whether its requirement spans slashes.
- *
- * @covers \OCA\Hermiq\Middleware\Support\ApiPathAliases
- * @uses   \OCA\Hermiq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Hermiq\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\Hermiq\Middleware\Support\StandardProtocolPaths::class)]
 class ApiPathAliasesRenameTest extends TestCase {
 
 	/**

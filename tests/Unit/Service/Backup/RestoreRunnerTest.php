@@ -36,17 +36,18 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Notification\IManager as INotificationManager;
 use OCP\Notification\INotification;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The kill switch is on before the first write and off only after a clean restore.
- *
- * @covers \OCA\Hermiq\Service\Backup\RestoreRunner
- * @uses   \OCA\Hermiq\Service\Backup\RestorePoint
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
  */
+#[CoversClass(\OCA\Hermiq\Service\Backup\RestoreRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\RestorePoint::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
 final class RestoreRunnerTest extends TestCase {
 
 	/**

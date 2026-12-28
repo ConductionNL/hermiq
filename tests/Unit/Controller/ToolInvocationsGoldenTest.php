@@ -49,6 +49,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Random\Engine\Mt19937;
@@ -57,18 +59,18 @@ use Random\Randomizer;
 /**
  * Golden comparison of the tool-invocation listing.
  *
- * @covers \OCA\Hermiq\Controller\ToolOversightController
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolOversightAgents
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolCatalogView
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolInvocationLog
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolGrantWrites
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolOversightServices
- * @uses   \OCA\Hermiq\Service\AgentAccessService
- * @uses   \OCA\Hermiq\Service\ToolInvocationRows
- * @uses \OCA\Hermiq\Controller\ToolInvocationExport
  *
  * @spec openspec/specs/agent-tool-governance/spec.md#scenario-the-richer-invocation-audit-shape-is-not-yet-available
  */
+#[CoversClass(\OCA\Hermiq\Controller\ToolOversightController::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolOversightAgents::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolCatalogView::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolInvocationLog::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolGrantWrites::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolOversightServices::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolInvocationRows::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ToolInvocationExport::class)]
 class ToolInvocationsGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/tool-invocations.json';

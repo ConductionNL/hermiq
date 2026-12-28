@@ -23,14 +23,14 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Agent;
 
 use OCA\Hermiq\Service\Agent\DraftModel;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The model a draft wants is written `provider/model`, the same notation the
  * policy candidates use, so the two compare directly.
- *
- * @covers \OCA\Hermiq\Service\Agent\DraftModel
  */
+#[CoversClass(\OCA\Hermiq\Service\Agent\DraftModel::class)]
 class DraftModelTest extends TestCase {
 
 	/**

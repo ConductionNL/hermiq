@@ -16,11 +16,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\ComputerUse;
 
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
 use OCA\Hermiq\Service\ComputerUse\ComputerActionRecord;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
- */
+#[CoversClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
 final class ComputerActionRecordTest extends TestCase {
 
 	/**

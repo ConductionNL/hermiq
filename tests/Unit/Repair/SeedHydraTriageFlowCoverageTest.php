@@ -25,14 +25,13 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Repair\SeedHydraTriageFlow
- */
+#[CoversClass(\OCA\Hermiq\Repair\SeedHydraTriageFlow::class)]
 final class SeedHydraTriageFlowCoverageTest extends TestCase {
 
 	/**

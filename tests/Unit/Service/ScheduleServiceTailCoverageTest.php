@@ -55,6 +55,8 @@ use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -64,33 +66,32 @@ use Throwable;
 /**
  * ScheduleService: the tick's never-fatal side steps, the worker's claim and limit
  * fallbacks, the lost-worker sweep, the offboarding lookup and the run-audit lookups.
- *
- * @covers \OCA\Hermiq\Service\ScheduleService
- * @uses \OCA\Hermiq\Service\Run\OccurrenceClaim
- * @uses \OCA\Hermiq\Service\Run\RunConcurrencySettings
- * @uses \OCA\Hermiq\Service\TenantKillSwitch
- * @uses \OCA\Hermiq\Service\DepartmentSwitch
- * @uses \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses \OCA\Hermiq\Service\RedactionService
- * @uses \OCA\Hermiq\Service\Redaction\AssignmentRedactor
- * @uses \OCA\Hermiq\Service\Redaction\CredentialRedactor
- * @uses \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
- * @uses \OCA\Hermiq\Service\Redaction\FormBodyRedactor
- * @uses \OCA\Hermiq\Service\Redaction\PhoneRedactor
- * @uses \OCA\Hermiq\Service\Schedule\CoarseStepTimeline
- * @uses \OCA\Hermiq\Service\Schedule\RunAuditRecord
- * @uses \OCA\Hermiq\Service\Schedule\DispatchOptions
- * @uses \OCA\Hermiq\Service\Schedule\FailedAttempt
- * @uses \OCA\Hermiq\Service\Schedule\GateSkip
- * @uses \OCA\Hermiq\Service\Schedule\ScheduleRecordNormaliser
- * @uses \OCA\Hermiq\Service\Engine\DelegationContext
- * @uses \OCA\Hermiq\Service\EngineRequiredException
- * @uses \OCA\Hermiq\Service\ComparedRun
- * @uses \OCA\Hermiq\Service\RunComparator
- * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
- * @uses   \OCA\Hermiq\Service\Schedule\ReplayPayload
- * @uses   \OCA\Hermiq\Service\Schedule\RunAuditWriter
  */
+#[CoversClass(\OCA\Hermiq\Service\ScheduleService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Run\OccurrenceClaim::class)]
+#[UsesClass(\OCA\Hermiq\Service\Run\RunConcurrencySettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
+#[UsesClass(\OCA\Hermiq\Service\DepartmentSwitch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\RedactionService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\CoarseStepTimeline::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\RunAuditRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\DispatchOptions::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\FailedAttempt::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\GateSkip::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\ScheduleRecordNormaliser::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DelegationContext::class)]
+#[UsesClass(\OCA\Hermiq\Service\EngineRequiredException::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComparedRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\RunComparator::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\OwnerRunRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\ReplayPayload::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\RunAuditWriter::class)]
 class ScheduleServiceTailCoverageTest extends TestCase {
 
 	/**

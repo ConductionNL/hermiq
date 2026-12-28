@@ -26,16 +26,17 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Repair\Support;
 
 use OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins that the work runs exactly once: inside runAsSystem() when the service
  * offers it, and directly (falling through, never refusing) when it does not.
  *
- * @covers \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity
  *
  * @spec openspec/specs/repair-steps/spec.md
  */
+#[CoversClass(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
 class RunsUnderSystemIdentityTest extends TestCase {
 	/**
 	 * A repair-step-shaped host exposing the trait's method.

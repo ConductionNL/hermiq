@@ -23,13 +23,13 @@ namespace OCA\Hermiq\Tests\Unit\Repair;
 use OCA\Hermiq\Repair\EnableEngineOnInstall;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Hermiq\Repair\EnableEngineOnInstall
- *
  * @spec exclude Product decision (engine on by default for new installs); no capability spec covers the install default.
  */
+#[CoversClass(\OCA\Hermiq\Repair\EnableEngineOnInstall::class)]
 final class EnableEngineOnInstallTest extends TestCase {
 
 	/**

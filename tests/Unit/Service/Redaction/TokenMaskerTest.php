@@ -20,15 +20,16 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Redaction;
 
 use OCA\Hermiq\Service\Redaction\TokenMasker;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A long token keeps six characters of head and four of tail; a short one keeps nothing.
  *
- * @covers \OCA\Hermiq\Service\Redaction\TokenMasker
  *
  * @spec openspec/changes/run-audit-log/tasks.md#1-redaction
  */
+#[CoversClass(\OCA\Hermiq\Service\Redaction\TokenMasker::class)]
 class TokenMaskerTest extends TestCase {
 
 	/**

@@ -32,6 +32,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 use OCA\Hermiq\Service\Talk\TalkRoomBinding;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,9 +42,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Binding, opening and origin reads.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkRoomBinding
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkRoomBinding::class)]
 class TalkRoomBindingTest extends TestCase {
 
 	private ObjectService&MockObject $objects;

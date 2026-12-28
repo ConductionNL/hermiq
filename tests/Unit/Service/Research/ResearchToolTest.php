@@ -27,14 +27,14 @@ use OCA\Hermiq\Service\Research\ResearchRequest;
 use OCA\Hermiq\Service\Research\ResearchStarter;
 use OCA\Hermiq\Service\Research\ResearchTool;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\ResearchTool
- * @uses   \OCA\Hermiq\Service\Research\ResearchRequest
- * @uses   \OCA\Hermiq\Mcp\NativeToolCall
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchTool::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchRequest::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\NativeToolCall::class)]
 final class ResearchToolTest extends TestCase {
 
 	/**

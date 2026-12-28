@@ -25,15 +25,16 @@ namespace OCA\Hermiq\Tests\Unit\Repair;
 use OCA\Hermiq\Repair\AgentDataMigrationRun;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A fresh pass starts empty and carries the collaborators it was given.
  *
- * @covers \OCA\Hermiq\Repair\AgentDataMigrationRun
  *
  * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#integer-foreign-keys-are-resolved-to-uuid-references-during-migration
  */
+#[CoversClass(\OCA\Hermiq\Repair\AgentDataMigrationRun::class)]
 class AgentDataMigrationRunTest extends TestCase {
 
 	/**

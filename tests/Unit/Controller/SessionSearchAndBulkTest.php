@@ -36,6 +36,8 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -44,22 +46,22 @@ use RuntimeException;
 /**
  * `GET /api/sessions?search=` and `POST /api/sessions/bulk`.
  *
- * @covers \OCA\Hermiq\Controller\SessionController
- * @uses   \OCA\Hermiq\Service\SessionSearchService
- * @uses   \OCA\Hermiq\Service\Chat\SessionCollaborators
- * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
- * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses \OCA\Hermiq\Service\Chat\SessionLinks
- * @uses \OCA\Hermiq\Service\SessionShareService
- * @uses   \OCA\Hermiq\Service\Chat\SessionArchive
- * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
- * @uses   \OCA\Hermiq\Service\Chat\SessionBulk
- * @uses   \OCA\Hermiq\Service\Chat\SessionLinkScope
- * @uses   \OCA\Hermiq\Service\Chat\SessionProjects
- * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
  *
  * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md
  */
+#[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
+#[UsesClass(\OCA\Hermiq\Service\SessionSearchService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionCollaborators::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
+#[UsesClass(\OCA\Hermiq\Service\SessionShareService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionArchive::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionResponses::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionBulk::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionLinkScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionProjects::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSerializer::class)]
 class SessionSearchAndBulkTest extends TestCase {
 
 	/**

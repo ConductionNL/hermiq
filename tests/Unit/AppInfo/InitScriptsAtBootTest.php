@@ -21,6 +21,7 @@ namespace OCA\Hermiq\Tests\Unit\AppInfo;
 
 use OCA\Hermiq\AppInfo\Application;
 use OCP\AppFramework\Bootstrap\IBootContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,9 +29,8 @@ use PHPUnit\Framework\TestCase;
  * resolves at that moment. Added in register(), before any user is known, that
  * was the browser's language: an English user on a Dutch browser read Hermiq in
  * Dutch (pixel pass against HmAdmin, 30 Nov 2026).
- *
- * @covers \OCA\Hermiq\AppInfo\Application
  */
+#[CoversClass(\OCA\Hermiq\AppInfo\Application::class)]
 class InitScriptsAtBootTest extends TestCase {
 
 	/**

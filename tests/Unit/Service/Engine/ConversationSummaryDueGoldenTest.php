@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Stringable;
@@ -38,10 +39,10 @@ use Stringable;
 /**
  * Golden comparison of when a conversation is summarised.
  *
- * @covers \OCA\Hermiq\Service\Engine\ConversationManagementHandler
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-1-2
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ConversationManagementHandler::class)]
 class ConversationSummaryDueGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../../Fixtures/Golden/conversation-summary-due.json';

@@ -27,6 +27,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\RedactionService;
 use OCP\IConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -502,10 +503,10 @@ class RedactionServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider goldenCases
 	 *
 	 * @spec openspec/changes/run-audit-log/tasks.md#task-1-1
 	 */
+	#[DataProvider('goldenCases')]
 	public function testPipelineOutputIsPinned(string $text, int $mode, string $setting, string $expected): void {
 		$this->assertSame($expected, $this->service($setting)->redactSensitiveText($text, $mode));
 	}//end testPipelineOutputIsPinned()

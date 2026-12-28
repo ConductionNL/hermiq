@@ -35,6 +35,7 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -43,10 +44,10 @@ use RuntimeException;
 /**
  * Failure and read answers of ReportSimilarityController.
  *
- * @covers \OCA\Hermiq\Controller\ReportSimilarityController
  *
  * @spec openspec/specs/report-similarity/spec.md
  */
+#[CoversClass(\OCA\Hermiq\Controller\ReportSimilarityController::class)]
 final class ReportSimilarityControllerUncoveredPathsTest extends TestCase {
 
 	/**

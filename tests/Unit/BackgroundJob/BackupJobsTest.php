@@ -30,6 +30,9 @@ use OCA\Hermiq\Service\Backup\BackupSettingsStore;
 use OCA\Hermiq\Service\Backup\BackupWriter;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\Job;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,11 +41,10 @@ use RuntimeException;
 
 /**
  * The nightly backup runs once, at the chosen hour, when switched on.
- *
- * @covers \OCA\Hermiq\BackgroundJob\BackupTask
- * @covers \OCA\Hermiq\BackgroundJob\BackupNowJob
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\BackupTask::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\BackupNowJob::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
 final class BackupJobsTest extends TestCase {
 
 	private BackupSettingsStore&MockObject $store;
@@ -113,14 +115,13 @@ final class BackupJobsTest extends TestCase {
 	}//end quiet()
 
 	/**
-	 * @dataProvider quiet
-	 *
 	 * @param BackupSettings $settings The settings.
 	 * @param string         $now      The moment.
 	 * @param string         $lastRun  The day it last ran.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('quiet')]
 	public function testOtherwiseItDoesNothing(BackupSettings $settings, string $now, string $lastRun): void {
 		$this->store->method('get')->willReturn($settings);
 		$this->store->method('lastRunDate')->willReturn($lastRun);
