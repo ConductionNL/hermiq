@@ -255,6 +255,7 @@ class SkillVersionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-skills-have-version-history-diff-and-rollback-mirroring-agent-versioning
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-diff-covers-only-the-versioned-field-set
 	 */
 	public function testDiffCoversOnlyVersionedFields(): void {
 		$service = $this->service();
@@ -280,6 +281,8 @@ class SkillVersionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-skills-have-version-history-diff-and-rollback-mirroring-agent-versioning
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-rolling-back-restores-content-as-a-new-version
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-rollback-leaves-non-versioned-fields-alone
 	 */
 	public function testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields(): void {
 		$service = $this->service();
@@ -334,6 +337,7 @@ class SkillVersionServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-runs-pin-the-exact-skill-versions-that-executed
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-a-pin-failure-is-never-fatal
 	 */
 	public function testVersionPinLookupsAreNeverFatal(): void {
 		$service = $this->service();

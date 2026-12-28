@@ -54,6 +54,7 @@ agents within their organisation, and MUST NOT show data belonging to a differen
 - WHEN a tenant admin of organisation A opens the aggregated analytics view
 - THEN the system MUST show combined metrics for all three of organisation A's agents
 - AND the system MUST NOT include run data from any other organisation
+- @e2e exclude covered by AnalyticsServiceTest::testAggregatesAndScopesToCallersSchedules (phpunit: combined metrics across the caller's agents, a foreign schedule's runs left out) and AnalyticsFeedbackTest::testThePerAgentRowsCarryTheCountsOnTheTenantBoundary (phpunit)
 
 ### Requirement: A cross-agent run list, on the same tenant boundary as the metrics
 
@@ -97,6 +98,7 @@ the metrics and absent from every list.
 - **WHEN** the recipient follows that link
 - **THEN** the system MUST open a surface showing that schedule's runs
 - **AND** the system MUST NOT resolve the link to an unrelated page
+- @e2e exclude covered by DeliveryServiceNoticeGoldenTest::testScheduleAlerts and RunDoneNotifierTest::testTheOwnerWhoAskedIsToldTheAgentAndTheResult (phpunit: the delivered link is /apps/hermiq/runs?schedule=<uuid>, a route the manifest declares) and tests/vitest/tenant-ops-and-runs.spec.js::loads the first page and the agents, keeping a compare target from the route (vitest: the Runs page narrows its list to that schedule's runs)
 
 ### Requirement: Pre-run cost estimate derived from trailing per-agent run history
 The system MUST derive a pre-run cost/token estimate for a given agent from that agent's own

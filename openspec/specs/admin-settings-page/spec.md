@@ -48,6 +48,7 @@ Add key MUST open the organisation credential manager. Personal credentials MUST
 - WHEN a Nextcloud admin opens the General tab
 - THEN the Key vault card MUST show that credential with "Instance" under Applies to
 - AND "the instance's provider, 2 agents" under Used by
+- @e2e exclude covered in part by key-vault-settings.spec.js::draws the board's table and key-vault-settings.spec.js::says what uses a key (vitest; the mounted card is read from its rendered rows, with fourteen agents rather than two, and without opening the General tab around it)
 
 #### Scenario: Rotate replaces the secret in OpenRegister's vault
 @e2e exclude Needs a broker credential the admin manages; covered by vitest key-vault-settings.spec.js

@@ -135,6 +135,46 @@ class AiFeatureControllerTest extends TestCase {
 	}//end testIndexReturnsFeatures()
 
 	/**
+	 * Each feature in the register carries its slug, name, risk category, lifecycle state and the DPO acknowledgement,
+	 * with its uuid. Which features the tenant sees is the register read's own scoping:
+	 * `AiFeatureServiceTest::testListFeaturesKeepsOnlyEntities` pins that the read passes no bypass flag.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ai-feature-governance/spec.md#scenario-the-register-returns-the-tenant-s-features-risk-classified
+	 */
+	public function testTheRegisterCarriesEachFeaturesRiskLifecycleAndAcknowledgement(): void {
+		$high = new ObjectEntity();
+		$high->setUuid('feat-high');
+		$high->setObject(
+			[
+				'slug' => 'candidate-ranking',
+				'name' => 'Candidate ranking',
+				'riskCategory' => 'high',
+				'lifecycle' => 'enabled',
+				'dpoAckBy' => 'dpo',
+				'dpoAckAt' => '2026-12-01T09:00:00+00:00',
+			]
+		);
+		$minimal = new ObjectEntity();
+		$minimal->setUuid('feat-min');
+		$minimal->setObject(['slug' => 'summaries', 'name' => 'Summaries', 'riskCategory' => 'minimal', 'lifecycle' => 'disabled']);
+		$service = $this->createMock(AiFeatureService::class);
+		$service->method('listFeatures')->willReturn([$high, $minimal]);
+
+		$data = $this->controller($service, $this->createMock(ActionAuthService::class), $this->session('alice'))->index()->getData();
+
+		$this->assertSame(2, $data['total']);
+		$first = $data['results'][0];
+		$this->assertSame(
+			['candidate-ranking', 'Candidate ranking', 'high', 'enabled', 'dpo', '2026-12-01T09:00:00+00:00', 'feat-high'],
+			[$first['slug'], $first['name'], $first['riskCategory'], $first['lifecycle'], $first['dpoAckBy'], $first['dpoAckAt'], $first['uuid']]
+		);
+		$this->assertSame(['summaries', 'minimal', 'disabled', 'feat-min'], [$data['results'][1]['slug'], $data['results'][1]['riskCategory'], $data['results'][1]['lifecycle'], $data['results'][1]['uuid']]);
+		$this->assertArrayNotHasKey('dpoAckBy', $data['results'][1], 'An unacknowledged feature records no acknowledgement.');
+	}//end testTheRegisterCarriesEachFeaturesRiskLifecycleAndAcknowledgement()
+
+	/**
 	 * An unauthenticated caller gets 401 on index.
 	 *
 	 * @return void

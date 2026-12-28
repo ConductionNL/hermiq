@@ -377,6 +377,8 @@ class SkillMarketplaceControllerTest extends TestCase {
 	 * A caller with no matrix entry is refused (403) on publish(), never reaching the service.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/skills-marketplace/spec.md#scenario-a-non-admin-tenant-member-attempts-to-publish-a-skill
 	 */
 	public function testPublishForbiddenForNonAdmin(): void {
 		$service = $this->createMock(SkillMarketplaceService::class);

@@ -1356,6 +1356,8 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 * An agent that cannot be read, or that names no actingUser, runs as the owner.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-actinguser-is-unset
 	 */
 	public function testAnUnreadableOrIdentitylessAgentRunsAsTheOwner(): void {
 		$agent = new ObjectEntity();

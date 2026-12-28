@@ -138,7 +138,7 @@ session.
 - **GIVEN** a user with tag grouping enabled
 - **WHEN** that user creates a chat session whose room Hermiq creates
 - **THEN** the room MUST appear under that user's Hermiq tag without any message being sent
-@e2e Playwright: create a session with a Talk-enabled agent and assert the admin Talk-bridge surface reports the room as grouped for its owner.
+@e2e exclude covered by PHPUnit tests/Unit/Service/Talk/TalkSessionRoomTest.php::testARoomIsCreatedNamedAfterTheSessionAndTheBotEnabledInIt (the room is filed once, when it is created, before any message) and tests/Unit/Service/Talk/TalkRoomGroupingTest.php::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (each participant's tag list gains the Hermiq tag) (phpunit); the Talk tag itself is Talk's own table, with no screen of Hermiq's to assert it on
 
 #### Scenario: A grouping failure does not fail the session
 
@@ -160,7 +160,7 @@ participant MUST be left untouched.
 - **WHEN** a second user is added to that room
 - **THEN** the room MUST appear under the second user's Hermiq tag
 - **AND** the owner's tag assignments MUST be unchanged
-@e2e Playwright: add a second uid to a session's roster and assert the admin Talk-bridge surface reports the room grouped for both users.
+@e2e exclude covered by PHPUnit tests/Unit/Listener/TalkBotInvokeListenerGoldenTest.php::testAnExistingRoomIsFiledAgainForALateJoiner (the room is filed again before the next turn, so a user added later gets the tag) and tests/Unit/Service/Talk/TalkRoomGroupingTest.php::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (a tag a user already has is left alone, so the owner's assignments do not change) (phpunit)
 
 #### Scenario: A late joiner who opted out is not filed
 

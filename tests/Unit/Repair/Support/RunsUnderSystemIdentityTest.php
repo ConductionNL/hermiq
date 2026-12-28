@@ -99,6 +99,8 @@ class RunsUnderSystemIdentityTest extends TestCase {
 	 * A service without runAsSystem() still gets the work run, directly and once.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-steps/spec.md#scenario-no-object-service-means-the-work-still-runs
 	 */
 	public function testAServiceWithoutRunAsSystemFallsThrough(): void {
 		$runs = 0;
@@ -113,6 +115,8 @@ class RunsUnderSystemIdentityTest extends TestCase {
 	 * No service at all still gets the work run, directly and once.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-steps/spec.md#scenario-no-object-service-means-the-work-still-runs
 	 */
 	public function testNoServiceFallsThrough(): void {
 		$runs = 0;

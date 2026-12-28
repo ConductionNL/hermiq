@@ -156,6 +156,50 @@ describe('EvalRunPanelWidget mounted', () => {
 		expect(w.vm.withoutHalves({ attributionMode: 'per-skill' })).toEqual([])
 	})
 
+	it('renders both halves of a completed paired run, with the per-skill rates and delta and the failing cases named', async () => {
+		runStore.fetchCollection.mockResolvedValueOnce([
+			{
+				id: 'r1',
+				datasetId: 'x1',
+				status: 'completed',
+				baselineMode: true,
+				attributionMode: 'per-skill',
+				passRate: 0.5,
+				skillResults: [
+					{
+						skillId: 'k1',
+						passRateWith: 0.8,
+						passRateWithout: 0.5,
+						baselineDelta: 0.3,
+						baselineResults: [
+							{ caseIndex: 0, passed: true, prompt: 'Summarise the memo' },
+							{ caseIndex: 1, passed: false, prompt: 'List the deadlines' },
+						],
+					},
+				],
+				results: [
+					{ caseIndex: 0, passed: true, prompt: 'Summarise the memo' },
+					{ caseIndex: 1, passed: true, prompt: 'List the deadlines' },
+				],
+			},
+		])
+		const w = await mountIt(EvalRunPanelWidget)
+		w.vm.toggleExpanded('r1')
+		await w.vm.$nextTick()
+		const skillRow = w.find('.eval-run-panel-widget__skill-table tbody').text()
+		expect(skillRow).toContain('Summarise')
+		expect(skillRow).toContain('80%')
+		expect(skillRow).toContain('50%')
+		expect(skillRow).toContain('+30 pp')
+		const halves = w.findAll('.eval-run-panel-widget__half')
+		expect(halves).toHaveLength(2)
+		expect(halves[0].find('h5').text()).toBe('With skills, per case')
+		expect(halves[0].text()).not.toContain('failed')
+		expect(halves[1].find('h5').text()).toBe('Without Summarise, per case')
+		expect(halves[1].text()).toContain('failed — List the deadlines')
+		expect(halves[1].text()).toContain('passed — Summarise the memo')
+	})
+
 	it('labels baselines, modes, cases, regressions and statuses', async () => {
 		const w = await mountIt(EvalRunPanelWidget)
 		expect([
@@ -232,6 +276,48 @@ describe('SkillEvalEvidence mounted', () => {
 		expect(w.vm.selectedDatasetSkillCount).toBe(2)
 		w.vm.selectedDataset = null
 		expect(w.vm.selectedDatasetSkillCount).toBe(1)
+	})
+
+	it('renders the pass rate, delta, last validated and the run in the trend after a paired run', async () => {
+		skillStore.fetchObject.mockResolvedValue({
+			levelEvidence: {
+				l5: {
+					passRate: 0.9,
+					baselineDelta: 0.3,
+					lastValidated: '2026-01-01T10:00:00Z',
+					mode: 'per-skill',
+				},
+			},
+		})
+		runStore.fetchCollection.mockResolvedValueOnce([
+			{
+				id: 'r1',
+				baselineMode: true,
+				status: 'completed',
+				startedAt: '2026-01-01T10:00:00Z',
+				skillResults: [{ skillId: 'x1', passRateWith: 0.9 }],
+			},
+		])
+		const w = await mountIt(SkillEvalEvidence)
+		const facts = w.find('.skill-eval-evidence__facts').text()
+		expect(facts).toContain('90%')
+		expect(facts).toContain('+30 pp')
+		expect(facts).toContain(new Date('2026-01-01T10:00:00Z').toLocaleString())
+		expect(w.find('.skill-eval-evidence__empty').exists()).toBe(false)
+		expect(w.find('.skill-eval-evidence__trend-list').text()).toContain('90%')
+	})
+
+	it('states that no evidence exists, and renders no metric, for a skill without l5 evidence', async () => {
+		skillStore.fetchObject.mockResolvedValue({ levelEvidence: {} })
+		const w = await mountIt(SkillEvalEvidence)
+		expect(w.find('.skill-eval-evidence__empty').text()).toContain(
+			'No eval evidence yet',
+		)
+		expect(w.find('.skill-eval-evidence__empty').text()).toContain(
+			'Run a paired eval below',
+		)
+		expect(w.find('.skill-eval-evidence__facts').exists()).toBe(false)
+		expect(w.find('.skill-eval-evidence__trend').exists()).toBe(false)
 	})
 
 	it('names the delta per mode and asks to link a dataset when none is', async () => {
