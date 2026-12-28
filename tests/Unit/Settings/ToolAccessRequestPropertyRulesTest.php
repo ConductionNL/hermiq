@@ -61,6 +61,8 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 	 */
 	private const REAL_CLASSES = [
 		'OCA\\OpenRegister\\Service\\PropertyRbacHandler',
+		'OCA\\OpenRegister\\Service\\PropertyRbacPortMethods',
+		'OCA\\OpenRegister\\Service\\PropertyRbacWriteOnlyMethods',
 		'OCA\\OpenRegister\\Service\\PropertyRbacCaller',
 		'OCA\\OpenRegister\\Service\\PropertyRbacRules',
 		'OCA\\OpenRegister\\Service\\PropertyAccessRequest',
