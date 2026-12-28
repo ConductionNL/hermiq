@@ -908,17 +908,6 @@
       <code><![CDATA[ownRun]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/RetrievalScope/FileSearchComparison.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[string|int|bool|\DateTime|array]]></code>
-    </LessSpecificImplementedReturnType>
-  </file>
-  <file src="lib/Service/RetrievalScope/FileSearchQuery.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[array]]></code>
-      <code><![CDATA[array]]></code>
-    </LessSpecificImplementedReturnType>
-  </file>
   <file src="lib/Service/RunComparator.php">
     <UnusedMethod>
       <code><![CDATA[align]]></code>

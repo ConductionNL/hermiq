@@ -93,7 +93,7 @@ final class FileSearchComparison implements ISearchComparison {
 	/**
 	 * The value.
 	 *
-	 * @return string|int|bool|\DateTime|array
+	 * @return string|int|bool|\DateTime|list<string|int|bool|\DateTime>
 	 *
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
