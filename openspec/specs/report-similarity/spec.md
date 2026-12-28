@@ -74,6 +74,7 @@ items. The middle band is where a human's attention belongs.
 
 - **WHEN** an administrator reads the grouping settings
 - **THEN** both thresholds MUST be shown and MUST be editable
+- @e2e exclude covered by admin-settings-rendered.spec.js::shows both thresholds and the comparison window from the server and admin-settings-rendered.spec.js::saves both edited thresholds as numbers (vitest; the mounted block is read from its rendered fields)
 
 ### Requirement: Grouping MUST be additive and reversible without loss
 
