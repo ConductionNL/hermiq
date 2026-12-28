@@ -31,14 +31,15 @@ use OCA\Hermiq\Service\Research\ResearchStarter;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\ResearchStarter
- * @covers \OCA\Hermiq\Service\Research\ResearchRequest
- * @uses   \OCA\Hermiq\Service\Research\ResearchCaps
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchStarter::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchCaps::class)]
 final class ResearchStarterTest extends TestCase {
 
 	/**
@@ -166,9 +167,8 @@ final class ResearchStarterTest extends TestCase {
 	 * @param array{0: string, 1: string, 2: string, 3: string} $parts The agent, conversation, question and depth.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider badRequests
 	 */
+	#[DataProvider('badRequests')]
 	public function testABadRequestIsRefused(array $parts): void {
 		$this->expectException(exception: InvalidArgumentException::class);
 

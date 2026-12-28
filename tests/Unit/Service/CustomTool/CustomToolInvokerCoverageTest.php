@@ -19,18 +19,18 @@ use OCA\Hermiq\Service\Handoff\FlowTurn;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use stdClass;
 
-/**
- * @covers \OCA\Hermiq\Service\CustomTool\CustomToolInvoker
- * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses   \OCA\Hermiq\Service\Handoff\FlowTurn
- * @uses   \OCA\Hermiq\Support\FleetAppId
- */
+#[CoversClass(\OCA\Hermiq\Service\CustomTool\CustomToolInvoker::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\Handoff\FlowTurn::class)]
+#[UsesClass(\OCA\Hermiq\Support\FleetAppId::class)]
 final class CustomToolInvokerCoverageTest extends TestCase {
 
 	/**

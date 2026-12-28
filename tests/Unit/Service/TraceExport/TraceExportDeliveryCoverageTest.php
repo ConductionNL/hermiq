@@ -23,15 +23,16 @@ use OCA\Hermiq\Service\TraceExport\TraceExportDelivery;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\Hermiq\Service\TraceExport\TraceExportSender;
 use OCA\Hermiq\Service\TraceExport\TraceExportSettings;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Draining the trace queue.
- *
- * @covers \OCA\Hermiq\Service\TraceExport\TraceExportDelivery
- * @uses   \OCA\Hermiq\Service\TraceExport\OtlpPayloadBuilder
  */
+#[CoversClass(\OCA\Hermiq\Service\TraceExport\TraceExportDelivery::class)]
+#[UsesClass(\OCA\Hermiq\Service\TraceExport\OtlpPayloadBuilder::class)]
 final class TraceExportDeliveryCoverageTest extends TestCase {
 
 	/**

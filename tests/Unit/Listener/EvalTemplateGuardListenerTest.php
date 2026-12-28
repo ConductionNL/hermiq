@@ -30,12 +30,11 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Hermiq\Listener\EvalTemplateGuardListener
- */
+#[CoversClass(\OCA\Hermiq\Listener\EvalTemplateGuardListener::class)]
 class EvalTemplateGuardListenerTest extends TestCase {
 
 	/**

@@ -50,6 +50,8 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\BackgroundJob\IJobList;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -62,25 +64,25 @@ use Throwable;
 /**
  * Golden comparison of one engine turn.
  *
- * @covers \OCA\Hermiq\Service\Engine\Engine
- * @covers \OCA\Hermiq\Service\Engine\TurnGuardrail
  *
- * @uses \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses \OCA\Hermiq\Service\Agent\AgentSwitchedOffException
- * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses \OCA\Hermiq\Service\GuardrailBlockedException
- * @uses \OCA\Hermiq\Service\Chat\AttachmentRefusedException
- * @uses \OCA\Hermiq\Service\AiFeature\RedactionRequiredException
- * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
- * @uses \OCA\Hermiq\Service\Engine\ContextUsageMeter
- * @uses \OCA\Hermiq\Service\Engine\PromptVariableScope
- * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#1-port-the-chat-engine
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
- * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnLog
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\Engine::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\TurnGuardrail::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentSwitchedOffException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\GuardrailBlockedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\AttachmentRefusedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\RedactionRequiredException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\AnswerProvenance::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ContextUsageMeter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnReasoning::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnLog::class)]
 class EngineTurnGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../../Fixtures/Golden/engine-turn.json';

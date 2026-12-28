@@ -29,6 +29,7 @@ use OCA\Hermiq\Repair\SeedSkillCreator;
 use OCA\Hermiq\Service\SeedFreshnessService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -38,14 +39,13 @@ use RuntimeException;
 /**
  * An upgrade on an instance without OpenRegister must not fail: each seed
  * step names what it skipped, to the admin and to the log, and stops.
- *
- * @covers \OCA\Hermiq\Repair\SeedAgentBuilder
- * @covers \OCA\Hermiq\Repair\SeedComplianceControls
- * @covers \OCA\Hermiq\Repair\SeedIncidents
- * @covers \OCA\Hermiq\Repair\SeedPlainAssistant
- * @covers \OCA\Hermiq\Repair\SeedRecordSummary
- * @covers \OCA\Hermiq\Repair\SeedSkillCreator
  */
+#[CoversClass(\OCA\Hermiq\Repair\SeedAgentBuilder::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedComplianceControls::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedIncidents::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedPlainAssistant::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedRecordSummary::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedSkillCreator::class)]
 class SeedStepsWithoutOpenRegisterTest extends TestCase {
 
 	/**

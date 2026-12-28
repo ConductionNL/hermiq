@@ -22,13 +22,13 @@ use OCA\Hermiq\Kernel\Contracts\RecordSummaryServiceInterface;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Parameter reading of the record summary routes.
- *
- * @covers \OCA\Hermiq\Controller\RecordSummaryController
  */
+#[CoversClass(\OCA\Hermiq\Controller\RecordSummaryController::class)]
 class RecordSummaryControllerCoverageTest extends TestCase {
 
 	/**

@@ -24,6 +24,7 @@ use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Engine\FacadeToolInvoker;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -58,10 +59,10 @@ class FacadeToolInvokerIntegriqTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider integriqTools
 	 *
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-hermiq-passes-the-acting-agent-to-integriqs-agent-tools-req-apver-003
 	 */
+	#[DataProvider('integriqTools')]
 	public function testTheActingAgentIsInjected(string $toolId): void {
 		$name   = str_replace('.', '_', $toolId);
 		$facade = $this->createMock(ToolRegistryFacade::class);
@@ -138,9 +139,8 @@ class FacadeToolInvokerIntegriqTest extends TestCase {
 	 * @param bool                 $isError Whether the facade reports an error.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider notStaged
 	 */
+	#[DataProvider('notStaged')]
 	public function testNothingIsRaisedForAnythingElse(string $toolId, array $result, bool $isError): void {
 		$name   = str_replace('.', '_', $toolId);
 		$facade = $this->createMock(ToolRegistryFacade::class);

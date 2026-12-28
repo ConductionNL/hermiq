@@ -29,16 +29,16 @@ use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Agent\AgentAvailabilityService
- * @uses   \OCA\Hermiq\Service\AgentAccessService
- * @uses   \OCA\Hermiq\Service\Agent\AgentRecords
- */
+#[CoversClass(\OCA\Hermiq\Service\Agent\AgentAvailabilityService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentRecords::class)]
 class AgentAvailabilityAccessTest extends TestCase {
 
 	/**

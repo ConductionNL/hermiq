@@ -36,15 +36,15 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Hermiq\Controller\EvalTemplateController
- * @uses   \OCA\Hermiq\Service\Eval\EvalTemplateCopier
- * @uses   \OCA\Hermiq\Service\Eval\EvalOwnership
- * @uses   \OCA\Hermiq\Service\SeedCustodyService
- */
+#[CoversClass(\OCA\Hermiq\Controller\EvalTemplateController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Eval\EvalTemplateCopier::class)]
+#[UsesClass(\OCA\Hermiq\Service\Eval\EvalOwnership::class)]
+#[UsesClass(\OCA\Hermiq\Service\SeedCustodyService::class)]
 class EvalTemplateControllerTest extends TestCase {
 
 	/**

@@ -34,6 +34,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -49,10 +50,9 @@ require_once __DIR__ . '/../../../Stubs/Integriq/Event/ConnectionStatusReportedE
  *
  * The integriq event class comes from tests/Stubs/Integriq/Event, which mirrors
  * design D6 of the hydra change connection-registry.
- *
- * @covers \OCA\Hermiq\Service\Connection\ConnectionReporter
- * @covers \OCA\Hermiq\Service\Connection\ConnectionStatus
  */
+#[CoversClass(\OCA\Hermiq\Service\Connection\ConnectionReporter::class)]
+#[CoversClass(\OCA\Hermiq\Service\Connection\ConnectionStatus::class)]
 class ConnectionReporterTest extends TestCase {
 
 	/**

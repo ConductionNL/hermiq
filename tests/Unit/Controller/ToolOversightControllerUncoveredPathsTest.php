@@ -51,6 +51,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -60,19 +62,19 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 /**
  * Guard and failure answers of ToolOversightController.
  *
- * @covers \OCA\Hermiq\Controller\ToolOversightController
- * @uses   \OCA\Hermiq\Controller\ToolGrantUpdate
- * @uses   \OCA\Hermiq\Controller\ToolInvocationExport
- * @uses   \OCA\Hermiq\Service\AgentAccessService
- * @uses   \OCA\Hermiq\Service\ToolInvocationRows
- * @uses   \OCA\Hermiq\Service\ToolOversight\ToolCatalogView
- * @uses   \OCA\Hermiq\Service\ToolOversight\ToolGrantWrites
- * @uses   \OCA\Hermiq\Service\ToolOversight\ToolInvocationLog
- * @uses   \OCA\Hermiq\Service\ToolOversight\ToolOversightAgents
- * @uses   \OCA\Hermiq\Service\ToolOversight\ToolOversightServices
  *
  * @spec openspec/changes/agent-tool-governance-and-disclosure/design.md#api-design
  */
+#[CoversClass(\OCA\Hermiq\Controller\ToolOversightController::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ToolGrantUpdate::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ToolInvocationExport::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolInvocationRows::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolOversight\ToolCatalogView::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolOversight\ToolGrantWrites::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolOversight\ToolInvocationLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolOversight\ToolOversightAgents::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolOversight\ToolOversightServices::class)]
 final class ToolOversightControllerUncoveredPathsTest extends TestCase {
 
 	/**

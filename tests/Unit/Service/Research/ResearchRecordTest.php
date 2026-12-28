@@ -22,18 +22,19 @@ use OCA\Hermiq\Service\Handoff\HandoffService;
 use OCA\Hermiq\Service\Research\ResearchRecord;
 use OCA\Hermiq\Service\Research\ResearchRunState;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The research run's record: when it counts as stopped, how it ends, and where it starts.
- *
- * @covers \OCA\Hermiq\Service\Research\ResearchRecord
- * @covers \OCA\Hermiq\Service\Research\ResearchRunState
- * @uses   \OCA\Hermiq\Service\Research\ResearchCaps
- * @uses   \OCA\Hermiq\Service\Research\SourceLedger
  */
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchRecord::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchRunState::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchCaps::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\SourceLedger::class)]
 class ResearchRecordTest extends TestCase {
 
 	/**

@@ -30,31 +30,31 @@ use OCA\Hermiq\Service\Llm\ReasoningOllamaChat;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\ResponseGenerationHandler
- * @uses   \OCA\Hermiq\Mcp\ComputerToolDescriptors
- * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses   \OCA\Hermiq\Service\Engine\ChatDriverInputs
- * @uses   \OCA\Hermiq\Service\Engine\LlphantChatCall
- * @uses   \OCA\Hermiq\Service\Engine\PromptVariableResolver
- * @uses   \OCA\Hermiq\Service\Engine\ProviderFallbackLoop
- * @uses   \OCA\Hermiq\Service\Engine\ReferenceAnswerRound
- * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses   \OCA\Hermiq\Service\Engine\TurnPerformanceLog
- * @uses   \OCA\Hermiq\Service\Engine\TurnSystemPrompt
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses   \OCA\Hermiq\Service\Llm\ProviderCallFailedException
- * @uses   \OCA\Hermiq\Service\Llm\ReasoningOllamaChat
- * @uses   \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
- * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
- * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
- * @uses   \OCA\Hermiq\Service\Llm\AnthropicChatRun
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ResponseGenerationHandler::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\ComputerToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ChatDriverInputs::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\LlphantChatCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableResolver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ProviderFallbackLoop::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ReferenceAnswerRound::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnPerformanceLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnSystemPrompt::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ProviderCallFailedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ReasoningOllamaChat::class)]
+#[UsesClass(\OCA\Hermiq\Service\RetrievalScope\ValidatedMode::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ProviderTurnCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnSetup::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\AnthropicChatRun::class)]
 final class ResponseGenerationHandlerCoverageTest extends TestCase {
 
 	/**

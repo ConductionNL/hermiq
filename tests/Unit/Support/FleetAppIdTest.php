@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Tests\Unit\Support;
 
 use OCA\Hermiq\Support\FleetAppId;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -33,9 +34,8 @@ use stdClass;
 
 /**
  * Tests for the fleet app id and namespace resolver.
- *
- * @covers \OCA\Hermiq\Support\FleetAppId
  */
+#[CoversClass(\OCA\Hermiq\Support\FleetAppId::class)]
 class FleetAppIdTest extends TestCase {
 
 	/**

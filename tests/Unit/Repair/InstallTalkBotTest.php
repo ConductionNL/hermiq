@@ -24,15 +24,15 @@ namespace OCA\Hermiq\Tests\Unit\Repair;
 use OCA\Hermiq\Repair\InstallTalkBot;
 use OCA\Hermiq\Service\Talk\TalkBotInstaller;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Tests for InstallTalkBot.
- *
- * @covers \OCA\Hermiq\Repair\InstallTalkBot
  */
+#[CoversClass(\OCA\Hermiq\Repair\InstallTalkBot::class)]
 class InstallTalkBotTest extends TestCase {
 
 	/**

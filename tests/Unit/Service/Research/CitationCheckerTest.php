@@ -25,13 +25,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Research;
 use DateTimeImmutable;
 use OCA\Hermiq\Service\Research\CitationChecker;
 use OCA\Hermiq\Service\Research\SourceLedger;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\CitationChecker
- * @covers \OCA\Hermiq\Service\Research\CitationCheck
- * @uses \OCA\Hermiq\Service\Research\SourceLedger
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\CitationChecker::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\CitationCheck::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\SourceLedger::class)]
 final class CitationCheckerTest extends TestCase {
 
 	private static function ledger(): SourceLedger {

@@ -37,6 +37,8 @@ use OCP\BackgroundJob\IJobList;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -46,12 +48,11 @@ use RuntimeException;
 
 /**
  * Admin-only restore routes: list, preview, queue.
- *
- * @covers \OCA\Hermiq\Controller\BackupController
- * @uses   \OCA\Hermiq\Service\Backup\RestorePoint
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
- * @uses   \OCA\Hermiq\Service\Backup\BackupFiles
  */
+#[CoversClass(\OCA\Hermiq\Controller\BackupController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\RestorePoint::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupFiles::class)]
 final class BackupControllerTest extends TestCase {
 
 	private const FILE = 'hermiq-backup-tilburg-2026-09-28-0200.json.gz';

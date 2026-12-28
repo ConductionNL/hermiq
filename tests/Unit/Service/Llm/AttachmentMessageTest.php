@@ -22,13 +22,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 
 use LLPhant\Chat\Enums\ChatRole;
 use OCA\Hermiq\Service\Llm\AttachmentMessage;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the OpenAI and Anthropic content blocks of one attachment turn.
- *
- * @covers \OCA\Hermiq\Service\Llm\AttachmentMessage
  */
+#[CoversClass(\OCA\Hermiq\Service\Llm\AttachmentMessage::class)]
 class AttachmentMessageTest extends TestCase {
 
 	/**

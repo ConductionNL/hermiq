@@ -35,6 +35,8 @@ use OCA\Hermiq\Service\StageOptions;
 use OCA\Hermiq\Service\StageRequest;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -80,16 +82,13 @@ class ExposedCollectStageDispatchService extends StageDispatchService {
 	}//end mapResultPublic()
 }//end class
 
-/**
- * @covers \OCA\Hermiq\Service\StageDispatchService
- * @covers \OCA\Hermiq\Service\StageResultMapper
- *
- * @uses \OCA\Hermiq\Service\Llm\RunTokenService
- * @uses \OCA\Hermiq\Service\StageOptions
- * @uses \OCA\Hermiq\Service\StageRequest
- * @uses \OCA\Hermiq\Service\Llm\RunTokenRequest
- * @uses \OCA\Hermiq\Service\StageTargetArchive
- */
+#[CoversClass(\OCA\Hermiq\Service\StageDispatchService::class)]
+#[CoversClass(\OCA\Hermiq\Service\StageResultMapper::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\RunTokenService::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageOptions::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\RunTokenRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageTargetArchive::class)]
 final class StageDispatchCollectTest extends TestCase {
 
 	/**

@@ -28,6 +28,9 @@ use OCA\Hermiq\Service\EvalScoringService;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Throwable;
@@ -35,11 +38,11 @@ use Throwable;
 /**
  * Every rubric outcome, with the exact judge call it makes.
  *
- * @covers \OCA\Hermiq\Service\EvalScoringService
- * @uses \OCA\Hermiq\Service\JudgedOutput
  *
  * @spec openspec/changes/agent-evals/specs/agent-evals/spec.md#requirement-llm-as-judge-scoring-goes-through-the-existing-providerfactory-chokepoint
  */
+#[CoversClass(\OCA\Hermiq\Service\EvalScoringService::class)]
+#[UsesClass(\OCA\Hermiq\Service\JudgedOutput::class)]
 class EvalRubricScoringGoldenTest extends TestCase {
 
 	/**
@@ -112,9 +115,8 @@ class EvalRubricScoringGoldenTest extends TestCase {
 	 * @param array<string, mixed> $expected The result.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testRubricOutcome(array $case, string|Throwable|null $answer, array $expected): void {
 		$calls = [];
 		$factory = $this->createMock(originalClassName: ProviderFactory::class);

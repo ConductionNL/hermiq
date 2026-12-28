@@ -26,17 +26,18 @@ use OCA\Hermiq\Service\ToolOversight\ToolOversightAgents;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * The writes and the lookup behind the tool-oversight endpoints.
- *
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolGrantWrites
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolOversightAgents
- * @uses   \OCA\Hermiq\Service\AgentAccessService
  */
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolGrantWrites::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolOversightAgents::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
 class ToolGrantWritesTest extends TestCase {
 
 	/**

@@ -34,6 +34,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Random\Engine\Mt19937;
@@ -43,11 +45,11 @@ use ReflectionMethod;
 /**
  * Golden comparison of the tenant-scoped budget lookup.
  *
- * @covers \OCA\Hermiq\Service\BudgetService
- * @uses   \OCA\Hermiq\Service\BudgetScopes
  *
  * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-4-budgetcontroller-routes-crud-status-estimate
  */
+#[CoversClass(\OCA\Hermiq\Service\BudgetService::class)]
+#[UsesClass(\OCA\Hermiq\Service\BudgetScopes::class)]
 class BudgetScopeLookupGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/budget-scope-lookup.json';

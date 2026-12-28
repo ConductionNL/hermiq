@@ -19,15 +19,15 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 
 use OCA\Hermiq\Service\Talk\TalkPostResponseRunner;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The post-response runner.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkPostResponseRunner
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkPostResponseRunner::class)]
 final class TalkPostResponseRunnerTest extends TestCase {
 
 	/**

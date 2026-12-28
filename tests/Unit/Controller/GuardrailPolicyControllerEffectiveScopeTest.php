@@ -33,13 +33,13 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Hermiq\Controller\GuardrailPolicyController
- * @uses \OCA\Hermiq\Controller\OrganisationPolicyGate
- */
+#[CoversClass(\OCA\Hermiq\Controller\GuardrailPolicyController::class)]
+#[UsesClass(\OCA\Hermiq\Controller\OrganisationPolicyGate::class)]
 class GuardrailPolicyControllerEffectiveScopeTest extends TestCase {
 	/**
 	 * Build the controller with the supplied admin flag and organisation owner.

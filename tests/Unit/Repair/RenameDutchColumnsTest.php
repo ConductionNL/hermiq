@@ -28,15 +28,16 @@ use OCP\DB\IPreparedStatement;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for RenameDutchColumns.
- *
- * @covers \OCA\Hermiq\Repair\RenameDutchColumns
- * @uses   \OCA\Hermiq\Repair\ColumnMigrationRun
  */
+#[CoversClass(\OCA\Hermiq\Repair\RenameDutchColumns::class)]
+#[UsesClass(\OCA\Hermiq\Repair\ColumnMigrationRun::class)]
 class RenameDutchColumnsTest extends TestCase {
 
 	/**

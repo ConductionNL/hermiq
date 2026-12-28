@@ -38,21 +38,23 @@ use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
 use OCP\TaskProcessing\IManager as ITaskProcessingManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Path selection and the non-blocking hand-off.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnDispatcher
- * @covers \OCA\Hermiq\Service\Talk\TalkPostResponseRunner
- * @uses \OCA\Hermiq\Service\Talk\TalkTurnExecutor
- * @uses \OCA\Hermiq\Service\Talk\TalkTurnClaims
- * @uses \OCA\Hermiq\Service\Talk\TalkInstantPath
- * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnDispatcher::class)]
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkPostResponseRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnExecutor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnClaims::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkInstantPath::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
 final class TalkTurnDispatcherInstantTest extends TestCase {
 
 	/**

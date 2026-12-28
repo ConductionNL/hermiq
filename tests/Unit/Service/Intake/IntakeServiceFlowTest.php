@@ -29,6 +29,8 @@ use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,11 +39,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the conversation paths after intake: escalation scoring, reviews and the ending.
- *
- * @covers \OCA\Hermiq\Service\Intake\IntakeService
- * @uses   \OCA\Hermiq\Service\Intake\IntakeConclusion
- * @uses   \OCA\Hermiq\Service\Intake\IntakeReview
  */
+#[CoversClass(\OCA\Hermiq\Service\Intake\IntakeService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Intake\IntakeConclusion::class)]
+#[UsesClass(\OCA\Hermiq\Service\Intake\IntakeReview::class)]
 class IntakeServiceFlowTest extends TestCase {
 
 	/**

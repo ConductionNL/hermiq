@@ -29,6 +29,7 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -76,9 +77,7 @@ final class AgentGitControllerTest extends TestCase {
 		return ['not found' => [404], 'not the owner' => [403], 'not kept in git' => [409], 'dangerous prompt' => [422], 'GitHub refused' => [502]];
 	}//end refusals()
 
-	/**
-	 * @dataProvider refusals
-	 */
+	#[DataProvider('refusals')]
 	public function testARefusalKeepsItsStatusAndReason(int $status): void {
 		$git = $this->createMock(AgentGitService::class);
 		$git->method('pullApply')->willThrowException(new RuntimeException('the reason', $status));

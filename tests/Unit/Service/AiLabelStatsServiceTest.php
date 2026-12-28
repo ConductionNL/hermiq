@@ -28,13 +28,13 @@ use OCA\Hermiq\Service\NcNative\MarkedObjectCounter;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the label counts.
- *
- * @covers \OCA\Hermiq\Service\AiLabelStatsService
  */
+#[CoversClass(\OCA\Hermiq\Service\AiLabelStatsService::class)]
 class AiLabelStatsServiceTest extends TestCase {
 
 	/**

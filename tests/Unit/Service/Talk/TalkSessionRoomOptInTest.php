@@ -34,15 +34,15 @@ use OCA\Hermiq\Service\Talk\TalkRoomGrouping;
 use OCA\Hermiq\Service\Talk\TalkSessionRoom;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Hermiq\Service\Talk\TalkSessionRoom
- * @uses   \OCA\Hermiq\Service\Talk\TalkRoomRecorder
- */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkSessionRoom::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkRoomRecorder::class)]
 class TalkSessionRoomOptInTest extends TestCase {
 
 	private TalkAgentBinding&MockObject $agentBinding;

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\PreferencesController;
+use PHPUnit\Framework\Attributes\CoversClass;
 use ReflectionMethod;
 use OCA\Hermiq\Service\PersonalPreferences;
 use PHPUnit\Framework\TestCase;
@@ -17,10 +18,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * A preference is stored as the Nextcloud user value 'pref_' + key, and Nextcloud throws
  * (a 500 page) on a key over 64 characters: a long key must be cut so the stored key fits.
- *
- * @covers \OCA\Hermiq\Controller\PreferencesController
- * @covers \OCA\Hermiq\Service\PersonalPreferences
  */
+#[CoversClass(\OCA\Hermiq\Controller\PreferencesController::class)]
+#[CoversClass(\OCA\Hermiq\Service\PersonalPreferences::class)]
 class PreferenceKeyLengthTest extends TestCase {
 	public function testALongKeyIsCutSoTheStoredKeyFitsNextcloudsLimit(): void {
 		$method = new ReflectionMethod(PreferencesController::class, 'sanitizeKey');

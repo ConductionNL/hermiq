@@ -27,6 +27,8 @@ use OCA\Hermiq\Service\Talk\TalkTurn;
 use OCA\Hermiq\Service\Talk\TalkTurnDispatcher;
 use OCP\BackgroundJob\IJobList;
 use OCP\TaskProcessing\IManager as ITaskProcessingManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -34,10 +36,9 @@ use stdClass;
 
 /**
  * Provider detection and the failure paths of the hand-off.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnDispatcher
- * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnDispatcher::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
 class TalkTurnDispatcherProvidersTest extends TestCase {
 
 	/**

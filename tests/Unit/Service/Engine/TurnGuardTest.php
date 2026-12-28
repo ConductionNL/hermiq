@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\TurnGuard;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The per-turn tool-call limit.
- *
- * @covers \OCA\Hermiq\Service\Engine\TurnGuard
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\TurnGuard::class)]
 final class TurnGuardTest extends TestCase {
 
 	/**

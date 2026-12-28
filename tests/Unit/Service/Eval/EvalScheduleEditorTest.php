@@ -37,16 +37,16 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
 use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
-/**
- * @covers \OCA\Hermiq\Service\Eval\EvalScheduleEditor
- * @covers \OCA\Hermiq\Service\Eval\EvalOwnership
- * @uses   \OCA\Hermiq\Service\EvalScheduleClock
- * @uses   \OCA\Hermiq\Service\SeedCustodyService
- */
+#[CoversClass(\OCA\Hermiq\Service\Eval\EvalScheduleEditor::class)]
+#[CoversClass(\OCA\Hermiq\Service\Eval\EvalOwnership::class)]
+#[UsesClass(\OCA\Hermiq\Service\EvalScheduleClock::class)]
+#[UsesClass(\OCA\Hermiq\Service\SeedCustodyService::class)]
 class EvalScheduleEditorTest extends TestCase {
 
 	/**

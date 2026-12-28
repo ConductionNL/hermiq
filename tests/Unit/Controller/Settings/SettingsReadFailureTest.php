@@ -30,6 +30,8 @@ use OCA\Hermiq\Service\WebResearch\WebResearchSettingsHandler;
 use OCP\AppFramework\Http;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,12 +40,11 @@ use RuntimeException;
 /**
  * A settings read that fails answers 500 with a fixed message and logs the cause;
  * a blank LLM credential reference is dropped from the patch.
- *
- * @covers \OCA\Hermiq\Controller\Settings\LlmSettingsController
- * @covers \OCA\Hermiq\Controller\Settings\WebResearchSettingsController
- * @covers \OCA\Hermiq\Controller\Settings\ReportSimilaritySettingsController
- * @uses   \OCA\Hermiq\Service\Llm\ModelCapabilityRegistry
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\LlmSettingsController::class)]
+#[CoversClass(\OCA\Hermiq\Controller\Settings\WebResearchSettingsController::class)]
+#[CoversClass(\OCA\Hermiq\Controller\Settings\ReportSimilaritySettingsController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ModelCapabilityRegistry::class)]
 class SettingsReadFailureTest extends TestCase {
 
 	/**

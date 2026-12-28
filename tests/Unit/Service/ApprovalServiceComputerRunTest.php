@@ -40,6 +40,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -107,9 +108,8 @@ final class ApprovalServiceComputerRunTest extends TestCase {
 
 	/**
 	 * @param array<string, mixed> $change What differs from an approved click.
-	 *
-	 * @dataProvider notWidenable
 	 */
+	#[DataProvider('notWidenable')]
 	public function testOnlyAnApprovedComputerActionOfARunOnAMachineCanBeWidened(array $change): void {
 		$result = $this->service()->preauthoriseComputerRun(
 			approval: $this->entity(uuid: 'click-1', data: array_merge($this->clickApproval(), $change)),

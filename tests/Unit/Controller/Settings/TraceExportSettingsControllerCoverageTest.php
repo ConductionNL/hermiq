@@ -20,15 +20,15 @@ namespace OCA\Hermiq\Tests\Unit\Controller\Settings;
 use OCA\Hermiq\Controller\Settings\TraceExportSettingsController;
 use OCA\Hermiq\Service\TraceExport\TraceExportSettings;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Failure paths of the trace-export settings routes.
- *
- * @covers \OCA\Hermiq\Controller\Settings\TraceExportSettingsController
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\TraceExportSettingsController::class)]
 class TraceExportSettingsControllerCoverageTest extends TestCase {
 
 	public function testAFailingReadIsALogged500(): void {

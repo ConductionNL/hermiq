@@ -24,12 +24,11 @@ namespace OCA\Hermiq\Tests\Unit\Tenant;
 
 use OCA\Hermiq\Tenant\OpenRegisterManageableOrganisations;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
-/**
- * @covers \OCA\Hermiq\Tenant\OpenRegisterManageableOrganisations
- */
+#[CoversClass(\OCA\Hermiq\Tenant\OpenRegisterManageableOrganisations::class)]
 class OpenRegisterManageableOrganisationsEdgeTest extends TestCase {
 
 	/**

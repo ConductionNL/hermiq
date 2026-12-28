@@ -41,16 +41,17 @@ use OCA\OpenRegister\Service\PropertyWriteCheck;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Who may change which ToolAccessRequest field through the object API.
  *
- * @coversNothing
  *
  * @spec openspec/changes/tool-discovery-and-access-requests/specs/tool-discovery-and-access-requests/spec.md#requirement-only-the-agents-owner-must-be-able-to-grant-a-request
  */
+#[CoversNothing]
 class ToolAccessRequestPropertyRulesTest extends TestCase {
 
 	/**

@@ -33,15 +33,15 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Hermiq\Service\ApprovalService
- * @uses   \OCA\Hermiq\Service\Approval\ApprovalTarget
- * @uses   \OCA\Hermiq\Service\Approval\ApprovalDecision
- */
+#[CoversClass(\OCA\Hermiq\Service\ApprovalService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Approval\ApprovalTarget::class)]
+#[UsesClass(\OCA\Hermiq\Service\Approval\ApprovalDecision::class)]
 final class ApprovalServiceLookupAndAuditTest extends TestCase {
 
 	/**

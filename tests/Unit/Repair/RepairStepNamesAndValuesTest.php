@@ -34,22 +34,22 @@ use OCA\Hermiq\Repair\SeedHydraTriageAgent;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-/**
- * @covers \OCA\Hermiq\Repair\MigrateConversationsToSessions
- * @covers \OCA\Hermiq\Repair\PruneRetiredAgentFlowSchemas
- * @covers \OCA\Hermiq\Repair\ReportToolessAgents
- * @covers \OCA\Hermiq\Repair\SeedAgentBuilder
- * @covers \OCA\Hermiq\Repair\SeedAgentTemplates
- * @covers \OCA\Hermiq\Repair\SeedBundledFlows
- * @covers \OCA\Hermiq\Repair\SeedHydraTriageAgent
- * @covers \OCA\Hermiq\Repair\Migration\FamilyMigration
- * @covers \OCA\Hermiq\Repair\Migration\MigratedConversation
- * @covers \OCA\Hermiq\Repair\Migration\ProvenanceTarget
- * @covers \OCA\Hermiq\Repair\Seed\LearningsSeedTarget
- */
+#[CoversClass(\OCA\Hermiq\Repair\MigrateConversationsToSessions::class)]
+#[CoversClass(\OCA\Hermiq\Repair\PruneRetiredAgentFlowSchemas::class)]
+#[CoversClass(\OCA\Hermiq\Repair\ReportToolessAgents::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedAgentBuilder::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedAgentTemplates::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedBundledFlows::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedHydraTriageAgent::class)]
+#[CoversClass(\OCA\Hermiq\Repair\Migration\FamilyMigration::class)]
+#[CoversClass(\OCA\Hermiq\Repair\Migration\MigratedConversation::class)]
+#[CoversClass(\OCA\Hermiq\Repair\Migration\ProvenanceTarget::class)]
+#[CoversClass(\OCA\Hermiq\Repair\Seed\LearningsSeedTarget::class)]
 final class RepairStepNamesAndValuesTest extends TestCase {
 
 	/**
@@ -76,9 +76,8 @@ final class RepairStepNamesAndValuesTest extends TestCase {
 	 * @param string                    $name  The expected name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider names
 	 */
+	#[DataProvider('names')]
 	public function testTheStepNamesItself(string $class, string $name): void {
 		$this->assertSame($name, (new ReflectionClass($class))->newInstanceWithoutConstructor()->getName());
 	}//end testTheStepNamesItself()

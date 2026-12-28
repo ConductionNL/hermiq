@@ -30,6 +30,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IURLGenerator;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -39,10 +41,9 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
 /**
  * Tests for SeedSkillDraftExample.
- *
- * @covers \OCA\Hermiq\Repair\SeedSkillDraftExample
- * @uses   \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity
  */
+#[CoversClass(\OCA\Hermiq\Repair\SeedSkillDraftExample::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
 class SeedSkillDraftExampleTest extends TestCase {
 
 	private const BODY = "# Tender summary\n\n1. Extract the essentials: contracting authority, CPV codes, lot structure,\n   estimated value, submission deadline, award criteria and their weights.\n2. Write it up.";

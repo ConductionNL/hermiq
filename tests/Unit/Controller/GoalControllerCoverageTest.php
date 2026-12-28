@@ -22,15 +22,15 @@ use OCA\Hermiq\Kernel\Contracts\GoalServiceInterface;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Edge and failure paths of the session goal routes.
- *
- * @covers \OCA\Hermiq\Controller\GoalController
  */
+#[CoversClass(\OCA\Hermiq\Controller\GoalController::class)]
 class GoalControllerCoverageTest extends TestCase {
 
 	/**

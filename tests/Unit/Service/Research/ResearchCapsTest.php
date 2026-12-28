@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Research;
 
 use OCA\Hermiq\Service\Research\ResearchCaps;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\ResearchCaps
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchCaps::class)]
 final class ResearchCapsTest extends TestCase {
 
 	public function testTheInstanceDefaultsApplyWhereNothingUsableIsSet(): void {

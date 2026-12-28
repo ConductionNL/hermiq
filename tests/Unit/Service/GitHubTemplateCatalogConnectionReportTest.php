@@ -35,22 +35,23 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * Unit tests for the store search connection report.
- *
- * @covers \OCA\Hermiq\Service\FederatedStoreCatalog
- * @uses   \OCA\Hermiq\Service\GitHubCatalogPayload
- * @uses   \OCA\Hermiq\Service\SkillSerializer
- * @uses   \OCA\Hermiq\Service\CatalogCaller
- * @uses   \OCA\Hermiq\Service\CatalogSearch
- * @uses \OCA\Hermiq\Service\FederatedCatalogRead
- * @uses \OCA\Hermiq\Service\FederatedCatalogSearch
- * @uses \OCA\Hermiq\Service\FederatedEngineLocator
  */
+#[CoversClass(\OCA\Hermiq\Service\FederatedStoreCatalog::class)]
+#[UsesClass(\OCA\Hermiq\Service\GitHubCatalogPayload::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillSerializer::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogCaller::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogSearch::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedCatalogRead::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedCatalogSearch::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedEngineLocator::class)]
 class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 
 	/**

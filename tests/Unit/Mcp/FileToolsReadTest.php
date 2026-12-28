@@ -26,14 +26,14 @@ use OCA\Hermiq\Mcp\FileTools;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An agent reads `notes/besluit.txt` from Alice's own files: a missing path,
  * a folder and an empty path are refused, a large file is cut at 20000 bytes.
- *
- * @covers \OCA\Hermiq\Mcp\FileTools
  */
+#[CoversClass(\OCA\Hermiq\Mcp\FileTools::class)]
 final class FileToolsReadTest extends TestCase {
 
 	/**

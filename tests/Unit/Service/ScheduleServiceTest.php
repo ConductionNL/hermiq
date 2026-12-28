@@ -70,6 +70,7 @@ use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use DateTimeInterface;
 use PHPUnit\Framework\TestCase;
@@ -2641,10 +2642,10 @@ class ScheduleServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider deliveryChannelNameProvider
 	 *
 	 * @spec openspec/changes/delivery-channels/specs/run-audit-log/spec.md#requirement-the-delivery-trace-step-reflects-the-channel-actually-used-mvp
 	 */
+	#[DataProvider('deliveryChannelNameProvider')]
 	public function testDeliveryStepNameReflectsChannelUsed(string $channel, string $expectedName): void {
 		$this->deliveryService = $this->createMock(DeliveryService::class);
 		$this->deliveryService->method('deliver')->willReturn(

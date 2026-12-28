@@ -36,6 +36,10 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -131,17 +135,16 @@ class ChatStreamCoverageController extends ChatStreamController {
 
 /**
  * Turn-scope and wire-helper coverage for the SSE chat endpoint.
- *
- * @covers \OCA\Hermiq\Controller\ChatStreamController
- * @uses   \OCA\Hermiq\Service\Chat\TurnScope
- * @uses   \OCA\Hermiq\Service\Chat\TurnScopeException
- * @uses   \OCA\Hermiq\Service\Chat\ChatRefusalFrame
- * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
- * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
- * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses   \OCA\Hermiq\Service\Engine\SanitizesForSaveTrait
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
+#[CoversClass(\OCA\Hermiq\Controller\ChatStreamController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScopeException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatRefusalFrame::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\StreamYieldChannel::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 class ChatStreamControllerCoverageTest extends TestCase {
 
 	private EngineInterface&MockObject $engine;
@@ -363,11 +366,11 @@ class ChatStreamControllerCoverageTest extends TestCase {
 	/**
 	 * The three SSE headers are sent; isolated so no test output precedes them.
 	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
 	 *
 	 * @return void
 	 */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
 	public function testTheSseHeadersAreSent(): void {
 		$this->invoke('emitSseHeaders');
 		$this->assertFalse(headers_sent());

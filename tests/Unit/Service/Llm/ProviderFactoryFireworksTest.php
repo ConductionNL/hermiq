@@ -35,6 +35,7 @@ use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\TaskProcessing\IManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -172,9 +173,8 @@ class ProviderFactoryFireworksTest extends TestCase {
 	 * @param string               $message  The expected message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider failures
 	 */
+	#[DataProvider('failures')]
 	public function testEachFailureHasItsMessage(array $response, string $message): void {
 		$factory = $this->factory($response);
 

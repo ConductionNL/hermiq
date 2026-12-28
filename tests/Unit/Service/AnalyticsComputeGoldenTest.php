@@ -31,6 +31,8 @@ use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -39,15 +41,15 @@ use ReflectionMethod;
 /**
  * Golden comparison of the run analytics.
  *
- * @covers \OCA\Hermiq\Service\AnalyticsService
- * @uses   \OCA\Hermiq\Service\AgentFeedbackStats
- * @uses \OCA\Hermiq\Service\FeedbackTally
- * @uses \OCA\Hermiq\Service\CodeSandbox\CodeRunRows
- * @uses \OCA\Hermiq\Service\RunRecordRows
- * @uses \OCA\Hermiq\Service\RunAuditScope
  *
  * @spec openspec/changes/run-analytics/tasks.md#task-1-3
  */
+#[CoversClass(\OCA\Hermiq\Service\AnalyticsService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentFeedbackStats::class)]
+#[UsesClass(\OCA\Hermiq\Service\FeedbackTally::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\CodeRunRows::class)]
+#[UsesClass(\OCA\Hermiq\Service\RunRecordRows::class)]
+#[UsesClass(\OCA\Hermiq\Service\RunAuditScope::class)]
 class AnalyticsComputeGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/analytics-compute.json';

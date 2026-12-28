@@ -25,13 +25,13 @@ namespace OCA\Hermiq\Tests\Unit\Repair;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Hermiq\Repair\Seed\SeedClock;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The seed clock answers the current moment in UTC.
- *
- * @covers \OCA\Hermiq\Repair\Seed\SeedClock
  */
+#[CoversClass(\OCA\Hermiq\Repair\Seed\SeedClock::class)]
 final class SeedClockTest extends TestCase {
 
 	/**

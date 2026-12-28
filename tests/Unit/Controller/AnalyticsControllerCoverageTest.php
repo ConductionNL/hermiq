@@ -25,6 +25,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,9 +33,8 @@ use RuntimeException;
 
 /**
  * Scoping and failure coverage for the analytics routes.
- *
- * @covers \OCA\Hermiq\Controller\AnalyticsController
  */
+#[CoversClass(\OCA\Hermiq\Controller\AnalyticsController::class)]
 class AnalyticsControllerCoverageTest extends TestCase {
 
 	private AnalyticsServiceInterface&MockObject $analytics;

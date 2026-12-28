@@ -21,16 +21,18 @@ namespace OCA\Hermiq\Tests\Unit\Service\Redaction;
 
 use OCA\Hermiq\Service\Redaction\TokenMasker;
 use OCA\Hermiq\Service\Redaction\VendorKeyRedactor;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tool output keeps a head/tail; a file read keeps only the vendor prefix.
  *
- * @covers \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\TokenMasker
  *
  * @spec openspec/changes/run-audit-log/tasks.md#1-redaction
  */
+#[CoversClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\TokenMasker::class)]
 class VendorKeyRedactorTest extends TestCase {
 
 	/**

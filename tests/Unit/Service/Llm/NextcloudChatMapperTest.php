@@ -21,13 +21,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 use LLPhant\Chat\Message as LLPhantMessage;
 use OCA\Hermiq\Service\Llm\NextcloudChatMapper;
 use OCP\TaskProcessing\Task;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for NextcloudChatMapper.
- *
- * @covers \OCA\Hermiq\Service\Llm\NextcloudChatMapper
  */
+#[CoversClass(\OCA\Hermiq\Service\Llm\NextcloudChatMapper::class)]
 class NextcloudChatMapperTest extends TestCase {
 
 	/**

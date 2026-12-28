@@ -31,6 +31,8 @@ use OCA\Hermiq\Service\Talk\TalkApprovalBinding;
 use OCA\Hermiq\Service\Talk\TalkBridge;
 use OCA\Hermiq\Service\Talk\TalkReactionDecider;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -39,12 +41,12 @@ use RuntimeException;
 /**
  * Tests the reaction listener's refusal and failure paths.
  *
- * @covers \OCA\Hermiq\Listener\TalkApprovalReactionListener
- * @uses   \OCA\Hermiq\Service\Talk\TalkBridge
- * @uses \OCA\Hermiq\Service\Talk\TalkReactionDecider
  *
  * @spec openspec/specs/talk-approval-reactions/spec.md#requirement-a-reviewers-reaction-decides-the-approval
  */
+#[CoversClass(\OCA\Hermiq\Listener\TalkApprovalReactionListener::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkBridge::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkReactionDecider::class)]
 class TalkApprovalReactionListenerEdgeTest extends TestCase {
 
 	/**

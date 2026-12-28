@@ -32,23 +32,24 @@ use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Failure handling and argument recording of the workspace auditor.
- *
- * @covers \OCA\Hermiq\Service\Workspace\WorkspaceAuditor
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceWrite
- * @uses   \OCA\Hermiq\Service\RedactionService
- * @uses   \OCA\Hermiq\Service\Redaction\AssignmentRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\CredentialRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\FormBodyRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\PhoneRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\TokenMasker
- * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\WorkspaceAuditor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceWrite::class)]
+#[UsesClass(\OCA\Hermiq\Service\RedactionService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\TokenMasker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
 final class WorkspaceAuditorTest extends TestCase {
 
 	private const RUN = ['runId' => 'run-1', 'agentId' => 'agent-1', 'userId' => 'alice'];

@@ -27,12 +27,11 @@ use OCA\Hermiq\Service\Eval\BiasCheckEvidence;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Eval\BiasCheckEvidence
- */
+#[CoversClass(\OCA\Hermiq\Service\Eval\BiasCheckEvidence::class)]
 class BiasCheckEvidenceTest extends TestCase {
 
 	/**

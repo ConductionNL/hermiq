@@ -24,6 +24,7 @@ use OCA\Hermiq\Service\Llm\BrokerHttpClient;
 use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\StageDispatchService;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -32,9 +33,8 @@ use RuntimeException;
 
 /**
  * A token the broker will not inject is a routing signal, never a fatal error.
- *
- * @covers \OCA\Hermiq\Service\StageDispatchService
  */
+#[CoversClass(\OCA\Hermiq\Service\StageDispatchService::class)]
 final class StageDispatchServiceCoverageTest extends TestCase {
 
 	/**

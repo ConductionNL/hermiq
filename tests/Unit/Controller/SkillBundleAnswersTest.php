@@ -22,15 +22,16 @@ use OCA\Hermiq\Controller\BundleInstallRun;
 use OCA\Hermiq\Controller\BundlePublishRun;
 use OCA\Hermiq\Controller\SkillBundleAnswers;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for SkillBundleAnswers.
- *
- * @covers \OCA\Hermiq\Controller\SkillBundleAnswers
- * @uses   \OCA\Hermiq\Controller\BundlePublishRun
- * @uses   \OCA\Hermiq\Controller\BundleInstallRun
  */
+#[CoversClass(\OCA\Hermiq\Controller\SkillBundleAnswers::class)]
+#[UsesClass(\OCA\Hermiq\Controller\BundlePublishRun::class)]
+#[UsesClass(\OCA\Hermiq\Controller\BundleInstallRun::class)]
 class SkillBundleAnswersTest extends TestCase {
 
 	/**

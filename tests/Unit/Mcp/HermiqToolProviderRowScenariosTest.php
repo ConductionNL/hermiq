@@ -41,19 +41,20 @@ use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Mail\IMailer;
 use OCP\Mail\IMessage;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * An agent looks up a contact and sends an email for its case handler.
- *
- * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
- * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses \OCA\Hermiq\Mcp\NativeToolCall
- * @uses   \OCA\Hermiq\Mcp\MailTools
- * @uses   \OCA\Hermiq\Mcp\PimToolRouter
  */
+#[CoversClass(\OCA\Hermiq\Mcp\HermiqToolProvider::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\NativeToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\MailTools::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\PimToolRouter::class)]
 class HermiqToolProviderRowScenariosTest extends TestCase {
 
 	/**

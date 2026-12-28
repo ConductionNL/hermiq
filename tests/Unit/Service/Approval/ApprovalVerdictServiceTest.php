@@ -27,6 +27,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -202,9 +203,8 @@ class ApprovalVerdictServiceTest extends TestCase {
 	 * @param string                    $reason   The expected reason.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusals
 	 */
+	#[DataProvider('refusals')]
 	public function testARefusalNamesItsReason(?array $approval, array $request, string $reason): void {
 		$answer = $this->service(approval: ($approval === null ? null : $this->approval(override: $approval)))
 			->verify(request: $this->request(override: $request));
@@ -238,9 +238,8 @@ class ApprovalVerdictServiceTest extends TestCase {
 	 * @param array<string, mixed> $request  Request overrides.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider identityRefusals
 	 */
+	#[DataProvider('identityRefusals')]
 	public function testAnIdentityRefusalRevealsNoDecision(array $approval, array $request): void {
 		$verdict = $this->service(approval: $this->approval(override: $approval))
 			->verify(request: $this->request(override: $request))['verdict'];
