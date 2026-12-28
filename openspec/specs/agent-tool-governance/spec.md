@@ -234,14 +234,14 @@ The system MUST include each tool's resolved `reach` in the grant-annotated tool
 - **WHEN** an authorized operator reads that agent's tool catalogue
 - **THEN** every entry MUST carry a `reach` drawn from the closed vocabulary
 - **AND** no entry MUST carry an absent or null `reach`
-@e2e Playwright: seed an agent, GET its tool catalogue through the API and assert every entry carries a reach from the closed vocabulary.
+@e2e exclude covered by tests/Unit/Service/ToolOversight/ToolCatalogViewReachTest.php::testEveryEntryCarriesAReachFromTheClosedVocabulary (phpunit: the catalogue assembler over native, derived and declared-reach descriptors; it fails when an entry loses its reach)
 
 #### Scenario: A tool whose descriptor declares no reach is returned as external
 
 - **GIVEN** a catalogue entry whose descriptor declares no `reach`
 - **WHEN** the catalogue is returned
 - **THEN** that entry's `reach` MUST be `external`
-@e2e exclude Requires a descriptor with no reach in the live catalogue, which the shipped provider does not produce; asserted by unit test on the catalogue assembler.
+@e2e exclude covered by tests/Unit/Service/ToolOversight/ToolCatalogViewReachTest.php::testADescriptorWithoutAValidReachIsReturnedAsExternal (phpunit: a descriptor with no reach, a null reach and an out-of-vocabulary reach all come back as external); the live catalogue has no such descriptor, so no browser test can reach it
 
 ### Requirement: An agent stops after the tool calls its owner allows (REQ-AGOFF-005)
 
