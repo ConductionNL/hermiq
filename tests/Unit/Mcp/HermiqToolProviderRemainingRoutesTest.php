@@ -40,23 +40,23 @@ use OCP\Files\IRootFolder;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Mail\IMailer;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use stdClass;
 
-/**
- * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
- * @covers \OCA\Hermiq\Mcp\HandoffTools
- * @uses   \OCA\Hermiq\Mcp\CodeSandboxToolDescriptors
- * @uses   \OCA\Hermiq\Mcp\NativeToolCall
- * @uses   \OCA\Hermiq\Mcp\ToolErrorEnvelope
- * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses   \OCA\Hermiq\Mcp\AgentMemoryTools
- * @uses   \OCA\Hermiq\Service\Research\ResearchTool
- * @uses   \OCA\Hermiq\Mcp\PimToolRouter
- */
+#[CoversClass(\OCA\Hermiq\Mcp\HermiqToolProvider::class)]
+#[CoversClass(\OCA\Hermiq\Mcp\HandoffTools::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CodeSandboxToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\NativeToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\ToolErrorEnvelope::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\AgentMemoryTools::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchTool::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\PimToolRouter::class)]
 final class HermiqToolProviderRemainingRoutesTest extends TestCase {
 
 	/**

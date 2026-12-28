@@ -35,6 +35,7 @@ use OCA\Hermiq\Service\Talk\TalkRoomGrouping;
 use OCA\Hermiq\Service\Talk\TalkTurnDispatcher;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -45,10 +46,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 /**
  * Tests the room rows and bot detection of the admin-panel status reporter.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkBridgeStatus
  *
  * @spec openspec/changes/talk-chat-bridge/specs/talk-chat-bridge/spec.md#requirement-administrators-can-see-the-bridges-configuration
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkBridgeStatus::class)]
 class TalkBridgeStatusRoomsTest extends TestCase {
 
 	/**

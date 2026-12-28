@@ -34,6 +34,7 @@ use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Random\Engine\Mt19937;
@@ -42,12 +43,12 @@ use Random\Randomizer;
 /**
  * Golden comparison of the deterministic course scoring.
  *
- * @covers \OCA\Hermiq\Service\CourseRecommendationEngine
- * @covers \OCA\Hermiq\Service\CourseCandidateScorer
- * @covers \OCA\Hermiq\Service\CourseEvidenceIndexer
  *
  * @spec openspec/changes/ai-course-recommendations/specs/course-recommendations/spec.md
  */
+#[CoversClass(\OCA\Hermiq\Service\CourseRecommendationEngine::class)]
+#[CoversClass(\OCA\Hermiq\Service\CourseCandidateScorer::class)]
+#[CoversClass(\OCA\Hermiq\Service\CourseEvidenceIndexer::class)]
 class CourseRecommendationScoringGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/course-scoring.json';

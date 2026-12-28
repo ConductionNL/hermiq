@@ -78,23 +78,4 @@ final class TurnEnvelopeParts {
 		];
 
 	}//end answerRecord()
-
-	/**
-	 * Whether the turn's provenance records a tool step.
-	 *
-	 * @param array<string, mixed> $turn The finished turn.
-	 *
-	 * @return bool
-	 * @spec openspec/specs/answer-transparency/spec.md#requirement-a-person-sees-how-full-the-models-context-is-req-atrn-004
-	 */
-	public function usedTools(array $turn): bool {
-		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {
-			if (is_array($step) === true && ($step['type'] ?? '') === 'tool') {
-				return true;
-			}
-		}
-
-		return false;
-
-	}//end usedTools()
 }//end class

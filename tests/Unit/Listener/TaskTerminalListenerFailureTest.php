@@ -28,15 +28,15 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Task;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Guards and failure logging of the task-terminal listener.
- *
- * @covers \OCA\Hermiq\Listener\TaskTerminalListener
  */
+#[CoversClass(\OCA\Hermiq\Listener\TaskTerminalListener::class)]
 final class TaskTerminalListenerFailureTest extends TestCase {
 
 	/**
@@ -72,7 +72,7 @@ final class TaskTerminalListenerFailureTest extends TestCase {
 	 * @return void
 	 */
 	public function testALookAlikeEventIsIgnored(): void {
-		$approvals = $this->createMock(originalClassName: ApprovalService::class);
+		$approvals = $this->createMock(type: ApprovalService::class);
 		$approvals->expects($this->never())->method(constraint: 'loadApproval');
 		$lookAlike = new class(task: self::completedTask()) extends Event {
 			/**
@@ -101,7 +101,7 @@ final class TaskTerminalListenerFailureTest extends TestCase {
 			}
 		};
 
-		$listener = new TaskTerminalListener(approvalService: $approvals, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$listener = new TaskTerminalListener(approvalService: $approvals, logger: $this->createMock(type: LoggerInterface::class));
 		$listener->handle(event: $lookAlike);
 	}//end testALookAlikeEventIsIgnored()
 

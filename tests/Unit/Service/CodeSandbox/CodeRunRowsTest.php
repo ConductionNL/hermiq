@@ -14,11 +14,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\CodeSandbox;
 
 use OCA\Hermiq\Service\CodeSandbox\CodeRunRows;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\CodeSandbox\CodeRunRows
- */
+#[CoversClass(\OCA\Hermiq\Service\CodeSandbox\CodeRunRows::class)]
 class CodeRunRowsTest extends TestCase {
 
 	/**

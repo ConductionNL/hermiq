@@ -44,7 +44,7 @@ final class VectorFacadeLocatorTest extends TestCase {
 	 */
 	public function testTheFacadeIsResolvedOnceAndReused(): void {
 		$facade    = new VectorSearchFacadeStub();
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->once())->method('get')->with(VectorSearchFacadeStub::class)->willReturn($facade);
 
 		$locator = $this->locator(container: $container, facadeClass: VectorSearchFacadeStub::class);
@@ -59,7 +59,7 @@ final class VectorFacadeLocatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMissingFacadeClassAnswersNullWithoutAskingTheContainer(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 
 		$locator = $this->locator(container: $container, facadeClass: 'OCA\\OpenRegister\\Service\\Search\\NoSuchFacade');
@@ -73,9 +73,9 @@ final class VectorFacadeLocatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedResolutionIsLoggedUnderTheCallersNameAndRemembered(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->once())->method('get')->willThrowException(new RuntimeException('not registered'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('info')->with(
 			'[SomeCaller] the OpenRegister vector facade could not be resolved',
 			['error' => 'not registered']
@@ -98,7 +98,7 @@ final class VectorFacadeLocatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonObjectEntryIsNoFacade(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn('not a facade');
 
 		$this->assertNull(actual: $this->locator(container: $container, facadeClass: VectorSearchFacadeStub::class)->facade());
@@ -126,7 +126,7 @@ final class VectorFacadeLocatorTest extends TestCase {
 			}//end isAvailable()
 		};
 
-		$locator = $this->locator(container: $this->createMock(originalClassName: ContainerInterface::class), facadeClass: VectorSearchFacadeStub::class);
+		$locator = $this->locator(container: $this->createMock(type: ContainerInterface::class), facadeClass: VectorSearchFacadeStub::class);
 
 		$this->assertTrue(condition: $locator->hasBackend(facade: $available));
 		$this->assertFalse(condition: $locator->hasBackend(facade: $unavailable));
@@ -145,7 +145,7 @@ final class VectorFacadeLocatorTest extends TestCase {
 	private function locator(ContainerInterface $container, string $facadeClass): VectorFacadeLocator {
 		return new VectorFacadeLocator(
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			facadeClass: $facadeClass,
 			caller: 'Test'
 		);

@@ -24,14 +24,13 @@ use OCA\Hermiq\Service\Assistant\AssistantPromptLibrary;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Assistant\AssistantPromptLibrary
- */
+#[CoversClass(\OCA\Hermiq\Service\Assistant\AssistantPromptLibrary::class)]
 final class AssistantPromptLibraryCoverageTest extends TestCase {
 
 	/**

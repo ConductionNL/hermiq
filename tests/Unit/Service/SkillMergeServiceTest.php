@@ -27,16 +27,16 @@ use OCA\Hermiq\Service\SkillMergeService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Detection, approval, rejection, and that nothing is ever deleted.
- *
- * @covers \OCA\Hermiq\Service\SkillMergeService
- * @covers \OCA\Hermiq\Service\SkillDuplicateRule
  */
+#[CoversClass(\OCA\Hermiq\Service\SkillMergeService::class)]
+#[CoversClass(\OCA\Hermiq\Service\SkillDuplicateRule::class)]
 class SkillMergeServiceTest extends TestCase {
 
 	/**

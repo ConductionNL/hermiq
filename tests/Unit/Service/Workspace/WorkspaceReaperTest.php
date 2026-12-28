@@ -27,14 +27,15 @@ namespace OCA\Hermiq\Tests\Unit\Service\Workspace;
 use OCA\Hermiq\Service\Workspace\WorkspaceReaper;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Sweeping a workspace base directory.
- *
- * @covers \OCA\Hermiq\Service\Workspace\WorkspaceReaper
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceTree
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\WorkspaceReaper::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceTree::class)]
 final class WorkspaceReaperTest extends TestCase {
 
 	private string $root;

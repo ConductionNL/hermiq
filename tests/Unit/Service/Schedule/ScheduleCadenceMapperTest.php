@@ -23,12 +23,11 @@ namespace OCA\Hermiq\Tests\Unit\Service\Schedule;
 use OCA\Hermiq\Service\Schedule\ScheduleCadenceMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Schedule\ScheduleCadenceMapper
- */
+#[CoversClass(\OCA\Hermiq\Service\Schedule\ScheduleCadenceMapper::class)]
 class ScheduleCadenceMapperTest extends TestCase {
 
 	/**

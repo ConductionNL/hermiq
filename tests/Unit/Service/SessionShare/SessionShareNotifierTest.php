@@ -54,20 +54,20 @@ final class SessionShareNotifierTest extends TestCase {
 	private function notifier(array $members, string $failFor = ''): SessionShareNotifier {
 		$users = [];
 		foreach ($members as $uid) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 			$users[] = $user;
 		}
 
-		$group = $this->createMock(originalClassName: IGroup::class);
+		$group = $this->createMock(type: IGroup::class);
 		$group->method('getUsers')->willReturn($users);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('get')->willReturn($group);
 
-		$notifications = $this->createMock(originalClassName: INotificationManager::class);
+		$notifications = $this->createMock(type: INotificationManager::class);
 		$notifications->method('createNotification')->willReturnCallback(
 			function (): INotification {
-				$notification = $this->createMock(originalClassName: INotification::class);
+				$notification = $this->createMock(type: INotification::class);
 				$notification->method('setApp')->willReturnSelf();
 				$notification->method('setDateTime')->willReturnSelf();
 				$notification->method('setObject')->willReturnSelf();
@@ -92,10 +92,10 @@ final class SessionShareNotifierTest extends TestCase {
 		);
 
 		return new SessionShareNotifier(
-			userManager: $this->createMock(originalClassName: IUserManager::class),
+			userManager: $this->createMock(type: IUserManager::class),
 			groupManager: $groups,
 			notifications: $notifications,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end notifier()
 

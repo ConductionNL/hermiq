@@ -31,14 +31,14 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Refused for a member, allowed for an administrator, and the writes the guard leaves alone.
- *
- * @covers \OCA\Hermiq\Listener\AgentDepartmentGuardListener
  */
+#[CoversClass(\OCA\Hermiq\Listener\AgentDepartmentGuardListener::class)]
 class AgentDepartmentGuardListenerTest extends TestCase {
 
 	/**

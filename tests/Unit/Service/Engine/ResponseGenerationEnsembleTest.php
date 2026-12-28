@@ -34,29 +34,30 @@ use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * The ensemble turn end to end, with stubbed drivers.
- *
- * @covers \OCA\Hermiq\Service\Engine\ResponseGenerationHandler
- * @uses \OCA\Hermiq\Service\Engine\ReferenceAnswerRound
- * @uses \OCA\Hermiq\Service\Engine\EnsembleUsage
- * @uses \OCA\Hermiq\Mcp\ComputerToolDescriptors
- * @uses \OCA\Hermiq\Service\Engine\ChatDriverInputs
- * @uses \OCA\Hermiq\Service\Engine\PromptVariableResolver
- * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses \OCA\Hermiq\Service\Engine\RunProviderRecord
- * @uses \OCA\Hermiq\Service\Engine\TurnPerformanceLog
- * @uses \OCA\Hermiq\Service\Engine\TurnSystemPrompt
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
- * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
- * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ResponseGenerationHandler::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ReferenceAnswerRound::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EnsembleUsage::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\ComputerToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ChatDriverInputs::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableResolver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunProviderRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnPerformanceLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnSystemPrompt::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\RetrievalScope\ValidatedMode::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ProviderTurnCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnSetup::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverRequest::class)]
 final class ResponseGenerationEnsembleTest extends TestCase {
 
 	/**
@@ -81,7 +82,7 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	 * @return ProviderFactory
 	 */
 	private function factory(array $instance = []): ProviderFactory {
-		$factory = $this->createMock(originalClassName: ProviderFactory::class);
+		$factory = $this->createMock(type: ProviderFactory::class);
 		$factory->method('getLlmConfig')->willReturn(['chatProvider' => 'fireworks']);
 		$factory->method('instanceModelDefaults')->willReturn($instance);
 		$factory->method('fallbackChainFor')->willReturn([]);
@@ -116,7 +117,7 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	 * @return ToolLoop
 	 */
 	private function loopWithATool(): ToolLoop {
-		$loop = $this->createMock(originalClassName: ToolLoop::class);
+		$loop = $this->createMock(type: ToolLoop::class);
 		$loop->method('listAgentFunctions')->willReturn([['name' => 'hermiq.searchTools', 'description' => 'Find tools', 'parameters' => []]]);
 		return $loop;
 	}//end loopWithATool()
@@ -175,7 +176,7 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	 * @return void
 	 */
 	public function testABudgetAtItsCapCallsNoReference(): void {
-		$budget = $this->createMock(originalClassName: BudgetService::class);
+		$budget = $this->createMock(type: BudgetService::class);
 		$budget->method('isBlocked')->willReturn(true);
 		$handler = new ResponseGenerationHandler($this->factory(), $this->loopWithATool(), new NullLogger(), null, null, null, $budget);
 		$trace = new RunTraceCollector();

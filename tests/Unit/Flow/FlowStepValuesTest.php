@@ -32,15 +32,15 @@ use OCA\Hermiq\Flow\HermiqWorkloadCollectNode;
 use OCA\Hermiq\Flow\HermiqWorkloadNode;
 use OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Flow step values and node registration.
- *
- * @covers \OCA\Hermiq\Flow\AgentStepRun
- * @covers \OCA\Hermiq\Flow\FlowItemSlot
- * @covers \OCA\Hermiq\Flow\HermiqFlowNodeListener
  */
+#[CoversClass(\OCA\Hermiq\Flow\AgentStepRun::class)]
+#[CoversClass(\OCA\Hermiq\Flow\FlowItemSlot::class)]
+#[CoversClass(\OCA\Hermiq\Flow\HermiqFlowNodeListener::class)]
 final class FlowStepValuesTest extends TestCase {
 
 	/**

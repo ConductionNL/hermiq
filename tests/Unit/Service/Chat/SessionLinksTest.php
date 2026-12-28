@@ -28,6 +28,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -37,9 +38,8 @@ use RuntimeException;
  * A session opened on `subsidiebesluit.docx` (file 24753) and on Alice's
  * letter (an OpenRegister object): what is recorded, when, and how a context
  * narrows the session list.
- *
- * @covers \OCA\Hermiq\Service\Chat\SessionLinks
  */
+#[CoversClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
 final class SessionLinksTest extends TestCase {
 
 	/**

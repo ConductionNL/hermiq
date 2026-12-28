@@ -29,6 +29,9 @@ use OCA\Hermiq\Service\SeedFreshnessService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -38,13 +41,12 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
 /**
  * Tests for SeedMaturityExampleSkills::run().
- *
- * @covers \OCA\Hermiq\Repair\SeedMaturityExampleSkills
- * @uses   \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity
- * @uses   \OCA\Hermiq\Service\SeedFreshnessService
- * @uses   \OCA\Hermiq\Service\NamedObjectRows
- * @uses   \OCA\Hermiq\Repair\Seed\LearningsSeedTarget
  */
+#[CoversClass(\OCA\Hermiq\Repair\SeedMaturityExampleSkills::class)]
+#[UsesTrait(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
+#[UsesClass(\OCA\Hermiq\Service\SeedFreshnessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\NamedObjectRows::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Seed\LearningsSeedTarget::class)]
 class SeedMaturityExampleSkillsRunTest extends TestCase {
 
 	/**

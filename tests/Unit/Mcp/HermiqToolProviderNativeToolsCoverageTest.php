@@ -49,6 +49,7 @@ use OCP\IUserSession;
 use OCP\Mail\IMailer;
 use OCP\Mail\IMessage;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -494,9 +495,7 @@ final class HermiqToolProviderNativeToolsCoverageTest extends TestCase {
 		];
 	}//end badPartsLists()
 
-	/**
-	 * @dataProvider badPartsLists
-	 */
+	#[DataProvider('badPartsLists')]
 	public function testDelegateAgentsNeedsAListOfParts(mixed $parts): void {
 		$this->delegation->expects($this->never())->method('delegateMany');
 

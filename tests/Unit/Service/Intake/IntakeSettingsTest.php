@@ -20,12 +20,11 @@ namespace OCA\Hermiq\Tests\Unit\Service\Intake;
 
 use OCA\Hermiq\Service\Intake\IntakeSettings;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Intake\IntakeSettings
- */
+#[CoversClass(\OCA\Hermiq\Service\Intake\IntakeSettings::class)]
 class IntakeSettingsTest extends TestCase {
 
 	/**

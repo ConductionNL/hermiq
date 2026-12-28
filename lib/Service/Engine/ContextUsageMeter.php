@@ -74,6 +74,25 @@ final class ContextUsageMeter {
 	}//end measure()
 
 	/**
+	 * Whether a turn's provenance holds a tool step.
+	 *
+	 * @param array<string, mixed> $turn The turn.
+	 *
+	 * @return bool Whether a tool was used.
+	 *
+	 * @spec openspec/specs/answer-transparency/spec.md#requirement-a-person-sees-how-full-the-models-context-is-req-atrn-004
+	 */
+	public function usedTools(array $turn): bool {
+		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {
+			if (is_array($step) === true && ($step['type'] ?? '') === 'tool') {
+				return true;
+			}
+		}
+
+		return false;
+	}//end usedTools()
+
+	/**
 	 * The completion tokens the provider reported; zero when absent or not a non-negative integer.
 	 *
 	 * @param array $usage The provider's usage block.

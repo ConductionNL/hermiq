@@ -28,6 +28,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -37,10 +38,10 @@ use Stringable;
 /**
  * Golden comparison of the unique conversation title.
  *
- * @covers \OCA\Hermiq\Service\Engine\ConversationManagementHandler
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-1-1
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ConversationManagementHandler::class)]
 class ConversationUniqueTitleGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../../Fixtures/Golden/conversation-unique-title.json';
@@ -71,7 +72,7 @@ class ConversationUniqueTitleGoldenTest extends TestCase {
 			$found = $this->conversations(base: $base);
 
 			$lookups = [];
-			$objectService = $this->createMock(originalClassName: ObjectService::class);
+			$objectService = $this->createMock(type: ObjectService::class);
 			$objectService->method('setRegister')->willReturnCallback(
 				function (string $register) use (&$lookups, $objectService): ObjectService {
 					$lookups[] = ['register' => $register];
@@ -94,7 +95,7 @@ class ConversationUniqueTitleGoldenTest extends TestCase {
 			$logger = $this->logger();
 			$handler = new ConversationManagementHandler(
 				objectService: $objectService,
-				providerFactory: $this->createMock(originalClassName: ProviderFactory::class),
+				providerFactory: $this->createMock(type: ProviderFactory::class),
 				logger: $logger
 			);
 			$title = $handler->ensureUniqueTitle(baseTitle: $base, userId: 'u' . $case, agentId: 'a' . ($case % 3));

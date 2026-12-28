@@ -30,23 +30,23 @@ use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\ResponseGenerationHandler
- * @uses \OCA\Hermiq\Mcp\ComputerToolDescriptors
- * @uses \OCA\Hermiq\Service\Engine\ChatDriverInputs
- * @uses \OCA\Hermiq\Service\Engine\PromptVariableResolver
- * @uses \OCA\Hermiq\Service\Engine\ReferenceAnswerRound
- * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses \OCA\Hermiq\Service\Engine\TurnPerformanceLog
- * @uses \OCA\Hermiq\Service\Engine\TurnSystemPrompt
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
- * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
- * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ResponseGenerationHandler::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\ComputerToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ChatDriverInputs::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableResolver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ReferenceAnswerRound::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnPerformanceLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnSystemPrompt::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\RetrievalScope\ValidatedMode::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ProviderTurnCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnSetup::class)]
 class ResponseAnswerCacheTest extends TestCase {
 
 	/**

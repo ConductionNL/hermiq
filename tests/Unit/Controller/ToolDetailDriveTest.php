@@ -64,6 +64,8 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -72,67 +74,66 @@ use Psr\Log\NullLogger;
  * The blocking send, the SSE stream and the cli replay under a conversation's
  * output policy. The conversation belongs to `org-1`, which redacts; the agent
  * belongs to `org-2`, which filters nothing.
- *
- * @covers \OCA\Hermiq\Controller\ChatController
- * @covers \OCA\Hermiq\Controller\ChatStreamController
- * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
- * @covers \OCA\Hermiq\Controller\McpRunController
- * @covers \OCA\Hermiq\Service\Engine\Engine
- * @covers \OCA\Hermiq\Service\Engine\ToolLoop
- * @covers \OCA\Hermiq\Service\Engine\StreamYieldChannel
- * @covers \OCA\Hermiq\Service\GuardrailPolicyService
- * @covers \OCA\Hermiq\Service\Engine\RunStepBus
- * @covers \OCA\Hermiq\Service\Engine\TurnGuardrail
- * @uses   \OCA\Hermiq\Service\Engine\FacadeToolInvoker
- * @uses   \OCA\Hermiq\Service\Engine\TurnGuard
- * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses   \OCA\Hermiq\Service\Engine\RunProviderRecord
- * @uses   \OCA\Hermiq\Service\Chat\ChatRefusalFrame
- * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses   \OCA\Hermiq\Service\RedactionService
- * @uses   \OCA\Hermiq\Service\AgentAccessService
- * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
- * @uses \OCA\Hermiq\Service\Engine\FunctionInfoBuilder
- * @uses   \OCA\Hermiq\Service\Redaction\AssignmentRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\CredentialRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
- * @uses \OCA\Hermiq\Controller\Mcp\ToolCallRequest
- * @uses \OCA\Hermiq\Service\Chat\TurnScope
- * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
- * @uses \OCA\Hermiq\Service\Engine\ContextUsageMeter
- * @uses \OCA\Hermiq\Service\Engine\PromptVariableScope
- * @uses \OCA\Hermiq\Service\Engine\ToolStep
- * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
- * @uses \OCA\Hermiq\Service\Redaction\FormBodyRedactor
- * @uses \OCA\Hermiq\Service\Redaction\PhoneRedactor
- * @uses \OCA\Hermiq\Service\Redaction\TokenMasker
- * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
- * @uses \OCA\Hermiq\Service\Engine\FacadeCall
- * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
- * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
- * @uses \OCA\Hermiq\Service\ToolSearchService
- * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
- * @uses   \OCA\Hermiq\Controller\McpRunShapes
- * @uses   \OCA\Hermiq\Service\Engine\GrantArgumentConstraints
- * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
- * @uses   \OCA\Hermiq\Service\Engine\ToolRefusals
- * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
- * @uses   \OCA\Hermiq\Service\Engine\ToolCall
- * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
- * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
- * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
- * @uses   \OCA\Hermiq\Controller\ChatErrorResponses
- * @uses   \OCA\Hermiq\Controller\ChatTurnFollowUp
- * @uses   \OCA\Hermiq\Controller\McpRunImpersonation
- * @uses   \OCA\Hermiq\Controller\McpRunToolCatalogue
- * @uses   \OCA\Hermiq\Service\Chat\ChatCliWarmer
- * @uses   \OCA\Hermiq\Service\Chat\ChatFeedbackStore
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
- * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnLog
  */
+#[CoversClass(\OCA\Hermiq\Controller\ChatController::class)]
+#[CoversClass(\OCA\Hermiq\Controller\ChatStreamController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
+#[CoversClass(\OCA\Hermiq\Controller\McpRunController::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\Engine::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\ToolLoop::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\StreamYieldChannel::class)]
+#[CoversClass(\OCA\Hermiq\Service\GuardrailPolicyService::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\RunStepBus::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\TurnGuardrail::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeToolInvoker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunProviderRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatRefusalFrame::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\RedactionService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\RepoEffectingGrants::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FunctionInfoBuilder::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Controller\Mcp\ToolCallRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\AnswerProvenance::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ContextUsageMeter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStep::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnReasoning::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\TokenMasker::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCallReporter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolDispatch::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolSearchService::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatFailureResponses::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunShapes::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\GrantArgumentConstraints::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunArgumentInjector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolTraceExtra::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStepRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DryRunPreview::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\HeldMessageDraft::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatErrorResponses::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatTurnFollowUp::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunImpersonation::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunToolCatalogue::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatCliWarmer::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatFeedbackStore::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnLog::class)]
 final class ToolDetailDriveTest extends TestCase {
 
 	private const SECRET = 'sk-probeAAAABBBBCCCCDDDD';

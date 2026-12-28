@@ -20,15 +20,15 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\MetricsController;
 use OCA\Hermiq\Service\SettingsService;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Tests for MetricsController.
- *
- * @covers \OCA\Hermiq\Controller\MetricsController
  */
+#[CoversClass(\OCA\Hermiq\Controller\MetricsController::class)]
 class MetricsControllerTest extends TestCase {
 
 	/**

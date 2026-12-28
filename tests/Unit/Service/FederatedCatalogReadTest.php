@@ -22,6 +22,8 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\CatalogFetch;
 use OCA\Hermiq\Service\FederatedCatalogRead;
 use OCA\Hermiq\Service\FederatedEngineLocator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -30,12 +32,11 @@ use RuntimeException;
 
 /**
  * Tests for FederatedCatalogRead and FederatedEngineLocator.
- *
- * @covers \OCA\Hermiq\Service\FederatedCatalogRead
- * @covers \OCA\Hermiq\Service\FederatedEngineLocator
- * @uses   \OCA\Hermiq\Service\CatalogFetch
- * @uses   \OCA\Hermiq\Service\EnginePackageEnvelope
  */
+#[CoversClass(\OCA\Hermiq\Service\FederatedCatalogRead::class)]
+#[CoversClass(\OCA\Hermiq\Service\FederatedEngineLocator::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogFetch::class)]
+#[UsesClass(\OCA\Hermiq\Service\EnginePackageEnvelope::class)]
 class FederatedCatalogReadTest extends TestCase {
 
 	/**

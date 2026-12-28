@@ -43,42 +43,43 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * The organisation OpenRegister stores on the agent decides the cli tool policy.
- *
- * @covers \OCA\Hermiq\Controller\McpRunController
- * @uses   \OCA\Hermiq\Service\Engine\ToolLoop
- * @uses   \OCA\Hermiq\Service\Engine\FacadeToolInvoker
- * @uses   \OCA\Hermiq\Service\Engine\TurnGuard
- * @uses   \OCA\Hermiq\Service\Engine\RunStepBus
- * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses   \OCA\Hermiq\Service\ToolSearchService
- * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
- * @uses \OCA\Hermiq\Controller\Mcp\ToolCallRequest
- * @uses \OCA\Hermiq\Service\Engine\ConfirmRefusal
- * @uses \OCA\Hermiq\Service\Engine\FunctionInfoBuilder
- * @uses \OCA\Hermiq\Service\Engine\ToolCall
- * @uses \OCA\Hermiq\Service\Engine\ToolRefusal
- * @uses \OCA\Hermiq\Service\Engine\ToolRefusals
- * @uses \OCA\Hermiq\Service\Engine\ToolStep
- * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
- * @uses \OCA\Hermiq\Service\Engine\FacadeCall
- * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
- * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
- * @uses   \OCA\Hermiq\Controller\McpRunShapes
- * @uses   \OCA\Hermiq\Service\Engine\GrantArgumentConstraints
- * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
- * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
- * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
- * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
- * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
- * @uses   \OCA\Hermiq\Controller\McpRunImpersonation
- * @uses   \OCA\Hermiq\Controller\McpRunToolCatalogue
  */
+#[CoversClass(\OCA\Hermiq\Controller\McpRunController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolLoop::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeToolInvoker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunStepBus::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolSearchService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\RepoEffectingGrants::class)]
+#[UsesClass(\OCA\Hermiq\Controller\Mcp\ToolCallRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ConfirmRefusal::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FunctionInfoBuilder::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusal::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStep::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCallReporter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolDispatch::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunShapes::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\GrantArgumentConstraints::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunArgumentInjector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolTraceExtra::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStepRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DryRunPreview::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\HeldMessageDraft::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunImpersonation::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunToolCatalogue::class)]
 final class McpRunControllerToolPolicyTest extends TestCase {
 
 	private const TOOL = 'openregister_contact_search';
@@ -250,7 +251,7 @@ final class McpRunControllerToolPolicyTest extends TestCase {
 	 * @spec openspec/changes/agent-guardrails/specs/agent-guardrails/spec.md#requirement-a-confirm-classified-tool-call-reuses-the-existing-human-approval-gate
 	 */
 	public function testAConfirmToolAwaitsApprovalOnACliTurn(): void {
-		$facade = $this->createMock(originalClassName: ToolRegistryFacade::class);
+		$facade = $this->createMock(type: ToolRegistryFacade::class);
 		$facade->method('listTools')->willReturn([$this->descriptor()]);
 		$facade->expects($this->never())->method('invokeTool');
 

@@ -28,6 +28,8 @@ use OCA\Hermiq\TaskProcessing\AudioToAudioTranslateProvider;
 use OCA\Hermiq\TaskProcessing\ProviderRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\Files\File;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -166,10 +168,9 @@ final class AudioToAudioTranslateProviderTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
-	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
 	 */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
 	public function testTheProviderIsRegisteredWhenTheTaskTypeIsPresent(): void {
 		if (class_exists(AudioToAudioTranslateProvider::TASK_TYPE_CLASS) === false) {
 			eval('namespace OCP\\TaskProcessing\\TaskTypes; class AudioToAudioTranslate {}');

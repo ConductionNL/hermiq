@@ -84,7 +84,7 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 * @return ToolRegistryFacade
 	 */
 	private function facadeRecording(bool &$invoked): ToolRegistryFacade {
-		$facade = $this->createMock(originalClassName: ToolRegistryFacade::class);
+		$facade = $this->createMock(type: ToolRegistryFacade::class);
 		$facade->method('invokeTool')->willReturnCallback(
 			static function () use (&$invoked) {
 				$invoked = true;
@@ -104,7 +104,7 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 * @return ApprovalService
 	 */
 	private function approvals(bool $raised): ApprovalService {
-		$approvals = $this->createMock(originalClassName: ApprovalService::class);
+		$approvals = $this->createMock(type: ApprovalService::class);
 		$approvals->method('findApprovedUnconsumedToolCallApproval')->willReturn(null);
 		$approvals->method('findPendingApprovalForToolCall')->willReturn(null);
 		$approval = new ObjectEntity();
@@ -277,7 +277,7 @@ class FacadeToolInvokerExternalWriteTest extends TestCase {
 	 */
 	public function testAnUngrantedExternalWriteStillMeetsTheApprovalGate(): void {
 		$invoked = false;
-		$approvals = $this->createMock(originalClassName: ApprovalService::class);
+		$approvals = $this->createMock(type: ApprovalService::class);
 		$approvals->expects($this->never())->method('ensurePendingApprovalForToolCall');
 		$pending = new ObjectEntity();
 		$pending->setUuid('appr-pending');

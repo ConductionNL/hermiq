@@ -24,30 +24,30 @@ use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ToolSearchService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\FacadeToolInvoker
- * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses   \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
- * @uses   \OCA\Hermiq\Service\Engine\ConfirmRefusal
- * @uses   \OCA\Hermiq\Service\Engine\FacadeCall
- * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses   \OCA\Hermiq\Service\Engine\ToolCall
- * @uses   \OCA\Hermiq\Service\Engine\ToolCallReporter
- * @uses   \OCA\Hermiq\Service\Engine\ToolDispatch
- * @uses   \OCA\Hermiq\Service\Engine\ToolRefusal
- * @uses   \OCA\Hermiq\Service\Engine\ToolRefusals
- * @uses   \OCA\Hermiq\Service\Engine\TurnGuard
- * @uses   \OCA\Hermiq\Service\Engine\WouldHaveCalled
- * @uses   \OCA\Hermiq\Service\Handoff\FlowTurn
- * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
- * @uses   \OCA\Hermiq\Service\Engine\GrantArgumentConstraints
- * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
- * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
- * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
- * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\FacadeToolInvoker::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ConfirmRefusal::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCallReporter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolDispatch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusal::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\WouldHaveCalled::class)]
+#[UsesClass(\OCA\Hermiq\Service\Handoff\FlowTurn::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DryRunPreview::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\GrantArgumentConstraints::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\HeldMessageDraft::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunArgumentInjector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolTraceExtra::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStepRecord::class)]
 final class FacadeToolInvokerCoverageTest extends TestCase {
 
 	/**

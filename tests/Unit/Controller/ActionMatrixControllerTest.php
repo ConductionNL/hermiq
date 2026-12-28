@@ -30,13 +30,13 @@ use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Hermiq\Controller\ActionMatrixController
- * @uses \OCA\Hermiq\Service\ActionSeed
- */
+#[CoversClass(\OCA\Hermiq\Controller\ActionMatrixController::class)]
+#[UsesClass(\OCA\Hermiq\Service\ActionSeed::class)]
 final class ActionMatrixControllerTest extends TestCase {
 
 	/**

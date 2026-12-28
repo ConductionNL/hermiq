@@ -30,17 +30,18 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ContentScanService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Edge paths of the marketplace service.
- *
- * @covers \OCA\Hermiq\Service\SkillMarketplaceService
- * @uses   \OCA\Hermiq\Support\FleetAppId
- * @uses   \OCA\Hermiq\Service\QuarantinedSkillRecord
  */
+#[CoversClass(\OCA\Hermiq\Service\SkillMarketplaceService::class)]
+#[UsesClass(\OCA\Hermiq\Support\FleetAppId::class)]
+#[UsesClass(\OCA\Hermiq\Service\QuarantinedSkillRecord::class)]
 final class SkillMarketplaceServiceCoverageTest extends TestCase {
 
 	/**
@@ -73,7 +74,7 @@ final class SkillMarketplaceServiceCoverageTest extends TestCase {
 	 * @return SkillMarketplaceService
 	 */
 	private function service(array $o = []): SkillMarketplaceService {
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturn(($o['skills'] ?? []));
@@ -85,7 +86,7 @@ final class SkillMarketplaceServiceCoverageTest extends TestCase {
 		);
 
 		$severity = ($o['severity'] ?? ContentScanService::SEVERITY_CLEAN);
-		$scanner = $this->createMock(originalClassName: ContentScanService::class);
+		$scanner = $this->createMock(type: ContentScanService::class);
 		$scanner->method('scan')->willReturnCallback(
 			function (string $content) use ($severity): array {
 				$this->saved[] = ['scanned' => $content];
@@ -93,19 +94,19 @@ final class SkillMarketplaceServiceCoverageTest extends TestCase {
 			}
 		);
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueInt')->willReturn(0);
 
 		return new SkillMarketplaceService(
 			$objectService,
-			($o['skillService'] ?? $this->createMock(originalClassName: SkillService::class)),
-			($o['serializer'] ?? $this->createMock(originalClassName: SkillSerializer::class)),
+			($o['skillService'] ?? $this->createMock(type: SkillService::class)),
+			($o['serializer'] ?? $this->createMock(type: SkillSerializer::class)),
 			$scanner,
-			$this->createMock(originalClassName: SkillIdentityResolver::class),
-			$this->createMock(originalClassName: SkillUpsertPolicy::class),
+			$this->createMock(type: SkillIdentityResolver::class),
+			$this->createMock(type: SkillUpsertPolicy::class),
 			$config,
-			($o['container'] ?? $this->createMock(originalClassName: ContainerInterface::class)),
-			$this->createMock(originalClassName: LoggerInterface::class)
+			($o['container'] ?? $this->createMock(type: ContainerInterface::class)),
+			$this->createMock(type: LoggerInterface::class)
 		);
 	}//end service()
 
@@ -116,7 +117,7 @@ final class SkillMarketplaceServiceCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnnamedSuspiciousInstall(): void {
-		$serializer = $this->createMock(originalClassName: SkillSerializer::class);
+		$serializer = $this->createMock(type: SkillSerializer::class);
 		$serializer->method('toDirectoryMap')->willReturn([]);
 		$serializer->method('fromPackageFiles')->willReturn(
 			['frontmatter' => '', 'body' => 'BODY', 'name' => '', 'description' => '', 'files' => ['junk', ['content' => 'AUX']]]
@@ -137,7 +138,7 @@ final class SkillMarketplaceServiceCoverageTest extends TestCase {
 	 */
 	public function testApproveIgnoresAbsentAndNonQuarantinedSkills(): void {
 		$active = $this->skill(uuid: 's2', payload: ['state' => 'active']);
-		$skills = $this->createMock(originalClassName: SkillService::class);
+		$skills = $this->createMock(type: SkillService::class);
 		$skills->method('getSkill')->willReturnMap([['s1', null], ['s2', $active]]);
 		$service = $this->service(o: ['skillService' => $skills]);
 
@@ -152,12 +153,12 @@ final class SkillMarketplaceServiceCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testPublishNotFoundAndUnconfiguredHub(): void {
-		$skills = $this->createMock(originalClassName: SkillService::class);
+		$skills = $this->createMock(type: SkillService::class);
 		$skills->method('getSkill')->willReturnCallback(
 			fn (string $skillId): ?ObjectEntity => ($skillId === 'x' ? null : $this->skill(uuid: $skillId, payload: []))
 		);
 		$skills->method('exportSkill')->willReturn('12345');
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn(new \stdClass());
 		$service = $this->service(o: ['skillService' => $skills, 'container' => $container]);
 

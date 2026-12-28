@@ -70,6 +70,7 @@ use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use DateTimeInterface;
 use PHPUnit\Framework\TestCase;
@@ -2641,10 +2642,10 @@ class ScheduleServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider deliveryChannelNameProvider
 	 *
 	 * @spec openspec/changes/delivery-channels/specs/run-audit-log/spec.md#requirement-the-delivery-trace-step-reflects-the-channel-actually-used-mvp
 	 */
+	#[DataProvider('deliveryChannelNameProvider')]
 	public function testDeliveryStepNameReflectsChannelUsed(string $channel, string $expectedName): void {
 		$this->deliveryService = $this->createMock(DeliveryService::class);
 		$this->deliveryService->method('deliver')->willReturn(
@@ -4396,7 +4397,7 @@ class ScheduleServiceTest extends TestCase {
 
 		$this->service->run();
 
-		$this->assertGreaterThan(expected: 0, actual: $saves, message: 'A schedule the engine does not own must keep running on the local clock.');
+		$this->assertGreaterThan(minimum: 0, actual: $saves, message: 'A schedule the engine does not own must keep running on the local clock.');
 
 	}//end testAnUndelegatedScheduleKeepsTheLocalClock()
 
@@ -5123,7 +5124,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->deliveryService->expects($this->never())->method('deliver');
 		$this->approvalService = $this->createMock(ApprovalService::class);
 		$this->approvalService->expects($this->once())->method('ensurePendingQuestion')
-			->with($this->isInstanceOf(ObjectEntity::class), $question, $this->isType('string'));
+			->with($this->isInstanceOf(ObjectEntity::class), $question, $this->isString());
 		$this->approvalService->expects($this->never())->method('ensurePendingDraft');
 		$this->service = $this->makeService();
 

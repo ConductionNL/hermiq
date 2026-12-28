@@ -69,6 +69,7 @@ saving an agent whose provider/model falls outside that effective policy.
   provider/model
 - **AND** the agent's previously-saved (in-policy or unset) configuration MUST remain
   unchanged
+- @e2e exclude covered by AgentModelPolicyGuardListenerTest::testANewAgentOutsideThePolicyIsRefusedNamingTheModel (phpunit)
 
 ### Requirement: Attach a schedule and run now [MVP]
 From an agent's detail view the user MUST be able to add/edit a schedule (see `agent-schedule`),

@@ -13,14 +13,14 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A session begun in Talk and continued on the Chat page, so the Chat page
  * shows "via Talk" under the first question and not under the second.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ExampleSetInkoopOverlegTest extends TestCase {
 
 	/**

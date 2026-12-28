@@ -20,16 +20,17 @@ use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\TurnPerformanceLog;
 use OCA\Hermiq\Service\Engine\TurnProgress;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The line joins the turn to the runner's log by a hashed key and carries the answer length.
- *
- * @covers \OCA\Hermiq\Service\Engine\TurnPerformanceLog
- * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\TurnPerformanceLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
 class TurnPerformanceLogTest extends TestCase {
 
 	/**

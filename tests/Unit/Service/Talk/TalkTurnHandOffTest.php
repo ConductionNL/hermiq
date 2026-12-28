@@ -40,20 +40,22 @@ use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
 use OCP\TaskProcessing\IManager as ITaskProcessingManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Both hand-offs converge on one service.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnDispatcher
- * @covers \OCA\Hermiq\BackgroundJob\TalkTurnJob
- * @uses \OCA\Hermiq\Service\Talk\TalkTurnExecutor
- * @uses \OCA\Hermiq\Service\Talk\TalkTurnClaims
- * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/changes/talk-chat-bridge/specs/talk-chat-bridge/spec.md#requirement-turn-hand-off-is-event-driven-when-possible-and-queued-otherwise
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnDispatcher::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\TalkTurnJob::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnExecutor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnClaims::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
 class TalkTurnHandOffTest extends TestCase {
 
 	/**
@@ -119,7 +121,7 @@ class TalkTurnHandOffTest extends TestCase {
 			eval('namespace OCP\\TaskProcessing; interface ITriggerableProvider { public function trigger(): void; }');
 		}
 
-		$provider = $this->createMock(originalClassName: self::TRIGGERABLE_PROVIDER);
+		$provider = $this->createMock(type: self::TRIGGERABLE_PROVIDER);
 		$provider->expects($this->once())->method('trigger');
 
 		return $provider;

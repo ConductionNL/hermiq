@@ -22,14 +22,15 @@ namespace OCA\Hermiq\Tests\Unit\Service\OutsideAgent;
 
 use OCA\Hermiq\Service\OutsideAgent\OutsideCall;
 use OCA\Hermiq\Service\OutsideAgent\OutsideCallRefusedException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Each refusal is built from the call it refuses.
- *
- * @covers \OCA\Hermiq\Service\OutsideAgent\OutsideCall
- * @uses   \OCA\Hermiq\Service\OutsideAgent\OutsideCallRefusedException
  */
+#[CoversClass(\OCA\Hermiq\Service\OutsideAgent\OutsideCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\OutsideAgent\OutsideCallRefusedException::class)]
 class OutsideCallTest extends TestCase {
 
 	/**

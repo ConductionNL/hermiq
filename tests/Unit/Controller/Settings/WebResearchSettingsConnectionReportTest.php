@@ -31,15 +31,15 @@ use OCA\Hermiq\Controller\Settings\WebResearchSettingsController;
 use OCA\Hermiq\Service\Connection\ConnectionReporter;
 use OCA\Hermiq\Service\WebResearch\WebResearchSettingsHandler;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * Unit tests for the connection report sent from a web research save.
- *
- * @covers \OCA\Hermiq\Controller\Settings\WebResearchSettingsController
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\WebResearchSettingsController::class)]
 class WebResearchSettingsConnectionReportTest extends TestCase {
 
 	/**
@@ -57,10 +57,10 @@ class WebResearchSettingsConnectionReportTest extends TestCase {
 	 * @return int The response status.
 	 */
 	private function save(?array $merged): int {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->with('webResearch')->willReturn(['searchProvider' => 'searxng']);
 
-		$handler = $this->createMock(originalClassName: WebResearchSettingsHandler::class);
+		$handler = $this->createMock(type: WebResearchSettingsHandler::class);
 		if ($merged === null) {
 			$handler->method('updateWebResearchSettingsOnly')->willThrowException(new RuntimeException('disk full'));
 		} else {

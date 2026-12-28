@@ -24,16 +24,17 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\EnginePackageEnvelope;
 use OCA\Hermiq\Service\FederatedStoreCatalog;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The engine's `{type, version, skills|templates}` envelope gives up its first
  * package; anything else is not an envelope.
  *
- * @covers \OCA\Hermiq\Service\EnginePackageEnvelope
  *
  * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
  */
+#[CoversClass(\OCA\Hermiq\Service\EnginePackageEnvelope::class)]
 final class EnginePackageEnvelopeTest extends TestCase {
 
 	/**

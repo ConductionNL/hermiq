@@ -43,6 +43,9 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -51,21 +54,21 @@ use RuntimeException;
 /**
  * Warm-up, guard and failure answers of ChatController.
  *
- * @covers \OCA\Hermiq\Controller\ChatController
- * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses   \OCA\Hermiq\Service\Engine\SanitizesForSaveTrait
- * @uses \OCA\Hermiq\Service\Chat\TurnScope
- * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
- * @uses   \OCA\Hermiq\Controller\ChatErrorResponses
- * @uses   \OCA\Hermiq\Controller\ChatTurnFollowUp
- * @uses   \OCA\Hermiq\Service\Chat\ChatCliWarmer
- * @uses   \OCA\Hermiq\Service\Chat\ChatFeedbackStore
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
+#[CoversClass(\OCA\Hermiq\Controller\ChatController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesTrait(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatFailureResponses::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatErrorResponses::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatTurnFollowUp::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatCliWarmer::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatFeedbackStore::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 final class ChatControllerUncoveredPathsTest extends TestCase {
 
 	/**

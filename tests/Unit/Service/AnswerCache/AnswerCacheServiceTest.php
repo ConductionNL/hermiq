@@ -37,18 +37,18 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\AnswerCache\AnswerCacheService
- * @uses \OCA\Hermiq\Service\AnswerCache\AnswerCacheSetting
- * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses   \OCA\Hermiq\Service\AnswerCache\AgentEntryIds
- */
+#[CoversClass(\OCA\Hermiq\Service\AnswerCache\AnswerCacheService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AnswerCache\AnswerCacheSetting::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\AnswerCache\AgentEntryIds::class)]
 class AnswerCacheServiceTest extends TestCase {
 
 	/** 2026-11-14T12:00:00Z */
@@ -200,15 +200,15 @@ class AnswerCacheServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePersonsActiveOrganisationDecidesNotTheAgents(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$versions = $this->createMock(originalClassName: AgentVersionService::class);
+		$versions = $this->createMock(type: AgentVersionService::class);
 		$versions->method('currentVersionId')->willReturn('version-3');
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		$organisations = $this->createMock(originalClassName: OrganisationMapper::class);
+		$organisations = $this->createMock(type: OrganisationMapper::class);
 		$organisations->method('getActiveOrganisationWithFallback')->willReturn('org-b');
 		$inOrgB = new AnswerCacheService(
 			objects: $this->objects,

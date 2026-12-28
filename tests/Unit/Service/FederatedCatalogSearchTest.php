@@ -19,13 +19,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\FederatedCatalogSearch;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The federated catalogue search helpers.
- *
- * @covers \OCA\Hermiq\Service\FederatedCatalogSearch
  */
+#[CoversClass(\OCA\Hermiq\Service\FederatedCatalogSearch::class)]
 final class FederatedCatalogSearchTest extends TestCase {
 
 	/**

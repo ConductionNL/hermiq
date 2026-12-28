@@ -32,13 +32,12 @@ use OCA\Hermiq\Service\AsyncStageDispatchService;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
 
-/**
- * @covers \OCA\Hermiq\Flow\HermiqWorkloadCollectNode
- */
+#[CoversClass(\OCA\Hermiq\Flow\HermiqWorkloadCollectNode::class)]
 final class HermiqWorkloadCollectNodeTest extends TestCase {
 
 	/**
@@ -61,15 +60,15 @@ final class HermiqWorkloadCollectNodeTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->stages = $this->createMock(originalClassName: AsyncStageDispatchService::class);
+		$this->stages = $this->createMock(type: AsyncStageDispatchService::class);
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		$this->node = new HermiqWorkloadCollectNode(
 			$this->stages,
 			$l10n,
-			$this->createMock(originalClassName: IURLGenerator::class)
+			$this->createMock(type: IURLGenerator::class)
 		);
 
 	}//end setUp()

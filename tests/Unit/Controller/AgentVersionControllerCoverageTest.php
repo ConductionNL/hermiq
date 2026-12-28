@@ -26,15 +26,15 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Failure path of listing an agent's builds.
- *
- * @covers \OCA\Hermiq\Controller\AgentVersionController
  */
+#[CoversClass(\OCA\Hermiq\Controller\AgentVersionController::class)]
 class AgentVersionControllerCoverageTest extends TestCase {
 
 	public function testAFailingBuildOverviewIsALogged500(): void {

@@ -24,14 +24,15 @@ use OCA\Hermiq\Service\Graph\GraphTraversal;
 use OCA\Hermiq\Service\Graph\GraphVisibility;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for GraphTraversal.
- *
- * @covers \OCA\Hermiq\Service\Graph\GraphTraversal
- * @uses   \OCA\Hermiq\Service\Graph\EdgeEnds
  */
+#[CoversClass(\OCA\Hermiq\Service\Graph\GraphTraversal::class)]
+#[UsesClass(\OCA\Hermiq\Service\Graph\EdgeEnds::class)]
 class GraphTraversalTest extends TestCase {
 
 	/**

@@ -21,16 +21,18 @@ namespace OCA\Hermiq\Tests\Unit\Service\Redaction;
 
 use OCA\Hermiq\Service\Redaction\CredentialRedactor;
 use OCA\Hermiq\Service\Redaction\TokenMasker;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Each credential shape is masked in place, and a code file keeps its DSN placeholders.
  *
- * @covers \OCA\Hermiq\Service\Redaction\CredentialRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\TokenMasker
  *
  * @spec openspec/changes/run-audit-log/tasks.md#1-redaction
  */
+#[CoversClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\TokenMasker::class)]
 class CredentialRedactorTest extends TestCase {
 
 	/**

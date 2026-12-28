@@ -22,14 +22,14 @@ use OCA\Hermiq\Kernel\Contracts\AgentGitServiceInterface;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The repository visibility of publishing an agent to git.
- *
- * @covers \OCA\Hermiq\Controller\AgentGitController
  */
+#[CoversClass(\OCA\Hermiq\Controller\AgentGitController::class)]
 class AgentGitControllerCoverageTest extends TestCase {
 
 	/**

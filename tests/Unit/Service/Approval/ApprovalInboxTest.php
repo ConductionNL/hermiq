@@ -94,7 +94,7 @@ class ApprovalInboxTest extends TestCase {
 	 * @return void
 	 */
 	private function routeThroughTaskInbox(?array $routed): void {
-		$taskInbox = $this->createMock(originalClassName: ApprovalTaskInbox::class);
+		$taskInbox = $this->createMock(type: ApprovalTaskInbox::class);
 		$taskInbox->method('routedApprovals')->willReturnCallback(
 			static function (string $uid) use ($routed): ?array {
 				if ($uid !== 'bob') {

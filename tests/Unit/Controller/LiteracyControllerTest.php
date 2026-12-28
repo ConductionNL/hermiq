@@ -20,7 +20,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\LiteracyController;
 use OCA\Hermiq\Service\Literacy\LiteracyCourse;
-use OCA\Hermiq\Service\Literacy\LiteracyReport;
+use OCA\Hermiq\Kernel\Contracts\LiteracyReportInterface;
 use OCA\Hermiq\Service\Literacy\LiteracyRequirement;
 use OCP\AppFramework\Http;
 use OCP\IL10N;
@@ -67,7 +67,7 @@ final class LiteracyControllerTest extends TestCase {
 				return $required;
 			}
 		);
-		$report = $this->createMock(LiteracyReport::class);
+		$report = $this->createMock(LiteracyReportInterface::class);
 		$report->method('overview')->willReturn([['userId' => 'bob', 'done' => 1, 'total' => 6, 'complete' => false]]);
 
 		return new LiteracyController($request, $session, $l10n, $course, $requirement, $report);

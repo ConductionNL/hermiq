@@ -25,11 +25,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\Research;
 use DateTimeImmutable;
 use OCA\Hermiq\Service\Research\SourceLedger;
 use OCA\Hermiq\Service\WebResearch\WebFetchService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\SourceLedger
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\SourceLedger::class)]
 final class SourceLedgerTest extends TestCase {
 
 	/**

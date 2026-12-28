@@ -27,6 +27,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\HealthController;
 use OCA\Hermiq\Service\SettingsService;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -34,10 +35,10 @@ use RuntimeException;
 /**
  * The three health answers, exactly.
  *
- * @covers \OCA\Hermiq\Controller\HealthController
  *
  * @spec openspec/specs/observability/spec.md#REQ-OBS-002
  */
+#[CoversClass(\OCA\Hermiq\Controller\HealthController::class)]
 class HealthControllerTest extends TestCase {
 
 	/**
@@ -48,8 +49,8 @@ class HealthControllerTest extends TestCase {
 	public function testTheThreeAnswers(): void {
 		$answers = [];
 		foreach ([true, false, null] as $available) {
-			$settings = $this->createMock(originalClassName: SettingsService::class);
-			$logger = $this->createMock(originalClassName: LoggerInterface::class);
+			$settings = $this->createMock(type: SettingsService::class);
+			$logger = $this->createMock(type: LoggerInterface::class);
 			if ($available === null) {
 				$failure = new RuntimeException(message: 'down');
 				$settings->method('isOpenRegisterAvailable')->willThrowException($failure);
@@ -60,7 +61,7 @@ class HealthControllerTest extends TestCase {
 			}
 
 			$response = (new HealthController(
-				request: $this->createMock(originalClassName: IRequest::class),
+				request: $this->createMock(type: IRequest::class),
 				settingsService: $settings,
 				logger: $logger
 			))->index();

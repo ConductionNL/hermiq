@@ -37,6 +37,8 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IUserSession;
 use OCP\TaskProcessing\IManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -44,16 +46,15 @@ use RuntimeException;
 
 /**
  * Coverage tests for ProviderFactory.
- *
- * @covers \OCA\Hermiq\Service\Llm\ProviderFactory
- * @uses   \OCA\Hermiq\Service\Llm\BrokerHttpClient
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriverGates
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
- * @uses   \OCA\Hermiq\Service\Llm\OpenAiResponsesLoop
- * @uses   \OCA\Hermiq\Service\Llm\ProviderCallFailedException
- * @uses   \OCA\Hermiq\Service\Llm\ProviderUnavailableException
  */
+#[CoversClass(\OCA\Hermiq\Service\Llm\ProviderFactory::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\BrokerHttpClient::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverGates::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\OpenAiResponsesLoop::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ProviderCallFailedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ProviderUnavailableException::class)]
 class ProviderFactoryCoverageTest extends TestCase {
 
 	/**

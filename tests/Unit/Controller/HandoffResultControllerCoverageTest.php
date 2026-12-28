@@ -22,6 +22,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\HandoffResultController;
 use OCA\Hermiq\Service\Handoff\WebhookHandoffs;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -48,9 +49,8 @@ class HandoffResultCoverageController extends HandoffResultController {
 
 /**
  * Body handling of the handoff result webhook.
- *
- * @covers \OCA\Hermiq\Controller\HandoffResultController
  */
+#[CoversClass(\OCA\Hermiq\Controller\HandoffResultController::class)]
 class HandoffResultControllerCoverageTest extends TestCase {
 
 	/**

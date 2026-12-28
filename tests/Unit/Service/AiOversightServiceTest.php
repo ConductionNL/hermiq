@@ -19,6 +19,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\AiOversightService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -207,9 +208,8 @@ class AiOversightServiceTest extends TestCase {
      * @param string $missing The key to drop.
      *
      * @return void
-     *
-     * @dataProvider requiredKeyProvider
      */
+    #[DataProvider('requiredKeyProvider')]
     public function testRecordMissingARequiredKeyIsRefused(string $missing): void {
         $this->objectService->expects($this->never())->method('saveObject');
 

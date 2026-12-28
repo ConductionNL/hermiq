@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 use OCA\Hermiq\Service\Talk\TalkRoomRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,9 +34,8 @@ use RuntimeException;
 
 /**
  * The failure path of recording a room on its session.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkRoomRecorder
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkRoomRecorder::class)]
 class TalkRoomRecorderTest extends TestCase {
 
 	/**

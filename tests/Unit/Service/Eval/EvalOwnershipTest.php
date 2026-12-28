@@ -25,11 +25,10 @@ use OCA\Hermiq\Service\Eval\EvalOwnership;
 use OCA\OpenRegister\Mcp\Db\AgentMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Eval\EvalOwnership
- */
+#[CoversClass(\OCA\Hermiq\Service\Eval\EvalOwnership::class)]
 final class EvalOwnershipTest extends TestCase {
 
 	public function testAnEmptyIdIsNotReadAndAMissingObjectIsNull(): void {
