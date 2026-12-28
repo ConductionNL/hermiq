@@ -26,6 +26,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -36,10 +38,9 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 /**
  * Pins the run: skipped without OpenRegister, skipped when the agent exists,
  * seeded with its read grants otherwise, and a failed save reported.
- *
- * @covers \OCA\Hermiq\Repair\SeedHydraTriageAgent
- * @uses   \OCA\Hermiq\Service\ObjectSaver
  */
+#[CoversClass(\OCA\Hermiq\Repair\SeedHydraTriageAgent::class)]
+#[UsesClass(\OCA\Hermiq\Service\ObjectSaver::class)]
 class SeedHydraTriageAgentRunTest extends TestCase {
 
 	/**

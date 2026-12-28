@@ -25,14 +25,13 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\ApprovalPreviewBuilder
- */
+#[CoversClass(\OCA\Hermiq\Service\ApprovalPreviewBuilder::class)]
 final class ApprovalPreviewBuilderCoverageTest extends TestCase {
 
 	/**

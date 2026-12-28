@@ -92,6 +92,18 @@
         [
             "registerEventListener",
             "OCA\\OpenRegister\\Event\\ObjectCreatingEvent",
+            "OCA\\Hermiq\\Listener\\AgentTemperatureGuardListener",
+            0
+        ],
+        [
+            "registerEventListener",
+            "OCA\\OpenRegister\\Event\\ObjectUpdatingEvent",
+            "OCA\\Hermiq\\Listener\\AgentTemperatureGuardListener",
+            0
+        ],
+        [
+            "registerEventListener",
+            "OCA\\OpenRegister\\Event\\ObjectCreatingEvent",
             "OCA\\Hermiq\\Listener\\AgentEnsembleGuardListener",
             0
         ],
@@ -104,13 +116,19 @@
         [
             "registerEventListener",
             "OCA\\OpenRegister\\Event\\ObjectCreatingEvent",
-            "OCA\\Hermiq\\Listener\\AgentTemperatureGuardListener",
+            "OCA\\Hermiq\\Listener\\AgentModelPolicyGuardListener",
             0
         ],
         [
             "registerEventListener",
             "OCA\\OpenRegister\\Event\\ObjectUpdatingEvent",
-            "OCA\\Hermiq\\Listener\\AgentTemperatureGuardListener",
+            "OCA\\Hermiq\\Listener\\AgentModelPolicyGuardListener",
+            0
+        ],
+        [
+            "registerEventListener",
+            "OCA\\OpenRegister\\Event\\ObjectUpdatedEvent",
+            "OCA\\Hermiq\\Listener\\LiteracyLessonVersionListener",
             0
         ],
         [
@@ -505,7 +523,7 @@
         [
             "registerServiceAlias",
             "OCA\\Hermiq\\Kernel\\Contracts\\LiteracyReportInterface",
-            "OCA\\Hermiq\\Service\\Literacy\\LiteracyReport"
+            "OCA\\Hermiq\\Service\\Literacy\\EngineFigures"
         ],
         [
             "registerServiceAlias",

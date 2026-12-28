@@ -29,6 +29,7 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUserManager;
@@ -154,7 +155,7 @@ class TurnChannelTest extends TestCase {
 		);
 
 		try {
-			$engine->processMessage(conversationId: 'sess-1', userId: 'anne', userMessage: 'Hallo', turnChannel: $turnChannel);
+			$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'sess-1', userId: 'anne', userMessage: 'Hallo', turnChannel: $turnChannel));
 		} catch (Throwable) {
 			// The sentinel stops the run once the user turn is stored.
 		}

@@ -59,19 +59,32 @@ final class TurnPerformanceLog {
 	public function record(ResponseTurnRun $run, string $response): void {
 		$this->logger->info(
 			message: '[ResponseGenerationHandler] Response generated - PERFORMANCE',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'conversationId' => $run->conversationId,
-				'agentId' => ($run->progress->cliAgentId ?? ''),
-				'turnKey' => $this->turnKey(run: $run),
-				'provider' => $run->progress->driver->provider,
-				'model' => $run->progress->driver->model,
-				'responseLength' => strlen($response),
-				'timings' => $this->turnTimings(run: $run),
-			]
+			context: $this->contextOf(run: $run, response: $response)
 		);
 	}//end record()
+
+	/**
+	 * The structured log context of one generated response.
+	 *
+	 * @param ResponseTurnRun $run      The turn.
+	 * @param string          $response The generated answer.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function contextOf(ResponseTurnRun $run, string $response): array {
+		return [
+			'file' => __FILE__,
+			'line' => __LINE__,
+			'conversationId' => $run->conversationId,
+			'agentId' => ($run->progress->cliAgentId ?? ''),
+			'turnKey' => $this->turnKey(run: $run),
+			'provider' => $run->progress->driver->provider,
+			'model' => $run->progress->driver->model,
+			'responseLength' => strlen($response),
+			'timings' => $this->turnTimings(run: $run),
+		];
+
+	}//end contextOf()
 
 	/**
 	 * The join key the runner also prints, or '' without a conversation or a

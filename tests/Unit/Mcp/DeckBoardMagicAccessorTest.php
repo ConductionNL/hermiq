@@ -30,6 +30,7 @@ namespace OCA\Hermiq\Tests\Unit\Mcp;
 
 use BadFunctionCallException;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\Hermiq\Service\MemoryService;
@@ -166,10 +167,12 @@ class DeckBoardMagicAccessorTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
+			new PimToolRouter(
+				rootFolder: $this->createMock(IRootFolder::class),
+				contactsManager: $this->createMock(IContactsManager::class),
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: $this->createMock(IMailer::class)
+			),
 			$apps,
 			$container,
 			$this->createMock(CourseRecommendationEngine::class),

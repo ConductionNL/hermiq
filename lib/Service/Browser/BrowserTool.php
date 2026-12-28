@@ -240,12 +240,7 @@ class BrowserTool {
 	private function untrusted(array $page, string $organisation): array {
 		$url = (string)($page['url'] ?? '');
 		$title = (string)($page['title'] ?? '');
-		$snapshot = (string)($page['snapshot'] ?? '');
-		$truncated = (($page['truncated'] ?? false) === true);
-		if (strlen($snapshot) > self::SNAPSHOT_MAX_BYTES) {
-			$snapshot = mb_strcut($snapshot, 0, self::SNAPSHOT_MAX_BYTES, 'UTF-8');
-			$truncated = true;
-		}
+		[$snapshot, $truncated] = self::cutSnapshot(page: $page);
 
 		$filter = $this->guardrails->filterInput(policy: $this->guardrails->effectivePolicyFor(organisation: $organisation), text: $snapshot);
 		$verdict = ['blocked' => ($filter['blocked'] === true), 'reason' => ($filter['reason'] ?? null)];
@@ -270,6 +265,25 @@ class BrowserTool {
 			'filter' => $verdict,
 		];
 	}//end untrusted()
+
+	/**
+	 * The page's snapshot cut to the byte limit, and whether it was cut.
+	 *
+	 * @param array<string, mixed> $page The browser service's answer.
+	 *
+	 * @return array{0: string, 1: bool}
+	 *
+	 * @spec openspec/changes/tools-browser-and-computer-use/specs/browser-use/spec.md#requirement-pages-reach-the-model-as-untrusted-content-req-browse-002
+	 */
+	private static function cutSnapshot(array $page): array {
+		$snapshot  = (string)($page['snapshot'] ?? '');
+		$truncated = (($page['truncated'] ?? false) === true);
+		if (strlen($snapshot) > self::SNAPSHOT_MAX_BYTES) {
+			return [mb_strcut($snapshot, 0, self::SNAPSHOT_MAX_BYTES, 'UTF-8'), true];
+		}
+
+		return [$snapshot, $truncated];
+	}//end cutSnapshot()
 
 	/**
 	 * The organisation of the run's agent, '' when it cannot be read.

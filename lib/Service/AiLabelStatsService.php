@@ -33,6 +33,7 @@ namespace OCA\Hermiq\Service;
 use OCA\Hermiq\Kernel\Contracts\AiLabelStatsServiceInterface;
 use OCA\Hermiq\Service\NcNative\AgentArtefactMarker;
 use OCA\Hermiq\Service\NcNative\MarkedObjectCounter;
+use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use Throwable;
 
@@ -122,20 +123,44 @@ class AiLabelStatsService implements AiLabelStatsServiceInterface {
 			return [];
 		}
 
-		try {
-			$folder = $this->rootFolder->getUserFolder($uid);
-		} catch (Throwable) {
+		$folder = $this->homeOf(uid: $uid);
+		if ($folder === null) {
 			return [];
 		}
 
-		$readable = [];
-		foreach ($fileIds as $fileId) {
-			$node = ($folder->getById((int)$fileId)[0] ?? null);
-			if ($node !== null && $node->isReadable() === true) {
-				$readable[] = $fileId;
-			}
-		}
-
-		return $readable;
+		return array_values(
+			array_filter(
+				$fileIds,
+				fn (mixed $fileId): bool => $this->isReadableId(folder: $folder, fileId: (int)$fileId) === true
+			)
+		);
 	}//end readable()
+
+	/**
+	 * The user's home folder, or null when it cannot be opened.
+	 *
+	 * @param string $uid The user id.
+	 *
+	 * @return Folder|null
+	 */
+	private function homeOf(string $uid): Folder|null {
+		try {
+			return $this->rootFolder->getUserFolder($uid);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end homeOf()
+
+	/**
+	 * Whether the user's folder holds a readable node with the file id.
+	 *
+	 * @param Folder $folder The user's home folder.
+	 * @param int    $fileId The file id.
+	 *
+	 * @return bool
+	 */
+	private function isReadableId(Folder $folder, int $fileId): bool {
+		$node = ($folder->getById($fileId)[0] ?? null);
+		return $node !== null && $node->isReadable() === true;
+	}//end isReadableId()
 }//end class

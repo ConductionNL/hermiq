@@ -226,18 +226,30 @@ class ModelCapabilityRegistry implements ModelCapabilityRegistryInterface {
 		$provider = substr($key, 0, $slash);
 		$model = trim(substr($key, ($slash + 1)));
 
-		if (in_array($provider, LlmSettingsHandler::ALLOWED_CHAT_PROVIDERS, true) === false) {
-			throw new InvalidArgumentException(
-				"Unsupported provider '{$provider}', must be one of: " . implode(', ', LlmSettingsHandler::ALLOWED_CHAT_PROVIDERS)
-			);
-		}
-
+		$this->assertAllowedProvider(provider: $provider);
 		if ($model === '') {
 			throw new InvalidArgumentException("Model key '{$key}' names no model.");
 		}
 
 		return $provider . '/' . $model;
 	}//end validKey()
+
+	/**
+	 * Refuse a provider that is not an allowed chat provider.
+	 *
+	 * @param string $provider The provider part of a model key.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the provider is not allowed.
+	 */
+	private function assertAllowedProvider(string $provider): void {
+		if (in_array($provider, LlmSettingsHandler::ALLOWED_CHAT_PROVIDERS, true) === false) {
+			throw new InvalidArgumentException(
+				"Unsupported provider '{$provider}', must be one of: " . implode(', ', LlmSettingsHandler::ALLOWED_CHAT_PROVIDERS)
+			);
+		}
+	}//end assertAllowedProvider()
 
 	/**
 	 * Validate a capability list and return it deduplicated in canonical order.

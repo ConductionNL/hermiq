@@ -28,14 +28,15 @@ use OCA\Hermiq\Kernel\Contracts\WebResearchSettingsHandlerInterface;
 use OCA\Hermiq\Service\Llm\EgressVerdict;
 use OCP\IRequest;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The real request-body read of the egress authorizer.
- *
- * @covers \OCA\Hermiq\Controller\EgressAuthorizeController
- * @uses   \OCA\Hermiq\Service\Llm\EgressVerdict
  */
+#[CoversClass(\OCA\Hermiq\Controller\EgressAuthorizeController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\EgressVerdict::class)]
 class EgressAuthorizeControllerCoverageTest extends TestCase {
 
 	public function testAnEmptyBodyNamesNoDestinationAndIsRefused(): void {

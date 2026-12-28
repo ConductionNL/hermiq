@@ -24,6 +24,7 @@ use OCA\Hermiq\Service\Talk\TalkAgentBinding;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,9 +33,8 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Which agent answers in which Talk room.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkAgentBinding
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkAgentBinding::class)]
 final class TalkAgentBindingTest extends TestCase {
 
 	/**

@@ -19,13 +19,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\CodeSandbox;
 
 use OCA\Hermiq\Service\CodeSandbox\SandboxAnswers;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The sandbox answer reader.
- *
- * @covers \OCA\Hermiq\Service\CodeSandbox\SandboxAnswers
  */
+#[CoversClass(\OCA\Hermiq\Service\CodeSandbox\SandboxAnswers::class)]
 final class SandboxAnswersTest extends TestCase {
 
 	/**

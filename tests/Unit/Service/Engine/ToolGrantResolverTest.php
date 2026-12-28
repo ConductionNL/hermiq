@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
@@ -364,10 +365,12 @@ class ToolGrantResolverTest extends TestCase {
 	private function hermiqCatalog(): array {
 		$provider = new HermiqToolProvider(
 			$this->createMock(IUserSession::class),
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
+			new PimToolRouter(
+				rootFolder: $this->createMock(IRootFolder::class),
+				contactsManager: $this->createMock(IContactsManager::class),
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: $this->createMock(IMailer::class)
+			),
 			$this->createMock(IAppManager::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(CourseRecommendationEngine::class),

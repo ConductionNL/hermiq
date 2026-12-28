@@ -129,23 +129,37 @@ class LiteracyCourse implements LiteracyCourseInterface {
 			return ['correct' => false, 'explanation' => (string)($lesson['explanation'] ?? '')];
 		}
 
-		$this->objects->saveObject(
-			object: [
+		$this->recordCompletion(
+			completion: [
 				'userId' => $uid,
 				'lessonSlug' => $slug,
 				'lessonVersion' => $this->version(lesson: $lesson),
 				'locale' => $language,
-				'completedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DATE_ATOM),
+				'current' => true,
 				'@self' => ['organisation' => $organisation, 'owner' => $uid],
-			],
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::COMPLETION_SCHEMA)),
-			_rbac: false,
-			_multitenancy: false
+			]
 		);
 		$this->logger->info('[hermiq] AI literacy lesson {slug} completed', ['slug' => $slug]);
 
 		return ['correct' => true];
 	}//end answer()
+
+	/**
+	 * Store a completion, stamped with the moment it was recorded.
+	 *
+	 * @param array<string, mixed> $completion The completion's data and `@self` block.
+	 *
+	 * @return void
+	 */
+	private function recordCompletion(array $completion): void {
+		$completion['completedAt'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DATE_ATOM);
+		$this->objects->saveObject(
+			object: $completion,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::COMPLETION_SCHEMA)),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end recordCompletion()
 
 	/**
 	 * Whether a person finished the current version of every lesson, in whichever

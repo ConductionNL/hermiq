@@ -244,7 +244,7 @@ class VectorFacadeProbe {
 	 *
 	 * @return string|null `searchHybridInFiles`, `fileIds`, or null.
 	 */
-	private function scopeShape(object $facade): ?string {
+	private function scopeShape(object $facade): string|null {
 		if (method_exists($facade, self::FILE_SCOPED_METHOD) === true) {
 			return self::FILE_SCOPED_METHOD;
 		}

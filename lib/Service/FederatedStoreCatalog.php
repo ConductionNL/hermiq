@@ -450,10 +450,10 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 		string $kind,
 		string $owner,
 		string $repo,
-		?string $ref,
-		?string $actingUserId,
-		?string $credentialId = null,
-	): ?string {
+		string|null $ref,
+		string|null $actingUserId,
+		string|null $credentialId = null,
+	): string|null {
 		if ($this->validRepo(owner: $owner, repo: $repo, ref: $ref) === false) {
 			return null;
 		}
@@ -498,9 +498,9 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 		string $kind,
 		string $owner,
 		string $repo,
-		?string $ref,
-		?string $actingUserId,
-		?string $credentialId = null,
+		string|null $ref,
+		string|null $actingUserId,
+		string|null $credentialId = null,
 	): array {
 		$packageFile = $this->packageFileFor(kind: $kind);
 		if ($this->validRepo(owner: $owner, repo: $repo, ref: $ref) === false) {
@@ -575,10 +575,10 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	public function fetchBundle(
 		string $owner,
 		string $repo,
-		?string $ref,
-		?string $actingUserId,
-		?string $credentialId = null,
-	): ?array {
+		string|null $ref,
+		string|null $actingUserId,
+		string|null $credentialId = null,
+	): array|null {
 		if ($this->validRepo(owner: $owner, repo: $repo, ref: $ref) === false) {
 			return null;
 		}

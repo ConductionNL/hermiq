@@ -24,15 +24,15 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Notification\IManager as INotificationManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Backup\RestoreRunner
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
- * @uses   \OCA\Hermiq\Service\Backup\RestorePoint
- */
+#[CoversClass(\OCA\Hermiq\Service\Backup\RestoreRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\RestorePoint::class)]
 final class RestoreRunnerCoverageTest extends TestCase {
 
 	/**

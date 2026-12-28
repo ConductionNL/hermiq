@@ -86,7 +86,7 @@ class OrganisationControlService implements OrganisationControlServiceInterface 
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#task-5-1
 	 */
-	public function getForOrganisation(string $organisation): ?ObjectEntity {
+	public function getForOrganisation(string $organisation): ObjectEntity|null {
 		if ($organisation === '') {
 			return null;
 		}

@@ -40,6 +40,7 @@ use OCA\Hermiq\Service\EvalScoringService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Db\AuditTrail;
@@ -332,7 +333,7 @@ class EvalRunServicePairedTest extends TestCase {
 	private function scheduleService(array &$overrides, string $markerSkill = 'skill-a'): ScheduleService {
 		$schedule = $this->createMock(ScheduleService::class);
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (
 				string $owner,
 				string $agentId,
@@ -351,7 +352,7 @@ class EvalRunServicePairedTest extends TestCase {
 
 				return 'plain output';
 			}
-		);
+		));
 		$schedule->method('getLastRunUsage')->willReturn(['promptTokens' => 10, 'completionTokens' => 5]);
 		$schedule->method('getLastRunSkillsUsed')->willReturnCallback(
 			static function () use (&$overrides): array {
@@ -554,7 +555,7 @@ class EvalRunServicePairedTest extends TestCase {
 		if ($scenario['infra'] === true) {
 			$schedule = $this->createMock(ScheduleService::class);
 			$schedule->method('isOrganisationEngaged')->willReturn(false);
-			$schedule->method('runAgentAsOwner')->willReturnCallback(
+			$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 				function (string $owner, string $agentId, string $prompt, string $organisation = '', bool $dryRun = false, bool $forceOwner = false, ?ObjectEntity $anchor = null, ?array $skillSetOverride = null) use (&$overrides): string {
 					$overrides[] = $skillSetOverride;
 					if ($prompt === 'a' && in_array('skill-b', ($skillSetOverride ?? []), true) === false) {
@@ -563,7 +564,7 @@ class EvalRunServicePairedTest extends TestCase {
 
 					return in_array('skill-a', ($skillSetOverride ?? []), true) === true ? 'output MARKER' : 'plain output';
 				}
-			);
+			));
 			$schedule->method('getLastRunUsage')->willReturn(['promptTokens' => 7, 'completionTokens' => 3]);
 			$schedule->method('getLastRunSkillsUsed')->willReturnCallback(
 				static function () use (&$overrides): array {
@@ -876,7 +877,7 @@ class EvalRunServicePairedTest extends TestCase {
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
 		$schedule->method('getLastRunUsage')->willReturn([]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn([]);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (
 				string $owner,
 				string $agentId,
@@ -895,7 +896,7 @@ class EvalRunServicePairedTest extends TestCase {
 
 				return 'output MARKER';
 			}
-		);
+		));
 
 		$objectService = new RecordingObjectService(
 			objects: [
@@ -1022,12 +1023,12 @@ class EvalRunServicePairedTest extends TestCase {
 		$overrides = [];
 		$schedule = $this->createMock(ScheduleService::class);
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function () use (&$overrides): string {
 				$overrides[] = func_get_args();
 				return 'output MARKER';
 			}
-		);
+		));
 		$schedule->method('getLastRunUsage')->willReturn([]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn(['skill-installed']);
 
@@ -1058,7 +1059,7 @@ class EvalRunServicePairedTest extends TestCase {
 		$turns = [];
 		$schedule = $this->createMock(ScheduleService::class);
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt, string $organisation = '', bool $dryRun = false, bool $forceOwner = false, ?ObjectEntity $anchor = null, ?array $skillSetOverride = null) use (&$turns): string {
 				$turns[] = [$owner, $agentId, $prompt, $organisation, $skillSetOverride];
 				if ($prompt === 'a') {
@@ -1067,7 +1068,7 @@ class EvalRunServicePairedTest extends TestCase {
 
 				return 'output MARKER';
 			}
-		);
+		));
 		$schedule->method('getLastRunUsage')->willReturnOnConsecutiveCalls(
 			['promptTokens' => 4, 'completionTokens' => 2],
 			['promptTokens' => 6]
@@ -1164,12 +1165,12 @@ class EvalRunServicePairedTest extends TestCase {
 				return $scenario['engaged'];
 			}
 		);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt) use (&$calls): string {
 				$calls[] = ['runAgentAsOwner' => $prompt];
 				return 'output MARKER';
 			}
-		);
+		));
 		$schedule->method('getLastRunUsage')->willReturn(['promptTokens' => 1, 'completionTokens' => 1]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn([]);
 
@@ -1329,7 +1330,7 @@ class EvalRunServicePairedTest extends TestCase {
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
 		$schedule->method('getLastRunUsage')->willReturn([]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn(['skill-a']);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt, string $organisation = '', bool $dryRun = false, bool $forceOwner = false, ?ObjectEntity $anchor = null, ?array $skillSetOverride = null): string {
 				$this->owners[] = $owner;
 				if (in_array('skill-a', ($skillSetOverride ?? []), true) === true) {
@@ -1338,7 +1339,7 @@ class EvalRunServicePairedTest extends TestCase {
 
 				return 'plain output';
 			}
-		);
+		));
 
 		$objectService = new RecordingObjectService(
 			objects: [
@@ -1430,7 +1431,7 @@ class EvalRunServicePairedTest extends TestCase {
 				return $scenario['gate'] === 'killswitch';
 			}
 		);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt, string $organisation = '', bool $dryRun = false, bool $forceOwner = false, ?ObjectEntity $anchor = null, ?array $skillSetOverride = null) use (&$calls, &$draftActive, &$lastSkills, $fault): string {
 				$calls[] = ['runAgentAsOwner' => [$owner, $agentId, $prompt, $organisation, $skillSetOverride, $draftActive]];
 				$lastSkills = ($skillSetOverride ?? []);
@@ -1441,7 +1442,7 @@ class EvalRunServicePairedTest extends TestCase {
 				$output = in_array('skill-other', $lastSkills, true) === true ? 'MARKER' : 'plain';
 				return ($draftActive === true) ? 'DRAFT ' . $output : $output;
 			}
-		);
+		));
 		$schedule->method('getLastRunUsage')->willReturnCallback(
 			static function () use (&$lastSkills): array {
 				return ['promptTokens' => (10 + count($lastSkills)), 'completionTokens' => 3];

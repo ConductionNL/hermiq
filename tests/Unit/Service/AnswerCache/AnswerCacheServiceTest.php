@@ -37,16 +37,18 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\AnswerCache\AnswerCacheService
- * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- */
+#[CoversClass(\OCA\Hermiq\Service\AnswerCache\AnswerCacheService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AnswerCache\AnswerCacheSetting::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\AnswerCache\AgentEntryIds::class)]
 class AnswerCacheServiceTest extends TestCase {
 
 	/** 2026-11-14T12:00:00Z */
@@ -198,15 +200,15 @@ class AnswerCacheServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePersonsActiveOrganisationDecidesNotTheAgents(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$versions = $this->createMock(originalClassName: AgentVersionService::class);
+		$versions = $this->createMock(type: AgentVersionService::class);
 		$versions->method('currentVersionId')->willReturn('version-3');
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		$organisations = $this->createMock(originalClassName: OrganisationMapper::class);
+		$organisations = $this->createMock(type: OrganisationMapper::class);
 		$organisations->method('getActiveOrganisationWithFallback')->willReturn('org-b');
 		$inOrgB = new AnswerCacheService(
 			objects: $this->objects,
@@ -370,6 +372,35 @@ class AnswerCacheServiceTest extends TestCase {
 
 		$this->assertSame(2, $this->service->clearForAgent('agent-1'));
 		$this->assertSame(['e-1', 'e-3'], $deleted);
+	}
+
+	/**
+	 * A full page means more may follow: the purge reads on until a short page, then deletes every entry read.
+	 *
+	 * @return void
+	 */
+	public function testClearingReadsEveryPageBeforeDeleting(): void {
+		$entry   = static function (string $uuid): ObjectEntity {
+			$object = new ObjectEntity();
+			$object->setUuid($uuid);
+			$object->setObject(['agentId' => 'agent-1']);
+			return $object;
+		};
+		$offsets = [];
+		$this->objects->expects($this->exactly(2))->method('findAll')->willReturnCallback(
+			static function (array $config) use ($entry, &$offsets): array {
+				$offsets[] = $config['offset'];
+				if ($config['offset'] === 0) {
+					return array_map(static fn (int $i): ObjectEntity => $entry('p1-' . $i), range(1, $config['limit']));
+				}
+
+				return [$entry('p2-1')];
+			}
+		);
+		$this->objects->method('deleteObject')->willReturn(true);
+
+		$this->assertSame(501, $this->service->clearForAgent('agent-1'));
+		$this->assertSame([0, 500], $offsets);
 	}
 
 	public function testClearingWithoutAnAgentTouchesNothing(): void {

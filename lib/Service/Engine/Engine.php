@@ -10,15 +10,7 @@
  * "process a chat turn" entry point keeps the ported name and shape:
  *
  *   processMessage(
- *       string $conversationId,   // Conversation object UUID (was int id in OR)
- *       string $userId,
- *       string $userMessage,
- *       array  $selectedViews = [],
- *       array  $selectedTools = [],
- *       array  $ragSettings   = [],
- *       array  $context       = [],
- *       ?StreamYieldChannel $channel = null,
- *       ?RunTraceCollector $trace = null
+ *       EngineTurnRequest $request // conversation UUID, user, message + optional inputs
  *   ): array{message: string, messageId: string, sources: list<array>,
  *            timings: array{context: string, history: string, llm: string, total: string},
  *            usage: array<string, int|float>,
@@ -205,16 +197,16 @@ class Engine implements EngineInterface {
 		private readonly MessageHistoryHandler $historyHandler,
 		private readonly ContextAssembler $contextAssembler,
 		private readonly LoggerInterface $logger,
-		private readonly ?GuardrailPolicyService $guardrailPolicyService = null,
-		private readonly ?IJobList $jobList = null,
+		private readonly GuardrailPolicyService|null $guardrailPolicyService = null,
+		private readonly IJobList|null $jobList = null,
 		private readonly ConversationParticipation $participation = new ConversationParticipation(),
-		private readonly ?IUserManager $userManager = null,
-		private readonly ?PromptVariableResolver $promptVariables = null,
-		private readonly ?TurnAttachmentResolver $attachmentResolver = null,
-		private readonly ?ImageGenerationService $images = null,
-		private readonly ?TraceExportQueue $traceExportQueue = null,
-		private readonly ?RedactionService $redaction = null,
-		private readonly ?ModelContextWindows $contextWindows = null,
+		private readonly IUserManager|null $userManager = null,
+		private readonly PromptVariableResolver|null $promptVariables = null,
+		private readonly TurnAttachmentResolver|null $attachmentResolver = null,
+		private readonly ImageGenerationService|null $images = null,
+		private readonly TraceExportQueue|null $traceExportQueue = null,
+		private readonly RedactionService|null $redaction = null,
+		private readonly ModelContextWindows|null $contextWindows = null,
 	) {
 	}//end __construct()
 
@@ -224,64 +216,12 @@ class Engine implements EngineInterface {
 	 * Main orchestration method that coordinates all handlers. See the class
 	 * docblock for the binding signature/return-shape contract.
 	 *
-	 * @param string $conversationId Conversation object UUID.
-	 * @param string $userId User id (must own the conversation).
-	 * @param string $userMessage User message text.
-	 * @param array $selectedViews View filters for multitenancy (optional).
-	 * @param array $selectedTools Tool registry ids to use (optional).
-	 * @param array $ragSettings RAG configuration overrides (optional).
-	 * @param array $context AI Chat Companion context snapshot the
-	 *                       frontend sent. Persisted on the
-	 *                       user-authored Message when non-empty.
-	 * @param StreamYieldChannel|null $channel Streaming channel forwarded to the response
-	 *                                         handler so SSE consumers can interleave
-	 *                                         `token`/`tool_call`/`tool_result` frames as
-	 *                                         the LLM yields. Null for blocking callers.
-	 * @param RunTraceCollector|null $trace Optional run-trace collector
-	 *                                      (run-trace-observability);
-	 *                                      when supplied,
-	 *                                      context/history/llm/tool
-	 *                                      steps are timed into it and
-	 *                                      returned as the envelope's
-	 *                                      `steps` key. Null for
-	 *                                      callers that do not need a
-	 *                                      step timeline (zero behavior
-	 *                                      change).
-	 * @param bool $dryRun Whether this turn is a dry-run preview
-	 *                     (run-replay-and-dry-run); threaded
-	 *                     onto
-	 *                     `ResponseGenerationHandler::generateResponse()`
-	 *                     so a side-effecting tool call is
-	 *                     neutralised instead of actually
-	 *                     invoked. False (every pre-existing
-	 *                     caller) is byte-for-byte unchanged
-	 *                     behavior.
-	 * @param array|null $skillSetOverride Per-run effective-skill-set override
-	 *                                     (skill uuids) for the run-loop
-	 *                                     skill-exposure seam (skill-evals): a
-	 *                                     paired eval half varies exactly this
-	 *                                     set. Null (every non-eval caller)
-	 *                                     exposes the agent's stored
-	 *                                     `skillInstalls`.
-	 * @param string|null $authorId Uid of the human who produced this turn,
-	 *                              persisted on the user-authored Message
-	 *                              so a shared session records who spoke
-	 *                              (talk-shared-sessions). Null for
-	 *                              single-speaker callers — byte-for-byte
-	 *                              unchanged behavior.
-	 * @param string|null $authorDisplayName That human's display name AT SEND TIME,
-	 *                                       captured deliberately and never re-resolved
-	 *                                       so a transcript stays legible after a
-	 *                                       rename or a deleted account (ADR-004).
-	 * @param array $attachments The files the turn names, as the request sent them
-	 *                           ({fileId} or {path}). Resolved in the speaker's Files
-	 *                           before the turn is stored or any model is called, and
-	 *                           kept on the user turn as references only.
-	 * @param string|null $turnChannel Where the human turn was typed, `talk` or `hermiq`, stored
-	 *                                 on the user turn (chat-carry-a-conversation-across-channels).
-	 *                                 Null leaves it unset, which reads as `hermiq`.
-	 * @param bool $answerCacheBypass True when the person asked the model again: the answer
-	 *                                cache is neither read nor written for this turn.
+	 * @param EngineTurnRequest $request The turn: conversation UUID, the user it runs as (must
+	 *                                   own the conversation), the message, and the optional
+	 *                                   inputs (views, tools, RAG settings, the CnAiContext
+	 *                                   snapshot, stream channel, run trace, dry run, skill-set
+	 *                                   override, author, attachments, turn channel and
+	 *                                   answer-cache bypass), each documented on the request.
 	 *
 	 * @return array The result envelope.
 	 *
@@ -293,13 +233,6 @@ class Engine implements EngineInterface {
 	 *     usage: array<string, int|float>, steps: array<int, array<string, mixed>>,
 	 *     skillsUsed: array<int, string>}
 	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Each parameter is a distinct, independently
-	 *   optional input (run-trace-observability adds one more to an already-wide, long-established
-	 *   list) — grouping them would obscure, not simplify, the call site.
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)    Dry-run preview (run-replay-and-dry-run)
-	 *   is a cross-cutting mode threaded through the engine as a flag by design.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
 	 * @spec openspec/changes/archive/2026-07-12-run-trace-observability/tasks.md#task-2-thread-the-collector-through-engine-toolloop-facadetoolinvoker
 	 * @spec openspec/changes/archive/2026-07-13-run-replay-and-dry-run/tasks.md#task-3-thread-dryrun-through-toolloop-engine-and-responsegenerationhandler
@@ -307,121 +240,100 @@ class Engine implements EngineInterface {
 	 * @spec openspec/specs/chat-attachments/spec.md#requirement-an-attachment-is-read-as-the-person-who-sent-it-req-catt-003
 	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-the-model-receives-the-users-turn-once
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength) each parameter it threads adds a line; splitting the
-	 * turn set-up is follow-up work, not part of this merge.
 	 */
-	public function processMessage(
-		string $conversationId,
-		string $userId,
-		string $userMessage,
-		array $selectedViews = [],
-		array $selectedTools = [],
-		array $ragSettings = [],
-		array $context = [],
-		?StreamYieldChannel $channel = null,
-		?RunTraceCollector $trace = null,
-		bool $dryRun = false,
-		?array $skillSetOverride = null,
-		?string $authorId = null,
-		?string $authorDisplayName = null,
-		array $attachments = [],
-		?string $turnChannel = null,
-		bool $answerCacheBypass = false,
-	): array {
-		$this->logger->info(
-			message: '[Engine] Processing message',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'conversationId' => $conversationId,
-				'userId' => $userId,
-				'messageLength' => strlen($userMessage),
-			]
-		);
+	public function processMessage(EngineTurnRequest $request): array {
+		$log = new EngineTurnLog(logger: $this->logger);
+		$log->start(request: $request);
 
 		try {
-			$turn = $this->admitTurn(
-				request: [
-					'conversationId' => $conversationId,
-					'userId' => $userId,
-					'authorId' => $authorId,
-					'authorDisplayName' => $authorDisplayName,
-					'attachments' => $attachments,
-					'ragSettings' => $ragSettings,
-				]
-			);
-			$turn += [
-				'selectedViews' => $selectedViews,
-				'selectedTools' => $selectedTools,
-				'ragSettings' => $ragSettings,
-				// The CnAiContext snapshot, kept apart from the RAG context of the turn.
-				'cnAiContext' => $context,
-				'channel' => $channel,
-				'turnChannel' => $turnChannel,
-				'trace' => $trace,
-				'dryRun' => $dryRun,
-				'answerCacheBypass' => $answerCacheBypass,
-			];
-
-			// The agent's attached Context objects (agent-context-system) and the
-			// effective skill set's content (skill-evals), ahead of the RAG block.
-			$turn += $this->turnPreamble(turn: $turn, skillSetOverride: $skillSetOverride);
-
-			// Agent-guardrails: the policy is resolved once for the turn, and the input
-			// filter runs BEFORE the user Message is stored and BEFORE any model call.
-			// A block throws; a redaction replaces the text that is stored and sent.
-			$turn['organisation'] = (string)($turn['conversation']->getOrganisation() ?? '');
-			$guardrail = new TurnGuardrail(policies: $this->guardrailPolicyService, trace: $trace);
-			$guardrail->resolve(organisation: $turn['organisation']);
-			$guardrail->screenToolDetails(channel: $channel);
-			$turn['userMessage'] = $guardrail->screenInput(text: $userMessage);
-
+			[$turn, $guardrail] = $this->screenedTurn(request: $request, turn: $this->admittedTurn(request: $request));
 			$turn['userTurn'] = $this->storeUserTurn(turn: $turn);
 
-			$timings = [];
-			$ragContext = $this->turnContext(turn: $turn, timings: $timings);
-			$turnHistory = $this->turnHistory(turn: $turn, timings: $timings);
-			$aiResponse = $this->answerOrAbstain(
-				turn: $turn + ['ragContext' => $ragContext, 'turnHistory' => $turnHistory, 'guardrail' => $guardrail],
-				timings: $timings
-			);
-
-			// Chat-attachments-and-images D8: an image the agent created in this turn
-			// is stored on the answer, so the thread shows it where it was asked for.
-			$turn += [
-				'aiResponse' => $aiResponse,
-				'answerAttachments' => ($this->images?->takeCreated() ?? []),
-				'sources' => $ragContext['sources'],
-				'retrievalScope' => ($ragContext['retrievalScope'] ?? null),
-			];
-			// Chat-how-an-answer-came-about D1: identities and outcomes, never content.
-			$turn['provenance'] = (new AnswerProvenance())->build(trace: $trace, sources: $turn['sources']);
-			// D3: the model's reasoning, filtered and redacted before it is stored.
-			$turn += (new TurnReasoning(guardrail: $guardrail, redaction: $this->redaction))->review(
-				raw: $this->responseHandler->lastReasoning
-			);
-			$turn['assistantStored'] = $this->storeAnswer(turn: $turn);
-			// D4: how full the model's context is, kept on the session.
-			$turn['contextUsage'] = $this->contextUsage(turn: $turn);
-			$this->conversationHandler->recordContextUsage(
-				conversationId: $turn['conversationId'],
-				contextUsage: $turn['contextUsage']
-			);
-
-			return $this->exportTurn(turn: $turn, envelope: $this->turnEnvelope(turn: $turn, timings: $timings), timings: $timings);
+			return $this->answerTurn(turn: $turn, guardrail: $guardrail, trace: $request->trace);
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[Engine] Message processing failed',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-				]
-			);
+			$log->failure(error: $e);
 			throw $e;
-		}//end try
+		}
 	}//end processMessage()
+
+	/**
+	 * Admit the turn and add the request's selections, channel and the agent's context to it.
+	 *
+	 * @param EngineTurnRequest $request The turn request.
+	 *
+	 * @return array<string, mixed> The admitted turn.
+	 */
+	private function admittedTurn(EngineTurnRequest $request): array {
+		$turn = $this->admitTurn(request: $request->admissionFields());
+		$turn += $request->turnFields();
+
+		// The agent's Context objects and the effective skill set, ahead of the RAG block.
+		return ($turn + $this->turnPreamble(turn: $turn, skillSetOverride: $request->skillSetOverride));
+
+	}//end admittedTurn()
+
+	/**
+	 * Run the input guardrail on the user message, before it is stored and before any model call.
+	 *
+	 * @param EngineTurnRequest   $request The turn request.
+	 * @param array<string,mixed> $turn    The admitted turn.
+	 *
+	 * @return array{0: array<string, mixed>, 1: TurnGuardrail} The turn with its organisation and screened message, and the guardrail.
+	 */
+	private function screenedTurn(EngineTurnRequest $request, array $turn): array {
+		$turn['organisation'] = (string)($turn['conversation']->getOrganisation() ?? '');
+		$guardrail = new TurnGuardrail(policies: $this->guardrailPolicyService, trace: $request->trace);
+		$guardrail->resolve(organisation: $turn['organisation']);
+		$guardrail->screenToolDetails(channel: $request->channel);
+		$turn['userMessage'] = $guardrail->screenInput(text: $request->userMessage);
+
+		return [$turn, $guardrail];
+
+	}//end screenedTurn()
+
+	/**
+	 * Answer an admitted turn and store the answer, its provenance, reasoning and context usage.
+	 *
+	 * @param array<string, mixed>   $turn      The admitted turn, with its stored user message.
+	 * @param TurnGuardrail          $guardrail The turn's resolved guardrail.
+	 * @param RunTraceCollector|null $trace     The run trace collector, if any.
+	 *
+	 * @return array<string, mixed> The exported turn.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
+	 */
+	private function answerTurn(array $turn, TurnGuardrail $guardrail, ?RunTraceCollector $trace): array {
+		$timings = [];
+		$ragContext = $this->turnContext(turn: $turn, timings: $timings);
+		$turnHistory = $this->turnHistory(turn: $turn, timings: $timings);
+		$aiResponse = $this->answerOrAbstain(
+			turn: $turn + ['ragContext' => $ragContext, 'turnHistory' => $turnHistory, 'guardrail' => $guardrail],
+			timings: $timings
+		);
+
+		// D8: an image the agent created in this turn is stored on the answer.
+		$turn += [
+			'aiResponse' => $aiResponse,
+			'answerAttachments' => ($this->images?->takeCreated() ?? []),
+			'sources' => $ragContext['sources'],
+			'retrievalScope' => ($ragContext['retrievalScope'] ?? null),
+		];
+		// Chat-how-an-answer-came-about D1: identities and outcomes, never content.
+		$turn['provenance'] = (new AnswerProvenance())->build(trace: $trace, sources: $turn['sources']);
+		// D3: the model's reasoning, filtered and redacted before it is stored.
+		$turn += (new TurnReasoning(guardrail: $guardrail, redaction: $this->redaction))->review(
+			raw: $this->responseHandler->lastReasoning
+		);
+		$turn['assistantStored'] = $this->storeAnswer(turn: $turn);
+		// D4: how full the model's context is, kept on the session.
+		$turn['contextUsage'] = $this->contextUsage(turn: $turn);
+		$this->conversationHandler->recordContextUsage(
+			conversationId: $turn['conversationId'],
+			contextUsage: $turn['contextUsage']
+		);
+
+		return $this->exportTurn(turn: $turn, envelope: $this->turnEnvelope(turn: $turn, timings: $timings), timings: $timings);
+	}//end answerTurn()
 
 	/**
 	 * Admit a turn: the conversation exists, the caller may take a turn in it,
@@ -549,7 +461,7 @@ class Engine implements EngineInterface {
 			agent: $turn['agent'],
 			selectedViews: $turn['selectedViews'],
 			ragSettings: $turn['ragSettings'],
-			speaker: $this->scopeSpeaker(turn: $turn)
+			speaker: (string)($turn['authorId'] ?? $turn['userId'] ?? '')
 		);
 		$timings['context'] = microtime(true) - $startTime;
 		if ($token !== null) {
@@ -558,25 +470,6 @@ class Engine implements EngineInterface {
 
 		return $context;
 	}//end turnContext()
-
-	/**
-	 * The uid a turn's files are read as: the speaker, never the owner.
-	 *
-	 * A scoped turn reads its document as the speaker, and so does an unscoped
-	 * one: the agent's knowledge bases are opened in the speaker's own Files
-	 * (memory-knowledge-bases REQ-KB-003). Found live: with no speaker on an
-	 * unscoped turn, a knowledge base was never searched in a chat turn.
-	 *
-	 * @param array<string, mixed> $turn The turn.
-	 *
-	 * @return string The speaker's uid, or '' when the turn has none.
-	 *
-	 * @spec openspec/changes/archive/2026-11-25-chat-about-a-document-cites-its-sources/specs/document-chat/spec.md#requirement-a-turn-can-be-about-one-document-req-dchat-001
-	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
-	 */
-	private function scopeSpeaker(array $turn): string {
-		return (string)($turn['authorId'] ?? $turn['userId'] ?? '');
-	}//end scopeSpeaker()
 
 	/**
 	 * Build the turn's history of earlier turns, timed as a `history` step.
@@ -681,19 +574,17 @@ class Engine implements EngineInterface {
 		$token = $turn['trace']?->startStep(type: 'llm', name: 'LLM generation');
 		$startTime = microtime(true);
 		try {
-			$aiResponse = $this->responseHandler->generateResponse(
-				userMessage: $turn['turnHistory']['turnText'],
-				context: $turn['ragContext'],
-				messageHistory: $turn['turnHistory']['history'],
-				agent: $turn['agent'],
-				selectedTools: $turn['selectedTools'],
-				channel: $turn['channel'],
-				cnAiContext: $turn['cnAiContext'],
-				contextPreamble: $turn['contextPreamble'],
-				trace: $turn['trace'],
-				dryRun: $turn['dryRun'],
-				conversationId: $turn['conversationId'],
-				promptVariables: $this->promptVariablesFor(
+			$responseRun = new ResponseTurnRun(userMessage: $turn['turnHistory']['turnText'], context: $turn['ragContext']);
+			$responseRun->messageHistory = $turn['turnHistory']['history'];
+			$responseRun->agent = $turn['agent'];
+			$responseRun->selectedTools = $turn['selectedTools'];
+			$responseRun->channel = $turn['channel'];
+			$responseRun->cnAiContext = $turn['cnAiContext'];
+			$responseRun->contextPreamble = $turn['contextPreamble'];
+			$responseRun->trace = $turn['trace'];
+			$responseRun->dryRun = $turn['dryRun'];
+			$responseRun->conversationId = $turn['conversationId'];
+			$responseRun->promptVariables = $this->promptVariablesFor(
 					userId: $turn['userId'],
 					scope: new PromptVariableScope(
 						agent: $turn['agent'],
@@ -701,12 +592,12 @@ class Engine implements EngineInterface {
 						appContext: $turn['cnAiContext'],
 						conversationData: $turn['conversationData']
 					)
-				),
-				attachments: $turn['resolvedAttachments'],
-				speaker: ($turn['authorId'] ?? $turn['userId']),
-				projectKey: (string)($turn['conversationData']['projectKey'] ?? ''),
-				answerCacheBypass: ($turn['answerCacheBypass'] ?? false)
-			);
+				);
+			$responseRun->attachments = $turn['resolvedAttachments'];
+			$responseRun->speaker = ($turn['authorId'] ?? $turn['userId']);
+			$responseRun->projectKey = (string)($turn['conversationData']['projectKey'] ?? '');
+			$responseRun->answerCacheBypass = ($turn['answerCacheBypass'] ?? false);
+			$aiResponse = $this->responseHandler->generateResponse(run: $responseRun);
 		} catch (Exception $e) {
 			throw $this->attachmentRefusalFor(exception: $e, attachments: $turn['resolvedAttachments']);
 		}
@@ -730,19 +621,42 @@ class Engine implements EngineInterface {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
 	 */
 	private function turnEnvelope(array $turn, array $timings): array {
-		$totalTime = ($timings['context'] + $timings['history'] + $timings['llm']);
-
 		return [
 			'message' => $turn['aiResponse'],
 			// The persisted assistant message id, for SSE consumers.
 			'messageId' => (string)($turn['assistantStored']->getUuid() ?? ''),
 			'sources' => $turn['sources'],
-			'timings' => [
-				'context' => round($timings['context'], 2) . 's',
-				'history' => round($timings['history'], 3) . 's',
-				'llm' => round($timings['llm'], 2) . 's',
-				'total' => round($totalTime, 2) . 's',
-			],
+			'timings' => $this->turnTimings(timings: $timings),
+		] + $this->turnRunRecord(turn: $turn) + $this->turnAnswerRecord(turn: $turn);
+	}//end turnEnvelope()
+
+	/**
+	 * The turn's timings as the display strings of the envelope, with the total.
+	 *
+	 * @param array<string, float> $timings The context, history and llm timings.
+	 *
+	 * @return array<string, string>
+	 */
+	private function turnTimings(array $timings): array {
+		$totalTime = ($timings['context'] + $timings['history'] + $timings['llm']);
+
+		return [
+			'context' => round($timings['context'], 2) . 's',
+			'history' => round($timings['history'], 3) . 's',
+			'llm' => round($timings['llm'], 2) . 's',
+			'total' => round($totalTime, 2) . 's',
+		];
+	}//end turnTimings()
+
+	/**
+	 * What the run itself recorded: usage, cache, attachment notices, attachments and steps.
+	 *
+	 * @param array<string, mixed> $turn The finished turn.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function turnRunRecord(array $turn): array {
+		return [
 			// Per-run LLM token/latency usage for run-cost recording
 			// (run-analytics / ScheduleService::lastRunUsage): load-bearing,
 			// see class docblock.
@@ -758,6 +672,18 @@ class Engine implements EngineInterface {
 			// Run-trace-observability: the collector's full ordered step
 			// timeline, empty when no collector was supplied.
 			'steps' => $turn['trace']?->toArray() ?? [],
+		];
+	}//end turnRunRecord()
+
+	/**
+	 * How the answer came about: provenance, reasoning, context usage, scope and skills.
+	 *
+	 * @param array<string, mixed> $turn The finished turn.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function turnAnswerRecord(array $turn): array {
+		return [
 			// Chat-how-an-answer-came-about: the record stored on the answer.
 			'provenance' => $turn['provenance'],
 			// D3: the reasoning as stored on the answer, or null, and whether it was withheld.
@@ -772,7 +698,7 @@ class Engine implements EngineInterface {
 			// recorded on the run's audit entry for ALL runs.
 			'skillsUsed' => $turn['skillsUsed'],
 		];
-	}//end turnEnvelope()
+	}//end turnAnswerRecord()
 
 	/**
 	 * Hand the finished chat turn to trace export (observability-export-traces D5).
@@ -834,19 +760,14 @@ class Engine implements EngineInterface {
 			$window = $this->contextWindows->forModel(provider: $prompt['provider'], model: $prompt['model']);
 		}
 
-		$usedTools = false;
-		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {
-			if (is_array($step) === true && ($step['type'] ?? '') === 'tool') {
-				$usedTools = true;
-			}
-		}
+		$meter = new ContextUsageMeter();
 
-		return (new ContextUsageMeter())->measure(
+		return $meter->measure(
 			usage: $this->responseHandler->lastUsage,
 			promptCharacters: (int)($prompt['promptCharacters'] ?? 0),
 			answer: (string)$turn['aiResponse'],
 			windowTokens: $window,
-			usedTools: $usedTools
+			usedTools: $meter->usedTools(turn: $turn)
 		);
 	}//end contextUsage()
 
@@ -973,21 +894,6 @@ class Engine implements EngineInterface {
 
 		return $exception;
 	}//end attachmentRefusalFor()
-
-	/**
-	 * Generate a conversation title from the first message.
-	 *
-	 * Delegates to ConversationManagementHandler.
-	 *
-	 * @param string $firstMessage First user message.
-	 *
-	 * @return string Generated title.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
-	 */
-	public function generateConversationTitle(string $firstMessage): string {
-		return $this->conversationHandler->generateConversationTitle(firstMessage: $firstMessage);
-	}//end generateConversationTitle()
 
 	/**
 	 * Ensure a conversation title is unique for a user-agent combination.

@@ -25,13 +25,13 @@ use DateTime;
 use OCA\Hermiq\Service\AuditTrailVersionHistory;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The version history an agent or skill shows, built from audit-trail entries.
- *
- * @covers \OCA\Hermiq\Service\AuditTrailVersionHistory
  */
+#[CoversClass(\OCA\Hermiq\Service\AuditTrailVersionHistory::class)]
 class AuditTrailVersionHistoryTest extends TestCase {
 
 	/**

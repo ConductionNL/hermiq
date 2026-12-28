@@ -26,6 +26,8 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,10 +35,9 @@ use RuntimeException;
 
 /**
  * Failure-path coverage for run-now and dry-run.
- *
- * @covers \OCA\Hermiq\Controller\RunNowController
- * @uses   \OCA\Hermiq\Service\Schedule\OwnedSchedule
  */
+#[CoversClass(\OCA\Hermiq\Controller\RunNowController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\OwnedSchedule::class)]
 class RunNowControllerCoverageTest extends TestCase {
 
 	private ObjectService&MockObject $objectService;

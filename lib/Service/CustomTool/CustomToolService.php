@@ -160,7 +160,7 @@ class CustomToolService {
 	 *
 	 * @spec openspec/specs/custom-tools/spec.md#requirement-a-custom-tool-validates-its-input-and-calls-only-through-the-flow-tool-or-integriq-req-custool-003
 	 */
-	public function findEnabledForActingUser(string $slug): ?array {
+	public function findEnabledForActingUser(string $slug): array|null {
 		try {
 			$entities = $this->all(multitenancy: true);
 		} catch (Throwable $e) {

@@ -24,14 +24,14 @@ use OCP\Files\IRootFolder;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Not-found paths of marking an AI-made file as reviewed.
- *
- * @covers \OCA\Hermiq\Controller\AiLabelController
  */
+#[CoversClass(\OCA\Hermiq\Controller\AiLabelController::class)]
 class AiLabelControllerCoverageTest extends TestCase {
 
 	/**

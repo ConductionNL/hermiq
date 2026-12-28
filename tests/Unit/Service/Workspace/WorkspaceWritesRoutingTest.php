@@ -41,31 +41,32 @@ use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IConfig;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Routing and envelope of WorkspaceWrites.
- *
- * @covers \OCA\Hermiq\Service\Workspace\WorkspaceWrites
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceRunScope
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceWrite
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceWriteAuthoriser
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceEditor
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspacePathGuard
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceAuditor
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceException
- * @uses   \OCA\Hermiq\Service\Workspace\GitRunner
- * @uses   \OCA\Hermiq\Service\Workspace\GitCommand
- * @uses   \OCA\Hermiq\Service\Workspace\GitProcess
- * @uses   \OCA\Hermiq\Service\RedactionService
- * @uses   \OCA\Hermiq\Service\Redaction\AssignmentRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\CredentialRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\FormBodyRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\PhoneRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\TokenMasker
- * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\WorkspaceWrites::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceRunScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceWrite::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceWriteAuthoriser::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceEditor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspacePathGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceAuditor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitCommand::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitProcess::class)]
+#[UsesClass(\OCA\Hermiq\Service\RedactionService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\TokenMasker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
 final class WorkspaceWritesRoutingTest extends TestCase {
 
 	private string $root;

@@ -23,16 +23,16 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\StageOptions;
 use OCA\Hermiq\Service\StageRequest;
 use OCA\Hermiq\Service\StageTargetArchive;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * The archive path of a stage's target.
- *
- * @covers \OCA\Hermiq\Service\StageTargetArchive
- * @covers \OCA\Hermiq\Service\StageRequest
- * @covers \OCA\Hermiq\Service\StageOptions
  */
+#[CoversClass(\OCA\Hermiq\Service\StageTargetArchive::class)]
+#[CoversClass(\OCA\Hermiq\Service\StageRequest::class)]
+#[CoversClass(\OCA\Hermiq\Service\StageOptions::class)]
 final class StageTargetArchiveTest extends TestCase {
 
 	/**

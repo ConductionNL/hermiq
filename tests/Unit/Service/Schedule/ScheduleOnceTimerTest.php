@@ -64,8 +64,8 @@ class ScheduleOnceTimerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->service = $this->createMock(originalClassName: FlowTimerService::class);
-		$this->mapper = $this->createMock(originalClassName: FlowTimerMapper::class);
+		$this->service = $this->createMock(type: FlowTimerService::class);
+		$this->mapper = $this->createMock(type: FlowTimerMapper::class);
 	}//end setUp()
 
 	/**
@@ -76,7 +76,7 @@ class ScheduleOnceTimerTest extends TestCase {
 	 * @return ScheduleOnceTimer
 	 */
 	private function timers(bool $available = true): ScheduleOnceTimer {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id): object {
 				if ($id === ScheduleOnceTimer::TIMER_SERVICE_CLASS) {
@@ -87,7 +87,7 @@ class ScheduleOnceTimerTest extends TestCase {
 			}
 		);
 		if ($available === false) {
-			$container = $this->createMock(originalClassName: ContainerInterface::class);
+			$container = $this->createMock(type: ContainerInterface::class);
 			$container->method('get')->willThrowException(new RuntimeException('not registered'));
 		}
 

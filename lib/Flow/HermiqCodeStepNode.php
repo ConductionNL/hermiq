@@ -164,11 +164,22 @@ class HermiqCodeStepNode implements ICallFlowNode {
 			throw new UnexpectedValueException('A code step needs code.');
 		}
 
-		$timeout = ($config['timeoutSeconds'] ?? self::DEFAULT_TIMEOUT_SECONDS);
-		if (is_int($timeout) === false || $timeout < 1 || $timeout > self::MAX_TIMEOUT_SECONDS) {
+		if (self::isValidTimeout(timeout: ($config['timeoutSeconds'] ?? self::DEFAULT_TIMEOUT_SECONDS)) === false) {
 			throw new UnexpectedValueException('A code step runs for 1 to ' . self::MAX_TIMEOUT_SECONDS . ' seconds.');
 		}
 	}//end validateConfig()
+
+	/**
+	 * Whether a configured timeout is a whole number of seconds within the
+	 * allowed range.
+	 *
+	 * @param mixed $timeout The configured timeout.
+	 *
+	 * @return bool True when it is an int from 1 to MAX_TIMEOUT_SECONDS.
+	 */
+	private static function isValidTimeout(mixed $timeout): bool {
+		return is_int($timeout) === true && $timeout >= 1 && $timeout <= self::MAX_TIMEOUT_SECONDS;
+	}//end isValidTimeout()
 
 	/**
 	 * Run the code over each item.

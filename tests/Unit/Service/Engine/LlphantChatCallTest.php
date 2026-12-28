@@ -36,6 +36,8 @@ use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCA\Hermiq\Service\Llm\ReasoningOllamaChat;
 use OpenAI\Responses\Chat\CreateResponse;
 use OpenAI\Responses\Meta\MetaInformation;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
@@ -44,16 +46,16 @@ use Psr\Log\NullLogger;
 /**
  * Tests for the LLPhant chat call a turn makes.
  *
- * @covers \OCA\Hermiq\Service\Engine\LlphantChatCall
- * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
- * @uses   \OCA\Hermiq\Service\Engine\TurnProgress
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses \OCA\Hermiq\Service\Engine\UnofferedToolCall
- * @uses \OCA\Hermiq\Service\Llm\ProviderCallFailedException
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\LlphantChatCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\StreamYieldChannel::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnProgress::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\UnofferedToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ProviderCallFailedException::class)]
 class LlphantChatCallTest extends TestCase {
 
 	/**
@@ -328,7 +330,7 @@ class LlphantChatCallTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnpatchedOllamaClientReportsNoUsage(): void {
-		$chat = $this->createMock(originalClassName: OllamaChat::class);
+		$chat = $this->createMock(type: OllamaChat::class);
 		unset($chat->lastUsage);
 
 		$this->assertSame(expected: [], actual: (new LlphantChatCall(chat: $chat, logger: new NullLogger()))->usage());

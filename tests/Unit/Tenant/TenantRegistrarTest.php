@@ -22,13 +22,13 @@ namespace OCA\Hermiq\Tests\Unit\Tenant;
 
 use OCA\Hermiq\Tenant\TenantRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The Tenant component's composition-root binding.
- *
- * @covers \OCA\Hermiq\Tenant\TenantRegistrar
  */
+#[CoversClass(\OCA\Hermiq\Tenant\TenantRegistrar::class)]
 final class TenantRegistrarTest extends TestCase {
 
 	/**

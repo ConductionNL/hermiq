@@ -31,6 +31,8 @@ use OCA\Hermiq\Service\Talk\TalkApprovalBinding;
 use OCA\Hermiq\Service\Talk\TalkBridge;
 use OCA\Hermiq\Service\Talk\TalkReactionDecider;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -39,12 +41,12 @@ use RuntimeException;
 /**
  * Tests the reaction listener's refusal and failure paths.
  *
- * @covers \OCA\Hermiq\Listener\TalkApprovalReactionListener
- * @uses   \OCA\Hermiq\Service\Talk\TalkBridge
- * @uses \OCA\Hermiq\Service\Talk\TalkReactionDecider
  *
  * @spec openspec/specs/talk-approval-reactions/spec.md#requirement-a-reviewers-reaction-decides-the-approval
  */
+#[CoversClass(\OCA\Hermiq\Listener\TalkApprovalReactionListener::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkBridge::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkReactionDecider::class)]
 class TalkApprovalReactionListenerEdgeTest extends TestCase {
 
 	/**
@@ -97,18 +99,18 @@ class TalkApprovalReactionListenerEdgeTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->bridge = $this->createMock(originalClassName: TalkBridge::class);
-		$this->binding = $this->createMock(originalClassName: TalkApprovalBinding::class);
-		$this->approvals = $this->createMock(originalClassName: ApprovalService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->inbox = $this->createMock(originalClassName: ApprovalInbox::class);
+		$this->bridge = $this->createMock(type: TalkBridge::class);
+		$this->binding = $this->createMock(type: TalkApprovalBinding::class);
+		$this->approvals = $this->createMock(type: ApprovalService::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
+		$this->inbox = $this->createMock(type: ApprovalInbox::class);
 
 		$this->listener = new TalkApprovalReactionListener(
 			bridge: $this->bridge,
 			approvalBinding: $this->binding,
 			reactionDecider: new TalkReactionDecider(
 				approvalService: $this->approvals,
-				taskCompletion: $this->createMock(originalClassName: MirrorTaskCompletion::class)
+				taskCompletion: $this->createMock(type: MirrorTaskCompletion::class)
 			),
 			logger: $this->logger,
 			approvalInbox: $this->inbox

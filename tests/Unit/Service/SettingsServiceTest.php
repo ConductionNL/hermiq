@@ -26,16 +26,17 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for getSettings(), updateSettings() and the bundled register version.
- *
- * @covers \OCA\Hermiq\Service\SettingsService
- * @uses   \OCA\Hermiq\Service\Engine\VectorSearch
  */
+#[CoversClass(\OCA\Hermiq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\VectorSearch::class)]
 class SettingsServiceTest extends TestCase {
 
 	/**

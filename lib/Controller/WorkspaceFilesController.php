@@ -189,7 +189,7 @@ class WorkspaceFilesController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SessionWorkspaceKey is used through its static API (a pure helper
 	 * or named constructor) with no state to inject.
 	 */
-	private function workspaceKey(string $sessionId): ?string {
+	private function workspaceKey(string $sessionId): string|null {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			return null;

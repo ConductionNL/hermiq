@@ -35,18 +35,18 @@ use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Controller\PublicChatController
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicAnswer
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicChatRefusedException
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicChannelStore
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicChatTurn
- */
+#[CoversClass(\OCA\Hermiq\Controller\PublicChatController::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicAnswer::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChatRefusedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChannelStore::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChatTurn::class)]
 class PublicChatControllerTest extends TestCase {
 
 	/**

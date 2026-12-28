@@ -113,14 +113,26 @@ class ReferenceModelSettings {
 		$enabled = (($raw['enabled'] ?? false) === true);
 		$references = $this->referencesOf(raw: ($raw['referenceModels'] ?? []), organisation: $organisation);
 
-		if ($enabled === true && count($references) < self::MIN_REFERENCES
-			&& ($references !== [] || $this->instanceReferencesServe(organisation: $organisation) === false)
-		) {
+		if ($this->lacksReferences(enabled: $enabled, references: $references, organisation: $organisation) === true) {
 			throw new InvalidArgumentException('An ensemble names at least ' . self::MIN_REFERENCES . ' reference models.');
 		}
 
 		return ['enabled' => $enabled, 'referenceModels' => $references];
 	}//end normalise()
+
+	/**
+	 * Whether an enabled ensemble names too few reference models and the instance ones cannot fill in.
+	 *
+	 * @param bool   $enabled      Whether the ensemble is on.
+	 * @param array  $references   The normalised references.
+	 * @param string $organisation The organisation id.
+	 *
+	 * @return bool
+	 */
+	private function lacksReferences(bool $enabled, array $references, string $organisation): bool {
+		return $enabled === true && count($references) < self::MIN_REFERENCES
+			&& ($references !== [] || $this->instanceReferencesServe(organisation: $organisation) === false);
+	}//end lacksReferences()
 
 	/**
 	 * Whether an ensemble without picks of its own can use the instance's
@@ -166,23 +178,37 @@ class ReferenceModelSettings {
 
 		$references = [];
 		foreach ($raw as $entry) {
-			if (is_array($entry) === false) {
-				throw new InvalidArgumentException('Each reference model must be an object with provider and model');
-			}
-
-			$provider = trim($this->textOf(value: ($entry['provider'] ?? '')));
-			$model = trim($this->textOf(value: ($entry['model'] ?? '')));
-			if ($provider === '' || $model === ''
-				|| $this->policies->isAllowed(organisation: $organisation, provider: $provider, model: $model) === false
-			) {
-				throw new InvalidArgumentException(self::NOT_ALLOWED);
-			}
-
-			$references[] = ['provider' => $provider, 'model' => $model];
+			$references[] = $this->referenceOf(entry: $entry, organisation: $organisation);
 		}
 
 		return $references;
 	}//end referencesOf()
+
+	/**
+	 * One reference model entry, checked against the policy.
+	 *
+	 * @param mixed  $entry        One raw `{provider, model}` entry.
+	 * @param string $organisation The organisation whose policy applies.
+	 *
+	 * @return array{provider: string, model: string} The trimmed reference.
+	 *
+	 * @throws InvalidArgumentException When the entry is not an object or names a model the policy does not allow.
+	 */
+	private function referenceOf(mixed $entry, string $organisation): array {
+		if (is_array($entry) === false) {
+			throw new InvalidArgumentException('Each reference model must be an object with provider and model');
+		}
+
+		$provider = trim($this->textOf(value: ($entry['provider'] ?? '')));
+		$model = trim($this->textOf(value: ($entry['model'] ?? '')));
+		if ($provider === '' || $model === ''
+			|| $this->policies->isAllowed(organisation: $organisation, provider: $provider, model: $model) === false
+		) {
+			throw new InvalidArgumentException(self::NOT_ALLOWED);
+		}
+
+		return ['provider' => $provider, 'model' => $model];
+	}//end referenceOf()
 
 	/**
 	 * A string field as text, '' when it is not a string.

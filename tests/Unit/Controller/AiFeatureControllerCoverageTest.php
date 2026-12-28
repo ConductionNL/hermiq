@@ -34,6 +34,8 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,10 +43,9 @@ use RuntimeException;
 
 /**
  * Failure-path coverage for the AI-feature governance controller.
- *
- * @covers \OCA\Hermiq\Controller\AiFeatureController
- * @uses   \OCA\Hermiq\Controller\ActionGate
  */
+#[CoversClass(\OCA\Hermiq\Controller\AiFeatureController::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ActionGate::class)]
 class AiFeatureControllerCoverageTest extends TestCase {
 
 	private AiFeatureServiceInterface&MockObject $service;

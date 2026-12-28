@@ -301,19 +301,30 @@ class FormFillController extends Controller {
 
 		$options = [];
 		foreach (array_values($value) as $option) {
-			if (is_array($option) === true) {
-				$option = ($option['value'] ?? null);
-			}
-
-			if (is_int($option) === true || is_float($option) === true) {
-				$option = (string)$option;
-			}
-
-			$options[] = self::oneLine(value: $option, path: $path);
+			$options[] = self::oneLine(value: self::optionValue(option: $option), path: $path);
 		}
 
 		return $options;
 	}//end options()
+
+	/**
+	 * One option as sent, reduced to its value: an `{value}` object gives its value, a number its text.
+	 *
+	 * @param mixed $option The option as sent.
+	 *
+	 * @return mixed
+	 */
+	private static function optionValue(mixed $option): mixed {
+		if (is_array($option) === true) {
+			$option = ($option['value'] ?? null);
+		}
+
+		if (is_int($option) === true || is_float($option) === true) {
+			return (string)$option;
+		}
+
+		return $option;
+	}//end optionValue()
 
 	/**
 	 * A short text on one line, so it cannot open a new line in the prompt.

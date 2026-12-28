@@ -20,15 +20,16 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Redaction;
 
 use OCA\Hermiq\Service\Redaction\PhoneRedactor;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An international number is masked in the middle; anything that is not one is left alone.
  *
- * @covers \OCA\Hermiq\Service\Redaction\PhoneRedactor
  *
  * @spec openspec/changes/run-audit-log/tasks.md#1-redaction
  */
+#[CoversClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
 class PhoneRedactorTest extends TestCase {
 
 	/**

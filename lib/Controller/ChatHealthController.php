@@ -107,49 +107,74 @@ class ChatHealthController extends Controller {
 	#[AnonRateLimit(limit: 240, period: 60)]
 	public function health(): JSONResponse {
 		try {
-			$llmConfig = $this->llmSettings->getLLMSettingsOnly();
-			// Use-nextcloud-ai-settings: no hermiq-specific provider means Nextcloud AI,
-			// which is only configured when a Nextcloud provider serves chat.
-			$chatProvider = (string)($llmConfig['chatProvider'] ?? '');
-			if (trim($chatProvider) === '') {
-				$chatProvider = LlmSettingsHandler::DEFAULT_CHAT_PROVIDER;
-			}
-			$nextcloudCannotChat = ($chatProvider === LlmSettingsHandler::DEFAULT_CHAT_PROVIDER
-				&& $this->nextcloudAi?->isAvailable(taskTypeId: TextToTextChat::ID) !== true);
+			return $this->probeResponse(configured: $this->chatIsConfigured());
+		} catch (Throwable $e) {
+			return $this->configError(error: $e);
+		}
+	}//end health()
 
-			if ($nextcloudCannotChat === true) {
-				return new JSONResponse(
-					data: [
-						'status' => 'unconfigured',
-						'configured' => false,
-						'capabilities' => [],
-					],
-					statusCode: 200
-				);
-			}
+	/**
+	 * Whether a chat provider can answer.
+	 *
+	 * Use-nextcloud-ai-settings: no hermiq-specific provider means Nextcloud AI,
+	 * which is only configured when a Nextcloud provider serves chat.
+	 *
+	 * @return bool True when a chat provider is configured and usable.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-3-2
+	 */
+	private function chatIsConfigured(): bool {
+		$llmConfig    = $this->llmSettings->getLLMSettingsOnly();
+		$chatProvider = trim((string)($llmConfig['chatProvider'] ?? ''));
+		if ($chatProvider !== '' && $chatProvider !== LlmSettingsHandler::DEFAULT_CHAT_PROVIDER) {
+			return true;
+		}
 
+		return $this->nextcloudAi?->isAvailable(taskTypeId: TextToTextChat::ID) === true;
+	}//end chatIsConfigured()
+
+	/**
+	 * The 200 body of the probe: configured with capabilities, or unconfigured with none.
+	 *
+	 * @param bool $configured Whether a chat provider is configured.
+	 *
+	 * @return JSONResponse The 200 response.
+	 *
+	 * @spec openspec/specs/observability/spec.md#REQ-SPCOV-012
+	 */
+	private function probeResponse(bool $configured): JSONResponse {
+		if ($configured === false) {
 			return new JSONResponse(
-				data: [
-					'status' => 'ok',
-					'configured' => true,
-					'capabilities' => ['chat', 'stream'],
-				],
+				data: ['status' => 'unconfigured', 'configured' => false, 'capabilities' => []],
 				statusCode: 200
 			);
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[ChatHealthController] Health probe failed reading LLM settings',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'exception' => $e,
-					'error' => $e->getMessage(),
-				]
-			);
-			return new JSONResponse(
-				data: ['status' => 'config_error'],
-				statusCode: 503
-			);
-		}//end try
-	}//end health()
+		}
+
+		return new JSONResponse(
+			data: ['status' => 'ok', 'configured' => true, 'capabilities' => ['chat', 'stream']],
+			statusCode: 200
+		);
+	}//end probeResponse()
+
+	/**
+	 * Log a failing settings read and answer 503 `config_error`.
+	 *
+	 * @param Throwable $error The failure reading the LLM settings.
+	 *
+	 * @return JSONResponse The 503 response.
+	 *
+	 * @spec openspec/specs/observability/spec.md#REQ-SPCOV-012
+	 */
+	private function configError(Throwable $error): JSONResponse {
+		$this->logger->warning(
+			message: '[ChatHealthController] Health probe failed reading LLM settings',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'exception' => $error,
+				'error' => $error->getMessage(),
+			]
+		);
+		return new JSONResponse(data: ['status' => 'config_error'], statusCode: 503);
+	}//end configError()
 }//end class

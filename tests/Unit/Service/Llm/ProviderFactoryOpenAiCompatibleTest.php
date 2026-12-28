@@ -36,6 +36,8 @@ use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\TaskProcessing\IManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -44,15 +46,15 @@ use Psr\Log\NullLogger;
 /**
  * Driver construction for openai-compatible and for OpenAI with a base URL.
  *
- * @covers \OCA\Hermiq\Service\Llm\ProviderFactory
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses \OCA\Hermiq\Service\Llm\ChatDriverRequest
- * @uses \OCA\Hermiq\Service\Llm\BrokerHttpClient
- * @uses \OCA\Hermiq\Service\Llm\ProviderUnavailableException
- * @uses \OCA\Hermiq\Service\Llm\ChatDriverGates
  *
  * @spec openspec/changes/models-provider-connections/specs/llm-provider-connections/spec.md
  */
+#[CoversClass(\OCA\Hermiq\Service\Llm\ProviderFactory::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\BrokerHttpClient::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ProviderUnavailableException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverGates::class)]
 class ProviderFactoryOpenAiCompatibleTest extends TestCase {
 
 	/**

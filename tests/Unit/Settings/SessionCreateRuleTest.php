@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,10 +33,10 @@ use PHPUnit\Framework\TestCase;
  * binding could not open the session. The rule pins the owner to the caller,
  * the same condition the read rule already grants.
  *
- * @coversNothing
  *
  * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-room-participants-become-session-participants
  */
+#[CoversNothing]
 class SessionCreateRuleTest extends TestCase {
 
 	/**

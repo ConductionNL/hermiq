@@ -20,15 +20,15 @@ use OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal;
 use OCA\Hermiq\Service\ComputerUse\ComputerTargetService;
 use OCA\Hermiq\Service\ComputerUse\ComputerUseService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\ComputerUse\ComputerUseService
- * @uses \OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal
- */
+#[CoversClass(\OCA\Hermiq\Service\ComputerUse\ComputerUseService::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal::class)]
 final class ComputerUseServiceTest extends TestCase {
 
 	/**

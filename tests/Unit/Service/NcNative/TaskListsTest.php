@@ -26,15 +26,15 @@ use OCP\Calendar\ICalendarIsShared;
 use OCP\Calendar\ICalendarIsWritable;
 use OCP\Calendar\ICreateFromString;
 use OCP\Calendar\IManager as ICalendarManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for which calendars count as task lists and which may be written.
- *
- * @covers \OCA\Hermiq\Service\NcNative\TaskLists
  */
+#[CoversClass(\OCA\Hermiq\Service\NcNative\TaskLists::class)]
 class TaskListsTest extends TestCase {
 
 	/**

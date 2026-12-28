@@ -115,7 +115,7 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	public function dispatch(TalkTurn $turn): string {
-		$argument = $this->jobArgument(turn: $turn);
+		$argument = $this->ordered(argument: $this->jobArgument(turn: $turn), turn: $turn);
 
 		// The queued job is the durable hand-off: it is enqueued for EVERY turn,
 		// whatever path runs it, so a turn can never be lost between mechanisms.
@@ -131,6 +131,33 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 
 		return 'queued';
 	}//end dispatch()
+
+	/**
+	 * Name the turn this one waits for, so the turns of one (room, agent)
+	 * session run in the order their messages arrived.
+	 *
+	 * The hand-off records each turn as its session's latest; the next turn of
+	 * that session carries it as `after`, and waits for it until `afterUntil`
+	 * (one claim lifetime from now), so a predecessor that never finishes does
+	 * not hold the session up for good.
+	 *
+	 * @param array<string, mixed> $argument The job argument.
+	 * @param TalkTurn             $turn     The turn being handed off.
+	 *
+	 * @return array<string, mixed> The argument, with `after` and `afterUntil` when there is a turn to wait for.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	private function ordered(array $argument, TalkTurn $turn): array {
+		$claims = $this->instant?->claims;
+		$after  = ($claims?->precedingTurn(turn: $turn) ?? '');
+		if ($claims !== null && $after !== '') {
+			$argument['after']      = $after;
+			$argument['afterUntil'] = (time() + $claims->claimTtlSeconds());
+		}
+
+		return $argument;
+	}//end ordered()
 
 	/**
 	 * The queued job's argument for a turn: the four required fields, and each
@@ -189,29 +216,38 @@ class TalkTurnDispatcher implements TalkTurnDispatcherInterface {
 			return false;
 		}
 
-		$executor = $instant->executor;
-		$cap = $instant->cap();
 		$instant->postResponse->defer(
-			work: function () use ($executor, $claims, $cap, $argument): void {
-				if ($claims->takeSlot(cap: $cap) === false) {
-					$this->logger->info(
-						message: '[TalkTurnDispatcher] Instant-turn cap reached; the turn stays on the queue',
-						context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $argument['roomToken'], 'cap' => $cap]
-					);
-					return;
-				}
-
-				try {
-					$executor->execute(argument: $argument);
-				} finally {
-					$claims->releaseSlot();
-				}
-			},
+			work: fn () => $this->runInstantTurn(instant: $instant, argument: $argument),
 			budgetSeconds: $claims->timeoutSeconds()
 		);
 
 		return true;
 	}//end deferInstant()
+
+	/**
+	 * Run the turn in this process when a slot of the instant-turns cap is free; otherwise leave it on the queue.
+	 *
+	 * @param TalkInstantPath $instant  The instant path: executor, claims and cap.
+	 * @param array           $argument The hand-off argument, as enqueued.
+	 *
+	 * @return void
+	 */
+	private function runInstantTurn(TalkInstantPath $instant, array $argument): void {
+		$cap = $instant->cap();
+		if ($instant->claims->takeSlot(cap: $cap) === false) {
+			$this->logger->info(
+				message: '[TalkTurnDispatcher] Instant-turn cap reached; the turn stays on the queue',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $argument['roomToken'], 'cap' => $cap]
+			);
+			return;
+		}
+
+		try {
+			$instant->executor->execute(argument: $argument);
+		} finally {
+			$instant->claims->releaseSlot();
+		}
+	}//end runInstantTurn()
 
 	/**
 	 * Nudge a triggerable runner so the queued turn is picked up immediately.

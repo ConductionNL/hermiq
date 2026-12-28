@@ -23,15 +23,15 @@ use InvalidArgumentException;
 use OCA\Hermiq\Service\Literacy\LiteracyCourse;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
  * The lesson course.
- *
- * @covers \OCA\Hermiq\Service\Literacy\LiteracyCourse
  */
+#[CoversClass(\OCA\Hermiq\Service\Literacy\LiteracyCourse::class)]
 final class LiteracyCourseTest extends TestCase {
 
 	/**

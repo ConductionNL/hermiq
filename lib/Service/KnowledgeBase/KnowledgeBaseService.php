@@ -116,6 +116,24 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 			throw new KnowledgeBaseException('The document could not be saved.', 500);
 		}
 
+		$this->saveSources(id: $id, payload: $payload, sources: $sources, path: $path);
+
+		return $sources;
+	}//end upload()
+
+	/**
+	 * Save the knowledge base with its new sources and folder path.
+	 *
+	 * @param string $id The knowledge base uuid.
+	 * @param array<string, mixed> $payload The knowledge base as read.
+	 * @param array<int, array<string, mixed>> $sources Its sources after the upload.
+	 * @param array<int, string> $path Its folder path.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+	 */
+	private function saveSources(string $id, array $payload, array $sources, array $path): void {
 		unset($payload['@self'], $payload['id']);
 		$payload['sources']    = $sources;
 		$payload['folderPath'] = implode('/', $path);
@@ -126,9 +144,7 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 				uuid: $id
 			)
 		);
-
-		return $sources;
-	}//end upload()
+	}//end saveSources()
 
 	/**
 	 * The knowledge base when the caller owns it.
@@ -143,26 +159,51 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
 	 */
 	public function owned(string $id, string $callerUid): ObjectEntity {
-		$entity = null;
-		if ($callerUid !== '' && trim($id) !== '') {
-			try {
-				$entity = $this->objects->find(
-					id: $id,
-					options: new ObjectFindOptions(register: self::REGISTER, schema: KnowledgeBaseRetrieval::SCHEMA),
-					_rbac: false,
-					_multitenancy: false
-				);
-			} catch (Throwable) {
-				$entity = null;
-			}
-		}
-
+		$entity = $this->findOrNull(id: $id, callerUid: $callerUid);
 		if ($entity instanceof ObjectEntity === false || (string)$entity->getOwner() !== $callerUid) {
 			throw new KnowledgeBaseException('Knowledge base not found.', 404);
 		}
 
 		return $entity;
 	}//end owned()
+
+	/**
+	 * The knowledge base object, or null when the id or caller is empty or it cannot be read.
+	 *
+	 * @param string $id        The knowledge base uuid.
+	 * @param string $callerUid The caller.
+	 *
+	 * @return ObjectEntity|null The object, or null.
+	 */
+	private function findOrNull(string $id, string $callerUid): ?ObjectEntity {
+		if ($callerUid === '' || trim($id) === '') {
+			return null;
+		}
+
+		return $this->findQuietly(id: $id);
+	}//end findOrNull()
+
+	/**
+	 * The knowledge base object, or null when it cannot be read.
+	 *
+	 * @param string $id The knowledge base uuid.
+	 *
+	 * @return ObjectEntity|null The object, or null.
+	 */
+	private function findQuietly(string $id): ?ObjectEntity {
+		$options = new ObjectFindOptions(register: self::REGISTER, schema: KnowledgeBaseRetrieval::SCHEMA);
+		try {
+			$entity = $this->objects->find(id: $id, options: $options, _rbac: false, _multitenancy: false);
+		} catch (Throwable) {
+			return null;
+		}
+
+		if ($entity instanceof ObjectEntity) {
+			return $entity;
+		}
+
+		return null;
+	}//end findQuietly()
 
 	/**
 	 * The folder path segments of a knowledge base, cleaned of empty, `.` and `..` parts.
@@ -215,6 +256,21 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 			}
 		}
 
+		self::assertWithinLimits(usable: $usable);
+
+		return $usable;
+	}//end usable()
+
+	/**
+	 * Refuse no document, too many documents, or a document above the size cap.
+	 *
+	 * @param array<int, array<string, mixed>> $usable The uploads without an upload error.
+	 *
+	 * @return void
+	 *
+	 * @throws KnowledgeBaseException With 400 when a limit is broken.
+	 */
+	private static function assertWithinLimits(array $usable): void {
 		if ($usable === []) {
 			throw new KnowledgeBaseException('No document was uploaded.', 400);
 		}
@@ -228,9 +284,7 @@ class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 				throw new KnowledgeBaseException('A document is larger than 100 MB.', 400);
 			}
 		}
-
-		return $usable;
-	}//end usable()
+	}//end assertWithinLimits()
 
 	/**
 	 * Write one upload and describe it as a `file` source.

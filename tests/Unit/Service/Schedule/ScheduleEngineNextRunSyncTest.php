@@ -61,7 +61,7 @@ class ScheduleEngineNextRunSyncTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->scheduleService = $this->createMock(originalClassName: ScheduleServiceInterface::class);
+		$this->scheduleService = $this->createMock(type: ScheduleServiceInterface::class);
 	}//end setUp()
 
 	/**
@@ -70,7 +70,7 @@ class ScheduleEngineNextRunSyncTest extends TestCase {
 	 * @return ScheduleEngineNextRunSync
 	 */
 	private function sync(): ScheduleEngineNextRunSync {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) {
 				if ($this->scheduler === null) {
@@ -84,7 +84,7 @@ class ScheduleEngineNextRunSyncTest extends TestCase {
 		return new ScheduleEngineNextRunSync(
 			scheduleService: $this->scheduleService,
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end sync()
 

@@ -136,6 +136,8 @@ re-implement the split.
 
 #### Scenario: consumers read coordinates rather than splitting ids
 
+@e2e exclude covered by tests/Unit/Architecture/NoConsumerSplitsAToolIdTest.php::testNoConsumerSplitsAToolOrGrantId and tests/Unit/Service/ToolOversight/ToolCatalogViewWildcardGrantTest.php (phpunit): a code-level rule with no page; the scan fails when lib/ splits a tool or grant id on its dots again
+
 - **GIVEN** a consumer that needs the app, subject or action of a grant
 - **WHEN** it reads that grant
 - **THEN** it obtains the coordinates from the stored structure or the codec

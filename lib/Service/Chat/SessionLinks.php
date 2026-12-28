@@ -173,29 +173,57 @@ class SessionLinks {
 	 * @spec openspec/specs/session-entity-links/spec.md
 	 */
 	public function fromContext(array $context, string $userId): array {
-		$links  = [];
-		$fileId = self::text(value: ($context['fileId'] ?? $context['contextFileId'] ?? null));
-		if ($fileId !== '' && ctype_digit($fileId) === true) {
-			$label = $this->fileLabel(fileId: (int)$fileId, userId: $userId);
-			if ($label !== null) {
-				$links[] = ['type' => self::TYPE_FILE, 'id' => $fileId, 'label' => $label];
-			}
-		}
-
-		$objectUuid = self::text(value: ($context['objectUuid'] ?? null));
-		if ($objectUuid !== '') {
-			$object = $this->objectLink(
-				uuid: $objectUuid,
-				register: self::text(value: ($context['register'] ?? $context['registerSlug'] ?? null)),
-				schema: self::text(value: ($context['schema'] ?? $context['schemaSlug'] ?? null))
-			);
-			if ($object !== null) {
-				$links[] = $object;
-			}
-		}
-
-		return $links;
+		return array_values(
+			array_filter(
+				[
+					$this->fileLink(context: $context, userId: $userId),
+					$this->objectFromContext(context: $context),
+				]
+			)
+		);
 	}//end fromContext()
+
+	/**
+	 * The file link of a chat context; null without a readable numeric file id.
+	 *
+	 * @param array<string, mixed> $context The chat context.
+	 * @param string               $userId  The acting user.
+	 *
+	 * @return array{type: string, id: string, label: string}|null The link, or null.
+	 */
+	private function fileLink(array $context, string $userId): ?array {
+		$fileId = self::text(value: ($context['fileId'] ?? $context['contextFileId'] ?? null));
+		if ($fileId === '' || ctype_digit($fileId) === false) {
+			return null;
+		}
+
+		$label = $this->fileLabel(fileId: (int)$fileId, userId: $userId);
+		if ($label === null) {
+			return null;
+		}
+
+		return ['type' => self::TYPE_FILE, 'id' => $fileId, 'label' => $label];
+	}//end fileLink()
+
+	/**
+	 * The object link of a chat context; null without an object uuid.
+	 *
+	 * @param array<string, mixed> $context The chat context.
+	 *
+	 * @return array<string, string>|null The link, or null.
+	 */
+	private function objectFromContext(array $context): ?array {
+		$objectUuid = self::text(value: ($context['objectUuid'] ?? null));
+		if ($objectUuid === '') {
+			return null;
+		}
+
+		return $this->objectLink(
+			uuid: $objectUuid,
+			register: self::text(value: ($context['register'] ?? $context['registerSlug'] ?? null)),
+			schema: self::text(value: ($context['schema'] ?? $context['schemaSlug'] ?? null))
+		);
+	}//end objectFromContext()
 
 	/**
 	 * Merge links found on a turn into the stored ones: a new (type, id) is
@@ -237,28 +265,55 @@ class SessionLinks {
 	public static function linksOf(array $sessionData): array {
 		$links = [];
 		foreach ((array)($sessionData[self::PROPERTY] ?? []) as $link) {
-			if (is_array($link) === false) {
-				continue;
+			$clean = self::cleanLink(link: $link);
+			if ($clean !== null) {
+				$links[] = $clean;
 			}
-
-			$type = self::text(value: ($link['type'] ?? null));
-			$id   = self::text(value: ($link['id'] ?? null));
-			if ($type === '' || $id === '') {
-				continue;
-			}
-
-			$clean = ['type' => $type, 'id' => $id, 'label' => self::text(value: ($link['label'] ?? null))];
-			foreach (['schema', 'linkedAt', 'lastUsedAt'] as $field) {
-				if (self::text(value: ($link[$field] ?? null)) !== '') {
-					$clean[$field] = self::text(value: $link[$field]);
-				}
-			}
-
-			$links[] = $clean;
-		}//end foreach
+		}
 
 		return $links;
 	}//end linksOf()
+
+	/**
+	 * One stored link without its malformed parts, or null when it names no entity.
+	 *
+	 * @param mixed $link The stored entry.
+	 *
+	 * @return array<string, mixed>|null The link, or null when it is no array or lacks a type or an id.
+	 */
+	private static function cleanLink(mixed $link): ?array {
+		if (is_array($link) === false) {
+			return null;
+		}
+
+		$type = self::text(value: ($link['type'] ?? null));
+		$id   = self::text(value: ($link['id'] ?? null));
+		if ($type === '' || $id === '') {
+			return null;
+		}
+
+		$clean = ['type' => $type, 'id' => $id, 'label' => self::text(value: ($link['label'] ?? null))];
+
+		return ($clean + self::optionalFields(link: $link));
+	}//end cleanLink()
+
+	/**
+	 * The optional fields of a stored link that carry a value.
+	 *
+	 * @param array<string, mixed> $link The stored entry.
+	 *
+	 * @return array<string, string> The fields that are not empty.
+	 */
+	private static function optionalFields(array $link): array {
+		$fields = [];
+		foreach (['schema', 'linkedAt', 'lastUsedAt'] as $field) {
+			if (self::text(value: ($link[$field] ?? null)) !== '') {
+				$fields[$field] = self::text(value: $link[$field]);
+			}
+		}
+
+		return $fields;
+	}//end optionalFields()
 
 	/**
 	 * The link of a session to one entity, or null when it has none.
@@ -371,6 +426,23 @@ class SessionLinks {
 			return null;
 		}
 
+		$name = $this->readableFileName(fileId: $fileId, userId: $userId);
+		if ($name === null) {
+			return null;
+		}
+
+		return basename(str_replace('\\', '/', $name));
+	}//end fileLabel()
+
+	/**
+	 * The raw name of a file in the user's folder, or null when it cannot be read.
+	 *
+	 * @param int    $fileId The file id.
+	 * @param string $userId The user.
+	 *
+	 * @return string|null The node name, or null.
+	 */
+	private function readableFileName(int $fileId, string $userId): ?string {
 		try {
 			$node = $this->rootFolder->getUserFolder($userId)->getFirstNodeById($fileId);
 		} catch (Throwable $e) {
@@ -381,8 +453,8 @@ class SessionLinks {
 			return null;
 		}
 
-		return basename(str_replace('\\', '/', (string)$node->getName()));
-	}//end fileLabel()
+		return (string)$node->getName();
+	}//end readableFileName()
 
 	/**
 	 * The link to an object the caller can read, labelled with its name.
@@ -407,27 +479,33 @@ class SessionLinks {
 			return null;
 		}
 
-		$label = '';
-		$data  = $record->getObject();
-		foreach (self::LABEL_FIELDS as $field) {
-			$label = self::text(value: ($data[$field] ?? null));
-			if ($label !== '') {
-				break;
-			}
-		}
-
-		if ($label === '') {
-			// No name field: say which kind of record it is rather than show an id.
-			$label = self::text(value: $record->getSchema());
-		}
-
 		return [
 			'type' => self::TYPE_OBJECT,
 			'id' => $uuid,
 			'schema' => trim((string)$record->getRegister().'/'.(string)$record->getSchema(), '/'),
-			'label' => $label,
+			'label' => self::recordLabel(record: $record),
 		];
 	}//end objectLink()
+
+	/**
+	 * A record's name, or the kind of record it is when it has no name field.
+	 *
+	 * @param ObjectEntity $record The record.
+	 *
+	 * @return string
+	 */
+	private static function recordLabel(ObjectEntity $record): string {
+		$data = $record->getObject();
+		foreach (self::LABEL_FIELDS as $field) {
+			$label = self::text(value: ($data[$field] ?? null));
+			if ($label !== '') {
+				return $label;
+			}
+		}
+
+		// No name field: say which kind of record it is rather than show an id.
+		return self::text(value: $record->getSchema());
+	}//end recordLabel()
 
 	/**
 	 * The index of the link to (type, id), or null.

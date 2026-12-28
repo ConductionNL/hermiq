@@ -16,14 +16,14 @@ namespace OCA\Hermiq\Tests\Unit\BackgroundJob;
 use OCA\Hermiq\BackgroundJob\MirrorTurnToTalkJob;
 use OCA\Hermiq\Kernel\Contracts\TalkTurnMirrorInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * The job hands the queued turn to the mirror, field by field.
- *
- * @covers \OCA\Hermiq\BackgroundJob\MirrorTurnToTalkJob
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\MirrorTurnToTalkJob::class)]
 class MirrorTurnToTalkJobTest extends TestCase {
 
 	/**

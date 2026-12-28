@@ -27,31 +27,34 @@ use OCA\Hermiq\Service\Llm\ProviderCooldown;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCA\Hermiq\Service\Llm\ReasoningOllamaChat;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\ResponseGenerationHandler
- * @uses   \OCA\Hermiq\Mcp\ComputerToolDescriptors
- * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses   \OCA\Hermiq\Service\Engine\ChatDriverInputs
- * @uses   \OCA\Hermiq\Service\Engine\LlphantChatCall
- * @uses   \OCA\Hermiq\Service\Engine\PromptVariableResolver
- * @uses   \OCA\Hermiq\Service\Engine\ProviderFallbackLoop
- * @uses   \OCA\Hermiq\Service\Engine\ReferenceAnswerRound
- * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses   \OCA\Hermiq\Service\Engine\TurnPerformanceLog
- * @uses   \OCA\Hermiq\Service\Engine\TurnSystemPrompt
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses   \OCA\Hermiq\Service\Llm\ProviderCallFailedException
- * @uses   \OCA\Hermiq\Service\Llm\ReasoningOllamaChat
- * @uses   \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
- * @uses   \OCA\Hermiq\Service\Engine\ProviderTurnCall
- * @uses   \OCA\Hermiq\Service\Engine\TurnSetup
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ResponseGenerationHandler::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\ComputerToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ChatDriverInputs::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\LlphantChatCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableResolver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ProviderFallbackLoop::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ReferenceAnswerRound::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnPerformanceLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnSystemPrompt::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ProviderCallFailedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ReasoningOllamaChat::class)]
+#[UsesClass(\OCA\Hermiq\Service\RetrievalScope\ValidatedMode::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ProviderTurnCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnSetup::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\AnthropicChatRun::class)]
 final class ResponseGenerationHandlerCoverageTest extends TestCase {
 
 	/**
@@ -82,12 +85,12 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 	private function loop(array $functions, array $infos=[], array &$runIds=[]): ToolLoop {
 		$loop = $this->createMock(ToolLoop::class);
 		$loop->method('listAgentFunctions')->willReturn($functions);
-		$loop->method('buildFunctionInfos')->willReturnCallback(
+		$loop->method('buildFunctionInfos')->willReturnCallback(ToolSurfaceArgs::spread(
 			static function (...$arguments) use ($infos, &$runIds): array {
 				$runIds[] = $arguments[7];
 				return $infos;
 			}
-		);
+		));
 		return $loop;
 	}//end loop()
 
@@ -102,14 +105,14 @@ final class ResponseGenerationHandlerCoverageTest extends TestCase {
 	 * @return string
 	 */
 	private static function turn(ResponseGenerationHandler $handler, ?ObjectEntity $agent=null, ?RunTraceCollector $trace=null, string $conversationId=''): string {
-		return $handler->generateResponse(
+		return $handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Hoi',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: $agent,
 			trace: $trace,
 			conversationId: $conversationId
-		);
+		));
 	}//end turn()
 
 	/**

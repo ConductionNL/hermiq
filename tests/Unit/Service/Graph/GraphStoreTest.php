@@ -20,6 +20,9 @@ namespace OCA\Hermiq\Tests\Unit\Service\Graph;
 use OCA\Hermiq\Service\Graph\GraphStore;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -27,10 +30,9 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for GraphStore.
- *
- * @covers \OCA\Hermiq\Service\Graph\GraphStore
- * @uses   \OCA\Hermiq\Service\Engine\SanitizesForSaveTrait
  */
+#[CoversClass(\OCA\Hermiq\Service\Graph\GraphStore::class)]
+#[UsesTrait(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
 class GraphStoreTest extends TestCase {
 
 	/**

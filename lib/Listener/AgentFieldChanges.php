@@ -64,31 +64,89 @@ class AgentFieldChanges {
 	 * @spec openspec/specs/agent-management-ui/spec.md#REQ-SPCOV-002
 	 */
 	public function changedValue(Event $event, string $field): ?array {
-		if (($event instanceof ObjectUpdatingEvent) === false && ($event instanceof ObjectCreatingEvent) === false) {
+		$write = $this->pendingWrite(event: $event);
+		if ($write === null) {
 			return null;
 		}
 
-		if ($event->isPropagationStopped() === true) {
+		$was = ['field' => $field, 'before' => $this->previousValue(event: $event, field: $field)];
+		if ($this->writesNewValue(written: $write['data'], was: $was) === false) {
+			return null;
+		}
+
+		return ['agentUuid' => (string)$write['agent']->getUuid(), 'value' => $write['data'][$field]];
+	}//end changedValue()
+
+	/**
+	 * The agent a pending write saves and its data as written, or null when there is none to judge.
+	 *
+	 * @param Event $event Any dispatched event.
+	 *
+	 * @return array{agent: \OCA\OpenRegister\Db\ObjectEntity, data: array<string, mixed>}|null
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#REQ-SPCOV-002
+	 */
+	public function pendingWrite(Event $event): ?array {
+		if ($this->isOpenWrite(event: $event) === false) {
 			return null;
 		}
 
 		$object = $this->written(event: $event);
-		$before = null;
-		if ($event instanceof ObjectUpdatingEvent) {
-			$before = ($event->getOldObject()?->getObject()[$field] ?? null);
-		}
-
 		if ($this->agents->isAgent(object: $object) === false) {
 			return null;
 		}
 
-		$written = array_merge($object->getObject(), $event->getModifiedData());
-		if (array_key_exists($field, $written) === false || $written[$field] === $before) {
+		return ['agent' => $object, 'data' => array_merge($object->getObject(), $event->getModifiedData())];
+	}//end pendingWrite()
+
+	/**
+	 * Whether the event is a pending create or update that nothing refused yet.
+	 *
+	 * @param Event $event Any dispatched event.
+	 *
+	 * @return bool
+	 *
+	 * @phpstan-assert-if-true ObjectCreatingEvent|ObjectUpdatingEvent $event
+	 * @psalm-assert-if-true   ObjectCreatingEvent|ObjectUpdatingEvent $event
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#REQ-SPCOV-002
+	 */
+	private function isOpenWrite(Event $event): bool {
+		return (($event instanceof ObjectUpdatingEvent) === true || ($event instanceof ObjectCreatingEvent) === true)
+			&& $event->isPropagationStopped() === false;
+	}//end isOpenWrite()
+
+	/**
+	 * The field's value before an update; null on a create.
+	 *
+	 * @param Event  $event The pending write.
+	 * @param string $field The agent field.
+	 *
+	 * @return mixed
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#REQ-SPCOV-002
+	 */
+	private function previousValue(Event $event, string $field): mixed {
+		if (($event instanceof ObjectUpdatingEvent) === false) {
 			return null;
 		}
 
-		return ['agentUuid' => (string)$object->getUuid(), 'value' => $written[$field]];
-	}//end changedValue()
+		return ($event->getOldObject()?->getObject()[$field] ?? null);
+	}//end previousValue()
+
+	/**
+	 * Whether the write carries the field with a value other than before.
+	 *
+	 * @param array<string, mixed>              $written The object as written.
+	 * @param array{field: string, before: mixed} $was     The field and its value before.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#REQ-SPCOV-002
+	 */
+	private function writesNewValue(array $written, array $was): bool {
+		return array_key_exists($was['field'], $written) === true && $written[$was['field']] !== $was['before'];
+	}//end writesNewValue()
 
 	/**
 	 * Refuse a pending write with a message for the field, so nothing is saved.

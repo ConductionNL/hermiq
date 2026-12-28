@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\ReportSimilarity;
 
 use OCA\Hermiq\Service\ReportSimilarity\TermOverlapScorer;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\ReportSimilarity\TermOverlapScorer
- */
+#[CoversClass(\OCA\Hermiq\Service\ReportSimilarity\TermOverlapScorer::class)]
 class TermOverlapScorerTermsTest extends TestCase {
 
 	/**

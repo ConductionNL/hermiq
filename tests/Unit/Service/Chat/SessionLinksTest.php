@@ -28,6 +28,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -37,9 +38,8 @@ use RuntimeException;
  * A session opened on `subsidiebesluit.docx` (file 24753) and on Alice's
  * letter (an OpenRegister object): what is recorded, when, and how a context
  * narrows the session list.
- *
- * @covers \OCA\Hermiq\Service\Chat\SessionLinks
  */
+#[CoversClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
 final class SessionLinksTest extends TestCase {
 
 	/**
@@ -181,6 +181,28 @@ final class SessionLinksTest extends TestCase {
 
 		$this->assertSame([], $service->fromContext(context: ['objectUuid' => 'gone'], userId: 'alice'));
 	}//end testAnObjectTheSenderCannotReadIsNotLinked()
+
+	public function testTheContextMayNameTheFileAndTheObjectByTheirAlternativeKeys(): void {
+		$service = $this->service(
+			objects: ['b08fe950-1111-4222-8333-444455556666' => self::entity('b08fe950-1111-4222-8333-444455556666', ['naam' => 'Letter'], 'template')],
+			files: [24753 => 'subsidiebesluit.docx']
+		);
+
+		$links = $service->fromContext(
+			context: ['contextFileId' => '24753', 'objectUuid' => 'b08fe950-1111-4222-8333-444455556666', 'registerSlug' => 'docudesk', 'schemaSlug' => 'template'],
+			userId: 'alice'
+		);
+
+		$this->assertSame(['file', 'object'], array_column($links, 'type'));
+		$this->assertSame('24753', $links[0]['id']);
+		$this->assertSame('docudesk/template', $links[1]['schema']);
+	}//end testTheContextMayNameTheFileAndTheObjectByTheirAlternativeKeys()
+
+	public function testAFileIdThatIsNotANumberIsNotLinked(): void {
+		$service = $this->service(files: [24753 => 'subsidiebesluit.docx']);
+
+		$this->assertSame([], $service->fromContext(context: ['fileId' => '24753x'], userId: 'alice'));
+	}//end testAFileIdThatIsNotANumberIsNotLinked()
 
 	public function testAFailingSaveIsLoggedAndNeverFailsTheTurn(): void {
 		$objectService = $this->createMock(ObjectService::class);

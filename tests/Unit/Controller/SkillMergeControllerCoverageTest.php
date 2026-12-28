@@ -25,6 +25,8 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,9 +34,8 @@ use RuntimeException;
 
 /**
  * Failure-path coverage for the skill-merge review routes.
- *
- * @covers \OCA\Hermiq\Controller\SkillMergeController
  */
+#[CoversClass(\OCA\Hermiq\Controller\SkillMergeController::class)]
 class SkillMergeControllerCoverageTest extends TestCase {
 
 	private SkillMergeServiceInterface&MockObject $merges;
@@ -84,6 +85,15 @@ class SkillMergeControllerCoverageTest extends TestCase {
 	}//end routes()
 
 	/**
+	 * The route and service method of every route, the first two columns of routes().
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public static function routeServices(): array {
+		return array_map(static fn (array $row): array => [$row[0], $row[1]], self::routes());
+	}//end routeServices()
+
+	/**
 	 * Call a route by name.
 	 *
 	 * @param string $route The route method.
@@ -104,10 +114,10 @@ class SkillMergeControllerCoverageTest extends TestCase {
 	 * @param string $route   The route method.
 	 * @param string $service The service method.
 	 *
-	 * @dataProvider routes
 	 *
 	 * @return void
 	 */
+	#[DataProvider('routeServices')]
 	public function testAnUnknownObjectIsRethrown(string $route, string $service): void {
 		$this->merges->method($service)->willThrowException(new DoesNotExistException('gone'));
 
@@ -123,10 +133,10 @@ class SkillMergeControllerCoverageTest extends TestCase {
 	 * @param string $logged  The logged fragment.
 	 * @param string $error   The answered error.
 	 *
-	 * @dataProvider routes
 	 *
 	 * @return void
 	 */
+	#[DataProvider('routes')]
 	public function testAFailureIsALogged500(string $route, string $service, string $logged, string $error): void {
 		$this->merges->method($service)->willThrowException(new RuntimeException('boom'));
 		$this->logger->expects($this->once())->method('error')->with($this->stringContains($logged), $this->arrayHasKey('exception'));

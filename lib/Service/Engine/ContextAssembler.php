@@ -187,17 +187,30 @@ class ContextAssembler {
 			}
 		}
 
-		$language = '';
-		if ($this->answerLanguage !== null) {
-			$language = $this->answerLanguage->instructionFor(userId: $actingUserId);
-		}
-
+		$language = $this->languageInstruction(actingUserId: $actingUserId);
 		if ($language !== '') {
 			$blocks[] = $language;
 		}
 
 		return implode("\n\n", $blocks);
 	}//end assembleForAgent()
+
+	/**
+	 * The answer-language instruction for the acting user, or an empty string.
+	 *
+	 * @param string $actingUserId The acting user.
+	 *
+	 * @return string The instruction.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-context-system/tasks.md#2-contextassembler
+	 */
+	private function languageInstruction(string $actingUserId): string {
+		if ($this->answerLanguage === null) {
+			return '';
+		}
+
+		return $this->answerLanguage->instructionFor(userId: $actingUserId);
+	}//end languageInstruction()
 
 	/**
 	 * The Context uuids an agent references; empty for no agent or a malformed value.
@@ -306,7 +319,7 @@ class ContextAssembler {
 	 *
 	 * @return array<int, mixed> The candidate skill ids, unvalidated.
 	 */
-	private function effectiveSkillIds(?ObjectEntity $agent, ?array $skillSetOverride): array {
+	private function effectiveSkillIds(ObjectEntity|null $agent, array|null $skillSetOverride): array {
 		if ($skillSetOverride !== null) {
 			return $skillSetOverride;
 		}

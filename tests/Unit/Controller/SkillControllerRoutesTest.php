@@ -40,6 +40,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -48,12 +50,12 @@ use RuntimeException;
 /**
  * The plain CRUD and install routes of SkillController.
  *
- * @covers \OCA\Hermiq\Controller\SkillController
- * @uses   \OCA\Hermiq\Service\AgentAccessService
- * @uses   \OCA\Hermiq\Service\SeedCustodyService
  *
  * @spec openspec/specs/skills-catalog/spec.md
  */
+#[CoversClass(\OCA\Hermiq\Controller\SkillController::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\SeedCustodyService::class)]
 final class SkillControllerRoutesTest extends TestCase {
 
 	/**
@@ -112,10 +114,10 @@ final class SkillControllerRoutesTest extends TestCase {
 			$this->skills,
 			$session,
 			$this->logger,
-			$this->createMock(originalClassName: FederatedStoreCatalog::class),
+			$this->createMock(type: FederatedStoreCatalog::class),
 			$this->createMock(SkillMarketplaceService::class),
 			$this->createMock(SkillBundleSerializer::class),
-			$this->createMock(originalClassName: FederatedStorePublisher::class),
+			$this->createMock(type: FederatedStorePublisher::class),
 			$this->createMock(SkillBundleInstaller::class),
 			new SeedCustodyService($this->createMock(IGroupManager::class)),
 			new AgentAccessService($objects, $this->createMock(LoggerInterface::class), $this->createMock(IGroupManager::class))

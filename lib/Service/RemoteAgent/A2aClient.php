@@ -232,7 +232,7 @@ class A2aClient {
 	 *
 	 * @throws RemoteAgentUnavailableException When integriq, the source or the answer is missing.
 	 */
-	private function request(string $sourceId, string $endpoint, string $method, ?array $body): array {
+	private function request(string $sourceId, string $endpoint, string $method, array|null $body): array {
 		$source = $this->source(sourceId: $sourceId);
 		$caller = FleetAppId::getService(container: $this->container, canonical: 'integriq', relative: 'Service\CallService');
 		if ($source === null || $caller === null) {

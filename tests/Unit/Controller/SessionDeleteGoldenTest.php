@@ -41,6 +41,8 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -53,17 +55,17 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden comparison of the two session deletes.
  *
- * @covers \OCA\Hermiq\Controller\SessionController
- * @uses   \OCA\Hermiq\Service\Chat\SessionCollaborators
- * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
- * @uses   \OCA\Hermiq\Service\Chat\SessionArchive
- * @uses   \OCA\Hermiq\Service\Chat\SessionBulk
- * @uses   \OCA\Hermiq\Service\Chat\SessionProjects
- * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
- * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-1
  */
+#[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionCollaborators::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionArchive::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionBulk::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionProjects::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionResponses::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSerializer::class)]
 class SessionDeleteGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/session-delete.json';
@@ -144,16 +146,16 @@ class SessionDeleteGoldenTest extends TestCase {
 	 * @return SessionController
 	 */
 	private function controller(?string $caller, array &$calls, AbstractLogger $logger): SessionController {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user = null;
 		if ($caller !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($caller);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getPathInfo')->willReturn($this->pick(pool: self::PATHS));
 
 		$conversation = $this->conversation();
@@ -162,7 +164,7 @@ class SessionDeleteGoldenTest extends TestCase {
 		$failSave = ($this->random->getInt(0, 6) === 0);
 		$schema = '';
 
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('find')->willReturnCallback(
 			function (mixed ...$args) use (&$calls, $conversation): mixed {
 				$args = LegacyObjectArgs::positional(method: 'find', args: $args);
@@ -219,18 +221,18 @@ class SessionDeleteGoldenTest extends TestCase {
 			}
 		);
 
-		$sessionRoom = $this->createMock(originalClassName: TalkSessionRoom::class);
+		$sessionRoom = $this->createMock(type: TalkSessionRoom::class);
 		$sessionRoom->method('attachToSession')->willReturnArgument(0);
 
 		return new SessionController(
 			request: $request,
-			engine: $this->createMock(originalClassName: Engine::class),
+			engine: $this->createMock(type: Engine::class),
 			objectService: $objectService,
 			userSession: $session,
 			logger: $logger,
 			collaborators: new SessionCollaborators(
 				sessionRoom: $sessionRoom,
-				agentAccess: $this->createMock(originalClassName: AgentAccessService::class),
+				agentAccess: $this->createMock(type: AgentAccessService::class),
 				subject: new SessionSubject(objectService: $objectService),
 				pendingApprovals: $this->createMock(SessionPendingApprovals::class)
 			)

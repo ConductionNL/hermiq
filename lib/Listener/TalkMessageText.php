@@ -63,13 +63,8 @@ final class TalkMessageText {
 			return $raw;
 		}
 
-		try {
-			$decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-		} catch (Throwable) {
-			return $raw;
-		}
-
-		if (is_array($decoded) === false || is_string($decoded['message'] ?? null) === false) {
+		$decoded = $this->decodedMessage(raw: $raw);
+		if ($decoded === null) {
 			return $raw;
 		}
 
@@ -80,6 +75,27 @@ final class TalkMessageText {
 
 		return $this->substituteParameters(text: (string)$decoded['message'], parameters: $parameters);
 	}//end plainText()
+
+	/**
+	 * Decode a JSON-encoded message; null when it is not JSON or carries no string message.
+	 *
+	 * @param string $raw The raw message text.
+	 *
+	 * @return array|null
+	 */
+	private function decodedMessage(string $raw): array|null {
+		try {
+			$decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+		} catch (Throwable) {
+			return null;
+		}
+
+		if (is_array($decoded) === false || is_string($decoded['message'] ?? null) === false) {
+			return null;
+		}
+
+		return $decoded;
+	}//end decodedMessage()
 
 	/**
 	 * Replace `{mention-user1}`-style placeholders with their display names.

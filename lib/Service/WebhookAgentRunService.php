@@ -57,6 +57,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Hermiq\Kernel\Contracts\WebhookAgentRunServiceInterface;
 use OCA\Hermiq\Service\AgentRun\WebhookRunOutcome;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -179,65 +180,140 @@ class WebhookAgentRunService implements WebhookAgentRunServiceInterface {
 	 * @spec openspec/specs/agent-webhook-trigger/spec.md#requirement-a-triggered-run-reuses-the-existing-governed-dispatch-rails
 	 */
 	private function dispatch(array $context, bool $bypassApprovalGate): bool {
+		$resolved = $this->resolveFromContext(context: $context);
+		if ($resolved === null || $this->blockedByGuardrail(resolved: $resolved, context: $context) === true) {
+			return false;
+		}
+
+		$owner = $this->approvedOwner(run: $resolved + ['context' => $context, 'bypass' => $bypassApprovalGate]);
+		if ($owner === '') {
+			return false;
+		}
+
+		return $this->runAgentAndAudit(agentObject: $resolved['agentObject'], context: $context, owner: $owner, organisation: $resolved['organisation']);
+	}//end dispatch()
+
+	/**
+	 * Resolve the agent the context names, with its id and organisation.
+	 *
+	 * @param array<string,mixed> $context The webhook trigger context.
+	 *
+	 * @return array{agent: Agent, agentObject: ObjectEntity, agentId: string, organisation: string}|null
+	 *         Null (logged) when the context names no agent or it cannot be resolved.
+	 *
+	 * @spec openspec/specs/agent-webhook-trigger/spec.md#requirement-a-triggered-run-reuses-the-existing-governed-dispatch-rails
+	 */
+	private function resolveFromContext(array $context): ?array {
 		$agentId = (string)($context['agentId'] ?? '');
 		if ($agentId === '') {
 			$this->logger->warning('Hermiq webhook-agent run missing agentId; skipping.');
-			return false;
+			return null;
 		}
 
 		$resolved = $this->resolveAgentAndObject(agentId: $agentId);
 		if ($resolved === null) {
+			return null;
+		}
+
+		$organisation = (string)($resolved['agent']->getOrganisation() ?? '');
+		return ($resolved + ['agentId' => $agentId, 'organisation' => $organisation]);
+	}//end resolveFromContext()
+
+	/**
+	 * GATE 1 (kill-switch) and GATE 2 (budget hard cap): audit a skipped run and report it.
+	 *
+	 * The kill-switch reads the same TenantControl data source ScheduleService reads.
+	 * The budget gate mirrors FlowAgentRunService's identical gate: the soft-threshold
+	 * check is unconditional (never fatal), and the hard-cap block applies even to an
+	 * authorised approval-bypass occurrence.
+	 *
+	 * @param array{agentObject: ObjectEntity, agentId: string, organisation: string} $resolved The resolved agent.
+	 * @param array<string,mixed>                                                     $context  The webhook trigger context.
+	 *
+	 * @return bool True when a guardrail blocked the run (its audit entry is written).
+	 *
+	 * @spec openspec/specs/agent-webhook-trigger/spec.md#requirement-a-triggered-run-reuses-the-existing-governed-dispatch-rails
+	 */
+	private function blockedByGuardrail(array $resolved, array $context): bool {
+		$status = $this->guardrailStatus(organisation: $resolved['organisation'], agentId: $resolved['agentId']);
+		if ($status === null) {
 			return false;
 		}
 
-		$agent = $resolved['agent'];
-		$agentObject = $resolved['agentObject'];
-		$organisation = (string)($agent->getOrganisation() ?? '');
+		$this->writeRunAudit(
+			agentObject: $resolved['agentObject'],
+			outcome: new WebhookRunOutcome(status: $status, summary: '', context: $context)
+		);
+		return true;
+	}//end blockedByGuardrail()
 
-		// GATE 1 — KILL-SWITCH (same TenantControl data source ScheduleService reads).
+	/**
+	 * The skip status a guardrail sets, or null when the run may go on.
+	 *
+	 * @param string $organisation The agent's organisation ('' for none).
+	 * @param string $agentId      The agent id.
+	 *
+	 * @return string|null 'skipped_killswitch', 'skipped_budget' or null.
+	 *
+	 * @spec openspec/specs/agent-webhook-trigger/spec.md#requirement-a-triggered-run-reuses-the-existing-governed-dispatch-rails
+	 */
+	private function guardrailStatus(string $organisation, string $agentId): ?string {
 		if ($organisation !== '' && $this->scheduleService->isOrganisationEngaged(organisation: $organisation) === true) {
-			$this->writeRunAudit(
-				agentObject: $agentObject,
-				outcome: new WebhookRunOutcome(
-					status: 'skipped_killswitch',
-					summary: '',
-					context: $context
-				)
-			);
-			return false;
+			return 'skipped_killswitch';
 		}
 
-		// GATE 2 — BUDGET HARD CAP (cost-guardrails). Mirrors FlowAgentRunService's
-		// identical gate: the soft-threshold check is unconditional (never fatal), and the
-		// hard-cap block applies even to an authorised approval-bypass occurrence.
 		if ($this->isBudgetBlocked(organisation: $organisation, agentId: $agentId) === true) {
-			$this->writeRunAudit(
-				agentObject: $agentObject,
-				outcome: new WebhookRunOutcome(
-					status: 'skipped_budget',
-					summary: '',
-					context: $context
-				)
-			);
-			return false;
+			return 'skipped_budget';
 		}
 
-		// GATE 3 — HUMAN APPROVAL (Art. 14). A gated, unauthorised occurrence does not
-		// run: ensure a single pending Approval (idempotent) and mark awaiting_approval.
-		if ($this->applyApprovalGate(agent: $agent, agentObject: $agentObject, context: $context, bypassApprovalGate: $bypassApprovalGate) === true) {
-			return false;
-		}
+		return null;
+	}//end guardrailStatus()
 
-		$owner = (string)($agent->getOwner() ?? '');
+	/**
+	 * The user the agent runs as; '' (logged) when the agent has no owner.
+	 *
+	 * @param array{agent: Agent, agentId: string} $resolved The resolved agent.
+	 *
+	 * @return string The owner uid, or ''.
+	 *
+	 * @spec openspec/specs/agent-webhook-trigger/spec.md#requirement-a-triggered-run-reuses-the-existing-governed-dispatch-rails
+	 */
+	private function ownerOf(array $resolved): string {
+		$owner = (string)($resolved['agent']->getOwner() ?? '');
 		if ($owner === '') {
 			$this->logger->warning(
-				sprintf('Hermiq webhook-agent run: agent "%s" has no owner to act as; skipping.', $agentId)
+				sprintf('Hermiq webhook-agent run: agent "%s" has no owner to act as; skipping.', $resolved['agentId'])
 			);
-			return false;
 		}
 
-		return $this->runAgentAndAudit(agentObject: $agentObject, context: $context, owner: $owner, organisation: $organisation);
-	}//end dispatch()
+		return $owner;
+	}//end ownerOf()
+
+	/**
+	 * GATE 3 — HUMAN APPROVAL (Art. 14), then the user the agent runs as.
+	 *
+	 * A gated, unauthorised occurrence does not run: applyApprovalGate ensures a
+	 * single pending Approval (idempotent) and marks it awaiting_approval.
+	 *
+	 * @param array{agent: Agent, agentObject: ObjectEntity, agentId: string, context: array<string,mixed>, bypass: bool} $run The resolved run.
+	 *
+	 * @return string The owner uid, or '' when the run is gated or has no owner.
+	 *
+	 * @spec openspec/specs/agent-webhook-trigger/spec.md#requirement-a-triggered-run-reuses-the-existing-governed-dispatch-rails
+	 */
+	private function approvedOwner(array $run): string {
+		$gated = $this->applyApprovalGate(
+			agent: $run['agent'],
+			agentObject: $run['agentObject'],
+			context: $run['context'],
+			bypassApprovalGate: $run['bypass']
+		);
+		if ($gated === true) {
+			return '';
+		}
+
+		return $this->ownerOf(resolved: $run);
+	}//end approvedOwner()
 
 	/**
 	 * Run the agent turn (via ScheduleService::runAgentAsOwner — the same
@@ -272,13 +348,10 @@ class WebhookAgentRunService implements WebhookAgentRunServiceInterface {
 			// dispatches through, including tenant-model-policy enforcement (the
 			// Agent's own `organisation` is resolved INSIDE this call chain — no
 			// separate organisation parameter needs threading through here).
-			$summary = $this->scheduleService->runAgentAsOwner(
-				owner: $owner,
-				agentId: $agentId,
-				prompt: $prompt,
-				organisation: $organisation,
-				anchor: $agentObject
-			);
+			$ownerRun = new OwnerRunRequest(owner: $owner, agentId: $agentId, prompt: $prompt);
+			$ownerRun->organisation = $organisation;
+			$ownerRun->anchor = $agentObject;
+			$summary = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$summary = 'error: ' . $e->getMessage();

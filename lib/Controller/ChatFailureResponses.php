@@ -29,6 +29,7 @@ use OCA\Hermiq\Service\AiFeature\DataUseViolationException;
 use OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException;
 use OCA\Hermiq\Service\Literacy\LiteracyRequiredException;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 
 /**
@@ -233,4 +234,23 @@ final class ChatFailureResponses
 			'created' => $feedback->getCreated()?->format('c'),
 		];
 	}//end serializeFeedback()
+
+	/**
+	 * The fields to save for a feedback: the existing object with the new type and comment, or a fresh one.
+	 *
+	 * @param array<string, mixed>      $fresh    The fields of a new feedback.
+	 * @param ObjectEntity|null         $existing The caller's earlier feedback on the message, if any.
+	 *
+	 * @return array<string, mixed> The fields to save.
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-a-person-rates-an-answer-up-or-down-with-an-optional-comment-req-chfb-001
+	 */
+	public function feedbackPayload(array $fresh, ?ObjectEntity $existing): array {
+		if ($existing === null) {
+			return $fresh;
+		}
+
+		return array_merge($existing->getObject(), ['type' => $fresh['type'], 'comment' => $fresh['comment']]);
+	}//end feedbackPayload()
+
 }//end class

@@ -521,6 +521,44 @@ class AgentTemplateServiceTest extends TestCase {
 	}//end testInstantiateHonoursInPolicyModel()
 
 	/**
+	 * An agent created from a template starts private and searching files and
+	 * objects, whatever the template carries; the caller's overrides win.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/agent-template-gallery/specs/agent-template-gallery/spec.md#requirement-instantiating-a-template-never-silently-violates-the-callers-model-policy
+	 */
+	public function testAnInstantiatedAgentStartsPrivate(): void {
+		$template = $this->object(
+			't1',
+			[
+				'name' => 'Morning briefing',
+				'systemPrompt' => 'Brief me.',
+				'suggestedProvider' => 'ollama',
+				'suggestedModel' => 'qwen2.5',
+				'skillRefs' => [],
+				'suggestedSchedule' => [],
+			]
+		);
+
+		$objectService = $this->objectService(byId: ['agenttemplate:t1' => $template]);
+		$service = $this->service(
+			objectService: $objectService,
+			modelPolicy: $this->modelPolicy(allowedProvider: 'ollama')
+		);
+
+		$service->instantiate(templateId: 't1', organisation: 'org-1', overrides: ['searchFiles' => false]);
+
+		$agentSaved = array_values(array_filter($objectService->saved, static fn (array $s) => $s['schema'] === 'agent'));
+		$this->assertCount(1, $agentSaved);
+		$this->assertTrue($agentSaved[0]['object']['isPrivate']);
+		$this->assertTrue($agentSaved[0]['object']['searchObjects']);
+		$this->assertFalse($agentSaved[0]['object']['searchFiles'], 'An override wins over the default.');
+		$this->assertSame('Brief me.', $agentSaved[0]['object']['prompt']);
+
+	}//end testAnInstantiatedAgentStartsPrivate()
+
+	/**
 	 * instantiate() resolves skill refs best-effort: a resolvable active skill is
 	 * installed, an unresolved ref is reported and the call still succeeds.
 	 *

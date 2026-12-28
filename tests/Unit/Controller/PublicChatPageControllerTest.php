@@ -31,12 +31,12 @@ use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IRequest;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Controller\PublicChatPageController
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicChannelStore
- */
+#[CoversClass(\OCA\Hermiq\Controller\PublicChatPageController::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChannelStore::class)]
 class PublicChatPageControllerTest extends TestCase {
 
 	/**

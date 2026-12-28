@@ -182,19 +182,7 @@ class SessionForkService implements SessionForkServiceInterface {
 			throw new SessionForkException('Choose the answer to fork from.', 400);
 		}
 
-		// _rbac false: in a session with participants their turns are owned by them;
-		// ownedSession() has already decided the caller may read the whole thread.
-		$turns = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema(self::TURN_SCHEMA)
-			->findAll(
-				config: [
-					'filters' => ['sessionId' => $uuid],
-					'sort' => ['_created' => 'ASC'],
-					'limit' => self::MAX_TURNS,
-				],
-				_rbac: false
-			);
+		$turns = $this->sessionTurns(uuid: $uuid);
 
 		$kept = [];
 		foreach ($turns as $turn) {
@@ -216,6 +204,29 @@ class SessionForkService implements SessionForkServiceInterface {
 
 		throw new SessionForkException('Only an answer of this session can be forked from.', 400);
 	}//end turnsUpTo()
+
+	/**
+	 * Every turn of a session, oldest first.
+	 *
+	 * @param string $uuid The session uuid.
+	 *
+	 * @return array<int, mixed> The turns.
+	 */
+	private function sessionTurns(string $uuid): array {
+		// _rbac false: in a session with participants their turns are owned by them;
+		// ownedSession() has already decided the caller may read the whole thread.
+		return $this->objectService
+			->setRegister(self::REGISTER_SLUG)
+			->setSchema(self::TURN_SCHEMA)
+			->findAll(
+				config: [
+					'filters' => ['sessionId' => $uuid],
+					'sort' => ['_created' => 'ASC'],
+					'limit' => self::MAX_TURNS,
+				],
+				_rbac: false
+			);
+	}//end sessionTurns()
 
 	/**
 	 * Save a copy of one turn into the fork, with its full payload.

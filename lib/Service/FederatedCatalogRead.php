@@ -124,7 +124,7 @@ final class FederatedCatalogRead {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
 	 */
-	public function packageFile(CatalogFetch $fetch, string $kind, string $packageFile): ?string {
+	public function packageFile(CatalogFetch $fetch, string $kind, string $packageFile): string|null {
 		$skill = ($kind === GitHubTemplateCatalogServiceInterface::KIND_SKILL);
 		$paths = [$packageFile];
 		if ($skill === true) {

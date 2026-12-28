@@ -37,6 +37,8 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -45,11 +47,11 @@ use RuntimeException;
 /**
  * Guard and failure answers of AgentsController's destroy, stats and tools.
  *
- * @covers \OCA\Hermiq\Controller\AgentsController
- * @uses   \OCA\Hermiq\Service\Agent\AgentCrudRecords
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#4-mirror-the-routes
  */
+#[CoversClass(\OCA\Hermiq\Controller\AgentsController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentCrudRecords::class)]
 final class AgentsControllerUncoveredPathsTest extends TestCase {
 
 	/**

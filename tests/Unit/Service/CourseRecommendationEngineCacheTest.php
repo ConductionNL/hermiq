@@ -264,6 +264,27 @@ class CourseRecommendationEngineCacheTest extends TestCase {
 	}//end testExpiredStoredSetIsRegeneratedInPlaceKeepingViewedAt()
 
 	/**
+	 * A stored set that is not marked fresh is regenerated even before its staleAt.
+	 *
+	 * @return void
+	 */
+	public function testAStoredSetNotMarkedFreshIsRegenerated(): void {
+		$stored = $this->entity('rec-3', [
+			'learnerId' => 'alice',
+			'status' => 'stale',
+			'staleAt' => '2999-01-01T00:00:00+00:00',
+		]);
+		$objectService = $this->objectService(['courserecommendation' => [$stored]] + $this->twoCandidates());
+		$this->providerFactory->method('createChatDriver')->willThrowException(new RuntimeException('no provider'));
+
+		$result = $this->engine($objectService)->getOrRegenerate('alice');
+
+		$this->assertCount(1, $this->saved);
+		$this->assertSame('rec-3', $this->saved[0][1]);
+		$this->assertSame('fresh', $result['status']);
+	}//end testAStoredSetNotMarkedFreshIsRegenerated()
+
+	/**
 	 * Generating a learner's list writes the recommendation set and nothing else:
 	 * no Enrolment is created or changed as a side-effect.
 	 *

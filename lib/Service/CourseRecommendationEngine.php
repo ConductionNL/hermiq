@@ -250,17 +250,9 @@ class CourseRecommendationEngine implements CourseRecommendationEngineInterface 
 		}
 
 		$existing = $this->findExistingRecommendation(learnerUid: $learnerUid);
-		if ($existing !== null) {
-			$data = $existing->getObject();
-			$staleAt = $data['staleAt'] ?? null;
-			if ((string)($data['status'] ?? '') === 'fresh'
-				&& is_string($staleAt) === true
-				&& $staleAt !== ''
-				&& $now < new DateTimeImmutable($staleAt)
-			) {
-				$data['uuid'] = (string)$existing->getUuid();
-				return $data;
-			}
+		$fresh    = self::freshPayload(existing: $existing, now: $now);
+		if ($fresh !== null) {
+			return $fresh;
 		}
 
 		return $this->regenerate(
@@ -272,6 +264,52 @@ class CourseRecommendationEngine implements CourseRecommendationEngineInterface 
 			)
 		);
 	}//end getOrRegenerate()
+
+	/**
+	 * The stored recommendation's payload when it is still fresh, so no regeneration is needed.
+	 *
+	 * @param ObjectEntity|null $existing The learner's stored recommendation, if any.
+	 * @param DateTimeImmutable $now      The current time (UTC).
+	 *
+	 * @return array<string, mixed>|null The payload with its `uuid`, or null when it must be regenerated.
+	 */
+	private static function freshPayload(?ObjectEntity $existing, DateTimeImmutable $now): ?array {
+		if ($existing === null) {
+			return null;
+		}
+
+		$data = $existing->getObject();
+		if (self::isFreshAt(data: $data, now: $now) === false) {
+			return null;
+		}
+
+		$data['uuid'] = (string)$existing->getUuid();
+		return $data;
+	}//end freshPayload()
+
+	/**
+	 * Whether a stored recommendation is marked fresh and has not gone stale yet.
+	 *
+	 * @param array<string, mixed> $data The stored recommendation.
+	 * @param DateTimeImmutable    $now  The current time (UTC).
+	 *
+	 * @return bool
+	 */
+	private static function isFreshAt(array $data, DateTimeImmutable $now): bool {
+		return (string)($data['status'] ?? '') === 'fresh' && self::isAfter(stamp: ($data['staleAt'] ?? null), now: $now) === true;
+	}//end isFreshAt()
+
+	/**
+	 * Whether a stored timestamp lies after now; a missing or empty one does not.
+	 *
+	 * @param mixed             $stamp The stored timestamp.
+	 * @param DateTimeImmutable $now   The current time (UTC).
+	 *
+	 * @return bool
+	 */
+	private static function isAfter(mixed $stamp, DateTimeImmutable $now): bool {
+		return is_string($stamp) === true && $stamp !== '' && $now < new DateTimeImmutable($stamp);
+	}//end isAfter()
 
 	/**
 	 * Compute a fresh recommendation set (both gates already passed) and persist it.
@@ -312,31 +350,55 @@ class CourseRecommendationEngine implements CourseRecommendationEngineInterface 
 			killSwitchEngaged: $killSwitchEngaged
 		);
 
-		$staleAt = $now->add(new DateInterval('PT' . self::TTL_HOURS . 'H'));
-		$viewedAt = null;
+		$payload = $this->regeneratedPayload(
+			base: ['learnerId' => $learnerUid, 'tenantId' => $organisation, 'now' => $now, 'existing' => $existing],
+			signals: $signals,
+			ranked: $ranked,
+			explained: ['recommendations' => $recommendations, 'mode' => $explanationMode, 'model' => $modelUsed]
+		);
 		$existingUuid = null;
 		if ($existing !== null) {
-			$viewedAt = ($existing->getObject()['viewedAt'] ?? null);
 			$existingUuid = (string)$existing->getUuid();
 		}
 
-		$payload = [
-			'learnerId' => $learnerUid,
-			'sourceApp' => self::SOURCE_APP_STAMP,
-			'tenantId' => $organisation,
-			'status' => 'fresh',
-			'generatedAt' => $now->format('c'),
-			'staleAt' => $staleAt->format('c'),
-			'signalsUsed' => $signals['signalsUsed'],
-			'candidateCount' => $ranked['candidateCount'],
-			'recommendations' => $recommendations,
-			'explanationMode' => $explanationMode,
-			'modelUsed' => $modelUsed,
-			'viewedAt' => $viewedAt,
-		];
-
 		return $this->persist(payload: $payload, existingUuid: $existingUuid);
 	}//end regenerate()
+
+	/**
+	 * The payload of a freshly generated recommendation set.
+	 *
+	 * @param array<string, mixed> $base      The learner, tenant, generation time and the set it replaces.
+	 * @param array<string, mixed> $signals   The collected signals.
+	 * @param array<string, mixed> $ranked    The scored candidates.
+	 * @param array<string, mixed> $explained The recommendations with their explanation mode and model.
+	 *
+	 * @return array<string, mixed> The payload to persist.
+	 *
+	 * @spec openspec/specs/course-recommendations/spec.md
+	 */
+	private function regeneratedPayload(array $base, array $signals, array $ranked, array $explained): array {
+		$now      = $base['now'];
+		$existing = $base['existing'];
+		$viewedAt = null;
+		if ($existing !== null) {
+			$viewedAt = ($existing->getObject()['viewedAt'] ?? null);
+		}
+
+		return [
+			'learnerId' => $base['learnerId'],
+			'sourceApp' => self::SOURCE_APP_STAMP,
+			'tenantId' => $base['tenantId'],
+			'status' => 'fresh',
+			'generatedAt' => $now->format('c'),
+			'staleAt' => $now->add(new DateInterval('PT' . self::TTL_HOURS . 'H'))->format('c'),
+			'signalsUsed' => $signals['signalsUsed'],
+			'candidateCount' => $ranked['candidateCount'],
+			'recommendations' => $explained['recommendations'],
+			'explanationMode' => $explained['mode'],
+			'modelUsed' => $explained['model'],
+			'viewedAt' => $viewedAt,
+		];
+	}//end regeneratedPayload()
 
 	/**
 	 * Persist the computed payload via ObjectService (single write-path); on a

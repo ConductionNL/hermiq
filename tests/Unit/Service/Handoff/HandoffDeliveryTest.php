@@ -22,12 +22,16 @@ use OCA\Hermiq\BackgroundJob\HandoffResultJob;
 use OCA\Hermiq\Kernel\Contracts\MessageHistoryHandlerInterface;
 use OCA\Hermiq\Service\Handoff\HandoffDelivery;
 use OCA\Hermiq\Service\ScheduleService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Notification\IManager as INotificationManager;
 use OCP\Notification\INotification;
-use OCP\AppFramework\Db\DoesNotExistException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,10 +39,10 @@ use RuntimeException;
 
 /**
  * A closed handoff comes back as one governed turn, or is kept when a gate holds the agent.
- *
- * @covers \OCA\Hermiq\Service\Handoff\HandoffDelivery
- * @covers \OCA\Hermiq\BackgroundJob\HandoffResultJob
  */
+#[CoversClass(\OCA\Hermiq\Service\Handoff\HandoffDelivery::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\HandoffResultJob::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\OwnerRunRequest::class)]
 class HandoffDeliveryTest extends TestCase {
 
 	/**
@@ -181,7 +185,7 @@ class HandoffDeliveryTest extends TestCase {
 		$this->store['h-1'] = $this->handoff(status: 'done');
 		$this->schedules->expects($this->once())->method('gateFor')->with('org-1', 'agent-1')->willReturn(null);
 		$this->schedules->expects($this->once())->method('runAgentAsOwner')
-			->with(
+			->with(OwnerRunArgs::matches(
 				'anne',
 				'agent-1',
 				"Result of 'Vergunningcheck', started 14:02:\n" . HandoffDelivery::UNTRUSTED_BEGIN . "\n{\n    \"vergunningVereist\": true\n}\n" . HandoffDelivery::UNTRUSTED_END,
@@ -192,7 +196,7 @@ class HandoffDeliveryTest extends TestCase {
 				null,
 				[],
 				'conv-1'
-			)
+			))
 			->willReturn('Er is een vergunning nodig.');
 		$this->messages->expects($this->never())->method('storeMessage');
 
@@ -219,9 +223,8 @@ class HandoffDeliveryTest extends TestCase {
 	 * A switched-off agent, an engaged kill switch or a reached budget keeps the result and runs nothing.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider gates
 	 */
+	#[DataProvider('gates')]
 	public function testAGateKeepsTheResultAndRunsNoTurn(string $gate): void {
 		$this->store['h-1'] = $this->handoff(status: 'done');
 		$this->schedules->method('gateFor')->willReturn($gate);
@@ -360,9 +363,8 @@ class HandoffDeliveryTest extends TestCase {
 	 * @param array<string, string> $dates The requestedAt and deadline.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider unusableWaits
 	 */
+	#[DataProvider('unusableWaits')]
 	public function testAnUnusableWaitStatesTheDefaultHours(array $dates): void {
 		$this->store['h-1'] = $this->handoff(status: 'expired', extra: $dates + ['label' => 'L']);
 		$this->messages->expects($this->once())->method('storeMessage')

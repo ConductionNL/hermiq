@@ -222,18 +222,29 @@ class AnalyticsService implements AnalyticsServiceInterface
         foreach ($this->visibleRuns(visibleAgents: $visibleAgents) as $run) {
             $runAgent  = $run['agentId'];
             $succeeded = $this->countRun(totals: $totals, context: $run['context']);
-
-            if (isset($totals['perAgent'][$runAgent]) === false) {
-                $totals['perAgent'][$runAgent] = $this->agentRow(agentId: $runAgent, name: $visibleAgents[$runAgent]);
-            }
-
-            $totals['perAgent'][$runAgent]['runs']++;
-            $totals['perAgent'][$runAgent]['success'] += (int) $succeeded;
+            $row       = ($totals['perAgent'][$runAgent] ?? $this->agentRow(agentId: $runAgent, name: $visibleAgents[$runAgent]));
+            $totals['perAgent'][$runAgent] = $this->withRun(row: $row, success: (int) $succeeded);
         }
 
         return $totals;
 
     }//end tallyRuns()
+
+    /**
+     * An agent's analytics row with one more run counted.
+     *
+     * @param array<string, mixed> $row       The agent's row.
+     * @param int                  $success   1 when the run succeeded, else 0.
+     *
+     * @return array<string, mixed>
+     */
+    private function withRun(array $row, int $success): array
+    {
+        $row['runs']++;
+        $row['success'] += $success;
+        return $row;
+
+    }//end withRun()
 
     /**
      * The run entries of the visible agents, dry runs left out, in audit order.
@@ -678,29 +689,36 @@ class AnalyticsService implements AnalyticsServiceInterface
      */
     private function visibleAgentsOn(array $page, ?string $agentId): array
     {
-        $agents = [];
-        foreach ($page as $object) {
-            if (($object instanceof ObjectEntity) === false) {
-                continue;
-            }
-
-            $uuid = (string) $object->getUuid();
-
         // Narrowing to one agent happens HERE, against the visible set, rather
         // than by trusting the caller-supplied id: an agentId the caller may not
         // see simply finds no match and yields an empty map, so the agent-scoped
         // detail page cannot be used to read another tenant's run metrics.
-            if ($agentId !== null && $agentId !== '' && $uuid !== $agentId) {
-                continue;
+        $agents = [];
+        foreach ($page as $object) {
+            if (($object instanceof ObjectEntity) === true
+                && self::isNarrowedAway(uuid: (string) $object->getUuid(), agentId: $agentId) === false
+            ) {
+                $agents[(string) $object->getUuid()] = trim((string) ($object->getObject()['name'] ?? ''));
             }
-
-            $data          = $object->getObject();
-            $agents[$uuid] = trim((string) ($data['name'] ?? ''));
         }
 
         return $agents;
 
     }//end visibleAgentsOn()
+
+    /**
+     * Whether an agent falls outside the one agent the caller narrowed to.
+     *
+     * @param string      $uuid    The visible agent.
+     * @param string|null $agentId The agent narrowed to, or null/empty for all.
+     *
+     * @return bool True when the agent is narrowed away.
+     */
+    private static function isNarrowedAway(string $uuid, ?string $agentId): bool
+    {
+        return ($agentId !== null && $agentId !== '' && $uuid !== $agentId);
+
+    }//end isNarrowedAway()
 
     /**
      * A percentage rate rounded to one decimal (0 when the denominator is 0).

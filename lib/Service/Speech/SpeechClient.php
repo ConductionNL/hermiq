@@ -164,15 +164,8 @@ class SpeechClient implements SpeechClientInterface {
 		$parts = [
 			['name' => 'model', 'contents' => $model],
 			['name' => 'file', 'contents' => $audio, 'filename' => 'audio.wav'],
+			...$this->languagePart(language: $language),
 		];
-
-		// An explicitly stated language beats detection: auto-detect misfires on
-		// short utterances and on code-switched speech, which is the normal case
-		// here rather than an edge case.
-		if (trim($language) !== '') {
-			$parts[] = ['name' => 'language', 'contents' => trim($language)];
-		}
-
 		$decoded = $this->post(path: '/v1/audio/transcriptions', options: ['multipart' => $parts]);
 
 		return [
@@ -184,6 +177,23 @@ class SpeechClient implements SpeechClientInterface {
 		];
 
 	}//end transcribe()
+
+	/**
+	 * The multipart language field, when a language was stated. An explicitly
+	 * stated language beats detection: auto-detect misfires on short utterances
+	 * and on code-switched speech, which is the normal case here.
+	 *
+	 * @param string $language The stated language, or ''.
+	 *
+	 * @return list<array{name: string, contents: string}>
+	 */
+	private function languagePart(string $language): array {
+		if (trim($language) === '') {
+			return [];
+		}
+
+		return [['name' => 'language', 'contents' => trim($language)]];
+	}//end languagePart()
 
 	/**
 	 * Synthesise speech from text.

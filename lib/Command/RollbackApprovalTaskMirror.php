@@ -68,6 +68,20 @@ class RollbackApprovalTaskMirror extends Command {
 	private const APPROVAL_SCHEMA = 'approval';
 
 	/**
+	 * Outcomes of rolling back one approval, and the keys of the run's tally.
+	 */
+	private const ROLLED_BACK = 'rolled-back';
+	private const FAILED = 'failed';
+	private const SKIPPED = 'skipped';
+
+	/**
+	 * Whether this run only says what it would roll back (--dry-run).
+	 *
+	 * @var boolean
+	 */
+	private bool $dryRun = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService Reads pending Approvals and clears the backlinks.
@@ -113,91 +127,141 @@ class RollbackApprovalTaskMirror extends Command {
 	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-in-flight-approvals-migrate-and-roll-back
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		$dryRun = ((bool)$input->getOption('dry-run') === true);
-
-		try {
-			$objects = $this->objectService
-				->setRegister(self::REGISTER_SLUG)
-				->setSchema(self::APPROVAL_SCHEMA)
-				->findAll(
-					config: ['filters' => ['status' => 'pending']],
-					_rbac: false,
-					_multitenancy: false
-				);
-		} catch (Throwable $e) {
-			$output->writeln('<error>Could not read approvals: ' . $e->getMessage() . '</error>');
-
+		$this->dryRun = ((bool)$input->getOption('dry-run') === true);
+		$objects = $this->pendingApprovals(output: $output);
+		if ($objects === null) {
 			return 1;
 		}
 
-		$rolledBack = 0;
-		$failed = [];
+		$tally = [self::ROLLED_BACK => [], self::FAILED => [], self::SKIPPED => []];
 		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$data = $object->getObject();
-			$taskUuid = trim((string)($data['taskUuid'] ?? ''));
-			if ((string)($data['status'] ?? '') !== 'pending' || $taskUuid === '') {
-				continue;
-			}
-
-			$approvalUuid = (string)$object->getUuid();
-			if ($dryRun === true) {
-				$output->writeln('Would roll back approval ' . $approvalUuid . ' (task ' . $taskUuid . ').');
-				$rolledBack++;
-				continue;
-			}
-
-			// Terminate the mirror first: a cleared backlink with a live task
-			// would leave an undecidable row in someone's inbox, while a
-			// terminated task with a stale backlink is release-idempotent.
-			$this->taskBridge->releaseFor(
-				approval: $object,
-				decision: 'rolled-back',
-				deciderUid: 'occ:rollback-task-mirror'
-			);
-
-			try {
-				$data['taskUuid'] = null;
-				$this->objectService
-					->setRegister(self::REGISTER_SLUG)
-					->setSchema(self::APPROVAL_SCHEMA)
-					->saveObject(
-						object: $data,
-						options: new ObjectSaveOptions(
-							target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
-							uuid: $approvalUuid
-						),
-						_rbac: false,
-						_multitenancy: false
-					);
-				$rolledBack++;
-				$output->writeln('Rolled back approval ' . $approvalUuid . ' (task ' . $taskUuid . ').');
-			} catch (Throwable $e) {
-				$failed[] = $approvalUuid;
-				$this->logger->warning(
-					'RollbackApprovalTaskMirror could not clear taskUuid on approval '
-					. $approvalUuid . ': ' . $e->getMessage(),
-					['exception' => $e]
-				);
-				$output->writeln(
-					'<error>Could not clear the backlink on approval ' . $approvalUuid
-					. ': ' . $e->getMessage() . '</error>'
-				);
-			}//end try
-		}//end foreach
+			$tally[$this->rollBackOne(object: $object, output: $output)][] = $object;
+		}
 
 		$output->writeln(
-			sprintf('Rollback: %d approvals rolled back, %d failed.', $rolledBack, count($failed))
+			sprintf('Rollback: %d approvals rolled back, %d failed.', count($tally[self::ROLLED_BACK]), count($tally[self::FAILED]))
 		);
 
-		if ($failed !== []) {
+		if ($tally[self::FAILED] !== []) {
 			return 1;
 		}
 
 		return 0;
-
 	}//end execute()
+
+	/**
+	 * Every pending approval, or null (with the error written) when they cannot be read.
+	 *
+	 * @param OutputInterface $output The console output.
+	 *
+	 * @return array<int, mixed>|null The pending approvals, or null.
+	 */
+	private function pendingApprovals(OutputInterface $output): ?array {
+		try {
+			return $this->approvals()->findAll(config: ['filters' => ['status' => 'pending']], _rbac: false, _multitenancy: false);
+		} catch (Throwable $e) {
+			$output->writeln('<error>Could not read approvals: ' . $e->getMessage() . '</error>');
+			return null;
+		}
+	}//end pendingApprovals()
+
+	/**
+	 * The approval schema, unscoped by the running user.
+	 *
+	 * @return ObjectService The object service pointed at hermiq's approvals.
+	 */
+	private function approvals(): ObjectService {
+		return $this->objectService->setRegister(self::REGISTER_SLUG)->setSchema(self::APPROVAL_SCHEMA);
+	}//end approvals()
+
+	/**
+	 * The UUID of the task a pending approval is mirrored onto; empty when the
+	 * result is not a pending approval or carries no task.
+	 *
+	 * @param mixed $object One result of the pending-approval search.
+	 *
+	 * @return string The task UUID, or ''.
+	 */
+	private function mirroredTaskOf(mixed $object): string {
+		if (($object instanceof ObjectEntity) === false) {
+			return '';
+		}
+
+		$data = $object->getObject();
+		if ((string)($data['status'] ?? '') !== 'pending') {
+			return '';
+		}
+
+		return trim((string)($data['taskUuid'] ?? ''));
+	}//end mirroredTaskOf()
+
+	/**
+	 * Roll one approval back: terminate its task, then clear the backlink. Under
+	 * --dry-run only say what would happen.
+	 *
+	 * @param mixed           $object One result of the pending-approval search.
+	 * @param OutputInterface $output The console output.
+	 *
+	 * @return string ROLLED_BACK, FAILED or SKIPPED.
+	 */
+	private function rollBackOne(mixed $object, OutputInterface $output): string {
+		$taskUuid = $this->mirroredTaskOf(object: $object);
+		if ($taskUuid === '') {
+			return self::SKIPPED;
+		}
+
+		if ($this->dryRun === true) {
+			$output->writeln('Would roll back approval ' . (string)$object->getUuid() . ' (task ' . $taskUuid . ').');
+			return self::ROLLED_BACK;
+		}
+
+		// Terminate the mirror first: a cleared backlink with a live task
+		// would leave an undecidable row in someone's inbox, while a
+		// terminated task with a stale backlink is release-idempotent.
+		$this->taskBridge->releaseFor(approval: $object, decision: 'rolled-back', deciderUid: 'occ:rollback-task-mirror');
+
+		return $this->clearBacklink(approval: $object, output: $output);
+	}//end rollBackOne()
+
+	/**
+	 * Clear the approval's `taskUuid`.
+	 *
+	 * @param ObjectEntity    $approval The approval whose task was terminated.
+	 * @param OutputInterface $output   The console output.
+	 *
+	 * @return string ROLLED_BACK, or FAILED when the write threw.
+	 */
+	private function clearBacklink(ObjectEntity $approval, OutputInterface $output): string {
+		$approvalUuid = (string)$approval->getUuid();
+		$taskUuid = $this->mirroredTaskOf(object: $approval);
+		try {
+			$this->saveWithoutTask(approval: $approval);
+			$output->writeln('Rolled back approval ' . $approvalUuid . ' (task ' . $taskUuid . ').');
+			return self::ROLLED_BACK;
+		} catch (Throwable $e) {
+			$reason = $approvalUuid . ': ' . $e->getMessage();
+			$this->logger->warning('RollbackApprovalTaskMirror could not clear taskUuid on approval ' . $reason, ['exception' => $e]);
+			$output->writeln('<error>Could not clear the backlink on approval ' . $reason . '</error>');
+			return self::FAILED;
+		}
+	}//end clearBacklink()
+
+	/**
+	 * Save the approval with its `taskUuid` cleared.
+	 *
+	 * @param ObjectEntity $approval The approval.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When the write fails.
+	 */
+	private function saveWithoutTask(ObjectEntity $approval): void {
+		$data = $approval->getObject();
+		$data['taskUuid'] = null;
+		$options = new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::APPROVAL_SCHEMA),
+			uuid: (string)$approval->getUuid()
+		);
+		$this->approvals()->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
+	}//end saveWithoutTask()
 }//end class
