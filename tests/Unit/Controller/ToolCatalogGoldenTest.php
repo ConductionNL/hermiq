@@ -167,17 +167,17 @@ class ToolCatalogGoldenTest extends TestCase {
 	 * @return ToolOversightController
 	 */
 	private function controller(?string $caller, array &$calls): ToolOversightController {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user = null;
 		if ($caller !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($caller);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
 		$agent = $this->agentAnswer();
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('find')->willReturnCallback(
 			function (mixed ...$args) use (&$calls, $agent): mixed {
 				$args = LegacyObjectArgs::positional(method: 'find', args: $args);
@@ -191,7 +191,7 @@ class ToolCatalogGoldenTest extends TestCase {
 		);
 
 		$catalog = $this->catalog();
-		$registry = $this->createMock(originalClassName: ToolRegistryFacade::class);
+		$registry = $this->createMock(type: ToolRegistryFacade::class);
 		$registry->method('listTools')->willReturnCallback(
 			function () use (&$calls, $catalog): array {
 				$calls[] = ['listTools'];
@@ -204,7 +204,7 @@ class ToolCatalogGoldenTest extends TestCase {
 		);
 
 		$threshold = [0, 1, 2, 30][$this->random->getInt(0, 3)];
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueInt')->willReturnCallback(
 			function (string $app, string $key, int $default) use (&$calls, $threshold): int {
 				$calls[] = ['getValueInt', $app, $key, $default];
@@ -212,7 +212,7 @@ class ToolCatalogGoldenTest extends TestCase {
 			}
 		);
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturnCallback(
 			function (string $uid) use (&$calls): bool {
 				$calls[] = ['isAdmin', $uid];
@@ -251,14 +251,14 @@ class ToolCatalogGoldenTest extends TestCase {
 		$this->logger = $logger;
 
 		return new ToolOversightController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			userSession: $session,
 			logger: $logger,
 			services: new ToolOversightServices(
 				agents: new ToolOversightAgents(objectService: $objectService, agentAccess: new AgentAccessService($objectService, $logger, $groups), groupManager: $groups, logger: $logger),
 				catalog: new ToolCatalogView(toolRegistry: $registry, grantResolver: new ToolGrantResolver(), appConfig: $appConfig),
-				invocations: new ToolInvocationLog(objectService: $objectService, auditTrailMapper: $this->createMock(originalClassName: AuditTrailMapper::class)),
-				grants: new ToolGrantWrites(objectService: $objectService, accessRequests: $this->createMock(originalClassName: ToolAccessRequestService::class))
+				invocations: new ToolInvocationLog(objectService: $objectService, auditTrailMapper: $this->createMock(type: AuditTrailMapper::class)),
+				grants: new ToolGrantWrites(objectService: $objectService, accessRequests: $this->createMock(type: ToolAccessRequestService::class))
 			)
 		);
 

@@ -90,10 +90,10 @@ final class ResearchStarterTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->handoffs = $this->createMock(originalClassName: HandoffService::class);
-		$this->objects  = $this->createMock(originalClassName: ResearchObjects::class);
-		$this->jobs     = $this->createMock(originalClassName: IJobList::class);
-		$this->config   = $this->createMock(originalClassName: IAppConfig::class);
+		$this->handoffs = $this->createMock(type: HandoffService::class);
+		$this->objects  = $this->createMock(type: ResearchObjects::class);
+		$this->jobs     = $this->createMock(type: IJobList::class);
+		$this->config   = $this->createMock(type: IAppConfig::class);
 		$this->objects->method('readable')->willReturnCallback(fn (string $uuid, string $schema): ?ObjectEntity => $this->object(schema: $schema));
 		$this->handoffs->method('open')->willReturnCallback(function (array $handoff): array {
 			$this->opened = $handoff;

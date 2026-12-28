@@ -114,7 +114,7 @@ class ConversationSummaryDueGoldenTest extends TestCase {
 	 */
 	private function runCase(string $label, mixed $metadata): array {
 		$reads = 0;
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturnCallback(
@@ -137,7 +137,7 @@ class ConversationSummaryDueGoldenTest extends TestCase {
 		$logger = $this->logger();
 		$handler = new ConversationManagementHandler(
 			objectService: $objectService,
-			providerFactory: $this->createMock(originalClassName: ProviderFactory::class),
+			providerFactory: $this->createMock(type: ProviderFactory::class),
 			logger: $logger
 		);
 		$handler->checkAndSummarize(conversation: $conversation);

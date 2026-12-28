@@ -94,7 +94,7 @@ class DeliveryServiceApprovalTaskNoticeTest extends TestCase {
 		$this->posted = [];
 		$this->resolved = [];
 
-		$manager = $this->createMock(originalClassName: INotificationManager::class);
+		$manager = $this->createMock(type: INotificationManager::class);
 		$manager->method('createNotification')->willReturnCallback(fn (): INotification => $this->recordingNotification());
 		$manager->method('notify')->willReturnCallback(
 			function (INotification $notification): void {
@@ -102,13 +102,13 @@ class DeliveryServiceApprovalTaskNoticeTest extends TestCase {
 			}
 		);
 
-		$broker = $this->createMock(originalClassName: IBroker::class);
+		$broker = $this->createMock(type: IBroker::class);
 		$broker->method('hasBackend')->willReturn($talk);
 
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('getAbsoluteURL')->willReturnCallback(fn (string $url): string => 'https://nc' . $url);
 
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getAppValue')->willReturn('yes');
 
 		return new DeliveryService(
@@ -117,14 +117,14 @@ class DeliveryServiceApprovalTaskNoticeTest extends TestCase {
 			urlGenerator: $urls,
 			container: $this->container(services: $this->talkServices(), notice: $notice),
 			config: $config,
-			userManager: $this->createMock(originalClassName: IUserManager::class),
-			mailer: $this->createMock(originalClassName: IMailer::class),
-			clientService: $this->createMock(originalClassName: IClientService::class),
+			userManager: $this->createMock(type: IUserManager::class),
+			mailer: $this->createMock(type: IMailer::class),
+			clientService: $this->createMock(type: IClientService::class),
 			redactionService: new RedactionService(config: $config),
-			scheduleWebhookSecretService: $this->createMock(originalClassName: ScheduleWebhookSecretService::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			talkRoomBinding: $this->createMock(originalClassName: TalkRoomBinding::class),
-			talkApprovalNotifier: $this->createMock(originalClassName: TalkApprovalNotifier::class),
+			scheduleWebhookSecretService: $this->createMock(type: ScheduleWebhookSecretService::class),
+			logger: $this->createMock(type: LoggerInterface::class),
+			talkRoomBinding: $this->createMock(type: TalkRoomBinding::class),
+			talkApprovalNotifier: $this->createMock(type: TalkApprovalNotifier::class),
 		);
 	}//end service()
 
@@ -134,18 +134,18 @@ class DeliveryServiceApprovalTaskNoticeTest extends TestCase {
 	 * @return array<string, object>
 	 */
 	private function talkServices(): array {
-		$noteToSelf = $this->createMock(originalClassName: NoteToSelfService::class);
-		$noteToSelf->method('ensureNoteToSelfExistsForUser')->willReturn($this->createMock(originalClassName: Room::class));
-		$participants = $this->createMock(originalClassName: ParticipantService::class);
-		$participants->method('getParticipant')->willReturn($this->createMock(originalClassName: Participant::class));
-		$chat = $this->createMock(originalClassName: ChatManager::class);
+		$noteToSelf = $this->createMock(type: NoteToSelfService::class);
+		$noteToSelf->method('ensureNoteToSelfExistsForUser')->willReturn($this->createMock(type: Room::class));
+		$participants = $this->createMock(type: ParticipantService::class);
+		$participants->method('getParticipant')->willReturn($this->createMock(type: Participant::class));
+		$chat = $this->createMock(type: ChatManager::class);
 		$chat->method('sendMessage')->willReturnCallback(
 			function (...$args) {
 				$this->posted[] = (string)$args[3] . ': ' . (string)$args[4];
 				return null;
 			}
 		);
-		$preview = $this->createMock(originalClassName: ApprovalPreviewBuilder::class);
+		$preview = $this->createMock(type: ApprovalPreviewBuilder::class);
 		$preview->method('toolLine')->willReturn('A line.');
 
 		return [
@@ -169,7 +169,7 @@ class DeliveryServiceApprovalTaskNoticeTest extends TestCase {
 			$services[ApprovalTaskNotice::class] = $notice;
 		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($services): object {
 				$this->resolved[] = $id;
@@ -190,7 +190,7 @@ class DeliveryServiceApprovalTaskNoticeTest extends TestCase {
 	 * @return INotification
 	 */
 	private function recordingNotification(): INotification {
-		$notification = $this->createMock(originalClassName: INotification::class);
+		$notification = $this->createMock(type: INotification::class);
 		$user = '';
 		foreach (['setApp', 'setDateTime', 'setObject', 'setSubject', 'setMessage', 'setLink'] as $setter) {
 			$notification->method($setter)->willReturn($notification);

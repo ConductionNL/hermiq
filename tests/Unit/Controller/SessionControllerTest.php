@@ -145,7 +145,7 @@ class SessionControllerTest extends TestCase {
 			engine: $this->engine,
 			objectService: $this->objectService,
 			userSession: $this->userSession,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			collaborators: new SessionCollaborators(
 				sessionRoom: $sessionRoom,
 				agentAccess: $this->agentAccess,

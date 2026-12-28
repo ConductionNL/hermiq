@@ -44,9 +44,9 @@ final class BackupNowQueueTest extends TestCase {
 	 * @return void
 	 */
 	public function testQueuesTheJobWhenAFolderOwnerIsSet(): void {
-		$store = $this->createMock(originalClassName: BackupSettingsStore::class);
+		$store = $this->createMock(type: BackupSettingsStore::class);
 		$store->method('get')->willReturn(new BackupSettings(ownerUid: 'admin'));
-		$jobs = $this->createMock(originalClassName: IJobList::class);
+		$jobs = $this->createMock(type: IJobList::class);
 		$jobs->expects($this->once())->method('add')->with(BackupNowJob::class);
 
 		$this->assertTrue(condition: (new BackupNowQueue(store: $store, jobList: $jobs))->queue());
@@ -58,9 +58,9 @@ final class BackupNowQueueTest extends TestCase {
 	 * @return void
 	 */
 	public function testQueuesNothingWithoutAFolderOwner(): void {
-		$store = $this->createMock(originalClassName: BackupSettingsStore::class);
+		$store = $this->createMock(type: BackupSettingsStore::class);
 		$store->method('get')->willReturn(new BackupSettings());
-		$jobs = $this->createMock(originalClassName: IJobList::class);
+		$jobs = $this->createMock(type: IJobList::class);
 		$jobs->expects($this->never())->method('add');
 
 		$this->assertFalse(condition: (new BackupNowQueue(store: $store, jobList: $jobs))->queue());

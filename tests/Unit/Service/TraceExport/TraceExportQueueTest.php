@@ -62,24 +62,24 @@ final class TraceExportQueueTest extends TestCase {
 	 * @return TraceExportQueue
 	 */
 	private function queue(?TraceExporter $exporter = null, ?LoggerInterface $logger = null): TraceExportQueue {
-		$this->folder = $this->createMock(originalClassName: ISimpleFolder::class);
-		$appData = $this->createMock(originalClassName: IAppData::class);
+		$this->folder = $this->createMock(type: ISimpleFolder::class);
+		$appData = $this->createMock(type: IAppData::class);
 		$appData->method('getFolder')->willThrowException(new NotFoundException());
 		$appData->method('newFolder')->willReturn($this->folder);
-		$factory = $this->createMock(originalClassName: IAppDataFactory::class);
+		$factory = $this->createMock(type: IAppDataFactory::class);
 		$factory->method('get')->willReturn($appData);
 
-		$settings = $this->createMock(originalClassName: TraceExportSettings::class);
+		$settings = $this->createMock(type: TraceExportSettings::class);
 		$settings->method('exports')->willReturn(true);
 		$settings->method('get')->willReturn(['content' => 'full']);
-		$this->jobs = $this->createMock(originalClassName: IJobList::class);
+		$this->jobs = $this->createMock(type: IJobList::class);
 
 		return new TraceExportQueue(
 			$settings,
-			($exporter ?? $this->createMock(originalClassName: TraceExporter::class)),
+			($exporter ?? $this->createMock(type: TraceExporter::class)),
 			$this->jobs,
 			$factory,
-			($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
+			($logger ?? $this->createMock(type: LoggerInterface::class))
 		);
 	}//end queue()
 
@@ -89,7 +89,7 @@ final class TraceExportQueueTest extends TestCase {
 	 * @return void
 	 */
 	public function testAChatTurnIsQueued(): void {
-		$exporter = $this->createMock(originalClassName: TraceExporter::class);
+		$exporter = $this->createMock(type: TraceExporter::class);
 		$exporter->expects($this->once())->method('fromChatTurn')->with(['q' => 1], 'full', 'org-1')->willReturn(['traceId' => 't1']);
 		$queue = $this->queue(exporter: $exporter);
 		$this->folder->expects($this->once())->method('newFile')->with('t1.json', '{"traceId":"t1"}');
@@ -104,9 +104,9 @@ final class TraceExportQueueTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingChatTurnIsNotQueued(): void {
-		$exporter = $this->createMock(originalClassName: TraceExporter::class);
+		$exporter = $this->createMock(type: TraceExporter::class);
 		$exporter->method('fromChatTurn')->willThrowException(new RuntimeException('bad turn'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with($this->stringContains('bad turn'));
 
 		$this->assertFalse($this->queue(exporter: $exporter, logger: $logger)->enqueueChatTurn(turn: []));
@@ -119,7 +119,7 @@ final class TraceExportQueueTest extends TestCase {
 	 */
 	public function testABatchOfOnlyMalformedFilesIsNull(): void {
 		$queue = $this->queue();
-		$file = $this->createMock(originalClassName: ISimpleFile::class);
+		$file = $this->createMock(type: ISimpleFile::class);
 		$file->method('getContent')->willReturn('not json');
 		$file->expects($this->once())->method('delete');
 		$this->folder->method('getDirectoryListing')->willReturn([$file]);
@@ -135,7 +135,7 @@ final class TraceExportQueueTest extends TestCase {
 	 */
 	public function testMalformedAndMissingBatches(): void {
 		$queue = $this->queue();
-		$file = $this->createMock(originalClassName: ISimpleFile::class);
+		$file = $this->createMock(type: ISimpleFile::class);
 		$file->method('getContent')->willReturn('"a string"');
 		$this->folder->method('getFile')->willReturnCallback(
 			static function (string $name) use ($file): ISimpleFile {

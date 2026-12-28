@@ -49,8 +49,8 @@ class HealthControllerTest extends TestCase {
 	public function testTheThreeAnswers(): void {
 		$answers = [];
 		foreach ([true, false, null] as $available) {
-			$settings = $this->createMock(originalClassName: SettingsService::class);
-			$logger = $this->createMock(originalClassName: LoggerInterface::class);
+			$settings = $this->createMock(type: SettingsService::class);
+			$logger = $this->createMock(type: LoggerInterface::class);
 			if ($available === null) {
 				$failure = new RuntimeException(message: 'down');
 				$settings->method('isOpenRegisterAvailable')->willThrowException($failure);
@@ -61,7 +61,7 @@ class HealthControllerTest extends TestCase {
 			}
 
 			$response = (new HealthController(
-				request: $this->createMock(originalClassName: IRequest::class),
+				request: $this->createMock(type: IRequest::class),
 				settingsService: $settings,
 				logger: $logger
 			))->index();

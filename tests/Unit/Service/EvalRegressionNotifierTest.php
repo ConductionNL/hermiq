@@ -38,7 +38,7 @@ class EvalRegressionNotifierTest extends TestCase {
 	 */
 	public function testTheOwnerIsToldAboutTheRun(): void {
 		$recorded = [];
-		$notification = $this->createMock(originalClassName: INotification::class);
+		$notification = $this->createMock(type: INotification::class);
 		foreach (['setApp', 'setUser', 'setDateTime', 'setObject', 'setSubject'] as $setter) {
 			$notification->method($setter)->willReturnCallback(
 				function (mixed ...$args) use (&$recorded, $setter, $notification): INotification {
@@ -48,7 +48,7 @@ class EvalRegressionNotifierTest extends TestCase {
 			);
 		}
 
-		$manager = $this->createMock(originalClassName: IManager::class);
+		$manager = $this->createMock(type: IManager::class);
 		$manager->method('createNotification')->willReturn($notification);
 		$manager->expects($this->once())->method('notify')->with($notification);
 
@@ -71,7 +71,7 @@ class EvalRegressionNotifierTest extends TestCase {
 	 */
 	public function testWithoutAPreviousRunThereIsNoPreviousPercentage(): void {
 		$recorded = [];
-		$notification = $this->createMock(originalClassName: INotification::class);
+		$notification = $this->createMock(type: INotification::class);
 		$notification->method('setSubject')->willReturnCallback(
 			function (string $subject, array $parameters) use (&$recorded, $notification): INotification {
 				$recorded = $parameters;
@@ -82,7 +82,7 @@ class EvalRegressionNotifierTest extends TestCase {
 			$notification->method($setter)->willReturnSelf();
 		}
 
-		$manager = $this->createMock(originalClassName: IManager::class);
+		$manager = $this->createMock(type: IManager::class);
 		$manager->method('createNotification')->willReturn($notification);
 
 		(new EvalRegressionNotifier(notifications: $manager))->notify(owner: 'fenna', runId: 'run-7', parameters: ['previous' => null, 'current' => 0.4]);

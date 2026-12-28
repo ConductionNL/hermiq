@@ -182,7 +182,7 @@ final class AppAssistantResolverTest extends TestCase {
 	 */
 	public function testAFailedLaterPageKeepsTheAgentsAlreadySeen(): void {
 		$first = [$this->agent(uuid: 'other', slug: 'hydra-console'), $this->agent(uuid: 'of-app', slug: 'subsidies')];
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('setRegister')->willReturnSelf();
 		$objects->method('setSchema')->willReturnSelf();
 		$objects->method('findAll')->willReturnCallback(
@@ -194,12 +194,12 @@ final class AppAssistantResolverTest extends TestCase {
 				return $first;
 			}
 		);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->exactly(count: 2))
 			->method('warning')
 			->with($this->stringStartsWith(prefix: '[AppAssistantResolver] Agent lookup failed: store down'));
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
-		$access = new AgentAccessService(objectService: $objects, logger: $this->createMock(originalClassName: LoggerInterface::class), groupManager: $groups);
+		$groups = $this->createMock(type: IGroupManager::class);
+		$access = new AgentAccessService(objectService: $objects, logger: $this->createMock(type: LoggerInterface::class), groupManager: $groups);
 		$resolver = new AppAssistantResolver(objectService: $objects, agentAccess: $access, logger: $logger, pageSize: 2);
 
 		self::assertSame(expected: 'of-app', actual: $resolver->resolve(userId: 'alice', appId: 'subsidies'));

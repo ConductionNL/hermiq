@@ -93,7 +93,7 @@ class AnalyticsComputeGoldenTest extends TestCase {
 
 			$reads = [];
 			$schema = '';
-			$objectService = $this->createMock(originalClassName: ObjectService::class);
+			$objectService = $this->createMock(type: ObjectService::class);
 			$objectService->method('setRegister')->willReturnCallback(
 				function (string $register) use (&$reads, $objectService): ObjectService {
 					$reads[] = ['setRegister', $register];
@@ -122,7 +122,7 @@ class AnalyticsComputeGoldenTest extends TestCase {
 				}
 			);
 
-			$mapper = $this->createMock(originalClassName: AuditTrailMapper::class);
+			$mapper = $this->createMock(type: AuditTrailMapper::class);
 			$mapper->method('findAll')->willReturnCallback(
 				function (mixed ...$args) use (&$reads, $runs): array {
 					$reads[] = ['findAll', $this->passed(class: AuditTrailMapper::class, method: 'findAll', args: $args), count($runs)];

@@ -61,7 +61,7 @@ class TalkTurnDispatcherProvidersTest extends TestCase {
 			eval('namespace OCP\\TaskProcessing; interface ITriggerableProvider { public function trigger(): void; }');
 		}
 
-		return $this->createMock(originalClassName: self::TRIGGERABLE_PROVIDER);
+		return $this->createMock(type: self::TRIGGERABLE_PROVIDER);
 
 	}//end triggerable()
 

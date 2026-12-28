@@ -260,11 +260,11 @@ class LlmSettingsConnectionReportTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheControllerReportsOnlyASaveThatSucceeded(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->with('llm')->willReturn(['chatProvider' => 'ollama']);
 
 		$merged = ['chatProvider' => 'ollama', 'ollamaConfig' => ['url' => 'http://ollama:11434']];
-		$handler = $this->createMock(originalClassName: LlmSettingsHandler::class);
+		$handler = $this->createMock(type: LlmSettingsHandler::class);
 		$handler->method('updateLLMSettingsOnly')->willReturnOnConsecutiveCalls(
 			$merged,
 			$this->throwException(exception: new RuntimeException('disk full'))

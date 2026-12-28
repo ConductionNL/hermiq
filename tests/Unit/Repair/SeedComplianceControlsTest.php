@@ -168,7 +168,7 @@ class SeedComplianceControlsTest extends TestCase {
 			logger: $this->createMock(LoggerInterface::class),
 		);
 
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method(constraint: 'info')
 			->with($this->stringContains(string: '(3 framework(s), 13 control(s) new)'));
 		$step->run(output: $output);
@@ -208,7 +208,7 @@ class SeedComplianceControlsTest extends TestCase {
 			logger: $this->createMock(LoggerInterface::class),
 		);
 
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method(constraint: 'info')
 			->with($this->stringContains(string: '(2 framework(s), 12 control(s) new)'));
 		$step->run(output: $output);

@@ -145,7 +145,7 @@ final class AgentsControllerFailuresTest extends TestCase {
 	 * @return void
 	 */
 	private function expectErrorLogged(string $message): void {
-		$this->logger->expects($this->once())->method('error')->with($message, $this->isType('array'));
+		$this->logger->expects($this->once())->method('error')->with($message, $this->isArray());
 	}//end expectErrorLogged()
 
 	/**

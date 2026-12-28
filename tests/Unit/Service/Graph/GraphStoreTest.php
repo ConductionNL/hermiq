@@ -21,6 +21,7 @@ use OCA\Hermiq\Service\Graph\GraphStore;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -31,7 +32,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * Tests for GraphStore.
  */
 #[CoversClass(\OCA\Hermiq\Service\Graph\GraphStore::class)]
-#[UsesClass(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
+#[UsesTrait(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
 class GraphStoreTest extends TestCase {
 
 	/**

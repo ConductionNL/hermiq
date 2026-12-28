@@ -46,8 +46,8 @@ final class SeedClockTest extends TestCase {
 
 		$this->assertStringEndsWith(suffix: '+00:00', string: $iso);
 		$moment = new DateTimeImmutable($iso);
-		$this->assertGreaterThanOrEqual(expected: $before, actual: $moment->getTimestamp());
-		$this->assertLessThanOrEqual(expected: $after, actual: $moment->getTimestamp());
+		$this->assertGreaterThanOrEqual(minimum: $before, actual: $moment->getTimestamp());
+		$this->assertLessThanOrEqual(maximum: $after, actual: $moment->getTimestamp());
 		$this->assertSame(
 			expected: (new DateTimeImmutable('@' . $moment->getTimestamp()))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d'),
 			actual: (new SeedClock())->now(format: 'Y-m-d')

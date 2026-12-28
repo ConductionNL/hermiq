@@ -99,18 +99,18 @@ class TalkApprovalReactionListenerEdgeTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->bridge = $this->createMock(originalClassName: TalkBridge::class);
-		$this->binding = $this->createMock(originalClassName: TalkApprovalBinding::class);
-		$this->approvals = $this->createMock(originalClassName: ApprovalService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->inbox = $this->createMock(originalClassName: ApprovalInbox::class);
+		$this->bridge = $this->createMock(type: TalkBridge::class);
+		$this->binding = $this->createMock(type: TalkApprovalBinding::class);
+		$this->approvals = $this->createMock(type: ApprovalService::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
+		$this->inbox = $this->createMock(type: ApprovalInbox::class);
 
 		$this->listener = new TalkApprovalReactionListener(
 			bridge: $this->bridge,
 			approvalBinding: $this->binding,
 			reactionDecider: new TalkReactionDecider(
 				approvalService: $this->approvals,
-				taskCompletion: $this->createMock(originalClassName: MirrorTaskCompletion::class)
+				taskCompletion: $this->createMock(type: MirrorTaskCompletion::class)
 			),
 			logger: $this->logger,
 			approvalInbox: $this->inbox

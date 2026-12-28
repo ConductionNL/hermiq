@@ -266,23 +266,23 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 	private function service(AbstractLogger $logger): FederatedStoreCatalog {
 		$routes = $this->extraRoutes + $this->routes();
 
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $url, array $options) use ($routes): IResponse {
 				$this->calls[] = ['anonymousGet', $url, $options];
 				return $this->respond(answer: $this->route(routes: $routes, path: $url));
 			}
 		);
-		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService = $this->createMock(type: IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
+		$cacheFactory = $this->createMock(type: ICacheFactory::class);
 		$cacheFactory->method('isAvailable')->willReturn(false);
 
 		$container = null;
 		$brokerMode = $this->pick(pool: ['absent', 'answers', 'answers', 'refuses', 'forbidden']);
 		if ($brokerMode !== 'absent') {
-			$container = $this->createMock(originalClassName: ContainerInterface::class);
+			$container = $this->createMock(type: ContainerInterface::class);
 			$container->method('get')->willReturnCallback(
 				function (string $id) use ($brokerMode, $routes): CredentialBrokerService {
 					$this->calls[] = ['container', $id];
@@ -464,7 +464,7 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 			throw new RuntimeException('Client error: 403 rate limit exceeded');
 		}
 
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(type: IResponse::class);
 		$response->method('getStatusCode')->willReturn($answer['status']);
 		$response->method('getBody')->willReturn($answer['body']);
 		return $response;

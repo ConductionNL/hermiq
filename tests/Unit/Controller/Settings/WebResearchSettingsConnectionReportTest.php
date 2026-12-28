@@ -57,10 +57,10 @@ class WebResearchSettingsConnectionReportTest extends TestCase {
 	 * @return int The response status.
 	 */
 	private function save(?array $merged): int {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->with('webResearch')->willReturn(['searchProvider' => 'searxng']);
 
-		$handler = $this->createMock(originalClassName: WebResearchSettingsHandler::class);
+		$handler = $this->createMock(type: WebResearchSettingsHandler::class);
 		if ($merged === null) {
 			$handler->method('updateWebResearchSettingsOnly')->willThrowException(new RuntimeException('disk full'));
 		} else {
