@@ -106,6 +106,13 @@ final class TurnSystemPromptTest extends TestCase {
 		);
 	}
 
+	/**
+	 * The Context preamble sits after the prompt and ahead of the retrieved context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-context-system/spec.md#scenario-an-agent-with-an-attached-context-runs-a-turn
+	 */
 	public function testRetrievedContextIsAppendedLast(): void {
 		$run = $this->turn(['prompt' => 'P'], ['text' => 'Doc 1 says yes.']);
 		$run->contextPreamble = 'Pre';

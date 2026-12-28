@@ -175,6 +175,7 @@ test.describe('memory-knowledge-bases: pages, upload, notices and the owner-only
 		).toBeVisible()
 	})
 
+	// @e2e knowledge-bases::a-procurement-officer-builds-a-knowledge-base
 	test('documents uploaded on the detail page land in its folder with an indexing state', async ({
 		page,
 	}) => {

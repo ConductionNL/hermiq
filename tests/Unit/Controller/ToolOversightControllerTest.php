@@ -1461,6 +1461,8 @@ class ToolOversightControllerTest extends TestCase {
 	 * What reaches the save is the grant list the schema declares, whatever the body held.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/structured-tool-grants/spec.md#scenario-the-written-shape-is-the-one-the-schema-declares
 	 */
 	public function testAStructuredBodyReachesTheSaveAsGrantStrings(): void {
 		$this->objectService->method('find')->willReturn($this->agent(['tools' => []], 'alice'));

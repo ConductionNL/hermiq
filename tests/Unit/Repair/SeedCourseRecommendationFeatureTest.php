@@ -258,6 +258,9 @@ class SeedCourseRecommendationFeatureTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/repair-steps/spec.md
+	 *
+	 * @spec openspec/specs/repair-steps/spec.md#scenario-a-seed-writes-under-an-elevated-identity
+	 * @spec openspec/specs/repair-steps/spec.md#scenario-a-standalone-unit-run-exercises-the-elevated-branch
 	 */
 	public function testTheSeedRunsUnderTheSystemIdentity(): void {
 		$objectService = $this->objectService(['agentaifeature' => []]);
@@ -316,6 +319,8 @@ class SeedCourseRecommendationFeatureTest extends TestCase {
 	 * A failing write warns and returns — it never aborts the repair pass.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-steps/spec.md#scenario-one-failed-write-does-not-stop-the-seeds-that-follow-it
 	 */
 	public function testAFailingWriteIsReportedAndNotThrown(): void {
 		$objectService = $this->objectService(['agentaifeature' => []], failWrites: true);

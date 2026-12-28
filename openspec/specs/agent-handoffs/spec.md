@@ -11,6 +11,7 @@ Hermiq MUST record every piece of work an agent starts without waiting for it as
 - GIVEN a chat agent granted `openregister.runFlow` for the flow "Vergunningcheck"
 - WHEN a case handler asks "Controleer of voor Kerkstraat 12 een vergunning nodig is"
 - THEN the agent answers at once that the check is running, and the chat shows "Waiting for 'Vergunningcheck' (started 14:02)"
+- @e2e covered by tests/e2e/spec-coverage/hand-off-and-wait.spec.ts "an open handoff shows \"Waiting for\" under the answer that started it"; the handoff opening is FlowHandoffsTest::testAQueuedRunOpensAFlowHandoff (phpunit) and the line text is handoff-lines.spec.js "says what a handoff is waiting for and when it started" (vitest)
 
 ### Requirement: A finished handoff returns its result as a new turn in the same conversation (REQ-HANDOFF-002)
 

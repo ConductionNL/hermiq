@@ -112,22 +112,17 @@ answer SHALL hold no credential or endpoint secret.
 Rows: `op-health`. Board: `hermiq/HmConnections`.
 
 #### Scenario: A provider is configured
-@e2e exclude covered by ChatHealthControllerTest::testHealthOkWhenProviderConfigured (phpunit; a configured provider answers 200 with status "ok" and the chat and stream capabilities); answering another status for it fails the test
 - **GIVEN** a configured chat provider that answers
 - **WHEN** the companion requests `GET /api/chat/health`
 - **THEN** the answer is 200 with status "ok"
-@e2e exclude an API answer, not a page; proven by tests/Unit/Controller/ChatHealthControllerTest.php (testHealthOkWhenProviderConfigured) (phpunit)
 
 #### Scenario: No provider is configured
-@e2e exclude covered by ChatHealthControllerTest::testHealthUnconfiguredIsStillHealthy and ::testNoAnswerHoldsAnyCredentialOrEndpoint (phpunit; no provider answers 200 with status "unconfigured" and no capabilities, and neither this answer nor the configured or failing ones carry the provider's key or endpoint); adding either to an answer fails the test
 - **GIVEN** no chat provider is configured
 - **WHEN** the companion requests `GET /api/chat/health`
 - **THEN** the answer says chat is not configured and holds no secret
-@e2e exclude an API answer, not a page; proven by tests/Unit/Controller/ChatHealthControllerTest.php (testHealthUnconfiguredIsStillHealthy, testHealthAnswerHoldsNoSecret) (phpunit)
 
 #### Scenario: The connections page shows chat health with each dependency
 - **GIVEN** a functional administrator at Gemeente Zuiddrecht, with Ollama answering and the speech service not reachable
 - **WHEN** they open the connections page in Hermiq
 - **THEN** the page shows whether chat works, above a list of the AI provider, the default model, OpenRegister, Talk, the speech service and web search, each with its own state and the time it was checked
 - **AND** the speech service row says it does not answer, and no row shows a key or secret
-@e2e exclude the block's rendering is proven by tests/vitest/chat-health-block.spec.js (vitest)
