@@ -73,12 +73,14 @@ the instance. A person who is not a Nextcloud administrator SHALL NOT see the se
 Rows: `op-rbac`. Board: `hermiq/HmTenantOps`.
 
 #### Scenario: An administrator gives the DPO group one action
+@e2e exclude covered by tests/Unit/Controller/ActionMatrixControllerTest.php::testAnAdministratorGivesTheDpoGroupOneAction (phpunit)
 - **GIVEN** an administrator on the tenant management page and a group `dpo`
 - **WHEN** they add `dpo` to the action labelled for acknowledging an AI feature and save
 - **THEN** the stored matrix maps `aifeature.acknowledge` to `["admin", "dpo"]`
 - **AND** a member of `dpo` can acknowledge an AI feature from then on
 
 #### Scenario: Reset to the seeded value
+@e2e exclude covered by tests/Unit/Controller/ActionMatrixControllerTest.php::testSavingTheSeededValueResetsTheActionAndClearsTheChangedMark (phpunit)
 - **GIVEN** `compliance.view-dashboard` maps to `["admin", "auditors"]` and the seed says `["admin"]`
 - **WHEN** the administrator resets that action
 - **THEN** the stored matrix maps it to `["admin"]` and the section no longer marks it as changed
