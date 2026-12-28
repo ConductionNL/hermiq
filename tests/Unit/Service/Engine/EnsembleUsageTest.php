@@ -60,4 +60,21 @@ final class EnsembleUsageTest extends TestCase {
 			$usage['usageByModel']
 		);
 	}//end testEveryCallIsSummedAndKeptPerModel()
+	/**
+	 * A count that is a whole number in one call and a fraction in another sums as a float;
+	 * whole numbers on both sides stay whole.
+	 *
+	 * @return void
+	 */
+	public function testAWholeNumberAndAFractionSumAsAFloat(): void {
+		$calls = [
+			['provider' => 'ollama', 'model' => 'a', 'usage' => ['llmSeconds' => 2, 'promptTokens' => 7]],
+			['provider' => 'ollama', 'model' => 'b', 'usage' => ['llmSeconds' => 0.5, 'promptTokens' => 3]],
+		];
+
+		$usage = EnsembleUsage::sum(calls: $calls);
+
+		self::assertSame(2.5, $usage['llmSeconds']);
+		self::assertSame(10, $usage['promptTokens']);
+	}//end testAWholeNumberAndAFractionSumAsAFloat()
 }//end class
