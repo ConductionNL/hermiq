@@ -10,12 +10,6 @@
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedTextWithQuotes>
   </file>
-  <file src="lib/Controller/McpRunController.php">
-    <InvalidOperand>
-      <code><![CDATA[(microtime(true) - $startedAt) * 1000]]></code>
-      <code><![CDATA[(microtime(true) - $startedAt) * 1000]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Middleware/Support/ApiPathAliases.php">
     <UnusedMethod>
       <code><![CDATA[alias]]></code>
@@ -300,19 +294,7 @@
       <code><![CDATA[writeSummary]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/BudgetLimits.php">
-    <InvalidOperand>
-      <code><![CDATA[$tokensUsed * $rate]]></code>
-      <code><![CDATA[($eurUsed / $this->eurLimit) * 100]]></code>
-      <code><![CDATA[($tokensUsed * $rate) / 1000]]></code>
-      <code><![CDATA[($used / $this->tokenLimit) * 100]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Service/BudgetService.php">
-    <InvalidOperand>
-      <code><![CDATA[$avgTotal * $rate]]></code>
-      <code><![CDATA[($avgTotal * $rate) / 1000]]></code>
-    </InvalidOperand>
     <UnusedMethod>
       <code><![CDATA[findBudgetTenantScoped]]></code>
       <code><![CDATA[tenantBudgets]]></code>
@@ -384,9 +366,6 @@
     </UnusedMethod>
   </file>
   <file src="lib/Service/ComplianceService.php">
-    <InvalidOperand>
-      <code><![CDATA[($satisfied / $total) * 100]]></code>
-    </InvalidOperand>
     <UnusedMethod>
       <code><![CDATA[accessReviewOutcome]]></code>
       <code><![CDATA[computeControlStatus]]></code>
@@ -607,11 +586,6 @@
       <code><![CDATA[threshold]]></code>
       <code><![CDATA[view]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/EvalRegressionNotifier.php">
-    <InvalidOperand>
-      <code><![CDATA[(float)$passRate * 100]]></code>
-    </InvalidOperand>
   </file>
   <file src="lib/Service/FederatedStoreCatalog.php">
     <UnusedMethod>
