@@ -320,6 +320,20 @@ describe('SkillEvalEvidence mounted', () => {
 		expect(w.find('.skill-eval-evidence__trend').exists()).toBe(false)
 	})
 
+	it('tells a skill with no evidence and no linked dataset how to get evidence, with no metric', async () => {
+		skillStore.fetchObject.mockResolvedValue({ levelEvidence: {} })
+		datasetStore.fetchCollection.mockResolvedValue([
+			{ uuid: 'd3', skillRefs: ['other'] },
+		])
+		const w = await mountIt(SkillEvalEvidence)
+		const empty = w.find('.skill-eval-evidence__empty').text()
+		expect(empty).toContain('No eval evidence yet')
+		expect(empty).toContain('Link this skill to an evaluation dataset')
+		expect(w.find('.skill-eval-evidence__facts').exists()).toBe(false)
+		expect(w.find('.skill-eval-evidence__trend').exists()).toBe(false)
+		expect(w.text()).not.toMatch(/\d+%/)
+	})
+
 	it('names the delta per mode and asks to link a dataset when none is', async () => {
 		datasetStore.fetchCollection.mockResolvedValueOnce([])
 		const w = await mountIt(SkillEvalEvidence)
