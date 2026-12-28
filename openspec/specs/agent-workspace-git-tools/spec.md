@@ -99,12 +99,16 @@ them and the model still reporting that it has none.
 - AND no entry MUST be removed to let the model reach the workspace directly
 
 #### Scenario: A shell built-in would expose both live secrets
+@e2e exclude partly covered by exapp/llm-runner/test/denylist-integrity.test.js > 'every shell and filesystem built-in stays denied' (node): Bash, BashOutput, KillShell and the file and web built-ins stay on the denylist a governed turn builds, so re-enabling one fails the test. That the refusal is recorded with its grounds is not asserted.
+
 - GIVEN a governed run whose CLI child holds the provider credential and the per-run proxy URL in its environment
 - WHEN a shell or environment-reading built-in is proposed for re-enablement
 - THEN the proposal MUST be refused
 - AND the refusal MUST be recorded on the grounds that the model would gain the personal subscription credential and the run's bearer token
 
 #### Scenario: Tool search stays available
+@e2e exclude covered by exapp/llm-runner/test/denylist-integrity.test.js > 'tool search stays available, or the governed tools become unreachable' (node): the denylist a governed turn builds does not contain ToolSearch; adding it turns the test red. That its carve-out is documented at the point of edit is not asserted.
+
 - GIVEN the disallowed built-in tool list
 - WHEN it is reviewed or edited for any reason
 - THEN the tool-search built-in MUST remain absent from it
@@ -130,6 +134,8 @@ exists for the run MUST be refused.
 @e2e exclude a per-run server-side workspace addressed over the MCP endpoint, no screen; covered by PHPUnit in tests/Unit/Service/Workspace/ServerSideWorkspaceProviderTest.php, WorkspaceRunScopeTest.php and tests/Unit/Controller/McpRunControllerWorkspaceScopeTest.php
 
 #### Scenario: One run cannot address another run's workspace
+@e2e exclude partly covered by tests/Unit/Service/Workspace/ServerSideWorkspaceProviderTest.php::testTwoRunsGetTwoWorkspacesAndTheIdIsNotTheRunId and tests/Unit/Controller/McpRunControllerWorkspaceScopeTest.php::testTheDispatchRunsInsideTheTokensRunAndLeavesItAfterwards (phpunit): two runs get two distinct workspace roots and the dispatch enters the scope of the caller's own token. A call that supplies the other run's workspace identifier and is refused is not tested.
+
 - GIVEN two concurrent runs each holding their own run token
 - WHEN one run supplies a workspace identifier belonging to the other
 - THEN the invocation MUST be refused
