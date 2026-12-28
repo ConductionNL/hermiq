@@ -60,4 +60,5 @@ For a custom tool with `waitForCallback`, hermiq MUST send the workflow a result
 - WHEN they press "Fill in for an n8n workflow"
 - THEN the method is POST, the path is `/webhook/permit_flow`, "Wait for the workflow to post its result back" is on with a deadline field, and the form explains the steps to add in n8n (`hermiqResultUrl` and `hermiqResultToken`, "Respond to Webhook", `X-Hermiq-Result-Token`)
 - AND nothing is saved until they save
+- @e2e exclude covered by custom-tool-form.spec.js::fills the target in for an n8n workflow and shows what to add to it (vitest; the mounted form is read from its fields and rendered text, and the tool is saved only on the explicit save)
 
