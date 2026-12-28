@@ -33,6 +33,7 @@ use OCA\Hermiq\TaskProcessing\Text2TextReformulationProvider;
 use OCP\TaskProcessing\Exception\ProcessingException;
 use OCP\TaskProcessing\TaskTypes\TextToTextReformulation;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -48,7 +49,7 @@ use RuntimeException;
 #[CoversClass(AbstractTextProvider::class)]
 #[CoversClass(Text2TextReformulationProvider::class)]
 #[CoversClass(ContextAgentProvider::class)]
-#[CoversClass(EmptyOptionalShapesTrait::class)]
+#[CoversTrait(EmptyOptionalShapesTrait::class)]
 class TextProviderContractTest extends TestCase {
 	/**
 	 * The LLM seam.

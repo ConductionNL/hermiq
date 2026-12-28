@@ -37,6 +37,7 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -143,7 +144,7 @@ class ChatStreamCoverageController extends ChatStreamController {
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\StreamYieldChannel::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
-#[UsesClass(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
+#[UsesTrait(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 class ChatStreamControllerCoverageTest extends TestCase {
 

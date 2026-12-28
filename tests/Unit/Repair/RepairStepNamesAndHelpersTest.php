@@ -46,6 +46,7 @@ use OCA\OpenRegister\Service\SchemaDeletionService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -57,7 +58,7 @@ use ReflectionMethod;
 #[CoversClass(\OCA\Hermiq\Repair\CollectAppAgentTemplates::class)]
 #[CoversClass(\OCA\Hermiq\Repair\ColumnMigrationRun::class)]
 #[CoversClass(\OCA\Hermiq\Repair\EnableEngineOnInstall::class)]
-#[CoversClass(\OCA\Hermiq\Repair\FindsSeedObjectByName::class)]
+#[CoversTrait(\OCA\Hermiq\Repair\FindsSeedObjectByName::class)]
 #[CoversClass(\OCA\Hermiq\Repair\InitializeSettings::class)]
 #[CoversClass(\OCA\Hermiq\Repair\MigrateAgentData::class)]
 #[CoversClass(\OCA\Hermiq\Repair\MirrorPendingApprovalsToTasks::class)]
