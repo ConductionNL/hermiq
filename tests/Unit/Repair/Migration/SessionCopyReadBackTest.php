@@ -53,12 +53,14 @@ final class SessionCopyReadBackTest extends TestCase {
 	}//end entity()
 
 	/**
-	 * A missing copy and an emptied copy are counted, named and stored; a good one is not.
+	 * Run the read-back over three conversations: one good copy, one emptied, one missing.
 	 *
-	 * @return void
+	 * @param array<string, string> $stored Receives what is written to the app config, by key.
+	 * @param IOutput               $output The repair output.
+	 *
+	 * @return int The number of differing copies.
 	 */
-	public function testDifferingAndMissingCopiesAreCountedAndStored(): void {
-		$stored = [];
+	private function runOverThreeConversations(array &$stored, IOutput $output): int {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value) use (&$stored): bool {
@@ -66,29 +68,45 @@ final class SessionCopyReadBackTest extends TestCase {
 				return true;
 			}
 		);
-		$output = $this->createMock(IOutput::class);
-		$output->expects($this->once())->method('warning');
+		$readBack = new SessionCopyReadBack(appConfig: $config, logger: $this->createMock(LoggerInterface::class));
 
-		$sources = [
-			'conversation' => [
-				$this->entity('c-1', ['id' => 'c-1', 'title' => 'One']),
-				$this->entity('c-2', ['id' => 'c-2', 'title' => 'Two']),
-				$this->entity('c-3', ['id' => 'c-3', 'title' => 'Three']),
-			],
-			'message'      => [],
-		];
+		return $readBack->run(reads: $this->readsOfThreeConversations(), output: $output);
+	}//end runOverThreeConversations()
+
+	/**
+	 * Three source conversations, of which the first copy is good, the second emptied and the third missing.
+	 *
+	 * @return SessionCopyReads
+	 */
+	private function readsOfThreeConversations(): SessionCopyReads {
+		$sources = [];
+		foreach (['c-1' => 'One', 'c-2' => 'Two', 'c-3' => 'Three'] as $uuid => $title) {
+			$sources[] = $this->entity($uuid, ['id' => $uuid, 'title' => $title]);
+		}
+
 		$copies = [
 			'c-1' => $this->entity('c-1', ['id' => 'c-1', 'title' => 'One', 'triggerOrigin' => 'human']),
 			'c-2' => $this->entity('c-2', ['id' => 'c-2', 'title' => '', 'triggerOrigin' => 'human']),
 		];
-
-		$count = (new SessionCopyReadBack(appConfig: $config, logger: $this->createMock(LoggerInterface::class)))->run(
-			reads: new SessionCopyReads(
-				sourcesOf: static fn (string $schema): array => ($sources[$schema] ?? []),
-				copyOf: static fn (string $schema, string $uuid): ?ObjectEntity => ($copies[$uuid] ?? null),
-			)->copiedIn(['conversation' => ['c-1', 'c-2', 'c-3']]),
-			output: $output
+		$reads = new SessionCopyReads(
+			sourcesOf: static fn (string $schema): array => ($schema === 'conversation' ? $sources : []),
+			copyOf: static fn (string $schema, string $uuid): ?ObjectEntity => ($copies[$uuid] ?? null),
 		);
+
+		return $reads->copiedIn(['conversation' => ['c-1', 'c-2', 'c-3']]);
+	}//end readsOfThreeConversations()
+
+	/**
+	 * A missing copy and an emptied copy are counted, named and stored; a good one is not.
+	 *
+	 * @return void
+	 */
+	public function testDifferingAndMissingCopiesAreCountedAndStored(): void {
+		$stored = [];
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('warning');
+
+		$count = $this->runOverThreeConversations(stored: $stored, output: $output);
 
 		$this->assertSame(2, $count);
 		$this->assertSame(

@@ -56,6 +56,7 @@ namespace OCA\Hermiq\Repair;
 use OCA\Hermiq\Repair\Migration\FamilyMigration;
 use OCA\Hermiq\Repair\Migration\MigratedConversation;
 use OCA\Hermiq\Repair\Migration\ProvenanceTarget;
+use OCA\Hermiq\Repair\Migration\SessionCopyLookup;
 use OCA\Hermiq\Repair\Migration\SessionCopyReadBack;
 use OCA\Hermiq\Repair\Migration\SessionCopyReads;
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
@@ -258,15 +259,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 
 		$corrupted = $this->verifyCopies(objectService: $objectService, output: $output);
 
-		$detail = sprintf(
-			'sessions: %d copied, %d already present, %d failed; turns: %d copied, %d already present, %d failed',
-			$sessions['copied'],
-			$sessions['present'],
-			$sessions['failed'],
-			$turns['copied'],
-			$turns['present'],
-			$turns['failed']
-		);
+		$detail = $this->describeRun(sessions: $sessions, turns: $turns);
 
 		$output->info('Hermiq session migration — ' . $detail);
 		$this->logger->info('[hermiq] session-data-migration: ' . $detail);
@@ -303,6 +296,26 @@ class MigrateConversationsToSessions implements IRepairStep {
 
 		return $readBack->run(reads: $reads, output: $output);
 	}//end verifyCopies()
+
+	/**
+	 * The one-line summary of both families' counts.
+	 *
+	 * @param array{copied: int, present: int, failed: int} $sessions The session counts.
+	 * @param array{copied: int, present: int, failed: int} $turns    The turn counts.
+	 *
+	 * @return string The summary.
+	 */
+	private function describeRun(array $sessions, array $turns): string {
+		return sprintf(
+			'sessions: %d copied, %d already present, %d failed; turns: %d copied, %d already present, %d failed',
+			$sessions['copied'],
+			$sessions['present'],
+			$sessions['failed'],
+			$turns['copied'],
+			$turns['present'],
+			$turns['failed']
+		);
+	}//end describeRun()
 
 	/**
 	 * Copy one source schema onto its target, live rows and archived rows alike.
@@ -354,13 +367,24 @@ class MigrateConversationsToSessions implements IRepairStep {
 		}
 
 		if ($this->persist(objectService: $objectService, migrated: $migrated) === true) {
-			$this->copied[$migrated->sourceSchema][] = $migrated->uuid;
-
-			return 'copied';
+			return $this->markCopied(migrated: $migrated);
 		}
 
 		return 'failed';
 	}//end migrateRow()
+
+	/**
+	 * Remember that this run copied the row, so the read-back covers it.
+	 *
+	 * @param MigratedConversation $migrated The row just copied.
+	 *
+	 * @return string Always 'copied'.
+	 */
+	private function markCopied(MigratedConversation $migrated): string {
+		$this->copied[$migrated->sourceSchema][] = $migrated->uuid;
+
+		return 'copied';
+	}//end markCopied()
 
 	/**
 	 * Every source object of one schema, INCLUDING the soft-deleted ones.
@@ -493,43 +517,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
 	private function readCopy(string $schema, string $uuid): ?ObjectEntity {
-		try {
-			$registerMapper = $this->container->get(\OCA\OpenRegister\Db\RegisterMapper::class);
-			$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
-			$mapper = $this->container->get(\OCA\OpenRegister\Db\MagicMapper::class);
-
-			$schemaId = $this->schemas->idFor(registerSlug: self::REGISTER_SLUG, schemaSlug: $schema);
-			if ($schemaId === null) {
-				return null;
-			}
-
-			// 🔴 `includeDeleted: true`, AND THE MAPPER RATHER THAN ObjectService. Two
-			// separate traps, both measured on this step:
-			//
-			//   - `ObjectService::find()` excludes soft-deleted rows, so an ARCHIVED
-			//     session reads as absent. A re-run then reported "8 copied, 2 already
-			//     present" when all ten existed, and rewrote nine archived objects —
-			//     which is exactly the overwrite the idempotency guarantee forbids,
-			//     because it would undo an edit made through the UI afterwards.
-			//   - passing `schema:` to `ObjectService::find()` does not guarantee the
-			//     answer belongs to it: it returned the SOURCE conversation when asked
-			//     for a session with the same uuid, so the one live conversation was
-			//     reported "already present" and never migrated at all.
-			//
-			// The mapper, given register and schema explicitly, reads one table.
-			return $mapper->find(
-				identifier: $uuid,
-				register: $registerMapper->find(id: self::REGISTER_SLUG, _rbac: false, _multitenancy: false),
-				schema: $schemaMapper->find((int) $schemaId),
-				includeDeleted: true,
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable) {
-			// The mapper throws when it finds nothing, which is the ordinary case on a
-			// first run rather than a fault.
-			return null;
-		}
+		return (new SessionCopyLookup(container: $this->container, schemas: $this->schemas))->find(schema: $schema, uuid: $uuid);
 	}//end readCopy()
 
 	/**

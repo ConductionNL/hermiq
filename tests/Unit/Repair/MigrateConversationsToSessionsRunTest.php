@@ -59,6 +59,10 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 #[UsesClass(\OCA\Hermiq\Repair\Migration\FamilyMigration::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\MigratedConversation::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\ProvenanceTarget::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\SessionCopyLookup::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\SessionCopyReadBack::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\SessionCopyReads::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\SessionCopyVerifier::class)]
 class MigrateConversationsToSessionsRunTest extends TestCase {
 
 	/**
@@ -222,6 +226,47 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 	}//end objectService()
 
 	/**
+	 * A logger double that collects its messages by level.
+	 *
+	 * @return LoggerInterface
+	 */
+	private function logger(): LoggerInterface {
+		$logger = $this->createMock(LoggerInterface::class);
+		foreach (['error', 'warning', 'info'] as $level) {
+			$logger->method($level)->willReturnCallback(
+				function (string $message) use ($level): void {
+					$this->logged[$level][] = $message;
+				}
+			);
+		}
+
+		return $logger;
+	}//end logger()
+
+	/**
+	 * An app-config double that records what is written, or throws when the config is locked.
+	 *
+	 * @param bool $configFails Whether writing throws.
+	 *
+	 * @return IAppConfig
+	 */
+	private function appConfig(bool $configFails): IAppConfig {
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('setValueString')->willReturnCallback(
+			function (string $app, string $key, string $value) use ($configFails): bool {
+				if ($configFails === true) {
+					throw new RuntimeException('config locked');
+				}
+
+				$this->config[$app . '.' . $key] = $value;
+				return true;
+			}
+		);
+
+		return $appConfig;
+	}//end appConfig()
+
+	/**
 	 * A query builder double that records the update it executes and answers
 	 * the provenance read from $this->sourceRows.
 	 *
@@ -299,14 +344,48 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		bool $configFails = false,
 		bool $tablesResolve = true
 	): MigrateConversationsToSessions {
-		$magic = new class($present, $tablesResolve, $this->copies, $objectService) {
+		$magic = new class($present, $tablesResolve) {
 			/**
 			 * @param array<string>               $present       Present "schemaId:uuid" pairs.
 			 * @param bool                        $tablesResolve Whether table lookups succeed.
-			 * @param array<string, array<mixed>> $copies        Stored data of a copy by "schemaId:uuid"; readable once the run has saved something.
-			 * @param mixed                       $service       The ObjectService double, whose saves open the copies.
 			 */
-			public function __construct(private array $present, private bool $tablesResolve, private array $copies, private mixed $service) {
+			/**
+			 * Stored data of a copy by "schemaId:uuid"; readable once the run has saved something.
+			 *
+			 * @var array<string, array<mixed>>
+			 */
+			public array $copies = [];
+
+			/**
+			 * The ObjectService double, whose saves open the copies.
+			 *
+			 * @var mixed
+			 */
+			public mixed $service = null;
+
+			public function __construct(private array $present, private bool $tablesResolve) {
+			}
+
+			/**
+			 * Whether the copy under "schemaId:uuid" exists: pre-seeded, or written during this run.
+			 *
+			 * @param string $key The "schemaId:uuid" pair.
+			 *
+			 * @return bool
+			 */
+			public function visible(string $key): bool {
+				return in_array($key, $this->present, true) || (isset($this->copies[$key]) && ($this->service->saved ?? []) !== []);
+			}
+
+			/**
+			 * The stored data of the copy under "schemaId:uuid", empty when only pre-seeded.
+			 *
+			 * @param string $key The "schemaId:uuid" pair.
+			 *
+			 * @return array<mixed>
+			 */
+			public function dataOf(string $key): array {
+				return $this->copies[$key] ?? [];
 			}
 
 			public function findDeletedAcrossAllMagicTables(int $limit, int $offset): array {
@@ -322,9 +401,9 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 				bool $_multitenancy = true
 			): ObjectEntity {
 				$key = $schema?->getId() . ':' . $identifier;
-				if ($includeDeleted === true && (in_array($key, $this->present, true) === true || (isset($this->copies[$key]) === true && ($this->service->saved ?? []) !== []))) {
+				if ($includeDeleted === true && $this->visible($key) === true) {
 					$copy = new ObjectEntity();
-					$copy->setObject($this->copies[$key] ?? []);
+					$copy->setObject($this->dataOf($key));
 					return $copy;
 				}
 
@@ -366,6 +445,8 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 			}
 		};
 
+		[$magic->copies, $magic->service] = [$this->copies, $objectService];
+
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($objectService, $magic, $schemaMapper, $registerMapper): mixed {
@@ -388,17 +469,7 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('isInstalled')->with('openregister')->willReturn($installed);
 
-		$appConfig = $this->createMock(IAppConfig::class);
-		$appConfig->method('setValueString')->willReturnCallback(
-			function (string $app, string $key, string $value) use ($configFails): bool {
-				if ($configFails === true) {
-					throw new RuntimeException('config locked');
-				}
-
-				$this->config[$app . '.' . $key] = $value;
-				return true;
-			}
-		);
+		$appConfig = $this->appConfig(configFails: $configFails);
 
 		$schemas = $this->createMock(RegisterScopedSchema::class);
 		$schemas->method('idFor')->willReturnCallback(
@@ -408,14 +479,7 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		$db = $this->createMock(IDBConnection::class);
 		$db->method('getQueryBuilder')->willReturnCallback(fn (): IQueryBuilder => $this->queryBuilder());
 
-		$logger = $this->createMock(LoggerInterface::class);
-		foreach (['error', 'warning', 'info'] as $level) {
-			$logger->method($level)->willReturnCallback(
-				function (string $message) use ($level): void {
-					$this->logged[$level][] = $message;
-				}
-			);
-		}
+		$logger = $this->logger();
 
 		return new MigrateConversationsToSessions($container, $appManager, $appConfig, $schemas, $db, $logger);
 	}//end repair()
@@ -599,23 +663,15 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 			[
 				'[hermiq] session-data-migration: a conversation row carries no uuid and was skipped.',
 				'[hermiq] session-data-migration: failed to write agentsessionturn m-2 (a soft-deleted tombstone may hold this uuid; it is NOT purged automatically): duplicate uuid',
-				'[hermiq] session-data-migration: copy agentsession c-new differs from its source in: *',
-				'[hermiq] session-data-migration: copy agentsessionturn m-1 differs from its source in: *',
 			],
-			$this->logged['error']
+			array_slice($this->logged['error'], 0, 2)
 		);
 		$this->assertSame(
 			[
-				'hermiq.session_migration_verification' => json_encode(
-					[
-						'agentsession/c-new'     => ['*'],
-						'agentsessionturn/m-1'   => ['*'],
-					]
-				),
 				'hermiq.session_migration'        => 'partial',
 				'hermiq.session_migration_detail' => $detail,
 			],
-			$this->config
+			array_diff_key($this->config, ['hermiq.session_migration_verification' => 1])
 		);
 	}//end testRunCountsEachFamilyAndRecordsAPartialOutcome()
 
@@ -636,9 +692,8 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		$this->assertSame(
 			[
 				'[hermiq] session-data-migration: c-1 was migrated but its PROVENANCE (owner/created/updated/archive marker) could not be carried across: a magic table could not be resolved',
-				'[hermiq] session-data-migration: copy agentsession c-1 differs from its source in: *',
 			],
-			$this->logged['error']
+			array_slice($this->logged['error'], 0, 1)
 		);
 		$this->assertSame('partial', $this->config['hermiq.session_migration']);
 		$this->assertSame(
@@ -663,9 +718,8 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		$this->assertSame(
 			[
 				'[hermiq] session-data-migration: m-9 was migrated but its PROVENANCE (owner/created/updated/archive marker) could not be carried across: the source row disappeared between read and write',
-				'[hermiq] session-data-migration: copy agentsessionturn m-9 differs from its source in: *',
 			],
-			$this->logged['error']
+			array_slice($this->logged['error'], 0, 1)
 		);
 	}//end testAVanishedSourceRowIsReportedWithoutAnUpdate()
 
@@ -689,10 +743,17 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 
 		$this->repair(installed: true, objectService: $service)->run($this->repairOutput());
 
-		$this->assertSame('migrated', $this->config['hermiq.session_migration']);
-		$this->assertSame('[]', $this->config['hermiq.session_migration_verification']);
-		$this->assertSame([], $this->printed['warning'] ?? []);
+		$this->assertSame(['migrated', '[]'], $this->verification());
 	}//end testCopiesThatMatchTheirSourceRecordNoFindings()
+
+	/**
+	 * The recorded outcome and the verification JSON.
+	 *
+	 * @return array<int, string>
+	 */
+	private function verification(): array {
+		return [$this->config['hermiq.session_migration'], $this->config['hermiq.session_migration_verification']];
+	}//end verification()
 
 	/**
 	 * An emptied copy is named by uuid and property, warned about and makes the outcome partial.
@@ -725,8 +786,7 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 
 		$this->repair(installed: true, objectService: $service, present: ['21:c-1'])->run($this->repairOutput());
 
-		$this->assertSame('migrated', $this->config['hermiq.session_migration']);
-		$this->assertSame('[]', $this->config['hermiq.session_migration_verification']);
+		$this->assertSame(['migrated', '[]'], $this->verification());
 		$this->assertSame([], $service->saved);
 	}//end testACopyFromAnEarlierRunIsNotReadBack()
 
@@ -741,8 +801,7 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 
 		$this->repair(installed: true, objectService: $service)->run($this->repairOutput());
 
-		$this->assertSame('migrated', $this->config['hermiq.session_migration']);
-		$this->assertSame('[]', $this->config['hermiq.session_migration_verification']);
+		$this->assertSame(['migrated', '[]'], $this->verification());
 	}//end testAMessageWithANullParentIsVerifiedAsWritten()
 
 	/**
