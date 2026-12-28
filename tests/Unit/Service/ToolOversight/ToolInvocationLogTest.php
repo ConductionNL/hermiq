@@ -128,7 +128,7 @@ class ToolInvocationLogTest extends TestCase {
 	 */
 	public function testRichRowsAreTheOwnersCallsInTheWindowNewestFirst(): void {
 		$this->audit->expects($this->once())->method('findAll')
-			->with($this->anything(), $this->anything(), ['action' => 'mcp.search,mcp.get,mcp.create,mcp.update,mcp.delete'])
+			->with($this->anything(), $this->anything(), ['action' => 'mcp.search,mcp.get,mcp.create,mcp.update,mcp.delete,outside-agent-call'])
 			->willReturn([
 				self::entry('alice', '2026-11-02T10:00:00+00:00', ['toolId' => 'hermiq.x.get', 'objectUuid' => 'o-1']),
 				self::entry('mallory', '2026-11-03T10:00:00+00:00', ['toolId' => 'hermiq.x.get']),
@@ -156,7 +156,7 @@ class ToolInvocationLogTest extends TestCase {
 			->with(
 				$this->anything(),
 				$this->anything(),
-				['action' => 'mcp.search,mcp.get,mcp.create,mcp.update,mcp.delete,mcp.reassignCase,mcp.getDeadlineDashboard']
+				['action' => 'mcp.search,mcp.get,mcp.create,mcp.update,mcp.delete,mcp.reassignCase,mcp.getDeadlineDashboard,outside-agent-call']
 			)
 			->willReturn([self::entry(user: 'alice', at: '2026-11-02T10:00:00+00:00', fields: ['toolId' => 'dossiq.reassignCase', 'objectUuid' => 'case-1'])]);
 
@@ -168,6 +168,34 @@ class ToolInvocationLogTest extends TestCase {
 
 		$this->assertSame(expected: ['dossiq.reassignCase'], actual: array_column($rows, 'toolId'));
 	}//end testAGrantedCuratedToolIsReadBesideTheDerivedVerbs()
+
+	/**
+	 * An outside agent's calls are read beside the internal ones, each naming its principal, tool, outcome and gate.
+	 *
+	 * @return void
+	 */
+	public function testOutsideAgentCallsAppearBesideInternalCallsNamingTheirCaller(): void {
+		$this->audit->method('findAll')->willReturn([
+			self::entry('alice', '2026-11-02T10:00:00+00:00', ['toolId' => 'hermiq.x.get', 'objectUuid' => 'o-1']),
+			self::entry('nc-user', '2026-11-04T10:00:00+00:00', [
+				'action' => 'outside-agent-call',
+				'changed' => ['principal' => 'outside-bot', 'tool' => 'dossiq.reassignCase', 'outcome' => 'refused', 'gate' => 'registration'],
+			]),
+			self::entry('nc-user', '2026-12-30T10:00:00+00:00', [
+				'action' => 'outside-agent-call',
+				'changed' => ['principal' => 'late-bot', 'tool' => 'dossiq.reassignCase', 'outcome' => 'ok', 'gate' => ''],
+			]),
+		]);
+
+		$rows = $this->log()->richRows(
+			ownerUids: ['alice'],
+			window: ['from' => '2026-11-01T00:00:00+00:00', 'to' => '2026-11-30T23:59:59+00:00']
+		);
+
+		$this->assertSame(['outside-bot', 'alice'], array_column($rows, 'actingUser'));
+		$this->assertSame(['dossiq.reassignCase', 'hermiq.x.get'], array_column($rows, 'toolId'));
+		$this->assertSame(['outcome' => 'refused', 'gate' => 'registration', 'source' => 'outside-agent'], $rows[0]['resultSummary']);
+	}//end testOutsideAgentCallsAppearBesideInternalCallsNamingTheirCaller()
 
 	/**
 	 * Without schedules the degraded log is empty and the audit trail is not read.

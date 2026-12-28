@@ -66,6 +66,13 @@ class ToolInvocationLog {
 	private const MCP_ACTIONS = 'mcp.search,mcp.get,mcp.create,mcp.update,mcp.delete';
 
 	/**
+	 * The audit `action` of a call from an outside agent (recorded by `OutsideAgentController`).
+	 *
+	 * @var string
+	 */
+	public const OUTSIDE_ACTION = 'outside-agent-call';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService $objectService OpenRegister object read (the agent's schedules).
@@ -134,7 +141,13 @@ class ToolInvocationLog {
 		$rows = [];
 		foreach ($this->auditTrailMapper->findAll(filters: ['action' => self::invocationActions(toolIds: $toolIds)]) as $log) {
 			$occurredAt = $shape->occurredAt(log: $log);
-			if (isset($ownerSet[(string)($log->getUser() ?? '')]) === true && $shape->inWindow(occurredAt: $occurredAt, window: $window) === true) {
+			if ($shape->inWindow(occurredAt: $occurredAt, window: $window) === false) {
+				continue;
+			}
+
+			if ($log->getAction() === self::OUTSIDE_ACTION) {
+				$rows[] = $shape->outsideRow(log: $log, occurredAt: $occurredAt);
+			} else if (isset($ownerSet[(string)($log->getUser() ?? '')]) === true) {
 				$rows[] = $shape->richRow(log: $log, occurredAt: $occurredAt);
 			}
 		}
@@ -143,7 +156,7 @@ class ToolInvocationLog {
 	}//end richRows()
 
 	/**
-	 * The audit actions to read: the derived verbs and one per granted tool.
+	 * The audit actions to read: the derived verbs, one per granted tool and the outside agents' calls.
 	 *
 	 * @param array<int, string> $toolIds Granted tool ids, `{app}.{name}` with an optional `?args` or `#fragment`.
 	 *
@@ -165,6 +178,8 @@ class ToolInvocationLog {
 				$actions['mcp.'.$name] = true;
 			}
 		}
+
+		$actions[self::OUTSIDE_ACTION] = true;
 
 		return implode(',', array_keys($actions));
 	}//end invocationActions()

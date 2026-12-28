@@ -324,7 +324,7 @@ final class ToolOversightControllerUncoveredPathsTest extends TestCase {
 		$this->objectService->method('find')->willReturn($this->agent(['name' => 'A']));
 		$this->objectService->method('findAll')->willReturn([]);
 		$this->auditTrailMapper->expects(self::once())->method('findAll')
-			->with(null, null, ['action' => 'mcp.search,mcp.get,mcp.create,mcp.update,mcp.delete'])
+			->with(null, null, ['action' => 'mcp.search,mcp.get,mcp.create,mcp.update,mcp.delete,outside-agent-call'])
 			->willReturn([]);
 
 		$response = $this->controller()->toolInvocations('agent-1');

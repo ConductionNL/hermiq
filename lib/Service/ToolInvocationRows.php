@@ -35,6 +35,30 @@ use OCA\OpenRegister\Db\AuditTrail;
 final class ToolInvocationRows {
 
 	/**
+	 * An outside agent's call as an invocation row: the calling principal is the caller, with the outcome and the refusing gate.
+	 *
+	 * @param AuditTrail  $log        The `outside-agent-call` audit entry.
+	 * @param string|null $occurredAt When it happened (ISO-8601), or null.
+	 *
+	 * @return array<string, mixed> The row.
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-outside-agents-calls-must-be-recorded-like-an-internal-agents
+	 */
+	public function outsideRow(AuditTrail $log, ?string $occurredAt): array {
+		$context = ($log->getChanged() ?? []);
+
+		return [
+			'callId' => (string)($log->getUuid() ?? ''),
+			'at' => $occurredAt,
+			'toolId' => (string)($context['tool'] ?? ''),
+			'actingUser' => (string)($context['principal'] ?? ''),
+			'paramsDigest' => null,
+			'resultSummary' => ['outcome' => (string)($context['outcome'] ?? ''), 'gate' => (string)($context['gate'] ?? ''), 'source' => 'outside-agent'],
+			'dataTouched' => [],
+		];
+	}//end outsideRow()
+
+	/**
 	 * One rich row.
 	 *
 	 * The audit entry never carries raw argument values (REQ-DERIVED-006: "never raw

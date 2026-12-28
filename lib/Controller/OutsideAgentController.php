@@ -34,6 +34,7 @@ use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\OutsideAgentGatewayInterface;
 use OCA\Hermiq\Kernel\Contracts\OutsideToolSurfaceInterface;
 use OCA\Hermiq\Service\OutsideAgent\OutsideCallRefusedException;
+use OCA\Hermiq\Service\ToolOversight\ToolInvocationLog;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -58,7 +59,7 @@ class OutsideAgentController extends Controller {
 	 *
 	 * @var string
 	 */
-	public const AUDIT_ACTION = 'outside-agent-call';
+	public const AUDIT_ACTION = ToolInvocationLog::OUTSIDE_ACTION;
 
 	/**
 	 * Constructor.
