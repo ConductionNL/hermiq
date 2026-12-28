@@ -414,6 +414,8 @@ in the same auditable form.
 - AND the new run MUST require its own approval or pre-authorisation
 
 #### Scenario: The gate cannot be disabled by configuration
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testNoSettingLetsAWriteSkipTheApproval (phpunit): with every boolean and string setting answering on, a file write and a commit are still refused with the approval-required code and nothing is written
+
 - GIVEN any configuration of the system
 - WHEN a write-shaped tool in this surface is invoked
 - THEN an approval or a valid run-scoped pre-authorisation MUST be present
