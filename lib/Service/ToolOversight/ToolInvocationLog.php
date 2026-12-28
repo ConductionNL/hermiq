@@ -146,7 +146,10 @@ class ToolInvocationLog {
 			}
 
 			if ($log->getAction() === self::OUTSIDE_ACTION) {
-				$rows[] = $shape->outsideRow(log: $log, occurredAt: $occurredAt);
+				// Only the owners' own outside calls: another user's principal, tools and refusals are not theirs to read.
+				if (isset($ownerSet[(string)(($log->getChanged() ?? [])['principal'] ?? '')]) === true) {
+					$rows[] = $shape->outsideRow(log: $log, occurredAt: $occurredAt);
+				}
 			} else if (isset($ownerSet[(string)($log->getUser() ?? '')]) === true) {
 				$rows[] = $shape->richRow(log: $log, occurredAt: $occurredAt);
 			}

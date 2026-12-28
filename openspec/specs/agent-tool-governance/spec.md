@@ -398,7 +398,7 @@ show them beside internal invocations.
 
 #### Scenario: One place to read who called what
 
-@e2e exclude covered by ToolInvocationLogTest::testOutsideAgentCallsAppearBesideInternalCallsNamingTheirCaller (phpunit)
+@e2e exclude covered by tests/Unit/Service/ToolOversight/ToolInvocationLogTest.php::testOutsideAgentCallsAppearBesideInternalCallsNamingTheirCaller (phpunit)
 
 - **GIVEN** calls from an internal agent and from an outside registration
 - **WHEN** the oversight surface is read

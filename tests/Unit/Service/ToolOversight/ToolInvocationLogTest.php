@@ -177,9 +177,13 @@ class ToolInvocationLogTest extends TestCase {
 	public function testOutsideAgentCallsAppearBesideInternalCallsNamingTheirCaller(): void {
 		$this->audit->method('findAll')->willReturn([
 			self::entry('alice', '2026-11-02T10:00:00+00:00', ['toolId' => 'hermiq.x.get', 'objectUuid' => 'o-1']),
+			self::entry('nc-user', '2026-11-03T10:00:00+00:00', [
+				'action' => 'outside-agent-call',
+				'changed' => ['principal' => 'someone-else', 'tool' => 'dossiq.secret', 'outcome' => 'ok', 'gate' => ''],
+			]),
 			self::entry('nc-user', '2026-11-04T10:00:00+00:00', [
 				'action' => 'outside-agent-call',
-				'changed' => ['principal' => 'outside-bot', 'tool' => 'dossiq.reassignCase', 'outcome' => 'refused', 'gate' => 'registration'],
+				'changed' => ['principal' => 'alice', 'tool' => 'dossiq.reassignCase', 'outcome' => 'refused', 'gate' => 'registration'],
 			]),
 			self::entry('nc-user', '2026-12-30T10:00:00+00:00', [
 				'action' => 'outside-agent-call',
@@ -192,7 +196,8 @@ class ToolInvocationLogTest extends TestCase {
 			window: ['from' => '2026-11-01T00:00:00+00:00', 'to' => '2026-11-30T23:59:59+00:00']
 		);
 
-		$this->assertSame(['outside-bot', 'alice'], array_column($rows, 'actingUser'));
+		$this->assertSame(['alice', 'alice'], array_column($rows, 'actingUser'));
+		$this->assertNotContains('dossiq.secret', array_column($rows, 'toolId'));
 		$this->assertSame(['dossiq.reassignCase', 'hermiq.x.get'], array_column($rows, 'toolId'));
 		$this->assertSame(['outcome' => 'refused', 'gate' => 'registration', 'source' => 'outside-agent'], $rows[0]['resultSummary']);
 	}//end testOutsideAgentCallsAppearBesideInternalCallsNamingTheirCaller()
