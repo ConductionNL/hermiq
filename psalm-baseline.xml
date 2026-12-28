@@ -166,24 +166,18 @@
     </UnusedMethod>
   </file>
   <file src="lib/Service/AnalyticsService.php">
-    <InvalidOperand>
-      <code><![CDATA[($numerator / $denominator) * 100]]></code>
-    </InvalidOperand>
     <UnusedMethod>
       <code><![CDATA[agentRow]]></code>
       <code><![CDATA[countRun]]></code>
       <code><![CDATA[displayName]]></code>
       <code><![CDATA[entryStamps]]></code>
       <code><![CDATA[isNarrowedAway]]></code>
-      <code><![CDATA[latency]]></code>
       <code><![CDATA[loadVisibleAgents]]></code>
       <code><![CDATA[newestFirst]]></code>
-      <code><![CDATA[rate]]></code>
       <code><![CDATA[runFacts]]></code>
       <code><![CDATA[runRows]]></code>
       <code><![CDATA[tallyRuns]]></code>
       <code><![CDATA[toRunRow]]></code>
-      <code><![CDATA[tokens]]></code>
       <code><![CDATA[visibleAgentsOn]]></code>
       <code><![CDATA[visibleRuns]]></code>
       <code><![CDATA[withRun]]></code>
@@ -512,14 +506,6 @@
       <code><![CDATA[sourcesSentence]]></code>
       <code><![CDATA[toolSentences]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/Engine/Engine.php">
-    <InvalidOperand>
-      <code><![CDATA[round($timings['context'], 2)]]></code>
-      <code><![CDATA[round($timings['history'], 3)]]></code>
-      <code><![CDATA[round($timings['llm'], 2)]]></code>
-      <code><![CDATA[round($totalTime, 2)]]></code>
-    </InvalidOperand>
   </file>
   <file src="lib/Service/Engine/EnsembleUsage.php">
     <InvalidOperand>
