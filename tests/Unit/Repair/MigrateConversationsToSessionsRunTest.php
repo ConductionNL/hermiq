@@ -74,6 +74,13 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 	];
 
 	/**
+	 * Stored data of each copy the mapper can read back, by "schemaId:uuid".
+	 *
+	 * @var array<string, array<mixed>>
+	 */
+	private array $copies = [];
+
+	/**
 	 * Messages written to the logger, by level.
 	 *
 	 * @var array<string, array<int, string>>
@@ -292,12 +299,13 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		bool $configFails = false,
 		bool $tablesResolve = true
 	): MigrateConversationsToSessions {
-		$magic = new class($present, $tablesResolve) {
+		$magic = new class($present, $tablesResolve, $this->copies) {
 			/**
-			 * @param array<string> $present       Present "schemaId:uuid" pairs.
-			 * @param bool          $tablesResolve Whether table lookups succeed.
+			 * @param array<string>               $present       Present "schemaId:uuid" pairs.
+			 * @param bool                        $tablesResolve Whether table lookups succeed.
+			 * @param array<string, array<mixed>> $copies        Stored data of a copy by "schemaId:uuid".
 			 */
-			public function __construct(private array $present, private bool $tablesResolve) {
+			public function __construct(private array $present, private bool $tablesResolve, private array $copies) {
 			}
 
 			public function findDeletedAcrossAllMagicTables(int $limit, int $offset): array {
@@ -312,8 +320,11 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 				bool $_rbac = true,
 				bool $_multitenancy = true
 			): ObjectEntity {
-				if ($includeDeleted === true && in_array($schema?->getId() . ':' . $identifier, $this->present, true) === true) {
-					return new ObjectEntity();
+				$key = $schema?->getId() . ':' . $identifier;
+				if ($includeDeleted === true && (in_array($key, $this->present, true) === true || isset($this->copies[$key]) === true)) {
+					$copy = new ObjectEntity();
+					$copy->setObject($this->copies[$key] ?? []);
+					return $copy;
 				}
 
 				throw new RuntimeException('not found');
@@ -587,11 +598,23 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 			[
 				'[hermiq] session-data-migration: a conversation row carries no uuid and was skipped.',
 				'[hermiq] session-data-migration: failed to write agentsessionturn m-2 (a soft-deleted tombstone may hold this uuid; it is NOT purged automatically): duplicate uuid',
+				'[hermiq] session-data-migration: copy agentsession c-new differs from its source in: *',
+				'[hermiq] session-data-migration: copy agentsession c-old differs from its source in: id, title, triggerOrigin',
+				'[hermiq] session-data-migration: copy agentsessionturn m-1 differs from its source in: *',
+				'[hermiq] session-data-migration: copy agentsessionturn m-2 differs from its source in: *',
 			],
 			$this->logged['error']
 		);
 		$this->assertSame(
 			[
+				'hermiq.session_migration_verification' => json_encode(
+					[
+						'agentsession/c-new'     => ['*'],
+						'agentsession/c-old'     => ['id', 'title', 'triggerOrigin'],
+						'agentsessionturn/m-1'   => ['*'],
+						'agentsessionturn/m-2'   => ['*'],
+					]
+				),
 				'hermiq.session_migration'        => 'partial',
 				'hermiq.session_migration_detail' => $detail,
 			],
@@ -616,10 +639,11 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		$this->assertSame(
 			[
 				'[hermiq] session-data-migration: c-1 was migrated but its PROVENANCE (owner/created/updated/archive marker) could not be carried across: a magic table could not be resolved',
+				'[hermiq] session-data-migration: copy agentsession c-1 differs from its source in: *',
 			],
 			$this->logged['error']
 		);
-		$this->assertSame('migrated', $this->config['hermiq.session_migration']);
+		$this->assertSame('partial', $this->config['hermiq.session_migration']);
 		$this->assertSame(
 			'sessions: 1 copied, 0 already present, 0 failed; turns: 0 copied, 0 already present, 0 failed',
 			$this->config['hermiq.session_migration_detail']
@@ -642,10 +666,56 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		$this->assertSame(
 			[
 				'[hermiq] session-data-migration: m-9 was migrated but its PROVENANCE (owner/created/updated/archive marker) could not be carried across: the source row disappeared between read and write',
+				'[hermiq] session-data-migration: copy agentsessionturn m-9 differs from its source in: *',
 			],
 			$this->logged['error']
 		);
 	}//end testAVanishedSourceRowIsReportedWithoutAnUpdate()
+
+	/**
+	 * Copies that match their source are verified clean: the migration stays "migrated" and
+	 * the verification key records no findings.
+	 *
+	 * @return void
+	 */
+	public function testCopiesThatMatchTheirSourceRecordNoFindings(): void {
+		$service = $this->objectService(
+			[
+				'conversation' => [$this->object('c-1', ['title' => 'One'])],
+				'message'      => [$this->object('m-1', ['conversationId' => 'c-1', 'content' => 'Hi'])],
+			]
+		);
+		$this->copies = [
+			'21:c-1' => ['id' => 'c-1', 'title' => 'One', 'triggerOrigin' => 'human'],
+			'22:m-1' => ['id' => 'm-1', 'sessionId' => 'c-1', 'content' => 'Hi'],
+		];
+
+		$this->repair(installed: true, objectService: $service)->run($this->repairOutput());
+
+		$this->assertSame('migrated', $this->config['hermiq.session_migration']);
+		$this->assertSame('[]', $this->config['hermiq.session_migration_verification']);
+		$this->assertSame([], $this->printed['warning'] ?? []);
+	}//end testCopiesThatMatchTheirSourceRecordNoFindings()
+
+	/**
+	 * An emptied copy is named by uuid and property, warned about and makes the outcome partial.
+	 *
+	 * @return void
+	 */
+	public function testAnAlteredCopyIsNamedAndMakesTheOutcomePartial(): void {
+		$service = $this->objectService(['conversation' => [$this->object('c-1', ['title' => 'One', 'summary' => 'S'])]]);
+		$this->copies = ['21:c-1' => ['id' => 'c-1', 'title' => 'One', 'summary' => '', 'triggerOrigin' => 'human']];
+
+		$this->repair(installed: true, objectService: $service)->run($this->repairOutput());
+
+		$this->assertSame('partial', $this->config['hermiq.session_migration']);
+		$this->assertSame('{"agentsession\\/c-1":["summary"]}', $this->config['hermiq.session_migration_verification']);
+		$this->assertContains(
+			'[hermiq] session-data-migration: copy agentsession c-1 differs from its source in: summary',
+			$this->logged['error']
+		);
+		$this->assertSame(['Hermiq session migration: 1 copies differ from their source.'], $this->printed['warning']);
+	}//end testAnAlteredCopyIsNamedAndMakesTheOutcomePartial()
 
 	/**
 	 * A failure to write the outcome is a warning, never a failed upgrade.

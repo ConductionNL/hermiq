@@ -56,6 +56,7 @@ namespace OCA\Hermiq\Repair;
 use OCA\Hermiq\Repair\Migration\FamilyMigration;
 use OCA\Hermiq\Repair\Migration\MigratedConversation;
 use OCA\Hermiq\Repair\Migration\ProvenanceTarget;
+use OCA\Hermiq\Repair\Migration\SessionCopyVerifier;
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -135,6 +136,13 @@ class MigrateConversationsToSessions implements IRepairStep {
 	 * @var string
 	 */
 	public const OUTCOME_DETAIL_KEY = 'session_migration_detail';
+
+	/**
+	 * App-config key holding the corrupted copies the read-back found, as JSON by uuid.
+	 *
+	 * @var string
+	 */
+	public const VERIFICATION_KEY = 'session_migration_verification';
 
 
 	/**
@@ -239,6 +247,8 @@ class MigrateConversationsToSessions implements IRepairStep {
 			)
 		);
 
+		$corrupted = $this->verifyCopies(objectService: $objectService, output: $output);
+
 		$detail = sprintf(
 			'sessions: %d copied, %d already present, %d failed; turns: %d copied, %d already present, %d failed',
 			$sessions['copied'],
@@ -253,12 +263,73 @@ class MigrateConversationsToSessions implements IRepairStep {
 		$this->logger->info('[hermiq] session-data-migration: ' . $detail);
 
 		$outcome = 'migrated';
-		if (($sessions['failed'] + $turns['failed']) > 0) {
+		if (($sessions['failed'] + $turns['failed'] + $corrupted) > 0) {
 			$outcome = 'partial';
 		}
 
 		$this->recordOutcome(outcome: $outcome, detail: $detail);
 	}//end runInner()
+
+	/**
+	 * Read every copy back and compare it with its source, property by property.
+	 *
+	 * Findings are logged, written to the output and recorded under their own app-config key;
+	 * a count of copied rows alone would pass while every copy is empty.
+	 *
+	 * @param ObjectService $objectService OpenRegister's object read path.
+	 * @param IOutput       $output        Repair output channel.
+	 *
+	 * @return int The number of copies that differ from their source or are missing.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function verifyCopies(ObjectService $objectService, IOutput $output): int {
+		$findings = [];
+		$families = [
+			[self::CONVERSATION_SCHEMA, self::SESSION_SCHEMA, false],
+			[self::MESSAGE_SCHEMA, self::SESSION_TURN_SCHEMA, true],
+		];
+		foreach ($families as [$sourceSchema, $targetSchema, $isTurn]) {
+			$sources = [];
+			$copies = [];
+			foreach ($this->readSource(objectService: $objectService, schema: $sourceSchema) as $source) {
+				$uuid = trim((string) $source->getUuid());
+				if ($uuid === '') {
+					continue;
+				}
+
+				$sources[$uuid] = $source->getObject();
+				$copy = $this->readCopy(schema: $targetSchema, uuid: $uuid);
+				if ($copy !== null) {
+					$copies[$uuid] = $copy->getObject();
+				}
+			}
+
+			foreach (SessionCopyVerifier::findings(sources: $sources, copies: $copies, isTurn: $isTurn) as $uuid => $properties) {
+				$findings[$targetSchema . '/' . $uuid] = $properties;
+				$this->logger->error(
+					'[hermiq] session-data-migration: copy ' . $targetSchema . ' ' . $uuid
+					. ' differs from its source in: ' . implode(', ', $properties)
+				);
+			}
+		}
+
+		if ($findings !== []) {
+			$output->warning(sprintf('Hermiq session migration: %d copies differ from their source.', count($findings)));
+		}
+
+		try {
+			$this->appConfig->setValueString(
+				\OCA\Hermiq\Kernel\AppIdentity::APP_ID,
+				self::VERIFICATION_KEY,
+				json_encode($findings, JSON_THROW_ON_ERROR)
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning('[hermiq] session-data-migration: could not record verification: ' . $e->getMessage());
+		}
+
+		return count($findings);
+	}//end verifyCopies()
 
 	/**
 	 * Copy one source schema onto its target, live rows and archived rows alike.
@@ -447,6 +518,20 @@ class MigrateConversationsToSessions implements IRepairStep {
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
 	private function objectExists(string $schema, string $uuid): bool {
+		return $this->readCopy(schema: $schema, uuid: $uuid) !== null;
+	}//end objectExists()
+
+	/**
+	 * Read one target object by uuid, soft-deleted rows included.
+	 *
+	 * @param string $schema Target schema slug.
+	 * @param string $uuid   The uuid to read.
+	 *
+	 * @return ObjectEntity|null The stored object, or null when it does not exist.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function readCopy(string $schema, string $uuid): ?ObjectEntity {
 		try {
 			$registerMapper = $this->container->get(\OCA\OpenRegister\Db\RegisterMapper::class);
 			$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
@@ -454,7 +539,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 
 			$schemaId = $this->schemas->idFor(registerSlug: self::REGISTER_SLUG, schemaSlug: $schema);
 			if ($schemaId === null) {
-				return false;
+				return null;
 			}
 
 			// 🔴 `includeDeleted: true`, AND THE MAPPER RATHER THAN ObjectService. Two
@@ -471,7 +556,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 			//     reported "already present" and never migrated at all.
 			//
 			// The mapper, given register and schema explicitly, reads one table.
-			$mapper->find(
+			$found = $mapper->find(
 				identifier: $uuid,
 				register: $registerMapper->find(id: self::REGISTER_SLUG, _rbac: false, _multitenancy: false),
 				schema: $schemaMapper->find((int) $schemaId),
@@ -479,13 +564,17 @@ class MigrateConversationsToSessions implements IRepairStep {
 				_rbac: false,
 				_multitenancy: false
 			);
-			return true;
+			if ($found instanceof ObjectEntity) {
+				return $found;
+			}
+
+			return null;
 		} catch (Throwable) {
 			// The mapper throws when it finds nothing, which is the ordinary case on a
 			// first run rather than a fault.
-			return false;
+			return null;
 		}
-	}//end objectExists()
+	}//end readCopy()
 
 	/**
 	 * Write one target object, carrying the source's identity and provenance across.
