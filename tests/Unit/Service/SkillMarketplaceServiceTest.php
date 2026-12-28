@@ -426,11 +426,12 @@ class SkillMarketplaceServiceTest extends TestCase {
 		$skillService->method('getSkill')->willReturn($this->skill('s1', ['state' => 'quarantined']));
 
 		$captured = null;
+		$saved    = new ObjectEntity();
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
-			function (array $object) use (&$captured): ObjectEntity {
+			function (array $object) use (&$captured, $saved): ObjectEntity {
 				$captured = $object;
-				return new ObjectEntity();
+				return $saved;
 			}
 		);
 
@@ -446,7 +447,8 @@ class SkillMarketplaceServiceTest extends TestCase {
 			$this->createMock(LoggerInterface::class)
 		);
 
-		$service->approveQuarantined(skillId: 's1');
+		// The caller gets the saved skill back, not null (null means "not found").
+		$this->assertSame(expected: $saved, actual: $service->approveQuarantined(skillId: 's1'));
 
 		$this->assertNotNull($captured);
 		$this->assertSame('active', $captured['state']);
@@ -467,11 +469,12 @@ class SkillMarketplaceServiceTest extends TestCase {
 		);
 
 		$captured = null;
+		$saved    = new ObjectEntity();
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
-			function (array $object) use (&$captured): ObjectEntity {
+			function (array $object) use (&$captured, $saved): ObjectEntity {
 				$captured = $object;
-				return new ObjectEntity();
+				return $saved;
 			}
 		);
 
@@ -488,13 +491,14 @@ class SkillMarketplaceServiceTest extends TestCase {
 		);
 
 		// Un-forced: stays quarantined (blocked).
-		$service->approveQuarantined(skillId: 's1');
+		// Blocked or forced, the caller gets the saved skill back, not null.
+		$this->assertSame(expected: $saved, actual: $service->approveQuarantined(skillId: 's1'));
 		$this->assertSame('quarantined', $captured['state']);
 		$this->assertSame('dangerous', $captured['scanReport']['severity']);
 
 		// Forced: a conscious reviewer override activates it.
 		$captured = null;
-		$service->approveQuarantined(skillId: 's1', force: true);
+		$this->assertSame(expected: $saved, actual: $service->approveQuarantined(skillId: 's1', force: true));
 		$this->assertSame('active', $captured['state']);
 
 	}//end testApproveBlocksDangerousUntilForced()
