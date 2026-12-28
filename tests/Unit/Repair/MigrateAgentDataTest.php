@@ -203,6 +203,26 @@ class MigrateAgentDataTest extends TestCase {
 	}//end testAgentMigratedWithUuidAndOwnerPreserved()
 
 	/**
+	 * A schedule that names an agent by uuid keeps resolving after the migration: the agent is
+	 * saved under that same uuid and no schedule object is written or changed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-data-migration/spec.md#requirement-a-pre-existing-schedule-reference-to-a-migrated-agent-continues-to-resolve
+	 */
+	public function testAScheduleReferenceToAMigratedAgentStillResolves(): void {
+		$db = $this->makeDb(tables: ['openregister_agents' => [$this->agentRow(7, 'agent-uuid-7', 'alice')]]);
+		$subject = $this->makeSubject(db: $db, flag: 'true');
+
+		$subject->run($this->makeOutput());
+
+		$agents = $this->savedFor(schema: 'agent');
+		$this->assertCount(1, $agents);
+		$this->assertSame('agent-uuid-7', $agents[0]['uuid'], 'A schedule agentId of agent-uuid-7 must find the migrated agent.');
+		$this->assertSame([], $this->savedFor(schema: 'schedule'), 'The migration must not touch schedule objects.');
+	}//end testAScheduleReferenceToAMigratedAgentStillResolves()
+
+	/**
 	 * The legacy `user` DB column retargets onto the renamed `actingUser` schema
 	 * property (agent-capability-profile) — the generic snake→camel derivation would
 	 * otherwise still write `user`, which no longer exists on the Agent schema.
