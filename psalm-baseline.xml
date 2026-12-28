@@ -10,12 +10,6 @@
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedTextWithQuotes>
   </file>
-  <file src="lib/Controller/McpRunController.php">
-    <InvalidOperand>
-      <code><![CDATA[(microtime(true) - $startedAt) * 1000]]></code>
-      <code><![CDATA[(microtime(true) - $startedAt) * 1000]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Middleware/Support/ApiPathAliases.php">
     <UnusedMethod>
       <code><![CDATA[alias]]></code>
@@ -166,24 +160,18 @@
     </UnusedMethod>
   </file>
   <file src="lib/Service/AnalyticsService.php">
-    <InvalidOperand>
-      <code><![CDATA[($numerator / $denominator) * 100]]></code>
-    </InvalidOperand>
     <UnusedMethod>
       <code><![CDATA[agentRow]]></code>
       <code><![CDATA[countRun]]></code>
       <code><![CDATA[displayName]]></code>
       <code><![CDATA[entryStamps]]></code>
       <code><![CDATA[isNarrowedAway]]></code>
-      <code><![CDATA[latency]]></code>
       <code><![CDATA[loadVisibleAgents]]></code>
       <code><![CDATA[newestFirst]]></code>
-      <code><![CDATA[rate]]></code>
       <code><![CDATA[runFacts]]></code>
       <code><![CDATA[runRows]]></code>
       <code><![CDATA[tallyRuns]]></code>
       <code><![CDATA[toRunRow]]></code>
-      <code><![CDATA[tokens]]></code>
       <code><![CDATA[visibleAgentsOn]]></code>
       <code><![CDATA[visibleRuns]]></code>
       <code><![CDATA[withRun]]></code>
@@ -300,19 +288,7 @@
       <code><![CDATA[writeSummary]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/BudgetLimits.php">
-    <InvalidOperand>
-      <code><![CDATA[$tokensUsed * $rate]]></code>
-      <code><![CDATA[($eurUsed / $this->eurLimit) * 100]]></code>
-      <code><![CDATA[($tokensUsed * $rate) / 1000]]></code>
-      <code><![CDATA[($used / $this->tokenLimit) * 100]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Service/BudgetService.php">
-    <InvalidOperand>
-      <code><![CDATA[$avgTotal * $rate]]></code>
-      <code><![CDATA[($avgTotal * $rate) / 1000]]></code>
-    </InvalidOperand>
     <UnusedMethod>
       <code><![CDATA[findBudgetTenantScoped]]></code>
       <code><![CDATA[tenantBudgets]]></code>
@@ -384,9 +360,6 @@
     </UnusedMethod>
   </file>
   <file src="lib/Service/ComplianceService.php">
-    <InvalidOperand>
-      <code><![CDATA[($satisfied / $total) * 100]]></code>
-    </InvalidOperand>
     <UnusedMethod>
       <code><![CDATA[accessReviewOutcome]]></code>
       <code><![CDATA[computeControlStatus]]></code>
@@ -458,11 +431,6 @@
       <code><![CDATA[walkthroughPreferences]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/DeliveryService.php">
-    <InvalidOperand>
-      <code><![CDATA[$webhook->backoffBase * (2 ** ($attempt - 2))]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Service/DemoDataService.php">
     <UnusedMethod>
       <code><![CDATA[configurationService]]></code>
@@ -493,11 +461,6 @@
       <code><![CDATA[recordSwitch]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/EffectiveModelPolicy.php">
-    <ImplementedReturnTypeMismatch>
-      <code><![CDATA[array{source:string,allowed:list<array{provider:string,models:list<string>}>,defaultModel:array{provider:string,model:string}|null,fallbackChain?:list<array{provider:string,model:string}>}]]></code>
-    </ImplementedReturnTypeMismatch>
-  </file>
   <file src="lib/Service/Engine/AnswerProvenanceWriter.php">
     <UnusedMethod>
       <code><![CDATA[callSentences]]></code>
@@ -513,57 +476,12 @@
       <code><![CDATA[toolSentences]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Engine/Engine.php">
-    <InvalidOperand>
-      <code><![CDATA[round($timings['context'], 2)]]></code>
-      <code><![CDATA[round($timings['history'], 3)]]></code>
-      <code><![CDATA[round($timings['llm'], 2)]]></code>
-      <code><![CDATA[round($totalTime, 2)]]></code>
-    </InvalidOperand>
-  </file>
-  <file src="lib/Service/Engine/EnsembleUsage.php">
-    <InvalidOperand>
-      <code><![CDATA[($total[$key] ?? 0) + $value]]></code>
-    </InvalidOperand>
-  </file>
-  <file src="lib/Service/Engine/ProviderFallbackLoop.php">
-    <InvalidOperand>
-      <code><![CDATA[($this->now() - $startedAt) * 1000]]></code>
-    </InvalidOperand>
-  </file>
-  <file src="lib/Service/Engine/ReferenceAnswerRound.php">
-    <InvalidOperand>
-      <code><![CDATA[(microtime(true) - $startedAt) * 1000]]></code>
-    </InvalidOperand>
-  </file>
-  <file src="lib/Service/Engine/ResponseGenerationHandler.php">
-    <InvalidOperand>
-      <code><![CDATA[(microtime(true) - $startedAt) * 1000]]></code>
-    </InvalidOperand>
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[ComputerToolDescriptors::forDriver(
-				functions: $run->progress->functions,
-				provider: $run->progress->driver->provider,
-				executionMode: $run->progress->driver->executionMode
-			)]]></code>
-      <code><![CDATA[ComputerToolDescriptors::forDriver(
-			functions: $run->progress->functions,
-			provider: $driver->provider,
-			executionMode: $driver->executionMode
-		)]]></code>
-    </InvalidPropertyAssignmentValue>
-  </file>
   <file src="lib/Service/Engine/RunStepBus.php">
     <UnusedMethod>
       <code><![CDATA[decoded]]></code>
       <code><![CDATA[entry]]></code>
       <code><![CDATA[key]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/Engine/RunTraceCollector.php">
-    <InvalidOperand>
-      <code><![CDATA[(microtime(true) - $entry['startedAtMicro']) * 1000]]></code>
-    </InvalidOperand>
   </file>
   <file src="lib/Service/Engine/StreamYieldChannel.php">
     <UnusedMethod>
@@ -574,14 +492,6 @@
     <UnusedMethod>
       <code><![CDATA[limitReached]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/Engine/TurnPerformanceLog.php">
-    <InvalidOperand>
-      <code><![CDATA[round($run->progress->llmTime, 2)]]></code>
-      <code><![CDATA[round($run->progress->toolsTime, 3)]]></code>
-      <code><![CDATA[round($totalTime - $run->progress->llmTime - $run->progress->toolsTime, 3)]]></code>
-      <code><![CDATA[round($totalTime, 2)]]></code>
-    </InvalidOperand>
   </file>
   <file src="lib/Service/Eval/BiasCheckEvidence.php">
     <UnusedMethod>
@@ -607,11 +517,6 @@
       <code><![CDATA[threshold]]></code>
       <code><![CDATA[view]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/EvalRegressionNotifier.php">
-    <InvalidOperand>
-      <code><![CDATA[(float)$passRate * 100]]></code>
-    </InvalidOperand>
   </file>
   <file src="lib/Service/FederatedStoreCatalog.php">
     <UnusedMethod>
@@ -773,16 +678,6 @@
       <code><![CDATA[recordCompletion]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Literacy/LiteracyReport.php">
-    <UnusedMethod>
-      <code><![CDATA[completedCount]]></code>
-      <code><![CDATA[completionsByUser]]></code>
-      <code><![CDATA[csvField]]></code>
-      <code><![CDATA[inOrganisation]]></code>
-      <code><![CDATA[recentAgentUsers]]></code>
-      <code><![CDATA[statusOf]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Llm/AnthropicCliRunner.php">
     <UnusedMethod>
       <code><![CDATA[warmupParams]]></code>
@@ -897,101 +792,7 @@
       <code><![CDATA[rowMatches]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Redaction/AssignmentRedactor.php">
-    <NullableReturnStatement>
-      <code><![CDATA[preg_replace_callback(
-			$regex,
-			fn (array $matches): string => $this->envAssignReplacement(matches: $matches),
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			self::JSON_RE,
-			function (array $matches): string {
-				return $matches[1] . ': "' . $this->masker->mask(token: $matches[2]) . '"';
-			},
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			self::YAML_RE,
-			function (array $matches): string {
-				return $matches[1] . $matches[2] . $this->masker->mask(token: $matches[3]);
-			},
-			$text
-		)]]></code>
-    </NullableReturnStatement>
-  </file>
-  <file src="lib/Service/Redaction/CredentialRedactor.php">
-    <NullableReturnStatement>
-      <code><![CDATA[preg_replace(
-			'~-----BEGIN[A-Z ]*PRIVATE KEY-----[\s\S]*?-----END[A-Z ]*PRIVATE KEY-----~',
-			'[REDACTED PRIVATE KEY]',
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~(' . $names . '\s*:\s*)(\S+)~i',
-			function (array $matches): string {
-				return $matches[1] . $this->masker->mask(token: $matches[2]);
-			},
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~((?:Proxy-)?Authorization:\s*)([A-Za-z][\w.+-]*\s+)?([^\s"\']+)~i',
-			function (array $matches): string {
-				return $matches[1] . $matches[2] . $this->masker->mask(token: $matches[3]);
-			},
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~((?:https?|wss?|git|ssh|ftp|ftps|sftp)://)([^\s:@/]{8,})(@[^\s]+)~i',
-			function (array $matches): string {
-				return $matches[1] . $this->masker->mask(token: $matches[2]) . $matches[3];
-			},
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp)://[^:\s]+:)([^@\s]+)(@)~i',
-			fn (array $matches): string => $this->dbPasswordReplacement(matches: $matches, codeFile: $codeFile),
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~(bot)?(\d{8,}):([-A-Za-z0-9_]{30,})~',
-			function (array $matches): string {
-				return $matches[1] . $matches[2] . ':***';
-			},
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~eyJ[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_=-]{4,}){0,2}~',
-			function (array $matches): string {
-				return $this->masker->mask(token: $matches[0]);
-			},
-			$text
-		)]]></code>
-    </NullableReturnStatement>
-  </file>
-  <file src="lib/Service/Redaction/PhoneRedactor.php">
-    <NullableReturnStatement>
-      <code><![CDATA[preg_replace_callback(
-			'~(\+[1-9]\d{6,14})(?![A-Za-z0-9])~',
-			fn (array $matches): string => $this->maskPhone(phone: $matches[1]),
-			$text
-		)]]></code>
-    </NullableReturnStatement>
-  </file>
   <file src="lib/Service/Redaction/VendorKeyRedactor.php">
-    <NullableReturnStatement>
-      <code><![CDATA[preg_replace_callback(
-			$this->prefixRegex,
-			function (array $matches) use ($fileRead): string {
-				if ($fileRead === true) {
-					return $this->maskTokenNonReusable(token: $matches[1]);
-				}
-
-				return $this->masker->mask(token: $matches[1]);
-			},
-			$text
-		)]]></code>
-    </NullableReturnStatement>
     <UnusedMethod>
       <code><![CDATA[extractLiteralPrefix]]></code>
     </UnusedMethod>
@@ -1061,17 +862,6 @@
       <code><![CDATA[ownRun]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/RetrievalScope/FileSearchComparison.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[string|int|bool|\DateTime|array]]></code>
-    </LessSpecificImplementedReturnType>
-  </file>
-  <file src="lib/Service/RetrievalScope/FileSearchQuery.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[array]]></code>
-      <code><![CDATA[array]]></code>
-    </LessSpecificImplementedReturnType>
-  </file>
   <file src="lib/Service/RunComparator.php">
     <UnusedMethod>
       <code><![CDATA[align]]></code>
@@ -1104,11 +894,6 @@
       <code><![CDATA[traceFields]]></code>
       <code><![CDATA[traceSteps]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/Schedule/CoarseStepTimeline.php">
-    <InvalidOperand>
-      <code><![CDATA[((float)$matches[1]) * 1000]]></code>
-    </InvalidOperand>
   </file>
   <file src="lib/Service/ScheduleService.php">
     <UnusedMethod>
@@ -1309,14 +1094,6 @@
       <code><![CDATA[saveMarks]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/TraceExport/TraceExporter.php">
-    <InvalidOperand>
-      <code><![CDATA[((float)($value ?? microtime(true))) * 1000000000]]></code>
-      <code><![CDATA[(float)$usage['llmSeconds'] * 1000000000]]></code>
-      <code><![CDATA[(float)$value * 1000000000]]></code>
-      <code><![CDATA[microtime(true) * 1000000000]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Service/WebResearch/WebResearchSettingsHandler.php">
     <UnusedMethod>
       <code><![CDATA[mergeSettings]]></code>
@@ -1331,23 +1108,6 @@
     <UnusedMethod>
       <code><![CDATA[findAgent]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/Workspace/GitProcess.php">
-    <InaccessibleProperty>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-    </InaccessibleProperty>
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-    </InvalidPropertyAssignmentValue>
-  </file>
-  <file src="lib/Service/Workspace/GitRunner.php">
-    <InvalidOperand>
-      <code><![CDATA[microtime(true) + $command->timeoutSeconds]]></code>
-    </InvalidOperand>
   </file>
   <file src="lib/Service/Workspace/WorkspaceFiles.php">
     <UnusedMethod>
