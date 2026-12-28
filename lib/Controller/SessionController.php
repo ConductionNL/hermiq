@@ -341,23 +341,7 @@ class SessionController extends Controller {
 				);
 			}
 
-			$total = count($matching);
-			$page = array_slice($matching, $offset, $limit);
-
-			$data = [
-				'results' => array_map(
-					fn (ObjectEntity $conv): array => $this->serializer->serializeConversation(conversation: $conv, userId: $userId),
-					$page
-				),
-				'total' => $total,
-				'limit' => $limit,
-				'offset' => $offset,
-			];
-			if ($scope['type'] !== '' && $scope['id'] !== '') {
-				$data['scope'] = $this->linkScope->scopeOf(scope: $scope, sessions: $matching);
-			}
-
-			return new JSONResponse(data: $data, statusCode: 200);
+			return $this->pageResponse(userId: $userId, matching: $matching, scope: $scope, window: ['limit' => $limit, 'offset' => $offset]);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[SessionController] Failed to list conversations',
@@ -376,6 +360,36 @@ class SessionController extends Controller {
 			);
 		}//end try
 	}//end index()
+
+	/**
+	 * One page of the session list, with its total and, for a scoped list, the scope's summary.
+	 *
+	 * @param string                                  $userId   The caller.
+	 * @param array<int, ObjectEntity>                $matching Every session the list is over, newest first.
+	 * @param array{type: string, id: string}         $scope    The entity link the list is scoped to; empty when none.
+	 * @param array{limit: int, offset: int}          $window   The page asked for.
+	 *
+	 * @return JSONResponse The page.
+	 */
+	private function pageResponse(string $userId, array $matching, array $scope, array $window): JSONResponse {
+		$total = count($matching);
+		$page = array_slice($matching, $window['offset'], $window['limit']);
+
+		$data = [
+			'results' => array_map(
+				fn (ObjectEntity $conv): array => $this->serializer->serializeConversation(conversation: $conv, userId: $userId),
+				$page
+			),
+			'total' => $total,
+			'limit' => $window['limit'],
+			'offset' => $window['offset'],
+		];
+		if ($scope['type'] !== '' && $scope['id'] !== '') {
+			$data['scope'] = $this->linkScope->scopeOf(scope: $scope, sessions: $matching);
+		}
+
+		return new JSONResponse(data: $data, statusCode: 200);
+	}//end pageResponse()
 
 	/**
 	 * Remove one link from a session (DELETE /api/sessions/{uuid}/links?type=&id=).
