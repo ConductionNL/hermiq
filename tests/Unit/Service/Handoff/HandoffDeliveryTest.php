@@ -29,6 +29,9 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Notification\IManager as INotificationManager;
 use OCP\Notification\INotification;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -36,11 +39,10 @@ use RuntimeException;
 
 /**
  * A closed handoff comes back as one governed turn, or is kept when a gate holds the agent.
- *
- * @covers \OCA\Hermiq\Service\Handoff\HandoffDelivery
- * @covers \OCA\Hermiq\BackgroundJob\HandoffResultJob
- * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
  */
+#[CoversClass(\OCA\Hermiq\Service\Handoff\HandoffDelivery::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\HandoffResultJob::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\OwnerRunRequest::class)]
 class HandoffDeliveryTest extends TestCase {
 
 	/**
@@ -221,9 +223,8 @@ class HandoffDeliveryTest extends TestCase {
 	 * A switched-off agent, an engaged kill switch or a reached budget keeps the result and runs nothing.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider gates
 	 */
+	#[DataProvider('gates')]
 	public function testAGateKeepsTheResultAndRunsNoTurn(string $gate): void {
 		$this->store['h-1'] = $this->handoff(status: 'done');
 		$this->schedules->method('gateFor')->willReturn($gate);
@@ -362,9 +363,8 @@ class HandoffDeliveryTest extends TestCase {
 	 * @param array<string, string> $dates The requestedAt and deadline.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider unusableWaits
 	 */
+	#[DataProvider('unusableWaits')]
 	public function testAnUnusableWaitStatesTheDefaultHours(array $dates): void {
 		$this->store['h-1'] = $this->handoff(status: 'expired', extra: $dates + ['label' => 'L']);
 		$this->messages->expects($this->once())->method('storeMessage')

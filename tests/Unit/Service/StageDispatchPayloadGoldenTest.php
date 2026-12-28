@@ -33,6 +33,9 @@ use OCA\Hermiq\Service\StageRequest;
 use OCA\Hermiq\Tests\Unit\Support\InMemoryRunTokenStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -153,17 +156,14 @@ class RecordingAsyncStageDispatchService extends AsyncStageDispatchService {
 	}//end callRunner()
 }//end class
 
-/**
- * @covers \OCA\Hermiq\Service\StageDispatchService
- * @covers \OCA\Hermiq\Service\StageResultMapper
- * @covers \OCA\Hermiq\Service\AsyncStageDispatchService
- *
- * @uses \OCA\Hermiq\Service\Llm\RunTokenService
- * @uses \OCA\Hermiq\Service\StageOptions
- * @uses \OCA\Hermiq\Service\StageRequest
- * @uses \OCA\Hermiq\Service\Llm\RunTokenRequest
- * @uses \OCA\Hermiq\Service\StageTargetArchive
- */
+#[CoversClass(\OCA\Hermiq\Service\StageDispatchService::class)]
+#[CoversClass(\OCA\Hermiq\Service\StageResultMapper::class)]
+#[CoversClass(\OCA\Hermiq\Service\AsyncStageDispatchService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\RunTokenService::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageOptions::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\RunTokenRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageTargetArchive::class)]
 class StageDispatchPayloadGoldenTest extends TestCase {
 
 	/**
@@ -587,9 +587,8 @@ class StageDispatchPayloadGoldenTest extends TestCase {
 	 * @param int $fetches How many broker fetches happened.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedTargetArchives
 	 */
+	#[DataProvider('refusedTargetArchives')]
 	public function testATargetArchiveThatCannotBeHadRefusesTheStage(StageOptions $options, ?string $archive, string $reason, int $fetches): void {
 		$service = $this->sync($this->response(200, '{}'));
 		$service->archive = $archive;

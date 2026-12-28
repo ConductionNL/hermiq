@@ -31,6 +31,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -38,10 +40,10 @@ use RuntimeException;
 /**
  * Anonymous, refused and allowed outcomes of all eight routes, with the exact checks made.
  *
- * @covers \OCA\Hermiq\Controller\MemoryController
  *
  * @spec openspec/specs/agent-memory/spec.md#requirement-per-tenant-memory-scoping
  */
+#[CoversClass(\OCA\Hermiq\Controller\MemoryController::class)]
 class MemoryControllerAccessGoldenTest extends TestCase {
 
 	private const SERVICE_METHODS = [
@@ -105,9 +107,8 @@ class MemoryControllerAccessGoldenTest extends TestCase {
 	 * @param string   $failure The route's own failure message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider routes
 	 */
+	#[DataProvider('routes')]
 	public function testGate(callable $route, string $level, string $service, string $failure): void {
 		$check = 'loadAccessibleAgent';
 		if ($level === 'write') {

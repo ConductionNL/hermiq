@@ -45,30 +45,30 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCA\OpenRegister\Service\SchemaDeletionService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Hermiq\Repair\AssignToolAccessRequestsToSystem
- * @covers \OCA\Hermiq\Repair\BundledFlowDefinitions
- * @covers \OCA\Hermiq\Repair\CheckOpenRegisterCompatibility
- * @covers \OCA\Hermiq\Repair\CollectAppAgentTemplates
- * @covers \OCA\Hermiq\Repair\ColumnMigrationRun
- * @covers \OCA\Hermiq\Repair\EnableEngineOnInstall
- * @covers \OCA\Hermiq\Repair\FindsSeedObjectByName
- * @covers \OCA\Hermiq\Repair\InitializeSettings
- * @covers \OCA\Hermiq\Repair\MigrateAgentData
- * @covers \OCA\Hermiq\Repair\MirrorPendingApprovalsToTasks
- * @covers \OCA\Hermiq\Repair\MirrorSchedulesToEngineFlows
- * @covers \OCA\Hermiq\Repair\RemoveLegacyLlmKeys
- * @covers \OCA\Hermiq\Repair\SchemaPruneRun
- * @covers \OCA\Hermiq\Repair\ScopeExistingMemories
- * @covers \OCA\Hermiq\Repair\SeedBudgets
- * @covers \OCA\Hermiq\Repair\SeedComplianceControls
- * @covers \OCA\Hermiq\Repair\SeedModelPolicies
- * @covers \OCA\Hermiq\Repair\SeedSkillDraftExample
- */
+#[CoversClass(\OCA\Hermiq\Repair\AssignToolAccessRequestsToSystem::class)]
+#[CoversClass(\OCA\Hermiq\Repair\BundledFlowDefinitions::class)]
+#[CoversClass(\OCA\Hermiq\Repair\CheckOpenRegisterCompatibility::class)]
+#[CoversClass(\OCA\Hermiq\Repair\CollectAppAgentTemplates::class)]
+#[CoversClass(\OCA\Hermiq\Repair\ColumnMigrationRun::class)]
+#[CoversClass(\OCA\Hermiq\Repair\EnableEngineOnInstall::class)]
+#[CoversClass(\OCA\Hermiq\Repair\FindsSeedObjectByName::class)]
+#[CoversClass(\OCA\Hermiq\Repair\InitializeSettings::class)]
+#[CoversClass(\OCA\Hermiq\Repair\MigrateAgentData::class)]
+#[CoversClass(\OCA\Hermiq\Repair\MirrorPendingApprovalsToTasks::class)]
+#[CoversClass(\OCA\Hermiq\Repair\MirrorSchedulesToEngineFlows::class)]
+#[CoversClass(\OCA\Hermiq\Repair\RemoveLegacyLlmKeys::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SchemaPruneRun::class)]
+#[CoversClass(\OCA\Hermiq\Repair\ScopeExistingMemories::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedBudgets::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedComplianceControls::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedModelPolicies::class)]
+#[CoversClass(\OCA\Hermiq\Repair\SeedSkillDraftExample::class)]
 final class RepairStepNamesAndHelpersTest extends TestCase {
 
 	/**
@@ -121,9 +121,8 @@ final class RepairStepNamesAndHelpersTest extends TestCase {
 	 * @param string                    $name  The expected name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider names
 	 */
+	#[DataProvider('names')]
 	public function testTheStepNamesItself(string $class, string $name): void {
 		$step = (new ReflectionClass($class))->newInstanceWithoutConstructor();
 
