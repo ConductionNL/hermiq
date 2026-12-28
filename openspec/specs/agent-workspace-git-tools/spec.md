@@ -130,6 +130,8 @@ exists for the run MUST be refused.
 @e2e exclude a per-run server-side workspace addressed over the MCP endpoint, no screen; covered by PHPUnit in tests/Unit/Service/Workspace/ServerSideWorkspaceProviderTest.php, WorkspaceRunScopeTest.php and tests/Unit/Controller/McpRunControllerWorkspaceScopeTest.php
 
 #### Scenario: One run cannot address another run's workspace
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetReadTest.php::testOneRunCannotAddressAnotherRunsWorkspace (phpunit): run a names run b's workspace id and is refused with workspace_mismatch, and its own open serves its own tree
+
 - GIVEN two concurrent runs each holding their own run token
 - WHEN one run supplies a workspace identifier belonging to the other
 - THEN the invocation MUST be refused
@@ -258,6 +260,8 @@ file-read tool.
 @e2e exclude credential placement inside the runner container and the push child process, not visible in a browser; covered by PHPUnit in tests/Unit/Service/Workspace/ForgeCredentialResolverTest.php and WorkspacePusherTest.php
 
 #### Scenario: The forge credential is absent from the model's container
+@e2e exclude covered by exapp/llm-runner/test/stage.push.test.js (node): 'the command child does NOT hold the credential when the stage may push' (environment), 'the credential never appears on argv during a push stage' (command line) and 'the credential is nowhere in the directory the child runs in, and the push still succeeds' (working directory, .git included; planting the token in a tracked file turns it red); the push reaching the remote is asserted at the bare repository
+
 - GIVEN a run whose agent holds the push grant
 - WHEN the CLI child's environment, command line and working directory are inspected
 - THEN the forge credential MUST NOT be present in any of them
@@ -474,6 +478,8 @@ that a policy decision is never indistinguishable from the forge being unreachab
 - AND the denial MUST NOT depend on any list held inside the workspace tooling
 
 #### Scenario: A policy denial is distinguishable from an outage
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetReadTest.php::testAPolicyDenialIsEgressDeniedNotATransportFailure and tests/Unit/Service/Workspace/ForgeLocatorTest.php::testAnEgressDenialIsRefused (phpunit): a denied forge host answers the egress_denied code with no host in the message
+
 - GIVEN a run for which the policy decision point denies the forge host
 - WHEN the tool result is returned
 - THEN it MUST carry the egress-denied error code
