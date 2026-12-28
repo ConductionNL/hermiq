@@ -50,7 +50,7 @@ final class SessionCopyVerifier {
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	public static function expectedCopy(array $source, bool $isTurn): array {
+	public function expectedCopy(array $source, bool $isTurn): array {
 		if ($isTurn === true && array_key_exists(self::PARENT_RENAME['from'], $source) === true) {
 			$source[self::PARENT_RENAME['to']] = $source[self::PARENT_RENAME['from']];
 			unset($source[self::PARENT_RENAME['from']]);
@@ -76,10 +76,10 @@ final class SessionCopyVerifier {
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	public static function differences(array $source, array $copy, bool $isTurn): array {
+	public function differences(array $source, array $copy, bool $isTurn): array {
 		unset($copy['@self']);
 		$differing = [];
-		foreach (self::expectedCopy(source: $source, isTurn: $isTurn) as $property => $expected) {
+		foreach ($this->expectedCopy(source: $source, isTurn: $isTurn) as $property => $expected) {
 			if (array_key_exists($property, $copy) === false || $copy[$property] !== $expected) {
 				$differing[] = (string) $property;
 			}
@@ -101,7 +101,7 @@ final class SessionCopyVerifier {
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	public static function findings(array $sources, array $copies, bool $isTurn): array {
+	public function findings(array $sources, array $copies, bool $isTurn): array {
 		$found = [];
 		foreach ($sources as $uuid => $source) {
 			if (isset($copies[$uuid]) === false) {
@@ -109,7 +109,7 @@ final class SessionCopyVerifier {
 				continue;
 			}
 
-			$differing = self::differences(source: $source, copy: $copies[$uuid], isTurn: $isTurn);
+			$differing = $this->differences(source: $source, copy: $copies[$uuid], isTurn: $isTurn);
 			if ($differing !== []) {
 				$found[(string) $uuid] = $differing;
 			}
