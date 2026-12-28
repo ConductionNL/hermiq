@@ -60,6 +60,8 @@ class ApiContractMiddlewareTest extends TestCase {
 	 * A successful API response carries the installed version and keeps its body.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#requirement-every-api-response-carries-the-api-version
 	 */
 	public function testApiResponseCarriesTheVersionHeader(): void {
 		$response = $this->decorate(path: '/apps/hermiq/api/things', response: new JSONResponse(data: ['id' => 1]));
@@ -75,6 +77,8 @@ class ApiContractMiddlewareTest extends TestCase {
 	 * for any other exception, the exception is rethrown.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#requirement-api-errors-are-problem-details
 	 */
 	public function testUnknownObjectOnTheApiIs404AndEverythingElseIsRethrown(): void {
 		$middleware = function (string $path): ApiContractMiddleware {
@@ -111,6 +115,8 @@ class ApiContractMiddlewareTest extends TestCase {
 	 * A page response outside the API is left alone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#requirement-every-api-response-carries-the-api-version
 	 */
 	public function testNonApiResponseIsUntouched(): void {
 		$response = $this->decorate(path: '/apps/hermiq/', response: new JSONResponse(data: ['error' => 'x'], statusCode: 404));
@@ -126,6 +132,8 @@ class ApiContractMiddlewareTest extends TestCase {
 	 * A JSON error becomes problem details and keeps the members it had.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#requirement-api-errors-are-problem-details
 	 */
 	public function testJsonErrorBecomesProblemDetails(): void {
 		$response = $this->decorate(
@@ -227,6 +235,8 @@ class ApiContractMiddlewareTest extends TestCase {
 	 * An unversioned API path keeps answering and names its `/api/v1/` successor.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#requirement-every-api-path-is-served-under-its-major-version
 	 */
 	public function testUnversionedPathAnnouncesItsSuccessor(): void {
 		$response = $this->decorate(path: '/apps/hermiq/api/things/7/parts', response: new JSONResponse(data: ['id' => 7]));
@@ -258,6 +268,8 @@ class ApiContractMiddlewareTest extends TestCase {
 	 * A versioned API path is not deprecated, and still carries the version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#requirement-every-api-path-is-served-under-its-major-version
 	 */
 	public function testVersionedPathIsNotDeprecated(): void {
 		$headers = $this->headersOf(response: $this->decorate(path: '/apps/hermiq/api/v1/things/7', response: new JSONResponse(data: [])));
@@ -271,6 +283,8 @@ class ApiContractMiddlewareTest extends TestCase {
 	 * A path that speaks a protocol defined elsewhere keeps that protocol's formats.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#requirement-standard-protocol-paths-keep-their-own-formats
 	 */
 	public function testStandardProtocolPathIsUntouched(): void {
 		$response = $this->decorate(path: '/apps/hermiq/api/mcp/run', response: new JSONResponse(data: ['error' => 'x'], statusCode: 400));

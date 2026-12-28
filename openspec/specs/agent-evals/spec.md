@@ -55,6 +55,8 @@ seam (`runAgentAsOwner`) is not browser-observable; asserted by EvalRunServiceTe
 and ScheduleServiceTest's acting-user tests. No UI surface.
 
 #### Scenario: Case runs as the agent's owner
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRunServiceTest.php::testACaseRunsAsTheAgentsOwner (phpunit): the case's prompt reaches ScheduleService::runAgentAsOwner with the agent's owner, the agent id, the prompt and the organisation. The Agent.actingUser override belongs to runAgentAsOwner itself and is not asserted here
 - GIVEN an EvalRun triggered for `datasetId` against `agentId`
 - WHEN a case's input prompt is executed
 - THEN `EvalRunService` calls `ScheduleService::runAgentAsOwner(owner, agentId, prompt)`
@@ -70,6 +72,8 @@ notification.
 layer — unit-covered by EvalRunServiceTest; no browser surface.
 
 #### Scenario: No delivery call for an eval case
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRunServiceTest.php::testNoClassOfTheEvalRunDependsOnDelivery (phpunit): neither EvalRunService nor EvalCaseRunner takes a delivery class in its constructor, so a case cannot deliver
 - GIVEN an EvalRun executing its cases
 - WHEN a case completes (success or failure)
 - THEN `EvalRunService` never calls `DeliveryService`
@@ -92,6 +96,8 @@ behaviour.
 - THEN the case's `passed` is `true`
 
 #### Scenario: jsonPathEquals case with malformed output fails, not errors
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalScoringServiceTest.php::testJsonPathEqualsMalformedOutputFailsNotThrows and ::testJsonPathEqualsUnresolvedPathFails (phpunit): output that is not JSON, or a path that does not resolve, scores passed=false with an errorMessage and does not throw. That a failing case does not abort the run is asserted for an agent-turn failure by EvalRunServiceTest::testAgentTurnFailureDoesNotAbortRun
 - GIVEN a case with `expectationType=jsonPathEquals`
 - WHEN the actual output is not valid JSON, or the given path does not resolve
 - THEN the case's `passed` is `false` and `errorMessage` records why
@@ -142,6 +148,8 @@ testBudgetHardCapBlocksTheRun; no committed Playwright fixture can force these s
 - THEN no case executes and the EvalRun is recorded with `status=blocked_killswitch`
 
 #### Scenario: Budget hard cap blocks the whole eval run
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRunServiceTest.php::testBudgetHardCapBlocksTheRun (phpunit): with the budget blocked the run answers status blocked_budget and runAgentAsOwner is never called
 - GIVEN the target organisation/agent's budget has reached its hard cap for the current period
 - WHEN an EvalRun is triggered
 - THEN no case executes and the EvalRun is recorded with `status=blocked_budget`
@@ -156,6 +164,8 @@ a service-layer sum with no browser surface — covered by BudgetServiceTest's
 isBlocked/usage tests and the EvalRunService usage-write path.
 
 #### Scenario: Eval spend rolls into the organisation's budget total
+
+@e2e exclude eval runs are a backend service with no screen of their own; partly covered by tests/Unit/Service/EvalRunAuditTest.php::testWritesOneRedactedRunEntry (phpunit): a completed run writes one audit entry with action run and its usage in the context. Not asserted here: that BudgetService::currentUsageTokens() sums that entry for the organisation
 - GIVEN a completed EvalRun that recorded prompt/completion token usage in its per-run
   AuditTrail entry
 - WHEN `BudgetService::isBlocked()` is next evaluated for that organisation
@@ -180,6 +190,8 @@ and EvalRunServiceTest; no committed Playwright fixture stages consecutive runs.
 - THEN `regressionGateResult` is `failed` and `previousPassRate=0.90` is recorded on the run
 
 #### Scenario: First run for a dataset+agent has no comparison
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRegressionTest.php::testFirstRunIsNotApplicable (phpunit): with no previous run the outcome is regressionGateResult not_applicable with no previous pass rate, and the run is completed
 - GIVEN no prior EvalRun exists for this `datasetId`+`agentId` combination
 - WHEN the EvalRun completes
 - THEN `regressionGateResult` is `not_applicable`
@@ -194,6 +206,8 @@ deliberately NO behavioural branch — nothing browser-observable; covered at th
 trigger layer by EvalRunControllerTest.
 
 #### Scenario: agentVersionId is stored but not resolved
+
+@e2e exclude eval runs are a backend service with no screen of their own; partly covered by tests/Unit/Service/EvalRunStoreTest.php::testPersistEvalRun (phpunit): the run is saved with agentVersionId 'v-1' verbatim. Not asserted: that nothing looks the value up or branches on it
 - GIVEN an EvalRun triggered with `agentVersionId="v-123"`
 - WHEN the run executes
 - THEN `v-123` is stored verbatim on the EvalRun object
@@ -226,6 +240,7 @@ added to the same surface IS browser-covered (`a-paired-run-renders-both-halves`
 tests/e2e/skill-evals.spec.ts).
 
 #### Scenario: Failing case shows its actual output
+@e2e exclude not built: a case row shows only passed or failed and the start of its prompt (`caseOutcomeLabel` in EvalRunPanelWidget.vue); no actual output, `errorMessage` or judge rationale is rendered
 - GIVEN an EvalRun with at least one failing case
 - WHEN the operator opens that run's detail view
 - THEN the failing case's row shows its actual output and `errorMessage`/judge rationale,
@@ -389,8 +404,6 @@ no browser surface — covered by EvalRunServicePairedTest's paired-half set
 construction assertions (with-half = installed ∪ linked, per-skill detach).
 
 #### Scenario: Baseline mode requires linked skills
-
-@e2e exclude covered by EvalRunControllerTest::testBaselineWithEmptySkillRefsReturns400 (phpunit; an empty skillRefs with baseline true answers 400) and EvalRunServicePairedTest::testBaselineWithoutLinkedSkillsIsRejected (no case executes)
 
 - GIVEN a dataset whose `skillRefs` is empty
 - WHEN the owner triggers a run with `baseline: true`
@@ -607,6 +620,8 @@ skill's `baselineDelta`, with the delta not conveyed by color alone.
 - WHEN the operator opens it on the dataset detail page
 - THEN with and without pass rates and the per-skill delta MUST be visible,
   with failing cases distinguishable in both halves
+
+@e2e exclude covered by eval-and-maturity-mounted.spec.js::renders both halves of a completed paired run, with the per-skill rates and delta and the failing cases named (vitest; the expanded run is read from its rendered text). Seen failing with the delta column showing the with-skill rate.
 
 ### Requirement: A test case can compare two requests that differ in one attribute (REQ-BIASEVAL-001)
 

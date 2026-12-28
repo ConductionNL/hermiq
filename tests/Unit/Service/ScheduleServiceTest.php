@@ -2747,6 +2747,8 @@ class ScheduleServiceTest extends TestCase {
 	 *
 	 * @spec openspec/changes/agent-capability-profile/tasks.md#task-3-2
 	 * @spec openspec/changes/agent-capability-profile/tasks.md#task-3-3
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-a-schedules-agent-has-a-valid-actinguser-configured
 	 */
 	public function testActingUserOverridesOwnerImpersonation(): void {
 		$this->appConfig = $this->createMock(IAppConfig::class);

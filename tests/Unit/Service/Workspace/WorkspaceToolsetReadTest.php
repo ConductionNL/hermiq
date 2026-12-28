@@ -118,6 +118,9 @@ final class WorkspaceToolsetReadTest extends TestCase {
 		$this->assertNoWorkspaceDirectory();
 	}//end testTheRepositoryIsASlugNeverAUrl()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-tool-call-before-materialisation-is-refused
+	 */
 	public function testAFileOrGitToolBeforeOpenIsRefusedAsAbsent(): void {
 		$this->scope->enter(runId: 'run-a', agentId: 'agent-1', userId: 'alice');
 		foreach ([WorkspaceToolDescriptors::STATUS, WorkspaceToolDescriptors::DIFF, WorkspaceToolDescriptors::LOG, WorkspaceToolDescriptors::LIST_FILES, WorkspaceToolDescriptors::READ_FILE] as $toolId) {

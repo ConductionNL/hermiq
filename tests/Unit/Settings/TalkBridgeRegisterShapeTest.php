@@ -109,6 +109,10 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 	 * A conversation keeps its bound room token, and the token is a top-level string.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-a-conversation-stores-its-bound-room-token
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-the-binding-is-filterable-at-the-top-level
 	 */
 	public function testAConversationStoresItsBoundRoomToken(): void {
 		$this->assertTrue($this->valid(schema: 'Conversation', payload: ['agentId' => self::UUID, 'talkRoomToken' => 'abc123']));
@@ -126,6 +130,12 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 	 * from before it still validates.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-talkroomtoken-is-optional
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-a-pre-existing-conversation-still-validates
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-re-importing-the-register-does-not-corrupt-the-schemas
 	 */
 	public function testTheTalkBridgePropertiesAreOptional(): void {
 		$schemas = $this->register->components->schemas;
@@ -142,6 +152,10 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 	 * A shared conversation lists its participants in order, and an unset roster is valid.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-a-shared-conversation-lists-its-participants
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-an-unset-roster-means-owner-only
 	 */
 	public function testASharedConversationListsItsParticipants(): void {
 		$this->assertTrue($this->valid(schema: 'Conversation', payload: ['agentId' => self::UUID, 'participants' => ['alice', 'bob']]));
@@ -157,6 +171,10 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 	 * A user turn carries its author, an assistant turn has none.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-a-user-turn-records-who-sent-it
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-an-assistant-turn-has-no-author
 	 */
 	public function testAUserTurnRecordsWhoSentItAndAnAssistantTurnHasNoAuthor(): void {
 		$user = ['conversationId' => self::UUID, 'role' => 'user', 'authorId' => 'alice', 'authorDisplayName' => 'Alice Jansen'];
@@ -171,6 +189,10 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 	 * An agent opts in to Talk with a boolean that defaults to unreachable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-an-agent-opts-in-to-talk
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-existing-agents-default-to-unreachable
 	 */
 	public function testAnAgentOptsInToTalkAndDefaultsToUnreachable(): void {
 		$this->assertTrue($this->valid(schema: 'Agent', payload: ['name' => 'Helper', 'talkEnabled' => true]));
@@ -185,6 +207,8 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 	 * Every added property declares a non-empty title.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-every-added-property-is-titled
 	 */
 	public function testEveryAddedPropertyIsTitled(): void {
 		$added = [
@@ -207,6 +231,8 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 	 * room-token filter targets is a plain string on the Conversation schema.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-the-version-bump-makes-the-import-land
 	 */
 	public function testTheVersionBumpMakesTheImportLand(): void {
 		$version = (string)$this->register->info->version;
@@ -225,6 +251,8 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 	 * cannot change it: the schema holds a string, not a reference resolved on read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-display-name-survives-a-rename
 	 */
 	public function testADisplayNameSurvivesARename(): void {
 		$name = $this->properties(schema: 'Message')->authorDisplayName;
@@ -245,6 +273,8 @@ class TalkBridgeRegisterShapeTest extends TestCase {
 	 * stays owner-only, so participants is the one property allowed to carry one).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-chat-bridge-schema/spec.md#scenario-the-shape-is-inert-without-the-code-change
 	 */
 	public function testTheShapeIsInertWithoutTheCodeChange(): void {
 		$schemas = $this->register->components->schemas;

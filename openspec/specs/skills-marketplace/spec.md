@@ -42,6 +42,7 @@ testInstallRecordsDangerousScanReport.
 - AND the skill MUST land quarantined
 - AND one-click approval MUST remain blocked until the stricter override is used
 
+
 ### Requirement: Curator manages lifecycle without hard-delete
 The system MUST run a background Curator job that transitions skills through active → stale →
 archived based on usage/age, and MUST NOT hard-delete a skill at any point in that lifecycle.
@@ -90,6 +91,8 @@ SkillMarketplaceControllerTest::testApproveForbiddenForNonAdmin.
 - **THEN** the system MUST respond `403 Forbidden`
 - **AND** the skill's `state` MUST remain `quarantined`
 
+@e2e exclude a server-side guard with no screen of its own. `SkillMarketplaceControllerTest::testApproveForbiddenForNonAdmin` (phpunit) sees a caller without the approve action get 403 and the service's approve never called, so the skill stays quarantined.
+
 ### Requirement: Overriding a dangerous scan verdict requires a stricter action
 The system MUST require the caller to additionally hold the `skill.override-scan-verdict`
 action before applying `force=true` to a skill whose content-scan verdict is `dangerous`.
@@ -108,6 +111,8 @@ testApproveForceSucceedsWithOverrideAction.
 - **WHEN** the caller calls `POST /api/skills/{id}/approve` with `force=true`
 - **THEN** the system MUST respond `403 Forbidden`
 - **AND** the skill's `state` MUST remain `quarantined`
+
+@e2e exclude a server-side guard with no screen of its own. `SkillMarketplaceControllerTest::testApproveForceForbiddenWithoutOverrideAction` (phpunit) grants the approve action but not the override action and sees `force=true` answered 403 with the service's approve never called. `SkillMarketplaceServiceTest::testApproveBlocksDangerousUntilForced` shows the service itself keeps a dangerous skill quarantined until forced.
 
 #### Scenario: An admin overrides a dangerous scan verdict
 

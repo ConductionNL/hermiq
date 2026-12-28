@@ -76,3 +76,4 @@ to resolve correctly after migration, with no changes required to existing `Sche
   migrated into the `hermiq` register by this repair step
 - **THEN** the `Schedule` MUST successfully resolve `agentId` to the migrated `Agent` object without
   any modification to the `Schedule` object itself
+- @e2e exclude covered by MigrateAgentDataTest::testAScheduleReferenceToAMigratedAgentStillResolves (phpunit)

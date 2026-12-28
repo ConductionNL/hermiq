@@ -58,6 +58,20 @@ class ReportSimilarityServiceTest extends TestCase {
 	private array $groups = [];
 
 	/**
+	 * The register and schema of every save, in order.
+	 *
+	 * @var list<array{0: mixed, 1: mixed}>
+	 */
+	private array $saveTargets = [];
+
+	/**
+	 * The ObjectService double the last service() call built.
+	 *
+	 * @var ObjectService&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private ObjectService $objects;
+
+	/**
 	 * The audit entries written during a test.
 	 *
 	 * @var array<int, array{action: string, context: array<string, mixed>}>
@@ -105,6 +119,7 @@ class ReportSimilarityServiceTest extends TestCase {
 				$register = $options->target->register;
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
+				$this->saveTargets[] = [$register, $schema];
 				$key = ($uuid ?? ('group-' . (count($this->groups) + 1)));
 				$this->groups[$key] = (array)$object;
 
@@ -162,9 +177,11 @@ class ReportSimilarityServiceTest extends TestCase {
 	private function service(array $settings = []): ReportSimilarityService {
 		$this->groups = [];
 		$this->audits = [];
+		$this->saveTargets = [];
+		$this->objects = $this->objectService();
 
 		return new ReportSimilarityService(
-			$this->objectService(),
+			$this->objects,
 			$this->settings($settings),
 			new TermOverlapScorer(),
 			$this->auditTrailMapper(),
@@ -199,6 +216,44 @@ class ReportSimilarityServiceTest extends TestCase {
 		$this->assertCount(1, $this->groups);
 		$this->assertFalse($answer['newGroup']);
 	}//end testTwoHundredReportsOfOnePowerCutAnswerAsOneGroup()
+
+	/**
+	 * Hermiq creates nothing: grouping writes only its own group records, and
+	 * never deletes, merges or saves a report or a case.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/report-similarity/spec.md#requirement-hermiq-must-answer-which-group-a-report-belongs-to-and-must-not-act-on-the-answer
+	 */
+	public function testGroupingWritesOnlyItsOwnGroupRecords(): void {
+		$service = $this->service();
+		$this->objects->expects($this->never())->method('deleteObject');
+		$at = new DateTimeImmutable('2026-03-01T10:00:00+00:00');
+
+		foreach (['melding-1', 'melding-2', 'melding-3'] as $reportId) {
+			$service->evaluate(
+				reportId: $reportId,
+				reportType: 'melding',
+				text: 'Stroomstoring in de Kerkstraat, geen elektriciteit sinds vanmorgen',
+				now: $at
+			);
+		}
+
+		$service->evaluate(
+			reportId: 'melding-4',
+			reportType: 'melding',
+			text: 'Losliggende stoeptegel voor het gemeentehuis, gevaarlijk voor rolstoelgebruikers',
+			now: $at
+		);
+
+		$this->assertNotSame([], $this->saveTargets);
+		foreach ($this->saveTargets as [$register, $schema]) {
+			$this->assertSame('hermiq', $register, 'Only the hermiq register is written.');
+			$this->assertSame('agentreportgroup', $schema, 'Only group records are written, never a report or a case.');
+		}
+
+		$this->assertCount(2, $this->groups);
+	}//end testGroupingWritesOnlyItsOwnGroupRecords()
 
 	/**
 	 * A clearly separate report starts its own group rather than being buried in

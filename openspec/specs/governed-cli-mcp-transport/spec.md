@@ -42,6 +42,8 @@ only through Hermiq's governed dispatch.
 
 #### Scenario: only granted tools are listed
 
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; covered by tests/Unit/Controller/McpRunControllerTest.php::testToolsListReturnsGrantedToolsWithPropertiesAsObject (phpunit): an agent granted the read-only contact wildcard lists exactly the get and search verbs, the write verb is absent, and an argument-less tool's properties encode as {}
+
 - **GIVEN** an agent whose `Agent.tools` grants `openregister.contact.*` (a read-only wildcard) and nothing else
 - **WHEN** the CLI calls `tools/list` on the governed MCP endpoint with a valid per-run token
 - **THEN** the response contains only that schema's read verbs
@@ -56,12 +58,16 @@ only through Hermiq's governed dispatch.
 
 #### Scenario: a governed refusal is visible to the model, not a transport failure
 
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; covered by tests/Unit/Controller/McpRunControllerTest.php::testToolsCallUngrantedToolIsError (an ungranted tool answers result.isError true and is never built or dispatched) and ::testToolsCallGrantedToolDispatchesAndMapsRefusal (a refusal from the governed dispatch comes back as result.isError true with a text content part) (phpunit)
+
 - **GIVEN** a `tools/call` that a guardrail denies, or that names a tool outside the agent's grants
 - **WHEN** the endpoint responds
 - **THEN** it returns HTTP 200 with `result.isError: true` and an explanatory message, so the model can adapt
 - **AND** the tool is not executed
 
 #### Scenario: the CLI cannot reach OpenRegister's MCP
+
+@e2e exclude the CLI runs in the llm-runner container with no screen; covered by exapp/llm-runner/test/runner.mcp.test.js > 'governed anthropic argv contains the exact lockdown flags' and exapp/llm-runner/test/denylist-integrity.test.js > "a governed turn is locked to Hermiq's MCP server" (node): the argv carries --strict-mcp-config, one --mcp-config path and --allowedTools mcp__hermiq__* only
 
 - **GIVEN** a running `cli`-mode turn
 - **WHEN** the CLI's MCP client resolves its configured servers
@@ -84,6 +90,8 @@ authenticate the reverse direction.
 
 #### Scenario: a request without a valid token is rejected before any tool work
 
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; covered by tests/Unit/Controller/McpRunControllerTest.php::testMissingTokenIsRejected (a missing token answers 401 and the tool catalogue is never consulted), ::testASignInTokenIsRefusedBeforeAnyTool and ::testARejectedTokenIsRegisteredUnderTheSharedAction (phpunit). The expired and already-consumed cases belong to the token store: tests/Unit/Service/Llm/CliRunTokensTest.php::testEveryTurnsTokenIsConsumed
+
 - **GIVEN** a request to the governed MCP endpoint with a missing, malformed, expired or already-consumed token
 - **WHEN** the endpoint handles it
 - **THEN** it is rejected with 401 before any tool is resolved or invoked
@@ -91,12 +99,16 @@ authenticate the reverse direction.
 
 #### Scenario: a token cannot reach another run's tools
 
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; covered by tests/Unit/Controller/McpRunControllerTest.php::testBodyCannotRedirectTheRun (phpunit): a body that names another agent and user changes nothing, every agent lookup uses the agent id bound to the token
+
 - **GIVEN** a valid per-run token minted for run A
 - **WHEN** it is used to call `tools/list` or `tools/call`
 - **THEN** only run A's agent's granted tools are resolved, from the token's own binding
 - **AND** no runId, agentId or userId supplied in the request body can change which run is served
 
 #### Scenario: the token dies with the run, for both endpoints
+
+@e2e exclude no screen; partly covered by tests/Unit/Service/Llm/RunTokenServiceTest.php::testConsumedTokenIsRejected (a consumed token no longer verifies) and tests/Unit/Controller/EgressAuthorizeControllerTest.php::testASpentButGenuineTokenIsRefusedWithoutFeedingTheThrottler (the egress endpoint refuses a spent token) (phpunit). Not covered: the MCP endpoint refusing a consumed token, and a run that errored or timed out ending its token
 
 - **GIVEN** a `cli`-mode run that has completed, errored, or timed out
 - **WHEN** its token is presented to the governed MCP endpoint, and separately to the governed egress endpoint
@@ -117,12 +129,16 @@ inside the per-call throwaway scratch directory and removed when the call ends.
 @e2e exclude ExApp container CLI argv assembly — covered by the runner's own container tests
 
 #### Scenario: the governed flags are present on every governed turn
+@e2e exclude partly covered by exapp/llm-runner/test/runner.mcp.test.js ('governed anthropic argv contains the exact lockdown flags' and 'assertGovernedArgs throws when --strict-mcp-config is missing') (node): the assembled argv carries --disallowedTools, --strict-mcp-config and --mcp-config. It does not carry `--tools ""` as this scenario says: the runner refuses --tools because it would exclude the MCP tools too (see 'assertGovernedArgs REFUSES --tools'), so the scenario text is out of date and needs a spec pass.
+
 
 - **GIVEN** a `cli`-mode turn dispatched with the governed MCP endpoint configured
 - **WHEN** the runner assembles the CLI arguments
 - **THEN** they include `--tools ""`, `--strict-mcp-config`, and `--mcp-config <path to the scratch file>`
 
 #### Scenario: the token never reaches the process table
+@e2e exclude container process arguments, no screen; covered by exapp/llm-runner/test/runner.mcp.test.js ('run() writes a 0600 MCP file, keeps the token off argv, and cleans up') (node)
+
 
 - **GIVEN** a governed turn is running
 - **WHEN** the CLI child process's arguments are inspected
@@ -131,9 +147,12 @@ inside the per-call throwaway scratch directory and removed when the call ends.
 
 #### Scenario: built-ins cannot reach the container filesystem
 
+@e2e exclude the CLI runs in the llm-runner container with no screen; covered by exapp/llm-runner/test/runner.mcp.test.js > 'governed anthropic argv contains the exact lockdown flags' and exapp/llm-runner/test/denylist-integrity.test.js > 'every shell and filesystem built-in stays denied' (node): --disallowedTools strips Bash and WebFetch and the shell, file and web built-ins, and --tools is never passed
+
 - **GIVEN** a governed turn whose model attempts to read or write a file, or to fetch a URL natively
 - **WHEN** the CLI resolves the tool
-- **THEN** no built-in tool is available to it, because `--tools ""` disabled the whole built-in set
+- **THEN** no shell, file or fetch built-in is available to it, because `--disallowedTools` denies them
+- **AND** `--tools` is not passed, because it would remove the Hermiq MCP tools along with the built-ins
 
 ### Requirement: Agent internet access is governed at two layers by one allowed-URL policy
 Agent internet access MUST be governed at **two independent layers**, both fed by the **same** policy source
@@ -155,12 +174,16 @@ Both layers MUST fail closed. The allowlist MUST NOT be bypassable from inside t
 
 #### Scenario: a non-allowlisted host is refused at the tool layer
 
+@e2e exclude the tool layer is an agent tool with no screen; covered by tests/Unit/Service/WebResearch/WebResearchEgressGuardTest.php::testRejectsNotAllowlistedHost (a public host that is not on a non-empty allowlist is refused with not_allowlisted) and tests/Unit/Service/WebResearch/WebFetchServiceTest.php::testGuardRejectionPreventsAnyRequest (phpunit): a guard refusal comes back as the tool result with its code and the HTTP client is never built, so no request leaves Hermiq
+
 - **GIVEN** an admin-configured allowlist that does not contain `internal.example`
 - **WHEN** the agent calls `hermiq.webFetch` for a URL on that host
 - **THEN** the guard refuses it and no request leaves Hermiq
 - **AND** the refusal is returned to the model as a tool error so it can adapt
 
 #### Scenario: the proxy denies a non-allowlisted host at the network layer
+@e2e exclude a proxy decision inside the runner container, no screen; covered by exapp/llm-runner/test/egress.proxy.test.js ('a PDP verdict of allowed:false denies (the non-allowlisted host case)') (node). The missing default route of the container network is a deployment property and is not driven here.
+
 
 - **GIVEN** the runner container on a network with no default route, reaching the world only via the governed proxy
 - **WHEN** any process in the container opens a connection to a host that is neither `api.anthropic.com` nor a
@@ -169,6 +192,8 @@ Both layers MUST fail closed. The allowlist MUST NOT be bypassable from inside t
 - **AND** no packet reaches the destination host
 
 #### Scenario: a built-in-tool regression does not bypass the proxy
+@e2e exclude a proxy decision inside the runner container, no screen; covered by exapp/llm-runner/test/egress.proxy.test.js ('the backstop does not depend on the CLI flags — any client is denied the same') (node)
+
 
 - **GIVEN** a runner build in which `--tools ""` is absent, so the CLI's built-in `WebFetch` is available again
 - **WHEN** the model uses that built-in to fetch a non-allowlisted host
@@ -176,6 +201,8 @@ Both layers MUST fail closed. The allowlist MUST NOT be bypassable from inside t
 - **AND** the agent does not obtain ungoverned internet access
 
 #### Scenario: the proxy fails closed when the policy endpoint is unavailable
+@e2e exclude a proxy decision inside the runner container, no screen; covered by exapp/llm-runner/test/egress.proxy.test.js ('an UNREACHABLE PDP denies (fail-closed)', 'an ERRORING PDP denies (fail-closed)', 'a TIMING-OUT PDP denies (fail-closed)' and 'an UNPARSEABLE PDP answer denies (fail-closed)') (node)
+
 
 - **GIVEN** Hermiq's governed egress endpoint is unreachable, erroring, or timing out
 - **WHEN** any process in the container attempts an outbound connection
@@ -214,7 +241,9 @@ absent from the assembled arguments.
 
 #### Scenario: a missing lockdown flag raises
 
-- **GIVEN** assembled CLI arguments that omit `--tools ""` or `--strict-mcp-config`
+@e2e exclude the runner has no screen; covered by exapp/llm-runner/test/runner.mcp.test.js (node): 'assertGovernedArgs throws when --disallowedTools is missing', 'assertGovernedArgs REFUSES --tools (it would exclude MCP tools)', 'assertGovernedArgs throws when --strict-mcp-config is missing' and "run() refuses to spawn a governed turn whose provider drops --strict-mcp-config"
+
+- **GIVEN** assembled CLI arguments that omit `--disallowedTools` or `--strict-mcp-config`, or that carry `--tools`
 - **WHEN** the runner prepares to spawn the CLI
 - **THEN** it refuses to spawn and reports the missing boundary
 

@@ -79,6 +79,9 @@ when the agent has no owner.
 
 #### Scenario: Approving a flow-sourced Approval resumes the run
 
+@e2e exclude covered by ApprovalServiceTest::testApproveFlowSourceTypeRunsFlowAgentRunServiceBypassed (phpunit)
+
+
 - **GIVEN** a pending `Approval` with `sourceType: "flow"` and a stored `flowContext`
 - **WHEN** a reviewer approves it
 - **THEN** `ApprovalService::approve()` MUST resume the run via

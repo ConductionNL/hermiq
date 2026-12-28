@@ -150,6 +150,8 @@ const MCP_CONFIG = mcpConfigFor('https://nc.example/apps/hermiq/api/mcp/run')
 // Pure argv assembly (no spawn) — a regression breaks the build.
 // ---------------------------------------------------------------------------
 
+// @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-the-cli-cannot-reach-openregister-s-mcp
+// @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-built-ins-cannot-reach-the-container-filesystem
 test('governed anthropic argv contains the exact lockdown flags', () => {
 	const { getProvider } = require('../src/providers')
 	const args = getProvider('anthropic').args('claude-opus-4-8', {
@@ -202,6 +204,7 @@ test('text-only anthropic argv carries NONE of the governed flags', () => {
 // assertGovernedArgs — refuse to spawn when a boundary flag is gone.
 // ---------------------------------------------------------------------------
 
+// @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-missing-lockdown-flag-raises
 test('assertGovernedArgs throws when --disallowedTools is missing', () => {
 	const { assertGovernedArgs } = require('../src/runner')
 	assert.throws(
@@ -211,6 +214,7 @@ test('assertGovernedArgs throws when --disallowedTools is missing', () => {
 	)
 })
 
+// @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-missing-lockdown-flag-raises
 test('assertGovernedArgs REFUSES --tools (it would exclude MCP tools)', () => {
 	const { assertGovernedArgs } = require('../src/runner')
 	assert.throws(
@@ -229,6 +233,7 @@ test('assertGovernedArgs REFUSES --tools (it would exclude MCP tools)', () => {
 	)
 })
 
+// @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-missing-lockdown-flag-raises
 test('assertGovernedArgs throws when --strict-mcp-config is missing', () => {
 	const { assertGovernedArgs } = require('../src/runner')
 	assert.throws(
@@ -320,6 +325,7 @@ test('run() writes a 0600 MCP file, keeps the token off argv, and cleans up', ()
 	})
 })
 
+// @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-missing-lockdown-flag-raises
 test('run() refuses to spawn a governed turn whose provider drops --strict-mcp-config', () => {
 	return withStub(async ({ providers, runner }) => {
 		const provider = { ...providers.getProvider('anthropic') }

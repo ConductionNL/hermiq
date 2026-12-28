@@ -35,6 +35,7 @@ existing search and `VectorizationService`, without introducing a separate SQLit
 - WHEN the agent's run loop requests relevant prior context for the current prompt
 - THEN the system MUST query OR search/`VectorizationService` scoped to the requesting tenant's organisation
 - AND the system MUST NOT return `SessionTurn` objects belonging to a different organisation
+- @e2e exclude covered by PHPUnit tests/Unit/Service/MemoryServiceTest.php::testRecallPassesAgentFilterAndSearch (the search runs through OpenRegister's find with the agent filter, the query and the caller's owner filter) and ::testRecallSessionsFailsClosedWithNoAuthenticatedUser (no user, no read); the organisation boundary itself is OpenRegister's multitenancy on that read, which no screen of Hermiq shows (phpunit)
 
 ### Requirement: Per-tenant memory scoping
 The system MUST scope all `Memory`, `UserProfile`, `Session`, and `SessionTurn` objects to the owning
@@ -92,6 +93,7 @@ second search index or vector store for this tool.
   `SessionTurn`s in one combined result
 - AND the system MUST scope every match to the caller's own tenant (organisation), never
   returning another organisation's entries or turns
+- @e2e exclude covered by PHPUnit tests/Unit/Mcp/HermiqToolProviderTest.php::testRecallMemoryMergesEntriesAndSessionTurns (one combined result of memory entries, profile entries and session turns) and tests/Unit/Service/MemoryServiceTest.php::testRecallEntriesReusesSearchSubstrateAndExcludesSoftDeleted (phpunit); the tenant scope is OpenRegister's multitenancy on the read
 
 ### Requirement: Agent self-service memory forget tool (soft delete only)
 The system MUST expose an MCP tool (`hermiq.forgetMemory`) that lets an agent retract one
@@ -168,6 +170,7 @@ sufficient to deny an agent any of the three memory tools with zero additional c
 The system MUST let the owner of an agent replace the text of one memory entry with `PUT /api/agents/{agentId}/memory/entries/{entryId}`. The old entry MUST be kept with `deletedAt` set, and the new text MUST be stored as a new entry. An empty text MUST be refused with HTTP 400.
 
 #### Scenario: An owner corrects a wrong fact
+
 - GIVEN the owner of the agent "Permit helper" on its page, whose memory holds "The permit desk closes at 16:00"
 - WHEN they choose "Correct" on that fact, change it to "The permit desk closes at 17:00" and save
 - THEN the memory list shows "The permit desk closes at 17:00" and no longer shows the old time
@@ -178,6 +181,7 @@ The system MUST let the owner of an agent replace the text of one memory entry w
 The system MUST let the owner of an agent soft-delete one memory entry with `DELETE /api/agents/{agentId}/memory/entries/{entryId}`. A forgotten entry MUST NOT appear in the memory list or in recall. A user who does not own the agent MUST get HTTP 404 and the memory MUST NOT change.
 
 #### Scenario: An owner removes a fact
+
 - GIVEN the owner of "Permit helper" on its memory list
 - WHEN they choose "Forget" on a fact and confirm
 - THEN the fact is gone from the list and the agent no longer recalls it
@@ -199,12 +203,12 @@ agent's owner SHALL be able to start it.
 Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 
 #### Scenario: An owner consolidates an over-budget memory
+
 - **GIVEN** an agent whose memory holds 40 facts and is over its character budget
 - **WHEN** its owner chooses "Consolidate" on the Memory page
 - **THEN** the memory holds fewer facts, is within its budget, and the nudge is gone
 
 #### Scenario: Someone else cannot consolidate
-
 
 - **WHEN** a user who does not own the agent calls the consolidate endpoint
 - **THEN** the call is refused and the memory is unchanged
