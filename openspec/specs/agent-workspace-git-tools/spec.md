@@ -143,6 +143,8 @@ exists for the run MUST be refused.
 - AND the result MUST NOT contain any filesystem path
 
 #### Scenario: The runner stays stateless per call
+@e2e exclude covered by exapp/llm-runner/test/runner.scratch-home.test.js > 'the scratch is removed after a turn that succeeds, one that fails and one that times out' (node): a stub CLI writes a file into its home on each path and no scratch directory survives the turn; with cleanup() a no-op it fails. The spawn-golden test covers the output-overflow, stderr and garbage exits
+
 - GIVEN a governed turn that used the workspace
 - WHEN the CLI child exits by any path, including timeout, output overflow, spawn failure or parse failure
 - THEN the container-side scratch directory MUST be removed
@@ -270,6 +272,8 @@ file-read tool.
 - AND the message MUST NOT contain the credential, a remote URL carrying credentials, or raw transport output
 
 #### Scenario: The workspace is not the CLI child's home
+@e2e exclude covered by exapp/llm-runner/test/runner.scratch-home.test.js > 'the child home, temp directory and working directory are one scratch, apart from any workspace' (node): the child's HOME, TMPDIR and working directory are one per-call llm-runner-* directory that is neither the host home nor the runner's tree; with HOME left to the host it fails
+
 - GIVEN a governed turn with a materialised workspace
 - WHEN the CLI child's home and temporary directory settings are inspected
 - THEN they MUST point at the per-call throwaway scratch
