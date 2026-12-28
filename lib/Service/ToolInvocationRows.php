@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\Hermiq\Service\ToolOversight\ToolInvocationLog;
 use OCA\OpenRegister\Db\AuditTrail;
 
 /**
@@ -57,6 +58,53 @@ final class ToolInvocationRows {
 			'dataTouched' => [],
 		];
 	}//end outsideRow()
+
+	/**
+	 * The row for an audit entry inside the window that belongs to one of the owners, or null.
+	 *
+	 * An outside call belongs to the owner whose principal made it; an internal call to the owner who acted.
+	 *
+	 * @param AuditTrail                          $log      The audit entry.
+	 * @param array<string, int|string>           $ownerSet The owner uids as keys.
+	 * @param array{from: ?string, to: ?string}   $window   Optional ISO 8601 bounds (inclusive).
+	 *
+	 * @return array<string, mixed>|null The row, or null when it is outside the window or not the owners'.
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-outside-agents-calls-must-be-recorded-like-an-internal-agents
+	 */
+	public function ownedRow(AuditTrail $log, array $ownerSet, array $window): ?array {
+		$occurredAt = $this->occurredAt(log: $log);
+		if ($this->inWindow(occurredAt: $occurredAt, window: $window) === false) {
+			return null;
+		}
+
+		if ($log->getAction() === ToolInvocationLog::OUTSIDE_ACTION) {
+			return $this->ownedOutsideRow(log: $log, ownerSet: $ownerSet, occurredAt: $occurredAt);
+		}
+
+		if (isset($ownerSet[(string)($log->getUser() ?? '')]) === false) {
+			return null;
+		}
+
+		return $this->richRow(log: $log, occurredAt: $occurredAt);
+	}//end ownedRow()
+
+	/**
+	 * An outside call's row when its principal is an owner: another user's calls and refusals are not theirs to read.
+	 *
+	 * @param AuditTrail                $log        The `outside-agent-call` entry.
+	 * @param array<string, int|string> $ownerSet   The owner uids as keys.
+	 * @param string|null               $occurredAt When it happened (ISO-8601), or null.
+	 *
+	 * @return array<string, mixed>|null The row, or null.
+	 */
+	private function ownedOutsideRow(AuditTrail $log, array $ownerSet, ?string $occurredAt): ?array {
+		if (isset($ownerSet[(string)(($log->getChanged() ?? [])['principal'] ?? '')]) === false) {
+			return null;
+		}
+
+		return $this->outsideRow(log: $log, occurredAt: $occurredAt);
+	}//end ownedOutsideRow()
 
 	/**
 	 * One rich row.

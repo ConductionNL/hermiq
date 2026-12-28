@@ -140,18 +140,9 @@ class ToolInvocationLog {
 		$shape = new ToolInvocationRows();
 		$rows = [];
 		foreach ($this->auditTrailMapper->findAll(filters: ['action' => self::invocationActions(toolIds: $toolIds)]) as $log) {
-			$occurredAt = $shape->occurredAt(log: $log);
-			if ($shape->inWindow(occurredAt: $occurredAt, window: $window) === false) {
-				continue;
-			}
-
-			if ($log->getAction() === self::OUTSIDE_ACTION) {
-				// Only the owners' own outside calls: another user's principal, tools and refusals are not theirs to read.
-				if (isset($ownerSet[(string)(($log->getChanged() ?? [])['principal'] ?? '')]) === true) {
-					$rows[] = $shape->outsideRow(log: $log, occurredAt: $occurredAt);
-				}
-			} else if (isset($ownerSet[(string)($log->getUser() ?? '')]) === true) {
-				$rows[] = $shape->richRow(log: $log, occurredAt: $occurredAt);
+			$row = $shape->ownedRow(log: $log, ownerSet: $ownerSet, window: $window);
+			if ($row !== null) {
+				$rows[] = $row;
 			}
 		}
 
@@ -182,9 +173,7 @@ class ToolInvocationLog {
 			}
 		}
 
-		$actions[self::OUTSIDE_ACTION] = true;
-
-		return implode(',', array_keys($actions));
+		return implode(',', array_keys($actions + [self::OUTSIDE_ACTION => true]));
 	}//end invocationActions()
 
 	/**
