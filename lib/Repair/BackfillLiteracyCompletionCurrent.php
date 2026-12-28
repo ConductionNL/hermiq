@@ -64,6 +64,20 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 	public const PAGE_SIZE = 500;
 
 	/**
+	 * OpenRegister's ObjectService while a run is going.
+	 *
+	 * @var ObjectService|null
+	 */
+	private ?ObjectService $objects = null;
+
+	/**
+	 * The lessons' versions by `slug|locale`, read at the start of a run.
+	 *
+	 * @var array<string, int>
+	 */
+	private array $versions = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container Server container for lazy ObjectService
@@ -99,7 +113,7 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 	 */
 	public function run(IOutput $output): void {
 		try {
-			$objectService = $this->container->get(ObjectService::class);
+			$this->objects = $this->container->get(ObjectService::class);
 		} catch (Throwable $e) {
 			$output->warning('OpenRegister not available, skipping the literacy completion backfill.');
 			$this->logger->warning('[hermiq] Literacy completion backfill skipped: ' . $e->getMessage());
@@ -108,71 +122,50 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 
 		// An upgrade has no session; OpenRegister refuses the write for 'Anonymous'.
 		$this->withSystemIdentity(
-			objectService: $objectService,
-			work: function () use ($objectService, $output): void {
-				$this->runInner(objectService: $objectService, output: $output);
+			objectService: $this->objects,
+			work: function () use ($output): void {
+				$this->backfill($output);
 			}
 		);
 	}//end run()
 
 	/**
-	 * The backfill itself.
+	 * Read the lessons and the completions, then backfill each completion.
 	 *
-	 * @param ObjectService $objectService OpenRegister's ObjectService.
-	 * @param IOutput       $output        Progress reporting.
+	 * @param IOutput $output Progress reporting.
 	 *
 	 * @return void
 	 */
-	private function runInner(ObjectService $objectService, IOutput $output): void {
+	private function backfill(IOutput $output): void {
 		try {
-			$versions = $this->lessonVersions(objectService: $objectService);
-			$completions = $this->readAll(objectService: $objectService, schema: LiteracyCourse::COMPLETION_SCHEMA);
+			$this->versions = $this->lessonVersions();
+			$completions = $this->readAll(LiteracyCourse::COMPLETION_SCHEMA);
 		} catch (Throwable $e) {
 			$output->warning('Could not read the literacy completions, skipping the backfill.');
 			$this->logger->warning('[hermiq] Literacy completion backfill could not read: ' . $e->getMessage());
 			return;
 		}
 
-		$written = 0;
-		foreach ($completions as $completion) {
-			if ($this->backfillOne(objectService: $objectService, completion: $completion, versions: $versions) === true) {
-				$written++;
-			}
-		}
-
+		$written = count(array_filter(array_map([$this, 'backfillOne'], $completions)));
 		$output->info('Literacy completion backfill: ' . $written . ' completion(s) got the current flag.');
-	}//end runInner()
+	}//end backfill()
 
 	/**
 	 * Set `current` on one completion that has none.
 	 *
-	 * @param ObjectService       $objectService OpenRegister's ObjectService.
-	 * @param ObjectEntity        $completion    The stored completion.
-	 * @param array<string, int>  $versions      The lessons' versions by `slug|locale`.
+	 * @param ObjectEntity $completion The stored completion.
 	 *
 	 * @return bool True when a write was issued.
 	 */
-	private function backfillOne(ObjectService $objectService, ObjectEntity $completion, array $versions): bool {
+	private function backfillOne(ObjectEntity $completion): bool {
 		$data = $completion->getObject();
-		if (isset($data['current']) === true) {
-			return false;
-		}
-
 		$uuid = trim((string)$completion->getUuid());
-		if ($uuid === '') {
+		if (isset($data['current']) === true || $uuid === '') {
 			return false;
 		}
 
 		try {
-			$objectService->patchObject(
-				new ObjectPatch(
-					objectId: $uuid,
-					data: ['current' => $this->isCurrent(data: $data, versions: $versions)],
-					target: new ObjectFindTarget(register: LiteracyCourse::REGISTER_SLUG, schema: LiteracyCourse::COMPLETION_SCHEMA)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->patchCurrent($uuid, $this->isCurrent($data));
 			return true;
 		} catch (Throwable $e) {
 			// Non-fatal: the next repair run tries again.
@@ -182,32 +175,48 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 	}//end backfillOne()
 
 	/**
+	 * Patch `current` onto a completion; a patch leaves its other fields alone.
+	 *
+	 * @param string $uuid    The completion's uuid.
+	 * @param bool   $current The flag to set.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When the write fails.
+	 */
+	private function patchCurrent(string $uuid, bool $current): void {
+		$this->objects->patchObject(
+			new ObjectPatch(
+				objectId: $uuid,
+				data: ['current' => $current],
+				target: new ObjectFindTarget(register: LiteracyCourse::REGISTER_SLUG, schema: LiteracyCourse::COMPLETION_SCHEMA)
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end patchCurrent()
+
+	/**
 	 * Whether the completed version is at least the lesson's version; a lesson that is gone counts as current.
 	 *
-	 * @param array<string, mixed> $data     The completion's data.
-	 * @param array<string, int>   $versions The lessons' versions by `slug|locale`.
+	 * @param array<string, mixed> $data The completion's data.
 	 *
 	 * @return bool
 	 */
-	private function isCurrent(array $data, array $versions): bool {
+	private function isCurrent(array $data): bool {
 		$key = (string)($data['lessonSlug'] ?? '') . '|' . (string)($data['locale'] ?? '');
-		if (isset($versions[$key]) === false) {
-			return true;
-		}
 
-		return (int)($data['lessonVersion'] ?? 0) >= $versions[$key];
+		return (int)($data['lessonVersion'] ?? 0) >= ($this->versions[$key] ?? 0);
 	}//end isCurrent()
 
 	/**
 	 * Every lesson's version by `slug|locale`, 1 when unset.
 	 *
-	 * @param ObjectService $objectService OpenRegister's ObjectService.
-	 *
 	 * @return array<string, int>
 	 */
-	private function lessonVersions(ObjectService $objectService): array {
+	private function lessonVersions(): array {
 		$versions = [];
-		foreach ($this->readAll(objectService: $objectService, schema: LiteracyCourse::LESSON_SCHEMA) as $lesson) {
+		foreach ($this->readAll(LiteracyCourse::LESSON_SCHEMA) as $lesson) {
 			$data = $lesson->getObject();
 			$versions[(string)($data['slug'] ?? '') . '|' . (string)($data['locale'] ?? '')] = max(1, (int)($data['version'] ?? 1));
 		}
@@ -218,27 +227,21 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 	/**
 	 * Every object of a schema of hermiq's register, read page by page.
 	 *
-	 * @param ObjectService $objectService OpenRegister's ObjectService.
-	 * @param string        $schema        The schema slug.
+	 * @param string $schema The schema slug.
 	 *
 	 * @return array<int, ObjectEntity>
 	 */
-	private function readAll(ObjectService $objectService, string $schema): array {
+	private function readAll(string $schema): array {
 		$all = [];
 		$offset = 0;
 		do {
-			$page = $objectService->setRegister(LiteracyCourse::REGISTER_SLUG)->setSchema($schema)
+			$page = $this->objects->setRegister(LiteracyCourse::REGISTER_SLUG)->setSchema($schema)
 				->findAll(config: ['limit' => self::PAGE_SIZE, 'offset' => $offset], _rbac: false, _multitenancy: false);
-			$read = 0;
-			foreach ($page as $object) {
-				$read++;
-				if (($object instanceof ObjectEntity) === true) {
-					$all[] = $object;
-				}
-			}
-
+			$entities = array_filter($page, static fn (mixed $object): bool => $object instanceof ObjectEntity);
+			$all = array_merge($all, $entities);
 			$offset += self::PAGE_SIZE;
-		} while ($read >= self::PAGE_SIZE);
+			$more = array_key_last($page) !== null && count($page) >= self::PAGE_SIZE;
+		} while ($more === true);
 
 		return $all;
 	}//end readAll()
