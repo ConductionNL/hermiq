@@ -30,6 +30,8 @@ use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -38,11 +40,11 @@ use RuntimeException;
 /**
  * Tests for the skill-content override, unreadable skills and the Context flag write.
  *
- * @covers \OCA\Hermiq\Service\Engine\ContextAssembler
- * @uses   \OCA\Hermiq\Service\Engine\ContextFileReader
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ContextAssembler::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ContextFileReader::class)]
 class ContextAssemblerEdgesTest extends TestCase {
 
 	/**

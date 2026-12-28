@@ -35,15 +35,14 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\AiFeature\DocumentFeatureRun
- *
- * @uses \OCA\Hermiq\Service\GuardrailBlockedException
- */
+#[CoversClass(\OCA\Hermiq\Service\AiFeature\DocumentFeatureRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\GuardrailBlockedException::class)]
 class DocumentFeatureRunTest extends TestCase {
 
 	/**

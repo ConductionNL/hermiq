@@ -26,14 +26,14 @@ use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
 use OCP\Notification\INotification;
 use OCP\Notification\UnknownNotificationException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for every notification subject's text, the icon and the refusals.
- *
- * @covers \OCA\Hermiq\Notification\Notifier
  */
+#[CoversClass(\OCA\Hermiq\Notification\Notifier::class)]
 class NotifierTest extends TestCase {
 
 	/**

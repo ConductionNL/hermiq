@@ -22,13 +22,13 @@ use OCA\Hermiq\Service\Graph\GraphLookup;
 use OCA\Hermiq\Service\Graph\GraphStore;
 use OCA\Hermiq\Service\Graph\GraphTraversal;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for GraphLookup.
- *
- * @covers \OCA\Hermiq\Service\Graph\GraphLookup
  */
+#[CoversClass(\OCA\Hermiq\Service\Graph\GraphLookup::class)]
 class GraphLookupTest extends TestCase {
 
 	private const UUID = '0b8e2c1a-3f4d-4e5a-9b6c-7d8e9f0a1b2c';

@@ -22,6 +22,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\NcNative;
 
 use OCA\Hermiq\Service\NcNative\AgentArtefactMarker;
 use OCA\Hermiq\Service\NcNative\NotesWriteService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -29,9 +30,8 @@ use RuntimeException;
 
 /**
  * Tests for updating a note and for every Notes call that throws.
- *
- * @covers \OCA\Hermiq\Service\NcNative\NotesWriteService
  */
+#[CoversClass(\OCA\Hermiq\Service\NcNative\NotesWriteService::class)]
 class NotesWriteServiceUpdateTest extends TestCase {
 
 	/**

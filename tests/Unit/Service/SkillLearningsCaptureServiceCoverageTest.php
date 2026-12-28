@@ -29,18 +29,19 @@ use OCA\Hermiq\Service\SkillLearnings\ExtractionInput;
 use OCA\Hermiq\Service\SkillLearningsCaptureService;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 /**
  * Malformed input to the capture helpers.
- *
- * @covers \OCA\Hermiq\Service\SkillLearningsCaptureService
- * @uses   \OCA\Hermiq\Service\SkillLearnings\CaptureUsage
- * @uses   \OCA\Hermiq\Service\SkillLearnings\ExtractionInput
- * @uses   \OCA\Hermiq\Service\SkillLearnings\CaptureUsageRecorder
  */
+#[CoversClass(\OCA\Hermiq\Service\SkillLearningsCaptureService::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillLearnings\CaptureUsage::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillLearnings\ExtractionInput::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillLearnings\CaptureUsageRecorder::class)]
 final class SkillLearningsCaptureServiceCoverageTest extends TestCase {
 
 	/**

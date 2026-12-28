@@ -41,6 +41,8 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -53,17 +55,17 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden comparison of the two session deletes.
  *
- * @covers \OCA\Hermiq\Controller\SessionController
- * @uses   \OCA\Hermiq\Service\Chat\SessionCollaborators
- * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
- * @uses   \OCA\Hermiq\Service\Chat\SessionArchive
- * @uses   \OCA\Hermiq\Service\Chat\SessionBulk
- * @uses   \OCA\Hermiq\Service\Chat\SessionProjects
- * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
- * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-1
  */
+#[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionCollaborators::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionArchive::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionBulk::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionProjects::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionResponses::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSerializer::class)]
 class SessionDeleteGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/session-delete.json';

@@ -31,6 +31,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,11 +40,10 @@ use RuntimeException;
 
 /**
  * Publish, overview, re-pin, start-from-build and the run record's build.
- *
- * @covers \OCA\Hermiq\Service\AgentBuildService
- * @uses \OCA\Hermiq\Service\Workspace\SessionWorkspaceKey
- * @uses \OCA\Hermiq\Service\Workspace\WorkspaceException
  */
+#[CoversClass(\OCA\Hermiq\Service\AgentBuildService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\SessionWorkspaceKey::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
 final class AgentBuildServiceTest extends TestCase {
 
 	private const HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';

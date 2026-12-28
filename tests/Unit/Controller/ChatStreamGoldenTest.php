@@ -52,6 +52,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -183,23 +185,23 @@ class GoldenChatStreamController extends ChatStreamController {
 /**
  * Golden comparison of the SSE stream endpoint.
  *
- * @covers \OCA\Hermiq\Controller\ChatStreamController
- * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
- * @covers \OCA\Hermiq\Service\Chat\ChatRefusalFrame
  *
- * @uses \OCA\Hermiq\Service\Engine\StreamYieldChannel
- * @uses \OCA\Hermiq\Service\GuardrailBlockedException
- * @uses \OCA\Hermiq\Service\Agent\AgentSwitchedOffException
- * @uses \OCA\Hermiq\Service\AiFeature\DataUseViolationException
- * @uses \OCA\Hermiq\Service\Chat\AttachmentRefusedException
- * @uses \OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException
- * @uses \OCA\Hermiq\Service\Literacy\LiteracyRequiredException
- * @uses \OCA\Hermiq\Service\Chat\TurnScope
- * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-2
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
  */
+#[CoversClass(\OCA\Hermiq\Controller\ChatStreamController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
+#[CoversClass(\OCA\Hermiq\Service\Chat\ChatRefusalFrame::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\StreamYieldChannel::class)]
+#[UsesClass(\OCA\Hermiq\Service\GuardrailBlockedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentSwitchedOffException::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\DataUseViolationException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\AttachmentRefusedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Literacy\LiteracyRequiredException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 class ChatStreamGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/chat-stream.json';

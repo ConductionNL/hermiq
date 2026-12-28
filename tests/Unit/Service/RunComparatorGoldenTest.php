@@ -26,6 +26,8 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\ComparedRun;
 use OCA\Hermiq\Service\RunComparator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -33,11 +35,11 @@ use Random\Randomizer;
 /**
  * Seeded step sequences give the recorded comparison and replay diff.
  *
- * @covers \OCA\Hermiq\Service\RunComparator
- * @uses \OCA\Hermiq\Service\ComparedRun
  *
  * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-steps-are-aligned-so-an-extra-step-shows-as-one-difference-req-rcmp-002
  */
+#[CoversClass(\OCA\Hermiq\Service\RunComparator::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComparedRun::class)]
 class RunComparatorGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/run-comparator.json';

@@ -32,6 +32,8 @@ use OCA\Hermiq\Service\Talk\TalkRoomBinding;
 use OCA\Hermiq\Service\Talk\TalkRoomGrouping;
 use OCA\Hermiq\Service\Talk\TalkTurnDispatcher;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -40,13 +42,13 @@ use RuntimeException;
 /**
  * Tests the bot listener's refusal and failure paths.
  *
- * @covers \OCA\Hermiq\Listener\TalkBotInvokeListener
- * @uses   \OCA\Hermiq\Listener\TalkMessageText
- * @uses   \OCA\Hermiq\Listener\TalkInvocation
- * @uses   \OCA\Hermiq\Service\Talk\TalkBridge
  *
  * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-the-bot-listener-never-runs-an-agent-turn-inline
  */
+#[CoversClass(\OCA\Hermiq\Listener\TalkBotInvokeListener::class)]
+#[UsesClass(\OCA\Hermiq\Listener\TalkMessageText::class)]
+#[UsesClass(\OCA\Hermiq\Listener\TalkInvocation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkBridge::class)]
 class TalkBotInvokeListenerEdgeTest extends TestCase {
 
 	/**

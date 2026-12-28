@@ -24,16 +24,17 @@ use OCA\Hermiq\Service\Handoff\HandoffService;
 use OCA\Hermiq\Service\Handoff\WebhookHandoffs;
 use OCP\IRequest;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A webhook workflow's result is accepted once, with the handoff's token, while it waits.
- *
- * @covers \OCA\Hermiq\Service\Handoff\WebhookHandoffs
- * @covers \OCA\Hermiq\Controller\HandoffResultController
- * @uses \OCA\Hermiq\Service\Handoff\FlowTurn
  */
+#[CoversClass(\OCA\Hermiq\Service\Handoff\WebhookHandoffs::class)]
+#[CoversClass(\OCA\Hermiq\Controller\HandoffResultController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Handoff\FlowTurn::class)]
 class WebhookHandoffsTest extends TestCase {
 
 	/**

@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\SkillLearningsCaptureService;
 use OCA\Hermiq\Service\WebhookAgentRunService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\QueuedJob;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -38,12 +39,11 @@ use RuntimeException;
 
 /**
  * Argument hand-off of the queued jobs.
- *
- * @covers \OCA\Hermiq\BackgroundJob\AgentRunRequestedJob
- * @covers \OCA\Hermiq\BackgroundJob\WebhookAgentRunJob
- * @covers \OCA\Hermiq\BackgroundJob\ConversationTitleJob
- * @covers \OCA\Hermiq\BackgroundJob\SkillLearningsCaptureJob
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\AgentRunRequestedJob::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\WebhookAgentRunJob::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\ConversationTitleJob::class)]
+#[CoversClass(\OCA\Hermiq\BackgroundJob\SkillLearningsCaptureJob::class)]
 final class QueuedJobsTest extends TestCase {
 
 	/**

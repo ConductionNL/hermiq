@@ -30,6 +30,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -38,14 +40,13 @@ use RuntimeException;
 
 /**
  * Remote agents over A2A: every request through integriq's CallService on the agent's source.
- *
- * @covers \OCA\Hermiq\Service\RemoteAgent\A2aClient
- * @covers \OCA\Hermiq\Service\RemoteAgent\RemoteAgentService
- * @covers \OCA\Hermiq\Service\RemoteAgent\RemoteTasks
- * @covers \OCA\Hermiq\Service\Handoff\HandoffSweep
- * @uses \OCA\Hermiq\Service\Handoff\FlowTurn
- * @uses \OCA\Hermiq\Support\FleetAppId
  */
+#[CoversClass(\OCA\Hermiq\Service\RemoteAgent\A2aClient::class)]
+#[CoversClass(\OCA\Hermiq\Service\RemoteAgent\RemoteAgentService::class)]
+#[CoversClass(\OCA\Hermiq\Service\RemoteAgent\RemoteTasks::class)]
+#[CoversClass(\OCA\Hermiq\Service\Handoff\HandoffSweep::class)]
+#[UsesClass(\OCA\Hermiq\Service\Handoff\FlowTurn::class)]
+#[UsesClass(\OCA\Hermiq\Support\FleetAppId::class)]
 class RemoteAgentTest extends TestCase {
 
 	/**

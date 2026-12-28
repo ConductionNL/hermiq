@@ -26,10 +26,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\HeldMessageDraft
- * @uses \OCA\Hermiq\Service\Engine\ToolRefusals
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\HeldMessageDraft::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
 #[CoversClass(HeldMessageDraft::class)]
 #[UsesClass(ToolRefusals::class)]
 class HeldMessageDraftHoldsTest extends TestCase {

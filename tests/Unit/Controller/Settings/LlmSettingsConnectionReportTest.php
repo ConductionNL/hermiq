@@ -38,6 +38,8 @@ use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -45,13 +47,11 @@ use RuntimeException;
 
 /**
  * Unit tests for the connection reports sent from an AI provider save.
- *
- * @covers \OCA\Hermiq\Service\Connection\LlmConnectionReport
- * @covers \OCA\Hermiq\Controller\Settings\LlmSettingsController
- *
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses \OCA\Hermiq\Service\Llm\ModelCapabilityRegistry
  */
+#[CoversClass(\OCA\Hermiq\Service\Connection\LlmConnectionReport::class)]
+#[CoversClass(\OCA\Hermiq\Controller\Settings\LlmSettingsController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ModelCapabilityRegistry::class)]
 class LlmSettingsConnectionReportTest extends TestCase {
 
 	/**

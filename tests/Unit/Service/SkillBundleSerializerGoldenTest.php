@@ -26,6 +26,8 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\SkillBundleSerializer;
 use OCA\Hermiq\Service\SkillSerializer;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Stringable;
@@ -33,13 +35,13 @@ use Stringable;
 /**
  * Exact outcomes of toBundle(), fromBundle() and agentsFromBundle().
  *
- * @covers \OCA\Hermiq\Service\SkillBundleSerializer
- * @uses \OCA\Hermiq\Service\BundleKind
- * @uses \OCA\Hermiq\Service\BundleSelection
- * @uses \OCA\Hermiq\Service\SkillSerializer
  *
  * @spec openspec/changes/skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
  */
+#[CoversClass(\OCA\Hermiq\Service\SkillBundleSerializer::class)]
+#[UsesClass(\OCA\Hermiq\Service\BundleKind::class)]
+#[UsesClass(\OCA\Hermiq\Service\BundleSelection::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillSerializer::class)]
 class SkillBundleSerializerGoldenTest extends TestCase {
 
 	/**

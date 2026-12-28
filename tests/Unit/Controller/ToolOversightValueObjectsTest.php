@@ -24,13 +24,12 @@ use OCA\Hermiq\Controller\ToolAccessResolution;
 use OCA\Hermiq\Controller\ToolGrantUpdate;
 use OCA\Hermiq\Controller\ToolInvocationExport;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Controller\ToolAccessResolution
- * @covers \OCA\Hermiq\Controller\ToolGrantUpdate
- * @covers \OCA\Hermiq\Controller\ToolInvocationExport
- */
+#[CoversClass(\OCA\Hermiq\Controller\ToolAccessResolution::class)]
+#[CoversClass(\OCA\Hermiq\Controller\ToolGrantUpdate::class)]
+#[CoversClass(\OCA\Hermiq\Controller\ToolInvocationExport::class)]
 final class ToolOversightValueObjectsTest extends TestCase {
 
 	/**

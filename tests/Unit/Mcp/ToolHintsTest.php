@@ -17,13 +17,13 @@ namespace OCA\Hermiq\Tests\Unit\Mcp;
 use OCA\Hermiq\Mcp\BrowserToolDescriptors;
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
 use OCA\Hermiq\Mcp\ToolHints;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Mcp\ToolHints
- * @uses \OCA\Hermiq\Mcp\BrowserToolDescriptors
- * @uses \OCA\Hermiq\Mcp\ComputerToolDescriptors
- */
+#[CoversClass(\OCA\Hermiq\Mcp\ToolHints::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\BrowserToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\ComputerToolDescriptors::class)]
 final class ToolHintsTest extends TestCase {
 
 	/**

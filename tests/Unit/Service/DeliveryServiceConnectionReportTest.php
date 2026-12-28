@@ -43,25 +43,25 @@ use OCP\IUserManager;
 use OCP\Mail\IMailer;
 use OCP\Notification\IManager as INotificationManager;
 use OCP\Talk\IBroker;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Unit tests for the webhook delivery connection report.
- *
- * @covers \OCA\Hermiq\Service\DeliveryService
- *
- * @uses \OCA\Hermiq\Service\DeliveryResult
- * @uses \OCA\Hermiq\Service\RedactionService
- * @uses   \OCA\Hermiq\Service\Redaction\AssignmentRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\CredentialRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\FormBodyRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\PhoneRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
- * @uses   \OCA\Hermiq\Service\ScheduleDelivery
- * @uses \OCA\Hermiq\Service\WebhookDelivery
  */
+#[CoversClass(\OCA\Hermiq\Service\DeliveryService::class)]
+#[UsesClass(\OCA\Hermiq\Service\DeliveryResult::class)]
+#[UsesClass(\OCA\Hermiq\Service\RedactionService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\ScheduleDelivery::class)]
+#[UsesClass(\OCA\Hermiq\Service\WebhookDelivery::class)]
 class DeliveryServiceConnectionReportTest extends TestCase {
 
 	/**

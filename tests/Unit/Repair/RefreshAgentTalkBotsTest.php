@@ -29,6 +29,7 @@ use OCA\Hermiq\Repair\RefreshAgentTalkBots;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -38,10 +39,10 @@ use RuntimeException;
 /**
  * Tests for RefreshAgentTalkBots.
  *
- * @covers \OCA\Hermiq\Repair\RefreshAgentTalkBots
  *
  * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#4-multi-agent-rooms
  */
+#[CoversClass(\OCA\Hermiq\Repair\RefreshAgentTalkBots::class)]
 class RefreshAgentTalkBotsTest extends TestCase {
 
 	/**

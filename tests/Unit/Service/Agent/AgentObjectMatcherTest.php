@@ -25,14 +25,14 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * An object is a Hermiq agent only on Hermiq's register and its `agent` schema.
- *
- * @covers \OCA\Hermiq\Service\Agent\AgentObjectMatcher
  */
+#[CoversClass(\OCA\Hermiq\Service\Agent\AgentObjectMatcher::class)]
 class AgentObjectMatcherTest extends TestCase {
 
 	/**

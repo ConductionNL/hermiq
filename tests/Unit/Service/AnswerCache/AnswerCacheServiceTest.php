@@ -37,18 +37,18 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\AnswerCache\AnswerCacheService
- * @uses \OCA\Hermiq\Service\AnswerCache\AnswerCacheSetting
- * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses   \OCA\Hermiq\Service\AnswerCache\AgentEntryIds
- */
+#[CoversClass(\OCA\Hermiq\Service\AnswerCache\AnswerCacheService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AnswerCache\AnswerCacheSetting::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\AnswerCache\AgentEntryIds::class)]
 class AnswerCacheServiceTest extends TestCase {
 
 	/** 2026-11-14T12:00:00Z */

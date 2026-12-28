@@ -27,6 +27,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\HealthController;
 use OCA\Hermiq\Service\SettingsService;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -34,10 +35,10 @@ use RuntimeException;
 /**
  * The three health answers, exactly.
  *
- * @covers \OCA\Hermiq\Controller\HealthController
  *
  * @spec openspec/specs/observability/spec.md#REQ-OBS-002
  */
+#[CoversClass(\OCA\Hermiq\Controller\HealthController::class)]
 class HealthControllerTest extends TestCase {
 
 	/**

@@ -40,27 +40,27 @@ use OCA\Hermiq\Tests\Unit\Service\Research\Fakes\ScriptedResearchModel;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\ResearchRunner
- * @covers \OCA\Hermiq\Service\Research\ResearchRecord
- * @covers \OCA\Hermiq\Service\Research\ResearchAuthor
- * @covers \OCA\Hermiq\Service\Research\ResearchRunState
- * @uses   \OCA\Hermiq\Service\Research\ResearchPlan
- * @uses   \OCA\Hermiq\Service\Research\ResearchReport
- * @uses   \OCA\Hermiq\Service\Research\ResearchCaps
- * @uses   \OCA\Hermiq\Service\Research\ResearchGate
- * @uses   \OCA\Hermiq\Service\Research\SourceLedger
- * @uses   \OCA\Hermiq\Service\Research\CitationChecker
- * @uses   \OCA\Hermiq\Service\Research\CitationCheck
- * @uses   \OCA\Hermiq\Service\TenantKillSwitch
- * @uses \OCA\Hermiq\Service\Research\ReportWriter
- * @uses   \OCA\Hermiq\Service\Engine\TurnStoppedException
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchRunner::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchRecord::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchAuthor::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchRunState::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchPlan::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchReport::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchCaps::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchGate::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\SourceLedger::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\CitationChecker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\CitationCheck::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ReportWriter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnStoppedException::class)]
 final class ResearchRunnerTest extends TestCase {
 
 	/**

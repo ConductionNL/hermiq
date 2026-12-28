@@ -35,6 +35,8 @@ use OCA\Hermiq\Service\Speech\TranslatedAudioFiles;
 use OCA\Hermiq\Service\Speech\TranslationChain;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\OrganisationMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -42,12 +44,11 @@ use Throwable;
 
 /**
  * Failure paths of the translate-a-recording chain.
- *
- * @covers \OCA\Hermiq\Service\Speech\TranslationChain
- * @uses   \OCA\Hermiq\Service\Speech\SpeechTranslationException
- * @uses   \OCA\Hermiq\Service\AiFeature\ResidencyViolationException
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
  */
+#[CoversClass(\OCA\Hermiq\Service\Speech\TranslationChain::class)]
+#[UsesClass(\OCA\Hermiq\Service\Speech\SpeechTranslationException::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\ResidencyViolationException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
 final class TranslationChainCoverageTest extends TestCase {
 
 	/**

@@ -32,15 +32,15 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Allowed, refused for the action, refused for the account, and the writes
  * the guard leaves alone.
- *
- * @covers \OCA\Hermiq\Listener\AgentActingUserGuardListener
  */
+#[CoversClass(\OCA\Hermiq\Listener\AgentActingUserGuardListener::class)]
 class AgentActingUserGuardListenerTest extends TestCase {
 
 	/**

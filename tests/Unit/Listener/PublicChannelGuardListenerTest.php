@@ -42,16 +42,16 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\Event;
 use OCP\ICacheFactory;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Hermiq\Listener\PublicChannelGuardListener
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicChatGate
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicChannelStore
- * @uses   \OCA\Hermiq\Service\TenantKillSwitch
- * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
- */
+#[CoversClass(\OCA\Hermiq\Listener\PublicChannelGuardListener::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChatGate::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChannelStore::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
 class PublicChannelGuardListenerTest extends TestCase {
 
 	/**

@@ -25,14 +25,13 @@ namespace OCA\Hermiq\Tests\Unit\BackgroundJob;
 use OCA\Hermiq\BackgroundJob\AnswerCachePurgeJob;
 use OCA\Hermiq\Service\AnswerCache\AnswerCacheService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\BackgroundJob\AnswerCachePurgeJob
- */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\AnswerCachePurgeJob::class)]
 class AnswerCachePurgeJobTest extends TestCase {
 
 	private function runJob(AnswerCacheService $cache, LoggerInterface $logger): void {

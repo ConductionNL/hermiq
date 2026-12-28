@@ -27,11 +27,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 
 use OCA\Hermiq\Service\Talk\TalkMentionMatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Talk\TalkMentionMatcher
- */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkMentionMatcher::class)]
 class TalkMentionMatcherTest extends TestCase {
 
 	private TalkMentionMatcher $matcher;

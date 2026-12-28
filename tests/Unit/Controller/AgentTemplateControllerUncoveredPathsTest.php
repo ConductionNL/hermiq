@@ -43,6 +43,8 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -51,11 +53,11 @@ use RuntimeException;
 /**
  * Guard and failure answers of AgentTemplateController.
  *
- * @covers \OCA\Hermiq\Controller\AgentTemplateController
- * @uses   \OCA\Hermiq\Service\AgentTemplateOwnership
  *
  * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agenttemplate-carries-no-secrets-and-no-tenant-data
  */
+#[CoversClass(\OCA\Hermiq\Controller\AgentTemplateController::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentTemplateOwnership::class)]
 final class AgentTemplateControllerUncoveredPathsTest extends TestCase {
 
 	/**

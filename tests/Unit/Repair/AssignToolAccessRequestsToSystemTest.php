@@ -27,6 +27,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -35,11 +37,11 @@ use RuntimeException;
 /**
  * Requests raised before requests became system-owned are handed to the system.
  *
- * @covers \OCA\Hermiq\Repair\AssignToolAccessRequestsToSystem
- * @uses \OCA\Hermiq\Repair\RequestOwnerRun
  *
  * @spec openspec/changes/tool-discovery-and-access-requests/specs/tool-discovery-and-access-requests/spec.md#requirement-only-the-agents-owner-must-be-able-to-grant-a-request
  */
+#[CoversClass(\OCA\Hermiq\Repair\AssignToolAccessRequestsToSystem::class)]
+#[UsesClass(\OCA\Hermiq\Repair\RequestOwnerRun::class)]
 class AssignToolAccessRequestsToSystemTest extends TestCase {
 
 	/**

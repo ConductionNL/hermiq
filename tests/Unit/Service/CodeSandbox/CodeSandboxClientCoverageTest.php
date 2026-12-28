@@ -26,16 +26,16 @@ use OCA\Hermiq\Service\CodeSandbox\CodeSandboxSettings;
 use OCA\Hermiq\Service\CodeSandbox\CodeSandboxUnavailableException;
 use OCA\Hermiq\Service\CodeSandbox\HostedSandboxDispatch;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use stdClass;
 
-/**
- * @covers \OCA\Hermiq\Service\CodeSandbox\CodeSandboxClient
- * @uses   \OCA\Hermiq\Service\CodeSandbox\CodeSandboxSettings
- * @uses   \OCA\Hermiq\Service\CodeSandbox\CodeSandboxUnavailableException
- */
+#[CoversClass(\OCA\Hermiq\Service\CodeSandbox\CodeSandboxClient::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\CodeSandboxSettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\CodeSandboxUnavailableException::class)]
 class CodeSandboxClientCoverageTest extends TestCase {
 
 	/**

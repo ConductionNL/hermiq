@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\CodeSandbox;
 
 use OCA\Hermiq\Service\CodeSandbox\ToolInstallTrace;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\CodeSandbox\ToolInstallTrace
- */
+#[CoversClass(\OCA\Hermiq\Service\CodeSandbox\ToolInstallTrace::class)]
 class ToolInstallTraceTest extends TestCase {
 
 	/**

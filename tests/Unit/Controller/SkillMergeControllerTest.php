@@ -30,6 +30,7 @@ use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,9 +38,8 @@ use RuntimeException;
 
 /**
  * List, approve and reject merge proposals behind skill.merge-duplicates.
- *
- * @covers \OCA\Hermiq\Controller\SkillMergeController
  */
+#[CoversClass(\OCA\Hermiq\Controller\SkillMergeController::class)]
 class SkillMergeControllerTest extends TestCase {
 
 	/**

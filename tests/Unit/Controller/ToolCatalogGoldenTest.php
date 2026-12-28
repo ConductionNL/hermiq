@@ -45,6 +45,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -57,17 +59,17 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden comparison of the tool catalog endpoint.
  *
- * @covers \OCA\Hermiq\Controller\ToolOversightController
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolOversightAgents
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolCatalogView
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolInvocationLog
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolGrantWrites
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolOversightServices
- * @uses   \OCA\Hermiq\Service\AgentAccessService
- * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
  *
  * @spec openspec/changes/archive/2026-07-13-agent-tool-governance-and-disclosure/design.md#api-design
  */
+#[CoversClass(\OCA\Hermiq\Controller\ToolOversightController::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolOversightAgents::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolCatalogView::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolInvocationLog::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolGrantWrites::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolOversightServices::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\RepoEffectingGrants::class)]
 class ToolCatalogGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/tool-catalog.json';

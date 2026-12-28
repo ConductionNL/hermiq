@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Agent;
 
 use OCA\Hermiq\Service\Agent\AppAssistantChoice;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The assistant choice holds only while it names the app the agent serves.
- *
- * @covers \OCA\Hermiq\Service\Agent\AppAssistantChoice
  */
+#[CoversClass(\OCA\Hermiq\Service\Agent\AppAssistantChoice::class)]
 class AppAssistantChoiceTest extends TestCase {
 
 	/**
