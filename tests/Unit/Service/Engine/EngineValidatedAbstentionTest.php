@@ -40,6 +40,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnEnvelopeParts::class)]
 class EngineValidatedAbstentionTest extends TestCase {
 
 	private const ABSTENTION = 'Dit kan ik niet beantwoorden op basis van de gevalideerde documenten. Neem contact op met het Klantcontactcentrum.';
