@@ -195,11 +195,11 @@ final class ComputerToolDescriptors {
 	/**
 	 * A turn's function list without the computer tools when its driver cannot carry images.
 	 *
-	 * @param array<int|string, mixed> $functions     Flattened LLPhant function descriptors.
+	 * @param array<int, array<string, mixed>> $functions     Flattened LLPhant function descriptors.
 	 * @param string                   $provider      The driver's provider.
 	 * @param string                   $executionMode The driver's transport.
 	 *
-	 * @return array<int|string, mixed> The functions the turn may offer.
+	 * @return array<int, array<string, mixed>> The functions the turn may offer.
 	 *
 	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#scenario-a-text-only-model-does-not-see-the-tools
 	 */

@@ -466,11 +466,6 @@
       <code><![CDATA[recordSwitch]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/EffectiveModelPolicy.php">
-    <ImplementedReturnTypeMismatch>
-      <code><![CDATA[array{source:string,allowed:list<array{provider:string,models:list<string>}>,defaultModel:array{provider:string,model:string}|null,fallbackChain?:list<array{provider:string,model:string}>}]]></code>
-    </ImplementedReturnTypeMismatch>
-  </file>
   <file src="lib/Service/Engine/AnswerProvenanceWriter.php">
     <UnusedMethod>
       <code><![CDATA[callSentences]]></code>
@@ -505,18 +500,6 @@
     <InvalidOperand>
       <code><![CDATA[(microtime(true) - $startedAt) * 1000]]></code>
     </InvalidOperand>
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[ComputerToolDescriptors::forDriver(
-				functions: $run->progress->functions,
-				provider: $run->progress->driver->provider,
-				executionMode: $run->progress->driver->executionMode
-			)]]></code>
-      <code><![CDATA[ComputerToolDescriptors::forDriver(
-			functions: $run->progress->functions,
-			provider: $driver->provider,
-			executionMode: $driver->executionMode
-		)]]></code>
-    </InvalidPropertyAssignmentValue>
   </file>
   <file src="lib/Service/Engine/RunStepBus.php">
     <UnusedMethod>
@@ -838,101 +821,7 @@
       <code><![CDATA[rowMatches]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Redaction/AssignmentRedactor.php">
-    <NullableReturnStatement>
-      <code><![CDATA[preg_replace_callback(
-			$regex,
-			fn (array $matches): string => $this->envAssignReplacement(matches: $matches),
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			self::JSON_RE,
-			function (array $matches): string {
-				return $matches[1] . ': "' . $this->masker->mask(token: $matches[2]) . '"';
-			},
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			self::YAML_RE,
-			function (array $matches): string {
-				return $matches[1] . $matches[2] . $this->masker->mask(token: $matches[3]);
-			},
-			$text
-		)]]></code>
-    </NullableReturnStatement>
-  </file>
-  <file src="lib/Service/Redaction/CredentialRedactor.php">
-    <NullableReturnStatement>
-      <code><![CDATA[preg_replace(
-			'~-----BEGIN[A-Z ]*PRIVATE KEY-----[\s\S]*?-----END[A-Z ]*PRIVATE KEY-----~',
-			'[REDACTED PRIVATE KEY]',
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~(' . $names . '\s*:\s*)(\S+)~i',
-			function (array $matches): string {
-				return $matches[1] . $this->masker->mask(token: $matches[2]);
-			},
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~((?:Proxy-)?Authorization:\s*)([A-Za-z][\w.+-]*\s+)?([^\s"\']+)~i',
-			function (array $matches): string {
-				return $matches[1] . $matches[2] . $this->masker->mask(token: $matches[3]);
-			},
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~((?:https?|wss?|git|ssh|ftp|ftps|sftp)://)([^\s:@/]{8,})(@[^\s]+)~i',
-			function (array $matches): string {
-				return $matches[1] . $this->masker->mask(token: $matches[2]) . $matches[3];
-			},
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp)://[^:\s]+:)([^@\s]+)(@)~i',
-			fn (array $matches): string => $this->dbPasswordReplacement(matches: $matches, codeFile: $codeFile),
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~(bot)?(\d{8,}):([-A-Za-z0-9_]{30,})~',
-			function (array $matches): string {
-				return $matches[1] . $matches[2] . ':***';
-			},
-			$text
-		)]]></code>
-      <code><![CDATA[preg_replace_callback(
-			'~eyJ[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_=-]{4,}){0,2}~',
-			function (array $matches): string {
-				return $this->masker->mask(token: $matches[0]);
-			},
-			$text
-		)]]></code>
-    </NullableReturnStatement>
-  </file>
-  <file src="lib/Service/Redaction/PhoneRedactor.php">
-    <NullableReturnStatement>
-      <code><![CDATA[preg_replace_callback(
-			'~(\+[1-9]\d{6,14})(?![A-Za-z0-9])~',
-			fn (array $matches): string => $this->maskPhone(phone: $matches[1]),
-			$text
-		)]]></code>
-    </NullableReturnStatement>
-  </file>
   <file src="lib/Service/Redaction/VendorKeyRedactor.php">
-    <NullableReturnStatement>
-      <code><![CDATA[preg_replace_callback(
-			$this->prefixRegex,
-			function (array $matches) use ($fileRead): string {
-				if ($fileRead === true) {
-					return $this->maskTokenNonReusable(token: $matches[1]);
-				}
-
-				return $this->masker->mask(token: $matches[1]);
-			},
-			$text
-		)]]></code>
-    </NullableReturnStatement>
     <UnusedMethod>
       <code><![CDATA[extractLiteralPrefix]]></code>
     </UnusedMethod>
@@ -1001,17 +890,6 @@
     <UnusedMethod>
       <code><![CDATA[ownRun]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/RetrievalScope/FileSearchComparison.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[string|int|bool|\DateTime|array]]></code>
-    </LessSpecificImplementedReturnType>
-  </file>
-  <file src="lib/Service/RetrievalScope/FileSearchQuery.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[array]]></code>
-      <code><![CDATA[array]]></code>
-    </LessSpecificImplementedReturnType>
   </file>
   <file src="lib/Service/RunComparator.php">
     <UnusedMethod>
@@ -1272,18 +1150,6 @@
     <UnusedMethod>
       <code><![CDATA[findAgent]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/Workspace/GitProcess.php">
-    <InaccessibleProperty>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-    </InaccessibleProperty>
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-    </InvalidPropertyAssignmentValue>
   </file>
   <file src="lib/Service/Workspace/GitRunner.php">
     <InvalidOperand>

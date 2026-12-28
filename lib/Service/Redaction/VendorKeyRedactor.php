@@ -130,7 +130,7 @@ final class VendorKeyRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			$this->prefixRegex,
 			function (array $matches) use ($fileRead): string {
 				if ($fileRead === true) {
@@ -141,6 +141,9 @@ final class VendorKeyRedactor {
 			},
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redact()
 
 	/**
