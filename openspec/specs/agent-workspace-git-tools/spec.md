@@ -478,12 +478,16 @@ that a policy decision is never indistinguishable from the forge being unreachab
 @e2e exclude a proxy CONNECT decision inside the runner, no screen; covered by PHPUnit in tests/Unit/Service/Workspace/ForgeEgressPolicyTest.php and tests/Unit/Controller/EgressAuthorizeControllerTest.php
 
 #### Scenario: The forge host is denied without the grant
+@e2e exclude covered by tests/Unit/Service/Workspace/ForgeEgressPolicyTest.php::testOnlyAResolvingForgeGrantOpensTheForge and ::testNoAgentOrMalformedToolsNeverOpenTheForge (phpunit): the forge host is opened only for an agent holding a resolving grant, and the policy reads the agent's grants, not a list held in the workspace tooling
+
 - GIVEN a run whose agent holds no resolving grant for a repo-effecting or materialising tool
 - WHEN egress to the forge host is attempted for that run
 - THEN the policy decision point MUST deny it
 - AND the denial MUST NOT depend on any list held inside the workspace tooling
 
 #### Scenario: A policy denial is distinguishable from an outage
+@e2e exclude covered by tests/Unit/Service/Workspace/ForgeLocatorTest.php::testAnEgressDenialIsRefused and tests/Unit/Service/Workspace/WorkspacePusherTest.php::testAnEgressDenialStopsThePush (phpunit): a denied forge answers the egress_denied code with a fixed message and no host, before any network call
+
 - GIVEN a run for which the policy decision point denies the forge host
 - WHEN the tool result is returned
 - THEN it MUST carry the egress-denied error code
