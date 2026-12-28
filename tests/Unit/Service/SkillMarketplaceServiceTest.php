@@ -505,6 +505,7 @@ class SkillMarketplaceServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/skills-marketplace/tasks.md#task-2-3
+	 * @spec openspec/specs/skills-marketplace/spec.md#scenario-a-skill-goes-unused-past-the-staleness-threshold
 	 */
 	public function testCurateTransitionsAndNeverDeletes(): void {
 		$active = $this->skill('a1', ['state' => 'active', 'lastActivityAt' => '2000-01-01T00:00:00+00:00']);

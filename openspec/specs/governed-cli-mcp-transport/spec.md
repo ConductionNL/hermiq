@@ -137,7 +137,8 @@ inside the per-call throwaway scratch directory and removed when the call ends.
 
 - **GIVEN** a governed turn whose model attempts to read or write a file, or to fetch a URL natively
 - **WHEN** the CLI resolves the tool
-- **THEN** no built-in tool is available to it, because `--tools ""` disabled the whole built-in set
+- **THEN** no shell, file or fetch built-in is available to it, because `--disallowedTools` denies them
+- **AND** `--tools` is not passed, because it would remove the Hermiq MCP tools along with the built-ins
 
 ### Requirement: Agent internet access is governed at two layers by one allowed-URL policy
 Agent internet access MUST be governed at **two independent layers**, both fed by the **same** policy source
@@ -224,7 +225,7 @@ absent from the assembled arguments.
 
 #### Scenario: a missing lockdown flag raises
 
-- **GIVEN** assembled CLI arguments that omit `--tools ""` or `--strict-mcp-config`
+- **GIVEN** assembled CLI arguments that omit `--disallowedTools` or `--strict-mcp-config`, or that carry `--tools`
 - **WHEN** the runner prepares to spawn the CLI
 - **THEN** it refuses to spawn and reports the missing boundary
 

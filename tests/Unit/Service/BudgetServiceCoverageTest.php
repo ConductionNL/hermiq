@@ -341,6 +341,32 @@ final class BudgetServiceCoverageTest extends TestCase {
 	}//end testEvalRunSpendJoinsTheOrganisationsBudgetSum()
 
 	/**
+	 * The tokens of a skill-capture pass count toward the budget window beside the run's own: the pass records its usage as a `run` entry tagged `runType: skill-capture`, and the status adds it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-learnings/spec.md#requirement-capture-is-budget-gated-and-budget-counted
+	 */
+	public function testACapturePassTokensCountTowardTheBudgetWindow(): void {
+		$budget = self::budget(organisation: 'org-a', payload: ['tokenLimit' => 100]);
+		$bySchema = self::usage(budget: $budget, tokens: 60);
+		$capture = clone $bySchema['__runs__'][0];
+		$capture->setChanged(['runType' => 'skill-capture', 'runId' => 'run-1', 'usage' => ['promptTokens' => 25, 'completionTokens' => 10]]);
+		$bySchema['__runs__'][] = $capture;
+
+		$status = $this->service(bySchema: $bySchema)->status(budget: $budget);
+
+		$this->assertSame(95, $status['tokens']['used']);
+		$this->assertSame(95.0, $status['tokens']['percent']);
+		$this->assertFalse($status['hardCapReached']);
+
+		$over = self::usage(budget: $budget, tokens: 60);
+		$capture->setChanged(['runType' => 'skill-capture', 'runId' => 'run-1', 'usage' => ['promptTokens' => 30, 'completionTokens' => 10]]);
+		$over['__runs__'][] = $capture;
+		$this->assertTrue($this->service(bySchema: $over)->status(budget: $budget)['hardCapReached'], 'A capture pass that takes the window to its limit blocks the scope like a run does.');
+	}//end testACapturePassTokensCountTowardTheBudgetWindow()
+
+	/**
 	 * An empty budget id is never looked up.
 	 *
 	 * @return void
