@@ -108,6 +108,8 @@ authenticate the reverse direction.
 
 #### Scenario: the token dies with the run, for both endpoints
 
+@e2e exclude no screen; partly covered by tests/Unit/Service/Llm/RunTokenServiceTest.php::testConsumedTokenIsRejected (a consumed token no longer verifies) and tests/Unit/Controller/EgressAuthorizeControllerTest.php::testASpentButGenuineTokenIsRefusedWithoutFeedingTheThrottler (the egress endpoint refuses a spent token) (phpunit). Not covered: the MCP endpoint refusing a consumed token, and a run that errored or timed out ending its token
+
 - **GIVEN** a `cli`-mode run that has completed, errored, or timed out
 - **WHEN** its token is presented to the governed MCP endpoint, and separately to the governed egress endpoint
 - **THEN** both reject it — no tool is invoked and no tunnel is permitted
@@ -171,6 +173,8 @@ Both layers MUST fail closed. The allowlist MUST NOT be bypassable from inside t
 @e2e exclude Backend egress governance for a container-hosted agent — covered by PHPUnit (WebResearchEgressGuard is already covered) + runner/proxy container tests
 
 #### Scenario: a non-allowlisted host is refused at the tool layer
+
+@e2e exclude the tool layer is an agent tool with no screen; covered by tests/Unit/Service/WebResearch/WebResearchEgressGuardTest.php::testRejectsNotAllowlistedHost (a public host that is not on a non-empty allowlist is refused with not_allowlisted) and tests/Unit/Service/WebResearch/WebFetchServiceTest.php::testGuardRejectionPreventsAnyRequest (phpunit): a guard refusal comes back as the tool result with its code and the HTTP client is never built, so no request leaves Hermiq
 
 - **GIVEN** an admin-configured allowlist that does not contain `internal.example`
 - **WHEN** the agent calls `hermiq.webFetch` for a URL on that host
