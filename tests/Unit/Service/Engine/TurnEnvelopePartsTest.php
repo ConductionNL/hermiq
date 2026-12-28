@@ -70,15 +70,4 @@ final class TurnEnvelopePartsTest extends TestCase {
 			(new TurnEnvelopeParts())->answerRecord(turn: $turn)
 		);
 	}//end testAnswerRecordCarriesTheSixFields()
-
-	/**
-	 * Only a provenance step of type tool counts as a used tool.
-	 *
-	 * @return void
-	 */
-	public function testUsedToolsLooksForAToolStep(): void {
-		$this->assertTrue((new TurnEnvelopeParts())->usedTools(turn: ['provenance' => ['steps' => [['type' => 'retrieval'], ['type' => 'tool']]]]));
-		$this->assertFalse((new TurnEnvelopeParts())->usedTools(turn: ['provenance' => ['steps' => [['type' => 'retrieval'], 'tool']]]));
-		$this->assertFalse((new TurnEnvelopeParts())->usedTools(turn: []));
-	}//end testUsedToolsLooksForAToolStep()
 }//end class

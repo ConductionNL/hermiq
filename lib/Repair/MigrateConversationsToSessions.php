@@ -586,49 +586,8 @@ class MigrateConversationsToSessions implements IRepairStep {
 				throw new RuntimeException('a magic table could not be resolved');
 			}
 
-			// 🔴 READ FROM THE ROW, NOT FROM THE ENTITY. The entities
-			// `findDeletedAcrossAllMagicTables()` returns do NOT carry `deleted` hydrated,
-			// even though the query selects `*` — measured twice: the migration reported
-			// 10 of 10 copied and every archived object still arrived LIVE, with no error
-			// anywhere, because `getDeleted()` came back empty. The columns are the only
-			// honest source for this.
-			$read = $this->db->getQueryBuilder();
-			$read->select('_owner', '_organisation', '_created', '_updated', '_deleted')
-				->from($sourceTable)
-				->where($read->expr()->eq('_uuid', $read->createNamedParameter($uuid)));
-			$result = $read->executeQuery();
-			$row = $result->fetch();
-			$result->closeCursor();
-
-			if ($row === false || $row === null) {
-				throw new RuntimeException('the source row disappeared between read and write');
-			}
-
-			// 🔴 A DIRECT COLUMN WRITE, DELIBERATELY, and this is the one place this step
-			// leaves the object API. The spec requires uuid, owner, organisation, created,
-			// updated and the archive marker to survive EXACTLY, and the write path does
-			// not offer that:
-			//
-			//   - `saveObject()` ignores `@self.deleted`, so an archived object arrives
-			//     live. Measured: nine of ten, silently.
-			//   - it stamps `_owner` from the acting identity. Impersonating the owner
-			//     around the call was tried and did not take: every row landed as
-			//     `__system__` rather than `admin`.
-			//   - it stamps `_created`/`_updated` with now, so a thread from March claims
-			//     to have been written today.
-			//
-			// Soft-deleting the copy afterwards would be worse still: it rewrites
-			// `deletedAt`/`deletedBy` to today and to this migration, losing when and by
-			// whom something was really archived.
-			$write = $this->db->getQueryBuilder();
-			$write->update($targetTable)
-				->set('_owner', $write->createNamedParameter($row['_owner']))
-				->set('_organisation', $write->createNamedParameter($row['_organisation']))
-				->set('_created', $write->createNamedParameter($row['_created']))
-				->set('_updated', $write->createNamedParameter($row['_updated']))
-				->set('_deleted', $write->createNamedParameter($row['_deleted']))
-				->where($write->expr()->eq('_uuid', $write->createNamedParameter($uuid)));
-			$write->executeStatement();
+			$row = $this->sourceProvenance(sourceTable: $sourceTable, uuid: $uuid);
+			$this->writeProvenance(targetTable: $targetTable, uuid: $uuid, row: $row);
 		} catch (Throwable $e) {
 			// Loud. An archived object silently arriving live, or history re-dated to
 			// today, is the failure this method exists to stop, and neither is visible
@@ -639,6 +598,75 @@ class MigrateConversationsToSessions implements IRepairStep {
 			);
 		}//end try
 	}//end carryProvenance()
+
+	/**
+	 * The source row's owner, organisation, created, updated and archive marker.
+	 *
+	 * @param string $sourceTable The unprefixed source table.
+	 * @param string $uuid        The object's uuid.
+	 *
+	 * @return array<string, mixed> The row's provenance columns.
+	 *
+	 * @throws RuntimeException When the source row is gone.
+	 */
+	private function sourceProvenance(string $sourceTable, string $uuid): array {
+		// 🔴 READ FROM THE ROW, NOT FROM THE ENTITY. The entities
+		// `findDeletedAcrossAllMagicTables()` returns do NOT carry `deleted` hydrated,
+		// even though the query selects `*` — measured twice: the migration reported
+		// 10 of 10 copied and every archived object still arrived LIVE, with no error
+		// anywhere, because `getDeleted()` came back empty. The columns are the only
+		// honest source for this.
+		$read = $this->db->getQueryBuilder();
+		$read->select('_owner', '_organisation', '_created', '_updated', '_deleted')
+			->from($sourceTable)
+			->where($read->expr()->eq('_uuid', $read->createNamedParameter($uuid)));
+		$result = $read->executeQuery();
+		$row = $result->fetch();
+		$result->closeCursor();
+
+		if ($row === false || $row === null) {
+			throw new RuntimeException('the source row disappeared between read and write');
+		}
+
+		return $row;
+	}//end sourceProvenance()
+
+	/**
+	 * Write the provenance columns onto the copy, directly.
+	 *
+	 * @param string               $targetTable The unprefixed target table.
+	 * @param string               $uuid        The object's uuid.
+	 * @param array<string, mixed> $row         The source row's provenance columns.
+	 *
+	 * @return void
+	 */
+	private function writeProvenance(string $targetTable, string $uuid, array $row): void {
+		// 🔴 A DIRECT COLUMN WRITE, DELIBERATELY, and this is the one place this step
+		// leaves the object API. The spec requires uuid, owner, organisation, created,
+		// updated and the archive marker to survive EXACTLY, and the write path does
+		// not offer that:
+		//
+		//   - `saveObject()` ignores `@self.deleted`, so an archived object arrives
+		//     live. Measured: nine of ten, silently.
+		//   - it stamps `_owner` from the acting identity. Impersonating the owner
+		//     around the call was tried and did not take: every row landed as
+		//     `__system__` rather than `admin`.
+		//   - it stamps `_created`/`_updated` with now, so a thread from March claims
+		//     to have been written today.
+		//
+		// Soft-deleting the copy afterwards would be worse still: it rewrites
+		// `deletedAt`/`deletedBy` to today and to this migration, losing when and by
+		// whom something was really archived.
+		$write = $this->db->getQueryBuilder();
+		$write->update($targetTable)
+			->set('_owner', $write->createNamedParameter($row['_owner']))
+			->set('_organisation', $write->createNamedParameter($row['_organisation']))
+			->set('_created', $write->createNamedParameter($row['_created']))
+			->set('_updated', $write->createNamedParameter($row['_updated']))
+			->set('_deleted', $write->createNamedParameter($row['_deleted']))
+			->where($write->expr()->eq('_uuid', $write->createNamedParameter($uuid)));
+		$write->executeStatement();
+	}//end writeProvenance()
 
 	/**
 	 * The unprefixed magic-table name backing one schema in hermiq's register.

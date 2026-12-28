@@ -27,15 +27,16 @@ use OCA\Hermiq\Service\Backup\BackupSettings;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Only backup files in the backup folder are listed and read.
- *
- * @covers \OCA\Hermiq\Service\Backup\BackupFiles
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
  */
+#[CoversClass(\OCA\Hermiq\Service\Backup\BackupFiles::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
 final class BackupFilesTest extends TestCase {
 
 	/**

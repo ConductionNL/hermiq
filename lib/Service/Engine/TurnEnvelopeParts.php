@@ -44,10 +44,10 @@ final class TurnEnvelopeParts {
 		$totalTime = ($timings['context'] + $timings['history'] + $timings['llm']);
 
 		return [
-			'context' => round($timings['context'], 2) . 's',
-			'history' => round($timings['history'], 3) . 's',
-			'llm' => round($timings['llm'], 2) . 's',
-			'total' => round($totalTime, 2) . 's',
+			'context' => (string) round($timings['context'], 2) . 's',
+			'history' => (string) round($timings['history'], 3) . 's',
+			'llm' => (string) round($timings['llm'], 2) . 's',
+			'total' => (string) round($totalTime, 2) . 's',
 		];
 
 	}//end timings()
@@ -78,23 +78,4 @@ final class TurnEnvelopeParts {
 		];
 
 	}//end answerRecord()
-
-	/**
-	 * Whether the turn's provenance records a tool step.
-	 *
-	 * @param array<string, mixed> $turn The finished turn.
-	 *
-	 * @return bool
-	 * @spec openspec/specs/answer-transparency/spec.md#requirement-a-person-sees-how-full-the-models-context-is-req-atrn-004
-	 */
-	public function usedTools(array $turn): bool {
-		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {
-			if (is_array($step) === true && ($step['type'] ?? '') === 'tool') {
-				return true;
-			}
-		}
-
-		return false;
-
-	}//end usedTools()
 }//end class

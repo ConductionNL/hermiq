@@ -1004,10 +1004,10 @@ class HermiqToolProviderTest extends TestCase {
 	 * @spec openspec/specs/nc-native-tools/spec.md#requirement-a-tool-call-never-throws-it-answers-with-an-error-envelope-req-ncnat-001
 	 */
 	public function testRoutedToolFailureReturnsErrorEnvelope(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willThrowException(new RuntimeException('service exploded'));
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('warning')
 			->with($this->stringContains('service exploded'));

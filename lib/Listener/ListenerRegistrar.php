@@ -65,6 +65,7 @@ final class ListenerRegistrar {
 	public function register(IRegistrationContext $context, Closure $addInitScript): void {
 		$this->registerAgentRunListeners(context: $context);
 		$this->registerAgentObjectListeners(context: $context);
+		$this->registerLiteracyListeners(context: $context);
 		$this->registerOpenRegisterContributions(context: $context, addInitScript: $addInitScript);
 		$this->registerUserAndTalkListeners(context: $context);
 	}//end register()
@@ -153,14 +154,41 @@ final class ListenerRegistrar {
 		// every write path (oversight-switch-ai-off-per-department).
 		$context->registerEventListener(event: ObjectCreatingEvent::class, listener: AgentDepartmentGuardListener::class);
 		$context->registerEventListener(event: ObjectUpdatingEvent::class, listener: AgentDepartmentGuardListener::class);
-		// An agent's reference models stay inside the model policy, on every
-		// write path (models-several-models-per-turn, REQ-MENS-001).
-		$context->registerEventListener(event: ObjectCreatingEvent::class, listener: AgentEnsembleGuardListener::class);
-		$context->registerEventListener(event: ObjectUpdatingEvent::class, listener: AgentEnsembleGuardListener::class);
 		// An agent's temperature stays within 0 to 2 (spec-coverage-built-rows, REQ-SPCOV-002).
 		$context->registerEventListener(event: ObjectCreatingEvent::class, listener: AgentTemperatureGuardListener::class);
 		$context->registerEventListener(event: ObjectUpdatingEvent::class, listener: AgentTemperatureGuardListener::class);
+		$this->registerModelPolicyGuards(context: $context);
 	}//end registerAgentObjectListeners()
+
+	/**
+	 * A lesson whose version rises ends the current flag of its older completions.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/literacy-report-on-engine/design.md
+	 */
+	private function registerLiteracyListeners(IRegistrationContext $context): void {
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: LiteracyLessonVersionListener::class);
+	}//end registerLiteracyListeners()
+
+	/**
+	 * An agent's reference models and its own provider and model stay inside the model
+	 * policy, on every write path (models-several-models-per-turn, agent-management-ui).
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#REQ-SPCOV-002
+	 */
+	private function registerModelPolicyGuards(IRegistrationContext $context): void {
+		$context->registerEventListener(event: ObjectCreatingEvent::class, listener: AgentEnsembleGuardListener::class);
+		$context->registerEventListener(event: ObjectUpdatingEvent::class, listener: AgentEnsembleGuardListener::class);
+		$context->registerEventListener(event: ObjectCreatingEvent::class, listener: AgentModelPolicyGuardListener::class);
+		$context->registerEventListener(event: ObjectUpdatingEvent::class, listener: AgentModelPolicyGuardListener::class);
+	}//end registerModelPolicyGuards()
 
 	/**
 	 * What Hermiq contributes to OpenRegister's engines, and the bundles it loads on every page.

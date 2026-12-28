@@ -76,8 +76,8 @@ final class AgentsControllerEnsembleTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ObjectService::class);
-		$this->request = $this->createMock(originalClassName: IRequest::class);
+		$this->objectService = $this->createMock(type: ObjectService::class);
+		$this->request = $this->createMock(type: IRequest::class);
 	}//end setUp()
 
 	/**
@@ -86,32 +86,32 @@ final class AgentsControllerEnsembleTest extends TestCase {
 	 * @return AgentsController
 	 */
 	private function controller(): AgentsController {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
-		$policies = $this->createMock(originalClassName: EffectiveModelPolicy::class);
+		$policies = $this->createMock(type: EffectiveModelPolicy::class);
 		$policies->method('isAllowed')->willReturnCallback(
 			function (string $organisation, string $provider, string $model): bool {
 				$this->askedFor[] = $organisation;
 				return $provider === 'ollama';
 			}
 		);
-		$organisations = $this->createMock(originalClassName: OrganisationMapper::class);
+		$organisations = $this->createMock(type: OrganisationMapper::class);
 		$organisations->method('getActiveOrganisationWithFallback')->willReturn('org-1');
 
-		$access = $this->createMock(originalClassName: AgentAccessServiceInterface::class);
+		$access = $this->createMock(type: AgentAccessServiceInterface::class);
 		$access->method('canUserModifyAgent')->willReturn(true);
 
 		return new AgentsController(
 			request: $this->request,
 			objectService: $this->objectService,
-			toolRegistry: $this->createMock(originalClassName: ToolRegistryFacade::class),
+			toolRegistry: $this->createMock(type: ToolRegistryFacade::class),
 			userSession: $session,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			agentAccess: $access,
-			catalog: $this->createMock(originalClassName: AgentCatalogInterface::class),
+			catalog: $this->createMock(type: AgentCatalogInterface::class),
 			referenceModels: new ReferenceModelSettings(policies: $policies, organisations: $organisations),
 		);
 	}//end controller()

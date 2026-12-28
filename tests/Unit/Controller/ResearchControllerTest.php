@@ -28,13 +28,13 @@ use OCA\Hermiq\Service\Research\ResearchStarter;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Controller\ResearchController
- * @uses   \OCA\Hermiq\Service\Research\ResearchRequest
- */
+#[CoversClass(\OCA\Hermiq\Controller\ResearchController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchRequest::class)]
 final class ResearchControllerTest extends TestCase {
 
 	/**
@@ -57,8 +57,8 @@ final class ResearchControllerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->research = $this->createMock(originalClassName: ResearchStarter::class);
-		$this->session  = $this->createMock(originalClassName: IUserSession::class);
+		$this->research = $this->createMock(type: ResearchStarter::class);
+		$this->session  = $this->createMock(type: IUserSession::class);
 	}//end setUp()
 
 	/**
@@ -137,7 +137,7 @@ final class ResearchControllerTest extends TestCase {
 	 * @return void
 	 */
 	private function signedIn(string $uid): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$this->session->method('getUser')->willReturn($user);
 	}//end signedIn()
@@ -148,7 +148,7 @@ final class ResearchControllerTest extends TestCase {
 	 * @return ResearchController
 	 */
 	private function controller(): ResearchController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 
 		return new ResearchController(request: $request, research: $this->research, userSession: $this->session);
 	}//end controller()

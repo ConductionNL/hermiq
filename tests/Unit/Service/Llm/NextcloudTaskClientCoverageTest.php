@@ -28,6 +28,8 @@ use OCP\TaskProcessing\IManager;
 use OCP\TaskProcessing\IProvider;
 use OCP\TaskProcessing\ISynchronousProvider;
 use OCP\TaskProcessing\Task;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -35,12 +37,11 @@ use RuntimeException;
 
 /**
  * Coverage tests for NextcloudTaskClient.
- *
- * @covers \OCA\Hermiq\Service\Llm\NextcloudTaskClient
- * @uses   \OCA\Hermiq\Service\Llm\NextcloudChatMapper
- * @uses   \OCA\Hermiq\Service\Llm\ProviderUnavailableException
- * @uses   \OCA\Hermiq\Service\Llm\ToolCallRunner
  */
+#[CoversClass(\OCA\Hermiq\Service\Llm\NextcloudTaskClient::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\NextcloudChatMapper::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ProviderUnavailableException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ToolCallRunner::class)]
 class NextcloudTaskClientCoverageTest extends TestCase {
 
 	/**

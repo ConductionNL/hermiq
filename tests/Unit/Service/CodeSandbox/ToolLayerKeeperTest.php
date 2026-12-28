@@ -26,14 +26,14 @@ use OCA\Hermiq\Service\CodeSandbox\ToolLayerKeeper;
 use OCA\Hermiq\Service\Workspace\ServerSideWorkspaceProvider;
 use OCA\Hermiq\Service\Workspace\WorkspaceException;
 use OCA\Hermiq\Service\Workspace\WorkspaceRunScope;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\CodeSandbox\ToolLayerKeeper
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceException
- */
+#[CoversClass(\OCA\Hermiq\Service\CodeSandbox\ToolLayerKeeper::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
 final class ToolLayerKeeperTest extends TestCase {
 
 	private string $dir;

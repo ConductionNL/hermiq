@@ -17,13 +17,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Schedule;
 
 use OCA\Hermiq\Service\Schedule\ScheduleMirrorDefinition;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Reading a stored mirror flow's nodes back.
- *
- * @covers \OCA\Hermiq\Service\Schedule\ScheduleMirrorDefinition
  */
+#[CoversClass(\OCA\Hermiq\Service\Schedule\ScheduleMirrorDefinition::class)]
 class ScheduleMirrorDefinitionTest extends TestCase {
 
 	/**

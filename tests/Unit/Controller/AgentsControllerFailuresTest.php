@@ -39,6 +39,8 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -47,15 +49,15 @@ use RuntimeException;
 /**
  * Paging and failure answers of AgentsController.
  *
- * @covers \OCA\Hermiq\Controller\AgentsController
- * @uses   \OCA\Hermiq\Service\Agent\AgentCatalog
- * @uses   \OCA\Hermiq\Service\Agent\CatalogViewer
- * @uses   \OCA\Hermiq\Service\AgentAccessService
- * @uses   \OCA\Hermiq\Service\Agent\AgentCrudRecords
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#4-mirror-the-routes
- * @uses   \OCA\Hermiq\Service\Agent\AgentSerializer
  */
+#[CoversClass(\OCA\Hermiq\Controller\AgentsController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentCatalog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\CatalogViewer::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentCrudRecords::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentSerializer::class)]
 final class AgentsControllerFailuresTest extends TestCase {
 
 	/**
@@ -143,7 +145,7 @@ final class AgentsControllerFailuresTest extends TestCase {
 	 * @return void
 	 */
 	private function expectErrorLogged(string $message): void {
-		$this->logger->expects($this->once())->method('error')->with($message, $this->isType('array'));
+		$this->logger->expects($this->once())->method('error')->with($message, $this->isArray());
 	}//end expectErrorLogged()
 
 	/**

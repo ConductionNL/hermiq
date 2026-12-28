@@ -27,6 +27,8 @@ use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -35,11 +37,10 @@ use RuntimeException;
 /**
  * Pins `generateText()` for the Anthropic and Nextcloud drivers, and the
  * error log when a summary cannot be saved.
- *
- * @covers \OCA\Hermiq\Service\Engine\ConversationManagementHandler
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses   \OCA\Hermiq\Service\Llm\AnthropicChatRun
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ConversationManagementHandler::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\AnthropicChatRun::class)]
 class ConversationManagementHandlerProvidersTest extends TestCase {
 
 	/**

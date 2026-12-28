@@ -1070,18 +1070,9 @@ class FacadeToolInvoker {
 	private function dispatchToFacade(string $name, FacadeCall $call): string {
 		$toolId = $this->resolveToolId(name: $name);
 		$descriptor = $this->descriptorFor(name: $name);
-		$held = new HeldMessageDraft(
-			refusals: $this->refusals(),
-			approvalService: $this->approvalService,
-			agentId: $this->agentId,
-			holdOutput: $this->holdOutput
-		);
-		// Oversight-ask-and-hold: an agent whose owner holds its output writes a
-		// message as a draft for review instead of sending it. Checked at the one
-		// place a tool is actually invoked, so every gate before it still applies,
-		// and never in a dry run, which sends nothing anyway.
-		if ($this->dryRun === false && $held->holds(toolId: $toolId, descriptor: $descriptor) === true) {
-			return $held->hold(call: new ToolCall(toolId: $toolId, arguments: $call->arguments), descriptor: $descriptor);
+		$held = $this->heldDraft(toolId: $toolId, descriptor: $descriptor, call: $call);
+		if ($held !== null) {
+			return $held;
 		}
 
 		$dispatch = new ToolDispatch(name: $name, arguments: $call->arguments);
@@ -1128,6 +1119,36 @@ class FacadeToolInvoker {
 
 		return $dispatch->encodedResult();
 	}//end dispatchToFacade()
+
+	/**
+	 * Oversight-ask-and-hold: an agent whose owner holds its output writes a
+	 * message as a draft for review instead of sending it. Checked at the one
+	 * place a tool is actually invoked, so every gate before it still applies,
+	 * and never in a dry run, which sends nothing anyway.
+	 *
+	 * @param string     $toolId     The dotted tool id.
+	 * @param array|null $descriptor The tool's descriptor, or null.
+	 * @param FacadeCall $call       The call.
+	 *
+	 * @return string|null The JSON-encoded draft result when the call was held, null when it goes on.
+	 */
+	private function heldDraft(string $toolId, ?array $descriptor, FacadeCall $call): ?string {
+		if ($this->dryRun === true) {
+			return null;
+		}
+
+		$held = new HeldMessageDraft(
+			refusals: $this->refusals(),
+			approvalService: $this->approvalService,
+			agentId: $this->agentId,
+			holdOutput: $this->holdOutput
+		);
+		if ($held->holds(toolId: $toolId, descriptor: $descriptor) === false) {
+			return null;
+		}
+
+		return $held->hold(call: new ToolCall(toolId: $toolId, arguments: $call->arguments), descriptor: $descriptor);
+	}//end heldDraft()
 
 	/**
 	 * The call's arguments with this run's identity injected, ready for the facade.

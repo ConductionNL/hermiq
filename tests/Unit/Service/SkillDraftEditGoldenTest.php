@@ -59,6 +59,8 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
@@ -72,16 +74,16 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden comparison of the edit-before-accept path.
  *
- * @covers \OCA\Hermiq\Controller\SkillDraftController
- * @covers \OCA\Hermiq\Service\SkillConsolidationService
- * @uses   \OCA\Hermiq\Service\SkillMaturityService
- * @uses   \OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner
- * @uses   \OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit
- * @uses \OCA\Hermiq\Controller\SkillOwnership
- * @uses   \OCA\Hermiq\Service\TenantKillSwitch
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
  */
+#[CoversClass(\OCA\Hermiq\Controller\SkillDraftController::class)]
+#[CoversClass(\OCA\Hermiq\Service\SkillConsolidationService::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillMaturityService::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit::class)]
+#[UsesClass(\OCA\Hermiq\Controller\SkillOwnership::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
 class SkillDraftEditGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/skill-draft-edit.json';
@@ -185,7 +187,7 @@ class SkillDraftEditGoldenTest extends TestCase {
 	 * @return SkillDraftController
 	 */
 	private function controller(array &$calls, AbstractLogger $logger, array $params): SkillDraftController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static function (string $key, mixed $default = null) use ($params): mixed {
 				if (array_key_exists($key, $params) === false || $params[$key] === '(missing)') {
@@ -196,8 +198,8 @@ class SkillDraftEditGoldenTest extends TestCase {
 			}
 		);
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
-		$reviewer = $this->createMock(originalClassName: IUser::class);
+		$session = $this->createMock(type: IUserSession::class);
+		$reviewer = $this->createMock(type: IUser::class);
 		$reviewer->method('getUID')->willReturn($this->pick(pool: ['reviewer', 'second-reviewer']));
 		$user = $reviewer;
 		if ($this->random->getInt(0, 15) === 0) {
@@ -207,7 +209,7 @@ class SkillDraftEditGoldenTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 
 		$skill = $this->skill();
-		$skills = $this->createMock(originalClassName: SkillService::class);
+		$skills = $this->createMock(type: SkillService::class);
 		$skills->method('getSkill')->willReturnCallback(
 			function (string $skillId) use (&$calls, $skill): ?ObjectEntity {
 				$calls[] = ['getSkill', $skillId];
@@ -216,7 +218,7 @@ class SkillDraftEditGoldenTest extends TestCase {
 		);
 
 		$denied = ($this->random->getInt(0, 12) === 0);
-		$auth = $this->createMock(originalClassName: ActionAuthService::class);
+		$auth = $this->createMock(type: ActionAuthService::class);
 		$auth->method('requireAction')->willReturnCallback(
 			function (IUser $user, string $action) use (&$calls, $denied): void {
 				$calls[] = ['requireAction', $user->getUID(), $action];
@@ -230,10 +232,10 @@ class SkillDraftEditGoldenTest extends TestCase {
 			request: $request,
 			skillService: $skills,
 			consolidation: $this->service(calls: $calls, logger: $logger, skill: $skill),
-			approvalService: $this->createMock(originalClassName: ApprovalService::class),
-			versionService: $this->createMock(originalClassName: SkillVersionService::class),
+			approvalService: $this->createMock(type: ApprovalService::class),
+			versionService: $this->createMock(type: SkillVersionService::class),
 			actionAuth: $auth,
-			seedCustody: $this->createMock(originalClassName: SeedCustodyService::class),
+			seedCustody: $this->createMock(type: SeedCustodyService::class),
 			userSession: $session,
 			logger: $logger
 		);
@@ -254,7 +256,7 @@ class SkillDraftEditGoldenTest extends TestCase {
 		$this->world = array_map(static fn (?ObjectEntity $object): ?array => $object?->getObject(), $objects);
 		$failSave = ($this->random->getInt(0, 12) === 0);
 
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnCallback(
 			function (string $schema) use (&$calls, $objectService): ObjectService {
@@ -295,7 +297,7 @@ class SkillDraftEditGoldenTest extends TestCase {
 
 		$scanFails = ($this->random->getInt(0, 9) === 0);
 		$severity = $this->pick(pool: self::VERDICTS);
-		$scanner = $this->createMock(originalClassName: ContentScanService::class);
+		$scanner = $this->createMock(type: ContentScanService::class);
 		$scanner->method('scan')->willReturnCallback(
 			function (string $content, array $metadata = []) use (&$calls, $scanFails, $severity): array {
 				$calls[] = ['scan', $content];
@@ -307,7 +309,7 @@ class SkillDraftEditGoldenTest extends TestCase {
 			}
 		);
 
-		$approvals = $this->createMock(originalClassName: ApprovalService::class);
+		$approvals = $this->createMock(type: ApprovalService::class);
 		$approvals->method('ensurePendingApprovalForSkillDraft')->willReturnCallback(
 			function (ObjectEntity $draft, ObjectEntity $skill, array $draftPayload) use (&$calls): ObjectEntity {
 				$calls[] = ['ensurePendingApprovalForSkillDraft', $draft->getUuid(), $skill->getUuid(), $draftPayload];
@@ -317,7 +319,7 @@ class SkillDraftEditGoldenTest extends TestCase {
 			}
 		);
 
-		$audit = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$audit = $this->createMock(type: AuditTrailMapper::class);
 		$audit->method('recordObjectEvent')->willReturnCallback(
 			function (ObjectAuditEvent $event) use (&$calls): AuditTrail {
 				$calls[] = ['recordObjectEvent', $event->object->getUuid(), $event->action, $event->context];
@@ -325,36 +327,36 @@ class SkillDraftEditGoldenTest extends TestCase {
 			}
 		);
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
-		$actor = $this->createMock(originalClassName: IUser::class);
+		$session = $this->createMock(type: IUserSession::class);
+		$actor = $this->createMock(type: IUser::class);
 		$actor->method('getUID')->willReturn('reviewer');
 		$session->method('getUser')->willReturn($actor);
 
 		return new SkillConsolidationService(
 			objectService: $objectService,
 			maturityService: new SkillMaturityService(objectService: $objectService),
-			versionService: $this->createMock(originalClassName: SkillVersionService::class),
-			promotionService: $this->createMock(originalClassName: SkillLearningsPromotionService::class),
-			captureService: $this->createMock(originalClassName: SkillLearningsCaptureService::class),
-			providerFactory: $this->createMock(originalClassName: ProviderFactory::class),
+			versionService: $this->createMock(type: SkillVersionService::class),
+			promotionService: $this->createMock(type: SkillLearningsPromotionService::class),
+			captureService: $this->createMock(type: SkillLearningsCaptureService::class),
+			providerFactory: $this->createMock(type: ProviderFactory::class),
 			tenantKillSwitch: new TenantKillSwitch(
-				objectService: $this->createMock(originalClassName: ObjectService::class),
+				objectService: $this->createMock(type: ObjectService::class),
 				logger: new NullLogger()
 			),
-			budgetService: $this->createMock(originalClassName: BudgetService::class),
+			budgetService: $this->createMock(type: BudgetService::class),
 			contentScanService: $scanner,
 			draftEval: new DraftEvalRunner(
-				evalRunService: $this->createMock(originalClassName: EvalRunService::class),
-				agentMapper: $this->createMock(originalClassName: AgentMapper::class),
+				evalRunService: $this->createMock(type: EvalRunService::class),
+				agentMapper: $this->createMock(type: AgentMapper::class),
 				logger: $logger
 			),
 			approvalService: $approvals,
 			audit: new SkillConsolidationAudit(auditTrailMapper: $audit, logger: $logger),
-			deliveryService: $this->createMock(originalClassName: DeliveryService::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
+			deliveryService: $this->createMock(type: DeliveryService::class),
+			appConfig: $this->createMock(type: IAppConfig::class),
 			userSession: $session,
-			userManager: $this->createMock(originalClassName: IUserManager::class),
-			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
+			userManager: $this->createMock(type: IUserManager::class),
+			urlGenerator: $this->createMock(type: IURLGenerator::class),
 			logger: $logger
 		);
 

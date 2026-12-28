@@ -41,16 +41,17 @@ use OCA\OpenRegister\Service\PropertyWriteCheck;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Who may change which ToolAccessRequest field through the object API.
  *
- * @coversNothing
  *
  * @spec openspec/changes/tool-discovery-and-access-requests/specs/tool-discovery-and-access-requests/spec.md#requirement-only-the-agents-owner-must-be-able-to-grant-a-request
  */
+#[CoversNothing]
 class ToolAccessRequestPropertyRulesTest extends TestCase {
 
 	/**
@@ -147,19 +148,19 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 	 * @return array<int, string>
 	 */
 	private function refused(array $incoming, bool $isAdmin = false, bool $isCreate = false): array {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroupIds')->willReturn($isAdmin === true ? ['admin'] : ['staff']);
-		$stateRules = $this->createMock(originalClassName: StateFieldRuleResolver::class);
+		$stateRules = $this->createMock(type: StateFieldRuleResolver::class);
 		$stateRules->method('resolve')->willReturn(new StateFieldRules());
 
 		$handler = new PropertyRbacHandler(
 			caller: new PropertyRbacCaller(userSession: $session, groupManager: $groups),
 			rules: new PropertyRbacRules(
-				conditionMatcher: $this->createMock(originalClassName: ConditionMatcher::class),
+				conditionMatcher: $this->createMock(type: ConditionMatcher::class),
 				stateFieldRules: $stateRules
 			),
 			logger: new NullLogger()

@@ -93,8 +93,8 @@ class GoalCheckServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheOtherCountAnswers(): void {
-		$scorer = $this->createMock(originalClassName: EvalScoringService::class);
-		$failing = $this->createMock(originalClassName: ObjectService::class);
+		$scorer = $this->createMock(type: EvalScoringService::class);
+		$failing = $this->createMock(type: ObjectService::class);
 		$failing->method('setRegister')->willReturnSelf();
 		$failing->method('setSchema')->willReturnSelf();
 		$failing->method('findAll')->willThrowException(new \RuntimeException(message: 'register gone'));

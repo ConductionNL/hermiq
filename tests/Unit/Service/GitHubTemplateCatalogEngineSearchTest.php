@@ -227,7 +227,7 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 	 * @return FederatedStoreCatalog The service under test.
 	 */
 	private function service(?FederatedConfigService $engine): FederatedStoreCatalog {
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $url): IResponse {
 				$this->urls[] = $url;
@@ -238,20 +238,20 @@ final class GitHubTemplateCatalogEngineSearchTest extends TestCase {
 					$body = '{"items":[]}';
 				}
 
-				$response = $this->createMock(originalClassName: IResponse::class);
+				$response = $this->createMock(type: IResponse::class);
 				$response->method('getStatusCode')->willReturn($status);
 				$response->method('getBody')->willReturn($body);
 				return $response;
 			}
 		);
 
-		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService = $this->createMock(type: IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
+		$cacheFactory = $this->createMock(type: ICacheFactory::class);
 		$cacheFactory->method('isAvailable')->willReturn(false);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('has')->willReturnCallback(
 			static fn (string $id): bool => ($engine !== null && $id === FederatedConfigService::class)
 		);

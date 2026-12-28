@@ -24,15 +24,15 @@ namespace OCA\Hermiq\Tests\Unit\Repair;
 use OCA\Hermiq\Repair\InitializeActions;
 use OCA\Hermiq\Service\ActionMatrix;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 /**
  * Tests for InitializeActions' seed parsing.
- *
- * @covers \OCA\Hermiq\Repair\InitializeActions
  */
+#[CoversClass(\OCA\Hermiq\Repair\InitializeActions::class)]
 class InitializeActionsSeedParsingTest extends TestCase {
 
 	/**

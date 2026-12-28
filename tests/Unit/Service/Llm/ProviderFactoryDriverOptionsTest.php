@@ -34,6 +34,7 @@ use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\TaskProcessing\IManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -212,9 +213,8 @@ class ProviderFactoryDriverOptionsTest extends TestCase {
 	 * @param string               $message   The expected message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusals
 	 */
+	#[DataProvider('refusals')]
 	public function testEachMisconfigurationIsRefused(array $llmConfig, string $message): void {
 		$this->expectException(ProviderUnavailableException::class);
 		$this->expectExceptionMessage($message);

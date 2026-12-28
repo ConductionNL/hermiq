@@ -53,15 +53,15 @@ final class CliPoolInvalidatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTheRunnerNothingIsAsked(): void {
-		$disabled = $this->createMock(originalClassName: IAppManager::class);
+		$disabled = $this->createMock(type: IAppManager::class);
 		$disabled->method('isEnabledForAnyone')->willReturn(false);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->never())->method('get');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$withoutAppApi = new CliPoolInvalidator(appManager: $disabled, container: $container, logger: $logger);
 		$this->assertFalse(condition: $withoutAppApi->invalidateAgent(agentId: 'agent-1'));
 
-		$enabled = $this->createMock(originalClassName: IAppManager::class);
+		$enabled = $this->createMock(type: IAppManager::class);
 		$enabled->method('isEnabledForAnyone')->willReturn(true);
 		$withAppApi = new CliPoolInvalidator(appManager: $enabled, container: $container, logger: $logger);
 		$this->assertFalse(condition: $withAppApi->invalidateAgent(agentId: ''));
@@ -80,9 +80,9 @@ final class CliPoolInvalidatorTest extends TestCase {
 			class_alias(\stdClass::class, 'OCA\\AppAPI\\PublicFunctions');
 		}
 
-		$enabled = $this->createMock(originalClassName: IAppManager::class);
+		$enabled = $this->createMock(type: IAppManager::class);
 		$enabled->method('isEnabledForAnyone')->willReturn(true);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with('OCA\\AppAPI\\PublicFunctions')->willReturn($appApi);
 		return new CliPoolInvalidator(appManager: $enabled, container: $container, logger: $logger);
 	}//end withAppApi()
@@ -105,7 +105,7 @@ final class CliPoolInvalidatorTest extends TestCase {
 				return null;
 			}
 		};
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
 
 		$this->assertFalse(condition: $this->withAppApi(appApi: $appApi, logger: $logger)->invalidateAgent(agentId: 'agent-1'));
@@ -130,7 +130,7 @@ final class CliPoolInvalidatorTest extends TestCase {
 				return ['error' => 'connection refused'];
 			}
 		};
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			$this->stringContains('could not be asked'),
 			['reason' => 'connection refused']

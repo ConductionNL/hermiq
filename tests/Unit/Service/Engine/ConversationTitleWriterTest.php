@@ -513,7 +513,7 @@ class ConversationTitleWriterTest extends TestCase {
 		$objectService = $this->objectService(conversation: $conversation);
 		$objectService->expects($this->once())->method('saveObject')->willReturn(new ObjectEntity());
 
-		$handler = $this->createMock(originalClassName: ConversationManagementHandler::class);
+		$handler = $this->createMock(type: ConversationManagementHandler::class);
 		$handler->expects($this->once())->method('generateConversationTitle')->willReturn('Leave policy');
 		$handler->method('ensureUniqueTitle')->willReturn('Leave policy');
 

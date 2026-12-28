@@ -29,16 +29,16 @@ use OCA\Hermiq\Service\PublicChat\PublicAnswer;
 use OCA\Hermiq\Service\PublicChat\PublicChannelStore;
 use OCA\Hermiq\Service\PublicChat\PublicChatRefusedException;
 use OCA\Hermiq\Service\PublicChat\PublicChatService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\PublicChat\PublicChatEntryPoint
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicAnswer
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicChatRefusedException
- */
+#[CoversClass(\OCA\Hermiq\PublicChat\PublicChatEntryPoint::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicAnswer::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChatRefusedException::class)]
 class PublicChatEntryPointTest extends TestCase {
 
 	/**

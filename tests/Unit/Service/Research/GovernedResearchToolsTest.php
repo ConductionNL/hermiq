@@ -30,13 +30,12 @@ use OCA\Hermiq\Service\Research\InvokerToolbox;
 use OCA\Hermiq\Service\Research\ResearchObjects;
 use OCA\Hermiq\Tests\Unit\Service\Research\Fakes\RecordingInvoker;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\GovernedResearchTools
- * @covers \OCA\Hermiq\Service\Research\InvokerToolbox
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\GovernedResearchTools::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\InvokerToolbox::class)]
 final class GovernedResearchToolsTest extends TestCase {
 
 	/**
@@ -73,8 +72,8 @@ final class GovernedResearchToolsTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->toolLoop = $this->createMock(originalClassName: ToolLoop::class);
-		$this->objects  = $this->createMock(originalClassName: ResearchObjects::class);
+		$this->toolLoop = $this->createMock(type: ToolLoop::class);
+		$this->objects  = $this->createMock(type: ResearchObjects::class);
 		$this->agent    = new ObjectEntity();
 		$this->objects->method('readable')->willReturnCallback(
 			fn (string $uuid, string $schema): ?ObjectEntity => $this->agentFor(uuid: $uuid, schema: $schema)

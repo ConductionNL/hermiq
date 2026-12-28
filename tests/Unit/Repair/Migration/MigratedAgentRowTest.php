@@ -23,15 +23,16 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Repair\Migration;
 
 use OCA\Hermiq\Repair\Migration\MigratedAgentRow;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A migrated row keeps the schema, uuid, payload and source row it was built with.
  *
- * @covers \OCA\Hermiq\Repair\Migration\MigratedAgentRow
  *
  * @spec openspec/changes/archive/2026-12-05-agent-data-migration/specs/agent-data-migration/spec.md#integer-foreign-keys-are-resolved-to-uuid-references-during-migration
  */
+#[CoversClass(\OCA\Hermiq\Repair\Migration\MigratedAgentRow::class)]
 class MigratedAgentRowTest extends TestCase {
 
 	/**

@@ -30,18 +30,19 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 /**
  * The queued Talk turn, argument shape by argument shape.
- *
- * @covers \OCA\Hermiq\BackgroundJob\TalkTurnJob
- * @uses \OCA\Hermiq\Service\Talk\TalkTurnExecutor
- * @uses \OCA\Hermiq\Service\Talk\TalkTurnClaims
- * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\TalkTurnJob::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnExecutor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnClaims::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
 final class TalkTurnJobTest extends TestCase {
 
 	/**

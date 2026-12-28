@@ -68,7 +68,7 @@ class RunAuditScopeTest extends TestCase {
 
 		$byAgent = ['agentA' => [$old, $shared], 'agentB' => [$new, $shared]];
 		$calls   = new \ArrayObject();
-		$mapper  = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$mapper  = $this->createMock(type: AuditTrailMapper::class);
 		$mapper->method('findAll')->willReturnCallback(
 			static function (
 				?int $limit=null,
@@ -104,7 +104,7 @@ class RunAuditScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoAgentsMeansNoQuery(): void {
-		$mapper = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$mapper = $this->createMock(type: AuditTrailMapper::class);
 		$mapper->expects($this->never())->method('findAll');
 
 		$this->assertSame(expected: [], actual: (new RunAuditScope(auditTrailMapper: $mapper))->logsOf(agentIds: []));

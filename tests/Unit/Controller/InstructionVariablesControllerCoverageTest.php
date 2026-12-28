@@ -22,15 +22,15 @@ use OCA\Hermiq\Kernel\Contracts\InstructionVariablesServiceInterface;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Edge and failure paths of the instruction-variables routes.
- *
- * @covers \OCA\Hermiq\Controller\InstructionVariablesController
  */
+#[CoversClass(\OCA\Hermiq\Controller\InstructionVariablesController::class)]
 class InstructionVariablesControllerCoverageTest extends TestCase {
 
 	/**

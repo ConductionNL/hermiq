@@ -41,6 +41,7 @@ use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -885,10 +886,10 @@ class AssistantServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider surfaces
 	 *
 	 * @spec openspec/specs/case-assistant-surface/spec.md#requirement-synchronous-conversational-endpoint
 	 */
+	#[DataProvider('surfaces')]
 	public function testAnUnknownOrDisabledAppIsRefusedAndCreatesNothing(string $surface): void {
 		$this->enabledApps = ['dossiq'];
 		$this->objectService->expects($this->never())->method('findAll');

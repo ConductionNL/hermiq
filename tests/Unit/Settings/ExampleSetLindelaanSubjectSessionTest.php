@@ -151,7 +151,7 @@ class ExampleSetLindelaanSubjectSessionTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSessionSubjectReadsAsTheApiServesIt(): void {
-		$subjects = new SessionSubject(objectService: $this->createMock(originalClassName: ObjectService::class));
+		$subjects = new SessionSubject(objectService: $this->createMock(type: ObjectService::class));
 
 		$this->assertSame(
 			expected: ['objectUuid' => 'case-lindelaan', 'register' => 'dossiq', 'schema' => 'case', 'appId' => 'dossiq'],
@@ -171,28 +171,28 @@ class ExampleSetLindelaanSubjectSessionTest extends TestCase {
 		$approval->setUuid('approval-lindelaan-taak');
 		$approval->setObject($this->installed(key: 'ai-lindelaan-voorstel-taak'));
 
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('setRegister')->willReturnSelf();
 		$objects->method('setSchema')->willReturnSelf();
 		$objects->method('findAll')->willReturn([$approval]);
 
 		$previews = new ApprovalPreviewBuilder(
-			toolRegistry: $this->createMock(originalClassName: ToolRegistryFacade::class),
-			grantResolver: $this->createMock(originalClassName: ToolGrantResolver::class),
+			toolRegistry: $this->createMock(type: ToolRegistryFacade::class),
+			grantResolver: $this->createMock(type: ToolGrantResolver::class),
 			objectService: $objects,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($previews);
 
 		$approvals = new ApprovalInbox(
 			objectService: $objects,
-			groupManager: $this->createMock(originalClassName: IGroupManager::class),
+			groupManager: $this->createMock(type: IGroupManager::class),
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 		);
 		$service = new SessionPendingApprovals(
-			accessRequests: $this->createMock(originalClassName: ToolAccessRequestService::class),
+			accessRequests: $this->createMock(type: ToolAccessRequestService::class),
 			approvals: $approvals
 		);
 		$session = $this->installed(key: 'session-lindelaan-pieter');

@@ -47,7 +47,7 @@ final class VectorSearchFileScopeTest extends TestCase {
 	 * @return VectorSearch
 	 */
 	private function search(VectorSearchFacadeStub $facade, string $facadeClass): VectorSearch {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with($facadeClass)->willReturn($facade);
 
 		return new VectorSearch(container: $container, logger: new NullLogger(), facadeClass: $facadeClass);

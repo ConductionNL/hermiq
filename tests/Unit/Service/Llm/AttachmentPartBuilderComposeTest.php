@@ -30,18 +30,19 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Tests for compose(), forDriver() and the unreadable-file paths.
- *
- * @covers \OCA\Hermiq\Service\Llm\AttachmentPartBuilder
- * @uses   \OCA\Hermiq\Service\Llm\AttachmentMessage
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses   \OCA\Hermiq\Service\Llm\ModelCapabilityRegistry
  */
+#[CoversClass(\OCA\Hermiq\Service\Llm\AttachmentPartBuilder::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\AttachmentMessage::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ModelCapabilityRegistry::class)]
 class AttachmentPartBuilderComposeTest extends TestCase {
 
 	/**

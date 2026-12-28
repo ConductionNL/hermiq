@@ -24,6 +24,8 @@ use OCA\Hermiq\Service\SkillSerializer;
 use OCA\Hermiq\Service\SkillService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -36,10 +38,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * A skill package is parsed into a stored skill, exported back without its
  * aux files, listed, and stamped with its GitHub publication; a missing skill
  * answers null everywhere; a failing agent-side sync is logged, not thrown.
- *
- * @covers \OCA\Hermiq\Service\SkillService
- * @uses   \OCA\Hermiq\Service\SkillSerializer
  */
+#[CoversClass(\OCA\Hermiq\Service\SkillService::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillSerializer::class)]
 class SkillServicePackagesTest extends TestCase {
 
 	private ObjectService&MockObject $objects;

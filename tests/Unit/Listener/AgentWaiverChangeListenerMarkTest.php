@@ -29,14 +29,14 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\DraftUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for the leave-draft mark of AgentWaiverChangeListener.
- *
- * @covers \OCA\Hermiq\Listener\AgentWaiverChangeListener
  */
+#[CoversClass(\OCA\Hermiq\Listener\AgentWaiverChangeListener::class)]
 class AgentWaiverChangeListenerMarkTest extends TestCase {
 
 	/**

@@ -36,30 +36,30 @@ use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Lock\ILockingProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\DelegationService
- * @uses   \OCA\Hermiq\Service\Delegation\DelegatedRunStore
- * @uses   \OCA\Hermiq\Service\Delegation\DelegatedTurn
- * @uses   \OCA\Hermiq\Service\Delegation\DelegationAuditEntry
- * @uses   \OCA\Hermiq\Service\Delegation\ParallelDelegation
- * @uses   \OCA\Hermiq\Service\Delegation\PassedDelegation
- * @uses   \OCA\Hermiq\Service\Engine\DelegationContext
- * @uses   \OCA\Hermiq\Service\Engine\DelegationFrame
- * @uses   \OCA\Hermiq\Service\RedactionService
- * @uses   \OCA\Hermiq\Service\Redaction\AssignmentRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\CredentialRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\FormBodyRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\PhoneRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
- * @uses   \OCA\Hermiq\Service\Delegation\DelegationChainGuard
- * @uses   \OCA\Hermiq\Service\Delegation\DelegationPolicyGuard
- * @uses   \OCA\Hermiq\Service\Schedule\OwnerRunRequest
- */
+#[CoversClass(\OCA\Hermiq\Service\DelegationService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Delegation\DelegatedRunStore::class)]
+#[UsesClass(\OCA\Hermiq\Service\Delegation\DelegatedTurn::class)]
+#[UsesClass(\OCA\Hermiq\Service\Delegation\DelegationAuditEntry::class)]
+#[UsesClass(\OCA\Hermiq\Service\Delegation\ParallelDelegation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Delegation\PassedDelegation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DelegationContext::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DelegationFrame::class)]
+#[UsesClass(\OCA\Hermiq\Service\RedactionService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Delegation\DelegationChainGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Delegation\DelegationPolicyGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\OwnerRunRequest::class)]
 final class DelegationServiceCoverageTest extends TestCase {
 
 	/**

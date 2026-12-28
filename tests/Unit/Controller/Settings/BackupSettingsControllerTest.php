@@ -35,6 +35,8 @@ use OCP\BackgroundJob\IJobList;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -43,11 +45,10 @@ use ReflectionMethod;
 
 /**
  * Backup settings and "Back up now" are for administrators only.
- *
- * @covers \OCA\Hermiq\Controller\Settings\BackupSettingsController
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
- * @uses   \OCA\Hermiq\Service\Backup\BackupNowQueue
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\BackupSettingsController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupNowQueue::class)]
 final class BackupSettingsControllerTest extends TestCase {
 
 	private IRequest&MockObject $request;

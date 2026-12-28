@@ -27,15 +27,15 @@ use OCP\Calendar\ICalendar;
 use OCP\Calendar\IManager as ICalendarManager;
 use OCP\Contacts\IManager as IContactsManager;
 use OCP\IAddressBook;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Tests for the marked contact and calendar item counts.
- *
- * @covers \OCA\Hermiq\Service\NcNative\MarkedObjectCounter
  */
+#[CoversClass(\OCA\Hermiq\Service\NcNative\MarkedObjectCounter::class)]
 class MarkedObjectCounterTest extends TestCase {
 
 	private const MARK = 'X-HERMIQ-AGENT-AUTHORED';

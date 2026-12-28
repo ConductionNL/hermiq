@@ -5474,7 +5474,7 @@ OC.L10N.register(
         "Timeout (seconds)": "Time-out (seconden)",
         "Title": "Titel",
         "Title field": "Titelveld",
-        "Toggle paired run details": "Details van gepaarde run tonen of verbergen",
+        "Toggle run details": "Details van de run tonen of verbergen",
         "Token limit": "Tokenlimiet",
         "Token usage will appear here once an agent run records it (OpenRegister run-cost).": "Tokengebruik verschijnt hier zodra een agentrun dit vastlegt (OpenRegister run-cost).",
         "Tokens": "Tokens",

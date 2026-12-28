@@ -34,6 +34,7 @@ use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -127,9 +128,8 @@ class OrganisationOpsControllerAccessGoldenTest extends TestCase {
 	 * @param array $args Its arguments.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider routes
 	 */
+	#[DataProvider('routes')]
 	public function testAnonymousIsUnauthenticated(string $route, string $action, array $args): void {
 		$response = $this->controller(null, true, [], $this->untouched())->{$route}(...$args);
 		$this->assertSame([401, ['error' => 'Unauthenticated']], [$response->getStatus(), $response->getData()]);
@@ -144,9 +144,8 @@ class OrganisationOpsControllerAccessGoldenTest extends TestCase {
 	 * @param array $args Its arguments.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider routes
 	 */
+	#[DataProvider('routes')]
 	public function testARefusedCallerIsForbidden(string $route, string $action, array $args): void {
 		$response = $this->controller('mallory', false, ['description' => 'd', 'impact' => 'i', 'actionsTaken' => 'a', 'actingUser' => 'u'], $this->untouched())->{$route}(...$args);
 		$this->assertSame([403, ['error' => 'not yours']], [$response->getStatus(), $response->getData()]);

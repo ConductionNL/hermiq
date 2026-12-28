@@ -1280,7 +1280,7 @@
         "Timeout (seconds)": "Timeout (seconds)",
         "Title": "Title",
         "Title field": "Title field",
-        "Toggle paired run details": "Toggle paired run details",
+        "Toggle run details": "Toggle run details",
         "Token limit": "Token limit",
         "Token usage will appear here once an agent run records it (OpenRegister run-cost).": "Token usage will appear here once an agent run records it (OpenRegister run-cost).",
         "Tokens": "Tokens",

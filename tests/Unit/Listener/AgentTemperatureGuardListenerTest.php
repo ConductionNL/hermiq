@@ -47,7 +47,7 @@ final class AgentTemperatureGuardListenerTest extends TestCase {
 	 * @return AgentTemperatureGuardListener
 	 */
 	private function guard(): AgentTemperatureGuardListener {
-		$agents = $this->createMock(originalClassName: AgentObjectMatcherInterface::class);
+		$agents = $this->createMock(type: AgentObjectMatcherInterface::class);
 		$agents->method('isAgent')->willReturnCallback(static fn (ObjectEntity $o): bool => (string)$o->getSchema() === 'agent');
 
 		return new AgentTemperatureGuardListener(changes: new AgentFieldChanges(agents: $agents), logger: new NullLogger());

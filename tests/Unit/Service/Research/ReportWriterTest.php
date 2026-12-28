@@ -29,6 +29,8 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -37,10 +39,9 @@ use RuntimeException;
 /**
  * Files, the tag manager and the URL generator are the boundaries; the folder
  * walk, the file name, the mark-or-remove rule and the message are asserted.
- *
- * @covers \OCA\Hermiq\Service\Research\ReportWriter
- * @uses \OCA\Hermiq\Service\Files\UserFolders
  */
+#[CoversClass(\OCA\Hermiq\Service\Research\ReportWriter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Files\UserFolders::class)]
 final class ReportWriterTest extends TestCase {
 
 	/**

@@ -29,13 +29,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 
 use OCA\Hermiq\Service\Talk\TalkBridge;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The per-agent bot URL parser.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkBridge
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkBridge::class)]
 class TalkBridgeBotUrlTest extends TestCase {
 
 	/**

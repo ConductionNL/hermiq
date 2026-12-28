@@ -28,18 +28,18 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\TaskProcessing\Exception\ProcessingException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\ContextAgentInteractionService
- * @uses   \OCA\Hermiq\Service\ContextAgent\ConfirmationActor
- * @uses   \OCA\Hermiq\Service\TenantKillSwitch
- * @uses   \OCA\Hermiq\Service\Engine\EngineTurnRequest
- */
+#[CoversClass(\OCA\Hermiq\Service\ContextAgentInteractionService::class)]
+#[UsesClass(\OCA\Hermiq\Service\ContextAgent\ConfirmationActor::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 final class ContextAgentInteractionServiceCoverageTest extends TestCase {
 
 	private Engine&MockObject $engine;

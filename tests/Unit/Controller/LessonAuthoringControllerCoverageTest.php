@@ -24,15 +24,15 @@ use OCA\Hermiq\Kernel\Contracts\LessonAuthoringEngineInterface;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Default handling of the lesson-authoring request fields.
- *
- * @covers \OCA\Hermiq\Controller\LessonAuthoringController
  */
+#[CoversClass(\OCA\Hermiq\Controller\LessonAuthoringController::class)]
 class LessonAuthoringControllerCoverageTest extends TestCase {
 
 	private LessonAuthoringEngineInterface&MockObject $engine;
