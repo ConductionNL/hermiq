@@ -63,6 +63,8 @@ only through Hermiq's governed dispatch.
 
 #### Scenario: the CLI cannot reach OpenRegister's MCP
 
+@e2e exclude the CLI runs in the llm-runner container with no screen; covered by exapp/llm-runner/test/runner.mcp.test.js > 'governed anthropic argv contains the exact lockdown flags' and exapp/llm-runner/test/denylist-integrity.test.js > "a governed turn is locked to Hermiq's MCP server" (node): the argv carries --strict-mcp-config, one --mcp-config path and --allowedTools mcp__hermiq__* only
+
 - **GIVEN** a running `cli`-mode turn
 - **WHEN** the CLI's MCP client resolves its configured servers
 - **THEN** Hermiq's governed endpoint is the only MCP server available to it
@@ -134,6 +136,8 @@ inside the per-call throwaway scratch directory and removed when the call ends.
 - **AND** the MCP config file is mode `0600` and is removed after the call completes
 
 #### Scenario: built-ins cannot reach the container filesystem
+
+@e2e exclude the CLI runs in the llm-runner container with no screen; covered by exapp/llm-runner/test/runner.mcp.test.js > 'governed anthropic argv contains the exact lockdown flags' and exapp/llm-runner/test/denylist-integrity.test.js > 'every shell and filesystem built-in stays denied' (node): --disallowedTools strips Bash and WebFetch and the shell, file and web built-ins, and --tools is never passed
 
 - **GIVEN** a governed turn whose model attempts to read or write a file, or to fetch a URL natively
 - **WHEN** the CLI resolves the tool
@@ -224,6 +228,8 @@ absent from the assembled arguments.
 - **AND** no text-only turn is run in its place
 
 #### Scenario: a missing lockdown flag raises
+
+@e2e exclude the runner has no screen; covered by exapp/llm-runner/test/runner.mcp.test.js (node): 'assertGovernedArgs throws when --disallowedTools is missing', 'assertGovernedArgs REFUSES --tools (it would exclude MCP tools)', 'assertGovernedArgs throws when --strict-mcp-config is missing' and "run() refuses to spawn a governed turn whose provider drops --strict-mcp-config"
 
 - **GIVEN** assembled CLI arguments that omit `--disallowedTools` or `--strict-mcp-config`, or that carry `--tools`
 - **WHEN** the runner prepares to spawn the CLI
