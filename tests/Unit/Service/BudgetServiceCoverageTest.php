@@ -305,6 +305,42 @@ final class BudgetServiceCoverageTest extends TestCase {
 	}//end testADryRunsTokensStillCountTowardTheBudget()
 
 	/**
+	 * An eval run's audit entry is anchored on the EvalRun itself, and its usage joins the organisation's sum with a schedule's:
+	 * one entry for a plain run, one holding both halves of a paired run, one holding the three halves of a per-skill run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-eval-spend-rolls-into-the-organisation-s-budget-total
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-both-halves-tokens-land-in-one-budget-sum
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-per-skill-halves-all-land-in-one-budget-sum
+	 */
+	public function testEvalRunSpendJoinsTheOrganisationsBudgetSum(): void {
+		$cases = ['one run' => [400, 400], 'both halves of a paired run' => [1900, 1900], 'three halves of a per-skill run' => [2700, 2700]];
+		foreach ($cases as $label => [$tokens, $expected]) {
+			$budget = self::budget(organisation: 'org-a', payload: ['tokenLimit' => 100000]);
+			$bySchema = self::usage(budget: $budget, tokens: 0);
+			$evalRun = new ObjectEntity();
+			$evalRun->setUuid('eval-1');
+			$evalRun->setOrganisation('org-a');
+			$evalRun->setObject(['agentId' => 'agent-1']);
+			$bySchema['evalrun'] = [$evalRun];
+			$audit = new AuditTrail();
+			$audit->setAction('run');
+			$audit->setObjectUuid('eval-1');
+			$audit->setCreated(new DateTime('now'));
+			$audit->setChanged(['runId' => 'eval-1', 'usage' => ['promptTokens' => $tokens - 100, 'completionTokens' => 100]]);
+			$bySchema['__runs__'][] = $audit;
+
+			$status = $this->service(bySchema: $bySchema)->status(budget: $budget);
+
+			$this->assertSame($expected, $status['tokens']['used'], $label);
+		}
+
+		$other = self::budget(organisation: 'org-b', payload: ['tokenLimit' => 100000]);
+		$this->assertSame(0, $this->service(bySchema: $bySchema)->status(budget: $other)['tokens']['used'], 'Another organisation sees none of it.');
+	}//end testEvalRunSpendJoinsTheOrganisationsBudgetSum()
+
+	/**
 	 * The tokens of a skill-capture pass count toward the budget window beside the run's own: the pass records its usage as a `run` entry tagged `runType: skill-capture`, and the status adds it.
 	 *
 	 * @return void

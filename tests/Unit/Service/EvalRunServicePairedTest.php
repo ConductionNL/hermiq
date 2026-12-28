@@ -628,6 +628,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * records the exposed skill uuids as skillsUsed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-both-halves-tokens-land-in-one-budget-sum
 	 */
 	public function testJointPairedRunRecordsBothHalvesAndDelta(): void {
 		$overrides = [];
@@ -736,6 +738,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * halves' tokens land in the ONE budget sum; l5 carries mode per-skill.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-per-skill-halves-all-land-in-one-budget-sum
 	 */
 	public function testPerSkillModeRunsOneWithoutHalfPerSkill(): void {
 		$overrides = [];

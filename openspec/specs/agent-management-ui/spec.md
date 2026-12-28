@@ -437,6 +437,7 @@ Rows: `dm-temperature`. Board: `hermiq/HmEditAgent`.
 @e2e exclude The provider request is built on the server and is not visible in the browser; covered by ProviderFactoryDriverOptionsTest (the agent's temperature on the driver options).
 
 #### Scenario: A value out of range is refused
+
 - **WHEN** the owner enters 3 as the temperature and saves
 - **THEN** the form says the temperature must be between 0 and 2
 - **AND** the stored agent keeps its old temperature

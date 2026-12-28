@@ -100,6 +100,7 @@ them and the model still reporting that it has none.
 
 #### Scenario: A shell built-in would expose both live secrets
 @e2e exclude covered by exapp/llm-runner/test/denylist-integrity.test.js > 'every shell and filesystem built-in stays denied' (node): Bash, BashOutput, KillShell and the file and web built-ins must stay on the denylist, so re-enabling one fails the test and the proposer has to change it and give the grounds in review
+@e2e exclude partly covered by exapp/llm-runner/test/denylist-integrity.test.js > 'every shell and filesystem built-in stays denied' (node): Bash, BashOutput, KillShell and the file and web built-ins stay on the denylist a governed turn builds, so re-enabling one fails the test. That the refusal is recorded with its grounds is not asserted.
 
 - GIVEN a governed run whose CLI child holds the provider credential and the per-run proxy URL in its environment
 - WHEN a shell or environment-reading built-in is proposed for re-enablement
@@ -108,6 +109,7 @@ them and the model still reporting that it has none.
 
 #### Scenario: Tool search stays available
 @e2e exclude covered by exapp/llm-runner/test/denylist-integrity.test.js > 'tool search stays available, or the governed tools become unreachable' (node): the argv a governed turn builds does not deny ToolSearch; adding it to the denylist fails the test. The carve-out is documented in exapp/llm-runner/src/providers.js at the denylist
+@e2e exclude covered by exapp/llm-runner/test/denylist-integrity.test.js > 'tool search stays available, or the governed tools become unreachable' (node): the denylist a governed turn builds does not contain ToolSearch; adding it turns the test red. That its carve-out is documented at the point of edit is not asserted.
 
 - GIVEN the disallowed built-in tool list
 - WHEN it is reviewed or edited for any reason
@@ -135,6 +137,7 @@ exists for the run MUST be refused.
 
 #### Scenario: One run cannot address another run's workspace
 @e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetReadTest.php::testOneRunCannotAddressAnotherRunsWorkspace (phpunit): run a names run b's workspace id and is refused with workspace_mismatch, and its own open serves its own tree
+@e2e exclude partly covered by tests/Unit/Service/Workspace/ServerSideWorkspaceProviderTest.php::testTwoRunsGetTwoWorkspacesAndTheIdIsNotTheRunId and tests/Unit/Controller/McpRunControllerWorkspaceScopeTest.php::testTheDispatchRunsInsideTheTokensRunAndLeavesItAfterwards (phpunit): two runs get two distinct workspace roots and the dispatch enters the scope of the caller's own token. A call that supplies the other run's workspace identifier and is refused is not tested.
 
 - GIVEN two concurrent runs each holding their own run token
 - WHEN one run supplies a workspace identifier belonging to the other
@@ -150,6 +153,7 @@ exists for the run MUST be refused.
 
 #### Scenario: The runner stays stateless per call
 @e2e exclude covered by exapp/llm-runner/test/runner.scratch-home.test.js > 'the scratch is removed after a turn that succeeds, one that fails and one that times out' (node): a stub CLI writes a file into its home on each path and no scratch directory survives the turn; with cleanup() a no-op it fails. The spawn-golden test covers the output-overflow, stderr and garbage exits
+@e2e exclude covered by exapp/llm-runner/test/runner.env.test.js > 'the scratch directory is gone after a turn that succeeds and after one that fails' (node): the scratch directory the child ran in does not exist after a good turn or after a failing one. The timeout, overflow, spawn-failure and parse-failure exits are not each tested.
 
 - GIVEN a governed turn that used the workspace
 - WHEN the CLI child exits by any path, including timeout, output overflow, spawn failure or parse failure
@@ -265,6 +269,7 @@ file-read tool.
 
 #### Scenario: The forge credential is absent from the model's container
 @e2e exclude covered by exapp/llm-runner/test/stage.push.test.js (node): 'the command child does NOT hold the credential when the stage may push' (environment), 'the credential never appears on argv during a push stage' (command line) and 'the credential is nowhere in the directory the child runs in, and the push still succeeds' (working directory, .git included; planting the token in a tracked file turns it red); the push reaching the remote is asserted at the bare repository
+@e2e exclude partly covered by exapp/llm-runner/test/runner.env.test.js > "a forge credential in the runner's own environment never reaches the CLI child" (node: a forge token set in the runner's environment is absent from the child's environment) and by tests/Unit/Service/Workspace/WorkspacePusherTest.php (the push runs on the governed side). The child's command line and working directory are not searched for it.
 
 - GIVEN a run whose agent holds the push grant
 - WHEN the CLI child's environment, command line and working directory are inspected
@@ -281,6 +286,7 @@ file-read tool.
 
 #### Scenario: The workspace is not the CLI child's home
 @e2e exclude covered by exapp/llm-runner/test/runner.scratch-home.test.js > 'the child home, temp directory and working directory are one scratch, apart from any workspace' (node): the child's HOME, TMPDIR and working directory are one per-call llm-runner-* directory that is neither the host home nor the runner's tree; with HOME left to the host it fails
+@e2e exclude covered by exapp/llm-runner/test/runner.env.test.js > "the CLI child's home and temp directory are its throwaway scratch" (node): HOME, TMPDIR and the working directory are one per-call llm-runner scratch directory
 
 - GIVEN a governed turn with a materialised workspace
 - WHEN the CLI child's home and temporary directory settings are inspected
@@ -420,6 +426,8 @@ in the same auditable form.
 - AND the new run MUST require its own approval or pre-authorisation
 
 #### Scenario: The gate cannot be disabled by configuration
+@e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetWriteTest.php::testNoSettingLetsAWriteSkipTheApproval (phpunit): with every boolean and string setting answering on, a file write and a commit are still refused with the approval-required code and nothing is written
+
 - GIVEN any configuration of the system
 - WHEN a write-shaped tool in this surface is invoked
 - THEN an approval or a valid run-scoped pre-authorisation MUST be present
@@ -476,6 +484,8 @@ that a policy decision is never indistinguishable from the forge being unreachab
 @e2e exclude a proxy CONNECT decision inside the runner, no screen; covered by PHPUnit in tests/Unit/Service/Workspace/ForgeEgressPolicyTest.php and tests/Unit/Controller/EgressAuthorizeControllerTest.php
 
 #### Scenario: The forge host is denied without the grant
+@e2e exclude covered by tests/Unit/Service/Workspace/ForgeEgressPolicyTest.php::testOnlyAResolvingForgeGrantOpensTheForge and ::testNoAgentOrMalformedToolsNeverOpenTheForge (phpunit): the forge host is opened only for an agent holding a resolving grant, and the policy reads the agent's grants, not a list held in the workspace tooling
+
 - GIVEN a run whose agent holds no resolving grant for a repo-effecting or materialising tool
 - WHEN egress to the forge host is attempted for that run
 - THEN the policy decision point MUST deny it
@@ -483,6 +493,7 @@ that a policy decision is never indistinguishable from the forge being unreachab
 
 #### Scenario: A policy denial is distinguishable from an outage
 @e2e exclude covered by tests/Unit/Service/Workspace/WorkspaceToolsetReadTest.php::testAPolicyDenialIsEgressDeniedNotATransportFailure and tests/Unit/Service/Workspace/ForgeLocatorTest.php::testAnEgressDenialIsRefused (phpunit): a denied forge host answers the egress_denied code with no host in the message
+@e2e exclude covered by tests/Unit/Service/Workspace/ForgeLocatorTest.php::testAnEgressDenialIsRefused and tests/Unit/Service/Workspace/WorkspacePusherTest.php::testAnEgressDenialStopsThePush (phpunit): a denied forge answers the egress_denied code with a fixed message and no host, before any network call
 
 - GIVEN a run for which the policy decision point denies the forge host
 - WHEN the tool result is returned
