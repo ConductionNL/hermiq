@@ -11,7 +11,6 @@ page bound to `register:"hermiq"`, `schema:"agent"`, laid out via `config.widget
 reserved empty grid cells (ADR-062).
 
 #### Scenario: Visiting an agent's detail route renders the grid
-@e2e exclude partly covered by tests/vitest/manifestPageShapes.spec.js ('is a detail page over the hermiq agent schema on /agents/:id' and 'places every widget once, each with a whole positive width and height') (vitest): the manifest page and its sized cells. That CnPageRenderer dispatches to CnDetailPage is the library's job and is not driven here.
 
 
 - GIVEN an authenticated user with access to an agent
@@ -121,6 +120,7 @@ reveal); and shows the last dry-run/replay preview outcome.
 - WHEN the user clicks "Dry run"
 - THEN every side-effecting tool call is reported as `would-have-called`, never invoked
 - AND the preview outcome renders in this same widget
+@e2e exclude a rendered-widget behaviour with a mocked API; covered by tests/vitest/run-widgets-rendered.spec.js 'renders a dry-run preview and dismisses it' (vitest): a `would-have-called` step shows as "would have called", under the note "Nothing was changed: side-effecting tools were reported, not executed.", in the same widget. That the engine invokes no tool in a dry run is the server's rule, covered on the PHP side.
 
 #### Scenario: Run now surfaces a graceful error without breaking the page
 
@@ -128,6 +128,7 @@ reveal); and shows the last dry-run/replay preview outcome.
 - WHEN the user clicks "Run now"
 - THEN the error renders as a dismissible note within this widget
 - AND the run is still recorded in run history (REQ-007)
+@e2e exclude a rendered-widget behaviour with a mocked API; covered by tests/vitest/run-widgets-rendered.spec.js 'shows a run error and dismisses it' (vitest): an error answer renders as a note in the widget and Dismiss clears it. That the run is still recorded in history is the server's side and is not asserted by this test.
 
 ### Requirement: A run-history custom widget MUST show run history with per-row trace expand, re-run, and replay
 
@@ -153,6 +154,7 @@ dry run.
 - THEN a "Re-run" action is shown
 - AND it dispatches through the same run-now path as the widget's page-level "Run now"
   action (no separate endpoint)
+@e2e exclude a rendered-widget behaviour with a mocked API; covered by tests/vitest/run-widgets-rendered.spec.js 'offers Re-run only on a dead-lettered run and runs the schedule from it' (vitest), which counts one Re-run button among the rows and checks it calls the schedule's run-now (`runScheduleNow`), and fails when the dead-letter condition in AgentRunHistoryWidget.vue is changed.
 
 ### Requirement: Header actions open their modal via a registry-resolved open-modal action
 
@@ -238,7 +240,6 @@ history (pass rate, regression-gate result, status).
   regression-gate result
 
 #### Scenario: The dataset list has no per-row run controls
-@e2e exclude the list definition is manifest configuration, nothing to click; covered by tests/vitest/manifestPageShapes.spec.js ('lists datasets as a plain index with no run or agent-picker column or action' and 'keeps the run controls on the dataset detail page') (vitest)
 
 
 - GIVEN the eval dataset list page

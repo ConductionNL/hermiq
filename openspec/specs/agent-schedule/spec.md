@@ -303,7 +303,6 @@ The system MUST offer a Schedules page listing the schedules the user owns or of
 - GIVEN a functional admin with twelve schedules across five agents, two of which failed
 - WHEN they open Schedules and filter on "Last result: failed"
 - THEN two rows show, each with its agent, next run and the error on hover
-- @e2e exclude covered by tests/Unit/Service/Schedule/ScheduleListServiceTest.php::testFiltersOnAgentEnabledAndAFailedLastResult (phpunit)
 
 #### Scenario: A colleague does not see another person's private agent's schedule
 - GIVEN a schedule of a private agent the user may not use
@@ -319,7 +318,6 @@ The system MUST show on the agent page how the agent starts: by hand, on a sched
 - GIVEN an agent with no schedule
 - WHEN a case handler enters "Summarise the open objections" under "By hand" and chooses "Run now"
 - THEN the run starts, appears in run history with trigger "manual", and no schedule was created
-- @e2e exclude covered by tests/Unit/Service/Schedule/ManualRunServiceTest.php::testARunByHandRunsAsTheCallerAndIsRecordedAsManual (phpunit)
 
 #### Scenario: An owner adds an event start
 - GIVEN the owner on the agent page
@@ -334,7 +332,6 @@ The system MUST read a plain English or Dutch description of when a schedule run
 - GIVEN a team lead creating a schedule
 - WHEN they type "every weekday at eight" in "When should it run?"
 - THEN the form shows "Every weekday at 08:00, Europe/Amsterdam" and the next three weekday dates, and saving stores the cron rule `0 8 * * 1-5`
-- @e2e exclude covered by tests/Unit/Controller/ScheduleWhenControllerTest.php::testAWeekdayDigestReadsBackWithItsNextThreeRuns (phpunit: the rule `0 8 * * 1-5`, the readback and the next three weekday runs; the form screen itself is not driven)
 
 #### Scenario: A Dutch phrase is read too
 - GIVEN the same form in Dutch

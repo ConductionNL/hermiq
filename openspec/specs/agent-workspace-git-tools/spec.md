@@ -48,12 +48,16 @@ introduce a second tool-execution path or side channel for workspace access.
 @e2e exclude the governed MCP tool surface of the llm-runner has no screen, a browser cannot call it; covered by PHPUnit in tests/Unit/Service/Workspace/WorkspaceToolsetReadTest.php, tests/Unit/Service/Workspace/ForgeLocatorTest.php and tests/Unit/Mcp/HermiqToolProviderWorkspaceRoutingTest.php
 
 #### Scenario: A free-form command tool is not offered
+@e2e exclude covered by tests/Unit/Mcp/WorkspaceToolSurfaceClosedTest.php (phpunit): no workspace tool takes a command, subcommand, refspec, remote, URL or force argument, and none is a force push, ref deletion or history rewrite; breaking the check by naming a commit argument `command` turns it red
+
 - GIVEN an agent granted every tool in the workspace surface
 - WHEN the agent enumerates its tools
 - THEN no tool accepting a command string, a subcommand argument, a refspec or a remote URL is present
 - AND there is no tool by which the agent can express a force push, a ref deletion or a history rewrite
 
 #### Scenario: The repository is named by slug, never by URL
+@e2e exclude covered by tests/Unit/Service/Workspace/ForgeLocatorTest.php::testAnythingButASlugIsRefused and ::testTheCloneUrlUsesTheConfiguredBase (phpunit): a URL, a path, a traversal or a .git suffix is refused as a repository, and the clone URL is built from the configured forge base plus the slug; with the pattern check disabled the first one fails
+
 - GIVEN a tool that materialises or pushes a repository
 - WHEN the agent supplies the repository argument
 - THEN the argument MUST be a forge-relative repository slug
@@ -87,6 +91,8 @@ them and the model still reporting that it has none.
 @e2e exclude the CLI child's disallowed built-in list lives in the llm-runner ExApp container, no page shows or edits it; covered by exapp/llm-runner/test/denylist-integrity.test.js
 
 #### Scenario: The denylist is unchanged by this capability
+@e2e exclude covered by exapp/llm-runner/test/denylist-integrity.test.js > 'every shell and filesystem built-in stays denied' (node): the test reads the denylist from the argv a governed turn builds, so an edited list or one no longer passed fails it
+
 - GIVEN the runner's disallowed built-in tool list before this capability exists
 - WHEN the capability is delivered
 - THEN the list MUST contain the same entries, including the shell and filesystem built-ins

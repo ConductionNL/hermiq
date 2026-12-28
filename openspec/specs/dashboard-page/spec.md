@@ -29,11 +29,11 @@ The system MUST expose a public (no-admin-required, no-CSRF-token-required) HTTP
 
 #### Scenario: Authenticated user opens the dashboard
 
-@e2e tests/e2e/dashboard-and-agents.spec.ts
+@e2e exclude covered by tests/Unit/Controller/DashboardControllerTest.php::testPageRendersTheAppTemplate and ::testCatchAllIsPublicLikeThePage (phpunit: the controller's answer is the `index` template of app `hermiq` and both routes carry the no-admin and no-CSRF annotations); the page itself loads in tests/e2e/dashboard-and-agents.spec.ts
 
-- GIVEN a signed-in Nextcloud user navigates to `/apps/app-template/`
+- GIVEN a signed-in Nextcloud user navigates to `/apps/hermiq/`
 - WHEN the request reaches `DashboardController::page()`
-- THEN the system MUST return a `TemplateResponse` for template `index` under app id `app-template`
+- THEN the system MUST return a `TemplateResponse` for template `index` under app id `hermiq`
 - AND the response MUST be accessible without an admin role (`#[NoAdminRequired]`)
 - AND the request MUST be accepted without a CSRF token (`#[NoCSRFRequired]`) so that first-request GETs work
 

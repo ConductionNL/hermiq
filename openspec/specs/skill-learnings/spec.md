@@ -49,12 +49,16 @@ the SkillLearningsCaptureServiceTest suite keyed exclusively off `skillsUsed`.
 
 #### Scenario: An exercised skill is recorded
 
+@e2e exclude covered by tests/Unit/Service/Engine/ContextAssemblerTest.php::testAssembleSkillsExposesStoredInstallsWhenNoOverride (the exposed skill's uuid comes back as skillsUsed) and tests/Unit/Service/EvalRunServicePairedTest.php::testPlainRunRecordsSkillsUsedAndNoPairedFields (the run's audit entry records it) (phpunit); a context bundle and an audit entry, no browser path.
+
 - GIVEN an agent with an installed `active` skill whose content is injected into the
   run context
 - WHEN the run completes and its run record is persisted
 - THEN the run record's `skillsUsed` MUST contain that skill's uuid
 
 #### Scenario: An installed but unexercised skill gets nothing
+
+@e2e exclude covered by tests/Unit/Service/Engine/ContextAssemblerTest.php (a skill that is not exposed is absent from skillsUsed) and tests/Unit/Service/SkillLearningsCaptureEdgesTest.php::testMissingRunIdentityOrSkillsReadsNothing (a run with no used skills reads and writes nothing) (phpunit); no browser path.
 
 - GIVEN a skill installed on the agent whose content was not loaded into the run
   context for a given run
@@ -83,6 +87,8 @@ testBodyFrontmatterAndOtherFilesStayByteUnchanged).
 
 #### Scenario: Observations from a run are captured as candidates
 
+@e2e exclude covered by tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testGrammarSerializationIsPinned (date, section tag and run id on the line) and testBodyFrontmatterAndOtherFilesStayByteUnchanged (phpunit); asserted without a browser.
+
 - GIVEN a completed run whose `skillsUsed` contains skill S and whose trace is persisted
 - WHEN the capture pass processes the run
 - THEN S's `learning-candidates.md` MUST gain at least zero candidate lines, each with
@@ -90,6 +96,7 @@ testBodyFrontmatterAndOtherFilesStayByteUnchanged).
 - AND S's `body`, `frontmatter`, and all other `files` entries MUST be byte-unchanged
 
 #### Scenario: A repeated observation becomes a confirmation, not a duplicate
+@e2e exclude covered by tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testConfirmationExtendsRunIdListWithoutDuplicating (phpunit): the candidate line gains the run id, its date is refreshed and no second line appears; asserted without a browser
 
 - GIVEN skill S has a candidate line whose run-id list contains run R1
 - WHEN the capture pass for run R2 reports the same observation as a confirmation
@@ -111,6 +118,7 @@ browser — deterministically covered by
 SkillLearningsCaptureServiceTest::testOneSkillFailureNeverBlocksTheNext.
 
 #### Scenario: A provider outage during capture leaves the run untouched
+@e2e exclude covered by tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testOneSkillFailureNeverBlocksTheNext (phpunit): the first skill's provider failure does not stop the pass, and the second skill is still captured; asserted without a browser
 
 - GIVEN a completed, persisted run with two exercised skills
 - WHEN the capture pass's LLM call fails for the first skill
@@ -142,6 +150,8 @@ testCaptureUsageIsRecordedOnTheRunAuditChannel.
 - AND the skip MUST be logged
 
 #### Scenario: Capture tokens count toward the budget window
+
+@e2e exclude covered by tests/Unit/Service/BudgetServiceCoverageTest.php::testACapturePassTokensCountTowardTheBudgetWindow (the status adds a skill-capture entry's tokens, mutation-checked) and tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testCaptureUsageIsRecordedOnTheRunAuditChannel (the pass records it on that channel) (phpunit).
 
 - GIVEN a capture pass that consumed tokens for skill S after run R
 - WHEN the budget status for R's org/agent scope is computed for the current period
@@ -344,15 +354,11 @@ offered. A skill with no learnings files MUST show an empty state, not an error.
   last activity
 - AND no edit affordance MUST be present
 
-@e2e exclude covered by small-panels-and-dialogs.spec.js::renders the promoted sections, the candidate count and the last activity, with nothing to edit (vitest; the mounted surface is read from its rendered output, and no button or field exists in it). Seen failing with the markdown not rendered.
-
 #### Scenario: A skill without learnings shows an empty state
 
 - GIVEN a skill with no `learnings.md` or `learning-candidates.md` entries
 - WHEN the user opens its Learnings surface
 - THEN an empty state MUST be shown and no error MUST occur
-
-@e2e exclude covered by small-panels-and-dialogs.spec.js::shows an empty state and no error for a skill without learnings (vitest; the mounted surface is read from its rendered output).
 
 ### Requirement: One seeded skill demonstrates the learnings shape
 
