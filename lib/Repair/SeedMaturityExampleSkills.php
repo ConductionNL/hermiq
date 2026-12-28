@@ -65,6 +65,7 @@ use Throwable;
  */
 class SeedMaturityExampleSkills implements IRepairStep {
 	use \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
+	use \OCA\Hermiq\Repair\SavesRefreshedSeedSkill;
 
 	/**
 	 * OpenRegister register slug that holds Hermiq objects.
@@ -254,15 +255,7 @@ class SeedMaturityExampleSkills implements IRepairStep {
 			return;
 		}
 
-		$objectService->saveObject(
-			object: $refreshed,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-				uuid: (string)$existing->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->saveRefreshedSkill(objectService: $objectService, existing: $existing, refreshed: $refreshed);
 		$output->info($name . ' seed already present — freshness refreshed.');
 	}//end refreshExisting()
 
