@@ -4,8 +4,10 @@
     <TaintedHtml>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedHtml>
     <TaintedTextWithQuotes>
+      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
       <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
     </TaintedTextWithQuotes>
@@ -25,7 +27,10 @@
   </file>
   <file src="lib/Service/Agent/AgentAvailabilityService.php">
     <UnusedMethod>
+      <code><![CDATA[agentToSwitch]]></code>
       <code><![CDATA[audit]]></code>
+      <code><![CDATA[recordSwitch]]></code>
+      <code><![CDATA[switchReason]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Agent/AgentContextBuilder.php">
@@ -161,7 +166,10 @@
   </file>
   <file src="lib/Service/AnalyticsService.php">
     <UnusedMethod>
+      <code><![CDATA[agentPage]]></code>
       <code><![CDATA[agentRow]]></code>
+      <code><![CDATA[agentsScope]]></code>
+      <code><![CDATA[assemble]]></code>
       <code><![CDATA[countRun]]></code>
       <code><![CDATA[displayName]]></code>
       <code><![CDATA[entryStamps]]></code>
@@ -169,12 +177,14 @@
       <code><![CDATA[loadVisibleAgents]]></code>
       <code><![CDATA[newestFirst]]></code>
       <code><![CDATA[runFacts]]></code>
+      <code><![CDATA[runPage]]></code>
       <code><![CDATA[runRows]]></code>
       <code><![CDATA[tallyRuns]]></code>
       <code><![CDATA[toRunRow]]></code>
       <code><![CDATA[visibleAgentsOn]]></code>
       <code><![CDATA[visibleRuns]]></code>
       <code><![CDATA[withRun]]></code>
+      <code><![CDATA[withoutSortKey]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/AnswerCache/AnswerCacheService.php">
@@ -255,8 +265,11 @@
   </file>
   <file src="lib/Service/Assistant/AssistantService.php">
     <UnusedMethod>
+      <code><![CDATA[agentData]]></code>
       <code><![CDATA[cnAiContextFor]]></code>
+      <code><![CDATA[createAgent]]></code>
       <code><![CDATA[detectPiiSystemPrompt]]></code>
+      <code><![CDATA[existingAgent]]></code>
       <code><![CDATA[filteredInput]]></code>
       <code><![CDATA[findOrCreateAgent]]></code>
       <code><![CDATA[findOrCreateDetectorAgent]]></code>
