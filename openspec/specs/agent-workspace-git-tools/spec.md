@@ -149,6 +149,8 @@ exists for the run MUST be refused.
 - AND the result MUST NOT contain any filesystem path
 
 #### Scenario: The runner stays stateless per call
+@e2e exclude covered by exapp/llm-runner/test/runner.env.test.js > 'the scratch directory is gone after a turn that succeeds and after one that fails' (node): the scratch directory the child ran in does not exist after a good turn or after a failing one. The timeout, overflow, spawn-failure and parse-failure exits are not each tested.
+
 - GIVEN a governed turn that used the workspace
 - WHEN the CLI child exits by any path, including timeout, output overflow, spawn failure or parse failure
 - THEN the container-side scratch directory MUST be removed
@@ -262,6 +264,8 @@ file-read tool.
 @e2e exclude credential placement inside the runner container and the push child process, not visible in a browser; covered by PHPUnit in tests/Unit/Service/Workspace/ForgeCredentialResolverTest.php and WorkspacePusherTest.php
 
 #### Scenario: The forge credential is absent from the model's container
+@e2e exclude partly covered by exapp/llm-runner/test/runner.env.test.js > "a forge credential in the runner's own environment never reaches the CLI child" (node: a forge token set in the runner's environment is absent from the child's environment) and by tests/Unit/Service/Workspace/WorkspacePusherTest.php (the push runs on the governed side). The child's command line and working directory are not searched for it.
+
 - GIVEN a run whose agent holds the push grant
 - WHEN the CLI child's environment, command line and working directory are inspected
 - THEN the forge credential MUST NOT be present in any of them
@@ -276,6 +280,8 @@ file-read tool.
 - AND the message MUST NOT contain the credential, a remote URL carrying credentials, or raw transport output
 
 #### Scenario: The workspace is not the CLI child's home
+@e2e exclude covered by exapp/llm-runner/test/runner.env.test.js > "the CLI child's home and temp directory are its throwaway scratch" (node): HOME, TMPDIR and the working directory are one per-call llm-runner scratch directory
+
 - GIVEN a governed turn with a materialised workspace
 - WHEN the CLI child's home and temporary directory settings are inspected
 - THEN they MUST point at the per-call throwaway scratch
