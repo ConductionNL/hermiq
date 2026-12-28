@@ -1195,11 +1195,6 @@
       <code><![CDATA[withReplacedContent]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/SkillMarketplaceService.php">
-    <UnusedReturnValue>
-      <code><![CDATA[ObjectEntity]]></code>
-    </UnusedReturnValue>
-  </file>
   <file src="lib/Service/SkillMaturityService.php">
     <UnusedMethod>
       <code><![CDATA[bodySizeReasons]]></code>

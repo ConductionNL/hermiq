@@ -499,13 +499,13 @@ class SkillMarketplaceService implements SkillMarketplaceServiceInterface {
 	 * @param string $uuid The skill UUID.
 	 * @param bool $systemWide Whether to save with RBAC/multitenancy off (the cron).
 	 *
-	 * @return ObjectEntity The persisted object.
+	 * @return void
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) `$systemWide` is a genuine two-mode
 	 * seam (sessionless Curator cron vs user-context save); the RBAC toggle is the
 	 * documented point of the parameter.
 	 */
-	private function save(array $data, string $uuid, bool $systemWide = false): ObjectEntity {
+	private function save(array $data, string $uuid, bool $systemWide = false): void {
 		// OR materialises stored date-times back as space-separated ('Y-m-d H:i:s') on read;
 		// re-saving that value fails the schema's 'date-time' format. Normalise every
 		// date-time field to ISO-8601 before the write (the ScheduleService gotcha).
@@ -513,7 +513,7 @@ class SkillMarketplaceService implements SkillMarketplaceServiceInterface {
 			$data[$field] = $this->normaliseDate(value: ($data[$field] ?? null));
 		}
 
-		return $this->objectService->saveObject(
+		$this->objectService->saveObject(
 			object: $data,
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
