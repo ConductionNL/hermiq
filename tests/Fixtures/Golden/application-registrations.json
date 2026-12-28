@@ -49,12 +49,6 @@
         ],
         [
             "registerEventListener",
-            "OCA\\OpenRegister\\Event\\ObjectUpdatedEvent",
-            "OCA\\Hermiq\\Listener\\LiteracyLessonVersionListener",
-            0
-        ],
-        [
-            "registerEventListener",
             "OCA\\OpenRegister\\Event\\ObjectCreatingEvent",
             "OCA\\Hermiq\\Listener\\AgentActingUserGuardListener",
             0
@@ -129,6 +123,12 @@
             "registerEventListener",
             "OCA\\OpenRegister\\Event\\ObjectUpdatingEvent",
             "OCA\\Hermiq\\Listener\\AgentModelPolicyGuardListener",
+            0
+        ],
+        [
+            "registerEventListener",
+            "OCA\\OpenRegister\\Event\\ObjectUpdatedEvent",
+            "OCA\\Hermiq\\Listener\\LiteracyLessonVersionListener",
             0
         ],
         [

@@ -65,6 +65,7 @@ final class ListenerRegistrar {
 	public function register(IRegistrationContext $context, Closure $addInitScript): void {
 		$this->registerAgentRunListeners(context: $context);
 		$this->registerAgentObjectListeners(context: $context);
+		$this->registerLiteracyListeners(context: $context);
 		$this->registerOpenRegisterContributions(context: $context, addInitScript: $addInitScript);
 		$this->registerUserAndTalkListeners(context: $context);
 	}//end register()
@@ -138,9 +139,6 @@ final class ListenerRegistrar {
 		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: AgentPoolInvalidationListener::class);
 		$context->registerEventListener(event: ObjectDeletedEvent::class, listener: AgentPoolInvalidationListener::class);
 
-		// A lesson whose version rises ends the current flag of its older completions (literacy-report-on-engine).
-		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: LiteracyLessonVersionListener::class);
-
 		// Naming the account an agent works with is checked before the write,
 		// on every write path (agent-acting-identity-picker, REQ-AGID-002).
 		$context->registerEventListener(event: ObjectCreatingEvent::class, listener: AgentActingUserGuardListener::class);
@@ -161,6 +159,19 @@ final class ListenerRegistrar {
 		$context->registerEventListener(event: ObjectUpdatingEvent::class, listener: AgentTemperatureGuardListener::class);
 		$this->registerModelPolicyGuards(context: $context);
 	}//end registerAgentObjectListeners()
+
+	/**
+	 * A lesson whose version rises ends the current flag of its older completions.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/literacy-report-on-engine/design.md
+	 */
+	private function registerLiteracyListeners(IRegistrationContext $context): void {
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: LiteracyLessonVersionListener::class);
+	}//end registerLiteracyListeners()
 
 	/**
 	 * An agent's reference models and its own provider and model stay inside the model
