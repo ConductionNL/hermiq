@@ -747,7 +747,7 @@ class FacadeToolInvoker {
 			return $this->refusals()->unavailable(call: $call);
 		}
 
-		$correlationId = $this->toolCallCorrelationId(agentId: $this->agentId, toolId: $call->toolId, arguments: $arguments);
+		$correlationId = $call->correlationId(agentId: $this->agentId);
 
 		$authorised = $this->authorisedCall(approvals: $this->approvalService, toolId: $call->toolId, arguments: $arguments, correlationId: $correlationId);
 		if ($authorised !== null) {
@@ -853,30 +853,6 @@ class FacadeToolInvoker {
 
 		return $this->runId;
 	}//end runIdFor()
-
-	/**
-	 * Compute the `confirm`-classified tool call's idempotency/authorization
-	 * key (design.md Decision 4): a stable hash of the agent, tool, and
-	 * (key-sorted) arguments, so an argument-IDENTICAL retry resolves to the
-	 * SAME correlationId regardless of PHP's array key order.
-	 *
-	 * @param string $agentId The acting agent's UUID.
-	 * @param string $toolId The dotted tool id.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 *
-	 * @return string A sha256 hex digest.
-	 */
-	private function toolCallCorrelationId(string $agentId, string $toolId, array $arguments): string {
-		$sorted = $arguments;
-		ksort($sorted);
-
-		$encoded = json_encode([$agentId, $toolId, $sorted], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-		if (is_string($encoded) === false) {
-			$encoded = $agentId . '|' . $toolId;
-		}
-
-		return hash('sha256', $encoded);
-	}//end toolCallCorrelationId()
 
 	/**
 	 * The `hermiq.searchTools` meta-tool: ranks this run's resolved (already
