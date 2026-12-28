@@ -134,6 +134,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnEnvelopeParts::class)]
 final class ToolDetailDriveTest extends TestCase {
 
 	private const SECRET = 'sk-probeAAAABBBBCCCCDDDD';
