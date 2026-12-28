@@ -438,7 +438,6 @@ Rows: `dm-temperature`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: A value out of range is refused
 
-@e2e exclude the refusal is decided before the object is saved and the form's own check is a pure function; covered by tests/Unit/Listener/AgentTemperatureGuardListenerTest.php::testATemperatureOutsideZeroToTwoIsRefused and ::testAChangedTemperatureOnAnUpdateIsChecked (phpunit): a temperature outside 0 to 2 stops the save with the message "The temperature must be between 0 and 2." on the temperature field, so the stored agent keeps its old value, and tests/vitest/agent-temperature.spec.js > 'refuses a value outside 0 to 2, or one that is not a number' (vitest) for the form's own range check. Not asserted: the message drawn in the open form
 - **WHEN** the owner enters 3 as the temperature and saves
 - **THEN** the form says the temperature must be between 0 and 2
 - **AND** the stored agent keeps its old temperature
