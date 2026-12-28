@@ -110,6 +110,8 @@ decision in it directly (placeholder recognition, failure swallowing, missing co
 - **AND** the reply's wall time MUST NOT include the title's LLM round-trip
 - **AND** the generated title MUST arrive afterwards
 
+@e2e exclude a server-side rule with no screen of its own. `EngineTest::testProcessMessageQueuesTheTitleInsteadOfBlockingOnIt` (phpunit) sends the first message on an untitled conversation and sees the reply returned with no call to `generateConversationTitle` or `ensureUniqueTitle` on the reply's path, and a `ConversationTitleJob` queued with the conversation id and the user message. `ConversationTitleWriterTest::testTitleWriteCarriesTheWholeObjectForward` (phpunit) sees the queued job's writer store the generated title afterwards, and `QueuedJobsTest::testATitleIsWrittenOnlyForACompleteRequest` sees the job call the writer for a complete request only. The wall time itself is not measured: it follows from the title round trip not being on the path
+
 #### Scenario: Only one CLI process is spawned on the reply path
 
 - **GIVEN** one user message
