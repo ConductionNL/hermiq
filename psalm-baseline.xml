@@ -575,14 +575,6 @@
       <code><![CDATA[limitReached]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Engine/TurnPerformanceLog.php">
-    <InvalidOperand>
-      <code><![CDATA[round($run->progress->llmTime, 2)]]></code>
-      <code><![CDATA[round($run->progress->toolsTime, 3)]]></code>
-      <code><![CDATA[round($totalTime - $run->progress->llmTime - $run->progress->toolsTime, 3)]]></code>
-      <code><![CDATA[round($totalTime, 2)]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Service/Eval/BiasCheckEvidence.php">
     <UnusedMethod>
       <code><![CDATA[biasDatasetIds]]></code>
