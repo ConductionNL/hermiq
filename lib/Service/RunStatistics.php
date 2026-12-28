@@ -47,7 +47,7 @@ final class RunStatistics
             return 0.0;
         }
 
-        return round((($numerator / $denominator) * 100), 1);
+        return round((((float) ($numerator / $denominator)) * 100.0), 1);
 
     }//end rate()
 

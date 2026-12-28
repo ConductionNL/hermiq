@@ -97,7 +97,7 @@ class BudgetLimits
     {
         $tokenPercent = null;
         if ($this->hasTokenLimit() === true) {
-            $tokenPercent = round((($used / $this->tokenLimit) * 100), 1);
+            $tokenPercent = round((((float) ($used / $this->tokenLimit)) * 100.0), 1);
         }
 
         return [
@@ -135,7 +135,7 @@ class BudgetLimits
     {
         $eurUsed = null;
         if ($rate !== null) {
-            $eurUsed = round((($tokensUsed * $rate) / 1000), 4);
+            $eurUsed = round((((float) $tokensUsed * $rate) / 1000.0), 4);
         }
 
         $eurPercent = $this->eurPercentOf(eurUsed: $eurUsed);
@@ -166,7 +166,7 @@ class BudgetLimits
             return null;
         }
 
-        return round((($eurUsed / $this->eurLimit) * 100), 1);
+        return round((($eurUsed / $this->eurLimit) * 100.0), 1);
 
     }//end eurPercentOf()
 
