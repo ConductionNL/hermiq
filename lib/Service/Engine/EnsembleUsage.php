@@ -78,7 +78,12 @@ final class EnsembleUsage {
 		foreach ($usage as $key => $value) {
 			if (is_int($value) === true || is_float($value) === true) {
 				$previous = ($total[$key] ?? 0);
-				$total[$key] = (is_int($previous) === true && is_int($value) === true) ? ($previous + $value) : ((float) $previous + (float) $value);
+				if (is_int($previous) === true && is_int($value) === true) {
+					$total[$key] = $previous + $value;
+					continue;
+				}
+
+				$total[$key] = (float) $previous + (float) $value;
 			}
 		}
 	}//end addNumbers()
