@@ -124,7 +124,7 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 		$this->withSystemIdentity(
 			objectService: $this->objects,
 			work: function () use ($output): void {
-				$this->backfill($output);
+				$this->backfill(output: $output);
 			}
 		);
 	}//end run()
@@ -139,7 +139,7 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 	private function backfill(IOutput $output): void {
 		try {
 			$this->versions = $this->lessonVersions();
-			$completions = $this->readAll(LiteracyCourse::COMPLETION_SCHEMA);
+			$completions = $this->readAll(schema: LiteracyCourse::COMPLETION_SCHEMA);
 		} catch (Throwable $e) {
 			$output->warning('Could not read the literacy completions, skipping the backfill.');
 			$this->logger->warning('[hermiq] Literacy completion backfill could not read: ' . $e->getMessage());
@@ -165,7 +165,7 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 		}
 
 		try {
-			$this->patchCurrent($uuid, $this->isCurrent($data));
+			$this->patchCurrent(uuid: $uuid, current: $this->isCurrent(data: $data));
 			return true;
 		} catch (Throwable $e) {
 			// Non-fatal: the next repair run tries again.
@@ -216,7 +216,7 @@ class BackfillLiteracyCompletionCurrent implements IRepairStep {
 	 */
 	private function lessonVersions(): array {
 		$versions = [];
-		foreach ($this->readAll(LiteracyCourse::LESSON_SCHEMA) as $lesson) {
+		foreach ($this->readAll(schema: LiteracyCourse::LESSON_SCHEMA) as $lesson) {
 			$data = $lesson->getObject();
 			$versions[(string)($data['slug'] ?? '') . '|' . (string)($data['locale'] ?? '')] = max(1, (int)($data['version'] ?? 1));
 		}
