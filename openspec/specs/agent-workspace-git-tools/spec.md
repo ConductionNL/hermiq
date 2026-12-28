@@ -99,12 +99,16 @@ them and the model still reporting that it has none.
 - AND no entry MUST be removed to let the model reach the workspace directly
 
 #### Scenario: A shell built-in would expose both live secrets
+@e2e exclude covered by exapp/llm-runner/test/denylist-integrity.test.js > 'every shell and filesystem built-in stays denied' (node): Bash, BashOutput, KillShell and the file and web built-ins must stay on the denylist, so re-enabling one fails the test and the proposer has to change it and give the grounds in review
+
 - GIVEN a governed run whose CLI child holds the provider credential and the per-run proxy URL in its environment
 - WHEN a shell or environment-reading built-in is proposed for re-enablement
 - THEN the proposal MUST be refused
 - AND the refusal MUST be recorded on the grounds that the model would gain the personal subscription credential and the run's bearer token
 
 #### Scenario: Tool search stays available
+@e2e exclude covered by exapp/llm-runner/test/denylist-integrity.test.js > 'tool search stays available, or the governed tools become unreachable' (node): the argv a governed turn builds does not deny ToolSearch; adding it to the denylist fails the test. The carve-out is documented in exapp/llm-runner/src/providers.js at the denylist
+
 - GIVEN the disallowed built-in tool list
 - WHEN it is reviewed or edited for any reason
 - THEN the tool-search built-in MUST remain absent from it
