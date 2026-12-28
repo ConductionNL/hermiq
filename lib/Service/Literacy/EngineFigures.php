@@ -113,29 +113,54 @@ class EngineFigures implements LiteracyReportInterface {
 	 */
 	public function evidence(string $organisation): array {
 		$figures = $this->figures(organisation: $organisation);
-		$recent  = $figures['recent'];
-		if ($recent === []) {
+		if ($figures['recent'] === []) {
 			return ['status' => 'unevidenced', 'detail' => 'Nobody in this organisation used an agent in the last 90 days.'];
 		}
 
+		$complete = $this->completeAmongRecent(figures: $figures);
+		$recent   = count($figures['recent']);
+		$detail   = sprintf('%d of %d people who used an agent in the last 90 days completed the course.', $complete, $recent);
+
+		return ['status' => $this->statusOf(complete: $complete, recent: $recent), 'detail' => $detail];
+	}//end evidence()
+
+	/**
+	 * How many of the recent agent users finished every lesson.
+	 *
+	 * @param array{perPerson: array<string, int>, total: int, recent: list<string>} $figures The rendered figures.
+	 *
+	 * @return int
+	 */
+	private function completeAmongRecent(array $figures): int {
 		$complete = 0;
-		foreach ($recent as $uid) {
+		foreach ($figures['recent'] as $uid) {
 			if ($figures['total'] > 0 && ($figures['perPerson'][$uid] ?? 0) === $figures['total']) {
 				$complete++;
 			}
 		}
 
-		$status = 'unevidenced';
-		if ($complete === count($recent)) {
-			$status = 'satisfied';
-		} else if ($complete > 0) {
-			$status = 'partial';
+		return $complete;
+	}//end completeAmongRecent()
+
+	/**
+	 * The evidence status for a count of finished people out of the recent users (never 0 here).
+	 *
+	 * @param int $complete People who finished the course.
+	 * @param int $recent   People who used an agent recently.
+	 *
+	 * @return string
+	 */
+	private function statusOf(int $complete, int $recent): string {
+		if ($complete === $recent) {
+			return 'satisfied';
 		}
 
-		$detail = sprintf('%d of %d people who used an agent in the last 90 days completed the course.', $complete, count($recent));
+		if ($complete > 0) {
+			return 'partial';
+		}
 
-		return ['status' => $status, 'detail' => $detail];
-	}//end evidence()
+		return 'unevidenced';
+	}//end statusOf()
 
 	/**
 	 * The figures of the rendered template.
@@ -146,27 +171,32 @@ class EngineFigures implements LiteracyReportInterface {
 	 */
 	private function figures(string $organisation): array {
 		$document = json_decode($this->render(organisation: $organisation, format: 'json')['bytes'], true, 512, JSON_THROW_ON_ERROR);
-		$groups   = [];
-		foreach ($document['sections'] as $section) {
-			$groups[$section['title']] = $section['groups'];
-		}
+		$groups   = array_column($document['sections'], 'groups', 'title');
 
-		$perPerson = [];
-		foreach ($groups['Lessons completed per person'] ?? [] as $group) {
-			if ((string)$group['key'] !== '') {
-				$perPerson[(string)$group['key']] = (int)$group['value'];
-			}
-		}
-
-		$recent = [];
-		foreach ($groups['People who used an agent in the period'] ?? [] as $group) {
-			if ((string)$group['key'] !== '') {
-				$recent[] = (string)$group['key'];
-			}
-		}
-
-		return ['perPerson' => $perPerson, 'total' => (int)($groups['Number of lessons'][0]['value'] ?? 0), 'recent' => $recent];
+		return [
+			'perPerson' => $this->valuesByKey(groups: ($groups['Lessons completed per person'] ?? [])),
+			'total'     => (int)($groups['Number of lessons'][0]['value'] ?? 0),
+			'recent'    => array_keys($this->valuesByKey(groups: ($groups['People who used an agent in the period'] ?? []))),
+		];
 	}//end figures()
+
+	/**
+	 * The value of each named group, leaving out the group with no name.
+	 *
+	 * @param array<int, array{key: string, value: int|float}> $groups The groups of a section.
+	 *
+	 * @return array<string, int>
+	 */
+	private function valuesByKey(array $groups): array {
+		$values = [];
+		foreach ($groups as $group) {
+			if ((string)$group['key'] !== '') {
+				$values[(string)$group['key']] = (int)$group['value'];
+			}
+		}
+
+		return $values;
+	}//end valuesByKey()
 
 	/**
 	 * Render the template for the organisation over the last 90 days.

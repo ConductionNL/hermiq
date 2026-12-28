@@ -760,13 +760,17 @@
   <file src="lib/Service/Literacy/LiteracyCourse.php">
     <UnusedMethod>
       <code><![CDATA[completedVersions]]></code>
+      <code><![CDATA[recordCompletion]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Literacy/EngineFigures.php">
     <UnusedMethod>
+      <code><![CDATA[completeAmongRecent]]></code>
       <code><![CDATA[figures]]></code>
       <code><![CDATA[render]]></code>
+      <code><![CDATA[statusOf]]></code>
       <code><![CDATA[template]]></code>
+      <code><![CDATA[valuesByKey]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Llm/AnthropicCliRunner.php">
