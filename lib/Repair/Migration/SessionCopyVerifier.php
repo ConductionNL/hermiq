@@ -34,6 +34,14 @@ namespace OCA\Hermiq\Repair\Migration;
 final class SessionCopyVerifier {
 
 	/**
+	 * Constructor.
+	 *
+	 * @param bool $isTurn Whether the copies compared are turns (a message's copy) rather than sessions.
+	 */
+	public function __construct(private readonly bool $isTurn) {
+	}//end __construct()
+
+	/**
 	 * The property a turn uses for its parent session, and its name on a message.
 	 *
 	 * @var array{from: string, to: string}
@@ -44,19 +52,18 @@ final class SessionCopyVerifier {
 	 * The properties a copy must carry, as the migration writes them.
 	 *
 	 * @param array<string, mixed> $source The source object's data.
-	 * @param bool                 $isTurn Whether the copy is a turn (a message's copy) rather than a session.
 	 *
 	 * @return array<string, mixed> The expected data of the copy.
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	public function expectedCopy(array $source, bool $isTurn): array {
-		if ($isTurn === true && array_key_exists(self::PARENT_RENAME['from'], $source) === true) {
+	public function expectedCopy(array $source): array {
+		if ($this->isTurn === true && array_key_exists(self::PARENT_RENAME['from'], $source) === true) {
 			$source[self::PARENT_RENAME['to']] = $source[self::PARENT_RENAME['from']];
 			unset($source[self::PARENT_RENAME['from']]);
 		}
 
-		if ($isTurn === false) {
+		if ($this->isTurn === false) {
 			$source['triggerOrigin'] = 'human';
 		}
 
@@ -70,16 +77,15 @@ final class SessionCopyVerifier {
 	 *
 	 * @param array<string, mixed> $source The source object's data.
 	 * @param array<string, mixed> $copy   The copy's data as stored.
-	 * @param bool                 $isTurn Whether the copy is a turn.
 	 *
 	 * @return list<string> The names of the missing or differing properties, sorted.
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	public function differences(array $source, array $copy, bool $isTurn): array {
+	public function differences(array $source, array $copy): array {
 		unset($copy['@self']);
 		$differing = [];
-		foreach ($this->expectedCopy(source: $source, isTurn: $isTurn) as $property => $expected) {
+		foreach ($this->expectedCopy(source: $source) as $property => $expected) {
 			if (array_key_exists($property, $copy) === false || $copy[$property] !== $expected) {
 				$differing[] = (string) $property;
 			}
@@ -95,13 +101,12 @@ final class SessionCopyVerifier {
 	 *
 	 * @param array<string, array<string, mixed>> $sources The source data by uuid.
 	 * @param array<string, array<string, mixed>> $copies  The copies' data by uuid; a source with no copy is reported.
-	 * @param bool                                $isTurn  Whether the copies are turns.
 	 *
 	 * @return array<string, list<string>> The differing property names by uuid; a missing copy lists `*`.
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	public function findings(array $sources, array $copies, bool $isTurn): array {
+	public function findings(array $sources, array $copies): array {
 		$found = [];
 		foreach ($sources as $uuid => $source) {
 			if (isset($copies[$uuid]) === false) {
@@ -109,7 +114,7 @@ final class SessionCopyVerifier {
 				continue;
 			}
 
-			$differing = $this->differences(source: $source, copy: $copies[$uuid], isTurn: $isTurn);
+			$differing = $this->differences(source: $source, copy: $copies[$uuid]);
 			if ($differing !== []) {
 				$found[(string) $uuid] = $differing;
 			}

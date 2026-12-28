@@ -57,6 +57,7 @@ use OCA\Hermiq\Repair\Migration\FamilyMigration;
 use OCA\Hermiq\Repair\Migration\MigratedConversation;
 use OCA\Hermiq\Repair\Migration\ProvenanceTarget;
 use OCA\Hermiq\Repair\Migration\SessionCopyReadBack;
+use OCA\Hermiq\Repair\Migration\SessionCopyReads;
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -286,11 +287,12 @@ class MigrateConversationsToSessions implements IRepairStep {
 	private function verifyCopies(ObjectService $objectService, IOutput $output): int {
 		$readBack = new SessionCopyReadBack(appConfig: $this->appConfig, logger: $this->logger);
 
-		return $readBack->run(
+		$reads = new SessionCopyReads(
 			sourcesOf: fn (string $schema): array => $this->readSource(objectService: $objectService, schema: $schema),
 			copyOf: fn (string $schema, string $uuid): ?ObjectEntity => $this->readCopy(schema: $schema, uuid: $uuid),
-			output: $output
 		);
+
+		return $readBack->run(reads: $reads, output: $output);
 	}//end verifyCopies()
 
 	/**

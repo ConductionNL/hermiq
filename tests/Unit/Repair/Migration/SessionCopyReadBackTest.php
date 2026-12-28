@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Repair\Migration;
 
 use OCA\Hermiq\Repair\Migration\SessionCopyReadBack;
+use OCA\Hermiq\Repair\Migration\SessionCopyReads;
 use OCA\Hermiq\Repair\Migration\SessionCopyVerifier;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IAppConfig;
@@ -32,6 +33,7 @@ use Psr\Log\LoggerInterface;
 
 #[CoversClass(SessionCopyReadBack::class)]
 #[UsesClass(SessionCopyVerifier::class)]
+#[UsesClass(SessionCopyReads::class)]
 final class SessionCopyReadBackTest extends TestCase {
 
 	/**
@@ -81,8 +83,10 @@ final class SessionCopyReadBackTest extends TestCase {
 		];
 
 		$count = (new SessionCopyReadBack(appConfig: $config, logger: $this->createMock(LoggerInterface::class)))->run(
-			sourcesOf: static fn (string $schema): array => ($sources[$schema] ?? []),
-			copyOf: static fn (string $schema, string $uuid): ?ObjectEntity => ($copies[$uuid] ?? null),
+			reads: new SessionCopyReads(
+				sourcesOf: static fn (string $schema): array => ($sources[$schema] ?? []),
+				copyOf: static fn (string $schema, string $uuid): ?ObjectEntity => ($copies[$uuid] ?? null),
+			),
 			output: $output
 		);
 

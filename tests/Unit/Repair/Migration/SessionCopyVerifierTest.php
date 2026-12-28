@@ -29,7 +29,7 @@ final class SessionCopyVerifierTest extends TestCase {
 		$source = ['title' => 'Plan', 'archived' => false];
 		$copy = ['title' => 'Plan', 'archived' => false, 'triggerOrigin' => 'human', '@self' => ['id' => 'x']];
 
-		self::assertSame([], (new SessionCopyVerifier())->differences(source: $source, copy: $copy, isTurn: false));
+		self::assertSame([], (new SessionCopyVerifier(isTurn: false))->differences(source: $source, copy: $copy));
 	}//end testAFaithfulSessionCopyHasNoFindings()
 
 	/**
@@ -39,7 +39,7 @@ final class SessionCopyVerifierTest extends TestCase {
 		$source = ['title' => 'Plan', 'summary' => 'Quarter'];
 		$copy = ['title' => 'Changed', 'triggerOrigin' => 'human'];
 
-		self::assertSame(['summary', 'title'], (new SessionCopyVerifier())->differences(source: $source, copy: $copy, isTurn: false));
+		self::assertSame(['summary', 'title'], (new SessionCopyVerifier(isTurn: false))->differences(source: $source, copy: $copy));
 	}//end testAnAlteredCopyNamesTheProperty()
 
 	/**
@@ -50,15 +50,15 @@ final class SessionCopyVerifierTest extends TestCase {
 
 		self::assertEqualsCanonicalizing(
 			['sessionId' => 'c-1', 'content' => 'Hello'],
-			(new SessionCopyVerifier())->expectedCopy(source: $source, isTurn: true)
+			(new SessionCopyVerifier(isTurn: true))->expectedCopy(source: $source)
 		);
 		self::assertSame(
 			[],
-			(new SessionCopyVerifier())->differences(source: $source, copy: ['sessionId' => 'c-1', 'content' => 'Hello'], isTurn: true)
+			(new SessionCopyVerifier(isTurn: true))->differences(source: $source, copy: ['sessionId' => 'c-1', 'content' => 'Hello'])
 		);
 		self::assertSame(
 			['sessionId'],
-			(new SessionCopyVerifier())->differences(source: $source, copy: ['conversationId' => 'c-1', 'content' => 'Hello'], isTurn: true)
+			(new SessionCopyVerifier(isTurn: true))->differences(source: $source, copy: ['conversationId' => 'c-1', 'content' => 'Hello'])
 		);
 	}//end testATurnIsExpectedUnderTheSessionParentName()
 
@@ -78,7 +78,7 @@ final class SessionCopyVerifierTest extends TestCase {
 
 		self::assertSame(
 			['u-2' => ['title'], 'u-3' => ['*']],
-			(new SessionCopyVerifier())->findings(sources: $sources, copies: $copies, isTurn: false)
+			(new SessionCopyVerifier(isTurn: false))->findings(sources: $sources, copies: $copies)
 		);
 	}//end testFindingsNameTheCorruptedObjectOnly()
 
@@ -89,6 +89,6 @@ final class SessionCopyVerifierTest extends TestCase {
 		$sources = ['u-1' => ['title' => 'One']];
 		$copies = ['u-1' => ['title' => 'One', 'triggerOrigin' => 'human']];
 
-		self::assertSame([], (new SessionCopyVerifier())->findings(sources: $sources, copies: $copies, isTurn: false));
+		self::assertSame([], (new SessionCopyVerifier(isTurn: false))->findings(sources: $sources, copies: $copies));
 	}//end testUntouchedCopiesYieldNoFindings()
 }//end class
