@@ -500,18 +500,6 @@
     <InvalidOperand>
       <code><![CDATA[(microtime(true) - $startedAt) * 1000]]></code>
     </InvalidOperand>
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[ComputerToolDescriptors::forDriver(
-				functions: $run->progress->functions,
-				provider: $run->progress->driver->provider,
-				executionMode: $run->progress->driver->executionMode
-			)]]></code>
-      <code><![CDATA[ComputerToolDescriptors::forDriver(
-			functions: $run->progress->functions,
-			provider: $driver->provider,
-			executionMode: $driver->executionMode
-		)]]></code>
-    </InvalidPropertyAssignmentValue>
   </file>
   <file src="lib/Service/Engine/RunStepBus.php">
     <UnusedMethod>
@@ -1162,18 +1150,6 @@
     <UnusedMethod>
       <code><![CDATA[findAgent]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/Workspace/GitProcess.php">
-    <InaccessibleProperty>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-    </InaccessibleProperty>
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-      <code><![CDATA[$this->pipes]]></code>
-    </InvalidPropertyAssignmentValue>
   </file>
   <file src="lib/Service/Workspace/GitRunner.php">
     <InvalidOperand>
