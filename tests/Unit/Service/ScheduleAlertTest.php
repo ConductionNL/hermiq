@@ -47,7 +47,7 @@ class ScheduleAlertTest extends TestCase {
 			)
 		);
 
-		$this->assertSame('dead_letter', $alert->logChannel);
+		$this->assertSame(expected: 'dead_letter', actual: $alert->logChannel);
 	}//end testKeepsTheLogChannel()
 
 	/**
@@ -70,9 +70,9 @@ class ScheduleAlertTest extends TestCase {
 
 		$notice = ($alert->notice)('uuid-1', 'Nightly report');
 
-		$this->assertSame(['uuid-1', 'Nightly report'], $seen);
-		$this->assertInstanceOf(RecipientNotice::class, $notice);
-		$this->assertSame('Schedule Nightly report (uuid-1) paused', ($notice->talkText)());
-		$this->assertSame('x', ($notice->configure)('x'));
+		$this->assertSame(expected: ['uuid-1', 'Nightly report'], actual: $seen);
+		$this->assertInstanceOf(expected: RecipientNotice::class, actual: $notice);
+		$this->assertSame(expected: 'Schedule Nightly report (uuid-1) paused', actual: ($notice->talkText)());
+		$this->assertSame(expected: 'x', actual: ($notice->configure)('x'));
 	}//end testNoticeIsBuiltFromTheScheduleUuidAndName()
 }//end class
