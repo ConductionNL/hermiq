@@ -74,7 +74,7 @@ final class EnsembleUsageTest extends TestCase {
 
 		$usage = EnsembleUsage::sum(calls: $calls);
 
-		self::assertSame(2.5, $usage['llmSeconds']);
-		self::assertSame(10, $usage['promptTokens']);
+		self::assertSame(expected: 2.5, actual: $usage['llmSeconds']);
+		self::assertSame(expected: 10, actual: $usage['promptTokens']);
 	}//end testAWholeNumberAndAFractionSumAsAFloat()
 }//end class
