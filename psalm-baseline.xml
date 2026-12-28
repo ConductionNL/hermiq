@@ -466,11 +466,6 @@
       <code><![CDATA[recordSwitch]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/EffectiveModelPolicy.php">
-    <ImplementedReturnTypeMismatch>
-      <code><![CDATA[array{source:string,allowed:list<array{provider:string,models:list<string>}>,defaultModel:array{provider:string,model:string}|null,fallbackChain?:list<array{provider:string,model:string}>}]]></code>
-    </ImplementedReturnTypeMismatch>
-  </file>
   <file src="lib/Service/Engine/AnswerProvenanceWriter.php">
     <UnusedMethod>
       <code><![CDATA[callSentences]]></code>
