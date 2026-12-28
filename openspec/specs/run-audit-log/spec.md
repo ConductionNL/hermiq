@@ -220,6 +220,7 @@ driven passer openproject: `AI::TextTransformRun` with status, input and events,
 `app/workers/ai/text_transform_runs/cleanup_job.rb`.
 
 #### Scenario: A run knows its own expiry
+@e2e exclude covered by tests/Unit/Service/AiFeature/RunRetentionPolicyTest.php::testARunKnowsItsOwnExpiry (phpunit)
 
 - **GIVEN** an instance default of ninety days
 - **WHEN** a run is recorded
@@ -262,6 +263,7 @@ enforcement checkable rather than assumed.
 - **THEN** the instance MUST answer with a time and a count
 
 #### Scenario: A job that has never run is visible as such
+@e2e exclude covered by tests/Unit/Service/AiFeature/RunRetentionPolicyTest.php::testAJobThatHasNeverRunIsVisibleAsSuch (phpunit)
 
 - **GIVEN** an instance where the job has not yet run
 - **WHEN** the report is read

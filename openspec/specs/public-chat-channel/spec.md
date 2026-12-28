@@ -13,6 +13,7 @@ The system MUST let an organisation admin create a public channel with an agent,
 - THEN the page shows a script snippet and an iframe snippet for the website
 
 #### Scenario: An agent with tools cannot be public
+@e2e exclude covered by tests/Unit/Listener/PublicChannelGuardListenerTest.php::testAnAgentWithToolsCannotBePublic (phpunit)
 - GIVEN an agent with the tool grant `hermiq.sendMail`
 - WHEN an admin picks it for a channel and saves
 - THEN the save is refused with "A public assistant cannot use tools. Pick an agent without tools."

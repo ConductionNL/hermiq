@@ -418,6 +418,7 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **THEN** that department's agents do not run either
 
 #### Scenario: Only an admin switches a department
+@e2e exclude covered by tests/Unit/Controller/DepartmentControlControllerTest.php::testOnlyAnAdminSwitchesADepartment (phpunit)
 - **WHEN** a user who is not an admin tries to switch a department off
 - **THEN** the system refuses the change and the department's state stays as it was
 
