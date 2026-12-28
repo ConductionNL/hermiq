@@ -77,7 +77,8 @@ final class EnsembleUsage {
 	private static function addNumbers(array &$total, array $usage): void {
 		foreach ($usage as $key => $value) {
 			if (is_int($value) === true || is_float($value) === true) {
-				$total[$key] = (($total[$key] ?? 0) + $value);
+				$previous = ($total[$key] ?? 0);
+				$total[$key] = (is_int($previous) === true && is_int($value) === true) ? ($previous + $value) : ((float) $previous + (float) $value);
 			}
 		}
 	}//end addNumbers()

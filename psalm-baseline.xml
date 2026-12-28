@@ -458,11 +458,6 @@
       <code><![CDATA[walkthroughPreferences]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/DeliveryService.php">
-    <InvalidOperand>
-      <code><![CDATA[$webhook->backoffBase * (2 ** ($attempt - 2))]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Service/DemoDataService.php">
     <UnusedMethod>
       <code><![CDATA[configurationService]]></code>
@@ -521,25 +516,7 @@
       <code><![CDATA[round($totalTime, 2)]]></code>
     </InvalidOperand>
   </file>
-  <file src="lib/Service/Engine/EnsembleUsage.php">
-    <InvalidOperand>
-      <code><![CDATA[($total[$key] ?? 0) + $value]]></code>
-    </InvalidOperand>
-  </file>
-  <file src="lib/Service/Engine/ProviderFallbackLoop.php">
-    <InvalidOperand>
-      <code><![CDATA[($this->now() - $startedAt) * 1000]]></code>
-    </InvalidOperand>
-  </file>
-  <file src="lib/Service/Engine/ReferenceAnswerRound.php">
-    <InvalidOperand>
-      <code><![CDATA[(microtime(true) - $startedAt) * 1000]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Service/Engine/ResponseGenerationHandler.php">
-    <InvalidOperand>
-      <code><![CDATA[(microtime(true) - $startedAt) * 1000]]></code>
-    </InvalidOperand>
     <InvalidPropertyAssignmentValue>
       <code><![CDATA[ComputerToolDescriptors::forDriver(
 				functions: $run->progress->functions,
@@ -559,11 +536,6 @@
       <code><![CDATA[entry]]></code>
       <code><![CDATA[key]]></code>
     </UnusedMethod>
-  </file>
-  <file src="lib/Service/Engine/RunTraceCollector.php">
-    <InvalidOperand>
-      <code><![CDATA[(microtime(true) - $entry['startedAtMicro']) * 1000]]></code>
-    </InvalidOperand>
   </file>
   <file src="lib/Service/Engine/StreamYieldChannel.php">
     <UnusedMethod>
@@ -1094,11 +1066,6 @@
       <code><![CDATA[traceSteps]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Schedule/CoarseStepTimeline.php">
-    <InvalidOperand>
-      <code><![CDATA[((float)$matches[1]) * 1000]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Service/ScheduleService.php">
     <UnusedMethod>
       <code><![CDATA[diffTrace]]></code>
@@ -1298,14 +1265,6 @@
       <code><![CDATA[saveMarks]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/TraceExport/TraceExporter.php">
-    <InvalidOperand>
-      <code><![CDATA[((float)($value ?? microtime(true))) * 1000000000]]></code>
-      <code><![CDATA[(float)$usage['llmSeconds'] * 1000000000]]></code>
-      <code><![CDATA[(float)$value * 1000000000]]></code>
-      <code><![CDATA[microtime(true) * 1000000000]]></code>
-    </InvalidOperand>
-  </file>
   <file src="lib/Service/WebResearch/WebResearchSettingsHandler.php">
     <UnusedMethod>
       <code><![CDATA[mergeSettings]]></code>
@@ -1332,11 +1291,6 @@
       <code><![CDATA[$this->pipes]]></code>
       <code><![CDATA[$this->pipes]]></code>
     </InvalidPropertyAssignmentValue>
-  </file>
-  <file src="lib/Service/Workspace/GitRunner.php">
-    <InvalidOperand>
-      <code><![CDATA[microtime(true) + $command->timeoutSeconds]]></code>
-    </InvalidOperand>
   </file>
   <file src="lib/Service/Workspace/WorkspaceFiles.php">
     <UnusedMethod>

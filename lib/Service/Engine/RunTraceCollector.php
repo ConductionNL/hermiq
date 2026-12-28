@@ -171,7 +171,7 @@ class RunTraceCollector {
 		unset($this->pending[$token]);
 
 		$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		$durationMs = (int)round((microtime(true) - $entry['startedAtMicro']) * 1000);
+		$durationMs = (int)round((microtime(true) - $entry['startedAtMicro']) * 1000.0);
 
 		$this->steps[] = array_merge(
 			$extra,
