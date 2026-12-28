@@ -111,6 +111,7 @@ by property. A count comparison passes while every copied object is empty, so a 
 evidence that the copy carries the data.
 
 #### Scenario: A corrupted copy is reported
+
 @e2e exclude covered by MigrateConversationsToSessionsRunTest::testAnAlteredCopyIsNamedAndMakesTheOutcomePartial (phpunit)
 
 - **WHEN** one migrated object is deliberately altered and the verification runs
