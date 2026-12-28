@@ -4397,7 +4397,7 @@ class ScheduleServiceTest extends TestCase {
 
 		$this->service->run();
 
-		$this->assertGreaterThan(expected: 0, actual: $saves, message: 'A schedule the engine does not own must keep running on the local clock.');
+		$this->assertGreaterThan(minimum: 0, actual: $saves, message: 'A schedule the engine does not own must keep running on the local clock.');
 
 	}//end testAnUndelegatedScheduleKeepsTheLocalClock()
 
@@ -5124,7 +5124,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->deliveryService->expects($this->never())->method('deliver');
 		$this->approvalService = $this->createMock(ApprovalService::class);
 		$this->approvalService->expects($this->once())->method('ensurePendingQuestion')
-			->with($this->isInstanceOf(ObjectEntity::class), $question, $this->isType('string'));
+			->with($this->isInstanceOf(ObjectEntity::class), $question, $this->isString());
 		$this->approvalService->expects($this->never())->method('ensurePendingDraft');
 		$this->service = $this->makeService();
 

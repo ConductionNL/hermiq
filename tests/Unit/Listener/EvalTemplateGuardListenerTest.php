@@ -49,18 +49,18 @@ class EvalTemplateGuardListenerTest extends TestCase {
 		$dataset->setSlug('evaldataset');
 		$other = new Schema();
 		$other->setSlug('agent');
-		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas = $this->createMock(type: SchemaMapper::class);
 		$schemas->method('find')->willReturnMap([[7, $dataset], [8, $other]]);
 
 		$registerEntity = new Register();
 		$registerEntity->setSlug($register);
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->method('find')->willReturn($registerEntity);
 
 		return new EvalTemplateGuardListener(
 			schemaMapper: $schemas,
 			registerMapper: $registers,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end listener()
 

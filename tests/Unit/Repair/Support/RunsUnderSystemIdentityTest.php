@@ -27,6 +27,7 @@ namespace OCA\Hermiq\Tests\Unit\Repair\Support;
 
 use OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -36,7 +37,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @spec openspec/specs/repair-steps/spec.md
  */
-#[CoversClass(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
+#[CoversTrait(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
 class RunsUnderSystemIdentityTest extends TestCase {
 	/**
 	 * A repair-step-shaped host exposing the trait's method.

@@ -130,11 +130,11 @@ final class AsyncStageDispatchServiceTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		$this->service = new ExposedAsyncStageDispatchService(
-			$this->createMock(originalClassName: LoggerInterface::class),
+			$this->createMock(type: LoggerInterface::class),
 			new RunTokenService(
 				new InMemoryRunTokenStore(),
-				$this->createMock(originalClassName: ISecureRandom::class),
-				$this->createMock(originalClassName: ITimeFactory::class)
+				$this->createMock(type: ISecureRandom::class),
+				$this->createMock(type: ITimeFactory::class)
 			)
 		);
 

@@ -70,9 +70,9 @@ class ScheduleTimerFiredListenerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->scheduleService = $this->createMock(originalClassName: ScheduleServiceInterface::class);
-		$this->objectService = $this->createMock(originalClassName: ObjectService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->scheduleService = $this->createMock(type: ScheduleServiceInterface::class);
+		$this->objectService = $this->createMock(type: ObjectService::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**

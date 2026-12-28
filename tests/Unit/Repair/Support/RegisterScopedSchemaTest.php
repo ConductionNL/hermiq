@@ -168,7 +168,7 @@ class RegisterScopedSchemaTest extends TestCase {
 			}//end findBySlug()
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static fn (string $id): object => [
 				'OCA\\OpenRegister\\Db\\RegisterMapper' => $registers,

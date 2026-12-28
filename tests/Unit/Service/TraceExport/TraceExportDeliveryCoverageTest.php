@@ -44,15 +44,15 @@ final class TraceExportDeliveryCoverageTest extends TestCase {
 	 * @return TraceExportDelivery
 	 */
 	private function delivery(TraceExportQueue $queue, TraceExportSender $sender): TraceExportDelivery {
-		$settings = $this->createMock(originalClassName: TraceExportSettings::class);
+		$settings = $this->createMock(type: TraceExportSettings::class);
 		$settings->method('get')->willReturn(['enabled' => true, 'organisation' => 'org-1'] + TraceExportSettings::DEFAULTS);
 
 		return new TraceExportDelivery(
 			$queue,
 			$settings,
 			$sender,
-			$this->createMock(originalClassName: ConnectionReporter::class),
-			$this->createMock(originalClassName: LoggerInterface::class)
+			$this->createMock(type: ConnectionReporter::class),
+			$this->createMock(type: LoggerInterface::class)
 		);
 	}//end delivery()
 
@@ -62,10 +62,10 @@ final class TraceExportDeliveryCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmptyQueueSendsNothing(): void {
-		$queue = $this->createMock(originalClassName: TraceExportQueue::class);
+		$queue = $this->createMock(type: TraceExportQueue::class);
 		$queue->method('takeBatch')->willReturn(null);
 		$queue->method('readBatch')->willReturn(null);
-		$sender = $this->createMock(originalClassName: TraceExportSender::class);
+		$sender = $this->createMock(type: TraceExportSender::class);
 		$sender->expects($this->never())->method('send');
 
 		$this->delivery(queue: $queue, sender: $sender)->deliver(argument: [], now: 1000);
@@ -77,13 +77,13 @@ final class TraceExportDeliveryCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testPendingTracesQueueTheNextDrain(): void {
-		$queue = $this->createMock(originalClassName: TraceExportQueue::class);
+		$queue = $this->createMock(type: TraceExportQueue::class);
 		$queue->method('takeBatch')->willReturn('batch-1.json');
 		$queue->method('readBatch')->with('batch-1.json')->willReturn([]);
 		$queue->method('hasPending')->willReturn(true);
 		$queue->expects($this->once())->method('dropBatch')->with('batch-1.json');
 		$queue->expects($this->once())->method('requeue')->with([]);
-		$sender = $this->createMock(originalClassName: TraceExportSender::class);
+		$sender = $this->createMock(type: TraceExportSender::class);
 		$sender->expects($this->once())->method('send')->willReturn(['ok' => true, 'retry' => false, 'status' => 200, 'message' => '']);
 
 		$this->delivery(queue: $queue, sender: $sender)->deliver(argument: [], now: 1000);

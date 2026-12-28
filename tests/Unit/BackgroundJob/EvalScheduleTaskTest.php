@@ -40,16 +40,16 @@ class EvalScheduleTaskTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheTickRunsAtTheClocksMomentAndLogsEachFailure(): void {
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(1796108400);
 
-		$runner = $this->createMock(originalClassName: EvalScheduleRunner::class);
+		$runner = $this->createMock(type: EvalScheduleRunner::class);
 		$runner->expects($this->once())->method('runDue')
 			->with($this->callback(callback: static fn (DateTimeImmutable $now): bool => $now->getTimestamp() === 1796108400))
 			->willReturn(['sched-1' => 'engine down']);
 
 		$logged = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(
 			function (string $message, array $context = []) use (&$logged): void {
 				$logged[] = [$message, $context];

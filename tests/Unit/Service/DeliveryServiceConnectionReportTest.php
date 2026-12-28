@@ -82,21 +82,21 @@ class DeliveryServiceConnectionReportTest extends TestCase {
 	private function service(array $statuses, ?string $secret = 'shh'): DeliveryService {
 		$responses = array_map(
 			function (int $status): IResponse {
-				$response = $this->createMock(originalClassName: IResponse::class);
+				$response = $this->createMock(type: IResponse::class);
 				$response->method('getStatusCode')->willReturn($status);
 				return $response;
 			},
 			$statuses
 		);
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('post')->willReturnOnConsecutiveCalls(...$responses);
-		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService = $this->createMock(type: IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$secrets = $this->createMock(originalClassName: ScheduleWebhookSecretService::class);
+		$secrets = $this->createMock(type: ScheduleWebhookSecretService::class);
 		$secrets->method('retrieveSecret')->willReturn($secret);
 
-		$redactionConfig = $this->createMock(originalClassName: IConfig::class);
+		$redactionConfig = $this->createMock(type: IConfig::class);
 		$redactionConfig->method('getAppValue')->willReturn('yes');
 
 		$reporter = $this->getMockBuilder(className: ConnectionReporter::class)
@@ -111,19 +111,19 @@ class DeliveryServiceConnectionReportTest extends TestCase {
 		);
 
 		return new class(
-			notificationManager: $this->createMock(originalClassName: INotificationManager::class),
-			talkBroker: $this->createMock(originalClassName: IBroker::class),
-			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			config: $this->createMock(originalClassName: IConfig::class),
-			userManager: $this->createMock(originalClassName: IUserManager::class),
-			mailer: $this->createMock(originalClassName: IMailer::class),
+			notificationManager: $this->createMock(type: INotificationManager::class),
+			talkBroker: $this->createMock(type: IBroker::class),
+			urlGenerator: $this->createMock(type: IURLGenerator::class),
+			container: $this->createMock(type: ContainerInterface::class),
+			config: $this->createMock(type: IConfig::class),
+			userManager: $this->createMock(type: IUserManager::class),
+			mailer: $this->createMock(type: IMailer::class),
 			clientService: $clientService,
 			redactionService: new RedactionService(config: $redactionConfig),
 			scheduleWebhookSecretService: $secrets,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			talkRoomBinding: $this->createMock(originalClassName: TalkRoomBinding::class),
-			talkApprovalNotifier: $this->createMock(originalClassName: TalkApprovalNotifier::class),
+			logger: $this->createMock(type: LoggerInterface::class),
+			talkRoomBinding: $this->createMock(type: TalkRoomBinding::class),
+			talkApprovalNotifier: $this->createMock(type: TalkApprovalNotifier::class),
 			connectionReporter: $reporter,
 		) extends DeliveryService {
 

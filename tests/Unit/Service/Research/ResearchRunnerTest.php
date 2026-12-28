@@ -166,7 +166,7 @@ final class ResearchRunnerTest extends TestCase {
 			log: $this->log
 		);
 
-		$this->budgets  = $this->createMock(originalClassName: BudgetService::class);
+		$this->budgets  = $this->createMock(type: BudgetService::class);
 		$this->budgets->method('isBlocked')->willReturn(false);
 		$this->controls = $this->killSwitchControls(engaged: []);
 
@@ -349,7 +349,7 @@ final class ResearchRunnerTest extends TestCase {
 	 * @return void
 	 */
 	public function testABudgetAtItsCapBeforeTheReportEndsTheRunWithoutAReport(): void {
-		$this->budgets = $this->createMock(originalClassName: BudgetService::class);
+		$this->budgets = $this->createMock(type: BudgetService::class);
 		$this->budgets->method('isBlocked')->willReturnOnConsecutiveCalls(false, true);
 
 		self::assertSame(expected: 'ended', actual: $this->runner()->run('r-1'));
@@ -431,7 +431,7 @@ final class ResearchRunnerTest extends TestCase {
 		self::assertStringStartsWith(prefix: "Schrijf zakelijk.\n\nYou plan a web research.", string: $this->model->prompts[0]);
 		self::assertStringStartsWith(prefix: "Schrijf zakelijk.\n\nWrite a research report", string: $this->model->prompts[1]);
 		self::assertStringContainsString(needle: '[1] Register Amsterdam <https://a.example/1>', haystack: $this->model->prompts[1]);
-		self::assertGreaterThan(expected: 0, actual: $this->handoff['progress']['tokens']);
+		self::assertGreaterThan(minimum: 0, actual: $this->handoff['progress']['tokens']);
 	}//end testTheAgentsPromptLeadsEveryModelCall()
 
 	/**
@@ -440,7 +440,7 @@ final class ResearchRunnerTest extends TestCase {
 	 * @return ResearchRunner
 	 */
 	private function runner(): ResearchRunner {
-		$handoffs = $this->createMock(originalClassName: HandoffService::class);
+		$handoffs = $this->createMock(type: HandoffService::class);
 		$handoffs->method('find')->willReturnCallback(fn (string $id): ?array => $this->stored(handoffId: $id));
 		$handoffs->method('update')->willReturnCallback(function (string $id, array $fields): bool {
 			$this->handoff = array_merge($this->handoff, $fields);
@@ -452,17 +452,17 @@ final class ResearchRunnerTest extends TestCase {
 			return true;
 		});
 
-		$messages = $this->createMock(originalClassName: MessageHistoryHandlerInterface::class);
+		$messages = $this->createMock(type: MessageHistoryHandlerInterface::class);
 		$messages->method('storeMessage')->willReturnCallback(function (string $conversationId, string $role, string $content): ObjectEntity {
 			$this->log->note(event: 'message:' . $content);
 			$this->posted[] = $content;
 			return new ObjectEntity();
 		});
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
 
-		$objects = $this->createMock(originalClassName: ResearchObjects::class);
+		$objects = $this->createMock(type: ResearchObjects::class);
 		$objects->method('agentPrompt')->willReturn('Schrijf zakelijk.');
 
 		return new ResearchRunner(
@@ -502,13 +502,13 @@ final class ResearchRunnerTest extends TestCase {
 	private function killSwitchControls(array $engaged): ObjectService&MockObject {
 		$objects = [];
 		foreach ($engaged as $organisation) {
-			$entity = $this->createMock(originalClassName: ObjectEntity::class);
+			$entity = $this->createMock(type: ObjectEntity::class);
 			$entity->method('getObject')->willReturn(['engaged' => true]);
 			$entity->method('getOrganisation')->willReturn($organisation);
 			$objects[] = $entity;
 		}
 
-		$controls = $this->createMock(originalClassName: ObjectService::class);
+		$controls = $this->createMock(type: ObjectService::class);
 		$controls->method('setRegister')->willReturnSelf();
 		$controls->method('setSchema')->willReturnSelf();
 		$controls->method('findAll')->willReturn($objects);

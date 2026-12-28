@@ -42,7 +42,7 @@ final class ProviderResearchModelTest extends TestCase {
 	 * @return void
 	 */
 	public function testAGenerationIsCheckedAgainstTheOrganisationsModelPolicy(): void {
-		$providers = $this->createMock(originalClassName: ProviderFactoryInterface::class);
+		$providers = $this->createMock(type: ProviderFactoryInterface::class);
 		$providers->expects(self::once())->method('generateText')
 			->with('the prompt', 'anne', true, 'org-1')
 			->willReturn('the answer');
@@ -60,7 +60,7 @@ final class ProviderResearchModelTest extends TestCase {
 	public function testAnObjectIsReadAsThePersonAndAnUnreadableOneIsNull(): void {
 		$agent = new ObjectEntity();
 		$agent->setObject(['prompt' => '  Schrijf zakelijk.  ']);
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('find')->willReturnCallback(
 			fn (string $id, ObjectFindOptions $options): mixed => $this->found(id: $id, options: $options, agent: $agent)
 		);

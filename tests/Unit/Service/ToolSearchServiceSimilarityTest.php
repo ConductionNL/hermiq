@@ -90,9 +90,9 @@ final class ToolSearchServiceSimilarityTest extends TestCase {
 	 * @return ToolSearchService
 	 */
 	private function service(string $floor = ''): ToolSearchService {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($this->facade);
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = ''): string => ($key === ToolSearchService::FLOOR_SETTING ? $floor : $default)
 		);

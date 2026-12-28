@@ -64,19 +64,19 @@ class EvalTemplateControllerTest extends TestCase {
 	 * @return EvalTemplateController
 	 */
 	private function controller(?string $uid, ?ObjectEntity $dataset, ?Agent $agent): EvalTemplateController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnMap([['agentId', '', 'agent-1']]);
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user    = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		if ($dataset === null) {
 			$objects->method('find')->willThrowException(new DoesNotExistException('no such object'));
 		} else {
@@ -91,14 +91,14 @@ class EvalTemplateControllerTest extends TestCase {
 			return $copy;
 		});
 
-		$agents = $this->createMock(originalClassName: AgentMapper::class);
+		$agents = $this->createMock(type: AgentMapper::class);
 		if ($agent === null) {
 			$agents->method('findByUuid')->willThrowException(new DoesNotExistException('no such agent'));
 		} else {
 			$agents->method('findByUuid')->willReturn($agent);
 		}
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn(false);
 
 		return new EvalTemplateController(
@@ -108,7 +108,7 @@ class EvalTemplateControllerTest extends TestCase {
 				objectService: $objects,
 				ownership: new EvalOwnership(objectService: $objects, agentMapper: $agents, seedCustody: new SeedCustodyService(groupManager: $groups))
 			),
-			logger: $this->createMock(originalClassName: LoggerInterface::class));
+			logger: $this->createMock(type: LoggerInterface::class));
 	}//end controller()
 
 	/**

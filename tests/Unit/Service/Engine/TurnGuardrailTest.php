@@ -65,7 +65,7 @@ class TurnGuardrailTest extends TestCase {
 	 * @return TurnGuardrail
 	 */
 	private function guardrail(array $policy): TurnGuardrail {
-		$policies = $this->createMock(originalClassName: GuardrailPolicyService::class);
+		$policies = $this->createMock(type: GuardrailPolicyService::class);
 		$policies->method('effectivePolicyFor')->with('org-1')->willReturn($policy);
 
 		$guardrail = new TurnGuardrail(policies: $policies, trace: null);

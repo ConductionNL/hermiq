@@ -39,7 +39,7 @@ final class ApprovalScreenTest extends TestCase {
 	public function testNoScreenWithoutComputerUseOrForANonComputerTool(): void {
 		$this->assertNull(actual: (new ApprovalScreen())->read(['toolId' => ComputerToolDescriptors::CLICK], 'alice'));
 
-		$computer = $this->createMock(originalClassName: ComputerUseServiceInterface::class);
+		$computer = $this->createMock(type: ComputerUseServiceInterface::class);
 		$computer->expects($this->never())->method('invoke');
 		$this->assertNull(actual: (new ApprovalScreen(computerUse: $computer))->read(['toolId' => 'hermiq.talkPost'], 'alice'));
 	}//end testNoScreenWithoutComputerUseOrForANonComputerTool()
@@ -50,7 +50,7 @@ final class ApprovalScreenTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheScreenCarriesTheActionsPoint(): void {
-		$computer = $this->createMock(originalClassName: ComputerUseServiceInterface::class);
+		$computer = $this->createMock(type: ComputerUseServiceInterface::class);
 		$computer->expects($this->once())->method('invoke')
 			->with('bob', ComputerToolDescriptors::SCREENSHOT, ['target' => 'pc-1'])
 			->willReturn(['image' => 'AAA', 'mimeType' => 'image/jpeg', 'width' => 800, 'height' => 600]);
@@ -72,7 +72,7 @@ final class ApprovalScreenTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonNumericCoordinateIsNoPoint(): void {
-		$computer = $this->createMock(originalClassName: ComputerUseServiceInterface::class);
+		$computer = $this->createMock(type: ComputerUseServiceInterface::class);
 		$computer->method('invoke')->willReturn([]);
 
 		$screen = (new ApprovalScreen(computerUse: $computer))->read(
@@ -92,7 +92,7 @@ final class ApprovalScreenTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableMachineAnswersAnError(): void {
-		$computer = $this->createMock(originalClassName: ComputerUseServiceInterface::class);
+		$computer = $this->createMock(type: ComputerUseServiceInterface::class);
 		$computer->method('invoke')->willReturn(['error' => ['message' => 'offline']]);
 
 		$screen = (new ApprovalScreen(computerUse: $computer))->read(['toolId' => ComputerToolDescriptors::KEY], 'bob');

@@ -22,7 +22,6 @@ namespace OCA\Hermiq\Tests\Unit\AppInfo;
 use OCA\Hermiq\AppInfo\Application;
 use OCA\Hermiq\Listener\AgentWaiverChangeListener;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -30,7 +29,6 @@ use ReflectionClass;
 /**
  * Listeners on one event run in registration order, so the order is part of the contract.
  */
-#[CoversClass(\OCA\Hermiq\AppInfo\Application::class)]
 #[UsesClass(\OCA\Hermiq\AppInfo\OpenRegisterAutoloader::class)]
 #[UsesClass(\OCA\Hermiq\Listener\ListenerRegistrar::class)]
 #[UsesClass(\OCA\Hermiq\Mcp\McpRegistrar::class)]
@@ -55,7 +53,7 @@ class ApplicationRegistrationGoldenTest extends TestCase {
 	 */
 	public function testRegisterMakesTheRecordedRegistrations(): void {
 		$calls = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		foreach ((new ReflectionClass(objectOrClass: IRegistrationContext::class))->getMethods() as $method) {
 			$name = $method->getName();
 			$context->method($name)->willReturnCallback(

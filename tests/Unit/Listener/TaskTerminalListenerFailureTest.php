@@ -72,7 +72,7 @@ final class TaskTerminalListenerFailureTest extends TestCase {
 	 * @return void
 	 */
 	public function testALookAlikeEventIsIgnored(): void {
-		$approvals = $this->createMock(originalClassName: ApprovalService::class);
+		$approvals = $this->createMock(type: ApprovalService::class);
 		$approvals->expects($this->never())->method(constraint: 'loadApproval');
 		$lookAlike = new class(task: self::completedTask()) extends Event {
 			/**
@@ -101,7 +101,7 @@ final class TaskTerminalListenerFailureTest extends TestCase {
 			}
 		};
 
-		$listener = new TaskTerminalListener(approvalService: $approvals, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$listener = new TaskTerminalListener(approvalService: $approvals, logger: $this->createMock(type: LoggerInterface::class));
 		$listener->handle(event: $lookAlike);
 	}//end testALookAlikeEventIsIgnored()
 

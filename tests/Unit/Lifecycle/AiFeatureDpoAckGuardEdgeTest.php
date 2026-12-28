@@ -57,7 +57,7 @@ class AiFeatureDpoAckGuardEdgeTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$this->appConfig = $this->createMock(type: IAppConfig::class);
 		$this->guard     = new AiFeatureDpoAckGuard(appConfig: $this->appConfig);
 	}//end setUp()
 

@@ -56,10 +56,10 @@ class EvalSchedulesTest extends TestCase {
 		$dataset->setUuid('ds-1');
 		$dataset->setOwner($datasetOwner);
 
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('find')->willReturn($dataset);
 		if ($datasetOwner === '') {
-			$objects = $this->createMock(originalClassName: ObjectService::class);
+			$objects = $this->createMock(type: ObjectService::class);
 			$objects->method('find')->willThrowException(new RuntimeException(message: 'not found'));
 		}
 
@@ -72,14 +72,14 @@ class EvalSchedulesTest extends TestCase {
 
 		$agent = new Agent();
 		$agent->setOwner($agentOwner);
-		$agents = $this->createMock(originalClassName: AgentMapper::class);
+		$agents = $this->createMock(type: AgentMapper::class);
 		$agents->method('findByUuid')->willReturn($agent);
 		if ($agentOwner === '') {
-			$agents = $this->createMock(originalClassName: AgentMapper::class);
+			$agents = $this->createMock(type: AgentMapper::class);
 			$agents->method('findByUuid')->willThrowException(new RuntimeException(message: 'not found'));
 		}
 
-		$custody = $this->createMock(originalClassName: SeedCustodyServiceInterface::class);
+		$custody = $this->createMock(type: SeedCustodyServiceInterface::class);
 		$custody->method('actsAsOwner')->willReturnCallback(static fn (?string $owner, string $uid): bool => $owner === $uid);
 
 		return new EvalSchedules(objectService: $objects, agentMapper: $agents, seedCustody: $custody);
@@ -152,7 +152,7 @@ class EvalSchedulesTest extends TestCase {
 	 */
 	public function testEnabledReadsOnlyStoredObjects(): void {
 		$row = self::schedule();
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('setRegister')->willReturnSelf();
 		$objects->method('setSchema')->willReturnSelf();
 		$objects->expects($this->once())->method('findAll')
@@ -160,8 +160,8 @@ class EvalSchedulesTest extends TestCase {
 			->willReturn(['not-an-object', $row]);
 		$store = new EvalSchedules(
 			objectService: $objects,
-			agentMapper: $this->createMock(originalClassName: AgentMapper::class),
-			seedCustody: $this->createMock(originalClassName: SeedCustodyServiceInterface::class)
+			agentMapper: $this->createMock(type: AgentMapper::class),
+			seedCustody: $this->createMock(type: SeedCustodyServiceInterface::class)
 		);
 
 		$this->assertSame(expected: [$row], actual: $store->enabled());
@@ -173,11 +173,11 @@ class EvalSchedulesTest extends TestCase {
 	 * @return void
 	 */
 	public function testABlankDatasetOrAgentIsNoTarget(): void {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->expects($this->never())->method('find');
-		$agents = $this->createMock(originalClassName: AgentMapper::class);
+		$agents = $this->createMock(type: AgentMapper::class);
 		$agents->expects($this->never())->method('findByUuid');
-		$store = new EvalSchedules(objectService: $objects, agentMapper: $agents, seedCustody: $this->createMock(originalClassName: SeedCustodyServiceInterface::class));
+		$store = new EvalSchedules(objectService: $objects, agentMapper: $agents, seedCustody: $this->createMock(type: SeedCustodyServiceInterface::class));
 		$schedule = self::schedule();
 		$schedule->setObject(['datasetId' => '', 'agentId' => '']);
 

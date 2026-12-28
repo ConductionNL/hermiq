@@ -99,7 +99,7 @@ class BiasCheckEvidenceTest extends TestCase {
 			}
 		};
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn((new DateTimeImmutable('2026-10-15T12:00:00Z'))->getTimestamp());
 
 		return new BiasCheckEvidence(objectService: $objects, time: $time);

@@ -56,13 +56,13 @@ final class TalkAgentChainGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingToFollowIsInert(): void {
-		$mentions = $this->createMock(originalClassName: TalkChainMentions::class);
+		$mentions = $this->createMock(type: TalkChainMentions::class);
 		$mentions->expects($this->never())->method('mentionedAgents');
 		$chain = new TalkAgentChain(
 			$mentions,
-			$this->createMock(originalClassName: TalkChainRoom::class),
-			$this->createMock(originalClassName: TalkChainBudget::class),
-			$this->createMock(originalClassName: LoggerInterface::class)
+			$this->createMock(type: TalkChainRoom::class),
+			$this->createMock(type: TalkChainBudget::class),
+			$this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->assertSame(0, $chain->follow(turn: $this->turn(agentId: ''), answer: 'hi @x', messageId: '1'));
@@ -75,17 +75,17 @@ final class TalkAgentChainGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingFollowIsLoggedAndTakesNoTurn(): void {
-		$mentions = $this->createMock(originalClassName: TalkChainMentions::class);
+		$mentions = $this->createMock(type: TalkChainMentions::class);
 		$mentions->method('mentionedAgents')->willThrowException(new RuntimeException('binding store down'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			$this->anything(),
 			$this->callback(static fn (array $c): bool => $c['roomToken'] === 'room-1' && $c['error'] === 'binding store down')
 		);
 		$chain = new TalkAgentChain(
 			$mentions,
-			$this->createMock(originalClassName: TalkChainRoom::class),
-			$this->createMock(originalClassName: TalkChainBudget::class),
+			$this->createMock(type: TalkChainRoom::class),
+			$this->createMock(type: TalkChainBudget::class),
 			$logger
 		);
 

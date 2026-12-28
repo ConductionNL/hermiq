@@ -85,6 +85,15 @@ class SkillMergeControllerCoverageTest extends TestCase {
 	}//end routes()
 
 	/**
+	 * The route and service method of every route, the first two columns of routes().
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public static function routeServices(): array {
+		return array_map(static fn (array $row): array => [$row[0], $row[1]], self::routes());
+	}//end routeServices()
+
+	/**
 	 * Call a route by name.
 	 *
 	 * @param string $route The route method.
@@ -108,7 +117,7 @@ class SkillMergeControllerCoverageTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('routes')]
+	#[DataProvider('routeServices')]
 	public function testAnUnknownObjectIsRethrown(string $route, string $service): void {
 		$this->merges->method($service)->willThrowException(new DoesNotExistException('gone'));
 

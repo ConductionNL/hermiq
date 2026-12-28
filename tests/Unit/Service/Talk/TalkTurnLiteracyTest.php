@@ -68,9 +68,9 @@ final class TalkTurnLiteracyTest extends TestCase {
 			$engine,
 			new TalkTurnCollaborators(
 				bridge: $bridge,
-				roomBinding: $this->createMock(originalClassName: TalkRoomBinding::class),
+				roomBinding: $this->createMock(type: TalkRoomBinding::class),
 				userManager: $users,
-				userSession: $this->createMock(originalClassName: IUserSession::class)
+				userSession: $this->createMock(type: IUserSession::class)
 			),
 			$this->createMock(LoggerInterface::class),
 			new TalkTurnOptions(literacy: $literacy)

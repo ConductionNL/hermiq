@@ -63,7 +63,7 @@ class ProviderDeclarationStorageGoldenTest extends TestCase {
 	 * @return IAppConfig
 	 */
 	private function appConfig(): IAppConfig {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default = ''): string {
 				$this->calls[] = 'get ' . $app . ' ' . $key . ' [' . $default . ']';

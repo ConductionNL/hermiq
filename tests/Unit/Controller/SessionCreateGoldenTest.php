@@ -162,20 +162,20 @@ class SessionCreateGoldenTest extends TestCase {
 	 * @return SessionController
 	 */
 	private function controller(?string $caller, array $params, array &$calls, AbstractLogger $logger): SessionController {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user = null;
 		if ($caller !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($caller);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getPathInfo')->willReturn('/apps/hermiq/api/sessions');
 		$request->method('getParams')->willReturn($params);
 
-		$access = $this->createMock(originalClassName: AgentAccessService::class);
+		$access = $this->createMock(type: AgentAccessService::class);
 		$access->method('loadAccessibleAgent')->willReturnCallback(
 			function (string $agentId, string $userId) use (&$calls): ?ObjectEntity {
 				$calls[] = ['loadAccessibleAgent', $agentId, $userId];
@@ -190,7 +190,7 @@ class SessionCreateGoldenTest extends TestCase {
 			}
 		);
 
-		$engine = $this->createMock(originalClassName: Engine::class);
+		$engine = $this->createMock(type: Engine::class);
 		$engine->method('ensureUniqueTitle')->willReturnCallback(
 			function (string $baseTitle, string $userId, string $agentId) use (&$calls): string {
 				$calls[] = ['ensureUniqueTitle', $baseTitle, $userId, $agentId];
@@ -199,7 +199,7 @@ class SessionCreateGoldenTest extends TestCase {
 		);
 
 		$failSave = $this->pick(pool: ['', '', '', '', '', '', '', 'runtime', 'forbidden']);
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
 			function (mixed ...$args) use (&$calls, $failSave): ObjectEntity {
 				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
@@ -222,7 +222,7 @@ class SessionCreateGoldenTest extends TestCase {
 		);
 
 		$roomFails = ($this->random->getInt(0, 9) === 0);
-		$room = $this->createMock(originalClassName: TalkSessionRoom::class);
+		$room = $this->createMock(type: TalkSessionRoom::class);
 		$room->method('attachToSession')->willReturnCallback(
 			function (ObjectEntity $conversation, string $title, string $ownerUid, string $agentId) use (&$calls, $roomFails): ObjectEntity {
 				$calls[] = ['attachToSession', $conversation->getUuid(), $title, $ownerUid, $agentId];

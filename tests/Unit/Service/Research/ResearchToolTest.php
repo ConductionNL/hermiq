@@ -50,7 +50,7 @@ final class ResearchToolTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->starter = $this->createMock(originalClassName: ResearchStarter::class);
+		$this->starter = $this->createMock(type: ResearchStarter::class);
 	}//end setUp()
 
 	/**
@@ -144,7 +144,7 @@ final class ResearchToolTest extends TestCase {
 	 * @return NativeToolCall
 	 */
 	private function call(array $arguments): NativeToolCall {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('anne');
 
 		return new NativeToolCall(user: $user, arguments: $arguments);

@@ -119,7 +119,7 @@ class EvalRubricScoringGoldenTest extends TestCase {
 	#[DataProvider('cases')]
 	public function testRubricOutcome(array $case, string|Throwable|null $answer, array $expected): void {
 		$calls = [];
-		$factory = $this->createMock(originalClassName: ProviderFactory::class);
+		$factory = $this->createMock(type: ProviderFactory::class);
 		$factory->method('generateText')->willReturnCallback(
 			static function (...$arguments) use (&$calls, $answer): string {
 				$calls[] = $arguments;

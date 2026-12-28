@@ -161,12 +161,12 @@ class RunRowGoldenTest extends TestCase {
 			$page[] = $agent;
 		}
 
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('searchObjectsPaginated')->willReturn(['results' => $page, 'total' => count($page)]);
 
-		$mapper = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$mapper = $this->createMock(type: AuditTrailMapper::class);
 		$mapper->method('findAll')->willReturn($runs);
 
 		return new AnalyticsService(objectService: $objectService, auditTrailMapper: $mapper);

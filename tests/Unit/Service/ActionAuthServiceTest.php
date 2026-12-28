@@ -263,7 +263,7 @@ class ActionAuthServiceTest extends TestCase {
 		];
 		$read = [];
 		foreach ($stored as $json) {
-			$config = $this->createMock(originalClassName: IAppConfig::class);
+			$config = $this->createMock(type: IAppConfig::class);
 			$config->method('getValueString')->willReturn($json);
 			$read[] = (new ActionMatrix(appConfig: $config))->getMatrix();
 		}

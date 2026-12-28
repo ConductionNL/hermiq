@@ -602,19 +602,19 @@ class ComplianceServiceTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-the-latest-bias-check-is-visible-as-evidence-req-biaseval-004
 	 */
 	public function testTheBiasTestingControlReadsTheBiasCheckEvidence(): void {
-		$evidence = $this->createMock(originalClassName: BiasCheckEvidence::class);
+		$evidence = $this->createMock(type: BiasCheckEvidence::class);
 		$evidence->expects($this->once())->method('evidence')->willReturn(
 			['status' => 'partial', 'detail' => '1 of 2 agent(s) with a scheduled bias check had one in the last 45 days.']
 		);
 
 		$service = new ComplianceService(
 			objectService: $this->catalogueWith(evidenceSource: 'bias-eval-recency'),
-			tenantOpsService: $this->createMock(originalClassName: OrganisationOpsService::class),
-			approvalService: $this->createMock(originalClassName: ApprovalService::class),
-			tenantControlService: $this->createMock(originalClassName: OrganisationControlService::class),
-			modelPolicyService: $this->createMock(originalClassName: EffectiveModelPolicy::class),
-			aiFeatureService: $this->createMock(originalClassName: AiFeatureService::class),
-			aiFeatureLookup: $this->createMock(originalClassName: AiFeatureLookup::class),
+			tenantOpsService: $this->createMock(type: OrganisationOpsService::class),
+			approvalService: $this->createMock(type: ApprovalService::class),
+			tenantControlService: $this->createMock(type: OrganisationControlService::class),
+			modelPolicyService: $this->createMock(type: EffectiveModelPolicy::class),
+			aiFeatureService: $this->createMock(type: AiFeatureService::class),
+			aiFeatureLookup: $this->createMock(type: AiFeatureLookup::class),
 			evidenceReports: new EvidenceReports(biasCheckEvidence: $evidence),
 		);
 
@@ -635,19 +635,19 @@ class ComplianceServiceTest extends TestCase {
 	 */
 	public function testTheFactsheetCarriesTheLatestBiasCheck(): void {
 		$check    = ['runId' => 'run-1', 'datasetId' => 'bias-1', 'passRate' => 0.95, 'date' => '2026-09-01', 'startedAt' => '2026-09-01T06:00:00+00:00'];
-		$evidence = $this->createMock(originalClassName: BiasCheckEvidence::class);
+		$evidence = $this->createMock(type: BiasCheckEvidence::class);
 		$evidence->method('latestFor')->willReturnMap([['agent-1', $check]]);
 
 		$agent         = $this->object(uuid: 'agent-1', payload: ['name' => 'Permit intake helper'], owner: 'alice');
 		$objectService = $this->objectService(bySchema: ['agent' => [$agent]]);
 		$service       = new ComplianceService(
 			objectService: $objectService,
-			tenantOpsService: $this->createMock(originalClassName: OrganisationOpsService::class),
-			approvalService: $this->createMock(originalClassName: ApprovalService::class),
-			tenantControlService: $this->createMock(originalClassName: OrganisationControlService::class),
-			modelPolicyService: $this->createMock(originalClassName: EffectiveModelPolicy::class),
-			aiFeatureService: $this->createMock(originalClassName: AiFeatureService::class),
-			aiFeatureLookup: $this->createMock(originalClassName: AiFeatureLookup::class),
+			tenantOpsService: $this->createMock(type: OrganisationOpsService::class),
+			approvalService: $this->createMock(type: ApprovalService::class),
+			tenantControlService: $this->createMock(type: OrganisationControlService::class),
+			modelPolicyService: $this->createMock(type: EffectiveModelPolicy::class),
+			aiFeatureService: $this->createMock(type: AiFeatureService::class),
+			aiFeatureLookup: $this->createMock(type: AiFeatureLookup::class),
 			evidenceReports: new EvidenceReports(biasCheckEvidence: $evidence),
 		);
 
