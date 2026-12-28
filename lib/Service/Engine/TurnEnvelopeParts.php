@@ -44,10 +44,10 @@ final class TurnEnvelopeParts {
 		$totalTime = ($timings['context'] + $timings['history'] + $timings['llm']);
 
 		return [
-			'context' => round($timings['context'], 2) . 's',
-			'history' => round($timings['history'], 3) . 's',
-			'llm' => round($timings['llm'], 2) . 's',
-			'total' => round($totalTime, 2) . 's',
+			'context' => (string) round($timings['context'], 2) . 's',
+			'history' => (string) round($timings['history'], 3) . 's',
+			'llm' => (string) round($timings['llm'], 2) . 's',
+			'total' => (string) round($totalTime, 2) . 's',
 		];
 
 	}//end timings()
