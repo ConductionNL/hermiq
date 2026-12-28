@@ -58,7 +58,7 @@ final class SessionCopyVerifier {
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
 	public function expectedCopy(array $source): array {
-		if ($this->isTurn === true && array_key_exists(self::PARENT_RENAME['from'], $source) === true) {
+		if ($this->isTurn === true && isset($source[self::PARENT_RENAME['from']]) === true) {
 			$source[self::PARENT_RENAME['to']] = $source[self::PARENT_RENAME['from']];
 			unset($source[self::PARENT_RENAME['from']]);
 		}

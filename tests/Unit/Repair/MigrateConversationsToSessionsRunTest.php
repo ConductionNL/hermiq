@@ -299,13 +299,14 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		bool $configFails = false,
 		bool $tablesResolve = true
 	): MigrateConversationsToSessions {
-		$magic = new class($present, $tablesResolve, $this->copies) {
+		$magic = new class($present, $tablesResolve, $this->copies, $objectService) {
 			/**
 			 * @param array<string>               $present       Present "schemaId:uuid" pairs.
 			 * @param bool                        $tablesResolve Whether table lookups succeed.
-			 * @param array<string, array<mixed>> $copies        Stored data of a copy by "schemaId:uuid".
+			 * @param array<string, array<mixed>> $copies        Stored data of a copy by "schemaId:uuid"; readable once the run has saved something.
+			 * @param mixed                       $service       The ObjectService double, whose saves open the copies.
 			 */
-			public function __construct(private array $present, private bool $tablesResolve, private array $copies) {
+			public function __construct(private array $present, private bool $tablesResolve, private array $copies, private mixed $service) {
 			}
 
 			public function findDeletedAcrossAllMagicTables(int $limit, int $offset): array {
@@ -321,7 +322,7 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 				bool $_multitenancy = true
 			): ObjectEntity {
 				$key = $schema?->getId() . ':' . $identifier;
-				if ($includeDeleted === true && (in_array($key, $this->present, true) === true || isset($this->copies[$key]) === true)) {
+				if ($includeDeleted === true && (in_array($key, $this->present, true) === true || (isset($this->copies[$key]) === true && ($this->service->saved ?? []) !== []))) {
 					$copy = new ObjectEntity();
 					$copy->setObject($this->copies[$key] ?? []);
 					return $copy;
@@ -599,9 +600,7 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 				'[hermiq] session-data-migration: a conversation row carries no uuid and was skipped.',
 				'[hermiq] session-data-migration: failed to write agentsessionturn m-2 (a soft-deleted tombstone may hold this uuid; it is NOT purged automatically): duplicate uuid',
 				'[hermiq] session-data-migration: copy agentsession c-new differs from its source in: *',
-				'[hermiq] session-data-migration: copy agentsession c-old differs from its source in: id, title, triggerOrigin',
 				'[hermiq] session-data-migration: copy agentsessionturn m-1 differs from its source in: *',
-				'[hermiq] session-data-migration: copy agentsessionturn m-2 differs from its source in: *',
 			],
 			$this->logged['error']
 		);
@@ -610,9 +609,7 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 				'hermiq.session_migration_verification' => json_encode(
 					[
 						'agentsession/c-new'     => ['*'],
-						'agentsession/c-old'     => ['id', 'title', 'triggerOrigin'],
 						'agentsessionturn/m-1'   => ['*'],
-						'agentsessionturn/m-2'   => ['*'],
 					]
 				),
 				'hermiq.session_migration'        => 'partial',
@@ -716,6 +713,37 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		);
 		$this->assertSame(['Hermiq session migration: 1 copies differ from their source.'], $this->printed['warning']);
 	}//end testAnAlteredCopyIsNamedAndMakesTheOutcomePartial()
+
+	/**
+	 * A session copied by an earlier run and edited since is not compared again.
+	 *
+	 * @return void
+	 */
+	public function testACopyFromAnEarlierRunIsNotReadBack(): void {
+		$service = $this->objectService(['conversation' => [$this->object('c-1', ['id' => 'c-1', 'title' => 'One'])]]);
+		$this->copies = ['21:c-1' => ['id' => 'c-1', 'title' => 'Renamed by the user', 'triggerOrigin' => 'human']];
+
+		$this->repair(installed: true, objectService: $service, present: ['21:c-1'])->run($this->repairOutput());
+
+		$this->assertSame('migrated', $this->config['hermiq.session_migration']);
+		$this->assertSame('[]', $this->config['hermiq.session_migration_verification']);
+		$this->assertSame([], $service->saved);
+	}//end testACopyFromAnEarlierRunIsNotReadBack()
+
+	/**
+	 * A message whose parent is explicitly null keeps that key on its copy, and the read-back agrees.
+	 *
+	 * @return void
+	 */
+	public function testAMessageWithANullParentIsVerifiedAsWritten(): void {
+		$service = $this->objectService(['message' => [$this->object('m-1', ['id' => 'm-1', 'conversationId' => null, 'content' => 'Hi'])]]);
+		$this->copies = ['22:m-1' => ['id' => 'm-1', 'conversationId' => null, 'content' => 'Hi']];
+
+		$this->repair(installed: true, objectService: $service)->run($this->repairOutput());
+
+		$this->assertSame('migrated', $this->config['hermiq.session_migration']);
+		$this->assertSame('[]', $this->config['hermiq.session_migration_verification']);
+	}//end testAMessageWithANullParentIsVerifiedAsWritten()
 
 	/**
 	 * A failure to write the outcome is a warning, never a failed upgrade.

@@ -86,7 +86,7 @@ final class SessionCopyReadBackTest extends TestCase {
 			reads: new SessionCopyReads(
 				sourcesOf: static fn (string $schema): array => ($sources[$schema] ?? []),
 				copyOf: static fn (string $schema, string $uuid): ?ObjectEntity => ($copies[$uuid] ?? null),
-			),
+			)->copiedIn(['conversation' => ['c-1', 'c-2', 'c-3']]),
 			output: $output
 		);
 

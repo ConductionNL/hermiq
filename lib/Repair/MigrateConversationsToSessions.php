@@ -147,6 +147,13 @@ class MigrateConversationsToSessions implements IRepairStep {
 
 
 	/**
+	 * The uuids this run copied, by source schema slug; only these are read back.
+	 *
+	 * @var array<string, list<string>>
+	 */
+	private array $copied = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container   Server container for lazy OpenRegister
@@ -230,6 +237,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
 	private function runInner(ObjectService $objectService, IOutput $output): void {
+		$this->copied = [];
 		$sessions = $this->migrateFamily(
 			objectService: $objectService,
 			family: new FamilyMigration(
@@ -291,6 +299,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 			sourcesOf: fn (string $schema): array => $this->readSource(objectService: $objectService, schema: $schema),
 			copyOf: fn (string $schema, string $uuid): ?ObjectEntity => $this->readCopy(schema: $schema, uuid: $uuid),
 		);
+		$reads->copiedIn(copied: $this->copied);
 
 		return $readBack->run(reads: $reads, output: $output);
 	}//end verifyCopies()
@@ -345,6 +354,8 @@ class MigrateConversationsToSessions implements IRepairStep {
 		}
 
 		if ($this->persist(objectService: $objectService, migrated: $migrated) === true) {
+			$this->copied[$migrated->sourceSchema][] = $migrated->uuid;
+
 			return 'copied';
 		}
 

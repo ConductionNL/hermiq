@@ -117,10 +117,10 @@ final class SessionCopyReadBack {
 	private function readFamily(array $family, SessionCopyReads $reads): array {
 		$sources = [];
 		$copies = [];
-		foreach (($reads->sourcesOf)($family[0]) as $source) {
+		foreach ($reads->sources($family[0]) as $source) {
 			$uuid = trim((string) $source->getUuid());
 			$sources[$uuid] = $source->getObject();
-			$copy = ($reads->copyOf)($family[1], $uuid);
+			$copy = $reads->copy($family[1], $uuid);
 			if ($copy !== null) {
 				$copies[$uuid] = $copy->getObject();
 			}
