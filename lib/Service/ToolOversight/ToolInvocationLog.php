@@ -140,7 +140,7 @@ class ToolInvocationLog {
 		$shape = new ToolInvocationRows();
 		$rows = [];
 		foreach ($this->auditTrailMapper->findAll(filters: ['action' => self::invocationActions(toolIds: $toolIds)]) as $log) {
-			$row = $shape->ownedRow(log: $log, ownerSet: $ownerSet, window: $window);
+			$row = $shape->ownedRow(log: $log, scope: ['owners' => $ownerSet, 'window' => $window]);
 			if ($row !== null) {
 				$rows[] = $row;
 			}
