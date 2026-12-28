@@ -50,6 +50,7 @@ use ReflectionMethod;
 #[UsesClass(\OCA\Hermiq\Service\CodeSandbox\CodeRunRows::class)]
 #[UsesClass(\OCA\Hermiq\Service\RunRecordRows::class)]
 #[UsesClass(\OCA\Hermiq\Service\RunAuditScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\RunStatistics::class)]
 class AnalyticsComputeGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/analytics-compute.json';

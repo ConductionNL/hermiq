@@ -24,6 +24,7 @@ use OCA\Hermiq\Service\Redaction\CredentialRedactor;
 use OCA\Hermiq\Service\Redaction\PhoneRedactor;
 use OCA\Hermiq\Service\Redaction\TokenMasker;
 use OCA\Hermiq\Service\Redaction\VendorKeyRedactor;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -34,8 +35,12 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
  * @covers \OCA\Hermiq\Service\Redaction\AssignmentRedactor
  *
+ * Each test runs in its own process: PHP caches compiled patterns, and a pattern that an earlier
+ * test compiled with JIT ignores pcre.backtrack_limit, so the regex would not fail here.
+ *
  * @spec openspec/changes/run-audit-log/tasks.md#1-redaction
  */
+#[RunTestsInSeparateProcesses]
 class RedactorFailClosedTest extends TestCase {
 
 	private const MARKER = '[REDACTED: the text could not be scanned]';
