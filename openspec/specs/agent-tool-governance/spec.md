@@ -138,7 +138,7 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 - **WHEN** the agent invokes that tool
 - **THEN** the system MUST let OpenRegister RBAC deny the invocation at invoke time
 - **AND** the annotation MUST NOT be used to grant access the RBAC layer would refuse
-@e2e exclude Requires an RBAC-denied invocation driven from a model turn; asserted by unit test.
+@e2e exclude covered by tests/Unit/Service/Engine/FacadeToolInvokerRbacDenialTest.php::testAReadOnlyClaimDoesNotTurnAnRbacDenialIntoAnAnswer (phpunit: a tool claiming readOnlyHint reaches the facade, and the facade's RBAC denial is what the agent receives and the trace records as an error)
 
 #### Scenario: A declared hint overrides a conflicting verb suffix
 
