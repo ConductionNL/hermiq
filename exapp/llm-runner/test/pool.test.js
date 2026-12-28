@@ -262,7 +262,11 @@ test("a distinctive token of one conversation never reaches another conversation
 	const second = await pool.dispatch(
 		turn([U1, A1, U2], { poolKey: KEY_B, runToken: 'T2' }),
 	)
-	assert.strictEqual(second.pool, 'spawn', 'The second conversation gets its own process.')
+	assert.strictEqual(
+		second.pool,
+		'spawn',
+		'The second conversation gets its own process.',
+	)
 	assert.strictEqual(spawned.length, 2)
 	assert.ok(
 		!JSON.stringify(spawned[1].child.frames).includes(TOKEN),
