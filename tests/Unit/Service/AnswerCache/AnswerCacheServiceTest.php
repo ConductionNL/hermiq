@@ -200,15 +200,15 @@ class AnswerCacheServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePersonsActiveOrganisationDecidesNotTheAgents(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$versions = $this->createMock(originalClassName: AgentVersionService::class);
+		$versions = $this->createMock(type: AgentVersionService::class);
 		$versions->method('currentVersionId')->willReturn('version-3');
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		$organisations = $this->createMock(originalClassName: OrganisationMapper::class);
+		$organisations = $this->createMock(type: OrganisationMapper::class);
 		$organisations->method('getActiveOrganisationWithFallback')->willReturn('org-b');
 		$inOrgB = new AnswerCacheService(
 			objects: $this->objects,

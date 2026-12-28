@@ -69,12 +69,12 @@ final class TalkTurnServiceCoverageTest extends TestCase {
 	 * @return TalkTurnService
 	 */
 	private function service(bool $posted, bool $agentRemoves, int $throttle = 3): TalkTurnService {
-		$speaker = $this->createMock(originalClassName: IUser::class);
+		$speaker = $this->createMock(type: IUser::class);
 		$speaker->method('getUID')->willReturn('alice');
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(type: IUserManager::class);
 		$users->method('get')->willReturn($speaker);
 
-		$engine = $this->createMock(originalClassName: Engine::class);
+		$engine = $this->createMock(type: Engine::class);
 		$engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (...$args): array {
 				$channel = current(array_filter($args, static fn ($a): bool => $a instanceof StreamYieldChannel));
@@ -84,7 +84,7 @@ final class TalkTurnServiceCoverageTest extends TestCase {
 			}
 		));
 
-		$bridge = $this->createMock(originalClassName: TalkBridge::class);
+		$bridge = $this->createMock(type: TalkBridge::class);
 		$bridge->method('supportsEditing')->willReturn(true);
 		// The early post does not land, so the reply falls back to one whole message.
 		$bridge->expects($this->once())->method('postToRoomReturningId')->willReturn(null);
@@ -97,18 +97,18 @@ final class TalkTurnServiceCoverageTest extends TestCase {
 			}
 		);
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->expects($this->once())->method('getValueInt')->with('hermiq', 'talk.editThrottleSeconds', 2)->willReturn($throttle);
 
 		return new TalkTurnService(
 			engine: $engine,
 			talk: new TalkTurnCollaborators(
 				bridge: $bridge,
-				roomBinding: $this->createMock(originalClassName: TalkRoomBinding::class),
+				roomBinding: $this->createMock(type: TalkRoomBinding::class),
 				userManager: $users,
-				userSession: $this->createMock(originalClassName: IUserSession::class)
+				userSession: $this->createMock(type: IUserSession::class)
 			),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			options: new TalkTurnOptions(appConfig: $config)
 		);
 	}//end service()

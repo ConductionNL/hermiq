@@ -349,18 +349,20 @@ class ChatStreamControllerCoverageTest extends TestCase {
 	}//end testTheRequestBodyIsEmptyOutsideAnHttpRequest()
 
 	public function testClearingOutputBuffersDiscardsEveryLayer(): void {
-		$level = ob_get_level();
-		ob_start();
-		echo 'discarded';
+		// Run in a child PHP process: clearing every layer would also close the buffer PHPUnit keeps around each test.
+		$script = tempnam(sys_get_temp_dir(), 'obclear');
+		file_put_contents(
+			$script,
+			'<?php require ' . var_export(dirname(__DIR__, 2) . '/bootstrap-unit.php', true) . ';'
+			. ' $controller = (new ReflectionClass(' . var_export(ChatStreamController::class, true) . '))->newInstanceWithoutConstructor();'
+			. ' ob_start(); echo "discarded"; ob_start(); echo "also discarded";'
+			. ' (new ReflectionMethod(' . var_export(ChatStreamController::class, true) . ", 'clearOutputBuffers'))->invoke(\$controller);"
+			. ' fwrite(STDOUT, "level=" . ob_get_level());'
+		);
+		$output = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' 2>&1');
+		unlink($script);
 
-		$this->invoke('clearOutputBuffers');
-		$after = ob_get_level();
-
-		for ($i = 0; $i < $level; $i++) {
-			ob_start();
-		}
-
-		$this->assertSame(0, $after);
+		$this->assertSame('level=0', $output);
 	}//end testClearingOutputBuffersDiscardsEveryLayer()
 
 	/**

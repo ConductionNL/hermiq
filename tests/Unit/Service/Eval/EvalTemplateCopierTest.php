@@ -60,7 +60,7 @@ class EvalTemplateCopierTest extends TestCase {
 	private function copier(ObjectService $service): EvalTemplateCopier {
 		return new EvalTemplateCopier(
 			objectService: $service,
-			ownership: $this->createMock(originalClassName: EvalOwnership::class)
+			ownership: $this->createMock(type: EvalOwnership::class)
 		);
 	}//end copier()
 
@@ -98,7 +98,7 @@ class EvalTemplateCopierTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheCopyIsStoredAsTheCaller(): void {
-		$service = $this->createMock(originalClassName: ObjectService::class);
+		$service = $this->createMock(type: ObjectService::class);
 		$service->expects($this->once())->method('saveObject')->with(
 			$this->callback(
 				callback: static fn (array $object): bool => $object['agentId'] === 'agent-1' && $object['template'] === false
@@ -125,7 +125,7 @@ class EvalTemplateCopierTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonTemplateIsRefused(): void {
-		$service = $this->createMock(originalClassName: ObjectService::class);
+		$service = $this->createMock(type: ObjectService::class);
 		$service->expects($this->never())->method('saveObject');
 		$dataset = new ObjectEntity();
 		$dataset->setObject(['name' => 'Mine', 'templateKey' => 'bias-public-services', 'template' => false]);
@@ -143,10 +143,10 @@ class EvalTemplateCopierTest extends TestCase {
 		$agent = new Agent();
 		$agent->setUuid('agent-7');
 		$agent->setName('Permit intake helper');
-		$ownership = $this->createMock(originalClassName: EvalOwnership::class);
+		$ownership = $this->createMock(type: EvalOwnership::class);
 		$ownership->expects($this->once())->method('readable')->with('evaldataset', 'tpl-en')->willReturn(self::template());
 		$ownership->expects($this->once())->method('ownedAgent')->with('agent-7', 'alice')->willReturn($agent);
-		$service = $this->createMock(originalClassName: ObjectService::class);
+		$service = $this->createMock(type: ObjectService::class);
 		$service->expects($this->once())->method('saveObject')->willReturnCallback(static function (array $object): ObjectEntity {
 			$saved = new ObjectEntity();
 			$saved->setUuid('copy-7');
@@ -170,15 +170,15 @@ class EvalTemplateCopierTest extends TestCase {
 	public function testWithoutTheTemplateOrTheAgentNothingIsCopied(): void {
 		$agent = new Agent();
 		$agent->setUuid('agent-7');
-		$service = $this->createMock(originalClassName: ObjectService::class);
+		$service = $this->createMock(type: ObjectService::class);
 		$service->expects($this->never())->method('saveObject');
 
-		$noTemplate = $this->createMock(originalClassName: EvalOwnership::class);
+		$noTemplate = $this->createMock(type: EvalOwnership::class);
 		$noTemplate->method('readable')->willReturn(null);
 		$noTemplate->method('ownedAgent')->willReturn($agent);
 		self::assertNull((new EvalTemplateCopier(objectService: $service, ownership: $noTemplate))->copyForOwner(datasetId: 'x', agentId: 'agent-7', uid: 'alice'));
 
-		$notOwner = $this->createMock(originalClassName: EvalOwnership::class);
+		$notOwner = $this->createMock(type: EvalOwnership::class);
 		$notOwner->method('readable')->willReturn(self::template());
 		$notOwner->method('ownedAgent')->willReturn(null);
 		self::assertNull((new EvalTemplateCopier(objectService: $service, ownership: $notOwner))->copyForOwner(datasetId: 'tpl-en', agentId: 'agent-7', uid: 'mallory'));

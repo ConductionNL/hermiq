@@ -84,7 +84,7 @@ class ScheduleRetryTimerSyncTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->calls = [];
-		$this->scheduleService = $this->createMock(originalClassName: ScheduleServiceInterface::class);
+		$this->scheduleService = $this->createMock(type: ScheduleServiceInterface::class);
 		$this->scheduleService->method('markEngineRetryTimer')->willReturnCallback(
 			function (ObjectEntity $schedule, string $timerId): void {
 				$this->calls[] = 'mark:' . $timerId;
@@ -96,7 +96,7 @@ class ScheduleRetryTimerSyncTest extends TestCase {
 			}
 		);
 		$this->scheduleService->expects($this->never())->method('markEngineTimer');
-		$this->timers = $this->createMock(originalClassName: ScheduleOnceTimer::class);
+		$this->timers = $this->createMock(type: ScheduleOnceTimer::class);
 		$this->timers->method('isAvailable')->willReturn(true);
 		$this->timers->method('cancel')->willReturnCallback(
 			function (string $scheduleUuid, string $reason): int {
@@ -115,7 +115,7 @@ class ScheduleRetryTimerSyncTest extends TestCase {
 		return new ScheduleRetryTimerSync(
 			scheduleService: $this->scheduleService,
 			timers: $this->timers,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end sync()
 
@@ -314,7 +314,7 @@ class ScheduleRetryTimerSyncTest extends TestCase {
 	 */
 	public function testThePassCountsAndIsolatesEachSchedule(): void {
 		$this->timers->method('arm')->willThrowException(new RuntimeException('calendar bends hours'));
-		$bridge = $this->createMock(originalClassName: ScheduleFlowBridge::class);
+		$bridge = $this->createMock(type: ScheduleFlowBridge::class);
 		$bridge->expects($this->once())->method('resolveRunAs')->willReturn('alice');
 		$quiet = $this->schedule(payload: ['retryState' => null]);
 
@@ -324,7 +324,7 @@ class ScheduleRetryTimerSyncTest extends TestCase {
 		$this->assertSame(expected: ['armed' => 0, 'kept' => 0, 'rearmed' => 0, 'retired' => 0, 'skipped' => 1, 'failed' => 1], actual: $stats);
 		$this->assertSame(expected: [], actual: $this->calls, message: 'A refused arm leaves the retry on the local tick.');
 
-		$unavailable = $this->createMock(originalClassName: ScheduleOnceTimer::class);
+		$unavailable = $this->createMock(type: ScheduleOnceTimer::class);
 		$unavailable->method('isAvailable')->willReturn(false);
 		$unavailable->expects($this->never())->method('arm');
 		$this->timers = $unavailable;

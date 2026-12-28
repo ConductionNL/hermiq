@@ -125,9 +125,9 @@ class FeatureProviderResolverTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	 */
 	public function testAHeldFeatureResolvesWithoutAnotherRead(): void {
-		$lookup = $this->createMock(originalClassName: AiFeatureLookup::class);
+		$lookup = $this->createMock(type: AiFeatureLookup::class);
 		$lookup->expects($this->never())->method('findBySlug');
-		$policy = $this->createMock(originalClassName: EffectiveModelPolicy::class);
+		$policy = $this->createMock(type: EffectiveModelPolicy::class);
 		$policy->expects($this->never())->method('effectivePolicyFor');
 		$resolver = new FeatureProviderResolver(
 			features: $lookup,

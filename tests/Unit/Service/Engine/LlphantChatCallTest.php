@@ -330,7 +330,7 @@ class LlphantChatCallTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnpatchedOllamaClientReportsNoUsage(): void {
-		$chat = $this->createMock(originalClassName: OllamaChat::class);
+		$chat = $this->createMock(type: OllamaChat::class);
 		unset($chat->lastUsage);
 
 		$this->assertSame(expected: [], actual: (new LlphantChatCall(chat: $chat, logger: new NullLogger()))->usage());

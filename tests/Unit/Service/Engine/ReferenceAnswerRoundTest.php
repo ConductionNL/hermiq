@@ -210,7 +210,7 @@ final class ReferenceAnswerRoundTest extends TestCase {
 	 */
 	public function testTheBudgetStopsTheRoundAndSaysSo(): void {
 		$run = self::turn();
-		$budget = $this->createMock(originalClassName: BudgetService::class);
+		$budget = $this->createMock(type: BudgetService::class);
 		$asked = [];
 		$budget->method('isBlocked')->willReturnCallback(
 			function (string $organisation, ?string $agentId = null) use (&$asked): bool {

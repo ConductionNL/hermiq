@@ -43,7 +43,7 @@ final class TalkChainBudgetTest extends TestCase {
 	 * @return TalkChainBudget
 	 */
 	private function budget(int $maxHops, int $rate, ?InMemoryMemcache $cache): TalkChainBudget {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueInt')->willReturnCallback(
 			static fn (string $app, string $key, int $default): int => match ($key) {
 				TalkChainBudget::MAX_HOPS_KEY => $maxHops,
@@ -51,7 +51,7 @@ final class TalkChainBudgetTest extends TestCase {
 				default => $default,
 			}
 		);
-		$caches = $this->createMock(originalClassName: ICacheFactory::class);
+		$caches = $this->createMock(type: ICacheFactory::class);
 		$caches->method('isAvailable')->willReturn($cache !== null);
 		$caches->method('createDistributed')->willReturn($cache ?? new InMemoryMemcache());
 

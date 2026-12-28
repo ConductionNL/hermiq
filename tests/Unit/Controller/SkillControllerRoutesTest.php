@@ -114,10 +114,10 @@ final class SkillControllerRoutesTest extends TestCase {
 			$this->skills,
 			$session,
 			$this->logger,
-			$this->createMock(originalClassName: FederatedStoreCatalog::class),
+			$this->createMock(type: FederatedStoreCatalog::class),
 			$this->createMock(SkillMarketplaceService::class),
 			$this->createMock(SkillBundleSerializer::class),
-			$this->createMock(originalClassName: FederatedStorePublisher::class),
+			$this->createMock(type: FederatedStorePublisher::class),
 			$this->createMock(SkillBundleInstaller::class),
 			new SeedCustodyService($this->createMock(IGroupManager::class)),
 			new AgentAccessService($objects, $this->createMock(LoggerInterface::class), $this->createMock(IGroupManager::class))

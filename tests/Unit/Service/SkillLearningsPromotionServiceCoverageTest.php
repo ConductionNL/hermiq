@@ -43,13 +43,13 @@ final class SkillLearningsPromotionServiceCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnloadableCatalogueIsLogged(): void {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('setRegister')->willReturnSelf();
 		$objects->method('setSchema')->willReturnSelf();
 		$objects->method('findAll')->willThrowException(new RuntimeException('db down'));
-		$capture = $this->createMock(originalClassName: SkillLearningsCaptureService::class);
+		$capture = $this->createMock(type: SkillLearningsCaptureService::class);
 		$capture->expects($this->never())->method('fileContent');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with($this->stringContains('could not load skills: db down'));
 
 		(new SkillLearningsPromotionService($objects, $capture, $logger))->promoteAll();
@@ -64,15 +64,15 @@ final class SkillLearningsPromotionServiceCoverageTest extends TestCase {
 		$skill = new ObjectEntity();
 		$skill->setUuid('s1');
 		$skill->setObject(['files' => 'not a list']);
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('setRegister')->willReturnSelf();
 		$objects->method('setSchema')->willReturnSelf();
 		$objects->method('findAll')->willReturn(['stray', $skill]);
 		$objects->expects($this->never())->method('saveObject');
-		$capture = $this->createMock(originalClassName: SkillLearningsCaptureService::class);
+		$capture = $this->createMock(type: SkillLearningsCaptureService::class);
 		$capture->expects($this->once())->method('fileContent')
 			->with([], SkillLearningsCaptureService::CANDIDATES_FILE)->willReturn('');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
 
 		(new SkillLearningsPromotionService($objects, $capture, $logger))->promoteAll();
@@ -85,9 +85,9 @@ final class SkillLearningsPromotionServiceCoverageTest extends TestCase {
 	 */
 	public function testTheClockIsUtcNow(): void {
 		$service = new SkillLearningsPromotionService(
-			$this->createMock(originalClassName: ObjectService::class),
-			$this->createMock(originalClassName: SkillLearningsCaptureService::class),
-			$this->createMock(originalClassName: LoggerInterface::class)
+			$this->createMock(type: ObjectService::class),
+			$this->createMock(type: SkillLearningsCaptureService::class),
+			$this->createMock(type: LoggerInterface::class)
 		);
 		$now = (new ReflectionMethod($service, 'now'))->invoke($service);
 

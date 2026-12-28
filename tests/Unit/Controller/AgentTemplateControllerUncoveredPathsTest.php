@@ -315,7 +315,7 @@ final class AgentTemplateControllerUncoveredPathsTest extends TestCase {
 		$this->objectService->method('find')->willThrowException(new RuntimeException('absent'));
 		$this->logger->expects($this->once())->method('warning')->with(
 			'Hermiq agent-template lookup failed for template-9: absent',
-			$this->isType('array')
+			$this->isArray()
 		);
 		$this->service->expects($this->never())->method('update');
 
@@ -497,7 +497,7 @@ final class AgentTemplateControllerUncoveredPathsTest extends TestCase {
 			->willThrowException(new RuntimeException('no org'));
 		$this->logger->expects($this->once())->method('warning')->with(
 			'Hermiq could not resolve active organisation: no org',
-			$this->isType('array')
+			$this->isArray()
 		);
 		$this->service->expects($this->once())->method('instantiate')
 			->with('template-1', '', ['name' => 'Mine'])

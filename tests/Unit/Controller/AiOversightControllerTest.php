@@ -65,15 +65,15 @@ class AiOversightControllerTest extends TestCase {
      */
     protected function setUp(): void {
         parent::setUp();
-        $this->userSession = $this->createMock(originalClassName: IUserSession::class);
-        $this->access      = $this->createMock(originalClassName: AiOversightAccess::class);
-        $this->oversight   = $this->createMock(originalClassName: AiOversightService::class);
+        $this->userSession = $this->createMock(type: IUserSession::class);
+        $this->access      = $this->createMock(type: AiOversightAccess::class);
+        $this->oversight   = $this->createMock(type: AiOversightService::class);
         $this->controller  = new AiOversightController(
-            request: $this->createMock(originalClassName: IRequest::class),
+            request: $this->createMock(type: IRequest::class),
             userSession: $this->userSession,
             access: $this->access,
             oversight: $this->oversight,
-            logger: $this->createMock(originalClassName: LoggerInterface::class)
+            logger: $this->createMock(type: LoggerInterface::class)
         );
 
     }//end setUp()
@@ -87,7 +87,7 @@ class AiOversightControllerTest extends TestCase {
      * @return void
      */
     private function signIn(string $uid): void {
-        $user = $this->createMock(originalClassName: IUser::class);
+        $user = $this->createMock(type: IUser::class);
         $user->method('getUID')->willReturn($uid);
         $this->userSession->method('getUser')->willReturn($user);
 

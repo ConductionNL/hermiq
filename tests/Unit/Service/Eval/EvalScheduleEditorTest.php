@@ -167,7 +167,7 @@ class EvalScheduleEditorTest extends TestCase {
 			}
 		};
 
-		$agents = $this->createMock(originalClassName: AgentMapper::class);
+		$agents = $this->createMock(type: AgentMapper::class);
 		$agents->method('findByUuid')->willReturnCallback(
 			static function (string $uuid): Agent {
 				$owners = ['a-1' => 'alice', 'a-2' => 'bob'];
@@ -182,9 +182,9 @@ class EvalScheduleEditorTest extends TestCase {
 			}
 		);
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn(false);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn((new DateTimeImmutable('2026-11-20T12:00:00Z'))->getTimestamp());
 
 		return new EvalScheduleEditor(

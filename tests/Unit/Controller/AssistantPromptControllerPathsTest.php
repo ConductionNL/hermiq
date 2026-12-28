@@ -262,9 +262,9 @@ class AssistantPromptControllerPathsTest extends TestCase {
 	 */
 	public function testARefusedSaveAnswersTheRefusalsStatus(): void {
 		$refusal = new AssistantPromptRefusedException(message: 'Unknown prompt', httpStatus: Http::STATUS_NOT_FOUND);
-		$library = $this->createMock(originalClassName: AssistantPromptLibrary::class);
+		$library = $this->createMock(type: AssistantPromptLibrary::class);
 		$library->method('upsert')->willThrowException(exception: $refusal);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->never())->method(constraint: 'error');
 
 		$response = $this->controller(params: ['label' => 'x'], library: $library, logger: $logger)->save(id: 'missing');

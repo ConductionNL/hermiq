@@ -55,7 +55,7 @@ class ApplicationRegistrationGoldenTest extends TestCase {
 	 */
 	public function testRegisterMakesTheRecordedRegistrations(): void {
 		$calls = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		foreach ((new ReflectionClass(objectOrClass: IRegistrationContext::class))->getMethods() as $method) {
 			$name = $method->getName();
 			$context->method($name)->willReturnCallback(

@@ -159,16 +159,16 @@ class SessionMessagesGoldenTest extends TestCase {
 	 * @return SessionController
 	 */
 	private function controller(?string $caller, array $params, array &$calls, AbstractLogger $logger): SessionController {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user = null;
 		if ($caller !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($caller);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getPathInfo')->willReturn('/apps/hermiq/api/sessions/s1/messages');
 		$request->method('getParams')->willReturn($params);
 
@@ -178,7 +178,7 @@ class SessionMessagesGoldenTest extends TestCase {
 		$total = $this->random->getInt(0, 40);
 		$schema = '';
 
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('find')->willReturnCallback(
 			function (mixed ...$args) use (&$calls, $conversation): mixed {
 				$args = LegacyObjectArgs::positional(method: 'find', args: $args);
@@ -224,17 +224,17 @@ class SessionMessagesGoldenTest extends TestCase {
 			}
 		);
 
-		$sessionRoom = $this->createMock(originalClassName: TalkSessionRoom::class);
+		$sessionRoom = $this->createMock(type: TalkSessionRoom::class);
 
 		return new SessionController(
 			request: $request,
-			engine: $this->createMock(originalClassName: Engine::class),
+			engine: $this->createMock(type: Engine::class),
 			objectService: $objectService,
 			userSession: $session,
 			logger: $logger,
 			collaborators: new SessionCollaborators(
 				sessionRoom: $sessionRoom,
-				agentAccess: $this->createMock(originalClassName: AgentAccessService::class),
+				agentAccess: $this->createMock(type: AgentAccessService::class),
 				subject: new SessionSubject(objectService: $objectService),
 				pendingApprovals: $this->createMock(SessionPendingApprovals::class)
 			)

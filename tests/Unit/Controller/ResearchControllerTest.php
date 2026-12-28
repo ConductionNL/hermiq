@@ -57,8 +57,8 @@ final class ResearchControllerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->research = $this->createMock(originalClassName: ResearchStarter::class);
-		$this->session  = $this->createMock(originalClassName: IUserSession::class);
+		$this->research = $this->createMock(type: ResearchStarter::class);
+		$this->session  = $this->createMock(type: IUserSession::class);
 	}//end setUp()
 
 	/**
@@ -137,7 +137,7 @@ final class ResearchControllerTest extends TestCase {
 	 * @return void
 	 */
 	private function signedIn(string $uid): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$this->session->method('getUser')->willReturn($user);
 	}//end signedIn()
@@ -148,7 +148,7 @@ final class ResearchControllerTest extends TestCase {
 	 * @return ResearchController
 	 */
 	private function controller(): ResearchController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 
 		return new ResearchController(request: $request, research: $this->research, userSession: $this->session);
 	}//end controller()

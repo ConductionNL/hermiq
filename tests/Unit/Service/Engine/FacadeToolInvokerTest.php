@@ -781,7 +781,7 @@ class FacadeToolInvokerTest extends TestCase {
 	 */
 	public function testInstallToolTraceStepRecordsThePackageVersionAndLayerHash(): void {
 		$hash = str_repeat('a', 64);
-		$facade = $this->createMock(originalClassName: ToolRegistryFacade::class);
+		$facade = $this->createMock(type: ToolRegistryFacade::class);
 		$facade->method('invokeTool')->willReturn(
 			[
 				'result' => [

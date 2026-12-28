@@ -70,18 +70,18 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 	 * @return FederatedStoreCatalog
 	 */
 	private function service(IResponse|RuntimeException $answer, ?ICacheFactory $cache = null): FederatedStoreCatalog {
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		if ($answer instanceof RuntimeException) {
 			$client->method('get')->willThrowException($answer);
 		} else {
 			$client->method('get')->willReturn($answer);
 		}
 
-		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService = $this->createMock(type: IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
 		if ($cache === null) {
-			$cache = $this->createMock(originalClassName: ICacheFactory::class);
+			$cache = $this->createMock(type: ICacheFactory::class);
 			$cache->method('isAvailable')->willReturn(false);
 		}
 
@@ -113,7 +113,7 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 	 * @return IResponse
 	 */
 	private function response(int $status, string $body = '{"items":[]}'): IResponse {
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(type: IResponse::class);
 		$response->method('getStatusCode')->willReturn($status);
 		$response->method('getBody')->willReturn($body);
 		return $response;
@@ -183,9 +183,9 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 			'brokerUsed' => false,
 			'rateLimited' => false,
 		];
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(type: ICache::class);
 		$cache->method('get')->willReturn($cached);
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(type: ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn($cache);
 

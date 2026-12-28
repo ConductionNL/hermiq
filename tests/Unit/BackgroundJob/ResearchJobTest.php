@@ -81,10 +81,10 @@ final class ResearchJobTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->runner   = $this->createMock(originalClassName: ResearchRunner::class);
-		$this->handoffs = $this->createMock(originalClassName: HandoffService::class);
-		$this->users    = $this->createMock(originalClassName: IUserManager::class);
-		$this->session  = $this->createMock(originalClassName: IUserSession::class);
+		$this->runner   = $this->createMock(type: ResearchRunner::class);
+		$this->handoffs = $this->createMock(type: HandoffService::class);
+		$this->users    = $this->createMock(type: IUserManager::class);
+		$this->session  = $this->createMock(type: IUserSession::class);
 		$this->session->method('setUser')->willReturnCallback(function (?IUser $user): void {
 			$this->set[] = $user;
 		});
@@ -96,8 +96,8 @@ final class ResearchJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRunRunsAsThePersonWhoStartedItAndTheSessionIsRestored(): void {
-		$anne  = $this->createMock(originalClassName: IUser::class);
-		$prior = $this->createMock(originalClassName: IUser::class);
+		$anne  = $this->createMock(type: IUser::class);
+		$prior = $this->createMock(type: IUser::class);
 		$this->handoffs->method('find')->with('r-1')->willReturn(['requestedBy' => 'anne']);
 		$this->users->method('get')->with('anne')->willReturn($anne);
 		$this->session->method('getUser')->willReturn($prior);
@@ -117,7 +117,7 @@ final class ResearchJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSessionIsRestoredWhenTheRunThrows(): void {
-		$anne = $this->createMock(originalClassName: IUser::class);
+		$anne = $this->createMock(type: IUser::class);
 		$this->handoffs->method('find')->willReturn(['requestedBy' => 'anne']);
 		$this->users->method('get')->willReturn($anne);
 		$this->session->method('getUser')->willReturn(null);
@@ -153,9 +153,9 @@ final class ResearchJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheJobRunsTheHandoffItNames(): void {
-		$research = $this->createMock(originalClassName: ResearchAsUser::class);
+		$research = $this->createMock(type: ResearchAsUser::class);
 		$research->expects(self::once())->method('run')->with('r-1');
-		$job = new ResearchJob(time: $this->createMock(originalClassName: ITimeFactory::class), research: $research);
+		$job = new ResearchJob(time: $this->createMock(type: ITimeFactory::class), research: $research);
 		$run = new ReflectionMethod($job, 'run');
 
 		$run->invoke($job, ['handoffId' => 'r-1']);

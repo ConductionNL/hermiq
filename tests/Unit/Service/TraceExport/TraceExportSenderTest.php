@@ -43,10 +43,10 @@ final class TraceExportSenderTest extends TestCase {
 	 * @return TraceExportSender
 	 */
 	private function sender(mixed $secret, array &$brokerArgs = []): TraceExportSender {
-		$guard = $this->createMock(originalClassName: WebResearchEgressGuardInterface::class);
+		$guard = $this->createMock(type: WebResearchEgressGuardInterface::class);
 		$guard->method('assertSafe')->willReturn(['allowed' => true]);
 
-		$broker = $this->createMock(originalClassName: CredentialBrokerService::class);
+		$broker = $this->createMock(type: CredentialBrokerService::class);
 		$broker->method('resolveInjectable')->willReturnCallback(
 			static function (...$args) use ($secret, &$brokerArgs): ?string {
 				$brokerArgs = $args;
@@ -57,12 +57,12 @@ final class TraceExportSenderTest extends TestCase {
 				return $secret;
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with(TraceExportSender::BROKER_CLASS)->willReturn($broker);
 
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('post')->willThrowException(new RuntimeException('connection refused'));
-		$clients = $this->createMock(originalClassName: IClientService::class);
+		$clients = $this->createMock(type: IClientService::class);
 		$clients->method('newClient')->willReturn($client);
 
 		return new TraceExportSender(clientService: $clients, egressGuard: $guard, container: $container);

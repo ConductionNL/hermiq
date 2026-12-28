@@ -42,13 +42,13 @@ final class KeyVaultSettingsControllerTest extends TestCase {
 	 */
 	public function testUsageAnswersTheServiceReport(): void {
 		$report = ['usage' => ['key-a' => ['instance' => ['openai'], 'agents' => 3]]];
-		$usage = $this->createMock(originalClassName: KeyVaultUsage::class);
+		$usage = $this->createMock(type: KeyVaultUsage::class);
 		$usage->method('describe')->willReturn($report);
 
 		$controller = new KeyVaultSettingsController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			usage: $usage,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$response = $controller->usage();
@@ -62,13 +62,13 @@ final class KeyVaultSettingsControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailureIsALogged500(): void {
-		$usage = $this->createMock(originalClassName: KeyVaultUsage::class);
+		$usage = $this->createMock(type: KeyVaultUsage::class);
 		$usage->method('describe')->willThrowException(new RuntimeException('secret detail'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects(self::once())->method('error');
 
 		$controller = new KeyVaultSettingsController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			usage: $usage,
 			logger: $logger
 		);

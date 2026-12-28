@@ -64,7 +64,7 @@ class TextProviderContractTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->factory = $this->createMock(originalClassName: ProviderFactory::class);
+		$this->factory = $this->createMock(type: ProviderFactory::class);
 	}//end setUp()
 
 	/**
@@ -130,7 +130,7 @@ class TextProviderContractTest extends TestCase {
 		$cause = new RuntimeException('quota exceeded');
 		$this->factory->method('generateText')->willThrowException($cause);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('warning')
 			->with(
@@ -195,7 +195,7 @@ class TextProviderContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testContextAgentIdentityAndProgress(): void {
-		$service = $this->createMock(originalClassName: ContextAgentInteractionService::class);
+		$service = $this->createMock(type: ContextAgentInteractionService::class);
 		$service->method('interact')->willReturn(['output' => 'o', 'conversation_token' => 't', 'actions' => '{}']);
 
 		$seen     = [];
@@ -234,7 +234,7 @@ class TextProviderContractTest extends TestCase {
 	 */
 	#[DataProvider('confirmations')]
 	public function testContextAgentConfirmationParsing(mixed $slot, ?int $expected): void {
-		$service = $this->createMock(originalClassName: ContextAgentInteractionService::class);
+		$service = $this->createMock(type: ContextAgentInteractionService::class);
 		$service->expects($this->once())
 			->method('interact')
 			->with('dave', 'hi', $expected, 'conv-2')
@@ -256,7 +256,7 @@ class TextProviderContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testContextAgentDefaultsMissingSlotsToEmpty(): void {
-		$service = $this->createMock(originalClassName: ContextAgentInteractionService::class);
+		$service = $this->createMock(type: ContextAgentInteractionService::class);
 		$service->expects($this->once())
 			->method('interact')
 			->with(null, '', null, '')
@@ -275,7 +275,7 @@ class TextProviderContractTest extends TestCase {
 	public function testOptionalShapesAreEmpty(): void {
 		$providers = [
 			new Text2TextReformulationProvider(providerFactory: $this->factory, logger: new NullLogger()),
-			new ContextAgentProvider(interactionService: $this->createMock(originalClassName: ContextAgentInteractionService::class)),
+			new ContextAgentProvider(interactionService: $this->createMock(type: ContextAgentInteractionService::class)),
 		];
 
 		foreach ($providers as $provider) {

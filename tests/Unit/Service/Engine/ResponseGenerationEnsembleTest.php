@@ -82,7 +82,7 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	 * @return ProviderFactory
 	 */
 	private function factory(array $instance = []): ProviderFactory {
-		$factory = $this->createMock(originalClassName: ProviderFactory::class);
+		$factory = $this->createMock(type: ProviderFactory::class);
 		$factory->method('getLlmConfig')->willReturn(['chatProvider' => 'fireworks']);
 		$factory->method('instanceModelDefaults')->willReturn($instance);
 		$factory->method('fallbackChainFor')->willReturn([]);
@@ -117,7 +117,7 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	 * @return ToolLoop
 	 */
 	private function loopWithATool(): ToolLoop {
-		$loop = $this->createMock(originalClassName: ToolLoop::class);
+		$loop = $this->createMock(type: ToolLoop::class);
 		$loop->method('listAgentFunctions')->willReturn([['name' => 'hermiq.searchTools', 'description' => 'Find tools', 'parameters' => []]]);
 		return $loop;
 	}//end loopWithATool()
@@ -176,7 +176,7 @@ final class ResponseGenerationEnsembleTest extends TestCase {
 	 * @return void
 	 */
 	public function testABudgetAtItsCapCallsNoReference(): void {
-		$budget = $this->createMock(originalClassName: BudgetService::class);
+		$budget = $this->createMock(type: BudgetService::class);
 		$budget->method('isBlocked')->willReturn(true);
 		$handler = new ResponseGenerationHandler($this->factory(), $this->loopWithATool(), new NullLogger(), null, null, null, $budget);
 		$trace = new RunTraceCollector();

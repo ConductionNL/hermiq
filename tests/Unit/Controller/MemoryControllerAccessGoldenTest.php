@@ -142,16 +142,16 @@ class MemoryControllerAccessGoldenTest extends TestCase {
 	 * @return MemoryController
 	 */
 	private function controller(?string $uid, bool $allowed): MemoryController {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$access = $this->createMock(originalClassName: AgentAccessService::class);
+		$access = $this->createMock(type: AgentAccessService::class);
 		foreach (['loadAccessibleAgent', 'loadModifiableAgent'] as $method) {
 			$access->method($method)->willReturnCallback(
 				function (string $agentId, string $userId) use ($method, $allowed): ?ObjectEntity {
@@ -165,7 +165,7 @@ class MemoryControllerAccessGoldenTest extends TestCase {
 			);
 		}
 
-		$memory = $this->createMock(originalClassName: MemoryService::class);
+		$memory = $this->createMock(type: MemoryService::class);
 		foreach (self::SERVICE_METHODS as $method) {
 			$memory->method($method)->willReturnCallback(
 				function () use ($method): never {
@@ -175,7 +175,7 @@ class MemoryControllerAccessGoldenTest extends TestCase {
 			);
 		}
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, mixed $default = null): mixed => (['text' => 'hello', 'entries' => [['text' => 'x']]][$key] ?? $default)
 		);

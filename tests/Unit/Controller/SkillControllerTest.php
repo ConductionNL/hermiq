@@ -133,7 +133,7 @@ class SkillControllerTest extends TestCase {
 		?FederatedStorePublisher $push = null,
 		?ObjectEntity $agent = null,
 	): SkillController {
-		$catalog = ($catalog ?? $this->createMock(originalClassName: FederatedStoreCatalog::class));
+		$catalog = ($catalog ?? $this->createMock(type: FederatedStoreCatalog::class));
 		$marketplace = ($marketplace ?? $this->createMock(SkillMarketplaceService::class));
 		// A REAL bundle serialiser: its whole job is composing with
 		// SkillSerializer, which a mock would hide.
@@ -147,7 +147,7 @@ class SkillControllerTest extends TestCase {
 			$catalog,
 			$marketplace,
 			$bundle,
-			($push ?? $this->createMock(originalClassName: FederatedStorePublisher::class)),
+			($push ?? $this->createMock(type: FederatedStorePublisher::class)),
 			// A REAL installer over the SAME collaborators. Mocking it here would
 			// silently gut every bundle-install count assertion in this file — the
 			// per-skill install path is precisely what they exist to check.
@@ -202,7 +202,7 @@ class SkillControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubSearchUnauthenticated(): void {
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->expects($this->never())->method('search');
 
 		$response = $this->controller($this->session(null), null, null, $catalog)->githubSearch();
@@ -218,7 +218,7 @@ class SkillControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubSearchQueriesSkillKindAndReturnsCards(): void {
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->expects($this->once())
 			->method('search')
 			->with(null, 'alice', null, FederatedStoreCatalog::KIND_SKILL)
@@ -244,7 +244,7 @@ class SkillControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubSearchDegradesOnFailure(): void {
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('search')->willThrowException(new RuntimeException('boom'));
 
 		$response = $this->controller($this->session('alice'), null, null, $catalog)->githubSearch();
@@ -263,7 +263,7 @@ class SkillControllerTest extends TestCase {
 	 */
 	public function testGithubSearchExactCallsAndBodies(): void {
 		$calls = [];
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('isBrokerAvailable')->willReturn(true);
 		$catalog->method('search')->willReturnCallback(
 			static function (...$arguments) use (&$calls): array {
@@ -324,7 +324,7 @@ class SkillControllerTest extends TestCase {
 	 */
 	public function testGithubInstallRefCredentialAndFailures(): void {
 		$fetches = [];
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('fetchPackageFile')->willReturnCallback(
 			static function (...$arguments) use (&$fetches): string {
 				$fetches[] = ['package', ...$arguments];
@@ -337,7 +337,7 @@ class SkillControllerTest extends TestCase {
 				return ['a.md' => 'x'];
 			}
 		);
-		$marketplace = $this->createMock(originalClassName: SkillMarketplaceService::class);
+		$marketplace = $this->createMock(type: SkillMarketplaceService::class);
 		$marketplace->method('installFromSource')->willThrowException(new RuntimeException(message: 'scan down'));
 
 		$badRef = $this->controller(
@@ -388,7 +388,7 @@ class SkillControllerTest extends TestCase {
 	 */
 	public function testGithubInstallActsAsTheSessionUserOnly(): void {
 		$actors = [];
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('fetchPackageFile')->willReturnCallback(
 			static function (...$arguments) use (&$actors): string {
 				$actors[] = $arguments['actingUserId'] ?? $arguments[4];
@@ -401,7 +401,7 @@ class SkillControllerTest extends TestCase {
 				return [];
 			}
 		);
-		$marketplace = $this->createMock(originalClassName: SkillMarketplaceService::class);
+		$marketplace = $this->createMock(type: SkillMarketplaceService::class);
 		$marketplace->expects($this->once())
 			->method('installFromSource')
 			->with('pkg', 'hub', 'alice')
@@ -433,7 +433,7 @@ class SkillControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubInstallUnauthenticated(): void {
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->expects($this->never())->method('fetchPackageFile');
 
 		$response = $this->controller($this->session(null), null, null, $catalog)->githubInstall();
@@ -448,7 +448,7 @@ class SkillControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGithubInstallInvalidRepoIsBadRequest(): void {
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->expects($this->never())->method('fetchPackageFile');
 
 		$request = $this->request(['owner' => '../evil', 'repo' => 'demo-skill']);
@@ -468,7 +468,7 @@ class SkillControllerTest extends TestCase {
 		$marketplace = $this->createMock(SkillMarketplaceService::class);
 		$marketplace->expects($this->never())->method('installFromSource');
 
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('fetchPackageFile')->willReturn(null);
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'demo-skill']);
@@ -492,7 +492,7 @@ class SkillControllerTest extends TestCase {
 			->with("---\nname: Demo skill\n---\nBody.", 'hub', 'alice')
 			->willReturn($this->skill('quarantined'));
 
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->expects($this->once())
 			->method('fetchPackageFile')
 			->with(FederatedStoreCatalog::KIND_SKILL, 'acme', 'demo-skill')
@@ -537,7 +537,7 @@ class SkillControllerTest extends TestCase {
 				}
 			);
 
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('fetchPackageFile')->willReturn("---\nname: Demo skill\n---\nBody.");
 		$catalog->expects($this->once())
 			->method('fetchAuxFiles')
@@ -591,7 +591,7 @@ class SkillControllerTest extends TestCase {
 	 * @spec openspec/changes/skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-a-bundle-installs-as-many-individually-quarantined-skills
 	 */
 	public function testBundleInstallQuarantinesEverySkill(): void {
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('fetchBundle')->willReturn(['files' => $this->bundleTree(), 'truncated' => false]);
 
 		$seen = [];
@@ -631,7 +631,7 @@ class SkillControllerTest extends TestCase {
 	 * @spec openspec/changes/skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-a-bundle-installs-as-many-individually-quarantined-skills
 	 */
 	public function testBundleInstallReportsPartialFailure(): void {
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('fetchBundle')->willReturn(['files' => $this->bundleTree(), 'truncated' => false]);
 
 		$calls = 0;
@@ -668,7 +668,7 @@ class SkillControllerTest extends TestCase {
 	 * @spec openspec/changes/skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
 	 */
 	public function testBundleInstallRejectsNonBundle(): void {
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('fetchBundle')->willReturn(null);
 
 		$marketplace = $this->createMock(SkillMarketplaceService::class);
@@ -690,7 +690,7 @@ class SkillControllerTest extends TestCase {
 	 * @spec openspec/changes/skill-bundle-publish/contract.md
 	 */
 	public function testBundlePublishRejectsEmptySkillIds(): void {
-		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$push = $this->createMock(type: FederatedStorePublisher::class);
 		$push->expects($this->never())->method('publishBundle');
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'bundle-repo', 'skillIds' => []]);
@@ -719,7 +719,7 @@ class SkillControllerTest extends TestCase {
 		);
 
 		$captured = null;
-		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$push = $this->createMock(type: FederatedStorePublisher::class);
 		$push->method('publishBundle')->willReturnCallback(
 			function (array $files) use (&$captured): array {
 				$captured = $files;
@@ -770,7 +770,7 @@ class SkillControllerTest extends TestCase {
 			}
 		);
 
-		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$push = $this->createMock(type: FederatedStorePublisher::class);
 		$push->method('publishBundle')->willReturn(
 			['repoUrl' => 'https://github.com/acme/b', 'commitSha' => 'deadbeef', 'created' => true]
 		);
@@ -975,7 +975,7 @@ class SkillControllerTest extends TestCase {
 		?ObjectEntity $agent,
 		?FederatedStorePublisher $push = null,
 	): SkillController {
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$marketplace = $this->createMock(SkillMarketplaceService::class);
 		$bundle = new SkillBundleSerializer(new SkillSerializer());
 
@@ -987,7 +987,7 @@ class SkillControllerTest extends TestCase {
 			$catalog,
 			$marketplace,
 			$bundle,
-			($push ?? $this->createMock(originalClassName: FederatedStorePublisher::class)),
+			($push ?? $this->createMock(type: FederatedStorePublisher::class)),
 			new SkillBundleInstaller(
 				$catalog,
 				$bundle,
@@ -1028,7 +1028,7 @@ class SkillControllerTest extends TestCase {
 	 */
 	public function testBundlePublishAcceptsAnAgentsOnlyRequest(): void {
 		$captured = null;
-		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$push = $this->createMock(type: FederatedStorePublisher::class);
 		$push->method('publishBundle')->willReturnCallback(
 			function (array $files) use (&$captured): array {
 				$captured = $files;
@@ -1066,7 +1066,7 @@ class SkillControllerTest extends TestCase {
 	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-a-skill-bundle-may-additionally-carry-agent-definitions
 	 */
 	public function testBundlePublishReportsAnUnreadableAgentAsNotFound(): void {
-		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$push = $this->createMock(type: FederatedStorePublisher::class);
 		$push->expects($this->never())->method('publishBundle');
 
 		$request = $this->request([
@@ -1093,7 +1093,7 @@ class SkillControllerTest extends TestCase {
 	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-a-skill-bundle-may-additionally-carry-agent-definitions
 	 */
 	public function testBundlePublishRejectsWhenBothSetsAreEmpty(): void {
-		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$push = $this->createMock(type: FederatedStorePublisher::class);
 		$push->expects($this->never())->method('publishBundle');
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'bundle-repo', 'skillIds' => [], 'agentIds' => []]);
@@ -1113,7 +1113,7 @@ class SkillControllerTest extends TestCase {
 	 * @spec openspec/changes/skill-bundle-publish/contract.md
 	 */
 	public function testBundlePublishRejectsAnUnknownVisibility(): void {
-		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$push = $this->createMock(type: FederatedStorePublisher::class);
 		$push->expects($this->never())->method('publishBundle');
 
 		$request = $this->request([
@@ -1138,7 +1138,7 @@ class SkillControllerTest extends TestCase {
 	 * @spec openspec/changes/skill-bundle-publish/contract.md
 	 */
 	public function testBundlePublishRejectsAMalformedRepoCoordinate(): void {
-		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$push = $this->createMock(type: FederatedStorePublisher::class);
 		$push->expects($this->never())->method('publishBundle');
 
 		$request = $this->request(['owner' => 'acme/../evil', 'repo' => 'bundle-repo', 'agentIds' => ['agent-1']]);
@@ -1168,7 +1168,7 @@ class SkillControllerTest extends TestCase {
 			agents: [['name' => 'triage', 'prompt' => 'sort the inbox']]
 		);
 
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('fetchBundle')->willReturn(['files' => $tree, 'truncated' => false]);
 
 		$marketplace = $this->createMock(SkillMarketplaceService::class);
@@ -1200,7 +1200,7 @@ class SkillControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testPublishablePayloadsAndOutcomesInRequestOrder(): void {
-		$skillService = $this->createMock(originalClassName: SkillService::class);
+		$skillService = $this->createMock(type: SkillService::class);
 		$skillService->method('getSkill')->willReturnCallback(
 			function (string $skillId): ?ObjectEntity {
 				return match ($skillId) {

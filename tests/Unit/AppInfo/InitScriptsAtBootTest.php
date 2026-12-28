@@ -98,8 +98,8 @@ class InitScriptsAtBootTest extends TestCase {
 		$app->queue('-agent-leaf');
 		$app->queue('-companion');
 
-		$app->boot(context: $this->createMock(originalClassName: IBootContext::class));
-		$app->boot(context: $this->createMock(originalClassName: IBootContext::class));
+		$app->boot(context: $this->createMock(type: IBootContext::class));
+		$app->boot(context: $this->createMock(type: IBootContext::class));
 
 		$this->assertSame(expected: ['-agent-leaf', '-companion'], actual: $app->attached);
 	}//end testBootAddsEveryQueuedBundleInOrderOnce()

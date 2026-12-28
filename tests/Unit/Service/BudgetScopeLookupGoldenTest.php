@@ -134,7 +134,7 @@ class BudgetScopeLookupGoldenTest extends TestCase {
 	 * @return BudgetService
 	 */
 	private function service(array $page, array &$reads): BudgetService {
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnCallback(
 			function (string $register) use (&$reads, $objectService): ObjectService {
 				$reads[] = ['setRegister', $register];
@@ -156,11 +156,11 @@ class BudgetScopeLookupGoldenTest extends TestCase {
 
 		return new BudgetService(
 			objectService: $objectService,
-			auditTrailMapper: $this->createMock(originalClassName: AuditTrailMapper::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
-			organisationMapper: $this->createMock(originalClassName: OrganisationMapper::class),
-			deliveryService: $this->createMock(originalClassName: DeliveryService::class),
-			analyticsService: $this->createMock(originalClassName: AnalyticsService::class),
+			auditTrailMapper: $this->createMock(type: AuditTrailMapper::class),
+			appConfig: $this->createMock(type: IAppConfig::class),
+			organisationMapper: $this->createMock(type: OrganisationMapper::class),
+			deliveryService: $this->createMock(type: DeliveryService::class),
+			analyticsService: $this->createMock(type: AnalyticsService::class),
 			logger: new NullLogger()
 		);
 

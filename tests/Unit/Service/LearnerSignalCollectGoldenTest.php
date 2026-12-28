@@ -84,7 +84,7 @@ class LearnerSignalCollectGoldenTest extends TestCase {
 
 			$reads = [];
 			$schema = '';
-			$objectService = $this->createMock(originalClassName: ObjectService::class);
+			$objectService = $this->createMock(type: ObjectService::class);
 			$objectService->method('setRegister')->willReturnCallback(
 				function (string $register) use (&$reads, $objectService): ObjectService {
 					$reads[] = 'register ' . $register;
