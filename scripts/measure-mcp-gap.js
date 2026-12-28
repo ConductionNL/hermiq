@@ -38,8 +38,22 @@ const fs = require('fs')
 
 const TURN = /^\/(?:index\.php\/)?apps\/hermiq\/api\/chat\/send(?:\?|$)/
 const MCP = /^\/(?:index\.php\/)?apps\/hermiq\/api\/mcp\/run(?:\?|$)/
-const MONTHS = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 }
-const LINE = /\[(\d{2})\/(\w{3})\/(\d{4}):(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))? ([+-])(\d{2})(\d{2})\] "(\S+) (\S+)[^"]*"/
+const MONTHS = {
+	Jan: 0,
+	Feb: 1,
+	Mar: 2,
+	Apr: 3,
+	May: 4,
+	Jun: 5,
+	Jul: 6,
+	Aug: 7,
+	Sep: 8,
+	Oct: 9,
+	Nov: 10,
+	Dec: 11,
+}
+const LINE =
+	/\[(\d{2})\/(\w{3})\/(\d{4}):(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))? ([+-])(\d{2})(\d{2})\] "(\S+) (\S+)[^"]*"/
 
 /**
  * Parse one access log line into its start time and request.
@@ -54,8 +68,21 @@ function parseLine(line) {
 	}
 	const fraction = m[7] === undefined ? 0 : Number((m[7] + '000').slice(0, 3))
 	const offset = (Number(m[9]) * 60 + Number(m[10])) * (m[8] === '-' ? -1 : 1)
-	const utc = Date.UTC(Number(m[3]), MONTHS[m[2]], Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6]), fraction)
-	return { at: utc - offset * 60000, method: m[11], path: m[12], precise: m[7] !== undefined }
+	const utc = Date.UTC(
+		Number(m[3]),
+		MONTHS[m[2]],
+		Number(m[1]),
+		Number(m[4]),
+		Number(m[5]),
+		Number(m[6]),
+		fraction,
+	)
+	return {
+		at: utc - offset * 60000,
+		method: m[11],
+		path: m[12],
+		precise: m[7] !== undefined,
+	}
 }
 
 /**
@@ -66,7 +93,10 @@ function parseLine(line) {
  * @return {{gaps: number[], unmatched: number, imprecise: number}} Gaps in milliseconds.
  */
 function measure(text) {
-	const requests = text.split('\n').map(parseLine).filter((r) => r !== null && r.method === 'POST')
+	const requests = text
+		.split('\n')
+		.map(parseLine)
+		.filter((r) => r !== null && r.method === 'POST')
 	requests.sort((a, b) => a.at - b.at)
 	const gaps = []
 	let unmatched = 0
@@ -82,7 +112,7 @@ function measure(text) {
 		}
 		if (open !== null && MCP.test(r.path)) {
 			gaps.push(r.at - open.at)
-			imprecise += (open.precise && r.precise) ? 0 : 1
+			imprecise += open.precise && r.precise ? 0 : 1
 			open = null
 		}
 	}
@@ -144,11 +174,15 @@ function compare(before, after, pool) {
 }
 
 const VERDICTS = {
-	'no-data': 'One of the runs has no measured turn, so there is nothing to compare.',
-	'pool-never-hit': 'The pool never hit (hit rate 0), so this difference is not a pooling result and is not an improvement.',
-	'hit-rate-unknown': 'No GET /pool answer was given, so this difference cannot be attributed to the pool.',
+	'no-data':
+		'One of the runs has no measured turn, so there is nothing to compare.',
+	'pool-never-hit':
+		'The pool never hit (hit rate 0), so this difference is not a pooling result and is not an improvement.',
+	'hit-rate-unknown':
+		'No GET /pool answer was given, so this difference cannot be attributed to the pool.',
 	faster: 'Pooled turns reach their first MCP request sooner.',
-	'not-faster': 'Pooled turns do not reach their first MCP request sooner. Report this as it is.',
+	'not-faster':
+		'Pooled turns do not reach their first MCP request sooner. Report this as it is.',
 }
 
 /**
@@ -159,12 +193,18 @@ const VERDICTS = {
  * @return {string[]} Lines.
  */
 function renderSummary(label, s) {
-	const lines = [`${label}: ${s.turns} turns measured, ${s.unmatched} without an MCP request`]
+	const lines = [
+		`${label}: ${s.turns} turns measured, ${s.unmatched} without an MCP request`,
+	]
 	if (s.median !== null) {
-		lines.push(`  median ${s.median} ms, p90 ${s.p90} ms, min ${s.min} ms, max ${s.max} ms`)
+		lines.push(
+			`  median ${s.median} ms, p90 ${s.p90} ms, min ${s.min} ms, max ${s.max} ms`,
+		)
 	}
 	if (s.imprecise > 0) {
-		lines.push(`  ${s.imprecise} pairs have whole-second times only; set the LogFormat in this script's header`)
+		lines.push(
+			`  ${s.imprecise} pairs have whole-second times only; set the LogFormat in this script's header`,
+		)
 	}
 	return lines
 }
@@ -180,7 +220,10 @@ function main(argv, read) {
 	const args = {}
 	const rest = []
 	for (let i = 0; i < argv.length; i++) {
-		if (['--before', '--after', '--pool'].includes(argv[i]) && i + 1 < argv.length) {
+		if (
+			['--before', '--after', '--pool'].includes(argv[i])
+			&& i + 1 < argv.length
+		) {
 			args[argv[i].slice(2)] = argv[++i]
 		} else {
 			rest.push(argv[i])
@@ -188,28 +231,43 @@ function main(argv, read) {
 	}
 	if (rest.length === 1 && args.before === undefined && args.after === undefined) {
 		const s = summarise(measure(read(rest[0])))
-		return { code: s.turns === 0 ? 1 : 0, out: renderSummary('run', s).join('\n') + '\n' }
+		return {
+			code: s.turns === 0 ? 1 : 0,
+			out: renderSummary('run', s).join('\n') + '\n',
+		}
 	}
 	if (rest.length !== 0 || args.before === undefined || args.after === undefined) {
-		return { code: 2, out: 'usage: measure-mcp-gap.js <log> | --before <log> --after <log> [--pool <pool.json>]\n' }
+		return {
+			code: 2,
+			out: 'usage: measure-mcp-gap.js <log> | --before <log> --after <log> [--pool <pool.json>]\n',
+		}
 	}
 	const before = summarise(measure(read(args.before)))
 	const after = summarise(measure(read(args.after)))
 	const pool = args.pool === undefined ? null : JSON.parse(read(args.pool))
 	const c = compare(before, after, pool)
-	const lines = [...renderSummary('before (cold)', before), ...renderSummary('after (pooled)', after)]
+	const lines = [
+		...renderSummary('before (cold)', before),
+		...renderSummary('after (pooled)', after),
+	]
 	if (pool !== null) {
-		lines.push(`pool: hit rate ${Number(pool.hitRate)}, hits ${pool.hits ?? '?'}, spawns ${pool.spawns ?? '?'}, cold ${pool.cold ?? '?'}, fallbacks ${pool.fallbacks ?? '?'}`)
+		lines.push(
+			`pool: hit rate ${Number(pool.hitRate)}, hits ${pool.hits ?? '?'}, spawns ${pool.spawns ?? '?'}, cold ${pool.cold ?? '?'}, fallbacks ${pool.fallbacks ?? '?'}`,
+		)
 	}
 	if (c.savedMs !== null) {
-		lines.push(`median gap ${before.median} ms -> ${after.median} ms (${c.savedMs} ms saved, ${Math.round(c.ratio * 100)}% of before)`)
+		lines.push(
+			`median gap ${before.median} ms -> ${after.median} ms (${c.savedMs} ms saved, ${Math.round(c.ratio * 100)}% of before)`,
+		)
 	}
 	lines.push(VERDICTS[c.verdict])
 	return { code: c.verdict === 'no-data' ? 1 : 0, out: lines.join('\n') + '\n' }
 }
 
 if (require.main === module) {
-	const result = main(process.argv.slice(2), (file) => fs.readFileSync(file, 'utf8'))
+	const result = main(process.argv.slice(2), (file) =>
+		fs.readFileSync(file, 'utf8'),
+	)
 	process.stdout.write(result.out)
 	process.exit(result.code)
 }

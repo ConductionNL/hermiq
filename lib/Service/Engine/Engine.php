@@ -461,7 +461,7 @@ class Engine implements EngineInterface {
 			agent: $turn['agent'],
 			selectedViews: $turn['selectedViews'],
 			ragSettings: $turn['ragSettings'],
-			speaker: $this->scopeSpeaker(turn: $turn)
+			speaker: (string)($turn['authorId'] ?? $turn['userId'] ?? '')
 		);
 		$timings['context'] = microtime(true) - $startTime;
 		if ($token !== null) {
@@ -470,25 +470,6 @@ class Engine implements EngineInterface {
 
 		return $context;
 	}//end turnContext()
-
-	/**
-	 * The uid a turn's files are read as: the speaker, never the owner.
-	 *
-	 * A scoped turn reads its document as the speaker, and so does an unscoped
-	 * one: the agent's knowledge bases are opened in the speaker's own Files
-	 * (memory-knowledge-bases REQ-KB-003). Found live: with no speaker on an
-	 * unscoped turn, a knowledge base was never searched in a chat turn.
-	 *
-	 * @param array<string, mixed> $turn The turn.
-	 *
-	 * @return string The speaker's uid, or '' when the turn has none.
-	 *
-	 * @spec openspec/changes/archive/2026-11-25-chat-about-a-document-cites-its-sources/specs/document-chat/spec.md#requirement-a-turn-can-be-about-one-document-req-dchat-001
-	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
-	 */
-	private function scopeSpeaker(array $turn): string {
-		return (string)($turn['authorId'] ?? $turn['userId'] ?? '');
-	}//end scopeSpeaker()
 
 	/**
 	 * Build the turn's history of earlier turns, timed as a `history` step.
@@ -779,33 +760,16 @@ class Engine implements EngineInterface {
 			$window = $this->contextWindows->forModel(provider: $prompt['provider'], model: $prompt['model']);
 		}
 
-		$usedTools = self::usedTools(turn: $turn);
+		$meter = new ContextUsageMeter();
 
-		return (new ContextUsageMeter())->measure(
+		return $meter->measure(
 			usage: $this->responseHandler->lastUsage,
 			promptCharacters: (int)($prompt['promptCharacters'] ?? 0),
 			answer: (string)$turn['aiResponse'],
 			windowTokens: $window,
-			usedTools: $usedTools
+			usedTools: $meter->usedTools(turn: $turn)
 		);
 	}//end contextUsage()
-
-	/**
-	 * Whether a turn's provenance holds a tool step.
-	 *
-	 * @param array<string, mixed> $turn The turn.
-	 *
-	 * @return bool Whether a tool was used.
-	 */
-	private static function usedTools(array $turn): bool {
-		foreach ((array)($turn['provenance']['steps'] ?? []) as $step) {
-			if (is_array($step) === true && ($step['type'] ?? '') === 'tool') {
-				return true;
-			}
-		}
-
-		return false;
-	}//end usedTools()
 
 	/**
 	 * Store the user's turn, then check whether the conversation needs a summary.
@@ -930,21 +894,6 @@ class Engine implements EngineInterface {
 
 		return $exception;
 	}//end attachmentRefusalFor()
-
-	/**
-	 * Generate a conversation title from the first message.
-	 *
-	 * Delegates to ConversationManagementHandler.
-	 *
-	 * @param string $firstMessage First user message.
-	 *
-	 * @return string Generated title.
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#1-port-the-chat-engine
-	 */
-	public function generateConversationTitle(string $firstMessage): string {
-		return $this->conversationHandler->generateConversationTitle(firstMessage: $firstMessage);
-	}//end generateConversationTitle()
 
 	/**
 	 * Ensure a conversation title is unique for a user-agent combination.
