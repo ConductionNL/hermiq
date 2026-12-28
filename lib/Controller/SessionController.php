@@ -101,6 +101,8 @@ use Psr\Log\LoggerInterface;
  *
  * @SuppressWarnings(PHPMD.TooManyPublicMethods) carried in with session-entity-links; splitting it is follow-
  * up work, not part of this merge.
+ * @SuppressWarnings(PHPMD.TooManyMethods) The count went over the threshold when the unit-size slices
+ *   split long methods into private helpers; moving those helpers into a collaborator is follow-up.
  */
 class SessionController extends Controller {
 	use SanitizesForSaveTrait;

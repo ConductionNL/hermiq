@@ -91,6 +91,8 @@ use Throwable;
  *   orchestration plus their shared persistence/audit helpers live together by design.
  *
  * @spec openspec/changes/archive/2026-07-14-agent-evals/tasks.md#task-6-evalrunservice-orchestration
+ * @SuppressWarnings(PHPMD.TooManyMethods) The count went over the threshold when the unit-size slices
+ *   split long methods into private helpers; moving those helpers into a collaborator is follow-up.
  */
 class EvalRunService implements EvalRunServiceInterface {
 

@@ -175,6 +175,8 @@ use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
  *   to satisfy the metric would create the second dispatch path this class exists to prevent.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-3-1
+ * @SuppressWarnings(PHPMD.TooManyMethods) The count went over the threshold when the unit-size slices
+ *   split long methods into private helpers; moving those helpers into a collaborator is follow-up.
  */
 class FacadeToolInvoker {
 
