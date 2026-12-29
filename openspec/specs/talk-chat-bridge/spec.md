@@ -36,6 +36,7 @@ including its mobile apps, without shipping or modifying client code.
 - GIVEN an agent opted in to Talk and a room where the Hermiq bot is enabled
 - WHEN a user addresses the agent in that room
 - THEN the system MUST answer in that room using Talk's normal message rendering
+- @e2e exclude driving Talk's own client is outside this suite; the turn and its answer in the room are covered by TalkTurnServiceTest::testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom (phpunit)
 
 ### Requirement: Agent output delivered to Talk can be replied to
 
