@@ -2448,6 +2448,95 @@ class ScheduleServiceTest extends TestCase {
 	}//end testEngineFlagOnCapturesToolStepsFromCollector()
 
 	/**
+	 * A scheduled run that calls two tools writes one run audit entry whose
+	 * step timeline holds one step per tool call, each with its name, start
+	 * and end, duration and outcome.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/run-audit-log/spec.md#scenario-a-scheduled-run-is-fully-audited
+	 */
+	public function testAScheduledRunWithTwoToolCallsIsAuditedOnceWithOneStepPerCall(): void {
+		$this->appConfig = $this->createMock(IAppConfig::class);
+		$this->appConfig->method('getValueString')->willReturn('true');
+
+		$this->engine = $this->createMock(Engine::class);
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
+			static function (
+				string $conversationId,
+				string $userId,
+				string $userMessage,
+				array $selectedViews = [],
+				array $selectedTools = [],
+				array $ragSettings = [],
+				array $context = [],
+				$channel = null,
+				$trace = null,
+			): array {
+				// Simulate a tool call happening during the turn, on the SAME
+				// collector ScheduleService threaded through processMessage().
+				$first = $trace?->startStep(type: 'tool', name: 'openregister.searchObjects');
+				if ($first !== null) {
+					$trace?->endStep(token: $first, outcome: 'ok');
+				}
+
+				$second = $trace?->startStep(type: 'tool', name: 'hermiq.webFetch');
+				if ($second !== null) {
+					$trace?->endStep(token: $second, outcome: 'error');
+				}
+
+				return ['message' => 'engine output', 'usage' => []];
+			}
+		));
+		$this->service = $this->makeService();
+
+		$agentObject = new ObjectEntity();
+		$agentObject->setUuid('agent-uuid');
+		$agentObject->setObject(['name' => 'Scheduled agent']);
+		$this->objectService->method('find')->willReturn($agentObject);
+		$this->objectService->method('findAll')->willReturn([]);
+		$this->objectService->method('saveObject')->willReturnCallback(
+			static function (mixed $object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+				$extend = $options->extend;
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$entity = new ObjectEntity();
+				$entity->setUuid('conv-uuid-1');
+				return $entity;
+			}
+		);
+
+		$this->service->runNow(
+			$this->schedule(
+				[
+					'kind' => 'interval',
+					'intervalMinutes' => 60,
+					'agentId' => 'agent-uuid',
+					'prompt' => 'go',
+					'deliver' => 'none',
+					'enabled' => true,
+					'nextRun' => '2020-01-01T00:00:00+00:00',
+					'repeat' => ['times' => 0, 'completed' => 0],
+				],
+				'two-tools-sched'
+			)
+		);
+
+		$this->assertCount(1, $this->auditCalls, 'One run writes exactly one audit entry.');
+		$this->assertSame('run', $this->auditCalls[0]['action']);
+		$steps = array_values(array_filter($this->auditCalls[0]['context']['steps'], static fn (array $step): bool => $step['type'] === 'tool'));
+		$this->assertSame(['openregister.searchObjects', 'hermiq.webFetch'], array_column($steps, 'name'));
+		$this->assertSame(['ok', 'error'], array_column($steps, 'outcome'));
+		foreach ($steps as $step) {
+			$this->assertNotSame('', $step['startedAt']);
+			$this->assertNotSame('', $step['endedAt']);
+			$this->assertIsInt($step['durationMs']);
+			$this->assertGreaterThanOrEqual(0, $step['durationMs']);
+		}
+
+	}//end testAScheduledRunWithTwoToolCallsIsAuditedOnceWithOneStepPerCall()
+
+	/**
 	 * models-no-training-guarantee: the provider disclosure the run's collector
 	 * recorded, data-use term included, is written onto the run record, so a
 	 * later change to the declaration does not change what this run shows.
