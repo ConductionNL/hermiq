@@ -274,25 +274,42 @@ class SessionController extends Controller {
 	 */
 	private function buildHelpers(): array {
 		$archive = new SessionArchive(objectService: $this->objectService, logger: $this->logger);
-		$serializer = new SessionSerializer(
+		$responses = new SessionResponses(logger: $this->logger);
+		$bulk = new SessionBulk(archive: $archive, logger: $this->logger);
+		$projects = new SessionProjects(memoryService: $this->memoryService);
+
+		return [$archive, $this->newSerializer(), $responses, $bulk, new SessionLinkScope(), $projects, $this->newReadAccess(archive: $archive)];
+	}//end buildHelpers()
+
+	/**
+	 * The session serializer over this controller's collaborators.
+	 *
+	 * @return SessionSerializer
+	 */
+	private function newSerializer(): SessionSerializer {
+		return new SessionSerializer(
 			participation: $this->participation,
 			subject: $this->subject,
 			provenanceWriter: $this->provenanceWriter,
 			shares: $this->shares
 		);
-		$responses = new SessionResponses(logger: $this->logger);
-		$bulk = new SessionBulk(archive: $archive, logger: $this->logger);
-		$linkScope = new SessionLinkScope();
-		$projects = new SessionProjects(memoryService: $this->memoryService);
-		$readAccess = new SessionReadAccess(
+	}//end newSerializer()
+
+	/**
+	 * The read-access helper over this controller's collaborators and the session archive.
+	 *
+	 * @param SessionArchive $archive The session archive.
+	 *
+	 * @return SessionReadAccess
+	 */
+	private function newReadAccess(SessionArchive $archive): SessionReadAccess {
+		return new SessionReadAccess(
 			objectService: $this->objectService,
 			participation: $this->participation,
 			archive: $archive,
 			shares: $this->shares
 		);
-
-		return [$archive, $serializer, $responses, $bulk, $linkScope, $projects, $readAccess];
-	}//end buildHelpers()
+	}//end newReadAccess()
 
 	/**
 	 * List conversations for the current user.
@@ -356,7 +373,7 @@ class SessionController extends Controller {
 				);
 			}
 
-			return $this->pageResponse(userId: $userId, matching: $matching, scope: $scope, window: ['limit' => $limit, 'offset' => $offset]);
+			return $this->pageResponse(matching: $matching, query: ['userId' => $userId, 'scope' => $scope, 'limit' => $limit, 'offset' => $offset]);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[SessionController] Failed to list conversations',
@@ -379,32 +396,41 @@ class SessionController extends Controller {
 	/**
 	 * One page of the session list, with its total and, for a scoped list, the scope's summary.
 	 *
-	 * @param string                                  $userId   The caller.
-	 * @param array<int, ObjectEntity>                $matching Every session the list is over, newest first.
-	 * @param array{type: string, id: string}         $scope    The entity link the list is scoped to; empty when none.
-	 * @param array{limit: int, offset: int}          $window   The page asked for.
+	 * @param array<int, ObjectEntity> $matching Every session the list is over, newest first.
+	 * @param array{userId: string, scope: array{type: string, id: string}, limit: int, offset: int} $query The caller,
+	 *        the entity link the list is scoped to (empty when none) and the page asked for.
 	 *
 	 * @return JSONResponse The page.
 	 */
-	private function pageResponse(string $userId, array $matching, array $scope, array $window): JSONResponse {
-		$total = count($matching);
-		$page = array_slice($matching, $window['offset'], $window['limit']);
-
+	private function pageResponse(array $matching, array $query): JSONResponse {
+		$page = array_slice($matching, $query['offset'], $query['limit']);
 		$data = [
-			'results' => array_map(
-				fn (ObjectEntity $conv): array => $this->serializer->serializeConversation(conversation: $conv, userId: $userId),
-				$page
-			),
-			'total' => $total,
-			'limit' => $window['limit'],
-			'offset' => $window['offset'],
+			'results' => $this->serializedPage(page: $page, userId: $query['userId']),
+			'total' => count($matching),
+			'limit' => $query['limit'],
+			'offset' => $query['offset'],
 		];
-		if ($scope['type'] !== '' && $scope['id'] !== '') {
-			$data['scope'] = $this->linkScope->scopeOf(scope: $scope, sessions: $matching);
+		if ($query['scope']['type'] !== '' && $query['scope']['id'] !== '') {
+			$data['scope'] = $this->linkScope->scopeOf(scope: $query['scope'], sessions: $matching);
 		}
 
 		return new JSONResponse(data: $data, statusCode: 200);
 	}//end pageResponse()
+
+	/**
+	 * The sessions of one page, serialized for the caller.
+	 *
+	 * @param array<int, ObjectEntity> $page   The sessions of the page.
+	 * @param string                   $userId The caller.
+	 *
+	 * @return array<int, array<string, mixed>> The serialized sessions.
+	 */
+	private function serializedPage(array $page, string $userId): array {
+		return array_map(
+			fn (ObjectEntity $conv): array => $this->serializer->serializeConversation(conversation: $conv, userId: $userId),
+			$page
+		);
+	}//end serializedPage()
 
 	/**
 	 * Remove one link from a session (DELETE /api/sessions/{uuid}/links?type=&id=).

@@ -586,22 +586,33 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 	private function auditContext(AgentRunOutcome $outcome): array {
 		$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		$started = ($outcome->startedAt ?? $endedAt);
-		$agentId = (string)($outcome->payload['agent'] ?? '');
+		$run     = $this->runFields(outcome: $outcome, times: ['startedAt' => $started, 'endedAt' => $endedAt]);
 
-		return array_merge(
-			[
-				'status' => $outcome->status,
-				'agentId' => $agentId,
-				'flowName' => (string)($outcome->payload['flowName'] ?? ''),
-				'correlationId' => (string)($outcome->payload['correlationId'] ?? ''),
-				'startedAt' => $started->format('c'),
-				'endedAt' => $endedAt->format('c'),
-				// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
-				'summary' => $this->redactionService->redact($outcome->summary),
-			],
-			$this->versionPins(agentId: $agentId, started: $started)
-		);
+		return array_merge($run, $this->versionPins(agentId: $run['agentId'], started: $started));
 	}//end auditContext()
+
+	/**
+	 * How one agent run ended, for its audit entry: status, agent, flow, correlation, timing and the redacted summary.
+	 *
+	 * @param AgentRunOutcome                                                  $outcome How the run ended.
+	 * @param array{startedAt: DateTimeImmutable, endedAt: DateTimeImmutable} $times   When it started and ended.
+	 *
+	 * @return array<string, mixed> Those fields of the audit context.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
+	 */
+	private function runFields(AgentRunOutcome $outcome, array $times): array {
+		return [
+			'status' => $outcome->status,
+			'agentId' => (string)($outcome->payload['agent'] ?? ''),
+			'flowName' => (string)($outcome->payload['flowName'] ?? ''),
+			'correlationId' => (string)($outcome->payload['correlationId'] ?? ''),
+			'startedAt' => $times['startedAt']->format('c'),
+			'endedAt' => $times['endedAt']->format('c'),
+			// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
+			'summary' => $this->redactionService->redact($outcome->summary),
+		];
+	}//end runFields()
 
 	/**
 	 * The agent config version that ran and the skills it exposed, each pinned as of the run's
