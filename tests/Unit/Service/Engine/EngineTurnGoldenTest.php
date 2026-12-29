@@ -83,6 +83,7 @@ use Throwable;
 #[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnEnvelopeParts::class)]
 class EngineTurnGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../../Fixtures/Golden/engine-turn.json';

@@ -47,6 +47,7 @@ use Psr\Log\NullLogger;
  * nothing; Bob owns one about it too and shares it with her.
  */
 #[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionCollaborators::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]

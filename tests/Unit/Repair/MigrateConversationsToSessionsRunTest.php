@@ -55,6 +55,7 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
  * Tests for MigrateConversationsToSessions::run().
  */
 #[CoversClass(\OCA\Hermiq\Repair\MigrateConversationsToSessions::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\ProvenanceColumns::class)]
 #[UsesTrait(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\FamilyMigration::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\MigratedConversation::class)]

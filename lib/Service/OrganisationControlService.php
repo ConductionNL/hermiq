@@ -126,57 +126,134 @@ class OrganisationControlService implements OrganisationControlServiceInterface 
 	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#task-5-1
 	 */
 	public function toggle(string $organisation, bool $engaged, ?string $reason, string $actorUid): ObjectEntity {
-		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c');
-		$cleanReason = (string)($reason ?? '');
+		$change = [
+			'organisation' => $organisation,
+			'engaged' => $engaged,
+			'reason' => $this->reasonValue(reason: $reason),
+			'engagedBy' => $actorUid,
+		];
+		$saved = $this->saveControl(existing: $this->getForOrganisation(organisation: $organisation), change: $change);
+		$this->syncHalt(change: $change);
 
-		$existing = $this->getForOrganisation(organisation: $organisation);
+		return $saved;
+	}//end toggle()
 
-		$data = [];
-		$uuid = null;
-		if ($existing !== null) {
-			$data = $existing->getObject();
-			$uuid = (string)$existing->getUuid();
+	/**
+	 * The reason as it is stored: null when it is empty.
+	 *
+	 * @param string|null $reason The free-text reason, if any.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#task-5-1
+	 */
+	private function reasonValue(?string $reason): ?string {
+		$clean = (string)($reason ?? '');
+		if ($clean === '') {
+			return null;
 		}
 
-		$reasonValue = null;
-		if ($cleanReason !== '') {
-			$reasonValue = $cleanReason;
-		}
+		return $clean;
+	}//end reasonValue()
 
-		$data['engaged'] = $engaged;
-		$data['reason'] = $reasonValue;
-		$data['engagedBy'] = $actorUid;
-		$data['engagedAt'] = $now;
-
-		// Pin the control to the TARGET organisation (an OpenRegister organisation UUID),
-		// not the actor's active organisation. Without this, saveObject() stamps the
-		// caller's active org via getOrganisationForNewEntity(), so an admin toggling a
-		// different tenant would write into their own org and getForOrganisation() could
-		// never find it again (creating a duplicate on every toggle). OpenRegister only
-		// honours @self.organisation for an admin or a verified member of that org.
-		$self = (array)($data['@self'] ?? []);
-		$self['organisation'] = $organisation;
-		$data['@self'] = $self;
-
-		$saved = $this->objectService->saveObject(
-			object: $data,
+	/**
+	 * Write the control: the existing object updated, or a new one, stamped with when the
+	 * change was made and pinned to the TARGET organisation.
+	 *
+	 * Pinning matters: without `@self.organisation` saveObject() stamps the caller's active
+	 * organisation (getOrganisationForNewEntity()), so an admin toggling a different tenant
+	 * would write into their own org and getForOrganisation() could never find it again,
+	 * creating a duplicate on every toggle. OpenRegister only honours it for an admin or a
+	 * verified member of that org.
+	 *
+	 * @param ObjectEntity|null    $existing The organisation's current control, if any.
+	 * @param array<string, mixed> $change   The organisation, engaged state, reason and actor.
+	 *
+	 * @return ObjectEntity The persisted control object.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#task-5-1
+	 */
+	private function saveControl(?ObjectEntity $existing, array $change): ObjectEntity {
+		return $this->objectService->saveObject(
+			object: $this->controlData(existing: $existing, change: $change),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
-				uuid: $uuid
+				uuid: $this->controlUuid(existing: $existing)
 			),
 			_rbac: false,
 			_multitenancy: false
 		);
+	}//end saveControl()
 
-		// The switch is OpenRegister's organisation halt (scoped to hermiq): its
-		// OrganisationHaltCheck refuses every hermiq.* flow step of the organisation.
-		if ($engaged === true) {
-			$this->halts?->engage(organisation: $organisation, reason: $reasonValue);
-			return $saved;
+	/**
+	 * The uuid of the organisation's current control, null when it has none.
+	 *
+	 * @param ObjectEntity|null $existing The organisation's current control, if any.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#task-5-1
+	 */
+	private function controlUuid(?ObjectEntity $existing): ?string {
+		if ($existing === null) {
+			return null;
 		}
 
-		$this->halts?->release(organisation: $organisation);
-		return $saved;
+		return (string)$existing->getUuid();
+	}//end controlUuid()
 
-	}//end toggle()
+	/**
+	 * The control object's data: the existing data (if any) with the change applied, stamped
+	 * with when it was made and pinned to the target organisation.
+	 *
+	 * @param ObjectEntity|null    $existing The organisation's current control, if any.
+	 * @param array<string, mixed> $change   The organisation, engaged state, reason and actor.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#task-5-1
+	 */
+	private function controlData(?ObjectEntity $existing, array $change): array {
+		$data = array_merge(($existing?->getObject() ?? []), $this->changedFields(change: $change));
+		$data['@self'] = array_merge((array)($data['@self'] ?? []), ['organisation' => $change['organisation']]);
+
+		return $data;
+	}//end controlData()
+
+	/**
+	 * The fields a toggle sets: the engaged state, reason, actor and when it was made.
+	 *
+	 * @param array<string, mixed> $change The organisation, engaged state, reason and actor.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#task-5-1
+	 */
+	private function changedFields(array $change): array {
+		return [
+			'engaged' => $change['engaged'],
+			'reason' => $change['reason'],
+			'engagedBy' => $change['engagedBy'],
+			'engagedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
+		];
+	}//end changedFields()
+
+	/**
+	 * Engage or release OpenRegister's organisation halt (scoped to hermiq): its
+	 * OrganisationHaltCheck refuses every hermiq.* flow step of the organisation.
+	 *
+	 * @param array<string, mixed> $change The organisation, engaged state and reason.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#task-5-1
+	 */
+	private function syncHalt(array $change): void {
+		if ($change['engaged'] === true) {
+			$this->halts?->engage(organisation: $change['organisation'], reason: $change['reason']);
+			return;
+		}
+
+		$this->halts?->release(organisation: $change['organisation']);
+	}//end syncHalt()
 }//end class

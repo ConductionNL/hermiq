@@ -675,7 +675,7 @@ class ComplianceService implements ComplianceServiceInterface {
 			}
 		}
 
-		return (int)round(($satisfied / $total) * 100);
+		return (int)round(((float) ($satisfied / $total)) * 100.0);
 	}//end coveragePercent()
 
 	/**

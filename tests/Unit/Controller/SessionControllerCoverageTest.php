@@ -43,6 +43,7 @@ use RuntimeException;
  * Failure-path coverage for the session controller.
  */
 #[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionCollaborators::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
 #[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]

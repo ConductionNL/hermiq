@@ -193,50 +193,59 @@ class ConversationManagementHandler {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
 	 */
 	public function ensureUniqueTitle(string $baseTitle, string $userId, string $agentId): string {
-		$this->logger->info(
-			message: '[ConversationManagementHandler] Ensuring unique title',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'baseTitle' => $baseTitle,
-				'userId' => $userId,
-				'agentId' => $agentId,
-			]
+		$this->logTitleStep(
+			message: 'Ensuring unique title',
+			context: ['baseTitle' => $baseTitle, 'userId' => $userId, 'agentId' => $agentId]
 		);
 
-		$conversations = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema(self::CONVERSATION_SCHEMA)
-			->findAll(
-				config: [
-					'filters' => [
-						'userId' => $userId,
-						'agentId' => $agentId,
-					],
-					'limit' => 500,
-				]
-			);
-
+		$conversations = $this->userAgentConversations(userId: $userId, agentId: $agentId);
 		$existingTitles = $this->titlesStartingWith(baseTitle: $baseTitle, conversations: $conversations);
 		if (in_array($baseTitle, $existingTitles, true) === false) {
 			return $baseTitle;
 		}
 
 		$uniqueTitle = $baseTitle . ' (' . ($this->highestTitleSuffix(baseTitle: $baseTitle, titles: $existingTitles) + 1) . ')';
-
-		$this->logger->info(
-			message: '[ConversationManagementHandler] Generated unique title',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'baseTitle' => $baseTitle,
-				'uniqueTitle' => $uniqueTitle,
-				'foundTitles' => count($existingTitles),
-			]
+		$this->logTitleStep(
+			message: 'Generated unique title',
+			context: ['baseTitle' => $baseTitle, 'uniqueTitle' => $uniqueTitle, 'foundTitles' => count($existingTitles)]
 		);
 
 		return $uniqueTitle;
 	}//end ensureUniqueTitle()
+
+	/**
+	 * The conversations of one user with one agent (the bounded set a title is made unique within).
+	 *
+	 * @param string $userId  User id.
+	 * @param string $agentId Agent UUID.
+	 *
+	 * @return array<int, mixed> The conversations found.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
+	 */
+	private function userAgentConversations(string $userId, string $agentId): array {
+		return $this->objectService
+			->setRegister(self::REGISTER_SLUG)
+			->setSchema(self::CONVERSATION_SCHEMA)
+			->findAll(config: ['filters' => ['userId' => $userId, 'agentId' => $agentId], 'limit' => 500]);
+	}//end userAgentConversations()
+
+	/**
+	 * Log one step of making a title unique.
+	 *
+	 * @param string               $message What happened, without the handler prefix.
+	 * @param array<string, mixed> $context What it was about.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
+	 */
+	private function logTitleStep(string $message, array $context): void {
+		$this->logger->info(
+			message: '[ConversationManagementHandler] ' . $message,
+			context: ['file' => __FILE__] + $context
+		);
+	}//end logTitleStep()
 
 	/**
 	 * The titles of the found conversations that start with the base title.

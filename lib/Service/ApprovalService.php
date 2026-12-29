@@ -466,7 +466,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * `confirm`-classified tool call attempted mid-run (agent-guardrails, EU AI
 	 * Act Art. 14). Mirrors `ensurePendingApprovalForToolInvocation()`'s
 	 * idempotent-ensure shape, but keyed by `correlationId` (a hash of
-	 * agentId+toolId+arguments — see `FacadeToolInvoker::toolCallCorrelationId()`)
+	 * agentId+toolId+arguments — see `ToolCall::correlationId()`)
 	 * rather than the bare (agentId, toolId) pair, since a `confirm` Approval is
 	 * scoped to one specific set of arguments, not the tool as a whole (design.md
 	 * Decision 4) — distinct from `ensurePendingApprovalForToolInvocation()`'s

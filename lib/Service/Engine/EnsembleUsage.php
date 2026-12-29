@@ -77,8 +77,24 @@ final class EnsembleUsage {
 	private static function addNumbers(array &$total, array $usage): void {
 		foreach ($usage as $key => $value) {
 			if (is_int($value) === true || is_float($value) === true) {
-				$total[$key] = (($total[$key] ?? 0) + $value);
+				$total[$key] = self::added(previous: ($total[$key] ?? 0), value: $value);
 			}
 		}
 	}//end addNumbers()
+
+	/**
+	 * Add a number to a running total: an integer sum stays an integer, anything else is a float.
+	 *
+	 * @param mixed     $previous The total so far.
+	 * @param int|float $value    The number to add.
+	 *
+	 * @return int|float The new total.
+	 */
+	private static function added(mixed $previous, int|float $value): int|float {
+		if (is_int($previous) === true && is_int($value) === true) {
+			return ($previous + $value);
+		}
+
+		return ((float) $previous + (float) $value);
+	}//end added()
 }//end class

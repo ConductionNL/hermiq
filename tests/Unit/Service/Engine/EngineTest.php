@@ -544,7 +544,7 @@ class EngineTest extends TestCase {
 	}//end testProcessMessageQueuesTheTitleInsteadOfBlockingOnIt()
 
 	/**
-	 * The uniqueness helper forwards to the conversation handler.
+	 * The title uniqueness helper forwards to the conversation handler.
 	 *
 	 * @return void
 	 *
